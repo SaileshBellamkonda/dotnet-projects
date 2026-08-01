@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Project.targets
+	Packaged as build/GoldBull.CodeTools.targets (and buildTransitive/), so a project that references the GoldBull.CodeTools package gets it
+	imported; inside this repository it reaches every project through the CodeTools reference that build/BeforeMicrosoftNETSdkTargets.props
+	injects, and is switched on per project by UseLogging.
+
+	AddResxFilesAsLogMessageSources hands the project's .resx files to the log-message generator as AdditionalFiles: the generator reads the
+	entries whose key is the resource key of a [LocalizedLoggerMessage] method and bakes them into the generated code as constants. The files
+	stay EmbeddedResource items (the SDK still builds the satellite assemblies), and they are taken from that item list, so the generator sees
+	exactly the .resx files the project embeds, with the SDK's default globs, Remove and Update applied. This is the approach of
+	Microsoft.CodeAnalysis.Analyzers' AddAllResxFilesAsAdditionalFiles target. Items added by a target are not part of the project's static
+	evaluation, which is also how that package does it.
+
+	That package adds the same files to a project that gets it through another package (for instance the CodeTools test project). The target
+	therefore hooks CoreCompile alone, which runs after everything CoreCompile depends on, that package's target included, and removes
+	duplicate AdditionalFiles whoever added them: each file reaches the compiler once. The files go through a private item type, because
+	items of the same type that the package fills would pile up with ours.
+
+	Set SkipAddResxFilesAsLogMessageSources=true to opt out (translations then have to be passed as AdditionalFiles by hand).
+-->
+<Project>
+	<Target
+		Name="AddResxFilesAsLogMessageSources"
+		BeforeTargets="CoreCompile"
+		Condition=" '$(SkipAddResxFilesAsLogMessageSources)' != 'true' And '@(EmbeddedResource)' != '' "
+	>
+		<ItemGroup>
+			<_LogMessageResxFile Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.resx'" />
+			<AdditionalFiles Include="@(_LogMessageResxFile)" />
+		</ItemGroup>
+
+		<ItemGroup>
+			<_DistinctAdditionalFile Include="@(AdditionalFiles->Distinct())" />
+			<AdditionalFiles Remove="@(AdditionalFiles)" />
+			<AdditionalFiles Include="@(_DistinctAdditionalFile)" />
+		</ItemGroup>
+	</Target>
+</Project>

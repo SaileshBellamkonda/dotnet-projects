@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Roslyn": {
+      "commandName": "DebugRoslynComponent",
+      "targetProject": "..\\..\\..\\..\\test\\foundation\\CodeTools\\CodeTools.Tests.csproj"
+    }
+  }
+}
