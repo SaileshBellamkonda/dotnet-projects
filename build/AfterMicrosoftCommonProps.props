@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AfterMicrosoftCommonProps.props
+	Imported after Microsoft.Common.props for all projects.
+	Used to enforce consistent root namespace, assembly name, and package ID conventions.
+
+	- RootNamespace: Sets the default root namespace for the project, removing ".Abstractions" if present.
+	- AssemblyName: Sets the assembly name using global prefixes/suffixes.
+	- PackageId: Defaults to the assembly name if not explicitly set.
+	- Also imports the generated ProjectReferenceImports.g.props (written by ImportProjectReferenceBuildFiles in
+		Directory.Build.targets). Directory.Build.props itself is imported by Microsoft.Common.props before
+		MSBuildProjectExtensionsPath is defined, so an Import of a $(MSBuildProjectExtensionsPath)-rooted path placed
+		directly there would always evaluate against an empty path and never fire. This file, reached via
+		CustomAfterMicrosoftCommonProps, is imported at the end of Microsoft.Common.props, after
+		MSBuildProjectExtensionsPath is set. See build/AfterMicrosoftCommonProps.targets for the targets-side
+		counterpart (CustomAfterMicrosoftCommonTargets).
+-->
+<Project>
+	<PropertyGroup>
+		<!--
+			Condition-guarded, not unconditional: a family-level Directory.Build.props (imported before this file,
+			since it hooks CustomAfterMicrosoftCommonProps) may already have set this to the exact name a project's
+			namespace should be derived from — for example when the project name carries an infix
+			(ConformanceKit) or a prefix (Dom.) that the .Tests/.Abstractions suffix-stripping below can't reach.
+			Only fall back to the raw project name when nothing upstream set one.
+		-->
+		<MSBuildProjectNameForNamespace Condition=" '$(MSBuildProjectNameForNamespace)' == '' ">$(MSBuildProjectName)</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace Condition=" $(MSBuildProjectNameForNamespace.EndsWith('.Tests')) ">$(MSBuildProjectNameForNamespace.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectNameForNamespace.Length), 6))))</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace Condition=" $(MSBuildProjectNameForNamespace.EndsWith('.Abstractions')) ">$(MSBuildProjectNameForNamespace.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectNameForNamespace.Length), 13))))</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<RootNamespace Condition=" '$(RootNamespace)' == '' ">$(RootNamespacePrefix)$(MSBuildProjectNameForNamespace)$(RootNamespaceSuffix)</RootNamespace>
+		<AssemblyName Condition=" '$(AssemblyName)' == '' ">$(AssemblyNamePrefix)$(MSBuildProjectName)$(AssemblyNameSuffix)</AssemblyName>
+		<PackageId Condition=" '$(PackageId)' == '' ">$(AssemblyName)</PackageId>
+	</PropertyGroup>
+
+	<!--
+		Deliberately not the SDK's implicit $(MSBuildProjectFile).*.props wildcard import: that resolves via
+		MSBuild's glob/directory-enumeration cache and, under node reuse, can import a stale, already-deleted
+		filename right after `dotnet clean` runs (dotnet/msbuild#5797), failing with MSB4019. This
+		Condition="Exists(...)" Import re-checks live at evaluation time instead.
+
+		For more info, see: https://github.com/dotnet/msbuild/issues/5797#issuecomment-1811511859
+	-->
+	<Import Project="$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.props" Condition=" Exists('$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.props') " />
+</Project>

@@ -1,0 +1,34 @@
+<!--
+	test/opsrotaplus/Notifications/Directory.Build.props
+	Project-level MSBuild configuration for all OpsRotaPlus vendor notification test projects in the
+	'opsrotaplus/Notifications' directory.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the shared root namespace every vendor notification test project derives from, mirroring
+		src/opsrotaplus/Notifications/Directory.Build.props for the production projects they test. The sibling
+		OpsRotaPlus.PostgreSQL.Tests project uses its own Directory.Build.props instead, since it is the only project
+		in its family and needs a different value (GoldBull.OpsRotaPlus.Store, not .Notifications); an override in a
+		csproj body does not reach RootNamespace.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures all vendor notification test projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Set the name every vendor notification test project's root namespace is derived from, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping (and .Tests-suffix
+		stripping) still applies. Without this, MSBuildProjectNameForNamespace's automatic .Tests-only stripping
+		would leave the vendor name (e.g. Gmail) in the namespace, unlike the production project it tests.
+	-->
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Notifications</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	test/samples/DTFx/Directory.Build.props
+	Project-level MSBuild configuration for the Durable Task Framework sample agents, which are test projects: each one composes a sample worker
+	host and runs its orchestrations against an in-process Durable Task server.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings (the test projects' executable test host, no packaging, no AOT).
+	- Suppresses CA1873 (a logging argument that is evaluated although the level is off): the sample code favours readability.
+	- Opens the internals of every sample to Castle DynamicProxy: the sample activity contracts are internal interfaces, and the orchestration clients are proxies
+		generated into DynamicProxyGenAssembly2.
+	- References the Durable Task client packages every sample worker host needs. The generic host (Microsoft.Extensions.Hosting) is not referenced explicitly: both samples run their Durable Task
+		server in process on Kestrel, so each project references the Microsoft.AspNetCore.App framework, which already carries the generic host, and an explicit package reference would only
+		be pruned (NU1510).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures the samples inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);CA1873</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.Client" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc.Client" />
+	</ItemGroup>
+</Project>

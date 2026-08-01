@@ -1,0 +1,34 @@
+<!--
+	src/workflow/Directory.Build.props
+	Project-level MSBuild configuration for all Workflow product projects in the 'workflow' directory.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared/global settings.
+	- Defaults every Workflow project to IsAotCompatible=false.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+	- Ensures all Workflow projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the solution-level Directory.Build.props for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Disable AOT compatibility by default: DispatchProxy-based step clients, reflection-based step/workflow
+		scanning, and Refit's dynamic proxies run through most of this product, and the storage contracts
+		(Abstractions) serialise by reflection.
+
+		Unconditional, not a '$(IsAotCompatible)' == '' guard: the solution root's own Directory.Build.props already
+		defaults IsAotCompatible=true (also guarded on empty) and is imported above, so by the time this runs the
+		property is never empty — a guarded default here would be permanently dead and every project in this family
+		would silently inherit the root's true instead. A project's own csproj or a more-nested Directory.Build.props
+		still wins over this, since either evaluates after this import.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+</Project>

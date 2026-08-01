@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	src/Directory.Build.props
+	Project-level MSBuild configuration for all product (source) projects under the 'src' directory.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared/global settings.
+	- Enables XML documentation generation for all product libraries so the mandatory XML-documentation
+	standard is compiler-enforced (CS1591) and shipped NuGet packages carry IntelliSense.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+	- Ensures all source projects inherit global versioning, naming, and build settings.
+	- Every family-level props file under src/ (e.g. src/opsrotaplus, src/workflow/Store) resolves its parent
+	import to this file, which in turn imports the solution root; a project with no family props imports this
+	file directly.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the solution-level Directory.Build.props for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Generate XML documentation files for all product (source) projects. Test and sample projects under
+		'test/' inherit the solution-root props directly and are intentionally excluded from this requirement.
+	-->
+	<PropertyGroup>
+		<GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">true</GenerateDocumentationFile>
+	</PropertyGroup>
+</Project>

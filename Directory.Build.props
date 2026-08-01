@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Directory.Build.props
+	Centralized MSBuild property configuration for all projects in the solution.
+	This file is automatically imported by MSBuild for every project in the directory tree.
+
+	Purpose:
+	- Define common versioning, naming, and build settings.
+	- Enforce code style, language version, and analysis rules.
+	- Set up global authorship and copyright.
+	- Configure custom property imports for advanced build scenarios.
+
+	For more information, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!--
+		Root namespace and assembly naming conventions.
+		These prefixes and suffixes are used to standardize the generated namespaces and assembly names
+		across all projects in the solution. Adjust these if you need to change the global naming scheme.
+	-->
+	<PropertyGroup>
+		<RootNamespacePrefix Condition="'$(RootNamespacePrefix)' == ''">GoldBull.</RootNamespacePrefix>
+		<RootNamespaceSuffix Condition="'$(RootNamespaceSuffix)' == ''"></RootNamespaceSuffix>
+		<AssemblyNamePrefix Condition="'$(AssemblyNamePrefix)' == ''">$(RootNamespacePrefix)</AssemblyNamePrefix>
+		<AssemblyNameSuffix Condition="'$(AssemblyNameSuffix)' == ''">$(RootNamespaceSuffix)</AssemblyNameSuffix>
+	</PropertyGroup>
+
+	<!--
+		Semantic versioning properties for all projects.
+		These are used to construct the NuGet package version and assembly version.
+		Update these values to increment the version for all projects in the solution.
+	-->
+	<PropertyGroup>
+		<MajorVersion Condition="'$(MajorVersion)' == ''">3</MajorVersion>
+		<MinorVersion Condition="'$(MinorVersion)' == ''">0</MinorVersion>
+		<PatchVersion Condition="'$(PatchVersion)' == ''">0</PatchVersion>
+		<!--
+			Exclusive upper bound for internal GoldBull.* package dependency ranges - see
+			build/PackageInternalDependencyRanges.targets. Keeps a 2.x package from ever floating onto a 3.x
+			dependency built from a different (breaking-change) branch.
+		-->
+		<NextMajorVersion Condition="'$(NextMajorVersion)' == ''">$([MSBuild]::Add($(MajorVersion), 1))</NextMajorVersion>
+	</PropertyGroup>
+
+	<!--
+		Language and build configuration settings.
+		- LangVersion: Enforces the latest C# language features.
+		- ImplicitUsings: Enables implicit using directives for .NET SDK projects.
+		- Nullable: Enables nullable reference types for all projects.
+		- IsAotCompatible: Ensures compatibility with Ahead-Of-Time compilation (for NativeAOT scenarios).
+		- OutputType: Default output type for projects (Library by default).
+		- AnalysisMode/AnalysisLevel: Enables the latest code analysis rules.
+		- EnforceCodeStyleInBuild: Runs the code-style rules in the build. A violation fails it only where the rule is an error, or a warning
+		in a CI build; the rules of .editorconfig are suggestions (see docs/dev/code-standards.md).
+	-->
+	<PropertyGroup>
+		<LangVersion Condition="'$(LangVersion)' == ''">latest</LangVersion>
+		<ImplicitUsings Condition="'$(ImplicitUsings)' == ''">enable</ImplicitUsings>
+		<Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+		<IsAotCompatible Condition="'$(IsAotCompatible)' == ''">true</IsAotCompatible>
+		<OutputType Condition="'$(OutputType)' == ''">Library</OutputType>
+		<AnalysisMode Condition="'$(AnalysisMode)' == ''">All</AnalysisMode>
+		<AnalysisLevel Condition="'$(AnalysisLevel)' == ''">latest-all</AnalysisLevel>
+		<EnforceCodeStyleInBuild Condition="'$(EnforceCodeStyleInBuild)' == ''">true</EnforceCodeStyleInBuild>
+	</PropertyGroup>
+
+	<!--
+		Durable Task projects are never AOT-compatible: DurableTask.Core proxies activity interfaces at run time (Castle DynamicProxy), dispatches reflectively and is not trim-annotated.
+		Every project whose name has a 'DTFx' segment is forced off here, wherever it sits (a product folder, a pack folder, a sample), so that a new Durable Task project needs no
+		per-project or per-folder setting. The assignment is unconditional on purpose: the default above has already set the property, so a guard on an empty value would be dead.
+		A project file's own value still wins, since a project file is evaluated after this file.
+	-->
+	<PropertyGroup Condition="$(MSBuildProjectName) == 'DTFx' Or $(MSBuildProjectName.StartsWith('DTFx.')) Or $(MSBuildProjectName.EndsWith('.DTFx')) Or $(MSBuildProjectName.Contains('.DTFx.'))">
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<!--
+		Deterministic and continuous-integration build settings.
+		- Deterministic: Produces the same assembly from the same inputs, with one exception: a Release build stamps the build time
+		into FileVersion (build/AfterMicrosoftNetSdkProps.props), so two Release builds of one commit differ in that field. Every other
+		configuration uses a fixed file version and is byte-for-byte reproducible.
+		- TreatWarningsAsErrors: Enabled only when a CI build sets ContinuousIntegrationBuild=true, so analyzer,
+		code-style, and documentation warnings fail the pipeline while local inner-loop builds keep warnings
+		non-fatal for fast iteration.
+	-->
+	<PropertyGroup>
+		<Deterministic Condition="'$(Deterministic)' == ''">true</Deterministic>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == 'true'">
+		<TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)' == ''">true</TreatWarningsAsErrors>
+	</PropertyGroup>
+
+	<!--
+		Generator and source output settings.
+		- EmitCompilerGeneratedFiles: Outputs source-generated files for debugging and inspection.
+		- EnableConfigurationBindingGenerator: Enables source generation for configuration binding.
+	-->
+	<PropertyGroup>
+		<EmitCompilerGeneratedFiles Condition="'$(EmitCompilerGeneratedFiles)' == ''">true</EmitCompilerGeneratedFiles>
+		<EnableConfigurationBindingGenerator Condition="'$(EnableConfigurationBindingGenerator)' == ''">true</EnableConfigurationBindingGenerator>
+	</PropertyGroup>
+
+	<!--
+		Project authorship and copyright.
+		These values are used in NuGet package metadata and assembly attributes.
+	-->
+	<PropertyGroup>
+		<Authors Condition="'$(Authors)' == ''">Sailesh Bellamkonda</Authors>
+		<Company Condition="'$(Company)' == ''"></Company>
+		<Copyright Condition="'$(Copyright)' == ''">Copyright (c) 2026 Sailesh Bellamkonda</Copyright>
+	</PropertyGroup>
+
+	<!--
+		Shared NuGet package identity metadata.
+		RepositoryUrl/RepositoryType are deliberately NOT set here: Microsoft.SourceLink.GitHub (referenced for every
+		packable project in BeforeMicrosoftNETSdkTargets.props) derives both from the local git remote at build time,
+		so hardcoding them would only invite drift. Individual projects may override Description with something more
+		specific; PackageTags stays uniform across the solution.
+	-->
+	<PropertyGroup>
+		<Description Condition="'$(Description)' == ''">Part of the GoldBull dotnet-projects solution.</Description>
+		<PackageTags Condition="'$(PackageTags)' == ''">GoldBull</PackageTags>
+	</PropertyGroup>
+
+	<!--
+		Solution and custom import paths.
+		These properties define the location of the solution directory and custom MSBuild property/target imports.
+		They are used to inject additional build logic before/after standard MSBuild imports.
+		- CustomAfterMicrosoftCommonProps: Imports additional properties after Microsoft.Common.props.
+		- AfterMicrosoftNetSdkProps: Imports additional properties after Microsoft.NET.Sdk.props.
+		- BeforeMicrosoftNETSdkTargets: Imports additional targets before Microsoft.NET.Sdk.targets.
+	-->
+	<PropertyGroup>
+		<SolutionDir Condition="'$(SolutionDir)' == ''">$(MSBuildThisFileDirectory)</SolutionDir>
+		<CustomAfterMicrosoftCommonProps>$(CustomAfterMicrosoftCommonProps);$(MSBuildThisFileDirectory)build/AfterMicrosoftCommonProps.props</CustomAfterMicrosoftCommonProps>
+		<!--
+			CustomAfterMicrosoftCommonTargets: targets-side counterpart of CustomAfterMicrosoftCommonProps above,
+			pointing at build/AfterMicrosoftCommonProps.targets (paired by base name with
+			build/AfterMicrosoftCommonProps.props, which also imports the generated ProjectReferenceImports.g.props -
+			see that file's header comment for why it isn't imported directly here).
+		-->
+		<CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)build/AfterMicrosoftCommonProps.targets</CustomAfterMicrosoftCommonTargets>
+		<AfterMicrosoftNetSdkProps>$(AfterMicrosoftNetSdkProps);$(MSBuildThisFileDirectory)build/AfterMicrosoftNetSdkProps.props</AfterMicrosoftNetSdkProps>
+		<!--
+			build/PackageThirdPartyNotices.targets and build/PackageInternalDependencyRanges.targets are additional
+			BeforeMicrosoftNETSdkTargets entries, not nested inside build/BeforeMicrosoftNETSdkTargets.props: each is
+			a dedicated home for one pack-time concern (see their own header comments), kept separate so unrelated
+			pack customizations don't accumulate inside the general-purpose props file.
+		-->
+		<BeforeMicrosoftNETSdkTargets>$(BeforeMicrosoftNETSdkTargets);$(MSBuildThisFileDirectory)build/BeforeMicrosoftNETSdkTargets.props;$(MSBuildThisFileDirectory)build/PackageThirdPartyNotices.targets;$(MSBuildThisFileDirectory)build/PackageInternalDependencyRanges.targets</BeforeMicrosoftNETSdkTargets>
+	</PropertyGroup>
+</Project>

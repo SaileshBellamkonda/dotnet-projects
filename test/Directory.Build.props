@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	test/Directory.Build.props
+	Project-level MSBuild configuration for all test projects in the 'test' directory.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared/global settings.
+	- Disables NuGet packaging and AOT compatibility for test projects.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+	- Ensures all test projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the solution-level Directory.Build.props for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Disable NuGet packaging and AOT compatibility for test projects.
+	-->
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<PropertyGroup Condition=" $(MSBuildProjectName.EndsWith('.Tests')) " >
+		<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+		<OutputType>Exe</OutputType>
+	</PropertyGroup>
+</Project>

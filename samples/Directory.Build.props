@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	samples/Directory.Build.props
+	Project-level MSBuild configuration for all projects in the 'samples' directory: the runnable demo apps and the sample verbs library, which sets its own OutputType.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared/global settings.
+	- Defaults every sample to a runnable host (OutputType Exe); a sample that is a library says so in its own project file.
+	- Disables NuGet packaging: samples are demos, not shippable libraries, so they must not
+		inherit the root's Release-config default of IsPackable=true (see AfterMicrosoftNetSdkProps.props).
+	- Disables AOT compatibility: the web demos use Npgsql dynamic JSON and reflection-mode System.Text.Json, neither
+		of which are trim/AOT-safe, so they must not inherit the root's IsAotCompatible=true default either.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+</Project>

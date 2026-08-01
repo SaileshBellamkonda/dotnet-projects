@@ -1,0 +1,30 @@
+<!--
+	test/workflow/Store/Directory.Build.props
+	Project-level MSBuild configuration for all Workflow store test projects in the 'workflow/Store' directory.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name every Workflow store test project's root namespace is derived from, mirroring
+		src/workflow/Store/Directory.Build.props for the production project it tests.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures all Workflow store test projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Set the name every Workflow store test project's root namespace is derived from, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping (and .Tests suffix
+		stripping) still applies. Without this, MSBuildProjectNameForNamespace's automatic .Tests-only stripping
+		would leave the technology name (e.g. PostgreSQL) in the namespace, unlike the production project it tests.
+	-->
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Workflow.Store</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

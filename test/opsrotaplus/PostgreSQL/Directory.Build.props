@@ -1,0 +1,30 @@
+<!--
+	test/opsrotaplus/PostgreSQL/Directory.Build.props
+	Project-level MSBuild configuration for the OpsRotaPlus PostgreSQL store test project.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name the test's root namespace is derived from, mirroring src/opsrotaplus/PostgreSQL/Directory.Build.props
+		for the production project it tests — the technology name (PostgreSQL) is an internal detail this drops so
+		both sides share GoldBull.OpsRotaPlus.Store.
+
+	Why a Directory.Build.props and not a direct csproj PropertyGroup, despite being the only project in this
+	directory: see src/opsrotaplus/PostgreSQL/Directory.Build.props's own header comment — a project-body-level
+	MSBuildProjectNameForNamespace override sets the property but does not reach RootNamespace, since RootNamespace
+	is computed earlier, during the SDK's props phase.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures this project inherits global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Store</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

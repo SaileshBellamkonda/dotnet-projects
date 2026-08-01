@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	BeforeMicrosoftNETSdkTargets.props
+	Imported before Microsoft.NET.Sdk.targets for all projects.
+	Used to set target frameworks, runtime identifiers, dev dependencies, and special packaging rules.
+
+	- UseSAPDotNetConnector: Enables SAP .NET Connector support for Windows builds.
+	- TargetFrameworks: Sets supported .NET target frameworks for all projects.
+	- Dev Dependencies: Adds Roslynator analyzers and code fixers for code quality.
+	- SourceLink: Enables GitHub SourceLink for debugging.
+	- EnableSingleFileAnalyzer: Keeps the single-file analyzer on where a project drops only the AOT claim.
+	- AppSettings: Ensures all environment-specific appsettings.json files are copied for executables.
+	- SAP NCo: Adds references and dependencies for SAP .NET Connector if enabled.
+-->
+<Project>
+	<!--
+		Default target frameworks for all projects. Can be overridden by setting AdditionalTargetFrameworks or
+		DisableDefaultTargetFrameworks.
+
+		The solution targets net10.0 only, which makes the full .NET 10 / C# 14 surface available without
+		#if NET10_0_OR_GREATER guards, for example System.Threading.Lock (which .editorconfig prefers via
+		csharp_prefer_system_threading_lock) and [JsonStringEnumMemberName].
+
+		CodeTools opts out via DisableDefaultTargetFrameworks and stays on netstandard2.0, as Roslyn analyzers
+		must.
+	-->
+	<PropertyGroup>
+		<DefaultTargetFrameworks>net10.0</DefaultTargetFrameworks>
+	</PropertyGroup>
+
+	<!-- Enable Windows-specific build settings if SAP .NET Connector is used -->
+	<PropertyGroup Condition=" '$(UseSAPDotNetConnector)' == 'true' ">
+		<TargetFrameworkSuffix>-windows</TargetFrameworkSuffix>
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+	</PropertyGroup>
+
+	<!-- Generate target frameworks with suffixes for all projects -->
+	<PropertyGroup>
+		<DefaultTargetFrameworksWithSuffix>$(DefaultTargetFrameworks.Trim(';').Replace(';', '$(TargetFrameworkSuffix);'))$(TargetFrameworkSuffix)</DefaultTargetFrameworksWithSuffix>
+		<AdditionalTargetFrameworksWithSuffix Condition=" '$(AdditionalTargetFrameworks)' != '' ">$(AdditionalTargetFrameworks.Trim(';').Replace(';', '$(TargetFrameworkSuffix);'))$(TargetFrameworkSuffix)</AdditionalTargetFrameworksWithSuffix>
+
+		<FinalTargetFrameworks Condition=" '$(AdditionalTargetFrameworksWithSuffix)' != '' ">$(AdditionalTargetFrameworksWithSuffix)</FinalTargetFrameworks>
+		<FinalTargetFrameworks Condition=" '$(FinalTargetFrameworks)' != '' And '$(DisableDefaultTargetFrameworks)' != 'true' ">$(FinalTargetFrameworks);$(DefaultTargetFrameworksWithSuffix)</FinalTargetFrameworks>
+		<FinalTargetFrameworks Condition=" '$(FinalTargetFrameworks)' == '' ">$(DefaultTargetFrameworksWithSuffix)</FinalTargetFrameworks>
+		<FinalTargetFrameworks>$(FinalTargetFrameworks.Split(';'))</FinalTargetFrameworks>
+	</PropertyGroup>
+
+	<!-- Set supported target frameworks for all projects -->
+	<PropertyGroup>
+		<TargetFrameworks>$(FinalTargetFrameworks)</TargetFrameworks>
+	</PropertyGroup>
+
+	<!--
+		A project that is not packable never packs on build. Release turns GeneratePackageOnBuild on before the project file
+		is read (AfterMicrosoftNetSdkProps.props), so it is turned off here, where IsPackable is final. The native AOT
+		compiler fails the publish of a project that has it on: "GeneratePackageOnBuild is not supported for native
+		compilation".
+	-->
+	<PropertyGroup Condition=" '$(IsPackable)' != 'true' ">
+		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+	</PropertyGroup>
+
+	<!--
+		EnableSingleFileAnalyzer: the SDK turns it on from IsAotCompatible, so a project that sets IsAotCompatible to false and
+		keeps the trim and AOT analyzers on by hand would lose it, and a new Assembly.Location (IL3000) in it would go unreported.
+		This file is evaluated after the project body and before the SDK targets, so one group covers every such opt-out; a
+		project that sets the property itself keeps its value.
+	-->
+	<PropertyGroup Condition=" '$(IsAotCompatible)' == 'false' And '$(EnableTrimAnalyzer)' == 'true' And '$(EnableSingleFileAnalyzer)' == '' ">
+		<EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+	</PropertyGroup>
+
+	<!-- Add SourceLink for packable projects to enable GitHub debugging -->
+	<ItemGroup Condition=" '$(IsPackable)' == 'true' ">
+		<!-- SourceLink allows step-through debugging for source hosted on GitHub. -->
+		<!-- https://github.com/dotnet/sourcelink -->
+		<!--
+			buildtransitive is needed: the targets that write the SourceLink map and embed the untracked sources come from
+			dependencies of this package, which reach the project only as transitive build assets. Without it they are not
+			imported, and the reference still switches off the SourceLink built into the SDK.
+		-->
+		<PackageReference Include="Microsoft.SourceLink.GitHub">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<!-- Include LICENSE file in NuGet packages for packable projects -->
+	<ItemGroup Condition=" '$(IsPackable)' == 'true' ">
+		<None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="" />
+	</ItemGroup>
+
+	<!-- Add Roslynator analyzers and code fixers as dev dependencies for all projects -->
+	<ItemGroup Label="Dev Dependencies">
+		<PackageReference Include="Roslynator.Analyzers">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Roslynator.CodeAnalysis.Analyzers">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Roslynator.CodeFixes">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Roslynator.Formatting.Analyzers">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Roslynator.Refactorings">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<!-- Add common usings for all projects -->
+	<ItemGroup Label="Usings" Condition=" '$(MSBuildProjectName)' != 'CodeTools' ">
+		<Using Include="System.Collections.Concurrent" />
+		<Using Include="System.Collections.Frozen" />
+		<Using Include="System.ComponentModel" />
+		<Using Include="System.ComponentModel.DataAnnotations" />
+		<Using Include="System.Diagnostics" />
+		<Using Include="System.Diagnostics.CodeAnalysis" />
+		<Using Include="System.Globalization" />
+		<Using Include="System.IO" />
+		<Using Include="System.Net" />
+		<Using Include="System.Reflection" />
+		<Using Include="System.Runtime.CompilerServices" />
+		<Using Include="System.Runtime.ExceptionServices" />
+		<Using Include="System.Text" />
+		<Using Include="System.Text.Json" />
+		<Using Include="System.Text.Json.Nodes" />
+		<Using Include="System.Text.Json.Serialization" />
+		<Using Include="System.Text.RegularExpressions" />
+		<Using Include="System.Xml" />
+	</ItemGroup>
+
+	<!-- Remove build props/targets from content to avoid packaging them -->
+	<ItemGroup Condition=" '$(IsPackable)' == 'true' ">
+		<None Remove="build/**/*.props" />
+		<None Remove="build/**/*.targets" />
+	</ItemGroup>
+
+	<!-- Package build props/targets as content for NuGet consumers -->
+	<ItemGroup Condition=" '$(IsPackable)' == 'true' ">
+		<Content Include="build/Project.props" PackagePath="build/$(AssemblyName).props;buildTransitive/$(AssemblyName).props" Condition="Exists('build/Project.props')" />
+		<Content Include="build/Project.targets" PackagePath="build/$(AssemblyName).targets;buildTransitive/$(AssemblyName).targets" Condition="Exists('build/Project.targets')" />
+		<Content Include="build/**/*.props" Exclude="build/Project.props" PackagePath="%(Identity)" />
+		<Content Include="build/**/*.targets" Exclude="build/Project.targets" PackagePath="%(Identity)" />
+	</ItemGroup>
+
+	<!--
+		For a Razor class library the SDK writes build/$(PackageId).props and buildTransitive/$(PackageId).props to load the
+		package's static web assets, at the very paths build/Project.props is packed to above. A package holds one file per
+		path, so the SDK's two files are switched off, and build/Project.props of such a project imports the asset lists itself.
+	-->
+	<PropertyGroup Condition=" '$(UsingMicrosoftNETSdkRazor)' == 'true' And Exists('$(MSBuildProjectDirectory)/build/Project.props') ">
+		<StaticWebAssetsDisableProjectBuildPropsFileGeneration>true</StaticWebAssetsDisableProjectBuildPropsFileGeneration>
+		<StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>true</StaticWebAssetsDisableProjectBuildTransitivePropsFileGeneration>
+	</PropertyGroup>
+
+	<!-- Copy all environment-specific appsettings.json files for executables -->
+	<ItemGroup Label="AppSettings" Condition=" '$(OutputType)' == 'Exe' ">
+		<None Update="appsettings.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.json') ">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.Development.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.Development.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.Test.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.Test.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.Integration.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.Integration.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.QA.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.QA.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.UAT.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.UAT.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.Stage.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.Stage.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Update="appsettings.Production.json" Condition=" Exists('$(MSBuildProjectDirectory)/appsettings.Production.json') ">
+			<DependentUpon>appsettings.json</DependentUpon>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup Label="Serilog" Condition=" '$(OutputType)' == 'Exe' And '$(UseSerilog)' == 'true' ">
+		<PackageReference Include="Serilog" />
+		<PackageReference Include="Serilog.Expressions" />
+		<PackageReference Include="Serilog.Sinks.Console" />
+		<!-- Use Serilog.AspNetCore if Microsoft.NET.Sdk.Web -->
+		<PackageReference Include="Serilog.AspNetCore" Condition=" '$(UsingMicrosoftNETSdkWeb)' == 'true' " />
+		<PackageReference Include="Serilog.Extensions.Hosting" Condition=" '$(UsingMicrosoftNETSdkWeb)' != 'true' " />
+		<PackageReference Include="Serilog.Settings.Configuration" Condition=" '$(UsingMicrosoftNETSdkWeb)' != 'true' " />
+		<None Include="$(SolutionDir)/misc/serilog.json" Condition=" Exists('$(SolutionDir)/misc/serilog.json') ">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</None>
+	</ItemGroup>
+
+	<!-- Add SAP .NET Connector references and dependencies if enabled -->
+	<ItemGroup Label="SAP NCo" Condition=" '$(UseSAPDotNetConnector)' == 'true' ">
+		<None Include="$(MSBuildThisFileDirectory)ref/sapnco31/**/*.*" >
+			<Visible>false</Visible>
+			<Pack>false</Pack> <!-- TBD: Check if there is a way to reference from nuget package using props -->
+			<PackagePath>sapnco31/%(RecursiveDir)%(Filename)%(Extension)</PackagePath>
+		</None>
+
+		<Reference Include="$(MSBuildThisFileDirectory)ref/sapnco31/sapnco.dll">
+			<Private>true</Private>
+		</Reference>
+		<Reference Include="$(MSBuildThisFileDirectory)ref/sapnco31/sapnco_utils.dll">
+			<Private>true</Private>
+		</Reference>
+		<PackageReference Include="System.Configuration.ConfigurationManager" />
+		<None Update="$(MSBuildThisFileDirectory)ref/sapnco31/ijwhost.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</None>
+		<None Update="$(MSBuildThisFileDirectory)ref/sapnco31/cpc4n.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</None>
+		<None Update="$(MSBuildThisFileDirectory)ref/sapnco31/*.pdb" Condition=" $(Configuration.StartsWith('Debug')) ">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</None>
+	</ItemGroup>
+
+	<!--
+		CodeTools is a source generator, consumed as an analyzer only. CodeToolsReferenceOutputAssembly=true is the opt-in of its
+		own test project, which also references the assembly so the generator can be driven in-process.
+	-->
+	<ItemGroup Label="Code Tools" Condition=" '$(MSBuildProjectName)' != 'CodeTools' ">
+		<ProjectReference Include="$(SolutionDir)src\foundation\CodeTools\CodeTools.csproj" >
+			<OutputItemType>Analyzer</OutputItemType>
+			<ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+		</ProjectReference>
+		<ProjectReference Update="$(SolutionDir)src\foundation\CodeTools\CodeTools.csproj" Condition=" '$(CodeToolsReferenceOutputAssembly)' == 'true' ">
+			<ReferenceOutputAssembly>true</ReferenceOutputAssembly>
+		</ProjectReference>
+	</ItemGroup>
+
+	<!--
+		UseOptions: opt-in property set per project or per family (e.g.
+		src/opsrotaplus/Notifications/Directory.Build.props). It adds the Microsoft.Extensions.Options package and the
+		usings of the dependency injection namespaces.
+	-->
+	<ItemGroup Label="UseOptions" Condition=" '$(UseOptions)' == 'true' ">
+		<PackageReference Include="Microsoft.Extensions.Options" />
+
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<!--
+		UseLogging: opt-in set per project or per family (e.g. src/opsrotaplus/Notifications/Directory.Build.props). References the
+		Logging.Abstractions foundation project, whose build/Project.props brings Microsoft.Extensions.Logging, the ILogger alias and
+		GoldBull.Logging into every consumer (LogException, AuditScope, [LocalizedLoggerMessage]).
+	-->
+	<ItemGroup Label="UseLogging" Condition=" '$(UseLogging)' == 'true' And '$(MSBuildProjectName)' != 'Logging.Abstractions' ">
+		<ProjectReference Include="$(SolutionDir)src\foundation\Logging\Abstractions\Logging.Abstractions.csproj" />
+	</ItemGroup>
+
+	<!--
+		UseLogging also hands the project's .resx files to the CodeTools generator (the AddResxFilesAsLogMessageSources target in
+		src/foundation/CodeTools/build/Project.targets, which reaches every project through the CodeTools reference below and ships in
+		the GoldBull.CodeTools package). The target is opt-out for a package consumer; in this repo it is opt-in through UseLogging.
+	-->
+	<PropertyGroup Condition=" '$(UseLogging)' != 'true' Or '$(MSBuildProjectName)' == 'Logging.Abstractions' ">
+		<SkipAddResxFilesAsLogMessageSources Condition=" '$(SkipAddResxFilesAsLogMessageSources)' == '' ">true</SkipAddResxFilesAsLogMessageSources>
+	</PropertyGroup>
+
+	<!--
+		UseCompliance: opt-in set per project or per family. References the Compliance.Abstractions foundation project, whose
+		build/Project.props brings the Microsoft.Extensions.Compliance usings and GoldBull.Compliance (the data taxonomy, the masking
+		redactors and RedactorProvider) into every consumer.
+	-->
+	<ItemGroup Label="UseCompliance" Condition=" '$(UseCompliance)' == 'true' And '$(MSBuildProjectName)' != 'Compliance.Abstractions' ">
+		<ProjectReference Include="$(SolutionDir)src\foundation\Compliance\Abstractions\Compliance.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

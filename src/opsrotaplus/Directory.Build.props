@@ -1,0 +1,25 @@
+<!--
+	src/opsrotaplus/Directory.Build.props
+	Project-level MSBuild configuration for all OpsRotaPlus product projects in the 'opsrotaplus' directory.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared/global settings.
+	- Sets the product-level namespace default (OpsRotaPlus) every plain OpsRotaPlus project relies on directly;
+		PostgreSQL, Workflow, and Notifications each pin their own more specific value in their own nested
+		Directory.Build.props, since their namespaces aren't OpsRotaPlus itself.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+	- Ensures all OpsRotaPlus projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the solution-level Directory.Build.props for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

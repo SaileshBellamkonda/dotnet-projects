@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AfterMicrosoftNetSdkProps.props
+	Imported after Microsoft.NET.Sdk.props for all projects.
+	Used to set versioning, build, and packaging properties for Debug/Release configurations.
+
+	- VersionSuffix: Appends a suffix (e.g., rc) for release candidates.
+	- Version/FileVersion: Sets semantic and file versioning for assemblies.
+	- Debug/Release: Controls build output, symbols, optimization, and constants.
+	- Local configurations: package assets are resolved from the global packages folder, not copied.
+	- Packaging: Controls NuGet package metadata, validation, and auditing.
+	- Notice families: Marks the projects that ship a notice section shared with other packages (see below).
+-->
+<Project>
+	<!-- Set version suffix for release candidates -->
+	<PropertyGroup Condition=" '$(IsReleaseCandidate)' == 'true' ">
+		<VersionSuffix Condition=" '$(VersionSuffix)' == '' ">rc</VersionSuffix>
+	</PropertyGroup>
+
+	<!--
+		Set default version and file version if not specified.
+		Release stamps the build time into FileVersion. Every other configuration uses a fixed file version: a value that
+		differs on each build rewrites the generated assembly info, so the compiler runs again for every project of an
+		unchanged tree.
+	-->
+	<PropertyGroup>
+		<Version Condition=" '$(Version)' == '' ">$(MajorVersion).$(MinorVersion).$(PatchVersion)</Version>
+		<FileVersion Condition=" '$(FileVersion)' == '' And '$(Configuration)' == 'Release' ">$([System.DateTime]::UtcNow.Year).$([System.DateTime]::UtcNow.DayOfYear).$([System.DateTime]::UtcNow.ToString("HHmm")).$([System.DateTime]::UtcNow.ToString("ssfff"))</FileVersion>
+		<FileVersion Condition=" '$(FileVersion)' == '' ">$(MajorVersion).$(MinorVersion).$(PatchVersion).0</FileVersion>
+	</PropertyGroup>
+
+	<!--
+		Symbols in every configuration. The value is assigned without a guard on purpose: the SDK has already set
+		DebugSymbols to false outside Debug when this file is imported, so a guard on an empty value never applies. A
+		project file or -p:DebugSymbols=false still wins.
+	-->
+	<PropertyGroup>
+		<DebugSymbols>true</DebugSymbols>
+	</PropertyGroup>
+
+	<!-- Debug configuration settings -->
+	<PropertyGroup Condition=" $(Configuration.StartsWith('Debug')) ">
+		<GeneratePackageOnBuild Condition=" '$(GeneratePackageOnBuild)' == '' ">false</GeneratePackageOnBuild>
+		<IsPackable Condition=" '$(IsPackable)' == '' ">false</IsPackable>
+		<DefineConstants>$(DefineConstants);DEBUG;TRACE</DefineConstants>
+		<DebugType Condition=" '$(DebugType)' == '' ">portable</DebugType>
+		<Optimize Condition=" '$(Optimize)' == '' ">false</Optimize>
+	</PropertyGroup>
+
+	<!--
+		Release packs on build; ReleaseLocal does not. The value is assigned without a guard on purpose:
+		Microsoft.NET.Sdk.props has already set GeneratePackageOnBuild to false when this file is imported, so a guard on an
+		empty value never applies. A project file or -p:GeneratePackageOnBuild=false still wins.
+		Not under `dotnet pack`, which sets _IsPacking: with the property on, `dotnet pack` does not build first, so it fails
+		on a clean tree and silently packs the outputs of an earlier build on a changed one.
+	-->
+	<PropertyGroup Condition=" '$(Configuration)' == 'Release' And '$(_IsPacking)' != 'true' ">
+		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+	</PropertyGroup>
+
+	<!-- Release configuration settings (ReleaseLocal included) -->
+	<PropertyGroup Condition=" $(Configuration.StartsWith('Release')) ">
+		<IsPackable Condition=" '$(IsPackable)' == '' ">true</IsPackable>
+		<DefineConstants>$(DefineConstants);RELEASE;TRACE</DefineConstants>
+		<DebugType Condition=" '$(DebugType)' == '' ">portable</DebugType>
+		<Optimize Condition=" '$(Optimize)' == '' ">true</Optimize>
+	</PropertyGroup>
+
+	<!--
+		Local configurations (Debug, ReleaseLocal): NuGet package assets are not copied to the output folder. The host
+		resolves them from the global packages folder instead, so every clone and worktree shares one copy.
+		- GenerateRuntimeConfigDevFile: the SDK writes <name>.runtimeconfig.dev.json, which names the probing folders, for
+			no target framework from net6.0 on unless asked to. Without that file the packages are not found at run time. It
+			is on for every project, because a project that launches a referenced program needs that program's file too.
+		- AdditionalProbingPath: the global packages folder. The SDK adds it today; naming it keeps that independent of the SDK.
+		Release keeps complete output folders, so that its output runs wherever it is copied. A project that must keep its
+		packages beside it sets CopyLocalLockFileAssemblies=true in its own file, with the reason.
+	-->
+	<PropertyGroup Condition=" '$(Configuration)' == 'Debug' Or '$(Configuration)' == 'ReleaseLocal' ">
+		<CopyLocalLockFileAssemblies Condition=" '$(CopyLocalLockFileAssemblies)' == '' ">false</CopyLocalLockFileAssemblies>
+		<GenerateRuntimeConfigDevFile Condition=" '$(GenerateRuntimeConfigDevFile)' == '' ">true</GenerateRuntimeConfigDevFile>
+	</PropertyGroup>
+	<ItemGroup Condition=" '$(Configuration)' == 'Debug' Or '$(Configuration)' == 'ReleaseLocal' ">
+		<AdditionalProbingPath Include="$(NuGetPackageRoot)" />
+	</ItemGroup>
+
+	<!-- NuGet packaging and auditing settings for packable projects -->
+	<PropertyGroup Condition=" '$(IsPackable)' == 'true' ">
+		<PackageLicenseFile Condition=" '$(PackageLicenseFile)' == '' ">LICENSE</PackageLicenseFile>
+		<PackageVersion Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</PackageVersion>
+		<PackageVersion Condition="'$(VersionSuffix)' == ''">$(Version)</PackageVersion>
+		<EnablePackageValidation Condition=" '$(EnablePackageValidation)' == '' ">true</EnablePackageValidation>
+
+		<EmbedAllSources Condition=" '$(EmbedAllSources)' == '' ">false</EmbedAllSources>
+		<EmbedUntrackedSources Condition=" '$(EmbedUntrackedSources)' == '' ">true</EmbedUntrackedSources>
+		<!--
+			The portable PDB ships inside the package, beside its assembly in lib/; there is no symbol package. NuGet puts its
+			own extensions in front of this value, so .pdb is appended to them and replaces none.
+		-->
+		<AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+		<PublishRepositoryUrl Condition=" '$(PublishRepositoryUrl)' == '' ">true</PublishRepositoryUrl>
+
+		<ProduceReferenceAssembly Condition=" '$(ProduceReferenceAssembly)' == '' ">true</ProduceReferenceAssembly>
+	</PropertyGroup>
+
+	<!--
+		Notice families (see build/PackageThirdPartyNotices.targets). A section of THIRD-PARTY-NOTICES.md that several packages ship has
+		one target gated on a family property, and this file sets the property for every member from a path convention, so that no
+		project file carries it and a new member needs no change here. A project that embeds vendored templates is a member of the
+		vendored templates family: its templates folder holds the version file of the converted collection. Today those are nine projects: the MikroTik
+		package, the PaloAlto package, the Juniper package, the Fortinet package, the Huawei package, the Linux package, the Vyos package, the Arista package and the Cisco package. The TextExtract
+		engine carries no templates any more, so it is not a member. The Huawei package
+		also owns a rule with a notice of its own, so its two notices are two files (see build/PackageThirdPartyNotices.targets).
+		A second family adds a property group like this one beside it. A value set earlier (on the command line) is kept.
+	-->
+	<PropertyGroup Condition=" '$(EmbedsVendoredTemplates)' == '' And Exists('$(MSBuildProjectDirectory)/templates/NTC_TEMPLATES_VERSION') ">
+		<EmbedsVendoredTemplates>true</EmbedsVendoredTemplates>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<!-- Enable NuGet package auditing -->
+		<NuGetAudit Condition=" '$(NuGetAudit)' == '' ">true</NuGetAudit>
+
+		<!-- Audit direct and transitive packages -->
+		<NuGetAuditMode Condition=" '$(NuGetAuditMode)' == '' ">all</NuGetAuditMode>
+
+		<!-- Report low, moderate, high and critical advisories -->
+		<NuGetAuditLevel Condition=" '$(NuGetAuditLevel)' == '' ">low</NuGetAuditLevel>
+	</PropertyGroup>
+
+	<PropertyGroup Condition=" '$(IsPackable)' != 'true' ">
+		<WarnOnPackingNonPackableProject Condition=" '$(WarnOnPackingNonPackableProject)' == '' ">false</WarnOnPackingNonPackableProject>
+	</PropertyGroup>
+
+	<!--
+		A CI build of a packable project fails when the compiler was given no SourceLink map. Without the SourceLink targets
+		the build succeeds all the same, and its package ships a PDB with the paths of the build machine and without the
+		generated sources. Only CI builds are checked: a local build of a tree without a git remote has no map.
+	-->
+	<Target Name="VerifyPackageSourceLink" AfterTargets="CoreCompile" Condition=" '$(IsPackable)' == 'true' And '$(ContinuousIntegrationBuild)' == 'true' And '$(DesignTimeBuild)' != 'true' ">
+		<Error Condition=" '$(SourceLink)' == '' " Text="$(MSBuildProjectName) is packable and was built without a SourceLink map: check that the SourceLink targets are imported and that the repository has a remote." />
+	</Target>
+
+	<!--
+		PackageProjectUrl falls back to RepositoryUrl, but Microsoft.SourceLink.GitHub only derives RepositoryUrl
+		from the local git remote inside a build-time target - too late for the property groups above, which are
+		evaluated before any target runs. Set the fallback in its own target instead, immediately before the
+		nuspec is generated, by which point SourceLink's git-detection target has already run.
+	-->
+	<Target Name="SetFallbackPackageProjectUrl" BeforeTargets="GenerateNuspec" Condition=" '$(IsPackable)' == 'true' And '$(PackageProjectUrl)' == '' ">
+		<PropertyGroup>
+			<PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+		</PropertyGroup>
+	</Target>
+</Project>

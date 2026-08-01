@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AfterMicrosoftCommonProps.targets
+	Targets-side counterpart of build/AfterMicrosoftCommonProps.props - same base name, paired via the two matched
+	SDK extensibility points (CustomAfterMicrosoftCommonProps / CustomAfterMicrosoftCommonTargets, both wired in
+	Directory.Build.props) so the generated ProjectReferenceImports.g.props and .g.targets (written by
+	ImportProjectReferenceBuildFiles in Directory.Build.targets) are imported through the same mechanism.
+
+	Deliberately not the SDK's implicit $(MSBuildProjectFile).*.targets wildcard import: that resolves via
+	MSBuild's glob/directory-enumeration cache and, under node reuse, can import a stale, already-deleted filename
+	right after `dotnet clean` runs (dotnet/msbuild#5797), failing with MSB4019. This Condition="Exists(...)"
+	Import re-checks live at evaluation time instead.
+
+	For more info, see: https://github.com/dotnet/msbuild/issues/5797#issuecomment-1811511859
+-->
+<Project>
+	<Import Project="$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.targets" Condition=" Exists('$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.targets') " />
+</Project>

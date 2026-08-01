@@ -1,0 +1,35 @@
+<!--
+	src/opsrotaplus/PostgreSQL/Directory.Build.props
+	Project-level MSBuild configuration for the OpsRotaPlus PostgreSQL store project.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name the store's root namespace is derived from — GoldBull.OpsRotaPlus.Store, not
+		GoldBull.OpsRotaPlus.PostgreSQL — matching the GoldBull.Workflow.Store.PostgreSQL / GoldBull.Workflow.Store
+		precedent elsewhere in the solution: the technology name stays in the package ID, not the namespace.
+
+	Why a Directory.Build.props and not a direct csproj PropertyGroup, despite being the only project in this
+	directory: MSBuildProjectNameForNamespace-driven RootNamespace is computed inside build/AfterMicrosoftCommonProps.props,
+	hooked via CustomAfterMicrosoftCommonProps — part of the SDK's props phase, which runs BEFORE the project
+	file's own body content ever evaluates. A PropertyGroup written directly in this csproj sets
+	MSBuildProjectNameForNamespace successfully (verifiable with `dotnet msbuild -getProperty:MSBuildProjectNameForNamespace`)
+	but RootNamespace itself silently keeps its earlier, un-overridden value (verified with
+	`-getProperty:RootNamespace` — confirmed broken this way for this exact project before this file existed).
+	Directory.Build.props files participate in the earlier import chain Microsoft.Common.props itself walks, so
+	only this mechanism actually reaches RootNamespace in time.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures this project inherits global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Store</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

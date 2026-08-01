@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	PackageInternalDependencyRanges.targets
+	Imported for all projects via the BeforeMicrosoftNETSdkTargets list in the root Directory.Build.props
+	(alongside build/PackageThirdPartyNotices.targets, not nested inside build/BeforeMicrosoftNETSdkTargets.props).
+
+	Every packable project in this solution, whatever its product folder, shares one solution-wide version -
+	$(MajorVersion).$(MinorVersion).$(PatchVersion) in the root Directory.Build.props. When a packable project has a
+	ProjectReference to another packable project in this repo, `dotnet pack` auto-generates a NuGet <dependency> for it
+	using the referenced project's bare PackageVersion (e.g. "3.0.0"), which NuGet treats as an unbounded minimum
+	("&gt;= 3.0.0", no upper bound). A later major-version line (breaking changes, MajorVersion bumped) could then be
+	silently pulled into a package of the current major version the moment both versions are visible to the same
+	restore. There is no supported way to make a ProjectReference emit a bounded range instead - see
+	NuGet/Home#5556 and #5540 (both open), and the "Project to project references" section of
+	https://learn.microsoft.com/en-us/nuget/reference/msbuild-targets, which documents no such override.
+
+	BoundInternalProjectReferenceDependencyVersions works around this by rewriting the private
+	_ProjectReferencesWithVersions item - populated by the equally private _GetProjectReferenceVersions target and
+	consumed by GenerateNuspec - before the nuspec is generated, turning every bare "3.0.0" into a bounded
+	"[3.0.0,4.0.0-0)". The upper bound needs the "-0" prerelease marker, not just ".0.0": SemVer2 sorts every
+	prerelease of 4.0.0 below the 4.0.0 release itself, so a plain ".0.0" upper bound would still admit
+	"4.0.0-preview.1" etc. - exactly what an in-development next major line would publish first. No package-ID filtering
+	is needed here: every entry in this item is, in this repo, a sibling GoldBull.* package.
+
+	Because _ProjectReferencesWithVersions/_GetProjectReferenceVersions are undocumented, "_"-prefixed NuGet SDK
+	internals with no compatibility guarantee, VerifyInternalProjectReferenceDependencyVersions re-reads the
+	generated nuspec immediately after and fails the build if any GoldBull.* dependency's version isn't a range -
+	so a future SDK update that silently stops the rewrite from firing breaks the build loudly instead of shipping
+	an unbounded package again. It only inspects dependencies whose id starts with $(RootNamespacePrefix):
+	external PackageReference dependencies (Npgsql, Serilog, etc.) are also emitted as bare versions and are not
+	part of what this file is trying to bound.
+
+	The bounded range itself makes NuGet warn NU5104 ("a stable release should not have a prerelease dependency"),
+	since the range's upper bound carries a prerelease marker even though the package being packed is stable. This
+	warning is expected for every internal dependency here and is suppressed accordingly - verified empirically
+	against an isolated test project (dotnet pack with -p:TreatWarningsAsErrors=true, which this repo's CI enables
+	via ContinuousIntegrationBuild - see that condition in the root Directory.Build.props) before choosing to
+	suppress rather than leave it to fail every pack.
+-->
+<Project>
+	<PropertyGroup Condition=" '$(IsPackable)' == 'true' ">
+		<NoWarn>$(NoWarn);NU5104</NoWarn>
+	</PropertyGroup>
+
+	<Target Name="BoundInternalProjectReferenceDependencyVersions" AfterTargets="_GetProjectReferenceVersions"
+			BeforeTargets="GenerateNuspec" Condition=" '$(IsPackable)' == 'true' ">
+		<ItemGroup>
+			<_ProjectReferencesWithVersions>
+				<ProjectVersion Condition=" '%(_ProjectReferencesWithVersions.ProjectVersion)' != '' ">[%(ProjectVersion), $(NextMajorVersion).0.0-0)</ProjectVersion>
+			</_ProjectReferencesWithVersions>
+		</ItemGroup>
+	</Target>
+
+	<Target Name="VerifyInternalProjectReferenceDependencyVersions" AfterTargets="GenerateNuspec"
+			Condition=" '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_InternalDependencyRangeNuspecPath>$(NuspecOutputPath)$(PackageId).$(PackageVersion).nuspec</_InternalDependencyRangeNuspecPath>
+		</PropertyGroup>
+		<XmlPeek XmlInputPath="$(_InternalDependencyRangeNuspecPath)"
+				Query="//*[local-name()='dependency' and starts-with(@id,'$(RootNamespacePrefix)')]/@version"
+				Condition=" Exists('$(_InternalDependencyRangeNuspecPath)') ">
+			<Output TaskParameter="Result" ItemName="_InternalDependencyRangeVersions" />
+		</XmlPeek>
+		<ItemGroup>
+			<!-- A bounded range always contains a comma-separated lower/upper pair; a bare version never does. -->
+			<_UnboundedInternalDependency Include="%(_InternalDependencyRangeVersions.Identity)"
+				Condition=" !$([MSBuild]::ValueOrDefault('%(_InternalDependencyRangeVersions.Identity)', '').Contains(',')) " />
+		</ItemGroup>
+		<Error Condition=" '@(_UnboundedInternalDependency)' != '' "
+				Text="BoundInternalProjectReferenceDependencyVersions did not apply to one or more dependencies in $(_InternalDependencyRangeNuspecPath): @(_UnboundedInternalDependency). This usually means the .NET SDK renamed or removed the private _GetProjectReferenceVersions target this hook relies on - see build/PackageInternalDependencyRanges.targets." />
+	</Target>
+</Project>

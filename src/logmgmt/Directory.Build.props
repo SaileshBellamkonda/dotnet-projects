@@ -1,0 +1,30 @@
+<!--
+	src/logmgmt/Directory.Build.props
+	Project-level MSBuild configuration for all LogMgmt product projects in the 'logmgmt' directory.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared/global settings.
+	- Sets a shared root namespace for every LogMgmt project (contracts, gRPC hosting, PostgreSQL store, Serilog sink).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+	- Ensures all LogMgmt projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the solution-level Directory.Build.props for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Set the name every LogMgmt project's root namespace is derived from, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping (and .Tests/.Abstractions
+		suffix stripping) still applies — the technology name (e.g. PostgreSQL) is an internal detail this drops.
+		Abstractions would resolve to the same value through the normal .Abstractions-suffix stripping alone; set
+		explicitly here anyway so all four LogMgmt projects share one uniform, discoverable namespace.
+	-->
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>LogMgmt</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

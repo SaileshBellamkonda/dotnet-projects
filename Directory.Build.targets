@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Directory.Build.targets
+	Centralized MSBuild targets for all projects in the solution.
+
+	- IncludeAdditionalFilesToClean: Deletes the generated ProjectReferenceImports.g.props/.targets (and
+		GlobalUsings.g.cs) as part of `dotnet clean`.
+	- ImportProjectReferenceBuildFiles: Gathers referenced project .props/.targets for auto-import.
+	- CollectImportProjectReferenceProps/Targets: Recursively collects .props/.targets from project references.
+	- Writes ProjectReferenceImports.g.props/.g.targets, imported via build/AfterMicrosoftCommonProps.props/.targets
+		(hooked through CustomAfterMicrosoftCommonProps/CustomAfterMicrosoftCommonTargets in Directory.Build.props)
+		instead of relying on the SDK's implicit $(MSBuildProjectFile).*.props/.targets wildcard import. That
+		implicit import resolves via MSBuild's glob/directory-enumeration cache and, under node reuse, can import a
+		stale, already-deleted filename right after Clean runs (dotnet/msbuild#5797), failing with MSB4019. An
+		explicit Condition="Exists(...)" Import re-checks live at evaluation time, so a concurrent Clean just skips
+		the import for that pass instead of failing.
+
+	For more info, see: https://github.com/dotnet/msbuild/issues/5797#issuecomment-1811511859
+-->
+<Project>
+	<!--
+		IncludeAdditionalFilesToClean target: Adds additional generated files to the Clean target.
+		- Runs before CoreClean so the generated .props/.targets and global usings file are cleaned up.
+	-->
+	<Target Name="IncludeAdditionalFilesToClean" BeforeTargets="CoreClean">
+		<ItemGroup>
+			<Clean Include="$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.props" Condition=" Exists('$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.props') " />
+			<Clean Include="$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.targets" Condition=" Exists('$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.targets') " />
+			<Clean Include="$(IntermediateOutputPath)$(MSBuildProjectName).GlobalUsings.g.cs" Condition=" Exists('$(IntermediateOutputPath)$(MSBuildProjectName).GlobalUsings.g.cs') " />
+		</ItemGroup>
+	</Target>
+
+	<!--
+		ImportProjectReferenceBuildFiles target:
+		- Runs before CollectPackageReferences/PrepareForBuild.
+		- Gathers .props/.targets from all referenced projects (recursively).
+		- Writes ProjectReferenceImports.g.props/.g.targets, imported via build/AfterMicrosoftCommonProps.props/.targets
+			(not via the SDK's implicit $(MSBuildProjectFile).*.props/.targets wildcard - see header comment for why).
+
+		The project file itself is an input: the generated .props is imported during evaluation but written during
+		execution, so it always lags one build behind. Without the project file, removing a ProjectReference leaves
+		every input older than the generated output, the target is skipped as up to date, and the next build still
+		imports the removed project's build/Project.props - surfacing as a CS0234 on a global using for an assembly
+		that is no longer referenced.
+	-->
+	<Target
+		Name="ImportProjectReferenceBuildFiles"
+		BeforeTargets="CollectPackageReferences;PrepareForBuild;Restore;ResolveProjectReferences"
+		AfterTargets="Clean"
+		Inputs="@(ProjectReference);$(MSBuildThisFileFullPath);$(MSBuildProjectFullPath)"
+		Outputs="$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.props;$(MSBuildProjectExtensionsPath)ProjectReferenceImports.g.targets"
+	>
+		<CallTarget
+			Targets="CollectImportProjectReferenceProps"
+			Condition="'@(ProjectReference)' != ''"
+		>
+			<Output TaskParameter="TargetOutputs" ItemName="_ProjectProps"/>
+		</CallTarget>
+
+		<CallTarget
+			Targets="CollectImportProjectReferenceTargets"
+			Condition="'@(ProjectReference)' != ''"
+		>
+			<Output TaskParameter="TargetOutputs" ItemName="_ProjectTargets"/>
+		</CallTarget>
+
+		<ItemGroup>
+			<!-- Deduplicate .props/.targets -->
+			<_Props Include="@(_ProjectProps->Distinct())" />
+			<_Targets Include="@(_ProjectTargets->Distinct())" />
+		</ItemGroup>
+
+		<!-- Generate import lines for .props files -->
+		<ItemGroup>
+			<_PropsLines Include="&lt;Project&gt;" />
+			<_PropsLines Include="&#9;&lt;Import Project=&quot;%(_Props.Identity)&quot; Condition=&quot;Exists('%(_Props.Identity)')&quot; /&gt;" Condition="@(_Props) != ''" />
+			<_PropsLines Include="&lt;/Project&gt;" />
+		</ItemGroup>
+
+		<!-- Generate import lines for .targets files -->
+		<ItemGroup>
+			<_TargetsLines Include="&lt;Project&gt;" />
+			<_TargetsLines Include="&#9;&lt;Import Project=&quot;%(_Targets.Identity)&quot; Condition=&quot;Exists('%(_Targets.Identity)')&quot; /&gt;" Condition="@(_Targets) != ''" />
+			<_TargetsLines Include="&lt;/Project&gt;" />
+		</ItemGroup>
+
+		<PropertyGroup>
+			<_MSBuildProjectExtensionsPath Condition="'$(_MSBuildProjectExtensionsPath)' == ''">$(MSBuildProjectExtensionsPath)</_MSBuildProjectExtensionsPath>
+		</PropertyGroup>
+
+		<!-- Write the collected props and targets imports to files, imported explicitly below -->
+		<WriteLinesToFile File="$(_MSBuildProjectExtensionsPath)ProjectReferenceImports.g.props" Lines="@(_PropsLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<WriteLinesToFile File="$(_MSBuildProjectExtensionsPath)ProjectReferenceImports.g.targets" Lines="@(_TargetsLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+	</Target>
+
+	<!--
+		CollectImportProjectReferenceProps/Targets:
+		- Recursively collects .props/.targets from all project references.
+		- Used by ImportProjectReferenceBuildFiles to build the import list.
+	-->
+	<Target Name="CollectImportProjectReferenceProps" Outputs="@(_ProjectProps)">
+		<MSBuild
+			Projects="@(ProjectReference)"
+			Targets="CollectImportProjectReferenceProps"
+			Properties="_MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath)"
+			Condition="'@(ProjectReference)' != ''"
+		>
+			<Output TaskParameter="TargetOutputs" ItemName="_ReferenceProps"/>
+		</MSBuild>
+		<ItemGroup>
+			<_ProjectPropsLocal Include="@(ProjectReference->'%(RootDir)%(Directory)build/Project.props')" Condition="Exists('%(RootDir)%(Directory)build/Project.props')" />
+			<_ProjectPropsLocal Include="@(_ReferenceProps)" />
+		</ItemGroup>
+		<ItemGroup>
+			<_ProjectProps Include="@(_ProjectPropsLocal->Distinct())" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="CollectImportProjectReferenceTargets" Outputs="@(_ProjectTargets)">
+		<MSBuild
+			Projects="@(ProjectReference)"
+			Targets="CollectImportProjectReferenceTargets"
+			Properties="_MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath)"
+			Condition="'@(ProjectReference)' != ''"
+		>
+			<Output TaskParameter="TargetOutputs" ItemName="_ReferenceTargets"/>
+		</MSBuild>
+		<ItemGroup>
+			<_ProjectTargetsLocal Include="@(ProjectReference->'%(RootDir)%(Directory)build/Project.targets')" Condition="Exists('%(RootDir)%(Directory)build/Project.targets')" />
+			<_ProjectTargetsLocal Include="@(_ReferenceTargets)" />
+		</ItemGroup>
+		<ItemGroup>
+			<_ProjectTargets Include="@(_ProjectTargetsLocal->Distinct())" />
+		</ItemGroup>
+	</Target>
+
+	<!--
+		Optional: Force project reload after import (disabled by default).
+		Uncomment to enable forced reload after build file changes.
+		Because most IDEs do not reload the project file up until after it has been modified, we need to force a reload of the project file by making a dummy change to it.
+	-->
+	<!--<Target Name="ForceProjectReload" AfterTargets="ImportProjectReferenceBuildFiles">
+		<Touch Files="$(MSBuildProjectFullPath)">
+			<Output TaskParameter="TouchedFiles" ItemName="FilesTouched"/>
+		</Touch>
+	</Target>-->
+</Project>

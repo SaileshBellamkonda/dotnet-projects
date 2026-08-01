@@ -1,0 +1,45 @@
+<!--
+	src/nettiller/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the NetTiller Workflow sub-product (this project and its Abstractions
+	and Steps children).
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Pins the name the Workflow and Abstractions projects' root namespace is derived from to NetTiller.Workflow,
+		purely defensively: src/nettiller/ has no product-level namespace default today, so the .Abstractions-suffix
+		auto-strip alone already produces this same value for the Abstractions child, and the Workflow project's own
+		name already equals its intended namespace. This file makes that choice explicit rather than implicit,
+		matching the pattern used elsewhere in the solution (ServiceNow.Workflow, LogMgmt,
+		OpsRotaPlus.Notifications, Workflow.Store.ConformanceKit).
+	- Deliberately excludes the Steps child from that override: Steps' own intended namespace
+		(NetTiller.Workflow.Steps) is a *different* value from the other two, and its own project name already
+		derives it correctly with no override at all — forcing it to "NetTiller.Workflow" here would silently drop
+		its ".Steps" segment.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain. No
+		intermediate src/nettiller/Directory.Build.props exists, so this walks straight to src/Directory.Build.props.
+	- Ensures all three Workflow sub-product projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup Condition=" '$(MSBuildProjectName)' != 'NetTiller.Workflow.Steps' ">
+		<MSBuildProjectNameForNamespace>NetTiller.Workflow</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: all three projects build on the Workflow engine, whose step clients are DispatchProxy types and
+		whose step and workflow scanning reflects. The packages therefore do not claim it; the trim and AOT analyzers stay
+		on for their own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+</Project>

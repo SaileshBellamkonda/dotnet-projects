@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	PackageThirdPartyNotices.targets
+	Imported for all projects via the BeforeMicrosoftNETSdkTargets list in the root Directory.Build.props
+	(alongside build/BeforeMicrosoftNETSdkTargets.props, not nested inside it).
+
+	Dedicated home for NuGet package third-party-notice generation. Each project family that depends on a
+	proprietary or otherwise non-standard third-party component gets one Target here, gated on the same
+	MSBuild property that opts that project into the dependency (e.g. UseSAPDotNetConnector), that:
+		1. Runs scripts/pwsh/New-PackageThirdPartyNotices.ps1 to extract the matching "## " section (by exact
+			heading text) from the repository-root THIRD-PARTY-NOTICES.md into $(IntermediateOutputPath).
+		2. Packs the generated file at the package root: as THIRD-PARTY-NOTICES.md for the SAP and vendored-templates
+			targets, and as THIRD-PARTY-NOTICES.<section>.md for the target of any further section.
+	This ships a package-scoped notices file — only the section relevant to that package — instead of the
+	whole repo-wide file (wrong: unrelated packages would carry unrelated notices) or nothing at all.
+
+	One project can be matched by more than one target (a package that embeds vendored templates and also owns a rule whose
+	notice is a section of its own). Every target writes the same intermediate file name by default, so the later target would
+	overwrite the earlier one and one section would ship silently. Therefore each target writes its own file and packs it under
+	its own package path, and ThirdPartyNoticeRules.FindPackedFileViolations refuses two targets that match one project and
+	write or pack the same file. The SAP and vendored-templates targets keep THIRD-PARTY-NOTICES.md; a target for any further
+	section writes and packs THIRD-PARTY-NOTICES.<section>.md, the name of its section, as its file and as its PackagePath.
+
+	BeforeTargets="_GetPackageFiles" — not GenerateNuspec — because items added to @(None) inside a
+	BeforeTargets="GenerateNuspec" target are evaluated too late for NuGet.Build.Tasks.Pack to pick them up;
+	verified empirically against an isolated test project before choosing this hook.
+
+	Three gating styles exist below, deliberately. The SAP target is gated on the property that opts the project
+	into the dependency (UseSAPDotNetConnector). The vendored-templates target (converted ntc-templates bundled in
+	every package whose drivers have templates) is gated on a family property (EmbedsVendoredTemplates): the same
+	section is shipped by every member of the family, so one target serves them all, and
+	build/AfterMicrosoftNetSdkProps.props sets the property centrally for each project that embeds vendored
+	templates, never in a project file. The Oxidized, DurableTask, Fonts and Scripts targets are gated on the exact project name instead:
+	each serves a single package rather than a family, and no opt-in property exists for it — inventing one only to
+	carry a notice is what the rule below rules out.
+
+	Adding a package to the vendored-templates family needs no change here: the property picks the project up, and
+	its templates folder is listed in the architecture tests (ThirdPartyNoticeRules.VendoredTemplateFolders).
+	Adding a notice for a single package: add a new Target below, named GenerateXyzThirdPartyNotices, gated on that
+	package's own opt-in property if it has one (otherwise on the project name, as the Oxidized target does —
+	never a new property just for this), with its own -SectionHeading, its own output-path property and its own
+	file name (THIRD-PARTY-NOTICES.<section>.md, see above). Adding a
+	second notice family (a section that several packages ship): add a Target beside the vendored-templates one,
+	gated on that family's property, set the property centrally in build/AfterMicrosoftNetSdkProps.props and add a
+	row to ThirdPartyNoticeRules.Families, which refuses a family target gated on a project name. Every target
+	below is a copy of the SAP one apart from the gate, heading and property name, and a section is extracted by
+	exactly one target.
+-->
+<Project>
+	<!-- SAP NCo — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateSapThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(UseSAPDotNetConnector)' == 'true' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_SapNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.md</_SapNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;SAP Connector for Microsoft .NET 3.1 (NCo 3.1)&quot; -OutputPath &quot;$(_SapNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_SapNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- Vendored templates family: every package that embeds templates converted from ntc-templates (Apache-2.0) ships this section — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateVendoredTemplatesThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(EmbedsVendoredTemplates)' == 'true' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_VendoredTemplatesNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.md</_VendoredTemplatesNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;ntc-templates&quot; -OutputPath &quot;$(_VendoredTemplatesNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_VendoredTemplatesNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- Oxidized: the VRP time-stamp rule that the Huawei package puts in force in the configuration normalizer follows a rule of Oxidized (Apache-2.0) — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. The package that holds the rule also embeds vendored templates, so this section has a file of its own. -->
+	<Target Name="GenerateOxidizedThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'NetTiller.Drivers.Huawei' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_OxidizedNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.Oxidized.md</_OxidizedNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;Oxidized&quot; -OutputPath &quot;$(_OxidizedNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_OxidizedNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.Oxidized.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- Fonts: the default UI shell serves Inter and JetBrains Mono (SIL Open Font License 1.1) as static web assets — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateFontsThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'Ui.Shell' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_FontsNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.Fonts.md</_FontsNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;Fonts&quot; -OutputPath &quot;$(_FontsNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_FontsNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.Fonts.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- Scripts: the UI kit serves CodeMirror and Lezer (MIT) and Apache ECharts (Apache-2.0, with BSD-3-Clause and 0BSD parts) as static web assets — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateScriptsThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'Ui' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_ScriptsNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.Scripts.md</_ScriptsNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;Scripts&quot; -OutputPath &quot;$(_ScriptsNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_ScriptsNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.Scripts.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- DurableTask: DTFx.Core contains a modified copy of RetryProxy of DurableTask.Core (Apache-2.0) — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateDurableTaskThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'DTFx.Core' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_DurableTaskNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.DurableTask.md</_DurableTaskNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;DurableTask&quot; -OutputPath &quot;$(_DurableTaskNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_DurableTaskNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.DurableTask.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+</Project>

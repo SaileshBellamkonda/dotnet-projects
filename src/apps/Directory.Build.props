@@ -1,0 +1,29 @@
+<!--
+	src/apps/Directory.Build.props
+	Project-level MSBuild configuration for all CLI and app projects in the 'apps' directory.
+
+	Purpose:
+	- Imports the solution-level Directory.Build.props for shared settings.
+	- Sets OutputType to 'Exe' for all CLI/app projects (default is 'Library').
+	- Disables NuGet packaging for app projects (IsPackable = false).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props from the solution root.
+	- Ensures all app projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the solution-level Directory.Build.props for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Set OutputType to 'Exe' for all CLI/app projects in this directory.
+		This ensures that projects build as executables, not libraries.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+</Project>

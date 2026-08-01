@@ -1,0 +1,29 @@
+<!--
+	src/workflow/Store/ConformanceKit/Directory.Build.props
+	Project-level MSBuild configuration for the workflow store conformance kit project.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain (Store/, then workflow/, then the solution root) for
+		shared/global settings.
+	- Sets the name the conformance kit's root namespace is derived from — GoldBull.Workflow.Store.Conformance,
+		not GoldBull.Workflow.Store.ConformanceKit. MSBuildProjectNameForNamespace's automatic .Abstractions-suffix
+		stripping alone can't reach this: it strips only a trailing suffix, never the ConformanceKit infix. The kit
+		is provider-neutral on purpose — it proves any provider against the engine's store SPI, so its namespace
+		names the contract (Conformance), not the project that happens to host the sources, and stays distinct from
+		the plain GoldBull.Workflow.Store namespace the SPI and its PostgreSQL implementation share.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures the conformance kit project inherits global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Workflow.Store.Conformance</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

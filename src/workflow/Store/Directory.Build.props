@@ -1,0 +1,30 @@
+<!--
+	src/workflow/Store/Directory.Build.props
+	Project-level MSBuild configuration for all Workflow store projects in the 'workflow/Store' directory.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets a custom root namespace for the PostgreSQL store project. ConformanceKit overrides this back to its
+		own distinct namespace in its own nested Directory.Build.props, since it is layer- and store-neutral by
+		design (it proves any provider against the SPI, not just PostgreSQL).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures all Workflow store projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Set the name the PostgreSQL store project's root namespace is derived from, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping still applies — the
+		technology name (PostgreSQL) is an internal detail this drops.
+	-->
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Workflow.Store</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

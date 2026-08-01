@@ -1,0 +1,44 @@
+<!--
+	src/opsrotaplus/Notifications/Directory.Build.props
+	Project-level MSBuild configuration for all 12 OpsRotaPlus vendor notification adapters in the
+	'opsrotaplus/Notifications' directory.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets a shared root namespace for all 12 vendor adapters, so a caller integrating multiple vendors sees one
+		consistent GoldBull.OpsRotaPlus.Notifications namespace rather than a name per vendor.
+	- Opts every vendor adapter into the shared Logging.Abstractions and Compliance.Abstractions ProjectReferences; each one
+		logs through the first and masks recipient identifiers through the second.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures all vendor notification adapters inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!--
+		Set the name every vendor notification adapter's root namespace is derived from, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping still applies — the
+		vendor name (e.g. Twilio) is an internal detail this drops.
+	-->
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Notifications</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<!--
+		Every vendor adapter logs through GoldBull.Logging.LogExtensions (plus its own LogExtensions), masks recipient
+		identifiers through GoldBull.Compliance, and 11 of the 12 read their configuration through IOptionsMonitor&lt;T&gt;
+		(Webhook is the exception, but the package is harmless unused weight there); opt in here once rather than in each
+		of the 12 csproj files, matching the UseOptions+UseLogging+UseCompliance set these adapters need together.
+	-->
+	<PropertyGroup>
+		<UseOptions>true</UseOptions>
+		<UseLogging>true</UseLogging>
+		<UseCompliance>true</UseCompliance>
+	</PropertyGroup>
+</Project>

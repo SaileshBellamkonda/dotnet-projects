@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	test/nettiller/Integration/Standalone/Directory.Build.props
+	Project-level MSBuild configuration for the NetTiller standalone integration test project.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name the test's root namespace is derived from to Integration.NetTiller.Standalone, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping (and its .Tests-suffix
+		stripping) yields GoldBull.Integration.NetTiller.Standalone rather than GoldBull.NetTiller.Integration.Standalone
+		(the project's own name is NetTiller.Integration.Standalone.Tests, product-first like every other project in
+		this solution; the namespace itself keeps the Integration-first order that the sibling NetTiller integration test projects
+		use, e.g. GoldBull.Integration.NetTiller.Workflow).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures this project inherits global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Integration.NetTiller.Standalone</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<!--
+			A whole run starts as many tests at once as the machine has cores, and each runs an in-process SSH server and a client, so a run is a burst of allocation
+			and a pause of the process can outlast a window that a client times against the wall clock. The Durable Task integration project measured the server
+			collector pausing a process of this size less than the workstation collector. The replay of the Linux fixture over SSH is the case that showed it: on a
+			32-core machine it failed in five of five whole runs with the workstation collector (it passed alone and on four cores) and passed in seven of seven with
+			the server collector, because the client writes a bare Enter before its logout when its last prompt is older than 200 ms and the recording has none.
+			That row now widens the window itself (see RecordedFixtureSshReplayTests), so it no longer depends on this setting; the setting stays because the burst
+			is the same for every test of the run. ServerGarbageCollectionTests guards it.
+		-->
+		<ServerGarbageCollection>true</ServerGarbageCollection>
+	</PropertyGroup>
+</Project>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	test/nettiller/Integration/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the NetTiller workflow integration test project.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name the test's root namespace is derived from to Integration.NetTiller.Workflow, so
+		build/AfterMicrosoftCommonProps.props's normal RootNamespacePrefix/Suffix wrapping (and its .Tests-suffix
+		stripping) yields GoldBull.Integration.NetTiller.Workflow rather than GoldBull.NetTiller.Integration.Workflow
+		(the project's own name is NetTiller.Integration.Workflow.Tests, product-first like every other project in
+		this solution; the namespace itself follows the sibling Standalone tier's own naming, which put the product
+		segment last).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures this project inherits global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Integration.NetTiller.Workflow</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

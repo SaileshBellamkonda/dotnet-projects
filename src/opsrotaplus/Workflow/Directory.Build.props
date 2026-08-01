@@ -1,0 +1,27 @@
+<!--
+	src/opsrotaplus/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the OpsRotaPlus Workflow sub-product (this project and its
+	Abstractions child).
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Pins the name both projects' root namespace is derived from to OpsRotaPlus.Workflow, so the product-level
+		default (OpsRotaPlus, set in src/opsrotaplus/Directory.Build.props) can't silently take over — the
+		.Abstractions-suffix auto-strip alone already produces this same value for both projects, but only when
+		nothing upstream sets an override first.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures both Workflow sub-product projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Workflow</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

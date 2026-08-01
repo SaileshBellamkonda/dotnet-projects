@@ -1,0 +1,29 @@
+<!--
+	src/servicenow/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the ServiceNow Workflow sub-product (this project and its
+	Abstractions child).
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Pins the name both projects' root namespace is derived from to ServiceNow.Workflow, purely defensively:
+		src/servicenow/ has no product-level namespace default today (unlike opsrotaplus/), so the
+		.Abstractions-suffix auto-strip alone already produces this same value for both projects. This file makes
+		that choice explicit rather than implicit, matching the pattern used elsewhere in the solution (LogMgmt,
+		OpsRotaPlus.Notifications, Workflow.Store.ConformanceKit).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain. No
+		intermediate src/servicenow/Directory.Build.props exists, so this walks straight to src/Directory.Build.props.
+	- Ensures both Workflow sub-product projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>ServiceNow.Workflow</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

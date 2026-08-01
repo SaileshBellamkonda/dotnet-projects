@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+
+	<PropertyGroup Label="Nuget Versions">
+		<!--
+			ASP.NET Core add-on packages. Kept on the same servicing band as NuGet_Microsoft_Extensions_Version
+			deliberately: they ship together, and CentralPackageTransitivePinningEnabled pins the Extensions
+			assemblies these depend on, so a newer ASP.NET Core here would be pinned back to an older Extensions
+			and fail restore with NU1605. Move both, or neither.
+		-->
+		<NuGet_Microsoft_AspNetCore_Version>10.0.16</NuGet_Microsoft_AspNetCore_Version>
+		<NuGet_Grpc_Version>2.84.0</NuGet_Grpc_Version>
+		<!--
+			The LLL.DurableTask family wraps Microsoft's DurableTask.Core; 1.6.1 is the latest release and it pulls
+			DurableTask.Core 3.7.0 transitively. Never pin DurableTask.Core to 3.8 or later next to LLL 1.6.1: the
+			DTFx.Core library patches LLL through private reflection and refuses to run on an incompatible pair.
+		-->
+		<NuGet_LLL_DurableTask_Version>1.6.1</NuGet_LLL_DurableTask_Version>
+		<NuGet_Microsoft_Extensions_Version>10.0.16</NuGet_Microsoft_Extensions_Version>
+		<!--
+			The Lumeo UI component packages (MIT; the Material Symbols icon pack is Apache-2.0) release together on one
+			version. This repository restores exactly that version, and a consumer of the packages may resolve a later one.
+			The library is young and releases often, so a move is checked against a trimmed WebAssembly publish before it is
+			taken. Verified on nuget.org 2026-12-07.
+		-->
+		<NuGet_Lumeo_Version>5.17.0</NuGet_Lumeo_Version>
+		<!--
+			Microsoft.Extensions.Http.Resilience ships from dotnet/extensions on its own minor train (10.N.0), not the
+			servicing band of NuGet_Microsoft_Extensions_Version above, so it gets its own property. Latest stable verified
+			on nuget.org 2026-10-11.
+		-->
+		<NuGet_Microsoft_Extensions_Resilience_Version>10.10.0</NuGet_Microsoft_Extensions_Resilience_Version>
+		<!--
+			Microsoft.Extensions.Compliance.* rides the same dotnet/extensions minor train as the Resilience package above.
+			10.10.0 has a dependency floor (Microsoft.Extensions.DependencyInjection.Abstractions, ObjectPool,
+			Options.ConfigurationExtensions 10.0.12) that NuGet_Microsoft_Extensions_Version satisfies; 10.11.0 requires
+			10.0.13, which the band now satisfies too, so the pin can move once the newer release is checked against the build.
+		-->
+		<NuGet_Microsoft_Extensions_Compliance_Version>10.10.0</NuGet_Microsoft_Extensions_Compliance_Version>
+		<NuGet_OpenTelemetry_Version>1.19.0</NuGet_OpenTelemetry_Version>
+		<NuGet_Refit_Version>17.1.0</NuGet_Refit_Version>
+		<NuGet_Roslynator_Version>5.0.0</NuGet_Roslynator_Version>
+		<NuGet_XUnit_V3_Version>4.0.1</NuGet_XUnit_V3_Version>
+		<!--
+			Microsoft.DotNet.ILCompiler pack version for the native-AOT smoke host only (read by its PinIlCompilerPack
+			target). The pack version the SDK bundles (10.0.12 in SDK 10.0.401) raises NU1903 (GHSA-p3jp-9v83-76w9), and a
+			PackageVersion item for the pack fails restore (NU1009), so that project overrides the SDK's pack metadata
+			instead. Remove this property and the target when the SDK bundles 10.0.14 or later.
+		-->
+		<NuGet_AotSmoke_ILCompilerPack_Version>10.0.14</NuGet_AotSmoke_ILCompilerPack_Version>
+	</PropertyGroup>
+
+	<ItemGroup Label="Runtime Dependencies">
+		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+		<PackageVersion Include="Castle.Core" Version="5.2.1" />
+		<!--
+			Ui.Shell.Server refreshes the signed-in user's access token with it (Apache-2.0, as are its dependencies
+			Duende.AccessTokenManagement and Duende.IdentityModel; verified on nuget.org and in github.com/DuendeSoftware/foss
+			2026-11-26). 4.3.0 requires Microsoft.Extensions and OpenIdConnect 10.0.13, which
+			NuGet_Microsoft_Extensions_Version now satisfies; the pin stays at 4.2.0 until that release is checked against the build. Duende.BFF is commercial and must not be used.
+		-->
+		<PackageVersion Include="Duende.AccessTokenManagement.OpenIdConnect" Version="4.2.0" />
+		<PackageVersion Include="Google.Apis.Gmail.v1" Version="1.75.0.4225" />
+		<PackageVersion Include="Google.Protobuf" Version="3.36.2" />
+		<PackageVersion Include="Grpc.AspNetCore" Version="$(NuGet_Grpc_Version)" />
+		<PackageVersion Include="Grpc.Core.Api" Version="$(NuGet_Grpc_Version)" />
+		<PackageVersion Include="Grpc.Net.Client" Version="$(NuGet_Grpc_Version)" />
+		<PackageVersion Include="Grpc.Net.ClientFactory" Version="$(NuGet_Grpc_Version)" />
+		<PackageVersion Include="Grpc.Net.Common" Version="$(NuGet_Grpc_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Api" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Client" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Core" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.EFCore.InMemory" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Server.Grpc" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Server.Grpc.Client" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Ui" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="LLL.DurableTask.Worker" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="Lumeo" Version="$(NuGet_Lumeo_Version)" />
+		<PackageVersion Include="Lumeo.Charts" Version="$(NuGet_Lumeo_Version)" />
+		<PackageVersion Include="Lumeo.CodeEditor" Version="$(NuGet_Lumeo_Version)" />
+		<PackageVersion Include="Lumeo.Flow" Version="$(NuGet_Lumeo_Version)" />
+		<PackageVersion Include="Lumeo.Icons.MaterialSymbols" Version="$(NuGet_Lumeo_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.Azure.NotificationHubs" Version="4.2.0" />
+		<PackageVersion Include="Microsoft.Data.Sqlite" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Http" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Graph" Version="6.7.0" />
+		<PackageVersion Include="Npgsql" Version="10.0.3" />
+		<PackageVersion Include="Npgsql.DependencyInjection" Version="10.0.3" />
+		<PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.3" />
+		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(NuGet_OpenTelemetry_Version)" />
+		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(NuGet_OpenTelemetry_Version)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(NuGet_OpenTelemetry_Version)" />
+		<PackageVersion Include="Plivo" Version="5.53.0" />
+		<PackageVersion Include="Refit.HttpClientFactory" Version="$(NuGet_Refit_Version)" />
+		<PackageVersion Include="Refit.Reflection" Version="$(NuGet_Refit_Version)" />
+		<PackageVersion Include="Serilog" Version="4.4.0" />
+		<PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+		<PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
+		<PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+		<PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
+		<PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.0" />
+		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
+		<PackageVersion Include="Sinch" Version="1.5.1" />
+		<PackageVersion Include="Spectre.Console.Cli" Version="0.55.0" />
+		<PackageVersion Include="SSH.NET" Version="2026.0.0" />
+		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
+		<!--
+			ContainerLab's runtime dependency, not test-only: it drives containerlab by launching containerlab itself
+			inside a Testcontainers-managed helper container (MIT; verified on nuget.org 2026-10-06, 4.15.0 is the
+			latest release). Testcontainers depends on SSH.NET (>= 2026.0.0), which the SSH.NET pin above also
+			satisfies for NetTiller: keep that pin at or above this floor, or restore fails with NU1109. Bump
+			Testcontainers and SSH.NET together. Testcontainers.PostgreSql (the database of the workflow demo sample and of
+			the PostgreSQL test tiers) must stay on the same version line as this entry.
+		-->
+		<PackageVersion Include="Testcontainers" Version="4.15.0" />
+		<PackageVersion Include="Testcontainers.PostgreSql" Version="4.15.0" />
+		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Twilio" Version="8.0.1" />
+		<PackageVersion Include="Vonage" Version="8.35.0" />
+		<PackageVersion Include="UnDotNet.HtmlToText" Version="1.1.0" />
+		<!-- Ui.Shell.Server forwards browser calls with its IHttpForwarder (MIT, Microsoft; latest release verified on nuget.org 2026-11-26). -->
+		<PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+	</ItemGroup>
+
+	<ItemGroup Label="Dev Dependencies">
+		<PackageVersion Include="Grpc.Tools" Version="2.84.0" />
+		<!--
+			CodeTools is a Roslyn source generator and loads into whatever compiler runs the build. A generator compiled
+			against a newer Microsoft.CodeAnalysis than the host compiler does not load (CS9057), and every generated
+			partial method then fails with CS8795. It therefore compiles against the 4.4 API, the same floor Microsoft's own
+			logging generator ships under analyzers/dotnet/roslyn4.4. Every other project (Architecture.Tests, the
+			CodeTools.Tests harness) parses and compiles in-process and is free to use the current package.
+		-->
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' " />
+		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.401" />
+		<PackageVersion Include="Roslynator.Analyzers" Version="$(NuGet_Roslynator_Version)" />
+		<PackageVersion Include="Roslynator.CodeAnalysis.Analyzers" Version="$(NuGet_Roslynator_Version)" />
+		<PackageVersion Include="Roslynator.CodeFixes" Version="$(NuGet_Roslynator_Version)" />
+		<PackageVersion Include="Roslynator.Formatting.Analyzers" Version="$(NuGet_Roslynator_Version)" />
+		<PackageVersion Include="Roslynator.Refactorings" Version="$(NuGet_Roslynator_Version)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Test Dependencies">
+		<PackageVersion Include="bunit" Version="2.11.3" />
+		<PackageVersion Include="Deque.AxeCore.Selenium" Version="4.13.0" />
+		<!--
+			The Docker client of Testcontainers, referenced directly by ContainerLab.Testing, whose engine probe uses its
+			types. It is the version Testcontainers 4.15.0 depends on: transitive pinning is on, so move it only together
+			with the Testcontainers entries, to the version the new release asks for.
+		-->
+		<PackageVersion Include="Docker.DotNet.Enhanced" Version="4.3.3" />
+		<!--
+			Test-only package of the NetTiller test and integration projects (MIT, verified on nuget.org 2026-09-26: FxSsh
+			1.4.0 is the latest release).
+		-->
+		<PackageVersion Include="FxSsh" Version="1.4.0" />
+		<!--
+			The durable EF Core provider of the LLL stack, used only by the Postgres tier of the DTFx integration tests.
+			Its nuspec carries no licence element; its repository (lucaslorentz/durabletask-extensions) is MIT, like the
+			LLL packages pinned above.
+		-->
+		<PackageVersion Include="LLL.DurableTask.EFCore.PostgreSQL" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.11.2" />
+		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
+		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />
+		<PackageVersion Include="xunit.v3.mtp-v2" Version="$(NuGet_XUnit_V3_Version)" />
+		<!-- TextExtract.Tests and NetTiller.Templates.TextExtract.Tests: YAML-encoded ntc-templates conformance fixtures (MIT). -->
+		<PackageVersion Include="YamlDotNet" Version="18.1.0" />
+	</ItemGroup>
+
+	<ItemGroup Label="Transitive">
+		<!--
+			Microsoft.IdentityModel.Tokens 8.19.2 asks for Microsoft.Bcl.Cryptography 10.0.2, which carries a known
+			high-severity advisory (NU1903, GHSA-jhxf-6qff-p2jg). Pinned forward to the same band as the entry below.
+		-->
+		<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Bcl.Memory" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<!--
+			UnDotNet.HtmlToText 1.1.0 drags AngleSharp 1.0.4, which carries a known moderate advisory (NU1902,
+			GHSA-pgww-w46g-26qg). Pinned forward within the same major version, so the parser API its consumer is
+			built against is unchanged.
+		-->
+		<PackageVersion Include="AngleSharp" Version="1.8.1" />
+		<!--
+			Microsoft.Azure.NotificationHubs 4.2.0 drags Microsoft.Extensions.Caching.Memory 6.0.1, which carries a
+			known high-severity advisory (NU1903, GHSA-qj66-m88j-hmgj, a hash-flooding DoS, CVE-2024-43483). Pinned
+			forward to the same band the rest of the Microsoft.Extensions family in this repo already uses.
+		-->
+		<PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<!--
+			LLL.DurableTask.Ui asks for an older Microsoft.Extensions.FileProviders.Embedded and no project references it
+			directly. Pinned forward to the same band the rest of the Microsoft.Extensions family in this repo uses.
+		-->
+		<PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<!--
+			Plivo 5.53.0 drags Newtonsoft.Json 10.0.1, which carries a known high-severity advisory (NU1903,
+			GHSA-5crp-9r3c-p9vr, a nesting-depth DoS). Pinned forward within the same major version the repo already
+			carries this transitively - Json.NET's public API is unchanged across 10.x-13.x for the surface
+			Plivo/Twilio actually use.
+		-->
+		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+		<!--
+			Selenium.Support depends on Selenium.WebDriver; neither is referenced directly by any project.
+			Pinned to the latest available version rather than Deque.AxeCore.Selenium's floor of
+			Selenium.WebDriver >= 4.4.0: the Selenium test suites call INavigate.GoToUrl/GoToUrlAsync, whose
+			async overload postdates that floor.
+		-->
+		<PackageVersion Include="Selenium.Support" Version="4.54.0" />
+		<PackageVersion Include="Selenium.WebDriver" Version="4.54.0" />
+	</ItemGroup>
+</Project>
