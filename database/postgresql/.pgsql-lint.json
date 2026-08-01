@@ -1,0 +1,4 @@
+{
+    "pg_version": 16,
+    "disable": ["definer-revoke", "definer-owner"]
+}
