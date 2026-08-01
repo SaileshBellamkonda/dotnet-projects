@@ -1,0 +1,85 @@
+###############################################################################
+# Set default behavior to automatically normalize line endings.
+#
+# eol=crlf (not just text=auto's default LF normalization): this repo's own
+# .editorconfig/docs/dev/code-standards.md mandate CRLF, and Validate-FileFormat.ps1
+# (scripts/pwsh/, run as the first job of build-and-publish.yml) enforces it for
+# .cs/.csproj/.props/.targets/.sql/.pgsql - but plain `text=auto` normalizes storage to
+# LF, which git then re-applies on every `git add`/commit regardless of the
+# working-tree bytes. `auto` is kept so binary files are still content-detected
+# and left untouched; only files git already recognizes as text get forced to CRLF.
+###############################################################################
+* text=auto eol=crlf
+
+###############################################################################
+# Set default behavior for command prompt diff.
+#
+# This is need for earlier builds of msysgit that does not have it on by
+# default for csharp files.
+# Note: This is only used by command line
+###############################################################################
+#*.cs     diff=csharp
+
+###############################################################################
+# Set the merge driver for project and solution files
+#
+# Merging from the command prompt will add diff markers to the files if there
+# are conflicts (Merging from VS is not affected by the settings below, in VS
+# the diff markers are never inserted). Diff markers may cause the following 
+# file extensions to fail to load in VS. An alternative would be to treat
+# these files as binary and thus will always conflict and require user
+# intervention with every merge. To do so, just uncomment the entries below
+###############################################################################
+#*.sln       merge=binary
+#*.csproj    merge=binary
+#*.vbproj    merge=binary
+#*.vcxproj   merge=binary
+#*.vcproj    merge=binary
+#*.dbproj    merge=binary
+#*.fsproj    merge=binary
+#*.lsproj    merge=binary
+#*.wixproj   merge=binary
+#*.modelproj merge=binary
+#*.sqlproj   merge=binary
+#*.wwaproj   merge=binary
+
+###############################################################################
+# behavior for image files
+#
+# image files are treated as binary by default.
+###############################################################################
+#*.jpg   binary
+#*.png   binary
+#*.gif   binary
+
+###############################################################################
+# Fonts are binary. The licence files shipped with them are third-party text,
+# kept byte-identical to upstream.
+###############################################################################
+*.woff2 binary
+src/foundation/Ui/Shell/wwwroot/fonts/**/OFL.txt -text
+
+###############################################################################
+# Third-party scripts served by the UI kit, written by
+# scripts/pwsh/Sync-UiVendorAssets.ps1: kept byte-identical to upstream, and to
+# the hashes in their VENDORED_VERSIONS file.
+###############################################################################
+src/foundation/Ui/wwwroot/vendor/** -text
+
+###############################################################################
+# diff behavior for common document formats
+# 
+# Convert binary document formats to text before diffing them. This feature
+# is only available from the command line. Turn it on by uncommenting the 
+# entries below.
+###############################################################################
+#*.doc   diff=astextplain
+#*.DOC   diff=astextplain
+#*.docx  diff=astextplain
+#*.DOCX  diff=astextplain
+#*.dot   diff=astextplain
+#*.DOT   diff=astextplain
+#*.pdf   diff=astextplain
+#*.PDF   diff=astextplain
+#*.rtf   diff=astextplain
+#*.RTF   diff=astextplain
