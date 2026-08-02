@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Spectre.Console CLI application scaffolding integrated with the .NET generic host, including builder abstractions and dependency-injection extensions for console command apps.</Description>
+		<!-- Not AOT compatible: Spectre.Console.Cli and the generic host use reflection to build commands and resolve services. -->
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<PackageReference Include="Spectre.Console.Cli" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.Configuration" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.Diagnostics.Metrics" />
+		<Using Include="Microsoft.Extensions.Hosting" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Spectre.Console" />
+		<Using Include="Spectre.Console.Cli" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+	</ItemGroup>
+</Project>
