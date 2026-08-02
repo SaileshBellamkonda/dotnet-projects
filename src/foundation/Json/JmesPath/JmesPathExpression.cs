@@ -1,0 +1,108 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Runtime.CompilerServices;
+
+using GoldBull.Json.JmesPath.Internal;
+
+namespace GoldBull.Json.JmesPath;
+
+/// <summary>
+/// A parsed JMESPath expression that can be evaluated many times.
+/// </summary>
+/// <remarks>
+/// <para>
+/// An expression is immutable and thread-safe. It neither keeps nor changes the documents it is evaluated against, and a
+/// document must not be changed while an evaluation runs.
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// JmesPathExpression expression = JmesPathExpression.Parse("users[?age &gt; `26`].name");
+/// string result = expression.EvaluateJson("{\"users\":[{\"name\":\"John\",\"age\":30}]}");
+/// // ["John"]
+/// </code>
+/// </example>
+public sealed class JmesPathExpression
+{
+	private readonly SyntaxNode _root;
+	private readonly JmesPathOptions _options;
+	private readonly IReadOnlyDictionary<string, IJmesPathFunction> _functions;
+
+	internal JmesPathExpression(SyntaxNode root, JmesPathOptions options, IReadOnlyDictionary<string, IJmesPathFunction> functions)
+	{
+		_root = root;
+		_options = options;
+		_functions = functions;
+	}
+
+	/// <summary>
+	/// Parses an expression with the built-in functions of <see cref="JmesPathEngine.Default"/>.
+	/// </summary>
+	/// <param name="expression">The expression text.</param>
+	/// <returns>The parsed expression.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="expression"/> is <see langword="null"/>.</exception>
+	/// <exception cref="JmesPathException">Thrown when the expression cannot be parsed or exceeds a limit.</exception>
+	public static JmesPathExpression Parse(string expression)
+		=> JmesPathEngine.Default.Parse(expression);
+
+	/// <summary>
+	/// Evaluates the expression against a document held as a node.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <returns>The result, a node without a parent, or <see langword="null"/> when nothing matches.</returns>
+	/// <exception cref="JmesPathException">Thrown when the evaluation fails or exceeds a limit.</exception>
+	public JsonNode? Evaluate(JsonNode? document)
+	{
+		// An element that holds nothing stands for the JSON value null.
+		return ToNode(document is null ? default : ValueJson.Read(document, _options.MaxDocumentDepth));
+	}
+
+	/// <summary>
+	/// Evaluates the expression against a document held as an element.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <returns>The result, a node without a parent, or <see langword="null"/> when nothing matches.</returns>
+	/// <exception cref="JmesPathException">Thrown when the evaluation fails or exceeds a limit.</exception>
+	public JsonNode? Evaluate(JsonElement document)
+		=> IsDeeperThan(document, _options.MaxDocumentDepth)
+			? throw JmesPathErrors.Limit("The document is nested too deeply.")
+			: ToNode(document);
+
+	/// <summary>
+	/// Evaluates the expression against a document held as JSON text and returns the result as JSON text.
+	/// </summary>
+	/// <param name="json">The document.</param>
+	/// <returns>The result as compact JSON text; <c>null</c> when nothing matches.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="json"/> is <see langword="null"/>.</exception>
+	/// <exception cref="JsonException">Thrown when <paramref name="json"/> is not valid JSON or is nested too deeply.</exception>
+	/// <exception cref="JmesPathException">Thrown when the evaluation fails or exceeds a limit.</exception>
+	public string EvaluateJson([StringSyntax(StringSyntaxAttribute.Json)] string json)
+	{
+		ArgumentNullException.ThrowIfNull(json);
+		using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = _options.MaxDocumentDepth });
+		Evaluator evaluator = new(_options, _functions, document.RootElement);
+		return ValueJson.ToText(evaluator.Run(_root), evaluator);
+	}
+
+	private static bool IsDeeperThan(JsonElement element, int levels)
+	{
+		// The walk stops one level below the limit, which bounds its recursion.
+		return element.ValueKind switch
+		{
+			JsonValueKind.Array => levels == 0 || !RuntimeHelpers.TryEnsureSufficientExecutionStack()
+				|| element.EnumerateArray().Any(item => IsDeeperThan(item, levels - 1)),
+			JsonValueKind.Object => levels == 0 || !RuntimeHelpers.TryEnsureSufficientExecutionStack()
+				|| element.EnumerateObject().Any(property => IsDeeperThan(property.Value, levels - 1)),
+			_ => false,
+		};
+	}
+
+	private JsonNode? ToNode(JsonElement document)
+	{
+		Evaluator evaluator = new(_options, _functions, document);
+		return ValueJson.ToNode(evaluator.Run(_root), evaluator);
+	}
+}
