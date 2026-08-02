@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="System Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="System.Text" />
+		<Using Include="System.Text.Json" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.ContainerLab" />
+		<Using Include="GoldBull.ContainerLab.Exceptions" />
+		<Using Include="GoldBull.ContainerLab.Exec" />
+		<Using Include="GoldBull.ContainerLab.Inspect" />
+		<Using Include="GoldBull.ContainerLab.Netem" />
+		<Using Include="GoldBull.ContainerLab.Runner" />
+		<Using Include="GoldBull.ContainerLab.Topology" />
+		<Using Include="GoldBull.ContainerLab.Wait" />
+	</ItemGroup>
+</Project>

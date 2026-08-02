@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Drives containerlab (https://containerlab.dev/) inside a managed helper container to deploy, inspect, and tear down container-based network topologies for unit and integration tests, in the spirit of Testcontainers.</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the helper container is driven by Testcontainers, which serialises by reflection, and the AOT
+		compiler warns inside it. The package therefore does not claim it; the trim and AOT analyzers stay on for its own
+		code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerLab.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Text" />
+		<Using Include="System.Text.Json" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab" />
+		<Using Include="GoldBull.ContainerLab.Exceptions" />
+		<Using Include="GoldBull.ContainerLab.Exec" />
+		<Using Include="GoldBull.ContainerLab.Inspect" />
+		<Using Include="GoldBull.ContainerLab.Netem" />
+		<Using Include="GoldBull.ContainerLab.Runner" />
+		<Using Include="GoldBull.ContainerLab.Topology" />
+		<Using Include="GoldBull.ContainerLab.Wait" />
+	</ItemGroup>
+</Project>
