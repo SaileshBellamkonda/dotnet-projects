@@ -7,5 +7,6 @@
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Json" />
 		<Using Include="GoldBull.Json.JmesPath" />
+		<Using Include="GoldBull.Json.Logic" />
 	</ItemGroup>
 </Project>

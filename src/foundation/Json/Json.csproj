@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>A JMESPath query engine on System.Text.Json, with custom functions, limits and native AOT support.</Description>
+		<Description>A JMESPath query engine and a JSON Logic rule engine on System.Text.Json, with custom functions and operators, limits and native AOT support.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
