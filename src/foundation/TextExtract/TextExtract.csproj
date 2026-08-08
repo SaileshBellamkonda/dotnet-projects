@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Declarative, AOT-compatible text-to-records extraction engine: a template language for turning semi-structured text such as network-device command output into records, with linear-time line screening, structured diagnostics and no third-party dependencies.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)TextExtract.Tests$(AssemblyNameSuffix)" />
+		<!-- The converter application owns the importer of the legacy format; it builds its diagnostics and reads names with the engine's own helpers (DiagnosticBag, DiagnosticFactory, NameRules, Keywords, PatternSyntax, TextCutter) instead of copying them. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.Cli.TextExtract$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+	</ItemGroup>
+</Project>
