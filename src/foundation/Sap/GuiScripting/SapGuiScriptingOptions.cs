@@ -1,0 +1,70 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Sap.GuiScripting;
+
+/// <summary>
+/// Configures the SAP GUI scripting connector.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The defaults describe the validated configuration: releases 8.00 through 8.10, a 30 second wait bound, a 200 millisecond poll interval, and five retries of a rejected COM
+/// call. An internal validator rejects a <see cref="SupportedVersions"/> range wider than the validated one and non-positive or inconsistent timing values when the host
+/// starts.
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// services.AddSapGuiScripting(options =&gt; options.SupportedVersions = new SapGuiVersionRange(new SapGuiVersion(8, 10), new SapGuiVersion(8, 10)));
+/// </code>
+/// </example>
+public sealed class SapGuiScriptingOptions
+{
+	/// <summary>
+	/// The range of SAP GUI releases the library has been validated against.
+	/// </summary>
+	internal static SapGuiVersionRange ValidatedRange { get; } = new(new SapGuiVersion(8, 0), new SapGuiVersion(8, 10));
+
+	/// <summary>
+	/// Gets or sets the SAP GUI releases that <see cref="ISapGuiConnector.Connect"/> accepts.
+	/// </summary>
+	/// <value>
+	/// An inclusive range that defaults to releases 8.00 through 8.10. The range may be narrowed but not widened beyond the validated releases.
+	/// </value>
+	/// <remarks>
+	/// Widening the validated range requires a passing integration run against the new release; a value outside the validated range fails options validation at startup.
+	/// </remarks>
+	public SapGuiVersionRange SupportedVersions { get; set; } = ValidatedRange;
+
+	/// <summary>
+	/// Gets or sets the default time that waiting helpers poll before they raise a <see cref="SapGuiTimeoutException"/>.
+	/// </summary>
+	/// <value>
+	/// A positive duration. The default is 30 seconds.
+	/// </value>
+	/// <remarks>
+	/// Waiting helpers accept a per-call timeout that overrides this value.
+	/// </remarks>
+	public TimeSpan DefaultTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>
+	/// Gets or sets the interval between polls while waiting for SAP GUI and between retries of a rejected COM call.
+	/// </summary>
+	/// <value>
+	/// A positive duration that does not exceed <see cref="DefaultTimeout"/>. The default is 200 milliseconds.
+	/// </value>
+	public TimeSpan PollInterval { get; set; } = TimeSpan.FromMilliseconds(200);
+
+	/// <summary>
+	/// Gets or sets how often a COM call that SAP GUI rejects as busy is retried before the failure surfaces.
+	/// </summary>
+	/// <value>
+	/// A number from 0 to 100. The default is 5. A value of 0 disables retrying.
+	/// </value>
+	/// <remarks>
+	/// Only <c>RPC_E_CALL_REJECTED</c> and <c>RPC_E_SERVERCALL_RETRYLATER</c> are retried, <see cref="PollInterval"/> apart.
+	/// </remarks>
+	public int CallRejectedRetryCount { get; set; } = 5;
+}

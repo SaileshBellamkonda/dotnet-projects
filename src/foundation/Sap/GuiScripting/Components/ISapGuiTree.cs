@@ -1,0 +1,75 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Sap.GuiScripting.Components;
+
+/// <summary>
+/// A tree control.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Nodes are addressed by key, the identifier that SAP assigns to each node. Keys are stable for the lifetime of the tree; node texts depend on the logon language.
+/// </para>
+/// </remarks>
+public interface ISapGuiTree : ISapGuiComponent
+{
+	/// <summary>
+	/// Gets the key of the selected node.
+	/// </summary>
+	/// <value>The node key, or an empty string when no node is selected.</value>
+	string SelectedNode { get; }
+
+	/// <summary>
+	/// Gets the keys of all nodes.
+	/// </summary>
+	/// <returns>The node keys in tree order.</returns>
+	IReadOnlyList<string> GetAllNodeKeys();
+
+	/// <summary>
+	/// Gets the text of a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <returns>The node text.</returns>
+	string GetNodeText(string nodeKey);
+
+	/// <summary>
+	/// Gets the text of an item of a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The name of the item, that is, the column.</param>
+	/// <returns>The item text.</returns>
+	string GetItemText(string nodeKey, string itemName);
+
+	/// <summary>
+	/// Finds the key of a node by its path.
+	/// </summary>
+	/// <param name="path">The node path as SAP defines it.</param>
+	/// <returns>The node key.</returns>
+	string FindNodeKeyByPath(string path);
+
+	/// <summary>
+	/// Expands a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	void ExpandNode(string nodeKey);
+
+	/// <summary>
+	/// Collapses a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	void CollapseNode(string nodeKey);
+
+	/// <summary>
+	/// Selects a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	void SelectNode(string nodeKey);
+
+	/// <summary>
+	/// Double-clicks a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	void DoubleClickNode(string nodeKey);
+}

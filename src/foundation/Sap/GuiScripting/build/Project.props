@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Sap.GuiScripting" />
+		<Using Include="GoldBull.Sap.GuiScripting.Components" />
+		<Using Include="GoldBull.Sap.GuiScripting.Exceptions" />
+	</ItemGroup>
+</Project>

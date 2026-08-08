@@ -1,0 +1,159 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Sap.GuiScripting.Internal;
+
+/// <summary>
+/// The late-bound <see cref="ISapGuiTableControl"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A table control shows a window of rows and has no scroll-independent row access, so a read moves the vertical scrollbar page by page. A server round-trip invalidates
+/// component references, so every page re-resolves the table by its ID. Reading the scrollbar needs separate property reads because <c>InvokeMember</c> accepts no dotted
+/// member paths.
+/// </para>
+/// </remarks>
+internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
+{
+	/// <summary>
+	/// Initializes a new instance of the <see cref="SapGuiTableControl"/> class.
+	/// </summary>
+	/// <param name="session">The session that tracks the COM object.</param>
+	/// <param name="comObject">The component COM object.</param>
+	/// <param name="componentType">The component type that SAP GUI reported.</param>
+	internal SapGuiTableControl(SapGuiSession session, object comObject, SapGuiComponentType componentType)
+		: base(session, comObject, componentType)
+	{
+	}
+
+	/// <inheritdoc />
+	public int RowCount => Dispatcher.GetInt32(ComObject, SapGuiMembers.ROW_COUNT);
+
+	/// <inheritdoc />
+	public IReadOnlyList<string> ColumnTitles
+	{
+		get
+		{
+			List<object?> columns = Dispatcher.ReadCollection(Dispatcher.GetProperty(ComObject, SapGuiMembers.COLUMNS));
+			try
+			{
+				return [.. columns.OfType<object>().Select(column => Dispatcher.GetString(column, SapGuiMembers.TITLE))];
+			}
+			finally
+			{
+				Dispatcher.ReleaseAll(columns.OfType<object>());
+			}
+		}
+	}
+
+	/// <inheritdoc />
+	public IReadOnlyList<IReadOnlyList<string>> ReadRows()
+	{
+		string id = Id;
+		int total = RowCount;
+		int columnCount = ColumnTitles.Count;
+		List<IReadOnlyList<string>> rows = [];
+
+		SapGuiTableControl current = this;
+		int position = 0;
+		while (position < total)
+		{
+			int actual = current.ScrollTo(position);
+			current = Resolve(id);
+
+			int visible = current.VisibleRowCount;
+			if (visible <= 0)
+			{
+				break;
+			}
+
+			for (int index = 0; index < visible; index++)
+			{
+				int absolute = actual + index;
+				if (absolute >= total)
+				{
+					break;
+				}
+
+				if (absolute >= position)
+				{
+					rows.Add(current.ReadVisibleRow(index, columnCount));
+				}
+			}
+
+			position += visible;
+		}
+
+		return rows;
+	}
+
+	/// <inheritdoc />
+	public void SelectRow(int absoluteRow)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(absoluteRow);
+
+		string id = Id;
+		ScrollTo(absoluteRow);
+		SapGuiTableControl current = Resolve(id);
+
+		object row = Dispatcher.Invoke(current.ComObject, SapGuiMembers.GET_ABSOLUTE_ROW, absoluteRow) ?? throw new SapGuiException($"The table control has no row {absoluteRow}.") { MemberName = SapGuiMembers.GET_ABSOLUTE_ROW };
+		try
+		{
+			Dispatcher.SetProperty(row, SapGuiMembers.SELECTED, true);
+		}
+		finally
+		{
+			Dispatcher.Release(row);
+		}
+
+		WaitReady();
+	}
+
+	private int VisibleRowCount => Dispatcher.GetInt32(ComObject, SapGuiMembers.VISIBLE_ROW_COUNT);
+
+	private SapGuiTableControl Resolve(string id) => (SapGuiTableControl)Session.FindById<ISapGuiTableControl>(id);
+
+	private int ScrollTo(int position)
+	{
+		object scrollbar = Dispatcher.GetProperty(ComObject, SapGuiMembers.VERTICAL_SCROLLBAR) ?? throw new SapGuiException("The table control has no vertical scrollbar.") { MemberName = SapGuiMembers.VERTICAL_SCROLLBAR };
+		try
+		{
+			Dispatcher.SetProperty(scrollbar, SapGuiMembers.POSITION, position);
+			WaitReady();
+
+			// SAP GUI clamps the position near the end, so the page may start before the requested row.
+			return Dispatcher.GetInt32(scrollbar, SapGuiMembers.POSITION);
+		}
+		finally
+		{
+			Dispatcher.Release(scrollbar);
+		}
+	}
+
+	private List<string> ReadVisibleRow(int visibleIndex, int columnCount)
+	{
+		List<string> cells = new(columnCount);
+		for (int column = 0; column < columnCount; column++)
+		{
+			object? cell = Dispatcher.Invoke(ComObject, SapGuiMembers.GET_CELL, visibleIndex, column);
+			if (cell is null)
+			{
+				cells.Add(string.Empty);
+				continue;
+			}
+
+			try
+			{
+				cells.Add(Dispatcher.GetString(cell, SapGuiMembers.TEXT));
+			}
+			finally
+			{
+				Dispatcher.Release(cell);
+			}
+		}
+
+		return cells;
+	}
+}
