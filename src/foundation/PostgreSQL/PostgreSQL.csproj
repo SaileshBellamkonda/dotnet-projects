@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Npgsql-based PostgreSQL data-access helpers, including session and transaction advisory locks and extension methods for executing commands from connections, data sources, and transactions.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Npgsql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)PostgreSQL.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Data" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Npgsql" />
+		<Using Include="NpgsqlTypes" />
+	</ItemGroup>
+</Project>
