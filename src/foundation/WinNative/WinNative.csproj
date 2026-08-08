@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>P/Invoke declarations and enums for the Windows ADVAPI32, NTDLL, OLE32, and PSAPI APIs covering security tokens, privileges, the COM Running Object Table, and process/system information.</Description>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<TargetFrameworkSuffix>-windows</TargetFrameworkSuffix>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Runtime.InteropServices" />
+	</ItemGroup>
+</Project>
