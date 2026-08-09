@@ -1,0 +1,118 @@
+@using Lumeo
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@* Tabs whose open one is named in the query string, so that a reload, a shared link and "back" keep it. *@
+
+@if (Tabs.Count > 0)
+{
+	<Lumeo.Tabs ActiveValue="@Tabs[Math.Min(_activeIndex, Tabs.Count - 1)].Id" ActiveValueChanged="OnActiveValueChangedAsync" Class="@Class">
+		<TabsList>
+			@foreach (UrlTab tab in Tabs)
+			{
+				<TabsTrigger @key="tab.Id" Value="@tab.Id" IconContent="@IconOf(tab)" data-testid="@($"url-tab-{tab.Id}")">@tab.Title</TabsTrigger>
+			}
+		</TabsList>
+		@* Only the panel of the open tab is rendered. *@
+		@foreach (UrlTab tab in Tabs)
+		{
+			<TabsContent @key="tab.Id" Value="@tab.Id">@tab.Content</TabsContent>
+		}
+	</Lumeo.Tabs>
+}
+
+@code {
+	private int _activeIndex;
+
+	/// <summary>Gets or sets the tabs, in order. The first one is open when the address names none.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<UrlTab> Tabs { get; set; } = [];
+
+	/// <summary>Gets or sets the query parameter that names the open tab.</summary>
+	[Parameter]
+	public string QueryParameter { get; set; } = "tab";
+
+	/// <summary>Gets or sets what is told the id of a tab the user opened.</summary>
+	[Parameter]
+	public EventCallback<string> ActiveTabChanged { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the tabs.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet() => _activeIndex = IndexFromAddress();
+
+	/// <summary>Stops following the address.</summary>
+	public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+	private static RenderFragment? IconOf(UrlTab tab)
+	{
+		if (!UiItemIcon.Draws(tab.Icon))
+		{
+			return null;
+		}
+
+		return builder =>
+		{
+			builder.OpenComponent<UiItemIcon>(0);
+			builder.AddComponentParameter(1, nameof(UiItemIcon.Icon), tab.Icon);
+			builder.AddComponentParameter(2, nameof(UiItemIcon.Size), Lumeo.Size.Sm);
+			builder.CloseComponent();
+		};
+	}
+
+	private int IndexFromAddress()
+	{
+		string? id = KitSupport.QueryValue(Navigation.Uri, QueryParameter);
+
+		for (int index = 0; index < Tabs.Count; index++)
+		{
+			if (string.Equals(Tabs[index].Id, id, StringComparison.Ordinal))
+			{
+				return index;
+			}
+		}
+
+		return 0;
+	}
+
+	private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+		=> _ = InvokeAsync(() =>
+		{
+			int index = IndexFromAddress();
+
+			if (index != _activeIndex)
+			{
+				_activeIndex = index;
+				StateHasChanged();
+			}
+		});
+
+	private Task OnActiveValueChangedAsync(string? id)
+	{
+		int index = 0;
+
+		while (index < Tabs.Count && !string.Equals(Tabs[index].Id, id, StringComparison.Ordinal))
+		{
+			index++;
+		}
+
+		if (index == _activeIndex || index == Tabs.Count)
+		{
+			return Task.CompletedTask;
+		}
+
+		_activeIndex = index;
+		id = Tabs[index].Id;
+
+		// The first tab is the default, so it leaves the address clean. Switching tabs adds no history entry.
+		Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(QueryParameter, index == 0 ? null : id), replace: true);
+
+		return ActiveTabChanged.InvokeAsync(id);
+	}
+}

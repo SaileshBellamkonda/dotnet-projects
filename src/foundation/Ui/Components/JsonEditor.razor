@@ -1,0 +1,190 @@
+@using Lumeo
+@inject NavigationManager Navigation
+@inject IJSRuntime Runtime
+
+@*
+	A code editor for JSON: says where the text stops being JSON and indents it on request. Until the editor runs, a
+	read-only text area shows the text; the style sheet of the kit hides it once the editor has built itself.
+*@
+
+<div class="ui-json-editor @(Disabled ? "ui-json-editor--disabled" : null) @Class" data-testid="json-editor">
+	<span id="@LabelId" class="ui-json-label">@Label</span>
+	<div class="ui-json-surface" @ref="_surface">
+		@* The editor throws when its modules cannot be loaded, which would otherwise end a circuit. *@
+		<ErrorBoundary>
+			<ChildContent>
+				<CodeEditor Value="@(_text ?? string.Empty)" ValueChanged="OnTextChangedAsync" Language="json" Theme="auto" WordWrap="on" TabSize="2"
+							ReadOnly="@(ReadOnly || Disabled)" Height="@Height" EsmBase="@AbsoluteEsmBase" Class="ui-json-code"
+							role="group" aria-labelledby="@LabelId" aria-describedby="@ErrorReference" aria-disabled="@(Disabled ? "true" : null)" />
+			</ChildContent>
+			<ErrorContent>
+				<p class="ui-text-muted" role="status" data-testid="json-load-error">The editor could not be loaded. The text can be read but not changed.</p>
+			</ErrorContent>
+		</ErrorBoundary>
+		<textarea class="ui-json-fallback ui-mono" readonly disabled="@Disabled" rows="@Lines" value="@_text" aria-labelledby="@LabelId"
+				  aria-describedby="@ErrorReference" aria-invalid="@(_error is null ? null : "true")" data-testid="json-fallback"></textarea>
+	</div>
+	@if (_error is not null)
+	{
+		<p id="@ErrorId" class="ui-json-error" role="alert" data-testid="json-error">@_error</p>
+	}
+	@if (!ReadOnly)
+	{
+		<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Disabled="@(Disabled || _error is not null || string.IsNullOrWhiteSpace(_text))"
+				OnClick="FormatAsync" data-testid="json-format">Format</Button>
+	}
+</div>
+
+@code {
+	private readonly string _id = $"ui-json-{Guid.NewGuid():N}";
+	private bool _initialized;
+	private string? _parameter;
+	private string? _text;
+	private string? _error;
+	private bool? _reportedValid;
+	private ElementReference _surface;
+
+	/// <summary>Gets or sets the JSON text.</summary>
+	/// <remarks>
+	/// <para>
+	/// The editor is a script that starts after the first interactive render. A prerendered page, and a page without
+	/// scripts, shows this text in a read-only text area under the same label, and the text can be changed only once the
+	/// editor runs. When the editor cannot be loaded, the read-only text stays and the component says so.
+	/// </para>
+	/// </remarks>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Gets or sets what is told the text the user entered, JSON or not.</summary>
+	[Parameter]
+	public EventCallback<string?> ValueChanged { get; set; }
+
+	/// <summary>Gets or sets what is told whenever the text starts or stops being acceptable.</summary>
+	[Parameter]
+	public EventCallback<bool> ValidityChanged { get; set; }
+
+	/// <summary>Gets or sets the label of the editor.</summary>
+	[Parameter]
+	public string Label { get; set; } = "JSON";
+
+	/// <summary>Gets or sets the height of the editor in lines.</summary>
+	[Parameter]
+	public int Lines { get; set; } = 8;
+
+	/// <summary>Gets or sets whether a blank text is refused.</summary>
+	[Parameter]
+	public bool Required { get; set; }
+
+	/// <summary>Gets or sets whether the editor is disabled.</summary>
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	/// <summary>Gets or sets whether the text can only be read.</summary>
+	[Parameter]
+	public bool ReadOnly { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the editor.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <summary>
+	/// Gets or sets the address from which the editor imports its modules, such as that of a content delivery network;
+	/// without one it takes the copy that comes with this package. A relative address is read against the base address
+	/// of the application.
+	/// </summary>
+	[Parameter]
+	public string? EsmBase { get; set; }
+
+	private string LabelId => $"{_id}-label";
+
+	private string ErrorId => $"{_id}-error";
+
+	private string? ErrorReference => _error is null ? null : ErrorId;
+
+	private string Height => string.Create(CultureInfo.InvariantCulture, $"{Lines * 1.5}em");
+
+	// The script imports from inside the folder of its own package, so only an absolute address leads to the right place.
+	private string AbsoluteEsmBase => Navigation.ToAbsoluteUri(EsmBase ?? KitSupport.CODE_MIRROR_PATH).AbsoluteUri;
+
+	/// <inheritdoc/>
+	protected override Task OnParametersSetAsync()
+	{
+		// Only a new value replaces what the user typed; a parent that does not bind must not undo it.
+		if (!_initialized || !string.Equals(Value, _parameter, StringComparison.Ordinal))
+		{
+			_initialized = true;
+			_parameter = Value;
+			_text = Value;
+		}
+
+		return ValidateAsync();
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			await using IJSObjectReference module = await Runtime.InvokeAsync<IJSObjectReference>("import", KitSupport.SCRIPT_PATH).ConfigureAwait(true);
+			await module.InvokeVoidAsync("nameEditorTextBox", _surface).ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// Without the script the text box of the editor has no name of its own; the group around it still has one.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	private async Task OnTextChangedAsync(string? text)
+	{
+		// The editor also reports the text it was just given, such as the indented one.
+		if (string.Equals(text, _text ?? string.Empty, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		_text = text;
+		await ValueChanged.InvokeAsync(text).ConfigureAwait(true);
+		await ValidateAsync().ConfigureAwait(true);
+	}
+
+	private Task FormatAsync()
+		=> JsonText.TryParse(_text, out JsonElement root, out _) ? OnTextChangedAsync(JsonText.Format(root)) : Task.CompletedTask;
+
+	private Task ValidateAsync()
+	{
+		_error = Check(_text);
+		bool valid = _error is null;
+
+		if (_reportedValid == valid)
+		{
+			return Task.CompletedTask;
+		}
+
+		_reportedValid = valid;
+		return ValidityChanged.InvokeAsync(valid);
+	}
+
+	private string? Check(string? text)
+	{
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Required ? "A value is required." : null;
+		}
+
+		if (JsonText.TryParse(text, out _, out JsonException? error))
+		{
+			return null;
+		}
+
+		return string.Create(CultureInfo.InvariantCulture, $"Not valid JSON (line {(error?.LineNumber ?? 0) + 1}, position {(error?.BytePositionInLine ?? 0) + 1}).");
+	}
+}

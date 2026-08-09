@@ -1,0 +1,48 @@
+@using Lumeo
+
+@* The top of a screen. It renders the page's only h1, so a screen uses it once and adds no h1 of its own. *@
+
+<header class="ui-page-header @Class">
+	<div class="ui-page-header-text">
+		@if (BackHref is not null)
+		{
+			<Lumeo.Link Href="@BackHref" Class="ui-page-header-back" data-testid="page-header-back">&larr; @BackText</Lumeo.Link>
+		}
+		<Heading Level="1" Size="2xl">@Title</Heading>
+		@if (!string.IsNullOrEmpty(Description))
+		{
+			<p class="ui-text-muted ui-page-header-description" data-testid="page-header-description">@Description</p>
+		}
+	</div>
+	@if (Actions is not null)
+	{
+		<div class="ui-page-header-actions">@Actions</div>
+	}
+</header>
+
+@code {
+	/// <summary>Gets or sets the heading of the page.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string Title { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets one line below the heading.</summary>
+	[Parameter]
+	public string? Description { get; set; }
+
+	/// <summary>Gets or sets the target of a link back to where the user came from; without one there is no link.</summary>
+	[Parameter]
+	public string? BackHref { get; set; }
+
+	/// <summary>Gets or sets the text of the back link.</summary>
+	[Parameter]
+	public string BackText { get; set; } = "Back";
+
+	/// <summary>Gets or sets the actions of the page, shown beside the heading.</summary>
+	[Parameter]
+	public RenderFragment? Actions { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the header.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+}

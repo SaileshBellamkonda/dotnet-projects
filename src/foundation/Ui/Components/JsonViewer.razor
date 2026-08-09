@@ -1,0 +1,253 @@
+@using Lumeo
+
+@*
+	A JSON document as a tree and, where its shape allows, as a table or as its schema: an array of objects can be a
+	table, and an object or an array of objects has a schema of property names and types. Any other value, and a text that
+	is not JSON, is shown by the tree alone, with no choice of view. The table and the schema show a bounded part of a
+	large document. Everything in the document is shown as text, never as markup.
+*@
+
+<div class="ui-json-viewer @Class">
+	@if (_hasSchema)
+	{
+		@* Only the panel of the chosen view is rendered. *@
+		<Tabs ActiveValue="@_view.ToString()" ActiveValueChanged="Choose">
+			<TabsList aria-label="@($"View of {AriaLabel}")">
+				<TabsTrigger Value="@nameof(View.Tree)" data-testid="json-view-tree">Tree</TabsTrigger>
+				@if (_isTable)
+				{
+					<TabsTrigger Value="@nameof(View.Table)" data-testid="json-view-table">Table</TabsTrigger>
+				}
+				<TabsTrigger Value="@nameof(View.Schema)" data-testid="json-view-schema">Schema</TabsTrigger>
+			</TabsList>
+			<TabsContent Value="@nameof(View.Tree)">
+				<JsonTree Value="@Value" AriaLabel="@AriaLabel" ExpandDepth="@ExpandDepth" />
+			</TabsContent>
+			@if (_isTable)
+			{
+				<TabsContent Value="@nameof(View.Table)">
+					@if (_table is not null)
+					{
+						@RenderTable(_table)
+					}
+				</TabsContent>
+			}
+			<TabsContent Value="@nameof(View.Schema)">
+				@if (_schema is not null)
+				{
+					@RenderSchema(_schema)
+				}
+			</TabsContent>
+		</Tabs>
+	}
+	else
+	{
+		<JsonTree Value="@Value" AriaLabel="@AriaLabel" ExpandDepth="@ExpandDepth" />
+	}
+</div>
+
+@code {
+	private const int ROWS_PER_STEP = 100;
+	private const int MAXIMUM_COLUMNS = 50;
+	private const int MAXIMUM_PROPERTIES = 300;
+	private const int MAXIMUM_DEPTH = 8;
+	private const int SCHEMA_SAMPLE = 200;
+	private const int CELL_TEXT_LENGTH = 200;
+
+	private string? _shownValue;
+	private bool _initialized;
+	private JsonElement _root;
+	private bool _isTable;
+	private bool _hasSchema;
+	private View _view;
+	private int _rows = ROWS_PER_STEP;
+	private JsonTableModel? _table;
+	private JsonSchemaModel? _schema;
+
+	private enum View
+	{
+		Tree,
+		Table,
+		Schema,
+	}
+
+	/// <summary>
+	/// Gets or sets the text to show. A text that is not JSON is shown as it is, and a JSON string that itself holds an
+	/// object or an array is shown decoded.
+	/// </summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the document, for example "Input".</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "JSON document";
+
+	/// <summary>Gets or sets how many levels of the tree are open at first; 1 opens the root only.</summary>
+	[Parameter]
+	public int ExpandDepth { get; set; } = 1;
+
+	/// <summary>Gets or sets additional CSS classes of the outer element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		// A parent that renders again with the same document keeps the view the user chose.
+		if (_initialized && string.Equals(_shownValue, Value, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		_initialized = true;
+		_shownValue = Value;
+		_table = null;
+		_schema = null;
+		_rows = ROWS_PER_STEP;
+
+		bool parsed = JsonText.TryParseDocument(Value, out _root, out _);
+		_isTable = parsed && JsonTableModel.Fits(_root);
+		_hasSchema = parsed && JsonSchemaModel.Fits(_root);
+		Show((_view == View.Table && !_isTable) || (_view == View.Schema && !_hasSchema) ? View.Tree : _view);
+	}
+
+	private static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+	private static string Count(int count, string one, string many) => $"{Number(count)} {(count == 1 ? one : many)}";
+
+	private static string Shorten(string text)
+	{
+		if (text.Length <= CELL_TEXT_LENGTH)
+		{
+			return text;
+		}
+
+		// Never half of a surrogate pair.
+		return string.Concat(text.AsSpan(0, char.IsHighSurrogate(text[CELL_TEXT_LENGTH - 1]) ? CELL_TEXT_LENGTH - 1 : CELL_TEXT_LENGTH), "…");
+	}
+
+	// The model of a view is built when the view is first shown.
+	private void Show(View view)
+	{
+		_view = view;
+
+		if (view == View.Table)
+		{
+			_table ??= JsonTableModel.Create(_root, _rows, MAXIMUM_COLUMNS);
+		}
+		else if (view == View.Schema)
+		{
+			_schema ??= JsonSchemaModel.Create(_root, MAXIMUM_PROPERTIES, MAXIMUM_DEPTH, SCHEMA_SAMPLE);
+		}
+	}
+
+	private void ShowMoreRows()
+	{
+		_rows += ROWS_PER_STEP;
+		_table = JsonTableModel.Create(_root, _rows, MAXIMUM_COLUMNS);
+	}
+
+	private void Choose(string? name)
+	{
+		if (Enum.TryParse(name, out View view))
+		{
+			Show(view);
+		}
+	}
+
+	private RenderFragment RenderTable(JsonTableModel table) => __builder =>
+	{
+		<div class="ui-json-scroll" role="region" tabindex="0" aria-label="@($"{AriaLabel} as a table")">
+			<Table Class="ui-mono ui-json-table" data-testid="json-table">
+				<TableHeader>
+					<TableRow>
+						<TableHead scope="col">#</TableHead>
+						@foreach (string column in table.Columns)
+						{
+							<TableHead scope="col">@column</TableHead>
+						}
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					@for (int index = 0; index < table.Rows.Count; index++)
+					{
+						int row = index;
+
+						<TableRow>
+							<TableHead scope="row">@row.ToString(CultureInfo.InvariantCulture)</TableHead>
+							@foreach (JsonElement? cell in table.Rows[row])
+							{
+								<TableCell>@RenderCell(cell)</TableCell>
+							}
+						</TableRow>
+					}
+				</TableBody>
+			</Table>
+		</div>
+		@if (table.TotalRows > table.Rows.Count)
+		{
+			<button type="button" class="ui-link-button ui-json-more-rows" @onclick="ShowMoreRows">Show more rows (@Number(table.TotalRows - table.Rows.Count) left)</button>
+		}
+		@if (table.HiddenColumns > 0)
+		{
+			<p class="ui-text-muted ui-json-note">@Count(table.HiddenColumns, "more property is", "more properties are") not shown; the tree has all of them.</p>
+		}
+	};
+
+	private static RenderFragment RenderCell(JsonElement? cell) => __builder =>
+	{
+		if (cell is not { } value)
+		{
+			<span class="ui-text-muted" aria-hidden="true">&mdash;</span>
+			<span class="ui-visually-hidden">not present</span>
+			return;
+		}
+
+		switch (value.ValueKind)
+		{
+			case JsonValueKind.String:
+				<span class="ui-json-cell">@Shorten(value.GetString()!)</span>
+				break;
+			case JsonValueKind.Object:
+				<span class="ui-json-meta">{@Count(value.GetPropertyCount(), "property", "properties")}</span>
+				break;
+			case JsonValueKind.Array:
+				<span class="ui-json-meta">[@Count(value.GetArrayLength(), "item", "items")]</span>
+				break;
+			case JsonValueKind.Null:
+				<span class="ui-json-value--null">null</span>
+				break;
+			default:
+				<span>@Shorten(value.GetRawText())</span>
+				break;
+		}
+	};
+
+	private RenderFragment RenderSchema(JsonSchemaModel schema) => __builder =>
+	{
+		<p class="ui-text-muted ui-json-note">@(_root.ValueKind == JsonValueKind.Array ? $"An array of {Count(_root.GetArrayLength(), "object", "objects")}." : "An object.")</p>
+		<div class="ui-json-scroll" role="region" tabindex="0" aria-label="@($"Schema of {AriaLabel}")">
+			<Table Class="ui-mono ui-json-table ui-json-schema" data-testid="json-schema">
+				<TableHeader>
+					<TableRow>
+						<TableHead scope="col">Property</TableHead>
+						<TableHead scope="col">Type</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					@foreach (JsonSchemaRow row in schema.Rows)
+					{
+						<TableRow>
+							<TableHead scope="row">@row.Path</TableHead>
+							<TableCell>@row.Type</TableCell>
+						</TableRow>
+					}
+				</TableBody>
+			</Table>
+		</div>
+		@if (schema.Truncated)
+		{
+			<p class="ui-text-muted ui-json-note">The document is large, so the schema was read from a part of it.</p>
+		}
+	};
+}

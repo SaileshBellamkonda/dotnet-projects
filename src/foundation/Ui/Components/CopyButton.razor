@@ -1,0 +1,94 @@
+@using Lumeo
+@implements IDisposable
+@inject IJSRuntime Runtime
+@inject IServiceProvider Services
+
+<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="@(Size == UiSize.Small ? "ui-icon-button--small" : null)" Disabled="Disabled"
+		OnClick="CopyAsync" aria-label="@Label" title="@Label" data-testid="copy-button">
+	<Lumeo.Icon Svg="@UiIcons.Find(CurrentIcon)" Size="Lumeo.Size.Sm" />
+</Button>
+<span class="ui-visually-hidden" role="status" aria-live="polite">@Announcement</span>
+
+@code {
+	private static readonly TimeSpan _feedbackDuration = TimeSpan.FromSeconds(2);
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private ITimer? _reset;
+	private bool? _copied;
+	private bool _disposed;
+
+	/// <summary>Gets or sets the text to copy.</summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>
+	/// Gets or sets a function that produces the text when the button is pressed, for a text that is costly to build.
+	/// It takes the place of <see cref="Value"/>.
+	/// </summary>
+	[Parameter]
+	public Func<string>? ValueFactory { get; set; }
+
+	/// <summary>Gets or sets the accessible name and tooltip of the button.</summary>
+	[Parameter]
+	public string Label { get; set; } = "Copy";
+
+	/// <summary>Gets or sets the size of the button.</summary>
+	[Parameter]
+	public UiSize Size { get; set; } = UiSize.Small;
+
+	/// <summary>Gets or sets whether the button is disabled.</summary>
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	private string CurrentIcon => _copied switch
+	{
+		true => UiIcons.CHECK,
+		false => UiIcons.PROBLEM,
+		null => UiIcons.COPY,
+	};
+
+	private string Announcement => _copied switch
+	{
+		true => "Copied.",
+		false => "Copy failed.",
+		null => string.Empty,
+	};
+
+	/// <summary>Releases what the button holds.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_reset?.Dispose();
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task CopyAsync()
+	{
+		string text = ValueFactory?.Invoke() ?? Value ?? string.Empty;
+		bool copied = await KitSupport.TryCopyAsync(Runtime, text, _lifetime.Token).ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_copied = copied;
+		_reset?.Dispose();
+		_reset = KitSupport.Clock(Services).CreateTimer(state => _ = InvokeAsync(Reset), null, _feedbackDuration, Timeout.InfiniteTimeSpan);
+	}
+
+	private void Reset()
+	{
+		if (!_disposed)
+		{
+			_copied = null;
+			StateHasChanged();
+		}
+	}
+}

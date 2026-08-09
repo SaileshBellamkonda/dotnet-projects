@@ -1,0 +1,22 @@
+@using Lumeo
+
+@* A bar for a page that still shows its content although calls are refused until the user signs in again. *@
+
+<Alert Variant="@KitTones.AlertVariant(UiTone.Warning)" Class="@($"ui-notice {Class}")" data-testid="sign-in-notice">
+	<ChildContent>
+		<div class="ui-notice-content">
+			<span>@Message</span>
+			<SignInAgainButton />
+		</div>
+	</ChildContent>
+</Alert>
+
+@code {
+	/// <summary>Gets or sets what the bar says.</summary>
+	[Parameter]
+	public string Message { get; set; } = "Your session has ended. Sign in again to continue.";
+
+	/// <summary>Gets or sets additional CSS classes of the bar.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+}

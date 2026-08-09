@@ -1,0 +1,305 @@
+@typeparam TItem
+@using Lumeo
+
+@*
+	A list of records: loading and empty states, optional selection with a bar for bulk actions, optional sorting that
+	the caller carries out, "load more", and one card per record on a phone. There is one markup, a table, and every cell
+	is rendered once; on a phone the style sheet lays each row out as a card and labels each cell with the title it carries.
+	The headings that hold a control (sorting, "select all") stay visible above the cards; the others are only read.
+	A style sheet that changes how table elements are displayed can make a browser forget what they are, so every element
+	names its role.
+*@
+
+@if (Items is null)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else
+{
+	if (Items.Count == 0)
+	{
+		if (EmptyContent is not null)
+		{
+			@EmptyContent
+		}
+		else
+		{
+			<StateView Kind="ViewStateKind.Empty" Message="@EmptyMessage" />
+		}
+	}
+	else
+	{
+		if (Selectable && Selected() is { Count: > 0 } selected)
+		{
+			<div class="ui-bulk-bar" role="region" aria-label="Bulk actions" data-testid="record-bulk-bar">
+				<span role="status">@selected.Count.ToString(CultureInfo.InvariantCulture) selected</span>
+				@if (BulkActions is not null)
+				{
+					@BulkActions(selected)
+				}
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="ClearSelectionAsync" data-testid="record-clear-selection">Clear selection</Button>
+			</div>
+		}
+
+		bool keyed = HasDistinctKeys();
+
+		<Table Class="@($"ui-record-table {Class}")" role="table" aria-label="@Caption" data-testid="record-table">
+			<TableHeader role="rowgroup">
+				<TableRow role="row">
+					@if (Selectable)
+					{
+						<TableHead Class="ui-record-control" scope="col" role="columnheader">
+							<label class="ui-record-select-all">
+								<Checkbox Checked="AllSelected" CheckedChanged="SelectAllAsync" AriaLabel="Select all rows" data-testid="record-select-all" />
+								<span class="ui-record-select-all-text" aria-hidden="true">Select all</span>
+							</label>
+						</TableHead>
+					}
+					@foreach (RecordColumn<TItem> column in Columns)
+					{
+						<TableHead Class="@(IsSortable(column) ? "ui-record-control" : "ui-record-title")" scope="col" role="columnheader" aria-sort="@AriaSort(column)">
+							@if (IsSortable(column) && column.SortKey is { } key)
+							{
+								<button type="button" class="ui-sort-button" data-testid="record-sort" @onclick="() => SortByAsync(key)">
+									@column.Title
+									<Icon Svg="@UiIcons.Find(SortIcon(key))" Size="Lumeo.Size.Sm" />
+								</button>
+							}
+							else
+							{
+								@column.Title
+							}
+						</TableHead>
+					}
+				</TableRow>
+			</TableHeader>
+			<TableBody role="rowgroup">
+				@foreach (TItem item in Items)
+				{
+					<TableRow @key="@(keyed ? KeyOf(item) : null)" role="row" data-testid="record-row">
+						@if (Selectable)
+						{
+							<TableCell Class="ui-record-select-cell" role="cell">
+								<Checkbox Checked="IsSelected(item)" CheckedChanged="@(value => SelectAsync(item, value))" AriaLabel="@RowName(item)" data-testid="record-select" />
+							</TableCell>
+						}
+						@foreach (RecordColumn<TItem> column in Columns)
+						{
+							<TableCell role="cell" data-label="@column.Title">@Cell(column, item)</TableCell>
+						}
+					</TableRow>
+				}
+			</TableBody>
+		</Table>
+	}
+
+	if (HasMore)
+	{
+		<div class="ui-load-more">
+			<Button Variant="Button.ButtonVariant.Outline" Disabled="@(_loading || LoadingMore)" OnClick="LoadMoreAsync" data-testid="record-load-more">
+				@(_loading || LoadingMore ? "Loading…" : "Load more")
+			</Button>
+		</div>
+	}
+}
+
+@code {
+	private readonly HashSet<object> _selected = [];
+	private IReadOnlyCollection<TItem>? _knownSelection;
+	private bool _loading;
+
+	/// <summary>Gets or sets the records to show, or <see langword="null"/> while they are being loaded.</summary>
+	[Parameter]
+	public IReadOnlyList<TItem>? Items { get; set; }
+
+	/// <summary>Gets or sets the columns.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<RecordColumn<TItem>> Columns { get; set; } = [];
+
+	/// <summary>Gets or sets the accessible name of the table.</summary>
+	[Parameter]
+	public string Caption { get; set; } = "Records";
+
+	/// <summary>
+	/// Gets or sets what identifies a record across reloads, so that a selection survives one. Without it a record is
+	/// compared by its own equality.
+	/// </summary>
+	[Parameter]
+	public Func<TItem, object>? ItemKey { get; set; }
+
+	/// <summary>Gets or sets whether records can be selected.</summary>
+	[Parameter]
+	public bool Selectable { get; set; }
+
+	/// <summary>Gets or sets the selected records. A record that is no longer listed is dropped from the selection.</summary>
+	[Parameter]
+	public IReadOnlyCollection<TItem>? SelectedItems { get; set; }
+
+	/// <summary>Gets or sets what is told the new selection.</summary>
+	[Parameter]
+	public EventCallback<IReadOnlyCollection<TItem>> SelectedItemsChanged { get; set; }
+
+	/// <summary>Gets or sets the actions on the selected records, shown while there are any.</summary>
+	[Parameter]
+	public RenderFragment<IReadOnlyCollection<TItem>>? BulkActions { get; set; }
+
+	/// <summary>Gets or sets what the checkbox of a record is called by assistive technology.</summary>
+	[Parameter]
+	public Func<TItem, string>? RowLabel { get; set; }
+
+	/// <summary>Gets or sets the order the records are in.</summary>
+	[Parameter]
+	public RecordSort? Sort { get; set; }
+
+	/// <summary>Gets or sets what orders the records anew. Without it no column offers sorting.</summary>
+	[Parameter]
+	public EventCallback<RecordSort> SortChanged { get; set; }
+
+	/// <summary>Gets or sets whether there are more records than are shown.</summary>
+	[Parameter]
+	public bool HasMore { get; set; }
+
+	/// <summary>Gets or sets whether more records are being loaded.</summary>
+	[Parameter]
+	public bool LoadingMore { get; set; }
+
+	/// <summary>Gets or sets what loads the next records.</summary>
+	[Parameter]
+	public EventCallback OnLoadMore { get; set; }
+
+	/// <summary>Gets or sets what is shown when there is no record.</summary>
+	[Parameter]
+	public RenderFragment? EmptyContent { get; set; }
+
+	/// <summary>Gets or sets the text of the default empty state.</summary>
+	[Parameter]
+	public string? EmptyMessage { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the table.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private bool AllSelected => Items is { Count: > 0 } && Items.All(IsSelected);
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+	{
+		if (SelectedItems is not null && !ReferenceEquals(SelectedItems, _knownSelection))
+		{
+			_knownSelection = SelectedItems;
+			_selected.Clear();
+			_selected.UnionWith(SelectedItems.Select(KeyOf));
+		}
+
+		// While records are being loaded the selection stays; once they are there, what is gone is not acted on.
+		if (Items is not null && _selected.Count > 0)
+		{
+			HashSet<object> listed = [.. Items.Select(KeyOf)];
+
+			if (_selected.RemoveWhere(key => !listed.Contains(key)) > 0)
+			{
+				await NotifySelectionAsync().ConfigureAwait(true);
+			}
+		}
+	}
+
+	private object KeyOf(TItem item) => ItemKey is null ? item! : ItemKey(item);
+
+	// A row follows its record when the records are reordered. Two records that count as one cannot both be followed,
+	// and the renderer refuses a key twice, so such a list is drawn by position.
+	private bool HasDistinctKeys() => Items is not null && Items.Select(KeyOf).Distinct().Count() == Items.Count;
+
+	private static RenderFragment Cell(RecordColumn<TItem> column, TItem item)
+		=> column.Template is not null ? column.Template(item) : builder => builder.AddContent(0, column.Text?.Invoke(item));
+
+	private bool IsSelected(TItem item) => _selected.Contains(KeyOf(item));
+
+	private IReadOnlyList<TItem> Selected() => Items is null ? [] : [.. Items.Where(IsSelected)];
+
+	private string RowName(TItem item) => RowLabel is null ? "Select row" : $"Select {RowLabel(item)}";
+
+	private Task SelectAsync(TItem item, bool selected)
+	{
+		if (selected)
+		{
+			_selected.Add(KeyOf(item));
+		}
+		else
+		{
+			_selected.Remove(KeyOf(item));
+		}
+
+		return NotifySelectionAsync();
+	}
+
+	private Task SelectAllAsync(bool selected)
+	{
+		_selected.Clear();
+
+		if (selected && Items is not null)
+		{
+			_selected.UnionWith(Items.Select(KeyOf));
+		}
+
+		return NotifySelectionAsync();
+	}
+
+	private Task ClearSelectionAsync() => SelectAllAsync(false);
+
+	private Task NotifySelectionAsync()
+	{
+		IReadOnlyList<TItem> selected = Selected();
+		_knownSelection = selected;
+		return SelectedItemsChanged.InvokeAsync(selected);
+	}
+
+	private bool IsSortable(RecordColumn<TItem> column) => column.SortKey is not null && SortChanged.HasDelegate;
+
+	private string? AriaSort(RecordColumn<TItem> column)
+	{
+		if (!IsSortable(column))
+		{
+			return null;
+		}
+
+		if (!string.Equals(Sort?.Key, column.SortKey, StringComparison.Ordinal))
+		{
+			return "none";
+		}
+
+		return Sort!.Descending ? "descending" : "ascending";
+	}
+
+	private string SortIcon(string key)
+	{
+		if (!string.Equals(Sort?.Key, key, StringComparison.Ordinal))
+		{
+			return UiIcons.SORT_NONE;
+		}
+
+		return Sort!.Descending ? UiIcons.SORT_DESCENDING : UiIcons.SORT_ASCENDING;
+	}
+
+	private Task SortByAsync(string key)
+		=> SortChanged.InvokeAsync(new RecordSort(key, string.Equals(Sort?.Key, key, StringComparison.Ordinal) && !Sort!.Descending));
+
+	private async Task LoadMoreAsync()
+	{
+		if (_loading || LoadingMore)
+		{
+			return;
+		}
+
+		_loading = true;
+
+		try
+		{
+			await OnLoadMore.InvokeAsync().ConfigureAwait(true);
+		}
+		finally
+		{
+			_loading = false;
+		}
+	}
+}

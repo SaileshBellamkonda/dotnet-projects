@@ -1,0 +1,62 @@
+@using Lumeo
+
+@* The filters above a list, as a search form: Enter applies them. *@
+
+<form class="ui-filter-bar @Class" role="search" aria-label="@AriaLabel" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
+	<div class="ui-filter-bar-fields">@ChildContent</div>
+	<div class="ui-filter-bar-actions">
+		@if (OnApply.HasDelegate)
+		{
+			<Button Type="Button.ButtonType.Submit" Disabled="Busy" data-testid="filter-apply">@ApplyText</Button>
+		}
+		@if (OnClear.HasDelegate)
+		{
+			<Button Variant="Button.ButtonVariant.Ghost" Disabled="@(Busy || !CanClear)" OnClick="ClearAsync" data-testid="filter-clear">@ClearText</Button>
+		}
+	</div>
+</form>
+
+@code {
+	/// <summary>Gets or sets the filter inputs.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>
+	/// Gets or sets what applying the filters does. Without it there is no apply button, for filters that take effect as
+	/// they change.
+	/// </summary>
+	[Parameter]
+	public EventCallback OnApply { get; set; }
+
+	/// <summary>Gets or sets what removing all filters does. Without it there is no clear button.</summary>
+	[Parameter]
+	public EventCallback OnClear { get; set; }
+
+	/// <summary>Gets or sets whether there is anything to clear.</summary>
+	[Parameter]
+	public bool CanClear { get; set; } = true;
+
+	/// <summary>Gets or sets whether the filters are being applied, which disables the buttons.</summary>
+	[Parameter]
+	public bool Busy { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the form.</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "Filters";
+
+	/// <summary>Gets or sets the label of the apply button.</summary>
+	[Parameter]
+	public string ApplyText { get; set; } = "Apply";
+
+	/// <summary>Gets or sets the label of the clear button.</summary>
+	[Parameter]
+	public string ClearText { get; set; } = "Clear";
+
+	/// <summary>Gets or sets additional CSS classes of the form.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private Task ApplyAsync() => Busy ? Task.CompletedTask : OnApply.InvokeAsync();
+
+	private Task ClearAsync() => OnClear.InvokeAsync();
+}

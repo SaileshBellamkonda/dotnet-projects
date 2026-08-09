@@ -1,0 +1,44 @@
+@implements IDisposable
+@inject IServiceProvider Services
+
+@*
+	Shows the sign-in-again bar once a call to an API was refused for want of a sign-in. A shell puts it above its pages.
+	Without a UiSessionState it shows nothing.
+*@
+
+@if (_session?.SignInRequired == true)
+{
+	<SignInAgainNotice Class="@Class" />
+}
+
+@code {
+	private UiSessionState? _session;
+
+	/// <summary>Gets or sets additional CSS classes of the bar.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_session = Services.GetService(typeof(UiSessionState)) as UiSessionState;
+
+		if (_session is not null)
+		{
+			_session.Changed += OnSessionChanged;
+		}
+	}
+
+	/// <summary>Stops watching the session.</summary>
+	public void Dispose()
+	{
+		if (_session is not null)
+		{
+			_session.Changed -= OnSessionChanged;
+			_session = null;
+		}
+	}
+
+	// A call can be refused on any thread.
+	private void OnSessionChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+}

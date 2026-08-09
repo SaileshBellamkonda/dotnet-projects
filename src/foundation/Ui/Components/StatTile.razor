@@ -1,0 +1,63 @@
+@using Lumeo
+
+@* One number with its name, for a dashboard. With a target, the whole tile is a link. *@
+
+<div class="ui-stat-tile @Class" data-testid="stat-tile">
+	@if (Href is null)
+	{
+		<div class="ui-stat-body">@Body</div>
+	}
+	else
+	{
+		<a class="ui-stat-body" href="@Href">@Body</a>
+	}
+</div>
+
+@code {
+	/// <summary>Gets or sets the name of the number.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string Label { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the number, already formatted; without one a dash is shown.</summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Gets or sets one line below the number, such as the period it covers.</summary>
+	[Parameter]
+	public string? Hint { get; set; }
+
+	/// <summary>Gets or sets the icon shown beside the name, a key of <see cref="UiIcons"/>.</summary>
+	[Parameter]
+	public string? Icon { get; set; }
+
+	/// <summary>Gets or sets the tone of the icon.</summary>
+	[Parameter]
+	public UiTone Tone { get; set; }
+
+	/// <summary>Gets or sets what the tile links to; without it the tile is not a link.</summary>
+	[Parameter]
+	public string? Href { get; set; }
+
+	/// <summary>Gets or sets whether the number is still being loaded.</summary>
+	[Parameter]
+	public bool Loading { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the tile.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	// The card of Lumeo has no place for a line below the number, so the tile around it is what looks like a card.
+	private RenderFragment Body => __builder =>
+	{
+		<KpiCard Label="@Label" Value="@(Loading ? "…" : Value ?? "—")" IconContent="@IconContent" Class="ui-stat-card" />
+		if (Hint is not null)
+		{
+			<span class="ui-text-muted">@Hint</span>
+		}
+	};
+
+	private RenderFragment? IconContent => UiIcons.Find(Icon) is { } glyph
+		? @<Lumeo.Icon Svg="@glyph" Class="@KitTones.CssClass(Tone)" />
+		: null;
+}

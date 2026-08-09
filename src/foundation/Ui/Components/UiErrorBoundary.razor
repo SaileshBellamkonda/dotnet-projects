@@ -1,0 +1,49 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@*
+	Keeps a failure while rendering inside one part of a page. The exception is logged by the host and never shown.
+	Going to another page, or "try again", renders the content anew.
+*@
+
+<ErrorBoundary @ref="_boundary">
+	<ChildContent>@ChildContent</ChildContent>
+	<ErrorContent Context="exception">
+		@if (ErrorContent is not null)
+		{
+			@ErrorContent(exception)
+		}
+		else
+		{
+			<StateView Kind="ViewStateKind.Error" Message="@Message" OnRetry="Recover" />
+		}
+	</ErrorContent>
+</ErrorBoundary>
+
+@code {
+	private ErrorBoundary? _boundary;
+
+	/// <summary>Gets or sets the part of the page to guard.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>Gets or sets what is shown instead of the default error state.</summary>
+	[Parameter]
+	public RenderFragment<Exception>? ErrorContent { get; set; }
+
+	/// <summary>Gets or sets the text of the default error state.</summary>
+	[Parameter]
+	public string Message { get; set; } = "This part of the page failed to load.";
+
+	/// <summary>Renders the content anew after a failure.</summary>
+	public void Recover() => _boundary?.Recover();
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+	/// <summary>Stops following the address.</summary>
+	public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+	private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+		=> _ = InvokeAsync(Recover);
+}

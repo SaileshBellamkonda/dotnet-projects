@@ -1,0 +1,38 @@
+@using Lumeo
+
+@* Named values as a description list that wraps into as many columns as fit. *@
+
+<Descriptions Class="@($"ui-kv {Class}")">
+	@foreach (KeyValueItem item in Items)
+	{
+		<DescriptionsItem Label="@item.Label" Class="ui-kv-item">
+			@if (item.Content is not null)
+			{
+				@item.Content
+			}
+			else if (string.IsNullOrEmpty(item.Value))
+			{
+				<span class="ui-text-muted">&mdash;</span>
+			}
+			else
+			{
+				<span class="@(item.Monospace ? "ui-mono" : null)">@item.Value</span>
+			}
+			@if (item.Copyable && !string.IsNullOrEmpty(item.Value))
+			{
+				<CopyButton Value="@item.Value" Label="@($"Copy {item.Label}")" />
+			}
+		</DescriptionsItem>
+	}
+</Descriptions>
+
+@code {
+	/// <summary>Gets or sets the values to show, in order.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<KeyValueItem> Items { get; set; } = [];
+
+	/// <summary>Gets or sets additional CSS classes of the list.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+}

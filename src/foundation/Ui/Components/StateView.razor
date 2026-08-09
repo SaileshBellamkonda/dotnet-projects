@@ -1,0 +1,100 @@
+@using Lumeo
+
+@* One look for every reason a screen has no content: loading, empty, error with retry, 401, 403, 404 and feature off. *@
+
+@if (Kind == ViewStateKind.Loading)
+{
+	<div class="ui-state @Class" role="status" data-testid="ui-state">
+		@* The text below is what the status says; the spinner would only say it a second time. *@
+		<span aria-hidden="true" data-testid="ui-state-spinner">
+			<Spinner Size="Lumeo.Size.Lg" Class="@KitTones.CssClass(UiTone.Primary)" />
+		</span>
+		<p class="ui-state-message ui-text-muted">@(Message ?? "Loading…")</p>
+		@ChildContent
+	</div>
+}
+else if (Kind == ViewStateKind.Error)
+{
+	<Alert Variant="@KitTones.AlertVariant(UiTone.Error)" ShowIcon="false" Class="@($"ui-state ui-state--error {Class}")" data-testid="ui-state">
+		<ChildContent>
+			@Heading
+			<p class="ui-state-message ui-text-muted">@(Message ?? Look.Message)</p>
+			@Actions
+		</ChildContent>
+	</Alert>
+}
+else
+{
+	@* The title of Lumeo's empty state is a third-level heading; a state of a page needs the second level. *@
+	<EmptyState Description="@(Message ?? Look.Message)" Class="@($"ui-state {Class}")" data-testid="ui-state">
+		<IconContent>@Heading</IconContent>
+		<Action>@Actions</Action>
+	</EmptyState>
+}
+
+@code {
+	/// <summary>Gets or sets the reason to show.</summary>
+	[Parameter]
+	[EditorRequired]
+	public ViewStateKind Kind { get; set; }
+
+	/// <summary>Gets or sets the heading; each kind has its own default. Not used while loading.</summary>
+	[Parameter]
+	public string? Title { get; set; }
+
+	/// <summary>Gets or sets the explanation; each kind has its own default.</summary>
+	[Parameter]
+	public string? Message { get; set; }
+
+	/// <summary>Gets or sets what trying again does. The button is shown only when this is set. Not used while loading.</summary>
+	[Parameter]
+	public EventCallback OnRetry { get; set; }
+
+	/// <summary>Gets or sets further actions shown below the explanation.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the outer element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private (string Icon, UiTone Tone, string Title, string Message) Look => Kind switch
+	{
+		ViewStateKind.Empty => (UiIcons.EMPTY, UiTone.Default, "Nothing here yet", "There is nothing to show."),
+		ViewStateKind.SignInRequired => (UiIcons.SIGN_IN, UiTone.Warning, "Sign in again", "Your session has ended."),
+		ViewStateKind.Forbidden => (UiIcons.FORBIDDEN, UiTone.Warning, "Access denied", "You do not have permission to see this."),
+		ViewStateKind.NotFound => (UiIcons.NOT_FOUND, UiTone.Default, "Not found", "There is nothing at this address."),
+		ViewStateKind.FeatureOff => (UiIcons.FEATURE_OFF, UiTone.Default, "Feature not available", "This server does not offer this feature."),
+		_ => (UiIcons.PROBLEM, UiTone.Error, "Something went wrong", "The content could not be loaded."),
+	};
+
+	private RenderFragment Heading => __builder =>
+	{
+		<div class="ui-state-heading">
+			<Icon Svg="@UiIcons.Find(Look.Icon)" Size="Lumeo.Size.Xl" Class="@KitTones.CssClass(Look.Tone)" />
+			<h2 class="ui-state-title">@(Title ?? Look.Title)</h2>
+		</div>
+	};
+
+	private RenderFragment Actions => __builder =>
+	{
+		<div class="ui-state-actions">
+			@if (Kind == ViewStateKind.SignInRequired)
+			{
+				<SignInAgainButton />
+			}
+			@if (OnRetry.HasDelegate)
+			{
+				<Button OnClick="RetryAsync" data-testid="ui-state-retry">
+					<LeftIcon>
+						<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+					</LeftIcon>
+					<ChildContent>Try again</ChildContent>
+				</Button>
+			}
+			@ChildContent
+		</div>
+	};
+
+	private Task RetryAsync() => OnRetry.InvokeAsync();
+}

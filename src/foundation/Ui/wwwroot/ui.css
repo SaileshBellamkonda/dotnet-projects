@@ -1,0 +1,849 @@
+/*
+ * Styles of the component kit.
+ *
+ * Colours and fonts come only from the theme variables of Lumeo and from the --ui-* custom properties of the theming
+ * contract, so the kit follows whatever theme the host applies.
+ */
+
+/* Shared */
+
+.ui-mono {
+	font-family: var(--ui-font-mono, ui-monospace, monospace);
+}
+
+.ui-text-muted {
+	color: var(--color-muted-foreground);
+}
+
+.ui-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* An icon that a module brings as markup takes the size of the kit's icons, whatever the markup asks for. */
+.ui-svg-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+	width: 1rem;
+	height: 1rem;
+}
+
+.ui-svg-icon > svg {
+	width: 100%;
+	height: 100%;
+}
+
+/*
+ * The colour of a tone, on an icon or a spinner. The "-text" variables are the shades that Lumeo keeps readable on the
+ * page.
+ */
+
+svg.ui-tone-default,
+[data-slot="spinner"].ui-tone-default {
+	color: var(--color-muted-foreground);
+}
+
+svg.ui-tone-primary,
+[data-slot="spinner"].ui-tone-primary {
+	color: var(--color-primary);
+}
+
+svg.ui-tone-secondary,
+[data-slot="spinner"].ui-tone-secondary {
+	color: var(--color-secondary-foreground);
+}
+
+svg.ui-tone-info,
+[data-slot="spinner"].ui-tone-info {
+	color: var(--color-info-text);
+}
+
+svg.ui-tone-success,
+[data-slot="spinner"].ui-tone-success {
+	color: var(--color-success-text);
+}
+
+svg.ui-tone-warning,
+[data-slot="spinner"].ui-tone-warning {
+	color: var(--color-warning-text);
+}
+
+svg.ui-tone-error,
+[data-slot="spinner"].ui-tone-error {
+	color: var(--color-destructive-text);
+}
+
+/*
+ * A destructive alert of Lumeo writes in the fill colour of destructive buttons, which is below 4.5:1 on a dark page.
+ */
+[data-slot="alert"].text-destructive {
+	color: var(--color-destructive-text, var(--color-destructive));
+}
+
+/* The tones for which Lumeo has no button variant. */
+
+button.ui-tone-info {
+	background-color: var(--color-info);
+	color: var(--color-info-foreground);
+}
+
+button.ui-tone-success {
+	background-color: var(--color-success);
+	color: var(--color-success-foreground);
+}
+
+button.ui-tone-warning {
+	background-color: var(--color-warning);
+	color: var(--color-warning-foreground);
+}
+
+button.ui-tone-info:hover,
+button.ui-tone-success:hover,
+button.ui-tone-warning:hover {
+	filter: brightness(0.92);
+}
+
+/* Page header, filter bar */
+
+.ui-page-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.ui-page-header-text {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.ui-page-header-back,
+.ui-page-header-description {
+	font-size: 0.875rem;
+}
+
+.ui-page-header-description {
+	margin: 0;
+}
+
+.ui-page-header-actions,
+.ui-filter-bar-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.ui-filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.ui-filter-bar-fields {
+	display: flex;
+	flex: 1 1 16rem;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.ui-filter-bar-fields > * {
+	flex: 1 1 12rem;
+}
+
+/* Record table: the bar for the selected records, the table, its rows as cards on a phone, and "load more" */
+
+.ui-bulk-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.5rem 0.75rem;
+	margin-bottom: 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+/* Lumeo keeps every cell on one line, which makes a table of descriptions and identifiers far wider than the page. */
+.ui-record-table td {
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+
+.ui-sort-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-height: 1.5rem;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.ui-sort-button:focus-visible {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 1px;
+}
+
+/* Said beside the box only where the heading stands alone, above the cards. */
+.ui-record-select-all-text {
+	display: none;
+}
+
+/*
+ * A phone: each row of the table is a card and each cell a line of it, labelled with the title of its column. The rules
+ * name the role as well as the element, so that they win over the table's own border rules.
+ */
+@media (max-width: 599.98px) {
+	.ui-record-table,
+	.ui-record-table thead,
+	.ui-record-table tbody {
+		display: block;
+	}
+
+	/* The headings that hold a control, for sorting and "select all", form a bar above the cards. */
+	.ui-record-table thead tr[role="row"] {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 1rem;
+		border: 0;
+	}
+
+	.ui-record-table th {
+		display: block;
+		height: auto;
+		padding: 0.25rem 0;
+	}
+
+	/* The other headings are not shown, but stay in the page as the names of their columns. */
+	.ui-record-table th.ui-record-title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+	}
+
+	.ui-record-select-all {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.ui-record-select-all-text {
+		display: inline;
+	}
+
+	.ui-record-table tbody tr[role="row"] {
+		display: block;
+		margin-bottom: 0.75rem;
+		padding: 0.75rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--ui-radius-surface, var(--radius-lg));
+	}
+
+	.ui-record-table td {
+		display: flow-root;
+		padding: 0.25rem 0;
+		overflow-wrap: anywhere;
+	}
+
+	.ui-record-table td[data-label] {
+		text-align: right;
+	}
+
+	/* The column is already named by its heading, so the label is not read a second time where a browser allows that. */
+	.ui-record-table td[data-label]::before {
+		content: attr(data-label);
+		content: attr(data-label) / "";
+		float: left;
+		margin-right: 1rem;
+		color: var(--color-muted-foreground);
+		text-align: left;
+	}
+}
+
+.ui-load-more {
+	display: flex;
+	justify-content: center;
+	padding: 0.75rem;
+}
+
+/* Status chip */
+
+.ui-status-chip {
+	gap: 0.25rem;
+	border-color: var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+	color: var(--color-foreground);
+}
+
+.ui-status-chip--serious .ui-status-chip-icon {
+	color: var(--ui-color-serious, var(--color-warning-text));
+}
+
+/* State views */
+
+.ui-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 2rem 1rem;
+	text-align: center;
+}
+
+/* The error state is a Lumeo alert, which would put a box around it and its content in a row. */
+.ui-state--error {
+	border: 0;
+	color: var(--color-foreground);
+}
+
+.ui-state--error > div {
+	flex-direction: column;
+	align-items: center;
+}
+
+.ui-state--error > div > div {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.ui-state-heading {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.ui-state-title {
+	margin: 0;
+	color: var(--color-foreground);
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+.ui-state-message {
+	margin: 0;
+}
+
+.ui-state-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+/* Key-value grid */
+
+.ui-kv > dl {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+	gap: 0.75rem 1.5rem;
+	margin: 0;
+}
+
+.ui-kv-item {
+	min-width: 0;
+	padding: 0;
+}
+
+.ui-kv-item dd {
+	margin: 0.25rem 0 0;
+	overflow-wrap: anywhere;
+}
+
+/* Stat tile */
+
+.ui-stat-tile {
+	background-color: var(--color-card);
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-xl));
+	color: var(--color-card-foreground);
+}
+
+.ui-stat-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	height: 100%;
+	padding: 1rem;
+	border-radius: inherit;
+	color: inherit;
+	text-decoration: none;
+}
+
+.ui-stat-body:focus-visible {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 1px;
+}
+
+/* The card of Lumeo inside the tile, which is the card here. */
+.ui-stat-card {
+	padding: 0;
+	background: transparent;
+	border: 0;
+	overflow-wrap: anywhere;
+}
+
+/* JSON editor */
+
+.ui-json-editor {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+}
+
+.ui-json-editor--disabled .ui-json-surface {
+	opacity: 0.6;
+}
+
+.ui-json-label {
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+
+.ui-json-surface {
+	align-self: stretch;
+	min-width: 0;
+}
+
+.ui-json-fallback {
+	display: block;
+	width: 100%;
+	padding: 0.5rem 0.625rem;
+	background: transparent;
+	border: 1px solid var(--color-input);
+	border-radius: var(--ui-radius-surface, var(--radius-lg));
+	color: inherit;
+	font-size: 0.8125rem;
+	resize: vertical;
+}
+
+/* Until the script has built the editor, its empty box stays out of sight; from then on the text area does. */
+.ui-json-surface:not(:has(.cm-editor)) > .ui-json-code,
+.ui-json-surface:has(.cm-editor) > .ui-json-fallback {
+	display: none;
+}
+
+.ui-json-code .cm-editor {
+	height: 100%;
+	font-size: 0.8125rem;
+}
+
+.ui-json-code .cm-scroller {
+	font-family: var(--ui-font-mono, ui-monospace, monospace);
+}
+
+.ui-json-error {
+	margin: 0;
+	color: var(--color-destructive-text);
+	font-size: 0.8125rem;
+}
+
+/* Schema form */
+
+.ui-schema-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.ui-schema-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-lg));
+}
+
+.ui-schema-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.ui-schema-hint,
+.ui-schema-error {
+	margin: 0;
+	font-size: 0.8125rem;
+}
+
+.ui-schema-error {
+	color: var(--color-destructive-text);
+}
+
+/* Link buttons, and what the keyboard focuses in the JSON views */
+
+.ui-link-button {
+	background: transparent;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+	color: var(--color-primary);
+	text-decoration: underline;
+}
+
+.ui-link-button:focus-visible,
+.ui-json-copy:focus-visible,
+.ui-json-plain:focus-visible,
+.ui-json-scroll:focus-visible,
+.ui-json-tree summary:focus-visible {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 1px;
+}
+
+/* JSON tree */
+
+.ui-json {
+	min-width: 0;
+}
+
+.ui-json-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.ui-json-note {
+	margin: 0.25rem 0;
+}
+
+.ui-json-tree,
+.ui-json-children {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.ui-json-tree {
+	overflow-x: auto;
+	font-size: 0.8125rem;
+	line-height: 1.6;
+}
+
+.ui-json-children {
+	padding-left: 1rem;
+	margin-left: 0.35rem;
+	border-left: 1px solid var(--color-border);
+}
+
+.ui-json-node {
+	position: relative;
+	padding-right: 2rem;
+	/* Lets the browser skip the layout of rows that are far outside the view in a large document. */
+	content-visibility: auto;
+	contain-intrinsic-size: auto 1.3rem;
+}
+
+.ui-json-node summary {
+	cursor: pointer;
+}
+
+.ui-json-leaf {
+	padding-left: 1rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.ui-json-key {
+	font-weight: 600;
+}
+
+.ui-json-meta,
+.ui-json-value--null {
+	color: var(--color-muted-foreground);
+}
+
+.ui-json-copy {
+	position: absolute;
+	top: 0;
+	right: 0;
+	min-width: 1.5rem;
+	min-height: 1.5rem;
+	background: transparent;
+	border: 0;
+	padding: 0;
+	color: var(--color-muted-foreground);
+	cursor: pointer;
+}
+
+.ui-json-plain {
+	max-height: 30rem;
+	overflow: auto;
+	margin: 0;
+	padding: 0.75rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+/* Views of a JSON document: table and schema */
+
+.ui-json-viewer {
+	min-width: 0;
+}
+
+.ui-json-scroll {
+	max-height: 30rem;
+	overflow: auto;
+}
+
+.ui-json-table {
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+	width: auto;
+}
+
+.ui-json-table th,
+.ui-json-table td {
+	max-width: 24rem;
+	padding: 0.25rem 0.5rem;
+	text-align: left;
+	vertical-align: top;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	border: 1px solid var(--color-border);
+}
+
+.ui-json-table thead th {
+	position: sticky;
+	top: 0;
+	background: var(--color-card);
+}
+
+/* The table of Lumeo comes in a box that scrolls by itself, which would keep the headings from staying in view. */
+.ui-json-scroll > [data-slot="table"] {
+	overflow: visible;
+}
+
+.ui-json-table tbody th {
+	height: auto;
+}
+
+/* Notices, secret */
+
+.ui-notice {
+	border-radius: var(--ui-radius-surface, var(--radius-lg));
+}
+
+.ui-notice-content {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.ui-secret {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.75rem;
+	padding: 1rem;
+	border-radius: var(--ui-radius-surface, var(--radius-lg));
+}
+
+.ui-secret-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.ui-secret-message {
+	margin: 0;
+	font-size: 0.875rem;
+}
+
+.ui-secret-value {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	max-width: 100%;
+}
+
+.ui-secret-value code {
+	overflow-wrap: anywhere;
+}
+
+/* The small icon button, which Lumeo has no size for. */
+button.ui-icon-button--small {
+	width: 1.75rem;
+	height: 1.75rem;
+}
+
+/* Confirm dialog */
+
+.ui-confirm-message {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.ui-confirm-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.ui-confirm-actions {
+	gap: 0.5rem;
+}
+
+/* Gantt timeline */
+
+.ui-gantt-rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.ui-gantt-row {
+	display: grid;
+	grid-template-columns: minmax(6rem, 14rem) 1fr 6rem;
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	min-height: 1.75rem;
+	padding: 0.125rem 0.25rem;
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var(--ui-chart-gridline, var(--color-border));
+	color: inherit;
+	font: inherit;
+	text-align: left;
+}
+
+button.ui-gantt-row {
+	cursor: pointer;
+}
+
+.ui-gantt-row:focus-visible {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 1px;
+}
+
+.ui-gantt-row--selected {
+	background-color: var(--color-accent);
+}
+
+.ui-gantt-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ui-gantt-track,
+.ui-gantt-ticks {
+	position: relative;
+	display: block;
+	height: 0.75rem;
+}
+
+.ui-gantt-axis {
+	border-bottom: 1px solid var(--ui-chart-axis, var(--color-input));
+	font-size: 0.75rem;
+	color: var(--color-muted-foreground);
+}
+
+.ui-gantt-axis .ui-gantt-ticks {
+	height: 1.25rem;
+}
+
+.ui-gantt-tick {
+	position: absolute;
+	top: 0;
+	white-space: nowrap;
+}
+
+.ui-gantt-tick:not(:first-child) {
+	transform: translateX(-50%);
+}
+
+.ui-gantt-tick:last-child {
+	transform: translateX(-100%);
+}
+
+.ui-gantt-bar {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	min-width: 2px;
+	border-radius: 2px;
+	background-color: currentColor;
+}
+
+/* A bar without an end yet is striped, so it differs from a finished one in more than colour. */
+.ui-gantt-bar--open {
+	background-color: transparent;
+	background-image: repeating-linear-gradient(45deg, currentColor 0 4px, transparent 4px 7px);
+	border: 1px solid currentColor;
+}
+
+.ui-gantt-duration {
+	text-align: right;
+	white-space: nowrap;
+	font-size: 0.8125rem;
+}
+
+.ui-gantt-bar--default { color: var(--color-muted-foreground); }
+.ui-gantt-bar--primary { color: var(--color-primary); }
+.ui-gantt-bar--secondary { color: var(--color-secondary-foreground); }
+.ui-gantt-bar--info { color: var(--color-info); }
+.ui-gantt-bar--success { color: var(--color-success); }
+.ui-gantt-bar--warning { color: var(--color-warning); }
+.ui-gantt-bar--error { color: var(--color-destructive); }
+
+/*
+ * The chart lanes. Lumeo has five chart colours, so the other three lanes mix two of them, in the oklch space, which
+ * keeps a mix as strong as what it is made of. A theme may name all eight itself.
+ */
+
+.ui-gantt-bar--lane-0 { color: var(--ui-chart-lane-0, var(--color-chart-1)); }
+.ui-gantt-bar--lane-1 { color: var(--ui-chart-lane-1, var(--color-chart-2)); }
+.ui-gantt-bar--lane-2 { color: var(--ui-chart-lane-2, var(--color-chart-3)); }
+.ui-gantt-bar--lane-3 { color: var(--ui-chart-lane-3, var(--color-chart-4)); }
+.ui-gantt-bar--lane-4 { color: var(--ui-chart-lane-4, var(--color-chart-5)); }
+.ui-gantt-bar--lane-5 { color: var(--ui-chart-lane-5, color-mix(in oklch, var(--color-chart-3), var(--color-chart-4))); }
+.ui-gantt-bar--lane-6 { color: var(--ui-chart-lane-6, color-mix(in oklch, var(--color-chart-1), var(--color-chart-5))); }
+.ui-gantt-bar--lane-7 { color: var(--ui-chart-lane-7, color-mix(in oklch, var(--color-chart-4), var(--color-chart-5))); }
+
+@media (max-width: 599px) {
+	.ui-gantt-row {
+		grid-template-columns: 1fr auto;
+	}
+
+	.ui-gantt-row .ui-gantt-track,
+	.ui-gantt-row .ui-gantt-ticks {
+		grid-column: 1 / -1;
+		order: 1;
+	}
+
+	.ui-gantt-axis > span:not(.ui-gantt-ticks) {
+		display: none;
+	}
+}

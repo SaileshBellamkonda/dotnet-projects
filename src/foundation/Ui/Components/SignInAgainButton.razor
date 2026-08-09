@@ -1,0 +1,25 @@
+@using Lumeo
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@* Starts a new sign-in that comes back to this page. A host without sign-in actions gets no button. *@
+
+@if (Services.GetService(typeof(IUiSignInActions)) is IUiSignInActions actions)
+{
+	<Button OnClick="@(() => SignInAsync(actions))" data-testid="sign-in-again">
+		<LeftIcon>
+			<Lumeo.Icon Svg="@UiIcons.Find(UiIcons.SIGN_IN)" />
+		</LeftIcon>
+		<ChildContent>@Text</ChildContent>
+	</Button>
+}
+
+@code {
+	/// <summary>Gets or sets the label of the button.</summary>
+	[Parameter]
+	public string Text { get; set; } = "Sign in again";
+
+	// Not cancelled with the component: starting the sign-in leaves the page, which is what removes the component.
+	private Task SignInAsync(IUiSignInActions actions)
+		=> actions.SignInAsync(new Uri(Navigation.Uri).PathAndQuery, CancellationToken.None);
+}

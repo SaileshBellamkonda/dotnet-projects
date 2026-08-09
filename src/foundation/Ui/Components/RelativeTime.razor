@@ -1,0 +1,89 @@
+@implements IDisposable
+@inject IServiceProvider Services
+
+@* How long ago an instant is, kept current while shown. The exact time is in the tooltip. *@
+
+@if (Value is { } value)
+{
+	<time datetime="@(value.ToString("O", CultureInfo.InvariantCulture))" title="@TimeText.Absolute(value, Zone, TimeText.DEFAULT_FORMAT)" class="@Class">@TimeText.Relative(value, Clock.GetUtcNow(), Zone)</time>
+}
+else
+{
+	<span class="ui-text-muted">@Placeholder</span>
+}
+
+@code {
+	private ITimer? _timer;
+	private bool _interactive;
+	private bool _disposed;
+
+	/// <summary>Gets or sets the instant.</summary>
+	[Parameter]
+	public DateTimeOffset? Value { get; set; }
+
+	/// <summary>Gets or sets the time zone of the exact time. Without it the zone of <c>BrowserTimeZone</c> is used, then that of the clock.</summary>
+	[Parameter]
+	public TimeZoneInfo? TimeZone { get; set; }
+
+	/// <summary>Gets or sets what is shown when there is no instant.</summary>
+	[Parameter]
+	public string Placeholder { get; set; } = "—";
+
+	/// <summary>Gets or sets additional CSS classes of the element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	[CascadingParameter(Name = BrowserTimeZone.CASCADE_NAME)]
+	private TimeZoneInfo? BrowserZone { get; set; }
+
+	private TimeProvider Clock => KitSupport.Clock(Services);
+
+	private TimeZoneInfo Zone => TimeZone ?? BrowserZone ?? Clock.LocalTimeZone;
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		if (_interactive)
+		{
+			Schedule();
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override void OnAfterRender(bool firstRender)
+	{
+		// No timer while a page is only rendered ahead on the server.
+		if (firstRender)
+		{
+			_interactive = true;
+			Schedule();
+		}
+	}
+
+	/// <summary>Stops keeping the text current.</summary>
+	public void Dispose()
+	{
+		_disposed = true;
+		_timer?.Dispose();
+	}
+
+	private void Schedule()
+	{
+		_timer?.Dispose();
+		_timer = null;
+
+		if (!_disposed && Value is { } value && TimeText.RefreshAfter(value, Clock.GetUtcNow()) is { } delay)
+		{
+			_timer = Clock.CreateTimer(state => _ = InvokeAsync(Refresh), null, delay, Timeout.InfiniteTimeSpan);
+		}
+	}
+
+	private void Refresh()
+	{
+		if (!_disposed)
+		{
+			StateHasChanged();
+			Schedule();
+		}
+	}
+}

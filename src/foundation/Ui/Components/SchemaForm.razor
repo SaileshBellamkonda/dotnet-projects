@@ -1,0 +1,336 @@
+@using Lumeo
+
+@*
+	A form for a JSON document described by a schema. The supported subset is described on SchemaFormParser; anything
+	else, and any document the form could not show completely, is edited as JSON.
+*@
+
+<div class="ui-schema-form @Class">
+	@if (_root is null)
+	{
+		if (!string.IsNullOrWhiteSpace(Schema))
+		{
+			<span class="ui-text-muted" role="status">This input cannot be shown as a form. Edit it as JSON.</span>
+		}
+		<JsonEditor Value="@_document" ValueChanged="OnJsonChangedAsync" ValidityChanged="OnJsonValidityChangedAsync" Label="@Label" Disabled="Disabled" />
+	}
+	else
+	{
+		<div>
+			<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Disabled="Disabled" OnClick="ToggleModeAsync" data-testid="schema-form-mode">
+				@(_asJson ? "Show form" : "Edit as JSON")
+			</Button>
+		</div>
+		if (_asJson)
+		{
+			if (_doesNotFit)
+			{
+				<span class="ui-text-muted" role="status">The form cannot show all of this document, so it stays JSON.</span>
+			}
+			<JsonEditor Value="@_document" ValueChanged="OnJsonChangedAsync" ValidityChanged="OnJsonValidityChangedAsync" Label="@Label" Disabled="Disabled" />
+		}
+		else
+		{
+			foreach (SchemaFormField field in _root.Children)
+			{
+				@RenderField(field)
+			}
+		}
+	}
+</div>
+
+@code {
+	private static readonly IReadOnlyList<(int Index, string Text)> _flagChoices = [(1, "Yes"), (0, "No")];
+
+	private readonly string _id = $"ui-schema-{Guid.NewGuid():N}";
+	private readonly Dictionary<SchemaFormField, int> _fieldNumbers = [];
+	private SchemaFormField? _root;
+	private string? _schema;
+	private string? _parameter;
+	private string? _document;
+	private bool _initialized;
+	private bool _asJson;
+	private bool _doesNotFit;
+	private bool _jsonValid = true;
+	private bool? _reportedValid;
+
+	/// <summary>Gets or sets the JSON Schema of the document, or <see langword="null"/> when there is none.</summary>
+	[Parameter]
+	public string? Schema { get; set; }
+
+	/// <summary>Gets or sets the document as JSON text.</summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>
+	/// Gets or sets what is told a new document. The form tells it only documents its fields accept; the JSON editor
+	/// tells whatever is typed.
+	/// </summary>
+	[Parameter]
+	public EventCallback<string?> ValueChanged { get; set; }
+
+	/// <summary>
+	/// Gets or sets what is told whenever the entry starts or stops being acceptable. While it is not, <see cref="Value"/>
+	/// may be older than what is on screen.
+	/// </summary>
+	[Parameter]
+	public EventCallback<bool> ValidityChanged { get; set; }
+
+	/// <summary>Gets or sets whether errors show on fields the user has not changed, for example after a submit.</summary>
+	[Parameter]
+	public bool ShowAllErrors { get; set; }
+
+	/// <summary>Gets or sets whether the inputs are disabled.</summary>
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	/// <summary>Gets or sets the label of the JSON editor.</summary>
+	[Parameter]
+	public string Label { get; set; } = "Input (JSON)";
+
+	/// <summary>Gets or sets additional CSS classes of the form.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <inheritdoc/>
+	protected override Task OnParametersSetAsync()
+	{
+		bool newSchema = !_initialized || !string.Equals(Schema, _schema, StringComparison.Ordinal);
+		bool newValue = !_initialized || !string.Equals(Value, _parameter, StringComparison.Ordinal);
+		_parameter = Value;
+
+		// A parent that hands back what the form just told it changes nothing, so entries in progress stay.
+		if (!newSchema && (!newValue || string.Equals(Value, _document, StringComparison.Ordinal)))
+		{
+			return Task.CompletedTask;
+		}
+
+		_initialized = true;
+		_schema = Schema;
+		_document = Value;
+		_doesNotFit = false;
+
+		if (newSchema)
+		{
+			_root = SchemaFormParser.Parse(Schema);
+			_fieldNumbers.Clear();
+			_asJson = false;
+		}
+
+		if (_root is null)
+		{
+			return Task.CompletedTask;
+		}
+
+		if (!SchemaFormValues.TryLoad(_root, _document))
+		{
+			_doesNotFit = true;
+			_asJson = true;
+			return Task.CompletedTask;
+		}
+
+		return _asJson ? Task.CompletedTask : PublishAsync();
+	}
+
+	private static string Caption(SchemaFormField field) => field.Required ? $"{field.Title} (required)" : field.Title;
+
+	private static string? Hint(SchemaFormField field)
+		=> field.Description ?? (field.Format is null ? null : $"Format: {field.Format}");
+
+	private static string ChoiceText(JsonElement choice) => choice.ValueKind == JsonValueKind.String ? choice.GetString()! : choice.GetRawText();
+
+	private static int FlagIndex(SchemaFormField field) => field.Flag switch
+	{
+		true => 1,
+		false => 0,
+		null => -1,
+	};
+
+	private string? ErrorOf(SchemaFormField field) => field.Touched || ShowAllErrors ? field.Error : null;
+
+	private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+	private static string TestId(SchemaFormField field) => $"schema-field-{field.Path}";
+
+	// A property name may hold anything, spaces included, so the ids of the elements are numbered instead.
+	private string IdOf(SchemaFormField field)
+	{
+		if (!_fieldNumbers.TryGetValue(field, out int number))
+		{
+			number = _fieldNumbers.Count;
+			_fieldNumbers.Add(field, number);
+		}
+
+		return $"{_id}-{Number(number)}";
+	}
+
+	private string NoteId(SchemaFormField field) => $"{IdOf(field)}-note";
+
+	private string? NoteReference(SchemaFormField field) => ErrorOf(field) is null && Hint(field) is null ? null : NoteId(field);
+
+	private async Task PublishAsync()
+	{
+		string document = SchemaFormValues.Write(_root!, out bool valid);
+		await ReportValidityAsync(valid).ConfigureAwait(true);
+
+		if (valid && !string.Equals(document, _document, StringComparison.Ordinal))
+		{
+			_document = document;
+			await ValueChanged.InvokeAsync(document).ConfigureAwait(true);
+		}
+	}
+
+	private Task ReportValidityAsync(bool valid)
+	{
+		if (_reportedValid == valid)
+		{
+			return Task.CompletedTask;
+		}
+
+		_reportedValid = valid;
+		return ValidityChanged.InvokeAsync(valid);
+	}
+
+	private async Task ToggleModeAsync()
+	{
+		if (!_asJson)
+		{
+			// Whatever the form accepts so far goes into the editor, so switching loses as little as it can.
+			string document = SchemaFormValues.Write(_root!, out _);
+			_asJson = true;
+			_doesNotFit = false;
+			_document = document;
+			await ValueChanged.InvokeAsync(document).ConfigureAwait(true);
+			return;
+		}
+
+		if (!_jsonValid || !SchemaFormValues.TryLoad(_root!, _document))
+		{
+			_doesNotFit = true;
+			return;
+		}
+
+		_asJson = false;
+		_doesNotFit = false;
+		await PublishAsync().ConfigureAwait(true);
+	}
+
+	private Task OnJsonChangedAsync(string? text)
+	{
+		_document = text;
+		_doesNotFit = false;
+		return ValueChanged.InvokeAsync(text);
+	}
+
+	private Task OnJsonValidityChangedAsync(bool valid)
+	{
+		_jsonValid = valid;
+		return ReportValidityAsync(valid);
+	}
+
+	private Task SetTextAsync(SchemaFormField field, string? text)
+	{
+		field.Text = text;
+		return TouchAsync(field);
+	}
+
+	private Task SetFlagAsync(SchemaFormField field, bool? flag)
+	{
+		field.Flag = flag;
+		return TouchAsync(field);
+	}
+
+	private Task SetChoiceAsync(SchemaFormField field, int choice)
+	{
+		field.Choice = choice;
+		return TouchAsync(field);
+	}
+
+	private Task TouchAsync(SchemaFormField field)
+	{
+		field.Touched = true;
+		field.Implicit = false;
+		field.ExplicitNull = false;
+		field.EmptyText = false;
+		return PublishAsync();
+	}
+
+	private RenderFragment RenderField(SchemaFormField field) => __builder =>
+	{
+		string? error = ErrorOf(field);
+
+		switch (field.Kind)
+		{
+			case SchemaFieldKind.Group:
+				<fieldset class="ui-schema-group">
+					<legend>@Caption(field)</legend>
+					@if (field.Description is not null)
+					{
+						<span class="ui-text-muted">@field.Description</span>
+					}
+					@foreach (SchemaFormField child in field.Children)
+					{
+						@RenderField(child)
+					}
+				</fieldset>
+				break;
+
+			case SchemaFieldKind.Flag when field.Required && !field.Nullable:
+				<div @key="field" class="ui-schema-field">
+					<Checkbox Checked="@(field.Flag ?? false)" CheckedChanged="@(value => SetFlagAsync(field, value))" Label="@Caption(field)"
+							  Disabled="Disabled" data-testid="@TestId(field)" />
+				</div>
+				break;
+
+			case SchemaFieldKind.Flag:
+				@RenderChoice(field, FlagIndex(field), _flagChoices, index => SetFlagAsync(field, index < 0 ? null : index == 1))
+				break;
+
+			case SchemaFieldKind.Choice:
+				@RenderChoice(field, field.Choice, [.. field.Choices.Select((choice, index) => (index, ChoiceText(choice)))], index => SetChoiceAsync(field, index))
+				break;
+
+			default:
+				<div @key="field" class="ui-schema-field">
+					<Label For="@IdOf(field)">@Caption(field)</Label>
+					@* Lumeo reports every keystroke, which only keeps the text; the entry counts once the browser says it changed. *@
+					<Input id="@IdOf(field)" Value="@field.Text" ValueChanged="@(value => field.Text = value)" @onchange="@(change => SetTextAsync(field, change.Value as string))"
+						   Disabled="Disabled" Required="field.Required" Invalid="@(error is not null)" aria-describedby="@NoteReference(field)" data-testid="@TestId(field)" />
+					@RenderNote(field)
+				</div>
+				break;
+		}
+	};
+
+	private RenderFragment RenderChoice(SchemaFormField field, int chosen, IReadOnlyList<(int Index, string Text)> choices, Func<int, Task> choose) => __builder =>
+	{
+		<div @key="field" class="ui-schema-field">
+			<Label For="@IdOf(field)">@Caption(field)</Label>
+			<Select Value="@Number(chosen)" ValueChanged="@(value => choose(int.TryParse(value, CultureInfo.InvariantCulture, out int index) ? index : -1))" Disabled="Disabled">
+				<SelectTrigger id="@IdOf(field)" aria-invalid="@(ErrorOf(field) is null ? null : "true")" aria-required="@(field.Required ? "true" : null)"
+							   aria-describedby="@NoteReference(field)" data-testid="@TestId(field)" />
+				<SelectContent>
+					<SelectItem Value="@Number(-1)" data-testid="@($"{TestId(field)}-option--1")">(not set)</SelectItem>
+					@foreach ((int index, string text) in choices)
+					{
+						<SelectItem Value="@Number(index)" data-testid="@($"{TestId(field)}-option-{Number(index)}")">@text</SelectItem>
+					}
+				</SelectContent>
+			</Select>
+			@RenderNote(field)
+		</div>
+	};
+
+	// What is wrong with the entry takes the place of the hint.
+	private RenderFragment RenderNote(SchemaFormField field) => __builder =>
+	{
+		if (ErrorOf(field) is { } error)
+		{
+			<p id="@NoteId(field)" class="ui-schema-error" role="alert" data-testid="@($"{TestId(field)}-error")">@error</p>
+		}
+		else if (Hint(field) is { } hint)
+		{
+			<p id="@NoteId(field)" class="ui-schema-hint ui-text-muted">@hint</p>
+		}
+	};
+}

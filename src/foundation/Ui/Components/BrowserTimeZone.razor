@@ -1,0 +1,62 @@
+@implements IDisposable
+@inject IJSRuntime Runtime
+
+@*
+	Placed once around a layout, tells the time components below it the time zone of the browser. Without it they use
+	the zone of the process that renders, which on a server is not the user's.
+*@
+
+<CascadingValue Value="_zone" Name="@CASCADE_NAME">@ChildContent</CascadingValue>
+
+@code {
+	/// <summary>The name under which the time zone cascades.</summary>
+	public const string CASCADE_NAME = "UiTimeZone";
+
+	private TimeZoneInfo? _zone;
+	private bool _disposed;
+
+	/// <summary>Gets or sets the content that reads the time zone.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			IJSObjectReference module = await Runtime.InvokeAsync<IJSObjectReference>("import", KitSupport.SCRIPT_PATH).ConfigureAwait(true);
+			string? id;
+
+			try
+			{
+				id = await module.InvokeAsync<string?>("getTimeZone").ConfigureAwait(true);
+			}
+			finally
+			{
+				await module.DisposeAsync().ConfigureAwait(true);
+			}
+
+			if (!_disposed && id is not null && BrowserZoneNames.TryFind(id, out TimeZoneInfo? zone))
+			{
+				_zone = zone;
+				StateHasChanged();
+			}
+		}
+		catch (JSException)
+		{
+			// Without the script the times stay in the zone of the renderer, which they show with their offset.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	/// <summary>Takes note that the component is gone, so that a zone that arrives later renders nothing.</summary>
+	public void Dispose() => _disposed = true;
+}

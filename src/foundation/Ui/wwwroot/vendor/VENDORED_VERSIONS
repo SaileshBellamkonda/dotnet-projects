@@ -1,0 +1,61 @@
+# Written by scripts/pwsh/Sync-UiVendorAssets.ps1. Do not edit.
+# package	name	version	licence	tarball integrity
+package	@codemirror/autocomplete	6.20.4	MIT	sha512-yF8RhOf2SXlg00+qtupzLhrglcas61boqaONiNcbPIebHCpJocpqTBA6dyrtUrQO47hqyTdeob/3XnYilT7TaQ==
+package	@codemirror/commands	6.11.2	MIT	sha512-NbH6Q9lmcXvf9s5/mMJIwL2Hjl2NEdsN/dDlezGnaFOQgNZ59dT7ndKUf21/PIjJacD/Ti2Ifi4TsBkO6WHvsg==
+package	@codemirror/lang-json	6.0.2	MIT	sha512-x2OtO+AvwEHrEwR0FyyPtfDUiloG3rnVTSZV1W8UteaLL8/MajQd8DpvUb2YVzC+/T18aSDv0H9mu+xw0EStoQ==
+package	@codemirror/language	6.13.1	MIT	sha512-zfvU2r3TyylQLMj/te+5CnQ0rSqZi8B1oTCBbQkagcLW4Xc6imab6qN+pEJhsuNOLaJqiRyBXp9UhWA1DhVvDw==
+package	@codemirror/search	6.7.3	MIT	sha512-pD3bONMUhzkg4+cTpk3mkh3UAveJbZ5fhqPlRhYsP7mgBPEGhyy+8aUvy7Nggsc8MlZMkS1SKGzC7iFGh4YkUw==
+package	@codemirror/state	6.7.6	MIT	sha512-kAz+AncRtKuIknedxT1bq4XwXv4UowhbkHU1myPrtVb/jZtImWuV5BXzv5vK6i3kYACsdiZiQKFQQ5Mq7elW8w==
+package	@codemirror/streamparser	6.0.0	MIT	sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==
+package	@codemirror/theme-one-dark	6.1.3	MIT	sha512-NzBdIvEJmx6fjeremiGp3t/okrLPYT0d9orIc7AFun8oZcRk58aejkqhv6spnz4MLAevrKNPMQYXEWMg4s+sKA==
+package	@codemirror/view	6.44.2	MIT	sha512-7yxTh7+iCbxIV9QCJAVlkYjWV/TCHD0zmLIaIR3NOb47YpCWwVUuFUnHwkRC3z+8cXNgeJzrCy4QtlR3fVt5kg==
+package	@lezer/common	1.5.7	MIT	sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==
+package	@lezer/highlight	1.2.5	MIT	sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==
+package	@lezer/json	1.0.3	MIT	sha512-BP9KzdF9Y35PDpv04r0VeSTKDeox5vVr3efE7eBbx3r4s3oNLfunchejZhjArmeieBH+nVOpgIiBJpEAv8ilqQ==
+package	@lezer/lr	1.4.13	MIT	sha512-Ez6qF9rXdnR/7hTcA6kHq1uTcPV+17hyUFjiHBVYNi0a81TgbkC0SwiNvxcuUMkvX7phuhTHo+QAXh9L2kjGdg==
+package	@marijn/find-cluster-break	1.0.4	MIT	sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==
+package	crelt	1.0.7	MIT	sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==
+package	style-mod	4.1.5	MIT	sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==
+package	w3c-keyname	2.2.8	MIT	sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==
+package	echarts	5.6.0	Apache-2.0	sha512-oTbVTsXfKuEhxftHqL5xprgLoc0k7uScAwtryCgWF6hPYFLRwOUHiFmHGCBKP5NPFNkDVopOieyUqYGH8Fa3kA==
+package	zrender	5.6.1	BSD-3-Clause	sha512-OFXkDJKcrlx5su2XbzJvj/34Q3m6PvyCZkVPHGYpcCJ52ek4U/ymZyfuV1nKE23AyBJ51E/6Yr0mhZ7xGTO4ag==
+# file	path	SHA-256	package
+file	codemirror/@codemirror/autocomplete@6	7576077bf2d0c9786482ee3a302a0d30998aeaec8df6ad9acd070245ec76e883	@codemirror/autocomplete@6.20.4
+file	codemirror/@codemirror/commands@6	7abe815b8873644857356a2f1bb3c75b34b84cfe8ef2292b99f5ce0ea97ab7f5	@codemirror/commands@6.11.2
+file	codemirror/@codemirror/lang-json@6	7293db16b14117d70a2aeb8729c367385c25d8b0133b9fe102c22ebd1f6f22a5	@codemirror/lang-json@6.0.2
+file	codemirror/@codemirror/language@6	6fa9dccbadd839a722c3dde297b16a02b11abd02a2b4330b0821b32d7f0ffbb7	@codemirror/language@6.13.1
+file	codemirror/@codemirror/search@6	9cc2717181e084471d2ff70b99f44f3263e682f066512d812c6b36fc16701b3d	@codemirror/search@6.7.3
+file	codemirror/@codemirror/state@6	10a72460582e1d51c343cce38803064d7d70a56a693d1b2b89c550c054f43581	@codemirror/state@6.7.6
+file	codemirror/@codemirror/streamparser.js	03b1109bc091c1f70e34abbd6161cd1675280a10ac5d26fffdede446076e4bb6	@codemirror/streamparser@6.0.0
+file	codemirror/@codemirror/theme-one-dark@6	2474abc632a8965195b35e3abd6448750c997c9ab90c94e79d8bf227aa36c0e3	@codemirror/theme-one-dark@6.1.3
+file	codemirror/@codemirror/view@6	b40f7174611f1262f6e8387719b75ab30879d726df8e146a0597539f1f1d5798	@codemirror/view@6.44.2
+file	codemirror/@lezer/common.js	4abb5d4d85574df1b4f8c2e509c5d67fee4aa7b0ff4666b641481e7a5fe0f40f	@lezer/common@1.5.7
+file	codemirror/@lezer/highlight@1	a8377659b491e6abb80efd1b39967f900e792f44072045a49e8bcbbcfacc0b80	@lezer/highlight@1.2.5
+file	codemirror/@lezer/json.js	6b273177f56b791929971c10af623efd537b19b6c1314a859a941c690a6ffd45	@lezer/json@1.0.3
+file	codemirror/@lezer/lr.js	10e8eb1c97143f60d7f9237bdbb0b30abcceeae252aa20659eac2ee5af0cc1f6	@lezer/lr@1.4.13
+file	codemirror/@marijn/find-cluster-break.js	4e9e441fac9db54e09e4e3b1cb0b0393da207ebe943f2ff9efc577821fc03751	@marijn/find-cluster-break@1.0.4
+file	codemirror/crelt.js	924800defa2bf95a0bfd16dde589ecebbcd9e36b03635274da84968c77a3721e	crelt@1.0.7
+file	codemirror/licenses/codemirror-autocomplete.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/autocomplete@6.20.4
+file	codemirror/licenses/codemirror-commands.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/commands@6.11.2
+file	codemirror/licenses/codemirror-lang-json.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/lang-json@6.0.2
+file	codemirror/licenses/codemirror-language.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/language@6.13.1
+file	codemirror/licenses/codemirror-search.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/search@6.7.3
+file	codemirror/licenses/codemirror-state.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/state@6.7.6
+file	codemirror/licenses/codemirror-streamparser.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/streamparser@6.0.0
+file	codemirror/licenses/codemirror-theme-one-dark.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/theme-one-dark@6.1.3
+file	codemirror/licenses/codemirror-view.txt	05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07	@codemirror/view@6.44.2
+file	codemirror/licenses/crelt.txt	23852ebf6aef7fadffc92514b3c5df163a8651f2c3ed0dbb494cb49d93bd5de5	crelt@1.0.7
+file	codemirror/licenses/lezer-common.txt	568902fb66eaf1f11750e966b33fd7b5d7c618e65af09f35ef843635bcf5f1ba	@lezer/common@1.5.7
+file	codemirror/licenses/lezer-highlight.txt	568902fb66eaf1f11750e966b33fd7b5d7c618e65af09f35ef843635bcf5f1ba	@lezer/highlight@1.2.5
+file	codemirror/licenses/lezer-json.txt	7e744ae18ef84389d576469a5781172b0d50b7981111109f6da7cbc6b4188288	@lezer/json@1.0.3
+file	codemirror/licenses/lezer-lr.txt	568902fb66eaf1f11750e966b33fd7b5d7c618e65af09f35ef843635bcf5f1ba	@lezer/lr@1.4.13
+file	codemirror/licenses/marijn-find-cluster-break.txt	9360b00fdd091f05c783b568bdd46c679c41b72415599252de98949462ea1acb	@marijn/find-cluster-break@1.0.4
+file	codemirror/licenses/style-mod.txt	cb4474e26547397169061d3586c00022cda5330a1b64fa13e872319f3b63aff1	style-mod@4.1.5
+file	codemirror/licenses/w3c-keyname.txt	869c30f368eb08735e779027b9f4bc9fea2f39624351856aebe42741f0bc0884	w3c-keyname@2.2.8
+file	codemirror/style-mod.js	9ef4f1f242d438a2bb9ba8b7d580cc4aa7ea00734223468fcedecacbd961aa3b	style-mod@4.1.5
+file	codemirror/w3c-keyname.js	b649dec4f01c7c5eb05be4641b5b698c6938231ee50b38e17a2f0f822ca3df2e	w3c-keyname@2.2.8
+file	echarts/LICENSE-d3.txt	e1211892da0b0e0585b7aebe8f98c1274fba15bafe47fa1f4ee8a7a502c06304	echarts@5.6.0
+file	echarts/LICENSE-zrender.txt	a681e9d183c72b4af4856935893805eb48c08f0f5a3f260203db7444c20fb98a	zrender@5.6.1
+file	echarts/LICENSE.txt	634293835b43a6dd2094fa39182a3d9a6b9ca43b7fdb9ac354e8037af2a3093a	echarts@5.6.0
+file	echarts/NOTICE.txt	fa99ac3af859d0e13166906dc53a73ad34a08898da7e8ae83407275496e9e30c	echarts@5.6.0
+file	echarts/echarts.min.js	bf4a223524e40b77c304bec67e1222cf551f14880cf42c69dc046558e11c07b1	echarts@5.6.0

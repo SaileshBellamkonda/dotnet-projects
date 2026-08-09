@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui
+	Reusable, feature-agnostic Blazor presentation building blocks, which take their colours and fonts from whatever
+	theme the host applies, and the plumbing UI modules need from any shell: module registration, per-scope API
+	clients, cached permissions and a host check. Foundation-tier: no product knowledge, consumed by any product's UI.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>Feature-agnostic Blazor building blocks for UI modules: theme-neutral components, module registration, per-user API clients and cached permissions.</Description>
+		<!-- The vendored modules without an extension are compressed like the other scripts. -->
+		<CompressionIncludePatterns>$(CompressionIncludePatterns);vendor/codemirror/**/*@*</CompressionIncludePatterns>
+	</PropertyGroup>
+
+	<!--
+		The code editor asks for its modules by names without an extension ("@codemirror/state@6"), so the vendored files
+		(scripts/pwsh/Sync-UiVendorAssets.ps1) carry those names. A browser runs a module only with a JavaScript content
+		type, which the static web asset endpoints cannot tell from such a name. The mapping is written into the endpoints
+		of the package, so a host needs no setting; it needs MapStaticAssets.
+	-->
+	<ItemGroup Label="Vendored scripts">
+		<!-- One pattern on purpose: of two such patterns ("*@6" and "*@1") the SDK honoured only the first. -->
+		<StaticWebAssetContentTypeMapping Include="text/javascript" Pattern="*@*" Priority="1" />
+	</ItemGroup>
+
+	<!--
+		wwwroot/$(PackageId).lib.module.js is the JavaScript initializer of the kit, which Blazor loads in every application
+		that references the package. The SDK would put a hash of the content into its file name; without that it keeps one
+		name in the package, as the other scripts do, so that the list of the package content can name it.
+	-->
+	<ItemGroup Label="JavaScript initializer">
+		<StaticWebAssetFingerprintPattern Remove="Initializer" />
+	</ItemGroup>
+
+	<!--
+		Abstractions/ and Shell/ hold separate projects (Ui.Abstractions, Ui.Shell and, below it, Ui.Shell.Server)
+		nested under this one, so they are removed from every default item glob. Without this, this assembly would
+		compile their sources and generated files as its own.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+
+		<Compile Remove="Shell\**\*" />
+		<Content Remove="Shell\**\*" />
+		<EmbeddedResource Remove="Shell\**\*" />
+		<None Remove="Shell\**\*" />
+		<Resource Remove="Shell\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Lumeo.CodeEditor" />
+		<!-- The glyphs behind UiIcons, compiled into the assembly, so nothing is fetched for an icon. -->
+		<PackageReference Include="Lumeo.Icons.MaterialSymbols" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+		<!-- Reads, in the browser, the authentication state that the server wrote into the page. -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" />
+		<PackageReference Include="Microsoft.Extensions.Http" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="Abstractions\Ui.Abstractions.csproj" />
+		<!-- The credential-safe logger of the API clients: the signed-in user's token must reach no log record. -->
+		<ProjectReference Include="..\Http\Http.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Lumeo" />
+		<Using Include="Lumeo.Services" />
+	</ItemGroup>
+</Project>

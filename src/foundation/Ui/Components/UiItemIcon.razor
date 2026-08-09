@@ -1,0 +1,85 @@
+@using System.Xml
+@using Lumeo
+
+@*
+	The icon of an item that code declares, such as a navigation entry, a command or a tab: a key of UiIcons, or one svg
+	element of its own. The element is written into the page unescaped, so the value has to come from code, never from a
+	user or a server. Any other text draws nothing.
+*@
+
+@if (UiIcons.Find(Icon) is { } glyph)
+{
+	<Lumeo.Icon Svg="@glyph" Size="Size" />
+}
+else if (_markup is { } markup)
+{
+	<span class="ui-svg-icon" aria-hidden="true">@markup</span>
+}
+
+@code {
+	private string? _checked;
+	private MarkupString? _markup;
+
+	/// <summary>
+	/// Gets or sets the icon: a key of <see cref="UiIcons"/>, or SVG markup that is one <c>svg</c> element.
+	/// </summary>
+	/// <remarks>
+	/// <para>SVG markup is rendered unescaped. It must never come from user or server data.</para>
+	/// </remarks>
+	[Parameter]
+	public string? Icon { get; set; }
+
+	/// <summary>Gets or sets the size of the glyph of a key; markup always takes the default size of an icon.</summary>
+	[Parameter]
+	public Lumeo.Size Size { get; set; } = Lumeo.Size.Md;
+
+	/// <summary>Tells whether <paramref name="icon"/> draws anything.</summary>
+	internal static bool Draws(string? icon) => UiIcons.Find(icon) is not null || IsSvgElement(icon);
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		if (string.Equals(Icon, _checked, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		_checked = Icon;
+		_markup = IsSvgElement(Icon) ? new MarkupString(Icon!) : null;
+	}
+
+	// The whole value has to be one well-formed svg element. Surrounding white space is allowed; a declaration, a
+	// comment, text or a second element beside it is not.
+	private static bool IsSvgElement(string? icon)
+	{
+		string value = icon?.Trim() ?? string.Empty;
+
+		if (!value.StartsWith("<svg", StringComparison.Ordinal)
+			|| !(value.EndsWith("</svg>", StringComparison.Ordinal) || value.EndsWith("/>", StringComparison.Ordinal)))
+		{
+			return false;
+		}
+
+		try
+		{
+			using StringReader text = new(value);
+			using XmlReader reader = XmlReader.Create(text);
+
+			if (!reader.Read() || !string.Equals(reader.Name, "svg", StringComparison.Ordinal))
+			{
+				return false;
+			}
+
+			while (reader.Read())
+			{
+				// Reading to the end is the check: it throws on markup that is not one element.
+			}
+
+			return true;
+		}
+		catch (XmlException)
+		{
+			return false;
+		}
+	}
+}

@@ -1,0 +1,165 @@
+@implements IDisposable
+@inject IEnumerable<IUiPermissionProvider> Providers
+
+@*
+	Shows its content only to a user who holds a permission of a module. Without a provider for the module the content
+	stays hidden. This hides markup only: the API behind it checks the permission itself.
+*@
+
+@switch (_state)
+{
+	case PermissionState.Granted:
+		@ChildContent
+		break;
+	case PermissionState.Denied when Denied is not null:
+		@Denied
+		break;
+	case PermissionState.Denied:
+		<StateView Kind="ViewStateKind.Forbidden" />
+		break;
+	case PermissionState.Failed:
+		<StateView Kind="ViewStateKind.Error" Title="Permissions could not be checked" Message="Try again in a moment." OnRetry="CheckAsync" />
+		break;
+	case PermissionState.Checking when Checking is not null:
+		@Checking
+		break;
+	default:
+		<StateView Kind="ViewStateKind.Loading" />
+		break;
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private IUiPermissionProvider? _provider;
+	private (string ModuleId, string Permission)? _asked;
+	private PermissionState _state = PermissionState.Checking;
+	private int _version;
+	private bool _disposed;
+
+	private enum PermissionState
+	{
+		Checking,
+		Granted,
+		Denied,
+		Failed,
+	}
+
+	/// <summary>Gets or sets the module whose permission provider is asked.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string ModuleId { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the permission the content needs.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string Permission { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets what a user with the permission sees.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>Gets or sets what a user without it sees; by default the "access denied" state.</summary>
+	[Parameter]
+	public RenderFragment? Denied { get; set; }
+
+	/// <summary>Gets or sets what is shown while the permission is looked up; by default the loading state.</summary>
+	[Parameter]
+	public RenderFragment? Checking { get; set; }
+
+	/// <inheritdoc/>
+	protected override Task OnParametersSetAsync()
+	{
+		IUiPermissionProvider? provider = Providers.FirstOrDefault(candidate => string.Equals(candidate.ModuleId, ModuleId, StringComparison.Ordinal));
+
+		if (ReferenceEquals(provider, _provider) && _asked == (ModuleId, Permission))
+		{
+			return Task.CompletedTask;
+		}
+
+		if (!ReferenceEquals(provider, _provider))
+		{
+			Unsubscribe();
+			_provider = provider;
+
+			if (_provider is not null)
+			{
+				_provider.Changed += OnPermissionsChanged;
+			}
+		}
+
+		_asked = (ModuleId, Permission);
+		return CheckAsync();
+	}
+
+	/// <summary>Stops watching the permissions.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Unsubscribe();
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private void Unsubscribe()
+	{
+		if (_provider is not null)
+		{
+			_provider.Changed -= OnPermissionsChanged;
+		}
+	}
+
+	// The event can come from any thread, and what was granted may belong to another user: hide it until asked again.
+	private void OnPermissionsChanged(object? sender, EventArgs e)
+		=> _ = InvokeAsync(async () =>
+		{
+			Task check = CheckAsync();
+			StateHasChanged();
+			await check.ConfigureAwait(true);
+			StateHasChanged();
+		});
+
+	private async Task CheckAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+
+		if (_provider is null)
+		{
+			_state = PermissionState.Denied;
+			return;
+		}
+
+		_state = PermissionState.Checking;
+
+		try
+		{
+			bool granted = await _provider.IsGrantedAsync(Permission, _lifetime.Token).ConfigureAwait(true);
+
+			if (version == _version)
+			{
+				_state = granted ? PermissionState.Granted : PermissionState.Denied;
+			}
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			// The page was left while the permission was looked up.
+		}
+		catch (Exception)
+		{
+			// A failed lookup is neither yes nor no, so the user is offered another try.
+			if (version == _version)
+			{
+				_state = PermissionState.Failed;
+			}
+		}
+	}
+}

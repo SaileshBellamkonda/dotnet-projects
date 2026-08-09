@@ -1,0 +1,156 @@
+@using Lumeo
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@* The body of the dialog that asks before something happens; AskAsync opens it. *@
+
+<p class="ui-confirm-message">@Message</p>
+@if (!string.IsNullOrEmpty(RequiredText))
+{
+	<div class="ui-confirm-field">
+		<Label For="@RequiredTextId">Type @RequiredText to confirm</Label>
+		<Input id="@RequiredTextId" Value="@_typedText" ValueChanged="@(value => _typedText = value)" autocomplete="off" data-testid="confirm-required-text" />
+	</div>
+}
+@if (ShowReasonField)
+{
+	<div class="ui-confirm-field">
+		<Label For="@ReasonId">Reason (optional)</Label>
+		<Textarea id="@ReasonId" Value="@_reason" ValueChanged="@(value => _reason = value)" rows="2" data-testid="confirm-reason" />
+	</div>
+}
+<DialogFooter Class="ui-confirm-actions">
+	<Button Variant="Button.ButtonVariant.Ghost" OnClick="Cancel" data-testid="confirm-cancel">Cancel</Button>
+	<Button Variant="@KitTones.ButtonVariant(ConfirmTone)" Class="@KitTones.CssClass(ConfirmTone)" Disabled="@(!CanConfirm)" OnClick="Confirm"
+			data-testid="confirm-ok">@ConfirmText</Button>
+</DialogFooter>
+
+@code {
+	private readonly string _id = $"ui-confirm-{Guid.NewGuid():N}";
+	private string _pagePath = string.Empty;
+	private string? _reason;
+	private string? _typedText;
+
+	[CascadingParameter]
+	private OverlayReference Overlay { get; set; } = null!;
+
+	/// <summary>Gets or sets the confirmation message shown in the dialog body.</summary>
+	/// <remarks>The title of the dialog is that of the overlay, which the caller gives when opening it.</remarks>
+	[Parameter]
+	public string Message { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the confirm button's label.</summary>
+	[Parameter]
+	public string ConfirmText { get; set; } = "Confirm";
+
+	/// <summary>Gets or sets the tone of the confirm button, such as <see cref="UiTone.Error"/> for a destructive action.</summary>
+	[Parameter]
+	public UiTone ConfirmTone { get; set; } = UiTone.Primary;
+
+	/// <summary>
+	/// Gets or sets whether the dialog collects an optional reason, which confirming closes with as the result's
+	/// <c>Data</c> (a <see langword="string"/>, empty when left blank).
+	/// </summary>
+	[Parameter]
+	public bool ShowReasonField { get; set; }
+
+	/// <summary>
+	/// Gets or sets a text the user has to type, exactly as it is written, before the confirm button works. For an
+	/// action that cannot be taken back, such as deleting something that is then named here.
+	/// </summary>
+	[Parameter]
+	public string? RequiredText { get; set; }
+
+	private string RequiredTextId => $"{_id}-text";
+
+	private string ReasonId => $"{_id}-reason";
+
+	private bool CanConfirm => string.IsNullOrEmpty(RequiredText) || string.Equals(_typedText, RequiredText, StringComparison.Ordinal);
+
+	/// <summary>
+	/// Opens the dialog and waits for the answer.
+	/// </summary>
+	/// <param name="overlays">The overlay service of the caller.</param>
+	/// <param name="title">The title of the dialog.</param>
+	/// <param name="message">What is asked.</param>
+	/// <param name="confirmText">The label of the confirm button.</param>
+	/// <param name="confirmTone">The tone of the confirm button.</param>
+	/// <param name="showReasonField">Whether the user can give a reason.</param>
+	/// <param name="requiredText">A text the user has to type before confirming, or <see langword="null"/> for none.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the answer.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns whether the user confirmed, and the reason, which is empty when the user
+	/// gave none or did not confirm.
+	/// </returns>
+	/// <exception cref="ArgumentNullException">
+	/// Thrown when <paramref name="overlays"/>, <paramref name="title"/> or <paramref name="message"/> is
+	/// <see langword="null"/>.
+	/// </exception>
+	/// <remarks>
+	/// <para>
+	/// The dialog appears in Lumeo's <c>OverlayProvider</c>, which the layout of the host renders once; without it the
+	/// task never completes. A message for the user afterwards goes through Lumeo's <c>IToastService</c>, which shows it
+	/// in the <c>ToastProvider</c> of the same layout.
+	/// </para>
+	/// <para>
+	/// Cancelling the dialog, pressing Escape and leaving the page all answer that the user did not confirm. Cancelling
+	/// <paramref name="cancellationToken"/> only stops the waiting; the dialog stays open.
+	/// </para>
+	/// </remarks>
+	public static async Task<(bool Confirmed, string Reason)> AskAsync(IOverlayService overlays, string title, string message, string confirmText = "Confirm",
+		UiTone confirmTone = UiTone.Primary, bool showReasonField = false, string? requiredText = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(overlays);
+		ArgumentNullException.ThrowIfNull(title);
+		ArgumentNullException.ThrowIfNull(message);
+
+		OverlayParameters parameters = new OverlayParameters()
+			.Add(nameof(Message), message)
+			.Add(nameof(ConfirmText), confirmText)
+			.Add(nameof(ConfirmTone), confirmTone)
+			.Add(nameof(ShowReasonField), showReasonField);
+
+		if (requiredText is not null)
+		{
+			parameters.Add(nameof(RequiredText), requiredText);
+		}
+
+		// The cancel button is the one way out that the dialog shows.
+		OverlayResult result = await overlays.ShowDialogAsync<ConfirmDialog>(title, parameters, new OverlayOptions { ShowCloseButton = false })
+			.WaitAsync(cancellationToken)
+			.ConfigureAwait(true);
+
+		return result.Cancelled ? (false, string.Empty) : (true, result.Data as string ?? string.Empty);
+	}
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_pagePath = new Uri(Navigation.Uri).AbsolutePath;
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <summary>Stops following the address.</summary>
+	public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+	// What was asked belongs to the page that asked, so going elsewhere answers no. A page keeps its view in the query and
+	// may replace it while the question is open, which stays on the page.
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+	{
+		if (!string.Equals(new Uri(e.Location).AbsolutePath, _pagePath, StringComparison.Ordinal))
+		{
+			_ = InvokeAsync(Cancel);
+		}
+	}
+
+	private void Confirm()
+	{
+		if (CanConfirm)
+		{
+			Overlay.Close(_reason ?? string.Empty);
+		}
+	}
+
+	private void Cancel() => Overlay.Cancel();
+}

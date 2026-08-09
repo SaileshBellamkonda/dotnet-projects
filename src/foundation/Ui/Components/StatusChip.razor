@@ -1,0 +1,54 @@
+@using Lumeo
+
+@* A status as icon plus label. The label keeps the normal text colour, so the status never rests on colour alone. *@
+
+<Badge Variant="Badge.BadgeVariant.Outline" Class="@($"ui-status-chip {(Serious ? "ui-status-chip--serious" : null)} {Class}")" data-testid="status-chip">
+	<IconContent>
+		<Lumeo.Icon Svg="@Glyph" Size="Lumeo.Size.Sm" Class="@($"ui-status-chip-icon {(Serious ? null : KitTones.CssClass(Tone))}")" />
+	</IconContent>
+	<ChildContent>
+		<span class="ui-status-chip-label">@Label</span>
+	</ChildContent>
+</Badge>
+
+@code {
+	/// <summary>Gets or sets the name of the status.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string Label { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the meaning of the status, which colours the icon.</summary>
+	[Parameter]
+	public UiTone Tone { get; set; }
+
+	/// <summary>
+	/// Gets or sets the icon, a key of <see cref="UiIcons"/>; without one, the icon follows <see cref="Tone"/>.
+	/// </summary>
+	[Parameter]
+	public string? Icon { get; set; }
+
+	/// <summary>
+	/// Gets or sets whether the status is worse than a warning and not yet an error. The icon then takes the
+	/// <c>--ui-color-serious</c> colour of the theme, falling back to the warning colour.
+	/// </summary>
+	[Parameter]
+	public bool Serious { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the chip.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	// A value that is no key must not leave the status without its second sign, so the tone then decides.
+	private IconSource? Glyph => UiIcons.Find(Icon) ?? UiIcons.Find(Serious ? UiIcons.WARNING : DefaultIcon(Tone));
+
+	private static string DefaultIcon(UiTone tone) => tone switch
+	{
+		UiTone.Success => UiIcons.SUCCESS,
+		UiTone.Error => UiIcons.FAILURE,
+		UiTone.Warning => UiIcons.WARNING,
+		UiTone.Info => UiIcons.INFO,
+		UiTone.Primary => UiIcons.ACTIVE,
+		UiTone.Secondary => UiIcons.PAUSED,
+		_ => UiIcons.NEUTRAL,
+	};
+}

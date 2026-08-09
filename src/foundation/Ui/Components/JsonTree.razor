@@ -1,0 +1,278 @@
+@using Lumeo
+@implements IDisposable
+@inject IJSRuntime Runtime
+
+@*
+	A JSON document as a tree of native details/summary elements. A node that is rendered ahead of time opens in the
+	browser alone: no event, no round trip, no script. Only what lies beyond the limit is rendered when it is opened.
+*@
+
+<div class="ui-json @Class">
+	@if (Value is null)
+	{
+		<span class="ui-text-muted">No value</span>
+	}
+	else if (Value.Length == 0)
+	{
+		<span class="ui-text-muted">Empty value</span>
+	}
+	else if (_model is null)
+	{
+		<div class="ui-json-toolbar">
+			<CopyButton Value="@Value" Label="Copy text" />
+		</div>
+		<pre class="ui-mono ui-json-plain" tabindex="0" aria-label="@AriaLabel">@PlainText</pre>
+		if (!_showsAllText && Value.Length > PLAIN_TEXT_PREVIEW_LENGTH)
+		{
+			<button type="button" class="ui-link-button" @onclick="ShowAllText">Show all (@Number(Value.Length) characters)</button>
+		}
+	}
+	else
+	{
+		<div class="ui-json-toolbar">
+			@if (_model.Root.ChildCount > 0)
+			{
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="ExpandAll" data-testid="json-expand-all">
+					<LeftIcon>
+						<Lumeo.Icon Svg="@UiIcons.Find(UiIcons.EXPAND_ALL)" />
+					</LeftIcon>
+					<ChildContent>Expand all</ChildContent>
+				</Button>
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="CollapseAll" data-testid="json-collapse-all">
+					<LeftIcon>
+						<Lumeo.Icon Svg="@UiIcons.Find(UiIcons.COLLAPSE_ALL)" />
+					</LeftIcon>
+					<ChildContent>Collapse all</ChildContent>
+				</Button>
+			}
+			<CopyButton ValueFactory="FormatDocument" Label="Copy document" />
+			<span class="ui-text-muted" role="status" aria-live="polite">@_announcement</span>
+		</div>
+		if (_decodedFromText)
+		{
+			<p class="ui-text-muted ui-json-note" data-testid="json-decoded-note">Decoded from a JSON string.</p>
+		}
+		if (_model.Truncated)
+		{
+			<p class="ui-text-muted ui-json-note" data-testid="json-truncated-note">The document is large, so not every node is open. Open the others one by one.</p>
+		}
+		@* The key replaces the elements, so that what the user opened or closed in the browser is reset too. *@
+		<ul class="ui-mono ui-json-tree" aria-label="@AriaLabel" data-testid="json-tree" @key="_generation">
+			@RenderNode(_model.Root)
+		</ul>
+	}
+</div>
+
+@code {
+	private const int TEXT_PREVIEW_LENGTH = 300;
+	private const int PLAIN_TEXT_PREVIEW_LENGTH = 20_000;
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private JsonTreeModel? _model;
+	private JsonElement _root;
+	private (string? Value, int ExpandDepth, int PreRenderLimit, int PageSize) _built;
+	private bool _initialized;
+	private bool _decodedFromText;
+	private bool _showsAllText;
+	private bool _disposed;
+	private int _generation;
+	private string? _announcement;
+
+	/// <summary>
+	/// Gets or sets the text to show. A text that is not JSON is shown as it is, and a JSON string that itself holds an
+	/// object or an array is shown decoded.
+	/// </summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the document, for example "Input".</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "JSON document";
+
+	/// <summary>Gets or sets how many levels are open at first; 1 opens the root only.</summary>
+	[Parameter]
+	public int ExpandDepth { get; set; } = 1;
+
+	/// <summary>
+	/// Gets or sets how many nodes are rendered ahead of time, so that opening them needs nothing but the browser.
+	/// Nodes beyond it are rendered when they are opened. The first level is always rendered.
+	/// </summary>
+	[Parameter]
+	public int PreRenderLimit { get; set; } = 400;
+
+	/// <summary>Gets or sets how many nodes "Expand all" renders and opens at most.</summary>
+	[Parameter]
+	public int ExpandAllLimit { get; set; } = 3000;
+
+	/// <summary>Gets or sets how many properties or items of one node are rendered at a time.</summary>
+	[Parameter]
+	public int PageSize { get; set; } = 100;
+
+	/// <summary>Gets or sets additional CSS classes of the outer element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private string PlainText => _showsAllText || Value!.Length <= PLAIN_TEXT_PREVIEW_LENGTH ? Value! : Value![..Cut(Value!, PLAIN_TEXT_PREVIEW_LENGTH)];
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(PageSize, 1);
+
+		(string?, int, int, int) wanted = (Value, ExpandDepth, PreRenderLimit, PageSize);
+
+		// A parent that renders again with the same document keeps what the user has opened.
+		if (_initialized && wanted == _built)
+		{
+			return;
+		}
+
+		_initialized = true;
+		_built = wanted;
+		_showsAllText = false;
+		_announcement = null;
+		_generation++;
+		_model = null;
+
+		if (!JsonText.TryParseDocument(Value, out JsonElement root, out _decodedFromText))
+		{
+			return;
+		}
+
+		_root = root;
+		Build(JsonTreeExpansion.Initial);
+	}
+
+	/// <summary>Releases what the component holds.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+	// Where to cut a long text without splitting a surrogate pair.
+	private static int Cut(string text, int length) => char.IsHighSurrogate(text[length - 1]) ? length - 1 : length;
+
+	private static string Describe(JsonTreeNode node) => node.Value.ValueKind == JsonValueKind.Array
+		? string.Create(CultureInfo.InvariantCulture, $"[{node.ChildCount} {(node.ChildCount == 1 ? "item" : "items")}]")
+		: string.Create(CultureInfo.InvariantCulture, $"{{{node.ChildCount} {(node.ChildCount == 1 ? "property" : "properties")}}}");
+
+	private static string Subject(JsonTreeNode node) => node.Name ?? "document";
+
+	private void Build(JsonTreeExpansion expansion)
+		=> _model = new JsonTreeModel(_root, expansion, ExpandDepth, expansion == JsonTreeExpansion.All ? ExpandAllLimit : PreRenderLimit, PageSize);
+
+	private void ExpandAll()
+	{
+		Build(JsonTreeExpansion.All);
+		_generation++;
+	}
+
+	private void CollapseAll()
+	{
+		Build(JsonTreeExpansion.Collapsed);
+		_generation++;
+	}
+
+	private void ShowAllText() => _showsAllText = true;
+
+	private string FormatDocument() => JsonText.Format(_root);
+
+	private async Task CopyAsync(JsonTreeNode node)
+	{
+		string text = node.Value.ValueKind == JsonValueKind.String ? node.Value.GetString()! : JsonText.Format(node.Value);
+		bool copied = await KitSupport.TryCopyAsync(Runtime, text, _lifetime.Token).ConfigureAwait(true);
+		_announcement = copied ? $"Copied {Subject(node)}." : "Copy failed.";
+	}
+
+	private RenderFragment RenderNode(JsonTreeNode node) => __builder =>
+	{
+		<li class="ui-json-node" @key="node">
+			<button type="button" class="ui-json-copy" aria-label="@($"Copy value of {Subject(node)}")" title="Copy value" @onclick="() => CopyAsync(node)">&#x29C9;</button>
+			@if (node.ChildCount > 0)
+			{
+				<details open="@node.Open">
+					@if (node.Deferred)
+					{
+						<summary @onclick="node.Materialize">@RenderName(node)<span class="ui-json-meta">@Describe(node)</span></summary>
+					}
+					else
+					{
+						<summary>@RenderName(node)<span class="ui-json-meta">@Describe(node)</span></summary>
+					}
+					@if (node.Children is { } children)
+					{
+						<ul class="ui-json-children">
+							@foreach (JsonTreeNode child in children)
+							{
+								@RenderNode(child)
+							}
+							@if (node.Remaining > 0)
+							{
+								<li>
+									<button type="button" class="ui-link-button ui-json-more" @onclick="node.RenderMore">Show more (@Number(node.Remaining) left)</button>
+								</li>
+							}
+						</ul>
+					}
+				</details>
+			}
+			else
+			{
+				<div class="ui-json-leaf">@RenderName(node)@RenderScalar(node)</div>
+			}
+		</li>
+	};
+
+	private static RenderFragment RenderName(JsonTreeNode node) => __builder =>
+	{
+		if (node.Name is not null)
+		{
+			<span class="ui-json-key">@node.Name</span><text>: </text>
+		}
+	};
+
+	private RenderFragment RenderScalar(JsonTreeNode node) => __builder =>
+	{
+		switch (node.Value.ValueKind)
+		{
+			case JsonValueKind.String:
+				@RenderString(node)
+				break;
+			case JsonValueKind.Null:
+				<span class="ui-json-value ui-json-value--null">null</span>
+				break;
+			case JsonValueKind.Object:
+				<span class="ui-json-value ui-json-meta">{ }</span>
+				break;
+			case JsonValueKind.Array:
+				<span class="ui-json-value ui-json-meta">[ ]</span>
+				break;
+			default:
+				<span class="ui-json-value">@node.Value.GetRawText()</span>
+				break;
+		}
+	};
+
+	private RenderFragment RenderString(JsonTreeNode node) => __builder =>
+	{
+		string text = node.Value.GetString()!;
+		bool cut = !node.ShowsFullText && text.Length > TEXT_PREVIEW_LENGTH;
+		string shown = cut ? text[..Cut(text, TEXT_PREVIEW_LENGTH)] + "…" : text;
+
+		<span class="ui-json-value ui-json-value--string">"@shown"</span>
+
+		if (cut)
+		{
+			<button type="button" class="ui-link-button ui-json-full" @onclick="() => node.ShowsFullText = true">Show all (@Number(text.Length) characters)</button>
+		}
+	};
+}

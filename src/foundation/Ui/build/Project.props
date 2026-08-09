@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="Lumeo" />
+		<Using Include="Lumeo.Services" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ui" />
+		<Using Include="GoldBull.Ui.Components" />
+	</ItemGroup>
+
+	<!--
+		The vendored modules without an extension are compressed like the other scripts. A package holds no compressed
+		variants, so the application that takes this one has to name the files in its own patterns.
+	-->
+	<PropertyGroup>
+		<CompressionIncludePatterns>$(CompressionIncludePatterns);vendor/codemirror/**/*@*</CompressionIncludePatterns>
+	</PropertyGroup>
+
+	<!--
+		The static web assets of the package. These files are written next to this one when the package is built; beside the
+		sources they do not exist.
+	-->
+	<Import Project="$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssets.props" Condition="Exists('$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssets.props')" />
+	<Import Project="$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props" Condition="Exists('$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props')" />
+</Project>

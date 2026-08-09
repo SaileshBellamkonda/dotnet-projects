@@ -1,0 +1,137 @@
+@inject IServiceProvider Services
+
+@*
+	Bars on a shared time axis. Every row has a text alternative with its start and length, and a bar that has not
+	ended reaches to "now" and is striped.
+*@
+
+@if (Items.Count == 0)
+{
+	<StateView Kind="ViewStateKind.Empty" Message="There is no timing to show." />
+}
+else
+{
+	DateTimeOffset now = KitSupport.Clock(Services).GetUtcNow();
+	(DateTimeOffset start, TimeSpan length) = Extent(now);
+
+	<div class="ui-gantt @Class" role="group" aria-label="@AriaLabel">
+		<div class="ui-gantt-row ui-gantt-axis" aria-hidden="true">
+			<span></span>
+			<span class="ui-gantt-ticks">
+				@for (int tick = 0; tick <= TICKS; tick++)
+				{
+					double share = (double)tick / TICKS;
+
+					<span class="ui-gantt-tick" style="@($"left:{Percent(share)}")">@($"+{TimeText.Length(length * share)}")</span>
+				}
+			</span>
+			<span></span>
+		</div>
+		<ul class="ui-gantt-rows">
+			@foreach (GanttItem item in Items)
+			{
+				<li @key="item.Id">
+					@if (SelectedIdChanged.HasDelegate)
+					{
+						<button type="button" class="@RowClass(item)" aria-pressed="@(IsSelected(item) ? "true" : "false")" aria-label="@Describe(item, start, now)" @onclick="() => SelectAsync(item.Id)">
+							@RenderRow(item, start, length, now)
+						</button>
+					}
+					else
+					{
+						<div class="@RowClass(item)">
+							<span class="ui-visually-hidden">@Describe(item, start, now)</span>
+							@RenderRow(item, start, length, now)
+						</div>
+					}
+				</li>
+			}
+		</ul>
+	</div>
+}
+
+@code {
+	private const int TICKS = 4;
+
+	/// <summary>Gets or sets the bars, in the order of their rows. Their ids must differ.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<GanttItem> Items { get; set; } = [];
+
+	/// <summary>Gets or sets the id of the selected bar.</summary>
+	[Parameter]
+	public string? SelectedId { get; set; }
+
+	/// <summary>Gets or sets what is told the id of a bar the user selected. Without it rows cannot be selected.</summary>
+	[Parameter]
+	public EventCallback<string> SelectedIdChanged { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the timeline.</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "Timeline";
+
+	/// <summary>Gets or sets additional CSS classes of the timeline.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private static string Percent(double share) => string.Create(CultureInfo.InvariantCulture, $"{share * 100:0.###}%");
+
+	// A bar still going on reaches to now; a clock that is behind the start must not turn it backwards.
+	private static DateTimeOffset EndOf(GanttItem item, DateTimeOffset now)
+	{
+		DateTimeOffset end = item.End ?? now;
+		return end < item.Start ? item.Start : end;
+	}
+
+	private static string BarClass(GanttItem item)
+	{
+		string tone = item.Lane is { } lane
+			? string.Create(CultureInfo.InvariantCulture, $"ui-gantt-bar--lane-{Math.Abs(lane % UiChartLanes.Count)}")
+			: item.Tone switch
+			{
+				UiTone.Primary => "ui-gantt-bar--primary",
+				UiTone.Secondary => "ui-gantt-bar--secondary",
+				UiTone.Info => "ui-gantt-bar--info",
+				UiTone.Success => "ui-gantt-bar--success",
+				UiTone.Warning => "ui-gantt-bar--warning",
+				UiTone.Error => "ui-gantt-bar--error",
+				_ => "ui-gantt-bar--default",
+			};
+
+		return item.End is null ? $"ui-gantt-bar {tone} ui-gantt-bar--open" : $"ui-gantt-bar {tone}";
+	}
+
+	private (DateTimeOffset Start, TimeSpan Length) Extent(DateTimeOffset now)
+	{
+		DateTimeOffset start = Items.Min(item => item.Start);
+		TimeSpan length = Items.Max(item => EndOf(item, now)) - start;
+
+		return (start, length > TimeSpan.Zero ? length : TimeSpan.FromMilliseconds(1));
+	}
+
+	private bool IsSelected(GanttItem item) => string.Equals(item.Id, SelectedId, StringComparison.Ordinal);
+
+	private string RowClass(GanttItem item) => IsSelected(item) ? "ui-gantt-row ui-gantt-row--selected" : "ui-gantt-row";
+
+	private static string Describe(GanttItem item, DateTimeOffset start, DateTimeOffset now)
+	{
+		string length = TimeText.Length(EndOf(item, now) - item.Start);
+		string timing = item.End is null ? $"running for {length}, not finished" : $"lasts {length}";
+		string text = $"{item.Label}: starts at +{TimeText.Length(item.Start - start)}, {timing}";
+
+		return item.Detail is null ? text : $"{text}, {item.Detail}";
+	}
+
+	private Task SelectAsync(string id) => SelectedIdChanged.InvokeAsync(id);
+
+	private static RenderFragment RenderRow(GanttItem item, DateTimeOffset start, TimeSpan length, DateTimeOffset now) => __builder =>
+	{
+		TimeSpan duration = EndOf(item, now) - item.Start;
+
+		<span class="ui-gantt-label" aria-hidden="true" title="@item.Label">@item.Label</span>
+		<span class="ui-gantt-track" aria-hidden="true">
+			<span class="@BarClass(item)" style="@($"left:{Percent((item.Start - start) / length)};width:{Percent(duration / length)}")"></span>
+		</span>
+		<span class="ui-gantt-duration" aria-hidden="true">@TimeText.Length(duration)@(item.End is null ? "…" : null)</span>
+	};
+}
