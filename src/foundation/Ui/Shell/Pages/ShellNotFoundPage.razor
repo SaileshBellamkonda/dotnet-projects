@@ -1,0 +1,17 @@
+@page "/not-found"
+@layout ShellLayout
+
+@*
+	Shown for an address that no page has. The router uses it inside the application; for a first request a server
+	re-executes the request to this address with the status code 404.
+*@
+
+<PageTitle>Page not found</PageTitle>
+<PageHeader Title="Page not found" />
+<StateView Kind="ViewStateKind.NotFound" Title="There is no page here" Message="Check the address, or go to the start page.">
+	<a class="ui-shell-link" href=".">Go to the start page</a>
+</StateView>
+
+@code {
+	internal const string PATH = "not-found";
+}

@@ -1,0 +1,168 @@
+/*
+ * The GoldBull colour scheme of the shell: slate neutrals with an indigo primary, in a light and a dark mode. The
+ * values are the tokens of the "Default theme of the shell" section of docs/guide/ui/design-tokens.md, given to the
+ * variables of Lumeo and to the --ui-* custom properties of the theming contract of the component kit.
+ */
+
+/*
+ * What does not depend on the scheme. No specificity, so that any rule of a host's own style sheet wins.
+ */
+:where(:root) {
+	--ui-font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+	--ui-radius-surface: var(--radius-lg);
+	--ui-color-serious: #ec835a;
+}
+
+/*
+ * The brand and the status colours. The "-text" shades are those that read as text and as icons on the page, on a
+ * surface and on the tinted "-light" fill. The input border keeps 3:1 whatever base colour is chosen.
+ */
+[data-theme="goldbull"] {
+	--color-primary: #4338ca;
+	--color-primary-foreground: #ffffff;
+	--color-ring: #4338ca;
+	--color-input: #64748b;
+	--color-info: #4338ca;
+	--color-info-foreground: #ffffff;
+	--color-info-text: #3a2fb1;
+	--color-info-light: #f4f3fc;
+	--color-success: #0ca30c;
+	--color-success-foreground: #0b1120;
+	--color-success-text: #097b09;
+	--color-success-light: #f0f9f0;
+	--color-positive: #0ca30c;
+	--color-positive-foreground: #0b1120;
+	--color-positive-text: #097b09;
+	--color-positive-light: #f0f9f0;
+	--color-warning: #fab219;
+	--color-warning-foreground: #0b1120;
+	--color-warning-text: #8a5100;
+	--color-warning-light: #fffaf1;
+	--color-destructive: #d03b3b;
+	--color-destructive-foreground: #ffffff;
+	--color-destructive-text: #b52c2c;
+	--color-destructive-light: #fcf3f3;
+	--color-sidebar-primary: #4338ca;
+	--color-sidebar-primary-foreground: #ffffff;
+	--color-sidebar-ring: #4338ca;
+	--color-sidebar-accent: #f1f5f9;
+	--color-sidebar-accent-foreground: #0f172a;
+	--color-chart-1: #2a78d6;
+	--color-chart-2: #eb6834;
+	--color-chart-3: #1baf7a;
+	--color-chart-4: #eda100;
+	--color-chart-5: #e87ba4;
+
+	--ui-chart-axis: #64748b;
+	--ui-chart-gridline: #e2e8f0;
+	--ui-chart-lane-0: #2a78d6;
+	--ui-chart-lane-1: #eb6834;
+	--ui-chart-lane-2: #1baf7a;
+	--ui-chart-lane-3: #eda100;
+	--ui-chart-lane-4: #e87ba4;
+	--ui-chart-lane-5: #008300;
+	--ui-chart-lane-6: #4a3aa7;
+	--ui-chart-lane-7: #e34948;
+
+	--radius: 0.5rem;
+}
+
+[data-theme="goldbull"].dark,
+[data-theme="goldbull"] .dark {
+	--color-primary: #a5b4fc;
+	--color-primary-foreground: #0b1120;
+	--color-ring: #a5b4fc;
+	--color-input: #64748b;
+	--color-info: #a5b4fc;
+	--color-info-foreground: #0b1120;
+	--color-info-text: #7e93fb;
+	--color-info-light: #1a2134;
+	--color-success: #0ca30c;
+	--color-success-foreground: #0b1120;
+	--color-success-text: #2fc02f;
+	--color-success-light: #112025;
+	--color-positive: #0ca30c;
+	--color-positive-foreground: #0b1120;
+	--color-positive-text: #2fc02f;
+	--color-positive-light: #112025;
+	--color-warning: #fab219;
+	--color-warning-foreground: #0b1120;
+	--color-warning-text: #e69f05;
+	--color-warning-light: #1f2126;
+	--color-destructive: #d03b3b;
+	--color-destructive-foreground: #ffffff;
+	--color-destructive-text: #f47c7c;
+	--color-destructive-light: #1c1a28;
+	--color-sidebar-primary: #a5b4fc;
+	--color-sidebar-primary-foreground: #0b1120;
+	--color-sidebar-ring: #a5b4fc;
+	--color-sidebar-accent: #1f2937;
+	--color-sidebar-accent-foreground: #f1f5f9;
+	--color-chart-1: #3987e5;
+	--color-chart-2: #d95926;
+	--color-chart-3: #199e70;
+	--color-chart-4: #c98500;
+	--color-chart-5: #d55181;
+
+	--ui-chart-axis: #64748b;
+	--ui-chart-gridline: #1f2937;
+	--ui-chart-lane-0: #3987e5;
+	--ui-chart-lane-1: #d95926;
+	--ui-chart-lane-2: #199e70;
+	--ui-chart-lane-3: #c98500;
+	--ui-chart-lane-4: #d55181;
+	--ui-chart-lane-5: #008300;
+	--ui-chart-lane-6: #9085e9;
+	--ui-chart-lane-7: #e66767;
+}
+
+/*
+ * The slate neutrals. Slate is the base colour without an attribute, so another choice of base colour brings the
+ * neutrals of Lumeo in their place.
+ */
+[data-theme="goldbull"]:not([data-base-color]) {
+	--color-background: #f8fafc;
+	--color-foreground: #0f172a;
+	--color-card: #ffffff;
+	--color-card-foreground: #0f172a;
+	--color-popover: #ffffff;
+	--color-popover-foreground: #0f172a;
+	--color-secondary: #f1f5f9;
+	--color-secondary-foreground: #475569;
+	--color-muted: #f1f5f9;
+	--color-muted-foreground: #475569;
+	--color-accent: #f1f5f9;
+	--color-accent-foreground: #0f172a;
+	--color-border: #e2e8f0;
+	--color-sidebar: #ffffff;
+	--color-sidebar-foreground: #0f172a;
+	--color-sidebar-border: #e2e8f0;
+}
+
+[data-theme="goldbull"].dark:not([data-base-color]),
+[data-theme="goldbull"]:not([data-base-color]) .dark {
+	--color-background: #0b1120;
+	--color-foreground: #f1f5f9;
+	--color-card: #111827;
+	--color-card-foreground: #f1f5f9;
+	--color-popover: #111827;
+	--color-popover-foreground: #f1f5f9;
+	--color-secondary: #1f2937;
+	--color-secondary-foreground: #94a3b8;
+	--color-muted: #1f2937;
+	--color-muted-foreground: #94a3b8;
+	--color-accent: #1f2937;
+	--color-accent-foreground: #f1f5f9;
+	--color-border: #1f2937;
+	--color-sidebar: #111827;
+	--color-sidebar-foreground: #f1f5f9;
+	--color-sidebar-border: #1f2937;
+}
+
+/*
+ * Lumeo writes white on a destructive button and thins the fill to 90% while it is hovered, which leaves the white
+ * below 4.5:1 on a light page. The fill stays as it is instead.
+ */
+[data-theme="goldbull"] button.bg-destructive:hover {
+	background-color: var(--color-destructive);
+}

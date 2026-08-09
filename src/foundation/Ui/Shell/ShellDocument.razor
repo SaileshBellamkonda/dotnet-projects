@@ -1,0 +1,192 @@
+@inject IOptions<UiShellOptions> Options
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
+@inject IEnumerable<UiModule> Modules
+@using System.Text.Json.Nodes
+
+@*
+	The HTML document of an application that uses the shell: the root component a server maps. It is rendered on the
+	server only. It has no import map, because that component needs the ASP.NET Core shared framework, which this project
+	cannot take. A host that needs more in the document writes its own around ShellFonts and ShellRoutes.
+
+	A link followed before the circuit has taken the page over loads the next page anew, so the body opts out of enhanced
+	navigation: a circuit is told the address of the page it starts on, and only that, so a page patched in by an enhanced
+	navigation would sit under an address that the circuit does not render. WebAssembly reads the address of the browser
+	when it starts, so with it the navigation stays enhanced.
+*@
+
+@*
+	The appearance of the user is in the page that the server sends: in the attributes of the html element and in the tag
+	that the theme script of Lumeo reads. Every response carries it, because an enhanced navigation replaces those
+	attributes by the ones of the response. What the browser sent is checked against what the host offers first, and only
+	entries of those lists are written.
+*@
+
+<!DOCTYPE html>
+<html lang="en" class="@HtmlClass" data-theme="@DataTheme" data-base-color="@DataBaseColor" style="@($"--radius: {Radius}rem")">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<base href="@(new Uri(Navigation.BaseUri).AbsolutePath)" />
+	@* Without a linked icon a browser asks the server for /favicon.ico, which the shell does not serve. *@
+	@if (Options.Value.FaviconPath is null)
+	{
+		<link rel="icon" type="image/svg+xml" href="@Assets["_content/GoldBull.Ui.Shell/favicon.svg"]" />
+	}
+	else
+	{
+		@* An empty name links an empty icon, so that the browser asks for none. *@
+		<link rel="icon" href="@(string.IsNullOrWhiteSpace(Options.Value.FaviconPath) ? "data:," : Options.Value.FaviconPath)" />
+	}
+	<link rel="stylesheet" href="@Assets["_content/Lumeo/css/lumeo.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/Lumeo/css/lumeo-utilities.css"]" />
+	@* Every scheme, so that a change in the browser needs no further style sheet. *@
+	@foreach (string scheme in ShellAppearanceOptions.LumeoSchemes.Intersect(Options.Value.Appearance.Schemes, StringComparer.Ordinal))
+	{
+		<link rel="stylesheet" href="@Assets[$"_content/Lumeo/css/themes/_{scheme}.css"]" />
+	}
+	<link rel="stylesheet" href="@Assets["_content/GoldBull.Ui.Shell/goldbull-scheme.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/GoldBull.Ui/ui.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/GoldBull.Ui.Shell/shell.css"]" />
+	@foreach (string styleSheet in Modules.SelectMany(static module => module.StyleSheets).Distinct(StringComparer.Ordinal))
+	{
+		<link rel="stylesheet" href="@Assets[styleSheet]" />
+	}
+	@* The code editor and the charts load from the copies of the component kit. Before anything imports their scripts,
+	   which read this once. *@
+	<script>
+		window.lumeoCdn = {
+			codeMirrorBase: new URL("_content/GoldBull.Ui/vendor/codemirror", document.baseURI).href,
+			echarts: new URL("_content/GoldBull.Ui/vendor/echarts/echarts.min.js", document.baseURI).href
+		};
+	</script>
+	@* Written as markup because entities are not decoded inside a script. It is made by the JSON writer from the checked
+	   appearance, never from what the browser sent. *@
+	@((MarkupString)$"<script id=\"lumeo-theme-defaults\" type=\"application/json\">{ThemeDefaults()}</script>")
+	@* The theme script lets local storage win over the tag, so what the page was rendered with is written there first.
+	   The script holds no value of the server. *@
+	<script>
+		(() => {
+			const chosen = JSON.parse(document.getElementById("lumeo-theme-defaults").textContent);
+			const put = (key, value, byDefault) => {
+				if (value === byDefault) localStorage.removeItem(key); else localStorage.setItem(key, value);
+			};
+			try {
+				put("theme-mode", chosen.mode, "system");
+				put("theme", chosen.mode, "system");
+				put("theme-scheme", chosen.theme, "zinc");
+				put("theme-radius", chosen.radius);
+				put("theme-style", chosen.style, "default");
+				put("theme-base-color", chosen.baseColor, "slate");
+			} catch {
+				// A browser that blocks storage keeps what the page was rendered with.
+			}
+		})();
+	</script>
+	<script src="@Assets["_content/Lumeo/js/theme.js"]"></script>
+	<script src="@Assets["_content/GoldBull.Ui.Shell/shell.appearance.js"]"></script>
+	<HeadOutlet @rendermode="PageRenderMode" />
+</head>
+<body data-enhance-nav="@EnhancedNavigation">
+	<ShellFonts />
+	<ShellRoutes @rendermode="PageRenderMode" Appearance="@ShellAppearanceKey.Write(_appearance)" />
+	<div id="blazor-error-ui" data-nosnippet>
+		Something went wrong.
+		<a href="." class="reload">Reload</a>
+		<span class="dismiss">&#x2715;</span>
+	</div>
+	<script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>
+
+@code {
+	private ShellAppearance _appearance = null!;
+
+	private string? HtmlClass
+	{
+		get
+		{
+			string classes = string.Join(' ', new[]
+			{
+				_appearance.Mode == ShellColorMode.Dark ? "dark" : null,
+				_appearance.Style == "new-york" ? "style-new-york" : null,
+			}.Where(static name => name is not null));
+
+			return classes.Length == 0 ? null : classes;
+		}
+	}
+
+	// Lumeo's own scheme and base colour are the ones without an attribute.
+	private string? DataTheme => _appearance.Scheme == "zinc" ? null : _appearance.Scheme;
+
+	private string? DataBaseColor => _appearance.BaseColor == "slate" ? null : _appearance.BaseColor;
+
+	private string Radius => _appearance.Radius.ToString("0.###", CultureInfo.InvariantCulture);
+
+	// Without a value the attribute is left out, which keeps the default.
+	private string? EnhancedNavigation => Options.Value.RenderMode is InteractiveWebAssemblyRenderMode ? null : "false";
+
+	// The error and not-found pages stay static: becoming interactive would render the address that failed again.
+	private IComponentRenderMode? PageRenderMode
+	{
+		get
+		{
+			string path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+			bool isStatic = string.Equals(path, ShellErrorPage.PATH, StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(path, ShellNotFoundPage.PATH, StringComparison.OrdinalIgnoreCase);
+
+			return isStatic ? null : Options.Value.RenderMode;
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		ShellAppearanceOptions offered = Options.Value.Appearance;
+		_appearance = (Requested(offered) ?? offered.Default).Sanitize(offered);
+	}
+
+	// What came with the request, whose values are not checked yet.
+	private ShellAppearance? Requested(ShellAppearanceOptions offered)
+	{
+		if (Services.GetService(typeof(IUiRequestPreferences)) is not IUiRequestPreferences preferences)
+		{
+			return null;
+		}
+
+		if (preferences.GetPreference(ShellAppearanceKey.Value.CookieName) is not null)
+		{
+			return preferences.GetPreference(ShellAppearanceKey.Value);
+		}
+
+		// A browser that has no appearance yet may still hold the mode an earlier version kept.
+		return ShellColorPreference.ReadMode(preferences.GetPreference(ShellColorPreference.NAME)) is { } mode
+			? offered.Default with { Mode = mode }
+			: null;
+	}
+
+	// In the mode of the system "dark" is left out, so that Lumeo asks the operating system.
+	private string ThemeDefaults()
+	{
+		JsonObject defaults = new()
+		{
+			["mode"] = _appearance.Mode switch
+			{
+				ShellColorMode.Light => "light",
+				ShellColorMode.Dark => "dark",
+				_ => "system",
+			},
+			["theme"] = _appearance.Scheme,
+			["radius"] = Radius,
+			["style"] = _appearance.Style,
+			["baseColor"] = _appearance.BaseColor,
+		};
+
+		if (_appearance.Mode != ShellColorMode.System)
+		{
+			defaults["dark"] = _appearance.Mode == ShellColorMode.Dark;
+		}
+
+		return defaults.ToJsonString();
+	}
+}

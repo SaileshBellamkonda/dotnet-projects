@@ -1,0 +1,39 @@
+/*
+ * The font families the default theme names first, served from this package. The addresses are relative to this style
+ * sheet, so they stay below the folder of the package. A browser fetches a file only when a page uses its family.
+ *
+ * ShellFonts links it when the font service is switched off or does not work, and when no script runs. It stays a
+ * style sheet of its own: declared beside the other rules, these faces would take the place of the ones of the service.
+ */
+
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("fonts/inter/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url("fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("fonts/jetbrains-mono/JetBrainsMono-Medium.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("fonts/jetbrains-mono/JetBrainsMono-Bold.woff2") format("woff2");
+}

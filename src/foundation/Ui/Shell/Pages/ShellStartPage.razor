@@ -1,0 +1,28 @@
+@page "/"
+@inject IOptions<UiShellOptions> Options
+@inject NavigationManager Navigation
+
+@* The root address: it leads to the configured start page, and without one names the application. *@
+
+@if (!_redirects)
+{
+	<PageHeader Title="@Options.Value.ProductName" Description="Choose a page from the navigation." />
+}
+
+@code {
+	private bool _redirects;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		Uri target = Navigation.ToAbsoluteUri(Options.Value.StartPage?.TrimStart('/') ?? string.Empty);
+
+		// A start page that is the root address itself would lead here again.
+		_redirects = !string.Equals(target.AbsolutePath, new Uri(Navigation.BaseUri).AbsolutePath, StringComparison.OrdinalIgnoreCase);
+
+		if (_redirects)
+		{
+			Navigation.NavigateTo(target.AbsoluteUri, replace: true);
+		}
+	}
+}

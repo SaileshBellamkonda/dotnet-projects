@@ -1,0 +1,50 @@
+@inject IEnumerable<UiModule> Modules
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2111", Justification = "Rendering the framework Router keeps all of its members, including the NotFoundPage setter, whose parameter is annotated; Blazor assigns that parameter itself, which the trimmer cannot follow. The only value assigned is the not-found page of the shell, a routable page of this assembly.")]
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2110", Justification = "The same Router parameter: a trimmed publish also reaches its annotated backing field by reflection. The only value stored there is the not-found page of the shell, which the browser registration of the shell keeps with all of its members.")]
+
+@*
+	The router of the shell and the interactive root of an application: the pages of the shell and of every registered
+	module, in the shell's layout. A page that requires authorization shows why it is not shown.
+*@
+
+<CascadingValue Value="@Appearance" Name="@APPEARANCE_NAME" IsFixed="true">
+	<Router AppAssembly="typeof(ShellRoutes).Assembly" AdditionalAssemblies="_moduleAssemblies" NotFoundPage="typeof(ShellNotFoundPage)">
+		<Found Context="routeData">
+			<AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(ShellLayout)">
+				<Authorizing>
+					<StateView Kind="ViewStateKind.Loading" />
+				</Authorizing>
+				<NotAuthorized Context="authentication">
+					@if (authentication.User.Identity?.IsAuthenticated == true)
+					{
+						<ShellAccessDenied User="authentication.User" />
+					}
+					else
+					{
+						<PageHeader Title="Sign in" />
+						<StateView Kind="ViewStateKind.SignInRequired" Title="Sign in to continue" Message="This page needs a signed-in user." />
+					}
+				</NotAuthorized>
+			</AuthorizeRouteView>
+			<FocusOnNavigate RouteData="routeData" Selector="h1" />
+		</Found>
+	</Router>
+</CascadingValue>
+
+@code {
+	internal const string APPEARANCE_NAME = "UiShellAppearance";
+
+	private IReadOnlyList<Assembly> _moduleAssemblies = [];
+
+	/// <summary>
+	/// Gets or sets the appearance the page was rendered with, as the JSON of a <see cref="ShellAppearance"/>. It is a
+	/// parameter so that it reaches the interactive page too, which cannot read the request, and a text so that it can be
+	/// handed to that page. The shell checks it against what the host offers.
+	/// </summary>
+	[Parameter]
+	public string? Appearance { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+		=> _moduleAssemblies = UiModuleAssemblies.GetAdditional(Modules, typeof(ShellRoutes).Assembly);
+}

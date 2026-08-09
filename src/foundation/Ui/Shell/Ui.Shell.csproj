@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Shell
+	The default application shell for Blazor UI modules: layout, navigation, theme and fonts. Browser-safe: neither
+	this project nor anything it references may take the ASP.NET Core shared framework, so that a Blazor WebAssembly
+	client can reference it. Server-only wiring belongs to Ui.Shell.Server.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>The default Blazor application shell for UI modules: layout, navigation, theme and fonts, usable from the server and from the browser.</Description>
+	</PropertyGroup>
+
+	<!--
+		Server/ is a separate project (Ui.Shell.Server) nested under this one, so it is removed from every default item
+		glob. Without this, this assembly would compile that project's sources and generated files as its own.
+	-->
+	<ItemGroup>
+		<Compile Remove="Server\**\*" />
+		<Content Remove="Server\**\*" />
+		<EmbeddedResource Remove="Server\**\*" />
+		<None Remove="Server\**\*" />
+		<Resource Remove="Server\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.Shell.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Lumeo" />
+	</ItemGroup>
+</Project>

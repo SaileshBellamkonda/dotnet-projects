@@ -1,0 +1,338 @@
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
+@inject IJSRuntime Runtime
+@inject IOptions<UiShellOptions> Options
+@inject IThemeService ThemeService
+@inject IUiPreferenceStore Store
+@inject ILogger<ShellAppearanceScope> Logger
+
+@*
+	Holds the appearance of the user for the appearance menu inside it. The page was rendered with the appearance that came
+	with the request; once it is interactive, what the preferences store holds applies and a choice is stored there. A
+	change that something else makes through Lumeo is stored as well. Only what the host offers is ever applied. A store
+	that fails is logged and costs only what it would have kept.
+*@
+
+<CascadingValue Value="this">@ChildContent</CascadingValue>
+
+@code {
+	private const string SCRIPT_PATH = "./_content/GoldBull.Ui.Shell/shell.js";
+
+	private IJSObjectReference? _module;
+	private IJSObjectReference? _watcher;
+	private DotNetObjectReference<ShellAppearanceScope>? _self;
+	private bool _applying;
+	private bool _chosen;
+
+	// What the page shows, which lags behind the current appearance while the script is on its way or the browser fails.
+	private ShellAppearance _applied = null!;
+	private bool _disposed;
+
+	/// <summary>
+	/// Gets or sets the appearance the page was rendered with, as the JSON of a <see cref="ShellAppearance"/>.
+	/// </summary>
+	[Parameter]
+	public string? Initial { get; set; }
+
+	/// <summary>Gets or sets the content that can read and change the appearance.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	internal ShellAppearance Current { get; private set; } = null!;
+
+	private ShellAppearanceOptions Offered => Options.Value.Appearance;
+
+	/// <summary>
+	/// Takes over an appearance that something other than the shell applied through Lumeo. The browser calls it.
+	/// </summary>
+	/// <returns>A task that completes once the appearance is stored.</returns>
+	[JSInvokable]
+	public Task ReportAppearanceChangeAsync() => InvokeAsync(async () =>
+	{
+		// What the shell applies itself is reported too, one part at a time.
+		if (_disposed || _applying || _module is null)
+		{
+			return;
+		}
+
+		try
+		{
+			if (ShellAppearanceKey.Read(await _module.InvokeAsync<string?>("readAppearance").ConfigureAwait(true)) is not { } applied)
+			{
+				return;
+			}
+
+			ShellAppearance allowed = applied.Sanitize(Offered);
+			bool changed = allowed != Current;
+			_applied = applied;
+
+			if (changed)
+			{
+				Current = allowed;
+				StateHasChanged();
+			}
+
+			// Puts back what the host does not offer.
+			await ApplyAsync().ConfigureAwait(true);
+
+			if (changed)
+			{
+				await StoreAsync(allowed).ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// The change holds for this page only.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	});
+
+	internal async Task ChooseAsync(ShellAppearance appearance)
+	{
+		ShellAppearance chosen = appearance.Sanitize(Offered);
+
+		if (_disposed || chosen == Current)
+		{
+			return;
+		}
+
+		_chosen = true;
+		await ShowAsync(chosen).ConfigureAwait(true);
+		await StoreAsync(chosen).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		Current = (ShellAppearanceKey.Read(Initial) ?? Offered.Default).Sanitize(Offered);
+		_applied = Current;
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		// Nothing runs while a page is only rendered ahead on the server.
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			IJSObjectReference module = await Runtime.InvokeAsync<IJSObjectReference>("import", SCRIPT_PATH).ConfigureAwait(true);
+
+			// Gone while the script was on its way: nothing else would release it.
+			if (_disposed)
+			{
+				await module.DisposeAsync().ConfigureAwait(true);
+				return;
+			}
+
+			_module = module;
+
+			await TakeOverStoredAsync().ConfigureAwait(true);
+
+			// A choice made while the script was on its way has not reached the page yet.
+			await ApplyAsync().ConfigureAwait(true);
+
+			if (!_disposed)
+			{
+				_self = DotNetObjectReference.Create(this);
+				IJSObjectReference? watcher = await _module.InvokeAsync<IJSObjectReference?>("watchAppearance", _self).ConfigureAwait(true);
+
+				// Disposal found no watcher to stop, so what has just arrived is stopped here.
+				if (_disposed)
+				{
+					await StopAsync(watcher).ConfigureAwait(true);
+					return;
+				}
+
+				_watcher = watcher;
+			}
+		}
+		catch (JSException)
+		{
+			// Without the script the appearance stays as rendered.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	/// <summary>Stops following the changes of the appearance.</summary>
+	/// <returns>A task that completes once the browser has been told to stop reporting.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+
+		try
+		{
+			await StopAsync(_watcher).ConfigureAwait(true);
+
+			if (_module is not null)
+			{
+				await _module.DisposeAsync().ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// Nothing left to stop.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the listener with it.
+		}
+
+		_self?.Dispose();
+	}
+
+	private static async Task StopAsync(IJSObjectReference? watcher)
+	{
+		if (watcher is not null)
+		{
+			await watcher.InvokeVoidAsync("dispose").ConfigureAwait(true);
+			await watcher.DisposeAsync().ConfigureAwait(true);
+		}
+	}
+
+	// What the store holds applies, unless the user has chosen meanwhile.
+	private async Task TakeOverStoredAsync()
+	{
+		if (_chosen)
+		{
+			return;
+		}
+
+		ShellAppearance? stored;
+
+		try
+		{
+			stored = await Store.GetAsync(ShellAppearanceKey.Value).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (IsStoreFailure(exception))
+		{
+			// The page keeps what it was rendered with, and nothing is written over what could not be read.
+			LogStoreReadFailed(Logger, exception);
+			return;
+		}
+
+		if (_chosen)
+		{
+			return;
+		}
+
+		if (stored is not null)
+		{
+			await ShowAsync(stored.Sanitize(Offered)).ConfigureAwait(true);
+		}
+		else if (Current != Offered.Default)
+		{
+			// It came with the request from somewhere other than the store, such as the cookie of an earlier version.
+			await StoreAsync(Current).ConfigureAwait(true);
+		}
+	}
+
+	private async Task StoreAsync(ShellAppearance appearance)
+	{
+		try
+		{
+			await Store.SetAsync(ShellAppearanceKey.Value, appearance).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (IsStoreFailure(exception))
+		{
+			LogStoreWriteFailed(Logger, exception);
+		}
+	}
+
+	// A store of the host can fail in any way. Cancellation after the page has gone is not a failure, and neither is a
+	// circuit that has gone, which the callers handle.
+	private bool IsStoreFailure(Exception exception)
+		=> exception is not JSDisconnectedException && !(exception is OperationCanceledException && _disposed);
+
+	private async Task ShowAsync(ShellAppearance appearance)
+	{
+		if (appearance == Current)
+		{
+			return;
+		}
+
+		Current = appearance;
+		StateHasChanged();
+		await ApplyAsync().ConfigureAwait(true);
+	}
+
+	// Brings the page to the current appearance. One call does that at a time: it goes on until the page has what is
+	// current then, so an earlier choice cannot land after a later one. Mode and scheme have a service of Lumeo; the rest
+	// is set in the browser only.
+	private async Task ApplyAsync()
+	{
+		if (_module is null || _applying)
+		{
+			return;
+		}
+
+		_applying = true;
+
+		try
+		{
+			while (_applied != Current)
+			{
+				ShellAppearance from = _applied;
+				ShellAppearance to = Current;
+
+				if (to.Mode != from.Mode)
+				{
+					await ThemeService.SetModeAsync(to.Mode switch
+					{
+						ShellColorMode.Light => ThemeMode.Light,
+						ShellColorMode.Dark => ThemeMode.Dark,
+						_ => ThemeMode.System,
+					}).ConfigureAwait(true);
+				}
+
+				if (to.Scheme != from.Scheme)
+				{
+					await ThemeService.SetSchemeAsync(to.Scheme).ConfigureAwait(true);
+				}
+
+				if (to.Style != from.Style)
+				{
+					await _module.InvokeVoidAsync("setStyle", to.Style).ConfigureAwait(true);
+				}
+
+				if (to.Radius != from.Radius)
+				{
+					await _module.InvokeVoidAsync("setRadius", to.Radius.ToString("0.###", CultureInfo.InvariantCulture)).ConfigureAwait(true);
+				}
+
+				if (to.BaseColor != from.BaseColor)
+				{
+					await _module.InvokeVoidAsync("setBaseColor", to.BaseColor).ConfigureAwait(true);
+				}
+
+				_applied = to;
+			}
+		}
+		catch (JSException)
+		{
+			// The page keeps what it shows; the choice applies with the next page.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+		finally
+		{
+			_applying = false;
+		}
+	}
+}

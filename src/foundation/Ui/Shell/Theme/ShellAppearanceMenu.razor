@@ -1,0 +1,85 @@
+@inject IOptions<UiShellOptions> Options
+
+@*
+	Lets the user choose the mode, the colour scheme, the style, the base colour and the radius, each from what the host
+	offers, in a panel with a labelled drop-down for each. A choice applies at once and the panel stays open. A choice with
+	a single entry is left out, and with nothing to choose there is no panel. It works inside a ShellAppearanceScope.
+*@
+
+@if (Scope is { } scope && Choices(scope.Current) is { Count: > 0 } choices)
+{
+	<Popover>
+		<PopoverTrigger AsChild="true">
+			<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" aria-label="Appearance" title="Appearance" data-testid="appearance-trigger">
+				<Icon Svg="@UiIcons.Find(IconOf(scope.Current.Mode))" />
+			</Button>
+		</PopoverTrigger>
+		<PopoverContent Align="Lumeo.Align.End" Class="ui-shell-appearance" FocusTargetId="@IdOf(choices[0])" aria-label="Appearance">
+			@foreach (Choice choice in choices)
+			{
+				<div @key="choice.Id" class="ui-shell-appearance-row">
+					<Label For="@IdOf(choice)">@choice.Title</Label>
+					<Select Value="@choice.Chosen" ValueChanged="@(value => ChooseAsync(choice, value))">
+						<SelectTrigger id="@IdOf(choice)" data-testid="@($"appearance-{choice.Id}")" />
+						<SelectContent aria-label="@choice.Title">
+							@foreach (Entry entry in choice.Entries)
+							{
+								<SelectItem Value="@entry.Value" data-testid="@($"appearance-{choice.Id}-{entry.Value}")">@entry.Text</SelectItem>
+							}
+						</SelectContent>
+					</Select>
+				</div>
+			}
+		</PopoverContent>
+	</Popover>
+}
+
+@code {
+	private readonly string _id = $"ui-appearance-{Guid.NewGuid():N}";
+
+	[CascadingParameter]
+	private ShellAppearanceScope? Scope { get; set; }
+
+	private static string IconOf(ShellColorMode mode) => mode switch
+	{
+		ShellColorMode.Light => UiIcons.LIGHT_MODE,
+		ShellColorMode.Dark => UiIcons.DARK_MODE,
+		_ => UiIcons.SYSTEM_MODE,
+	};
+
+	// "new-york" reads as "New York".
+	private static string TitleOf(string name) => string.Equals(name, "goldbull", StringComparison.Ordinal)
+		? "GoldBull"
+		: string.Join(' ', name.Split('-', StringSplitOptions.RemoveEmptyEntries).Select(static word => char.ToUpperInvariant(word[0]) + word[1..]));
+
+	private static string RadiusOf(decimal radius) => radius.ToString("0.###", CultureInfo.InvariantCulture);
+
+	private List<Choice> Choices(ShellAppearance current)
+	{
+		ShellAppearanceOptions offered = Options.Value.Appearance;
+		Choice[] choices =
+		[
+			new("mode", "Mode", current.Mode.ToString(), [.. offered.Modes.Select(static mode => new Entry(mode.ToString(), mode.ToString()))],
+				value => current with { Mode = offered.Modes.FirstOrDefault(mode => mode.ToString() == value) }),
+			new("scheme", "Colour scheme", current.Scheme, [.. offered.Schemes.Select(static name => new Entry(name, TitleOf(name)))],
+				value => current with { Scheme = value }),
+			new("style", "Style", current.Style, [.. offered.Styles.Select(static name => new Entry(name, TitleOf(name)))],
+				value => current with { Style = value }),
+			new("base", "Base colour", current.BaseColor, [.. offered.BaseColors.Select(static name => new Entry(name, TitleOf(name)))],
+				value => current with { BaseColor = value }),
+			new("radius", "Radius", RadiusOf(current.Radius), [.. offered.Radii.Select(static radius => new Entry(RadiusOf(radius), $"{RadiusOf(radius)} rem"))],
+				value => current with { Radius = offered.Radii.FirstOrDefault(radius => RadiusOf(radius) == value) }),
+		];
+
+		return [.. choices.Where(static choice => choice.Entries.Count > 1)];
+	}
+
+	private string IdOf(Choice choice) => $"{_id}-{choice.Id}";
+
+	private Task ChooseAsync(Choice choice, string? value)
+		=> value is not null && Scope is { } scope ? scope.ChooseAsync(choice.Apply(value)) : Task.CompletedTask;
+
+	private sealed record Entry(string Value, string Text);
+
+	private sealed record Choice(string Id, string Title, string Chosen, IReadOnlyList<Entry> Entries, Func<string, ShellAppearance> Apply);
+}

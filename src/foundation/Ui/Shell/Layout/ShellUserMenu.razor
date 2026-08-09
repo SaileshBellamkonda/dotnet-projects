@@ -1,0 +1,110 @@
+@using System.Security.Claims
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@*
+	Who is signed in, with a way out; for an anonymous user a way in. Signing in and out needs the host's
+	IUiSignInActions. Without a cascading authentication state it shows nothing. A page without a circuit (the
+	not-found and error pages, and any page before it is interactive) has no click handlers, so there the way in is a
+	link to the same sign-in endpoint that the host's actions use. The account menu has none either, on the not-found and
+	error pages, where it would never open: the layout says so with WithoutCircuit, and the user sees the name and a link
+	to the sign-out endpoint, which asks to confirm on a page of its own and holds the anti-forgery token that signing
+	out needs. That is the page that the host's actions lead to as well.
+*@
+
+@if (_user?.Identity is { IsAuthenticated: true })
+{
+	@if (WithoutCircuit)
+	{
+		<div class="ui-shell-user">
+			<span class="ui-shell-user-name">@UserName</span>
+			@if (Actions is not null)
+			{
+				<a class="ui-shell-action" href="@UiHostEndpoints.SIGN_OUT_PATH">
+					<Icon Svg="@UiIcons.Find(UiIcons.SIGN_OUT)" />
+					Sign out
+				</a>
+			}
+		</div>
+	}
+	else
+	{
+		<DropdownMenu>
+			<DropdownMenuTrigger AsChild="true">
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" aria-label="@($"Account of {UserName}")" data-testid="account-trigger">
+					<Icon Svg="@UiIcons.Find(UiIcons.ACCOUNT)" />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent Align="Lumeo.Align.End">
+				<DropdownMenuLabel Class="ui-shell-user-name">@UserName</DropdownMenuLabel>
+				@if (Actions is { } actions)
+				{
+					<DropdownMenuItem OnClick="@(() => actions.SignOutAsync(CancellationToken.None))" data-testid="account-sign-out">
+						<Icon Svg="@UiIcons.Find(UiIcons.SIGN_OUT)" />
+						Sign out
+					</DropdownMenuItem>
+				}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	}
+}
+else if (_user is not null && Actions is { } signIn)
+{
+	@if (RendererInfo is { IsInteractive: false })
+	{
+		<a class="ui-shell-action" href="@SignInAddress">
+			<Icon Svg="@UiIcons.Find(UiIcons.SIGN_IN)" />
+			Sign in
+		</a>
+	}
+	else
+	{
+		<Button Variant="Button.ButtonVariant.Ghost" OnClick="@(() => SignInAsync(signIn))">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.SIGN_IN)" />
+			</LeftIcon>
+			<ChildContent>Sign in</ChildContent>
+		</Button>
+	}
+}
+
+@code {
+	private ClaimsPrincipal? _user;
+
+	/// <summary>
+	/// Gets or sets whether the page is rendered without a circuit, so that nothing in it reacts to a click: a link takes the
+	/// place of the account menu.
+	/// </summary>
+	[Parameter]
+	public bool WithoutCircuit { get; set; }
+
+	[CascadingParameter]
+	private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+	private string UserName => _user?.Identity?.Name ?? _user?.FindFirst("name")?.Value ?? "Signed-in user";
+
+	private IUiSignInActions? Actions => Services.GetService(typeof(IUiSignInActions)) as IUiSignInActions;
+
+	// Where signing in leads back to: this page, except the pages that only report a failed address, which lead to the start page.
+	private string SignInAddress
+	{
+		get
+		{
+			string start = new Uri(Navigation.BaseUri).AbsolutePath;
+			string path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+			bool reportsFailure = string.Equals(path, ShellNotFoundPage.PATH, StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(path, ShellErrorPage.PATH, StringComparison.OrdinalIgnoreCase);
+			string address = reportsFailure ? start : LocalReturnUrl.Normalize(new Uri(Navigation.Uri).PathAndQuery, start);
+
+			return $"{UiHostEndpoints.SIGN_IN_PATH}?{UiHostEndpoints.RETURN_URL_PARAMETER}={Uri.EscapeDataString(address)}";
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+		=> _user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask.ConfigureAwait(true)).User;
+
+	// Not cancelled with the component: starting the sign-in leaves the page, which is what removes the component.
+	private Task SignInAsync(IUiSignInActions actions)
+		=> actions.SignInAsync(new Uri(Navigation.Uri).PathAndQuery, CancellationToken.None);
+}

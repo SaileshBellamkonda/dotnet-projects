@@ -1,0 +1,243 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject IOptions<UiShellOptions> Options
+@inject NavigationManager Navigation
+@inject IResponsiveService Viewport
+@inject IEnumerable<UiModule> Modules
+
+@*
+	The frame of every page: the providers of Lumeo's overlays and toasts, a skip link, the top bar with the command
+	palette and the appearance and user menus, the side navigation of the registered modules and the slots a host fills.
+	The navigation is a drawer over the page on narrow screens, which are those below Lumeo's mobile breakpoint of 768px.
+	The header items of the modules stand before the command palette. The not-found and error pages are rendered without a
+	circuit, so there the navigation, its button, the header items, the command palette and the appearance menu would do
+	nothing: they are left out, and a drawer that nothing can close does not cover the page
+	on a narrow screen. The user menu opens by a click as well, so there it is the user's name and a link that signs out.
+*@
+
+<BrowserTimeZone>
+	<ShellAppearanceScope Initial="@Appearance">
+		<OverlayProvider />
+		<ToastProvider />
+		<PageTitle>@Options.Value.ProductName</PageTitle>
+
+		<a class="ui-shell-skip" href="@SkipTarget" @onclick="FocusMainAsync" @onclick:preventDefault>Skip to content</a>
+
+		<div class="ui-shell">
+			<AppBar Class="ui-shell-appbar">
+				<StartContent>
+					@if (!WithoutCircuit)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost"
+						        Size="Button.ButtonSize.Icon"
+						        OnClick="ToggleNavigation"
+						        aria-label="@(_navigationOpen ? "Close navigation" : "Open navigation")"
+						        aria-expanded="@(_navigationOpen ? "true" : "false")"
+						        data-testid="nav-toggle">
+							<Icon Svg="@UiIcons.Find(UiIcons.MENU)" />
+						</Button>
+					}
+					<a class="ui-shell-brand" href=".">
+						@if (!string.IsNullOrEmpty(Options.Value.LogoPath))
+						{
+							<img class="ui-shell-logo" src="@Options.Value.LogoPath" alt="" />
+						}
+						<span class="ui-shell-product">@Options.Value.ProductName</span>
+					</a>
+				</StartContent>
+				<EndContent>
+					@Options.Value.AppBarEnd
+					@if (!WithoutCircuit)
+					{
+						@foreach (UiHeaderItem item in HeaderItems)
+						{
+							@RenderHeaderItem(item)
+						}
+						<ShellCommandPalette />
+						<ShellAppearanceMenu />
+					}
+					<ShellUserMenu WithoutCircuit="WithoutCircuit" />
+				</EndContent>
+			</AppBar>
+			@if (WithoutCircuit)
+			{
+				<div class="ui-shell-frame">@Content</div>
+			}
+			else
+			{
+				<SidebarProvider MobileSheet="true"
+				                 Variant="SidebarProvider.SidebarVariant.Push"
+				                 ToggleShortcut=""
+				                 IsCollapsed="!_navigationOpen"
+				                 IsCollapsedChanged="OnCollapsedChanged"
+				                 Class="ui-shell-frame"
+				                 data-viewport="@(_viewportKnown ? "known" : null)">
+					<SidebarComponent Class="ui-shell-drawer">
+						@Options.Value.NavHeader
+						<SidebarContent>
+							<ShellNavMenu />
+						</SidebarContent>
+						@Options.Value.NavFooter
+					</SidebarComponent>
+					@Content
+				</SidebarProvider>
+			}
+		</div>
+	</ShellAppearanceScope>
+</BrowserTimeZone>
+
+@code {
+	private const string MAIN_ID = "ui-main";
+
+	private ElementReference _main;
+	private bool _navigationOpen = true;
+	private bool _viewportKnown;
+	private bool? _narrow;
+	private bool _disposed;
+
+	[CascadingParameter(Name = ShellRoutes.APPEARANCE_NAME)]
+	private string? Appearance { get; set; }
+
+	// The pages that only report a failed address or request are rendered statically, so their page is not interactive. Neither
+	// is the first render of any other page, which has its navigation, so the address tells the two apart.
+	private bool WithoutCircuit
+	{
+		get
+		{
+			string path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+
+			return (string.Equals(path, ShellNotFoundPage.PATH, StringComparison.OrdinalIgnoreCase)
+					|| string.Equals(path, ShellErrorPage.PATH, StringComparison.OrdinalIgnoreCase))
+				&& RendererInfo is { IsInteractive: false };
+		}
+	}
+
+	// The items of every module, the lower order first and, among equal orders, the module registered first (the sort is stable).
+	private IEnumerable<UiHeaderItem> HeaderItems => Modules.SelectMany(static module => module.HeaderItems).OrderBy(static item => item.Order);
+
+	// What a DynamicComponent does, without it: markup that names the component class as a parameter makes the trimmer keep the
+	// annotated setter of DynamicComponent.Type by reflection (IL2111). The type carries the annotation the renderer asks for.
+	private static RenderFragment RenderHeaderItem(UiHeaderItem item) => builder =>
+	{
+		builder.OpenComponent(0, item.Component);
+		builder.CloseComponent();
+	};
+
+	// A bare fragment would resolve against the base address and leave the page, so the link names the page too.
+	private string SkipTarget
+	{
+		get
+		{
+			string path = Navigation.ToBaseRelativePath(Navigation.Uri);
+			int fragment = path.IndexOf('#', StringComparison.Ordinal);
+
+			return $"./{(fragment < 0 ? path : path[..fragment])}#{MAIN_ID}";
+		}
+	}
+
+	private RenderFragment Content => __builder =>
+	{
+		<div class="ui-shell-content">
+			<main id="@MAIN_ID" class="ui-shell-main" tabindex="-1" @ref="_main">
+				<UiSignInRequiredNotice />
+				<UiErrorBoundary>@Body</UiErrorBoundary>
+			</main>
+			@if (Options.Value.Footer is not null)
+			{
+				<footer class="ui-shell-footer">@Options.Value.Footer</footer>
+			}
+		</div>
+	};
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		Navigation.LocationChanged += OnLocationChanged;
+		Viewport.ViewportChanged += OnViewportChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			await Viewport.EnsureInitialisedAsync().ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// Without the script the navigation stays open until the user closes it.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+			return;
+		}
+
+		if (!_disposed)
+		{
+			// A width of zero is one that nobody told.
+			if (Viewport.Width > 0)
+			{
+				Adapt(Viewport.IsMobile);
+			}
+
+			_viewportKnown = true;
+			StateHasChanged();
+		}
+	}
+
+	/// <summary>Stops following the address and the width of the screen.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Navigation.LocationChanged -= OnLocationChanged;
+		Viewport.ViewportChanged -= OnViewportChanged;
+	}
+
+	private void ToggleNavigation() => _navigationOpen = !_navigationOpen;
+
+	// The drawer of a narrow screen is closed by a click beside it.
+	private void OnCollapsedChanged(bool collapsed) => _navigationOpen = !collapsed;
+
+	private Task FocusMainAsync() => _main.FocusAsync().AsTask();
+
+	// A drawer that covers the page starts closed, and a navigation beside the page starts open. Between two widths of the
+	// same kind the choice of the user stays.
+	private void Adapt(bool narrow)
+	{
+		if (narrow != _narrow)
+		{
+			_narrow = narrow;
+			_navigationOpen = !narrow;
+		}
+	}
+
+	private void OnViewportChanged(ViewportInfo viewport) => _ = InvokeAsync(() =>
+	{
+		if (!_disposed && Viewport.Width > 0)
+		{
+			Adapt(Viewport.IsMobile);
+			StateHasChanged();
+		}
+	});
+
+	// On a narrow screen the navigation covers the page, so choosing a page puts it away.
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(() =>
+	{
+		if (!_disposed && _narrow == true && _navigationOpen)
+		{
+			_navigationOpen = false;
+			StateHasChanged();
+		}
+	});
+}

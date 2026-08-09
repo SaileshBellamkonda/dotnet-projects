@@ -1,0 +1,293 @@
+@implements IAsyncDisposable
+@inject IEnumerable<UiModule> Modules
+@inject IEnumerable<IUiPermissionProvider> Providers
+@inject IEnumerable<IUiNavLinkResolver> Resolvers
+@inject NavigationManager Navigation
+@inject IJSRuntime Runtime
+
+@*
+	The command palette: a button in the top bar and a modal dialog, opened by the button or, while no other modal dialog is open, by Ctrl+K
+	and Command+K, that
+	finds the pages and commands of the registered modules as the user types. A command that needs permissions is offered
+	only when the permission provider of its module grants all of them, asked when the palette opens. The dialog and the
+	list are Lumeo's: they keep the focus inside, move the choice with the arrow keys, run it with Enter, and close on
+	Escape, giving the focus back to where it was. Without a command there is no button.
+*@
+
+@if (_all.Count > 0)
+{
+	<Button Variant="Button.ButtonVariant.Ghost"
+	        Size="Button.ButtonSize.Icon"
+	        OnClick="OpenAsync"
+	        aria-label="Search commands"
+	        title="Search commands (Ctrl+K)"
+	        aria-keyshortcuts="Control+K Meta+K"
+	        aria-haspopup="dialog"
+	        data-testid="palette-trigger">
+		<Icon Svg="@UiIcons.Find(UiIcons.SEARCH)" />
+	</Button>
+
+	<Dialog Open="_open" OpenChanged="OnOpenChanged">
+		<DialogContent Class="ui-shell-palette" ShowCloseButton="false" PlayExitAnimation="false">
+			@{ List<ShellCommand> shown = Shown(); }
+
+			<DialogTitle Class="ui-visually-hidden">Command palette</DialogTitle>
+			<Lumeo.Command ShouldFilter="false" SearchChanged="OnQueryChanged">
+				<CommandInput Placeholder="Type a command" AutoFocus="true" aria-label="Find a command" autocomplete="off" spellcheck="false" />
+				<CommandList aria-label="Commands">
+					@* No @key: Lumeo chooses the first entry as the text changes, before the list is rendered again. Entries
+					   kept by their position leave the choice on the first of what the text finds. *@
+					@foreach (ShellCommand command in shown)
+					{
+						<CommandItem OnSelect="@(() => Run(command))">
+							<UiItemIcon Icon="@command.Icon" />
+							<span class="ui-shell-palette-title">@command.Title</span>
+							@if (command.Category is not null)
+							{
+								<span class="ui-shell-palette-category">@command.Category</span>
+							}
+						</CommandItem>
+					}
+				</CommandList>
+				@_choice
+			</Lumeo.Command>
+			<div class="ui-shell-palette-footer">
+				<p class="ui-shell-palette-status" role="status">@StatusText(shown.Count)</p>
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="Close" data-testid="palette-close">Close</Button>
+			</div>
+		</DialogContent>
+	</Dialog>
+}
+
+@code {
+	private const string SCRIPT_PATH = "./_content/GoldBull.Ui.Shell/shell.js";
+
+	// Written out because the component is internal, which markup cannot name.
+	private static readonly RenderFragment _choice = static builder =>
+	{
+		builder.OpenComponent<ShellPaletteChoice>(0);
+		builder.CloseComponent();
+	};
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private List<ShellCommand> _all = [];
+	private List<ShellCommand>? _offered;
+	private IJSObjectReference? _module;
+	private IJSObjectReference? _watcher;
+	private DotNetObjectReference<ShellCommandPalette>? _self;
+	private string _query = string.Empty;
+	private int _version;
+	private bool _open;
+	private bool _disposed;
+
+	/// <summary>Opens the palette. The browser calls it for Ctrl+K and Command+K.</summary>
+	/// <returns>A task that completes once the commands the user may run are listed.</returns>
+	[JSInvokable]
+	public Task OpenPaletteAsync() => InvokeAsync(OpenAsync);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_all = ShellCommand.From(Modules);
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender || _all.Count == 0)
+		{
+			return;
+		}
+
+		try
+		{
+			IJSObjectReference? module = await Runtime.InvokeAsync<IJSObjectReference>("import", SCRIPT_PATH).ConfigureAwait(true);
+
+			// Gone while the script was on its way: nothing else would release it.
+			if (_disposed)
+			{
+				if (module is not null)
+				{
+					await module.DisposeAsync().ConfigureAwait(true);
+				}
+
+				return;
+			}
+
+			_module = module;
+
+			if (_module is not null)
+			{
+				_self = DotNetObjectReference.Create(this);
+				IJSObjectReference? watcher = await _module.InvokeAsync<IJSObjectReference?>("watchPalette", _self).ConfigureAwait(true);
+
+				// Disposal found no watcher to stop, so what has just arrived is stopped here.
+				if (_disposed)
+				{
+					await StopAsync(watcher).ConfigureAwait(true);
+					return;
+				}
+
+				_watcher = watcher;
+			}
+		}
+		catch (JSException)
+		{
+			// Without the script there is no shortcut; the button still opens the palette.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	/// <summary>Stops listening for the shortcut and for the address.</summary>
+	/// <returns>A task that completes once the browser has been told to stop listening.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Navigation.LocationChanged -= OnLocationChanged;
+		await _lifetime.CancelAsync().ConfigureAwait(true);
+
+		try
+		{
+			await StopAsync(_watcher).ConfigureAwait(true);
+
+			if (_module is not null)
+			{
+				await _module.DisposeAsync().ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// Nothing left to stop.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the listeners with it.
+		}
+
+		_self?.Dispose();
+		_lifetime.Dispose();
+	}
+
+	private static async Task StopAsync(IJSObjectReference? watcher)
+	{
+		if (watcher is not null)
+		{
+			await watcher.InvokeVoidAsync("dispose").ConfigureAwait(true);
+			await watcher.DisposeAsync().ConfigureAwait(true);
+		}
+	}
+
+	private List<ShellCommand> Shown() => _offered is null ? [] : [.. _offered.Where(command => command.Matches(_query))];
+
+	private string StatusText(int count) => (_offered, count) switch
+	{
+		(null, _) => "Loading commands…",
+		(_, 0) => "No command matches.",
+		(_, 1) => "1 command",
+		_ => string.Create(CultureInfo.InvariantCulture, $"{count} commands"),
+	};
+
+	// Asked at every opening, so that a change of the permissions, or a failed lookup, is not held on to.
+	private async Task OpenAsync()
+	{
+		if (_disposed || _open || _all.Count == 0)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_open = true;
+		_query = string.Empty;
+		_offered = null;
+		StateHasChanged();
+
+		CancellationToken cancellationToken = _lifetime.Token;
+		bool[] granted = await Task.WhenAll(_all.Select(command => IsOfferedAsync(command, cancellationToken))).ConfigureAwait(true);
+
+		// The palette may have been closed, or opened again, while the permissions were asked.
+		if (!_disposed && version == _version)
+		{
+			_offered = [.. _all.Where((_, index) => granted[index])];
+			StateHasChanged();
+		}
+	}
+
+	private async Task<bool> IsOfferedAsync(ShellCommand command, CancellationToken cancellationToken)
+	{
+		if (command.RequiredPermissions.Count == 0)
+		{
+			return true;
+		}
+
+		if (Providers.FirstOrDefault(candidate => string.Equals(candidate.ModuleId, command.ModuleId, StringComparison.Ordinal)) is not { } provider)
+		{
+			return false;
+		}
+
+		try
+		{
+			foreach (string permission in command.RequiredPermissions)
+			{
+				if (!await provider.IsGrantedAsync(permission, cancellationToken).ConfigureAwait(true))
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+		catch (Exception)
+		{
+			// Not known is not granted. The next opening asks again.
+			return false;
+		}
+	}
+
+	private void Close()
+	{
+		if (_disposed || !_open)
+		{
+			return;
+		}
+
+		_version++;
+		_open = false;
+		StateHasChanged();
+	}
+
+	// Escape and a click beside the dialog.
+	private void OnOpenChanged(bool open)
+	{
+		if (!open)
+		{
+			Close();
+		}
+	}
+
+	// Closed before the address changes: the dialog hands the focus back as it closes, and the page that the command leads
+	// to takes it after that.
+	private void Run(ShellCommand command)
+	{
+		Close();
+
+		// Asked now, not when the palette was filled: the address is the one of the page the user is on at the click.
+		string href = Resolvers.FirstOrDefault(candidate => string.Equals(candidate.ModuleId, command.ModuleId, StringComparison.Ordinal)) is { } resolver
+			? resolver.Resolve(command.Href)
+			: command.Href;
+		string target = href.TrimStart('/');
+		Navigation.NavigateTo(target.Length == 0 ? "." : target);
+	}
+
+	private void OnQueryChanged(string? query) => _query = query ?? string.Empty;
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(Close);
+}

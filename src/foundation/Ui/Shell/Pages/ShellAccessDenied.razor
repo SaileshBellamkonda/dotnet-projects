@@ -1,0 +1,18 @@
+@using System.Security.Claims
+
+@*
+	What a signed-in user sees in place of a page that is not for them: who is signed in, the way to the start page and the
+	way to another account. The words and the way to another account are those of the kit's unauthorized view.
+*@
+
+<UiUnauthorizedView Title="Access denied" Message="You do not have permission to open this page." User="User">
+	<p class="ui-text-muted">Ask an administrator for access.</p>
+	<a class="ui-shell-link" href=".">Go to the start page</a>
+</UiUnauthorizedView>
+
+@code {
+	/// <summary>Gets or sets the signed-in user.</summary>
+	[Parameter]
+	[EditorRequired]
+	public ClaimsPrincipal User { get; set; } = null!;
+}

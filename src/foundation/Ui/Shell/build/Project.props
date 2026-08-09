@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="Lumeo" />
+	</ItemGroup>
+
+	<!--
+		One Using per folder that holds public types, added together with the first such type: a Using that names a
+		namespace without a type breaks the build of every consumer.
+	-->
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ui.Shell" />
+		<Using Include="GoldBull.Ui.Shell.Layout" />
+		<Using Include="GoldBull.Ui.Shell.Pages" />
+		<Using Include="GoldBull.Ui.Shell.Theme" />
+	</ItemGroup>
+
+	<!--
+		The static web assets of the package. These files are written next to this one when the package is built; beside the
+		sources they do not exist.
+	-->
+	<Import Project="$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssets.props" Condition="Exists('$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssets.props')" />
+	<Import Project="$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props" Condition="Exists('$(MSBuildThisFileDirectory)../build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props')" />
+</Project>

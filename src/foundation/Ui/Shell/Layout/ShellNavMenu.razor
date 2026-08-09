@@ -1,0 +1,262 @@
+@using System.Security.Claims
+@implements IDisposable
+@inject IEnumerable<UiModule> Modules
+@inject IEnumerable<IUiPermissionProvider> Providers
+@inject IEnumerable<IUiNavLinkResolver> Resolvers
+@inject NavigationManager Navigation
+
+@*
+	The navigation entries of every registered module, in their groups. The address of an entry is the one the resolver of
+	its module gives, if it has one, so that the link itself holds what depends on the tab (a modified click opens it too).
+	An entry that needs a permission is listed only
+	once the permission provider of its module grants it: without a provider, while it is asked and after a failure the
+	entry stays hidden. While the permissions are asked a placeholder stands for the guarded entries; after a failure the
+	menu says so and can ask again, as it does on the next page; and a user who may open nothing is told so.
+*@
+
+<nav class="ui-shell-nav" aria-label="Main">
+	@for (int index = 0; index < _sections.Count; index++)
+	{
+		ShellNavSection block = _sections[index];
+		string headingId = $"ui-nav-group-{index}";
+
+		<SidebarGroup role="@(block.Title is null ? null : "group")" aria-labelledby="@(block.Title is null ? null : headingId)">
+			@if (block.Title is not null)
+			{
+				<SidebarGroupLabel id="@headingId" Class="ui-shell-nav-heading">@block.Title</SidebarGroupLabel>
+			}
+			<SidebarMenu>
+				@foreach (UiNavItem item in block.Items)
+				{
+					string target = Resolved(item).TrimStart('/');
+					string href = target.Length == 0 ? "." : target;
+
+					<SidebarMenuItem>
+						<SidebarMenuButton Href="@href" IsActive="IsCurrent(href, item.MatchExact || target.Length == 0)">
+							<UiItemIcon Icon="@item.Icon" />
+							<span>@item.Title</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				}
+			</SidebarMenu>
+		</SidebarGroup>
+	}
+	@if (_pending)
+	{
+		<div class="ui-shell-nav-state" role="status" data-testid="nav-loading">
+			<span class="ui-visually-hidden">Loading the menu…</span>
+			@for (int row = 0; row < 3; row++)
+			{
+				<SidebarMenuSkeleton ShowIcon="true" />
+			}
+		</div>
+	}
+	else if (_lookupFailed)
+	{
+		<div class="ui-shell-nav-state" role="alert" data-testid="nav-failed">
+			<p class="ui-shell-nav-text">Could not load your menu.</p>
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="RefreshAndRenderAsync" data-testid="nav-retry">Retry</Button>
+		</div>
+	}
+	else if (_guarded && _sections.Count == 0)
+	{
+		<div class="ui-shell-nav-state" data-testid="nav-no-access">
+			<p class="ui-shell-nav-text">You have no access to any page yet.</p>
+			@if (_userName is not null)
+			{
+				<p class="ui-shell-nav-text ui-text-muted">Signed in as @_userName.</p>
+			}
+		</div>
+	}
+</nav>
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private List<(string ModuleId, UiNavItem Item)> _entries = [];
+	private List<ShellNavSection> _sections = [];
+	private bool _lookupFailed;
+	private bool _pending;
+	private bool _guarded;
+	private string? _userName;
+	private int _version;
+	private bool _disposed;
+
+	[CascadingParameter]
+	private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_entries = [.. Modules.SelectMany(module => module.NavItems.Select(item => (module.Id, item)))];
+
+		foreach (IUiPermissionProvider provider in Providers)
+		{
+			provider.Changed += OnPermissionsChanged;
+		}
+
+		foreach (IUiNavLinkResolver resolver in Resolvers)
+		{
+			resolver.Changed += OnLinksChanged;
+		}
+
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => RefreshAsync();
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+	{
+		if (AuthenticationStateTask is not null)
+		{
+			ClaimsPrincipal user = (await AuthenticationStateTask.ConfigureAwait(true)).User;
+			_userName = user.Identity is { IsAuthenticated: true } identity ? identity.Name ?? user.FindFirst("name")?.Value : null;
+		}
+	}
+
+	/// <summary>Stops watching the permissions, the resolvers and the address.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+
+		foreach (IUiPermissionProvider provider in Providers)
+		{
+			provider.Changed -= OnPermissionsChanged;
+		}
+
+		foreach (IUiNavLinkResolver resolver in Resolvers)
+		{
+			resolver.Changed -= OnLinksChanged;
+		}
+
+		Navigation.LocationChanged -= OnLocationChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	// The event can come from any thread, and what was granted may belong to another user: hide it until asked again.
+	private void OnPermissionsChanged(object? sender, EventArgs e) => _ = InvokeAsync(RefreshAndRenderAsync);
+
+	// The event can come from any thread; the addresses are asked again as the menu renders.
+	private void OnLinksChanged(object? sender, EventArgs e) => _ = InvokeAsync(() =>
+	{
+		if (!_disposed)
+		{
+			StateHasChanged();
+		}
+	});
+
+	// The address of an entry: the one its module's resolver gives; the declared one without a resolver.
+	private string Resolved(UiNavItem item)
+	{
+		string? moduleId = _entries.FirstOrDefault(entry => ReferenceEquals(entry.Item, item)).ModuleId;
+
+		return moduleId is not null && Resolvers.FirstOrDefault(candidate => string.Equals(candidate.ModuleId, moduleId, StringComparison.Ordinal)) is { } resolver
+			? resolver.Resolve(item.Href)
+			: item.Href;
+	}
+
+	// The entry of the page is marked, and a failed lookup is asked again.
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(() =>
+	{
+		if (_disposed)
+		{
+			return Task.CompletedTask;
+		}
+
+		if (_lookupFailed)
+		{
+			return RefreshAndRenderAsync();
+		}
+
+		StateHasChanged();
+		return Task.CompletedTask;
+	});
+
+	// What NavLink matches: the address itself, with or without a trailing slash and whatever its query and fragment; and,
+	// for an entry that does not match exactly, every address below it.
+	private bool IsCurrent(string href, bool exact)
+	{
+		string current = Navigation.Uri.Split('?', '#')[0];
+		string target = Navigation.ToAbsoluteUri(href).AbsoluteUri.Split('?', '#')[0];
+
+		if (string.Equals(current.TrimEnd('/'), target.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+
+		return !exact
+			&& current.Length > target.Length
+			&& current.StartsWith(target, StringComparison.OrdinalIgnoreCase)
+			&& (!IsUnreserved(current[target.Length]) || !IsUnreserved(target[^1]));
+	}
+
+	// The characters that an address does not separate its parts with (RFC 3986), so "reports-old" is not below "reports".
+	private static bool IsUnreserved(char character) => char.IsLetterOrDigit(character) || character is '-' or '.' or '_' or '~';
+
+	private async Task RefreshAndRenderAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		Task refresh = RefreshAsync();
+		StateHasChanged();
+		await refresh.ConfigureAwait(true);
+
+		if (!_disposed)
+		{
+			StateHasChanged();
+		}
+	}
+
+	private async Task RefreshAsync()
+	{
+		int version = ++_version;
+		_lookupFailed = false;
+		Show([]);
+
+		(string ModuleId, UiNavItem Item)[] guarded = [.. _entries.Where(static entry => entry.Item.RequiredPermission is not null)];
+		_guarded = guarded.Length > 0;
+		_pending = _guarded;
+		bool?[] answers = await Task.WhenAll(guarded.Select(entry => IsGrantedAsync(entry.ModuleId, entry.Item.RequiredPermission!))).ConfigureAwait(true);
+
+		// A later refresh may have started while this one waited.
+		if (version == _version)
+		{
+			_pending = false;
+			_lookupFailed = answers.Contains(null);
+			Show([.. guarded.Where((_, index) => answers[index] == true)]);
+		}
+	}
+
+	private void Show(HashSet<(string ModuleId, UiNavItem Item)> granted)
+		=> _sections = ShellNavSection.Build(
+			Modules,
+			_entries.Where(entry => entry.Item.RequiredPermission is null || granted.Contains(entry)).Select(static entry => entry.Item));
+
+	// Null is neither yes nor no: the lookup failed.
+	private async Task<bool?> IsGrantedAsync(string moduleId, string permission)
+	{
+		if (Providers.FirstOrDefault(candidate => string.Equals(candidate.ModuleId, moduleId, StringComparison.Ordinal)) is not { } provider)
+		{
+			return false;
+		}
+
+		try
+		{
+			return await provider.IsGrantedAsync(permission, _lifetime.Token).ConfigureAwait(true);
+		}
+		catch (Exception)
+		{
+			return null;
+		}
+	}
+}
