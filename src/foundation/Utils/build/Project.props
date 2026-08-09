@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="System Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="System.Text.RegularExpressions" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Utils" />
+		<Using Include="GoldBull.Utils.MailUtils" Static="true" />
+	</ItemGroup>
+</Project>
