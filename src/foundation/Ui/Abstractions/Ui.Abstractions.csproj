@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Abstractions
+	The contracts that a Blazor UI module and the shell hosting it share. Base class library types only: no package
+	and no project reference of its own (test/architecture enforces it), so a module can depend on it whichever shell
+	renders it, on the server and in the browser alike.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts shared by Blazor UI modules and the shells that host them, built on base class library types only.</Description>
+	</PropertyGroup>
+</Project>
