@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Shell.Server
+	The server half of a Blazor shell: sign-in, token handling and API forwarding. The only project below
+	src/foundation/Ui that takes the ASP.NET Core shared framework. It references Ui.Abstractions and neither the
+	component kit nor the shell (test/architecture enforces both), so another shell can reuse it. Microsoft.NET.Sdk
+	with an explicit FrameworkReference rather than Microsoft.NET.Sdk.Web: it ships as a package with no entry point.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Server-side hosting for Blazor shells: sign-in and API forwarding, independent of the component kit and of any particular shell.</Description>
+		<!-- A server-only package: trimming and NativeAOT compatibility are not goals of it. -->
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Refreshes the signed-in user's access token. Duende.BFF, which is commercial, is not used. -->
+		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+		<!-- Serves a browser (WebAssembly) client and hands it the authentication state. -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+		<!-- IHttpForwarder, for the browser's API calls. -->
+		<PackageReference Include="Yarp.ReverseProxy" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\Ui.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.Shell.Server.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

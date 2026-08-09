@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<!--
+		One Using per folder that holds public types, added together with the first such type: a Using that names a
+		namespace without a type breaks the build of every consumer.
+	-->
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ui.Shell.Server" />
+		<Using Include="GoldBull.Ui.Shell.Server.Proxy" />
+	</ItemGroup>
+</Project>
