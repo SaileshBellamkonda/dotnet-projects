@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Export surface for consumers of Workflow.Api. See ../../Abstractions/build/Project.props for how these are
+	collected and why they flow transitively: a consumer of this project also receives everything
+	Workflow and Workflow.Abstractions export, so none of their namespaces are restated here.
+
+	Contracts, Endpoints and Security are deliberately absent: those namespaces hold this library's own DTOs,
+	route mappings and auth plumbing, none of which a host needs to name directly. A host only ever calls
+	AddWorkflowApi / MapWorkflowApi and binds WorkflowApiOptions, which is why Configuration is exported and
+	nothing else is.
+-->
+<Project>
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Workflow.Api" />
+		<Using Include="GoldBull.Workflow.Api.Configuration" />
+	</ItemGroup>
+</Project>

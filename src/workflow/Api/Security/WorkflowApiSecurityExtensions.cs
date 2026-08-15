@@ -1,0 +1,196 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+
+namespace GoldBull.Workflow.Api.Security;
+
+/// <summary>
+/// Registers this API's authentication and authorization.
+/// </summary>
+internal static class WorkflowApiSecurityExtensions
+{
+	/// <summary>
+	/// Adds JWT bearer authentication, optional API-key authentication, and the per-operation authorization
+	/// policies.
+	/// </summary>
+	/// <param name="services">The service collection to add to.</param>
+	/// <param name="options">The API's configured options.</param>
+	/// <param name="environment">The host environment, used to confine the authorization bypass to Development.</param>
+	/// <returns>The service collection, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="services"/>, <paramref name="options"/>, or <paramref name="environment"/> is <see langword="null"/>.</exception>
+	/// <exception cref="InvalidOperationException">Authorization is disabled outside Development, or enabled without an authority.</exception>
+	/// <remarks>
+	/// <strong>Both misconfigurations fail at startup rather than at request time.</strong> An API that boots with
+	/// every endpoint anonymous emits no error, no log line, and no symptom until someone notices the data is
+	/// public; an API whose authority is missing would reject every token instead, which at least announces
+	/// itself, but is still better caught before the first request than on it.
+	/// </remarks>
+	public static IServiceCollection AddWorkflowApiSecurity(
+		this IServiceCollection services,
+		WorkflowApiOptions options,
+		IHostEnvironment environment)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(options);
+		ArgumentNullException.ThrowIfNull(environment);
+
+		// Registered even without authorization, where the decision route still records who decided. TryAdd, so a host's
+		// own registration wins whether it comes before or after this one.
+		services.TryAddSingleton<IWorkflowApprovalUserResolver, SubjectWorkflowApprovalUserResolver>();
+
+		if (options.Authentication.DisableAuthorization)
+		{
+			if (!environment.IsDevelopment())
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:DisableAuthorization is a development-only escape hatch, "
+					+ $"but the host environment is '{environment.EnvironmentName}'. Remove the setting, or run in Development.");
+			}
+
+			// Every policy still exists and every endpoint still names one — only the requirement is dropped. That
+			// keeps the bypass from hiding an endpoint whose policy was never registered, which is exactly the
+			// mistake it would otherwise mask until the first non-development deployment.
+			services.AddAuthorizationBuilder().AddPolicies(assertScopes: false);
+			return services;
+		}
+
+		if (string.IsNullOrWhiteSpace(options.Authentication.Authority))
+		{
+			throw new InvalidOperationException(
+				$"{WorkflowApiOptions.SECTION_NAME}:Authentication:Authority is required when authorization is enabled.");
+		}
+
+		if (string.IsNullOrWhiteSpace(options.Authentication.Audience))
+		{
+			// Audience is required for the same reason Authority is, and the failure it prevents is worse. Leaving it
+			// blank does not reject tokens -- it turns audience validation OFF, so any correctly-signed token from the
+			// same issuer is accepted here, including one minted for an entirely different application that happens to
+			// share the identity provider. That is a working deployment with a token-confusion hole and no symptom.
+			throw new InvalidOperationException(
+				$"{WorkflowApiOptions.SECTION_NAME}:Authentication:Audience is required when authorization is enabled. "
+				+ "Without it, audience validation is disabled and tokens issued for other applications by the same "
+				+ "authority would be accepted.");
+		}
+
+		for (int index = 0; index < options.Authentication.ApiKeys.Count; index++)
+		{
+			WorkflowApiKeyOptions apiKey = options.Authentication.ApiKeys[index];
+
+			// A blank key is what an unresolved secret placeholder leaves behind, and a blank scope list authorizes nothing:
+			// either one means the configuration is not what its author meant, so refuse to start rather than run with it
+			if (string.IsNullOrWhiteSpace(apiKey.Key))
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:Key is blank. Set the key, or remove the entry.");
+			}
+
+			if (string.IsNullOrWhiteSpace(apiKey.Scopes))
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:Scopes is blank, so the key could never authorize anything. Set the scopes, or remove the entry.");
+			}
+
+			if (apiKey.HubNames.Any(string.IsNullOrWhiteSpace))
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:HubNames holds a blank name. Name the hubs, or leave the list empty for a key that reaches every hub.");
+			}
+		}
+
+		// Always registered, unlike before ApiKeys.Count gated it -- the store plane's policy is pinned to this
+		// scheme (see AddPolicies below) and must be able to resolve it even when a deployment has configured no
+		// static keys yet, e.g. one relying entirely on the admin-issued dynamic keys a IWorkflowApiKeyStore adds.
+		// A second, independent header rather than a second Authorization scheme -- see ApiKeyAuthenticationHandler's
+		// remarks. The policy scheme below only ever dispatches to ApiKey when X-API-Key is present, so a
+		// Bearer-JWT caller's request is untouched by any of this, and a deployment with zero configured keys
+		// simply fails every ApiKey-scheme authentication attempt rather than never registering the scheme.
+		services
+			.AddAuthentication(authentication => authentication.DefaultScheme = "Selector")
+			.AddPolicyScheme("Selector", "Selector", policy => policy.ForwardDefaultSelector = context =>
+				context.Request.Headers.ContainsKey("X-API-Key") ? "ApiKey" : JwtBearerDefaults.AuthenticationScheme)
+			.AddJwtBearer(jwt =>
+			{
+				jwt.Authority = options.Authentication.Authority;
+				jwt.Audience = options.Authentication.Audience;
+				jwt.RequireHttpsMetadata = options.Authentication.RequireHttpsMetadata;
+				jwt.TokenValidationParameters.ValidateAudience = true;
+
+				// Claim types stay as the issuer spelled them. The default inbound mapping renames "scp" -- how Microsoft
+				// Entra ID carries delegated scopes -- to a schemas.microsoft.com URI ScopeRequirement never looks for, so
+				// such a token authenticated and was then refused as holding no scope at all.
+				jwt.MapInboundClaims = false;
+			})
+			.AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>("ApiKey", _ => { });
+
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizationHandler, ScopeAuthorizationHandler>());
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizationHandler, HubAuthorizationHandler>());
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizationHandler, ApprovalDeciderAuthorizationHandler>());
+		services.AddAuthorizationBuilder().AddPolicies(assertScopes: true);
+
+		return services;
+	}
+
+	/// <summary>
+	/// Registers one policy per entry in <see cref="WorkflowApiPolicies.All"/>.
+	/// </summary>
+	/// <param name="builder">The authorization builder to register against.</param>
+	/// <param name="assertScopes">Whether each policy requires its scope, or only an authenticated caller.</param>
+	/// <returns>The builder, for chaining.</returns>
+	private static AuthorizationBuilder AddPolicies(this AuthorizationBuilder builder, bool assertScopes)
+	{
+		foreach (string policy in WorkflowApiPolicies.All)
+		{
+			builder.AddPolicy(policy, configure =>
+			{
+				if (!assertScopes)
+				{
+					configure.RequireAssertion(static _ => true);
+					return;
+				}
+
+				configure.RequireAuthenticatedUser().AddRequirements(new ScopeRequirement(policy));
+
+				// Every route but the hub list names its task hub, which a hub claim is checked against. The hub list
+				// has none: the requirement would refuse every hub-restricted caller, so its handler filters the answer
+				// by that claim instead.
+				bool isHubList = string.Equals(policy, WorkflowApiPolicies.HUBS_LIST, StringComparison.Ordinal);
+				if (!isHubList)
+				{
+					configure.AddRequirements(new HubRequirement());
+				}
+
+				// The store plane's credential is a worker's API key, never a caller's JWT -- pinning the scheme
+				// (not just requiring the scope) is what makes that a hard boundary rather than a convention a
+				// sufficiently-scoped JWT could slip through.
+				if (string.Equals(policy, WorkflowApiPolicies.STORE, StringComparison.Ordinal))
+				{
+					configure.AddAuthenticationSchemes("ApiKey");
+				}
+
+				// A decision is a person's: an application's own token is a bearer token too, so the scheme pin below is not
+				// enough on its own.
+				bool isDecision = string.Equals(policy, WorkflowApiPolicies.APPROVALS_DECIDE, StringComparison.Ordinal);
+				if (isDecision)
+				{
+					configure.AddRequirements(new ApprovalDeciderRequirement());
+				}
+
+				// The inverse pin: an API key -- including one this same plane just issued -- must never satisfy
+				// admin, or key issuance would be a key-mints-more-keys escalation path back into itself. Nor the
+				// hub list, whose per-caller filtering reads a JWT claim an API key never carries, nor an approval
+				// decision, which an API key can never be a signed-in user for.
+				if (isHubList || isDecision || string.Equals(policy, WorkflowApiPolicies.ADMIN, StringComparison.Ordinal))
+				{
+					configure.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
+				}
+			});
+		}
+
+		return builder;
+	}
+}

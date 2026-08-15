@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		The workflow REST API as a packagable library: endpoints, contracts, and security, with no composition root
+		and no storage provider. A host calls AddWorkflowApi + MapWorkflowApi and registers whatever IWorkflowStore
+		it chooses per task hub; see samples/Web/WorkflowApi for the reference host.
+	-->
+	<PropertyGroup>
+		<Description>The workflow REST API packaged as a library: minimal-API endpoints, JWT bearer and API-key security, and OpenTelemetry instrumentation for a host to compose with a chosen storage provider.</Description>
+
+		<!--
+			Reflection-based JSON and OpenAPI document generation are not trim-safe, so this project opts out of the
+			solution-wide default rather than shipping an AOT claim it cannot honour.
+		-->
+		<IsAotCompatible>false</IsAotCompatible>
+
+		<!--
+			The OpenAPI document is the contract the three frontends and their generated clients are built against, and XML doc comments on DTO members lift into its schemas.
+			Without this they are silently absent and the generated clients lose every description.
+		-->
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+	</PropertyGroup>
+
+	<!--
+		Client/ is a separate project (Workflow.Api.Client) nested under this one, so it must be removed from every
+		default item glob. Without this, this assembly would compile its sources into itself as well.
+	-->
+	<ItemGroup>
+		<Compile Remove="Client\**\*" />
+		<Content Remove="Client\**\*" />
+		<EmbeddedResource Remove="Client\**\*" />
+		<None Remove="Client\**\*" />
+		<Resource Remove="Client\**\*" />
+	</ItemGroup>
+
+	<!--
+		Microsoft.NET.Sdk plus an explicit FrameworkReference rather than Microsoft.NET.Sdk.Web: Sdk.Web is for
+		runnable web hosts, and this project ships as a NuGet package with no entry point. The shared framework
+		below supplies minimal-API, routing, and DI types; JwtBearer and OpenApi are separate packages the shared
+		framework does not carry, so they stay explicit below.
+	-->
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+
+		<!--
+			AddWorkflowObservability's package set (WorkflowObservabilityExtensions.cs). Deliberately
+			NOT Npgsql.OpenTelemetry: this library never chooses a storage provider (see the header comment above),
+			so it must not force a PostgreSQL package onto a host that hasn't chosen PostgreSQL — a host that has
+			supplies its own AddNpgsql() call via WorkflowObservabilityOptions.ConfigureTracing instead.
+		-->
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!--
+			A consumer of the storage plug-in boundary, never a provider of it: the engine's client, query, purge
+			and entity interfaces are resolved from DI. Dropping the PostgreSQL reference that used to sit here is
+			what makes this a packagable library rather than a composition root: a provider is the host's choice,
+			not this library's. See samples/Web/WorkflowApi for where that choice is made.
+		-->
+		<ProjectReference Include="..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\Abstractions\Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Api.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<!--
+		Private to this project's own compilation. The root namespace is omitted: it resolves by enclosing-namespace
+		lookup, matching the pattern the Workflow and Workflow.Abstractions projects follow.
+	-->
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Api.Configuration" />
+		<Using Include="GoldBull.Workflow.Api.Contracts" />
+		<Using Include="GoldBull.Workflow.Api.Endpoints" />
+		<Using Include="GoldBull.Workflow.Api.Security" />
+	</ItemGroup>
+</Project>
