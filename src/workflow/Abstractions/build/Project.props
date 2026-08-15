@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Export surface for consumers of Workflow.Abstractions.
+
+	This file is NOT imported into Workflow.Abstractions itself — Directory.Build.targets collects
+	build/Project.props from every ProjectReference, recursively, and imports them into the CONSUMING project.
+	So everything listed here is what a referencing project gets automatically, and it flows transitively:
+	Workflow (the engine) inherits all of it without restating any of it.
+
+	System.Diagnostics.Metrics is exported because WorkflowInfrastructureMeter lives here: every storage provider and step
+	library that reports on it creates instruments (Counter, Histogram, IMeterFactory) and would otherwise each need the using.
+-->
+<Project>
+	<ItemGroup Label="System Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="System.Diagnostics.Metrics" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Workflow" />
+		<Using Include="GoldBull.Workflow.ApiKeys" />
+		<Using Include="GoldBull.Workflow.History" />
+		<Using Include="GoldBull.Workflow.Serializing" />
+		<Using Include="GoldBull.Workflow.Store" />
+		<Using Include="GoldBull.Workflow.Store.Exceptions" />
+	</ItemGroup>
+</Project>

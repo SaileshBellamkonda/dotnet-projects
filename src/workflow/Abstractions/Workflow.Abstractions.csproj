@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		The workflow wire model, its System.Text.Json serialization, and the storage SPI.
+
+		Deliberately dependency-free: no PackageReference, no ProjectReference, nothing beyond the shared
+		framework and the solution-wide usings. A storage provider references this project ALONE, so anything
+		added here is imposed on every provider that will ever exist. The whole file set uses no Microsoft.Extensions.*
+		type, and no Newtonsoft.* or DurableTask.* type.
+	-->
+	<!--
+		The payload serializer and the polymorphic event converter use reflection-mode System.Text.Json, because
+		user workflow/step payload types are open-ended and cannot be source-generated ahead of time. That trips
+		IL2026/IL3050, so this project opts out of the solution-wide IsAotCompatible=true, as the Workflow project does.
+	-->
+	<PropertyGroup>
+		<Description>Defines the storage provider interfaces, history event records, JSON payload serialization and the shared infrastructure meter a workflow storage backend or step library uses.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Diagnostics.Metrics" />
+	</ItemGroup>
+
+	<!--
+		Private to this project's own compilation. The root-namespace files need the two child namespaces
+		(WorkflowMessage -> WorkflowEvent, WorkflowReplayState -> the record types, and the converter -> History);
+		the reverse direction resolves by enclosing-namespace lookup, so no self-entry is needed.
+	-->
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.History" />
+		<Using Include="GoldBull.Workflow.Serializing" />
+		<Using Include="GoldBull.Workflow.Store" />
+		<Using Include="GoldBull.Workflow.Store.Exceptions" />
+	</ItemGroup>
+</Project>
