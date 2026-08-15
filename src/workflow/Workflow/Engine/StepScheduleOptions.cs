@@ -1,0 +1,29 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Engine;
+
+/// <summary>
+/// Tuning for one <see cref="WorkflowRunContext.ScheduleStep{TResult}(string, string?, StepScheduleOptions, object?[])"/> call.
+/// </summary>
+public sealed class StepScheduleOptions
+{
+	/// <summary>Gets how long a single attempt at this step may run before the worker fails it as timed out, or <see langword="null"/> for no attempt timeout.</summary>
+	/// <remarks>
+	/// Enforced by the worker (<c>StepDispatcher</c>), not by this context — this only carries the value onto the
+	/// scheduled step's history and work item. The failure it produces on expiry is retriable by default, the same
+	/// as any other transient step failure, so the workflow's normal retry composition applies unchanged.
+	/// </remarks>
+	public TimeSpan? AttemptTimeout { get; init; }
+
+	/// <summary>Gets a token that, when canceled, abandons this call's local wait for the step's result.</summary>
+	/// <remarks>
+	/// Abandons the <em>wait</em>, not the step itself: unlike <see cref="WorkflowRunContext.CreateTimer{T}"/>'s
+	/// own cancellation, a step already carries real work a worker may have started, so nothing here tries to
+	/// withdraw it before it is dispatched. The step still runs to completion (or its own failure/timeout), and its
+	/// eventual result is simply discarded once nothing is waiting for it.
+	/// </remarks>
+	public CancellationToken? AbandonToken { get; init; }
+}

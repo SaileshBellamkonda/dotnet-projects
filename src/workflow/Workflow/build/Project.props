@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="System Usings"  Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="System.Collections.Specialized" />
+		<Using Include="System.Reflection" />
+		<Using Include="System.Security.Cryptography" />
+		<Using Include="System.Xml" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings"  Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings"  Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Workflow" />
+		<Using Include="GoldBull.Workflow.Attributes.WorkflowAttribute" Alias="WorkflowAttribute" />
+		<Using Include="GoldBull.Workflow.Attributes.StepAttribute" Alias="StepAttribute" />
+		<Using Include="GoldBull.Workflow.Attributes.EntityAttribute" Alias="EntityAttribute" />
+		<Using Include="GoldBull.Workflow.Builder" />
+		<Using Include="GoldBull.Workflow.WorkflowConstants" Static="true" />
+		<Using Include="GoldBull.Workflow.Internal" />
+		<Using Include="GoldBull.Workflow.Engine" />
+		<Using Include="GoldBull.Workflow.Engine.Command" />
+		<Using Include="GoldBull.Workflow.Engine.Exceptions" />
+		<Using Include="GoldBull.Workflow.Engine.Middleware" />
+	</ItemGroup>
+</Project>

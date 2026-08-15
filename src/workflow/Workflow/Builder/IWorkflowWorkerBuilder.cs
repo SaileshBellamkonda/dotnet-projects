@@ -1,0 +1,155 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Builder;
+
+/// <summary>
+/// Accumulates workflow/step registrations and dispatch middleware, built into a <see cref="WorkflowWorker"/> by
+/// <c>AddWorkflowWorker</c>.
+/// </summary>
+/// <remarks>
+/// A builder rather than direct calls on the worker because registration happens while the service collection is
+/// still being configured, and the worker cannot be constructed until the store it runs against can be resolved.
+/// </remarks>
+public interface IWorkflowWorkerBuilder
+{
+	/// <summary>
+	/// Gets the service collection this builder configures.
+	/// </summary>
+	IServiceCollection Services { get; }
+
+	/// <summary>
+	/// Registers a workflow under the given name and version, resolved from a scoped
+	/// <see cref="IServiceProvider"/> at dispatch time.
+	/// </summary>
+	/// <param name="factory">Resolves or constructs the workflow instance from a scoped <see cref="IServiceProvider"/>.</param>
+	/// <param name="name">The name to register the workflow under.</param>
+	/// <param name="version">The version to register the workflow under.</param>
+	/// <returns>This builder, for chaining.</returns>
+	IWorkflowWorkerBuilder AddWorkflow(Func<IServiceProvider, WorkflowDefinition> factory, string name, string version);
+
+	/// <summary>
+	/// Registers a step under the given name and version, resolved from a scoped <see cref="IServiceProvider"/>
+	/// at dispatch time.
+	/// </summary>
+	/// <param name="factory">Resolves or constructs the step instance from a scoped <see cref="IServiceProvider"/>.</param>
+	/// <param name="name">The name to register the step under.</param>
+	/// <param name="version">The version to register the step under.</param>
+	/// <returns>This builder, for chaining.</returns>
+	IWorkflowWorkerBuilder AddStep(Func<IServiceProvider, StepDefinition> factory, string name, string version);
+
+	/// <summary>
+	/// Registers a step under the given name and version on behalf of a named owner, so that a second registration of the same name and version, made by this owner or by another, is refused at this call
+	/// with both owners named, instead of when the worker is built and without a name.
+	/// </summary>
+	/// <param name="factory">Resolves or constructs the step instance from a scoped <see cref="IServiceProvider"/>.</param>
+	/// <param name="name">The name to register the step under.</param>
+	/// <param name="version">The version to register the step under.</param>
+	/// <param name="owner">The owner of the registration: the name of the package that registers the step, which a message about a clash shows. Not blank.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// <para>
+	/// The default implementation checks <paramref name="owner"/> and registers exactly as the overload without an owner does, so an implementation that only records or forwards registrations keeps working without
+	/// change; <see cref="WorkflowWorkerBuilder"/> overrides it to remember the owner of each name and version.
+	/// </para>
+	/// <para>
+	/// A registration made without an owner is not refused for repeating another registration made without an owner: only a repeat in which at least one side names an owner is refused at the call. A builder that does not override this member ignores the owner and reports a clash only when its own catalogue is built.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder AddStep(Func<IServiceProvider, StepDefinition> factory, string name, string version, string owner)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		return AddStep(factory, name, version);
+	}
+
+	/// <summary>
+	/// Registers a durable entity under the given name, resolved from a scoped <see cref="IServiceProvider"/> at
+	/// dispatch time.
+	/// </summary>
+	/// <param name="factory">Resolves or constructs the entity instance from a scoped <see cref="IServiceProvider"/>.</param>
+	/// <param name="name">The name to register the entity under — the <c>name</c> of <c>@name@key</c>.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// <strong>No version parameter, unlike its two neighbours.</strong> An entity's address is <c>@name@key</c>
+	/// and has nowhere to carry one, so a version could only ever be a registration nothing resolves against.
+	/// <para>
+	/// The name is explicit rather than defaulted from the CLR type, because an entity's wire name is half of
+	/// every address anyone has ever signalled it at: defaulting it would turn a class rename or a namespace move
+	/// into a silent addressing change, and every existing entity would become unreachable with no compiler error
+	/// and no failing call.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder AddEntity(Func<IServiceProvider, EntityDefinition> factory, string name);
+
+	/// <summary>
+	/// Describes a registered workflow or entity for the worker registry: the input schema published for it replaces
+	/// whatever would be derived from the registration.
+	/// </summary>
+	/// <param name="descriptor">
+	/// What is described, by kind, name and version, and its input schema, or <see langword="null"/> to publish none.
+	/// </param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// <para>
+	/// Needed only where no schema can be derived: one is derived for an annotated workflow built on
+	/// <c>WorkflowBase</c> while the default payload serializer is in use. The order of this call and of the registration
+	/// does not matter. A description of nothing registered is refused when the worker is built.
+	/// </para>
+	/// <para>
+	/// The default implementation checks <paramref name="descriptor"/> and ignores it, so a builder that publishes
+	/// nothing keeps working without change.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder DescribeDefinition(WorkflowDefinitionDescriptor descriptor)
+	{
+		ArgumentNullException.ThrowIfNull(descriptor);
+		return this;
+	}
+
+	/// <summary>
+	/// Adds a middleware to the workflow dispatch pipeline, run inside the per-work-item dependency-injection
+	/// scope.
+	/// </summary>
+	/// <param name="middleware">The middleware delegate.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// The engine creates and disposes the scope itself, one per dispatched batch, and resolves the workflow
+	/// inside it — so a middleware needing scoped services receives a live provider rather than having to create
+	/// its own scope. Read it with
+	/// <c>context.GetProperty&lt;IServiceProvider&gt;()</c> — <see langword="null"/> when no scope factory was
+	/// configured for this worker, since there is then no scope to resolve one from.
+	/// </remarks>
+	IWorkflowWorkerBuilder AddWorkflowDispatcherMiddleware(Func<DispatchContext, Func<Task>, Task> middleware);
+
+	/// <summary>
+	/// Adds a middleware to the step dispatch pipeline, run inside the per-work-item dependency-injection scope.
+	/// </summary>
+	/// <param name="middleware">The middleware delegate.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// The engine creates and disposes one scope per claimed step, resolving the step implementation inside it.
+	/// Read the scoped provider with <c>context.GetProperty&lt;IServiceProvider&gt;()</c> — <see langword="null"/>
+	/// when no scope factory was configured for this worker, since there is then no scope to resolve one from.
+	/// </remarks>
+	IWorkflowWorkerBuilder AddStepDispatcherMiddleware(Func<DispatchContext, Func<Task>, Task> middleware);
+
+	/// <summary>
+	/// Adds a middleware to the entity dispatch pipeline, run inside the per-batch dependency-injection scope.
+	/// </summary>
+	/// <param name="middleware">The middleware delegate.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// Unlike the workflow and step pipelines, one run wraps a whole claimed batch — every operation an entity's
+	/// claim delivered, not one invocation. The engine creates and disposes one scope per batch, resolving the
+	/// entity implementation inside it. Read the scoped provider with
+	/// <c>context.GetProperty&lt;IServiceProvider&gt;()</c> — <see langword="null"/> when no scope factory was
+	/// configured for this worker. The batch's entity name and key are read with
+	/// <c>context.GetProperty&lt;string&gt;(EntityDispatcher.ENTITY_NAME_PROPERTY)</c>/
+	/// <c>ENTITY_KEY_PROPERTY</c> — named keys, not type-keyed, since both are plain <see cref="string"/> values
+	/// (see <see cref="EntityDispatcher.ENTITY_NAME_PROPERTY"/>'s own remarks). A component that never calls its
+	/// continuation leaves the batch unchanged: it still commits, with no operation applied.
+	/// </remarks>
+	IWorkflowWorkerBuilder AddEntityDispatcherMiddleware(Func<DispatchContext, Func<Task>, Task> middleware);
+}
