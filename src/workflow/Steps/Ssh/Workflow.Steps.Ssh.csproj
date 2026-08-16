@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Nothing injects these references by project name, so this project opts in explicitly for
+		the IOptions/IOptionsMonitor binding the worker-builder extensions use.
+	-->
+	<PropertyGroup>
+		<Description>Provides SSH command execution and SFTP file transfer, built on SSH.NET, as workflow steps.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="SSH.NET" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ssh.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Security.Cryptography" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Renci.SshNet" />
+		<Using Include="Renci.SshNet.Common" />
+		<Using Include="Renci.SshNet.Sftp" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Steps.Ssh" />
+	</ItemGroup>
+</Project>
