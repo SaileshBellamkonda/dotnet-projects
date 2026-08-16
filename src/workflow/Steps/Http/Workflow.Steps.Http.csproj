@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Provides JSON HTTP GET, POST, PUT, PATCH, and DELETE calls with JMESPath response extraction as workflow steps.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Refit.Reflection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Json\Json.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Http\Http.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Http.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Steps.Http" />
+	</ItemGroup>
+</Project>
