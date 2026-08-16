@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Store.Http
+	An HTTP-backed IWorkflowStore: talks to a remote Workflow.Api deployment's store plane (/v1/api/{taskHub}/store/*)
+	entirely through one hand-written Refit interface, translating HTTP failures into the same
+	GoldBull.Workflow.Store.Exceptions family every other provider (PostgreSqlWorkflowStore) throws. A worker process
+	using this store never touches a database directly - the remote deployment does that on its behalf.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>An HTTP-backed implementation of the workflow storage SPI that forwards every operation as a Refit call to a remote Workflow.Api deployment's store plane.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Refit.HttpClientFactory" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!--
+			The engine's store SPI this provider implements. No reference to Workflow.Api: the wire contracts this
+			project's Refit interface uses are hand-mirrored here, the same way Workflow.Api.Client declares its own
+			DTOs rather than referencing Workflow.Api.Contracts directly.
+		-->
+		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Store.Http.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
