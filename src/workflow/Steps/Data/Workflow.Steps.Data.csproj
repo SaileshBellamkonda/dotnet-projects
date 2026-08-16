@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Nothing injects these references by project name, so this project opts in explicitly for
+		the IOptions/IOptionsMonitor binding the worker-builder extensions use.
+	-->
+	<PropertyGroup>
+		<Description>Provides parameterized, provider-agnostic ADO.NET query, non-query, and scalar database operations as workflow steps.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Data.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Collections.ObjectModel" />
+		<Using Include="System.Data" />
+		<Using Include="System.Data.Common" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Steps.Data" />
+	</ItemGroup>
+</Project>

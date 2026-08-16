@@ -1,0 +1,69 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Steps.Data;
+
+/// <summary>
+/// Configuration options for database connectivity and command customization.
+/// </summary>
+/// <remarks>
+/// Provider-agnostic database settings for connection strings, provider selection, and command/parameter customization. Store connection strings securely using application secrets or environment variables.
+/// </remarks>
+public sealed class DatabaseOptions
+{
+	/// <summary>
+	/// Gets or sets the connection string used to connect to the database.
+	/// </summary>
+	/// <value>A <see langword="string"/> containing the database connection string.</value>
+	[Required]
+	public string ConnectionString { get; set; } = default!;
+
+	/// <summary>
+	/// Gets or sets the database provider name (e.g., "System.Data.SqlClient").
+	/// </summary>
+	/// <value>A <see langword="string"/> representing the provider invariant name.</value>
+	[Required]
+	public string ProviderName { get; set; } = default!;
+
+	/// <summary>
+	/// Gets or sets an optional action to configure a <see cref="DbParameter"/> before it is used.
+	/// </summary>
+	/// <value>An <see cref="Action{DbParameter}"/> delegate for parameter customization, or <see langword="null"/>.</value>
+	public Action<DbParameter>? ConfigureDbParameter { get; set; }
+
+	/// <summary>
+	/// Gets or sets an optional action to configure a <see cref="DbCommand"/> before it is executed.
+	/// </summary>
+	/// <value>An <see cref="Action{DbCommand}"/> delegate for command customization, or <see langword="null"/>.</value>
+	public Action<DbCommand>? ConfigureDbCommand { get; set; }
+
+	/// <summary>
+	/// Gets or sets how long a command may run before the provider cancels it, or <see langword="null"/> to use the provider's own default.
+	/// </summary>
+	/// <value>A <see cref="TimeSpan"/> applied to <see cref="DbCommand.CommandTimeout"/> (truncated to whole seconds), or <see langword="null"/>.</value>
+	/// <remarks>
+	/// Applied before <see cref="ConfigureDbCommand"/> runs, so that delegate can still override it per command.
+	/// This is a provider-enforced timeout distinct from <see cref="CancellationToken"/> cooperative cancellation:
+	/// a provider that ignores its own cancellation token still respects this, and a caller that wants a longer
+	/// wall-clock bound than the token that will actually run the command should set both.
+	/// </remarks>
+	public TimeSpan? CommandTimeout { get; set; }
+
+	/// <summary>
+	/// Gets or sets the largest number of rows a query may return, or <see langword="null"/> for no limit.
+	/// </summary>
+	/// <value>An <see langword="int"/> of at least 1, or <see langword="null"/>. Defaults to <see langword="null"/>.</value>
+	/// <remarks>
+	/// <para>
+	/// <see cref="IDatabaseSteps.ExecuteQueryV2Async"/> buffers its whole result in memory and the result is recorded in the
+	/// workflow history, so this is the bound on both. A result with more rows fails the step; it is never cut short.
+	/// </para>
+	/// <para>
+	/// The command has run by the time the rows are counted, so a statement that changes data and returns rows keeps its
+	/// effect. A value below 1 is refused when the steps are created.
+	/// </para>
+	/// </remarks>
+	public int? MaxRows { get; set; }
+}

@@ -1,0 +1,219 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Steps.Data;
+
+/// <summary>
+/// Defines database step methods for workflows.
+/// </summary>
+/// <remarks>
+/// <para>
+/// This interface abstracts database operations for use in workflows,
+/// enabling reliable, resumable database interactions as part of larger workflows.
+/// All methods return <see cref="StepResponse{T}"/> for consistent error handling and telemetry.
+/// </para>
+/// <para>
+/// Key features:
+/// <list type="bullet">
+///   <item>Standardized database operation patterns for steps</item>
+///   <item>Support for parameterized queries to prevent SQL injection</item>
+///   <item>Flexible command type support (Text, StoredProcedure, TableDirect)</item>
+///   <item>JSON-based result serialization for workflow state persistence</item>
+///   <item>Step attribution for proper workflow scheduling and monitoring</item>
+///   <item>Version-aware method signatures for backward compatibility</item>
+/// </list>
+/// </para>
+/// <para>
+/// Security considerations: the command text and its command type come from the step input and are trusted. Whoever can start a
+/// workflow that runs these steps runs that text, and any stored procedure, with the rights of the configured connection, and a
+/// result is not limited in rows before it goes into the workflow history. Only parameter values are kept out of the text.
+/// <list type="bullet">
+///   <item>Always use parameterized queries when dealing with dynamic data</item>
+///   <item>Validate input parameters before database execution</item>
+///   <item>Implement proper connection string management and security</item>
+///   <item>Consider database transaction boundaries in workflow contexts</item>
+/// </list>
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// // Query example with parameters
+/// var parameters = new Dictionary&lt;string, object?&gt;
+/// {
+///     [&quot;UserId&quot;] = userId,
+///     [&quot;Status&quot;] = &quot;Active&quot;
+/// };
+///
+/// var result = await databaseSteps.ExecuteQueryV2Async(
+///     &quot;SELECT * FROM Users WHERE Id = @UserId AND Status = @Status&quot;,
+///     parameters);
+///
+/// // Non-query example for updates
+/// var updateParams = new Dictionary&lt;string, object?&gt;
+/// {
+///     [&quot;UserId&quot;] = userId,
+///     [&quot;LastLogin&quot;] = DateTime.UtcNow
+/// };
+///
+/// var rowsAffected = await databaseSteps.ExecuteNonQueryV2Async(
+///     &quot;UPDATE Users SET LastLogin = @LastLogin WHERE Id = @UserId&quot;,
+///     updateParams);
+/// </code>
+/// </example>
+/// <seealso cref="StepResponse{T}"/>
+/// <seealso cref="CommandType"/>
+/// <seealso cref="JsonArray"/>
+/// <seealso cref="JsonNode"/>
+/// <seealso href="https://docs.microsoft.com/en-us/dotnet/api/system.data.commandtype">CommandType Documentation</seealso>
+/// <remarks>
+/// <para>
+/// <b>Inheritance and Implementation Notes:</b>
+/// <list type="bullet">
+///   <item>All implementations must provide asynchronous, exception-safe database operations suitable for workflow.</item>
+///   <item>Return types must always be <see cref="StepResponse{T}"/> for telemetry and error propagation.</item>
+///   <item>Implementations should use dependency injection for configuration, logging, and telemetry.</item>
+///   <item>For custom providers, extend this interface and follow the same contract for all methods.</item>
+/// </list>
+/// </para>
+/// <para>
+/// <b>Extensibility:</b>
+/// <list type="bullet">
+///   <item>Additional methods for bulk operations, transactions, or streaming can be added in derived interfaces.</item>
+///   <item>Versioning should be explicit in method names or attributes to ensure backward compatibility.</item>
+///   <item>All breaking changes require a new versioned interface or method.</item>
+/// </list>
+/// </para>
+/// </remarks>
+public interface IDatabaseSteps
+{
+	/// <summary>
+	/// Executes a database query command and returns the result set as a <see cref="JsonArray"/> for JSON-based workflow processing.
+	/// Enables data retrieval operations within workflows with full result set serialization.
+	/// </summary>
+	/// <param name="command">The SQL query statement or stored procedure name to execute. Should use parameterized queries for security.</param>
+	/// <param name="parameters">Optional dictionary of parameter names and values for the SQL command. Helps prevent SQL injection attacks.</param>
+	/// <param name="commandType">The type of command being executed: <see cref="CommandType.Text"/> for SQL statements or <see cref="CommandType.StoredProcedure"/> for stored procedures.</param>
+	/// <param name="cancellationToken">A token honored by the connection open and query execution calls, in addition to <see cref="DatabaseOptions.CommandTimeout"/>.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns a <see cref="StepResponse{T}"/> of <see cref="JsonArray"/> containing the query results serialized as JSON.
+	/// The JsonArray contains one JsonObject per result row with column names as property keys.
+	/// </returns>
+	/// <remarks>
+	/// This method is ideal for SELECT queries that return multiple rows of data.
+	/// The results are serialized to JSON for compatibility with workflow state persistence.
+	/// The whole result is buffered in memory as the <see cref="JsonArray"/>; <see cref="DatabaseOptions.MaxRows"/> is the bound,
+	/// and a query that returns more rows fails the step.
+	/// Use parameterized queries to prevent SQL injection vulnerabilities.
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// var parameters = new Dictionary&lt;string, object?&gt; { [&quot;Status&quot;] = &quot;Active&quot; };
+	/// var response = await ExecuteQueryV2Async(&quot;SELECT Id, Name FROM Users WHERE Status = @Status&quot;, parameters);
+	/// if (response.IsSuccess)
+	/// {
+	///     var users = response.Data; // JsonArray with user records
+	/// }
+	/// </code>
+	/// </example>
+	/// <seealso cref="JsonArray"/>
+	/// <seealso cref="CommandType"/>
+	/// <seealso cref="StepResponse{T}"/>
+	[Step(Name = "Database/Query", Version = "V2")]
+	Task<StepResponse<JsonArray>> ExecuteQueryV2Async(string command,
+		Dictionary<string, object?>? parameters = null,
+		CommandType commandType = CommandType.Text,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Executes a database non-query command (INSERT, UPDATE, DELETE, or DDL) and returns the number of rows affected.
+	/// Enables data modification operations within workflows with transaction support and row count reporting.
+	/// </summary>
+	/// <param name="command">The SQL statement or stored procedure name for data modification. Should use parameterized queries for security.</param>
+	/// <param name="parameters">Optional dictionary of parameter names and values for the SQL command. Helps prevent SQL injection attacks.</param>
+	/// <param name="commandType">The type of command being executed: <see cref="CommandType.Text"/> for SQL statements or <see cref="CommandType.StoredProcedure"/> for stored procedures.</param>
+	/// <param name="cancellationToken">A token honored by the connection open and command execution calls, in addition to <see cref="DatabaseOptions.CommandTimeout"/>.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns a <see cref="StepResponse{T}"/> of <see cref="int"/> containing the number of database rows affected by the operation.
+	/// For DDL commands (CREATE, ALTER, DROP), the return value may be -1 or undefined.
+	/// </returns>
+	/// <remarks>
+	/// This method is used for INSERT, UPDATE, DELETE, and DDL operations that don't return result sets.
+	/// The affected row count helps verify the success and scope of data modification operations.
+	/// Use transactions for multiple related operations to ensure data consistency.
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// var parameters = new Dictionary&lt;string, object?&gt;
+	/// {
+	///     [&quot;UserId&quot;] = userId,
+	///     [&quot;LastLogin&quot;] = DateTime.UtcNow
+	/// };
+	/// var response = await ExecuteNonQueryV2Async(
+	///     &quot;UPDATE Users SET LastLogin = @LastLogin WHERE Id = @UserId&quot;,
+	///     parameters);
+	/// if (response.IsSuccess &amp;&amp; response.Data > 0)
+	/// {
+	///     // User record was updated successfully
+	/// }
+	/// </code>
+	/// </example>
+	/// <seealso cref="CommandType"/>
+	/// <seealso cref="StepResponse{T}"/>
+	[Step(Name = "Database/NonQuery", Version = "V2")]
+	Task<StepResponse<int>> ExecuteNonQueryV2Async(string command,
+		Dictionary<string, object?>? parameters = null,
+		CommandType commandType = CommandType.Text,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Executes a database scalar command and returns a single value result as a <see cref="JsonNode"/> for workflow processing.
+	/// Ideal for aggregate functions, counts, lookups, and queries that return a single value.
+	/// </summary>
+	/// <param name="command">The SQL query or stored procedure name that returns a scalar value. Should use parameterized queries for security.</param>
+	/// <param name="parameters">Optional dictionary of parameter names and values for the SQL command. Helps prevent SQL injection attacks.</param>
+	/// <param name="commandType">The type of command being executed: <see cref="CommandType.Text"/> for SQL statements or <see cref="CommandType.StoredProcedure"/> for stored procedures.</param>
+	/// <param name="cancellationToken">A token honored by the connection open and command execution calls, in addition to <see cref="DatabaseOptions.CommandTimeout"/>.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns a <see cref="StepResponse{T}"/> of <see cref="JsonNode"/> containing the scalar result serialized as JSON.
+	/// Returns null if the query returns no results or the first column of the first row if multiple values are returned.
+	/// </returns>
+	/// <remarks>
+	/// This method is optimized for queries that return a single value such as:
+	/// <list type="bullet">
+	///   <item>Aggregate functions (COUNT, SUM, MAX, MIN, AVG)</item>
+	///   <item>Existence checks (SELECT 1 WHERE condition)</item>
+	///   <item>Single value lookups (SELECT Name WHERE Id = @Id)</item>
+	///   <item>Identity or sequence value retrieval</item>
+	/// </list>
+	/// The result is serialized as a JsonNode for compatibility with workflow state.
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// // Count records
+	/// var countResponse = await ExecuteScalarV2Async(&quot;SELECT COUNT(*) FROM Users WHERE Status = @Status&quot;,
+	///     new Dictionary&lt;string, object?&gt; { [&quot;Status&quot;] = &quot;Active&quot; });
+	/// if (countResponse.IsSuccess)
+	/// {
+	///     int userCount = countResponse.Data.GetValue&lt;int&gt;();
+	/// }
+	///
+	/// // Get single value
+	/// var nameResponse = await ExecuteScalarV2Async(&quot;SELECT Name FROM Users WHERE Id = @UserId&quot;,
+	///     new Dictionary&lt;string, object?&gt; { [&quot;UserId&quot;] = userId });
+	/// if (nameResponse.IsSuccess &amp;&amp; nameResponse.Data != null)
+	/// {
+	///     string userName = nameResponse.Data.GetValue&lt;string&gt;();
+	/// }
+	/// </code>
+	/// </example>
+	/// <seealso cref="JsonNode"/>
+	/// <seealso cref="CommandType"/>
+	/// <seealso cref="StepResponse{T}"/>
+	[Step(Name = "Database/Scalar", Version = "V2")]
+	Task<StepResponse<JsonNode>> ExecuteScalarV2Async(string command,
+		Dictionary<string, object?>? parameters = null,
+		CommandType commandType = CommandType.Text,
+		CancellationToken cancellationToken = default);
+}
