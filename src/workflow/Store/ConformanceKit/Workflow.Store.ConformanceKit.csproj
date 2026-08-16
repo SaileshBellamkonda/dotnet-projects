@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk"><!-- RootNamespace is derived via MSBuildProjectNameForNamespace — see Directory.Build.props in this directory. -->
+
+	<!--
+		Promoted out of test/, so its name no longer ends in ".Tests" and test/Directory.Build.targets' name-suffix
+		match no longer auto-injects xunit. This project is still an xUnit-authored suite (abstract Fact/Theory
+		classes a provider's own test project inherits and runs), but never runs standalone, so it references the
+		extensibility + assertion packages directly rather than xunit.v3.mtp-v2: that runner package's own build
+		target refuses to restore into a non-executable project ("xUnit.net v3 test projects must be executable"),
+		and pulls in Microsoft.Testing.Extensions.CodeCoverage this project has no use for either.
+	-->
+
+	<PropertyGroup>
+		<Description>Reusable xUnit conformance suites that verify a storage backend implements the workflow storage SPI and an approval gate behaves, with in-memory approval doubles.</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: an xUnit suite, which xUnit runs by reflection, over Workflow.Abstractions, which serialises by
+		reflection. The package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="xunit.v3.extensibility.core" />
+		<PackageReference Include="xunit.v3.assert" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Xunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The contract this suite proves a provider against. -->
+		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+</Project>
