@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Castle DynamicProxy generates activity/orchestration clients at run time and the activity dispatcher resolves
+		methods reflectively, so this project cannot satisfy the trim and NativeAOT analyzers.
+	-->
+	<PropertyGroup>
+		<Description>Base activity and orchestration classes with DI registration extensions for Durable Task Framework workers.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Castle.Core" />
+		<PackageReference Include="LLL.DurableTask.Worker" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)DTFx.Core.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Collections.Specialized" />
+		<Using Include="System.Diagnostics.Metrics" />
+		<Using Include="System.Globalization" />
+		<Using Remove="System.Text.Json.Serialization" />
+		<Using Include="System.Reflection" />
+		<Using Include="System.Xml" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="DurableTask.Core" />
+		<Using Include="DurableTask.Core.Exceptions.TaskFailedException" Alias="DurableTaskFailedException" />
+		<Using Include="DurableTask.Core.Exceptions.TaskFailureException" Alias="DurableTaskFailureException" />
+		<Using Include="DurableTask.Core.Serializing" />
+		<Using Include="LLL.DurableTask.Core" />
+		<Using Include="LLL.DurableTask.Core.Serializing.TypelessJsonDataConverter" Alias="TypelessJsonDataConverter" />
+		<Using Include="LLL.DurableTask.Worker" Alias="DTWorker" />
+		<Using Include="LLL.DurableTask.Worker.Attributes.OrchestrationAttribute" Alias="OrchestrationAttribute" />
+		<Using Include="LLL.DurableTask.Worker.Attributes.ActivityAttribute" Alias="ActivityAttribute" />
+		<Using Include="LLL.DurableTask.Worker.Builder" />
+		<Using Include="LLL.DurableTask.Worker.ExtendedOrchestrationContext" Alias="EOrchestrationContext" />
+		<Using Include="LLL.DurableTask.Worker.Orchestrations" />
+		<Using Include="Newtonsoft.Json" />
+		<Using Include="Newtonsoft.Json.Converters" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Newtonsoft.Json.Linq" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.DTFx.Core.DTFxCoreConstants" Static="true" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="System Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="System.Collections.Specialized" />
+		<Using Include="System.Diagnostics.Metrics" />
+		<Using Remove="System.Text.Json.Serialization" />
+		<Using Include="System.Reflection" />
+		<Using Include="System.Xml" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="DurableTask.Core" />
+		<Using Include="DurableTask.Core.Exceptions.TaskFailedException" Alias="DurableTaskFailedException" />
+		<Using Include="DurableTask.Core.Exceptions.TaskFailureException" Alias="DurableTaskFailureException" />
+		<Using Include="DurableTask.Core.Serializing" />
+		<Using Include="LLL.DurableTask.Core" />
+		<Using Include="LLL.DurableTask.Core.Serializing.TypelessJsonDataConverter" Alias="TypelessJsonDataConverter" />
+		<Using Include="LLL.DurableTask.Worker" Alias="DTWorker" />
+		<Using Include="LLL.DurableTask.Worker.Attributes.OrchestrationAttribute" Alias="OrchestrationAttribute" />
+		<Using Include="LLL.DurableTask.Worker.Attributes.ActivityAttribute" Alias="ActivityAttribute" />
+		<Using Include="LLL.DurableTask.Worker.Builder" />
+		<Using Include="LLL.DurableTask.Worker.ExtendedOrchestrationContext" Alias="EOrchestrationContext" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<!--<Using Include="Newtonsoft.Json" />
+		<Using Include="Newtonsoft.Json.Converters" />-->
+		<Using Include="Newtonsoft.Json.Linq" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.DTFx.Core" />
+		<Using Include="GoldBull.DTFx.Core.DTFxCoreConstants" Static="true" />
+	</ItemGroup>
+</Project>
