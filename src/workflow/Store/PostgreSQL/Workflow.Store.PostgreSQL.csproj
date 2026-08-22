@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Nothing injects these references by project name, so this project opts in explicitly for
+		the IOptions binding, DI usings and logging (ILogger/LoggerMessage) this provider needs; the store meters come from Workflow.Abstractions.
+	-->
+	<PropertyGroup>
+		<Description>A PostgreSQL-backed implementation of the workflow storage SPI, persisting workflow/entity state, dispatch queues, and claim leases directly against the database.</Description>
+		<UseOptions>true</UseOptions>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the store reads and writes history and payloads through Workflow.Abstractions, which serialises by
+		reflection. The package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- The engine's store SPI, implemented against the storage abstractions and PostgreSQL. -->
+		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\PostgreSQL\PostgreSQL.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Store.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
