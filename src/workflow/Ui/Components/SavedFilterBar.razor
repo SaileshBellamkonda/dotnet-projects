@@ -1,0 +1,378 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject IJSRuntime Runtime
+@inject IUiPreferenceStore Preferences
+@inject IOverlayService Overlays
+@inject IComponentInteropService Interop
+
+@*
+	The filters a user has saved for a list: showing one, saving what the list shows now under a name, renaming and
+	deleting. They are kept in the user's preferences, apart for each user and task hub, and hold only what the address of
+	the list says. Where the preferences cannot be read the list works as before.
+*@
+
+@if (_filters is not null)
+{
+	<section id="@_id" class="wf-saved @Class" aria-label="Saved filters" tabindex="-1">
+		<div class="wf-saved-row">
+			@if (_filters.Count > 0)
+			{
+				<span class="ui-text-muted" aria-hidden="true">Saved filters</span>
+				<ul class="wf-saved-list">
+					@foreach (SavedFilter filter in InOrder(_filters))
+					{
+						<li class="wf-saved-item" @key="filter.Name">
+							<button id="@ApplyId(filter.Name)" type="button" class="wf-saved-apply" aria-pressed="@(IsShown(filter) ? "true" : "false")" @onclick="() => ApplyAsync(filter)">@filter.Name</button>
+							<Button id="@RenameId(filter.Name)" Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ui-icon-button--small" OnClick="@(() => BeginRename(filter))" aria-label="@($"Rename saved filter {filter.Name}")" title="Rename">
+								<Icon Svg="@UiIcons.Find(UiIcons.RENAME)" Size="Lumeo.Size.Sm" />
+							</Button>
+							<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ui-icon-button--small" OnClick="@(() => ConfirmDeleteAsync(filter))" aria-label="@($"Delete saved filter {filter.Name}")" title="Delete">
+								<Icon Svg="@UiIcons.Find(UiIcons.DELETE)" Size="Lumeo.Size.Sm" />
+							</Button>
+						</li>
+					}
+				</ul>
+			}
+			@if (!_editing)
+			{
+				<Button id="@SaveId" Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Disabled="@(Query.Length == 0)" OnClick="BeginSave">
+					<LeftIcon>
+						<Icon Svg="@UiIcons.Find(UiIcons.SAVE_FILTER)" />
+					</LeftIcon>
+					<ChildContent>Save filter</ChildContent>
+				</Button>
+			}
+		</div>
+
+		@if (_editing)
+		{
+			<form class="wf-saved-form" aria-label="@(_renaming is null ? "Save filter" : "Rename saved filter")" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+				<div class="wf-field">
+					<Label For="@NameId">Filter name</Label>
+					<Input @key="@(_renaming ?? string.Empty)" id="@NameId" AutoFocus="true" Value="@_name" ValueChanged="@(value => _name = value)" MaxLength="SavedFilterStorage.MAXIMUM_NAME_LENGTH" data-testid="wf-saved-name" />
+				</div>
+				<Button Type="Button.ButtonType.Submit">@SubmitText</Button>
+				<Button Variant="Button.ButtonVariant.Ghost" OnClick="Cancel">Cancel</Button>
+			</form>
+			@if (Replaces)
+			{
+				<p class="ui-text-muted wf-saved-note">A saved filter has this name. Replace puts the filters shown now in its place.</p>
+			}
+		}
+
+		@if (_message is not null)
+		{
+			<Alert Variant="Alert.AlertVariant.Warning" Class="wf-follow" data-testid="wf-alert">@_message</Alert>
+		}
+	</section>
+}
+else if (_unavailable)
+{
+	<p class="ui-text-muted wf-saved-note @Class">Saved filters are not available in this browser.</p>
+}
+
+@code {
+	private const string NOT_KEPT = "The browser did not keep the change. It lasts until you leave the page.";
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-saved-{Guid.NewGuid():N}";
+	private SavedFilterKeys? _keys;
+	private List<SavedFilter>? _filters;
+	private bool _unavailable;
+	private bool _notKept;
+	private bool _editing;
+	private string? _renaming;
+	private string? _name;
+	private string? _message;
+	private bool _disposed;
+
+	// The id of the element to focus once it is drawn: what had the focus, or opened what had it, may be off the page.
+	private string? _focusNext;
+
+	[CascadingParameter]
+	private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public SavedFilterBar() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets which list the filters belong to, for example <c>instances</c>.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string ListName { get; set; }
+
+	/// <summary>Gets or sets the task hub the list shows.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string TaskHub { get; set; }
+
+	/// <summary>
+	/// Gets or sets the filters the list shows now, as the query of its address without the question mark; empty when
+	/// nothing is filtered, which cannot be saved.
+	/// </summary>
+	[Parameter]
+	[EditorRequired]
+	public required string Query { get; set; }
+
+	/// <summary>Gets or sets what showing a saved filter does; it is given the query that was saved.</summary>
+	[Parameter]
+	public EventCallback<string> OnApply { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the outer element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private string NameId => $"{_id}-name";
+
+	private string SaveId => $"{_id}-save";
+
+	// With nothing filtered the button that saves is disabled and takes no focus, so the filters as a whole do.
+	private string SaveTarget => Query.Length > 0 ? SaveId : _id;
+
+	private bool Replaces => _renaming is null && Has(_name?.Trim() ?? string.Empty);
+
+	private string SubmitText
+	{
+		get
+		{
+			if (_renaming is not null)
+			{
+				return "Rename";
+			}
+
+			return Replaces ? "Replace" : "Save";
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		// Set by what the user did in the form, so the page is interactive by then.
+		if (_focusNext is { } target)
+		{
+			_focusNext = null;
+			await FocusAsync(target).ConfigureAwait(true);
+		}
+
+		// The preferences of the browser are out of reach until the page is interactive.
+		if (!firstRender || AuthenticationStateTask is null)
+		{
+			return;
+		}
+
+		AuthenticationState state = await AuthenticationStateTask.ConfigureAwait(true);
+		_keys = SavedFilterStorage.KeysFor(state.User, ListName, TaskHub);
+
+		if (_keys is null || _disposed)
+		{
+			return;
+		}
+
+		List<SavedFilter>? stored = await SavedFilterStorage.TryReadAsync(Preferences, Runtime, _keys, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_filters = stored;
+		_unavailable = stored is null;
+		StateHasChanged();
+	}
+
+	/// <summary>Stops waiting for the browser.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private static IOrderedEnumerable<SavedFilter> InOrder(IEnumerable<SavedFilter> filters)
+		=> filters.OrderBy(static filter => filter.Name, StringComparer.OrdinalIgnoreCase);
+
+	private string ApplyId(string name) => $"{_id}-apply-{Uri.EscapeDataString(name)}";
+
+	private string RenameId(string name) => $"{_id}-rename-{Uri.EscapeDataString(name)}";
+
+	private async Task FocusAsync(string elementId)
+	{
+		try
+		{
+			await Interop.FocusElement(elementId).ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// The focus stays where the browser left it.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	private static bool SameName(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+
+	private bool Has(string name) => _filters?.Any(filter => SameName(filter.Name, name)) == true;
+
+	private bool IsShown(SavedFilter filter) => string.Equals(filter.Query, Query, StringComparison.Ordinal);
+
+	private Task ApplyAsync(SavedFilter filter)
+	{
+		_message = null;
+		return OnApply.InvokeAsync(filter.Query);
+	}
+
+	private void BeginSave()
+	{
+		CancelEditing();
+		_editing = true;
+	}
+
+	private void BeginRename(SavedFilter filter)
+	{
+		CancelEditing();
+		_editing = true;
+		_renaming = filter.Name;
+		_name = filter.Name;
+	}
+
+	private void Cancel()
+	{
+		_focusNext = _renaming is { } name ? RenameId(name) : SaveTarget;
+		CancelEditing();
+	}
+
+	private void CancelEditing()
+	{
+		_editing = false;
+		_renaming = null;
+		_name = null;
+		_message = null;
+	}
+
+	private async Task SubmitAsync()
+	{
+		if (_filters is null)
+		{
+			return;
+		}
+
+		string name = _name?.Trim() ?? string.Empty;
+
+		if (name.Length is 0 or > SavedFilterStorage.MAXIMUM_NAME_LENGTH)
+		{
+			_message = string.Create(CultureInfo.InvariantCulture, $"Enter a name of at most {SavedFilterStorage.MAXIMUM_NAME_LENGTH} characters.");
+			return;
+		}
+
+		if (_renaming is { } previous)
+		{
+			if (!SameName(name, previous) && Has(name))
+			{
+				_message = "Another saved filter has that name.";
+				return;
+			}
+
+			CancelEditing();
+			await ChangeAsync(filters => Rename(filters, previous, name)).ConfigureAwait(true);
+			_focusNext = RenameId(name);
+			return;
+		}
+
+		string query = Query;
+
+		if (query.Length is 0 or > SavedFilterStorage.MAXIMUM_QUERY_LENGTH)
+		{
+			_message = query.Length == 0 ? "No filter is applied, so there is nothing to save." : "These filters are too long to save.";
+			return;
+		}
+
+		if (!Has(name) && _filters.Count >= SavedFilterStorage.MAXIMUM_FILTERS)
+		{
+			_message = string.Create(CultureInfo.InvariantCulture, $"At most {SavedFilterStorage.MAXIMUM_FILTERS} filters can be saved. Delete one first.");
+			return;
+		}
+
+		CancelEditing();
+		await ChangeAsync(filters =>
+		{
+			filters.RemoveAll(filter => SameName(filter.Name, name));
+			filters.Add(new SavedFilter(name, query));
+		}).ConfigureAwait(true);
+		_focusNext = SaveTarget;
+	}
+
+	private static void Rename(List<SavedFilter> filters, string previous, string name)
+	{
+		// Another tab may have taken the name meanwhile, and two filters of one name cannot be told apart.
+		filters.RemoveAll(filter => SameName(filter.Name, name) && !SameName(filter.Name, previous));
+		int index = filters.FindIndex(filter => SameName(filter.Name, previous));
+
+		if (index >= 0)
+		{
+			filters[index] = filters[index] with { Name = name };
+		}
+	}
+
+	private async Task ConfirmDeleteAsync(SavedFilter filter)
+	{
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Delete saved filter",
+			$"Delete the saved filter '{filter.Name}'? What it shows is not affected.",
+			"Delete",
+			UiTone.Error).ConfigureAwait(true);
+
+		if (_disposed || !confirmed)
+		{
+			return;
+		}
+
+		CancelEditing();
+		await ChangeAsync(filters => filters.RemoveAll(candidate => SameName(candidate.Name, filter.Name))).ConfigureAwait(true);
+
+		// The button that asked went with its filter: on to the filter that follows it, or the one before at the end.
+		SavedFilter? neighbour = InOrder(_filters ?? []).FirstOrDefault(left => StringComparer.OrdinalIgnoreCase.Compare(left.Name, filter.Name) > 0)
+			?? InOrder(_filters ?? []).LastOrDefault();
+		_focusNext = neighbour is null ? SaveTarget : ApplyId(neighbour.Name);
+	}
+
+	// Reads again before a change, so that what another tab saved meanwhile stays, unless the browser stopped taking changes.
+	private async Task ChangeAsync(Action<List<SavedFilter>> change)
+	{
+		if (_disposed || _keys is null || _filters is null)
+		{
+			return;
+		}
+
+		List<SavedFilter>? current = _notKept
+			? null
+			: await SavedFilterStorage.TryReadAsync(Preferences, Runtime, _keys, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		List<SavedFilter> changed = current ?? [.. _filters];
+		change(changed);
+		_filters = changed;
+
+		bool kept = await SavedFilterStorage.TryWriteAsync(Preferences, _keys, changed, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_notKept = !kept;
+		_message = kept ? null : NOT_KEPT;
+	}
+}

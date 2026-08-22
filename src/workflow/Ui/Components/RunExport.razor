@@ -1,0 +1,196 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime Runtime
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+
+@*
+	Saves the run of one execution as files: its graph as an SVG that stands on its own, with names and states only, and
+	its history as JSON with every payload, read in full a page at a time through the same route the screens read. The
+	script beside this component hands the file to the browser, in both render modes.
+*@
+
+<div class="wf-export @Class">
+	<div class="wf-export-actions" role="group" aria-label="Export">
+		<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="@(Graph is null || _busy)" OnClick="ExportGraphAsync" data-testid="wf-export-graph">
+			<Icon Svg="@UiIcons.Find(UiIcons.EXPORT_GRAPH)" Size="Lumeo.Size.Sm" /> Export graph (SVG)
+		</Button>
+		<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="@(ExecutionId is null || _busy)" OnClick="ExportHistoryAsync" data-testid="wf-export-history">
+			<Icon Svg="@UiIcons.Find(UiIcons.EXPORT_HISTORY)" Size="Lumeo.Size.Sm" /> Export history (JSON)
+		</Button>
+	</div>
+	<p class="ui-text-muted wf-export-note">The graph holds names and states only. The history holds every input, output and failure of the execution that you can read here, so share that file with care.</p>
+	<span class="ui-visually-hidden" role="status">@_status</span>
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-follow" data-testid="wf-alert">@_error</Alert>
+	}
+</div>
+
+@code {
+	private const string SCRIPT_PATH = "./_content/GoldBull.Workflow.Ui/Components/RunExport.razor.js";
+
+	// A longer instance id is cut in the name of a file.
+	private const int MAXIMUM_NAME_LENGTH = 100;
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private IJSObjectReference? _module;
+	private string _taskHub = string.Empty;
+	private string? _status;
+	private string? _error;
+	private bool _busy;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public RunExport() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the graph to export, or <see langword="null"/> while there is none.</summary>
+	[Parameter]
+	public RunGraph? Graph { get; set; }
+
+	/// <summary>Gets or sets the id of the instance.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string InstanceId { get; set; }
+
+	/// <summary>Gets or sets the execution whose history to export, or <see langword="null"/> while there is none to read.</summary>
+	[Parameter]
+	public string? ExecutionId { get; set; }
+
+	/// <summary>Gets or sets the name of the workflow, which titles the graph.</summary>
+	[Parameter]
+	public string? WorkflowName { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the outer element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <summary>Ends a running export and releases the script.</summary>
+	/// <returns>A task that completes once the script has been released.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		await _lifetime.CancelAsync().ConfigureAwait(true);
+		_lifetime.Dispose();
+
+		try
+		{
+			if (_module is not null)
+			{
+				await _module.DisposeAsync().ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// Nothing left to release.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the script with it.
+		}
+	}
+
+	private string FileName(string executionId, string suffix)
+	{
+		char[] safe =
+		[
+			.. $"{InstanceId}-{executionId}"
+				.Select(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_')
+				.Take(MAXIMUM_NAME_LENGTH),
+		];
+
+		return $"workflow-{new string(safe)}-{suffix}";
+	}
+
+	private Task ExportGraphAsync()
+		=> Graph is { } graph
+			? ExportAsync(async cancellationToken =>
+			{
+				string document = RunGraphSvg.Create(graph, $"{WorkflowName ?? "Workflow"} run of {InstanceId}");
+				await SaveAsync(FileName(ExecutionId ?? "run", "graph.svg"), "image/svg+xml", new MemoryStream(Encoding.UTF8.GetBytes(document)), cancellationToken).ConfigureAwait(true);
+			})
+			: Task.CompletedTask;
+
+	private Task ExportHistoryAsync()
+	{
+		if (ExecutionId is not { } executionId)
+		{
+			return Task.CompletedTask;
+		}
+
+		string instanceId = InstanceId;
+		string fileName = FileName(executionId, "history.json");
+
+		return ExportAsync(async cancellationToken =>
+		{
+			MemoryStream content = new();
+			string? failure = await HistoryExport.TryWriteAsync(WorkflowApiClient, _taskHub, instanceId, executionId, content, cancellationToken).ConfigureAwait(true);
+
+			if (failure is not null)
+			{
+				_error = failure;
+				return;
+			}
+
+			content.Position = 0;
+			await SaveAsync(fileName, "application/json", content, cancellationToken).ConfigureAwait(true);
+		});
+	}
+
+	// One export at a time; leaving the page ends it.
+	private async Task ExportAsync(Func<CancellationToken, Task> export)
+	{
+		if (_disposed || _busy)
+		{
+			return;
+		}
+
+		_busy = true;
+		_error = null;
+		_status = "Preparing the file…";
+
+		try
+		{
+			await export(_lifetimeToken).ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			_error = "The browser did not take the file.";
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			// The page was left while the file was made.
+		}
+		finally
+		{
+			_busy = false;
+
+			if (_error is not null)
+			{
+				_status = null;
+			}
+		}
+	}
+
+	private async Task SaveAsync(string fileName, string contentType, MemoryStream content, CancellationToken cancellationToken)
+	{
+		_module ??= await Runtime.InvokeAsync<IJSObjectReference>("import", cancellationToken, SCRIPT_PATH).ConfigureAwait(true);
+
+		using DotNetStreamReference reference = new(content);
+		await _module.InvokeVoidAsync("download", cancellationToken, fileName, contentType, reference).ConfigureAwait(true);
+		_status = $"Download of {fileName} started.";
+	}
+}

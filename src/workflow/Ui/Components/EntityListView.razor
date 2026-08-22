@@ -1,0 +1,390 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject NavigationManager Navigation
+
+@*
+	The entities of the selected task hub, filtered and read a page at a time, with their number where the API counts
+	them. The query of the address holds the filters: prefix, the start of the instance id, and locked, true or false.
+*@
+
+<PageTitle>Entities</PageTitle>
+
+<PageHeader Title="Entities">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Href="@Links.EntityCleanup">Cleanup scan</Button>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+			</LeftIcon>
+			<ChildContent>Refresh</ChildContent>
+		</Button>
+	</Actions>
+</PageHeader>
+
+<FilterBar OnApply="ApplyFiltersAsync" OnClear="ClearFiltersAsync" CanClear="@(_filters != new Filters(null, null))" Busy="_loading" ApplyText="Search" AriaLabel="Entity filters" Class="wf-section">
+	<div class="wf-field">
+		<Label For="@PrefixId">Instance id starts with</Label>
+		<Input id="@PrefixId" Value="@_prefix" ValueChanged="@(value => _prefix = value)" aria-describedby="@($"{PrefixId}-hint")" data-testid="wf-entity-prefix" />
+		<p id="@($"{PrefixId}-hint")" class="ui-text-muted wf-field-hint">@("Entity ids look like @name@key.")</p>
+	</div>
+	<div class="wf-field">
+		<Label For="@LockId">Lock state</Label>
+		<Select Value="@(string.IsNullOrEmpty(_lockState) ? ANY_LOCK : _lockState)" ValueChanged="@(value => _lockState = value == ANY_LOCK ? string.Empty : value)">
+			<SelectTrigger id="@LockId" data-testid="wf-entity-lock" />
+			<SelectContent>
+				<SelectItem Value="@ANY_LOCK" data-testid="@($"wf-entity-lock-option-{ANY_LOCK}")">All</SelectItem>
+				<SelectItem Value="@LOCKED" data-testid="@($"wf-entity-lock-option-{LOCKED}")">Locked only</SelectItem>
+				<SelectItem Value="@UNLOCKED" data-testid="@($"wf-entity-lock-option-{UNLOCKED}")">Unlocked only</SelectItem>
+			</SelectContent>
+		</Select>
+	</div>
+</FilterBar>
+
+@if (_permissionError is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">
+		@_permissionError
+		<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="ReloadAsync">Try again</Button>
+	</Alert>
+}
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else
+{
+	@if (_total is { } total)
+	{
+		<p class="ui-text-muted wf-note wf-total" role="status">@TotalText(total)</p>
+	}
+
+	<RecordTable TItem="EntityResponse"
+	             Items="_entities"
+	             Columns="Columns()"
+	             ItemKey="@(entity => entity.InstanceId)"
+	             Caption="Entities"
+	             EmptyMessage="@(_filters == new Filters(null, null) ? "No entities found." : "No entities match these filters.")"
+	             HasMore="@(_continuationToken is not null)"
+	             LoadingMore="_loadingMore"
+	             OnLoadMore="LoadMoreAsync" />
+
+	@if (_moreError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-follow" data-testid="wf-alert">@_moreError</Alert>
+	}
+}
+
+@code {
+	private const int PAGE_SIZE = 50;
+	private const string TOTAL_HEADER = "X-Total-Count";
+	private const string PREFIX_PARAMETER = "prefix";
+	private const string LOCKED_PARAMETER = "locked";
+	private const string LOCKED = "true";
+	private const string UNLOCKED = "false";
+
+	// Stands for "All" in its field, whose items cannot hold an empty value.
+	private const string ANY_LOCK = "any";
+
+	private sealed record Filters(string? Prefix, bool? Locked);
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-entities-{Guid.NewGuid():N}";
+	private string _taskHub = string.Empty;
+	private string _pagePath = string.Empty;
+	private Filters _filters = new(null, null);
+	private string? _prefix;
+	private string? _lockState;
+	private List<EntityResponse>? _entities;
+	private string? _continuationToken;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private string? _moreError;
+	private string? _permissionError;
+	private long? _total;
+	private bool _canCount;
+	private bool _loading;
+	private bool _loadingMore;
+	private bool _disposed;
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	private string PrefixId => $"{_id}-prefix";
+
+	private string LockId => $"{_id}-lock";
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public EntityListView() => _lifetimeToken = _lifetime.Token;
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_taskHub = Hubs.Current;
+		_pagePath = WorkflowAddress.PathOf(Navigation.Uri);
+		ShowFilters(FiltersOf(Navigation.Uri));
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	// Without the answer the list is read and shown all the same, without a total, and the message says why.
+	// A failed lookup is not kept, so the next load asks the API again.
+	private async Task CheckPermissionsAsync()
+	{
+		_permissionError = null;
+
+		try
+		{
+			_canCount = await Permissions.IsGrantedAsync(WorkflowUiPermissions.ENTITIES, _lifetimeToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.ENTITY_COUNT, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_canCount = false;
+			_permissionError = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+	}
+
+	/// <summary>Stops watching the address and ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Navigation.LocationChanged -= OnLocationChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private static Filters FiltersOf(string address) => new(
+		WorkflowAddress.QueryValue(address, PREFIX_PARAMETER),
+		WorkflowAddress.QueryValue(address, LOCKED_PARAMETER) switch
+		{
+			LOCKED => true,
+			UNLOCKED => false,
+			_ => null,
+		});
+
+	private void ShowFilters(Filters filters)
+	{
+		_filters = filters;
+		_prefix = filters.Prefix;
+		_lockState = filters.Locked switch
+		{
+			true => LOCKED,
+			false => UNLOCKED,
+			null => string.Empty,
+		};
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_loadingMore = false;
+		_entities = null;
+		_continuationToken = null;
+		_total = null;
+		_state = null;
+		_stateMessage = null;
+		_moreError = null;
+
+		// The permissions are read with every load, so that Refresh and Try again read them again after a failure; the total is asked for once they allow it.
+		await CheckPermissionsAsync().ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		ApiResponse<EntityPageResponse>? response = await ListAsync(continuationToken: null).ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_loading = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_entities = [.. page.Entities];
+			_continuationToken = page.ContinuationToken;
+			_total = _canCount ? TotalOf(response) : null;
+		}
+		else
+		{
+			_state = WorkflowApiCall.StateOf(response?.StatusCode);
+			_stateMessage = _state == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load entities", response) : null;
+		}
+	}
+
+	private async Task LoadMoreAsync()
+	{
+		if (_continuationToken is not { } token || _entities is null)
+		{
+			return;
+		}
+
+		int version = _version;
+		_loadingMore = true;
+		_moreError = null;
+		ApiResponse<EntityPageResponse>? response = await ListAsync(token).ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_loadingMore = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_entities = [.. _entities, .. page.Entities];
+			_continuationToken = page.ContinuationToken;
+		}
+		else
+		{
+			_moreError = WorkflowApiCall.DescribeRefusal("load more entities", response);
+		}
+	}
+
+	private Task<ApiResponse<EntityPageResponse>?> ListAsync(string? continuationToken)
+		=> WorkflowApiCall.TrySendAsync(
+			() => WorkflowApiClient.ListEntitiesAsync(
+				_taskHub,
+				instanceIdStartsWith: _filters.Prefix,
+				pageSize: PAGE_SIZE,
+				continuationToken: continuationToken,
+				lockedOnly: _filters.Locked,
+				includeTotal: continuationToken is null && _canCount ? true : null,
+				cancellationToken: _lifetimeToken),
+			_lifetimeToken);
+
+	private static long? TotalOf(IApiResponse response)
+		=> response.Headers?.TryGetValues(TOTAL_HEADER, out IEnumerable<string>? values) == true
+			&& long.TryParse(values.FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out long total)
+				? total
+				: null;
+
+	private static string TotalText(long total)
+		=> string.Create(CultureInfo.InvariantCulture, $"{total} {(total == 1 ? "entity" : "entities")}");
+
+	// The filters live in the address, so that a reload or a shared link keeps them; the address change then applies them.
+	private Task ApplyFiltersAsync()
+	{
+		Filters wanted = new(
+			string.IsNullOrWhiteSpace(_prefix) ? null : _prefix,
+			_lockState switch
+			{
+				LOCKED => true,
+				UNLOCKED => false,
+				_ => null,
+			});
+
+		// Searching again for the same reads anew; there is no address to change.
+		if (wanted == _filters)
+		{
+			return ReloadAsync();
+		}
+
+		Navigation.NavigateTo(
+			Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>(StringComparer.Ordinal)
+			{
+				[PREFIX_PARAMETER] = wanted.Prefix,
+				[LOCKED_PARAMETER] = wanted.Locked is { } locked ? (locked ? LOCKED : UNLOCKED) : null,
+			}),
+			replace: true);
+		return Task.CompletedTask;
+	}
+
+	private Task ClearFiltersAsync()
+	{
+		_prefix = null;
+		_lockState = string.Empty;
+		return ApplyFiltersAsync();
+	}
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(ApplyAddressAsync);
+
+	private async Task ApplyAddressAsync()
+	{
+		// Leaving the page changes the address too.
+		if (_disposed || !string.Equals(WorkflowAddress.PathOf(Navigation.Uri), _pagePath, StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		Filters filters = FiltersOf(Navigation.Uri);
+
+		if (filters == _filters)
+		{
+			return;
+		}
+
+		ShowFilters(filters);
+		StateHasChanged();
+		await ReloadAsync().ConfigureAwait(true);
+		StateHasChanged();
+	}
+
+	private List<RecordColumn<EntityResponse>> Columns() =>
+	[
+		new("Lock") { Template = RenderLock },
+		new("Instance") { Template = RenderInstance },
+		new("Name") { Text = static entity => entity.Name },
+		new("Key") { Text = static entity => entity.Key },
+		new("Last modified") { Template = RenderModified },
+	];
+
+	// Icon and words, so that a lock never rests on colour or shape alone.
+	private static RenderFragment RenderLock(EntityResponse entity) => __builder =>
+	{
+		@if (entity.LockedBy is { } lockedBy)
+		{
+			<span class="wf-lock">
+				<Icon Svg="@UiIcons.Find(UiIcons.LOCKED)" Size="Lumeo.Size.Sm" Class="ui-tone-warning" />
+				Locked by @lockedBy
+			</span>
+		}
+		else
+		{
+			<span class="ui-text-muted">Unlocked</span>
+		}
+	};
+
+	private RenderFragment RenderInstance(EntityResponse entity) => __builder =>
+	{
+		@if (entity.Name is { } name && entity.Key is { } key)
+		{
+			<Lumeo.Link Href="@Links.Entity(name, key)">@entity.InstanceId</Lumeo.Link>
+		}
+		else
+		{
+			@entity.InstanceId
+		}
+	};
+
+	private static RenderFragment RenderModified(EntityResponse entity) => __builder =>
+	{
+		<LocalTime Value="@entity.LastModifiedTime" />
+	};
+}

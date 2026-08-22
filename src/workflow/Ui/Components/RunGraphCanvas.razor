@@ -1,0 +1,526 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Runtime
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+
+@*
+	A flow chart of one run on Lumeo's flow canvas, read-only. Each node is one tab stop that Enter, Space or a click
+	selects, named by what it is and its state. The preview of a node is shown by the style sheet alone. The canvas moves
+	and zooms with the pointer; the script beside this component adds what it does not do itself: the keys that move and
+	zoom the view, zooming about the pointer with the wheel only while Ctrl or Meta is held, bringing a node the keyboard reached into view,
+	what each node is described by, and dismissing a preview.
+*@
+
+<div class="wf-graph @Class" @ref="_root" data-testid="wf-graph" data-ready="@(_ready ? "true" : null)">
+	<div class="wf-graph-toolbar">
+		<form class="wf-graph-search" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+			<label class="ui-visually-hidden" for="@($"{_idPrefix}-search")">Find a step</label>
+			<Input id="@($"{_idPrefix}-search")" type="search" Class="wf-graph-input" Placeholder="Find a step" autocomplete="off" Value="@_query" ValueChanged="OnQueryChanged" />
+			<Button Type="Button.ButtonType.Submit" Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm">Find</Button>
+			<span class="wf-graph-result ui-text-muted" role="status" data-testid="wf-graph-search-result">@_searchResult</span>
+		</form>
+		<div class="wf-graph-tools" role="group" aria-label="View">
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="ZoomInAsync" aria-label="Zoom in" title="Zoom in" data-testid="wf-graph-zoom-in">+</Button>
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="ZoomOutAsync" aria-label="Zoom out" title="Zoom out" data-testid="wf-graph-zoom-out">&minus;</Button>
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="FitAsync" title="Fit the graph to the view" data-testid="wf-graph-fit">Fit</Button>
+		</div>
+	</div>
+	<p class="wf-graph-legend ui-text-muted" data-testid="wf-graph-legend">A line means "@RunGraphEdge.LABEL". It does not mean that data passed between the two.</p>
+	<div class="wf-graph-viewport" role="group" tabindex="0" aria-label="@($"{AriaLabel}. Arrow keys move the view, plus and minus zoom, zero fits.")" data-testid="wf-graph-viewport">
+		<FlowCanvas @ref="_canvas"
+		            Nodes="_nodes"
+		            Edges="_edges"
+		            Readonly="true"
+		            NodesDraggable="false"
+		            NodesConnectable="false"
+		            ElementsSelectable="false"
+		            ZoomOnScroll="false"
+		            MinZoom="MIN_ZOOM"
+		            MaxZoom="MAX_ZOOM"
+		            Height="100%"
+		            OnlyRenderVisibleNodes="@(_nodes.Count > RENDER_ALL_UP_TO)"
+		            NodeAriaLabel="AccessibleName"
+		            OnNodeClick="SelectAsync"
+		            OnFitView="OnFittedAsync"
+		            aria-label="@AriaLabel">
+			<NodeTemplate Context="item">
+				@RenderNode((RunGraphNode)item.Node.Data!)
+			</NodeTemplate>
+			<ChildContent>
+				<FlowMiniMap Width="160" Height="90" NodeColor="MapColor" data-testid="wf-graph-minimap" />
+			</ChildContent>
+		</FlowCanvas>
+	</div>
+</div>
+
+@code {
+	private const string SCRIPT_PATH = "./_content/GoldBull.Workflow.Ui/Components/RunGraphCanvas.razor.js";
+
+	private const double MIN_ZOOM = 0.2;
+	private const double MAX_ZOOM = 2;
+
+	// A graph that fits below this scale shows its start instead, so that it stays readable.
+	private const double FIT_MIN_ZOOM = 0.5;
+
+	private const double PAN_STEP = 48;
+
+	// Only a large graph draws the nodes in view alone: the others are then out of reach of the Tab key until moved to.
+	private const int RENDER_ALL_UP_TO = 200;
+
+	private readonly string _idPrefix = $"wf-graph-{Guid.NewGuid():N}";
+	private readonly Dictionary<long, string> _predecessors = [];
+	private ElementReference _root;
+	private FlowCanvas? _canvas;
+	private RunGraph? _drawnGraph;
+	private IReadOnlyList<FlowNode> _nodes = [];
+	private IReadOnlyList<FlowEdge> _edges = [];
+	private IJSObjectReference? _module;
+	private IJSObjectReference? _controller;
+	private DotNetObjectReference<ViewBridge>? _bridge;
+	private string? _query;
+	private string? _searchResult;
+	private bool _ready;
+	private bool _disposed;
+
+	/// <summary>Gets or sets the graph to draw.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required RunGraph Graph { get; set; }
+
+	/// <summary>
+	/// Gets or sets what hovering or focusing a node shows of its input and output, keyed by
+	/// <see cref="RunGraphNode.Id"/>.
+	/// </summary>
+	[Parameter]
+	public IReadOnlyDictionary<long, RunGraphNodePreview>? Previews { get; set; }
+
+	/// <summary>Gets or sets the <see cref="RunGraphNode.Id"/> of the selected node.</summary>
+	[Parameter]
+	public long? SelectedNodeId { get; set; }
+
+	/// <summary>Gets or sets what is told the id of a node the user selected, directly or through the search.</summary>
+	[Parameter]
+	public EventCallback<long?> SelectedNodeIdChanged { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the graph.</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "Run graph";
+
+	/// <summary>Gets or sets additional CSS classes of the outer element.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		ArgumentNullException.ThrowIfNull(Graph);
+
+		if (ReferenceEquals(_drawnGraph, Graph))
+		{
+			return;
+		}
+
+		_drawnGraph = Graph;
+		(_nodes, _edges) = RunGraphFlow.Create(Graph);
+		_searchResult = null;
+
+		_predecessors.Clear();
+		Dictionary<long, RunGraphNode> byId = Graph.Nodes.ToDictionary(static node => node.Id);
+		foreach (IGrouping<long, RunGraphEdge> incoming in Graph.Edges
+			.Where(edge => byId.ContainsKey(edge.SourceId) && byId.ContainsKey(edge.TargetId))
+			.GroupBy(static edge => edge.TargetId))
+		{
+			_predecessors[incoming.Key] = $"Scheduled after {string.Join(", ", incoming.Select(edge => RunGraphText.Title(byId[edge.SourceId])))}.";
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			IJSObjectReference? module = await Runtime.InvokeAsync<IJSObjectReference?>("import", SCRIPT_PATH).ConfigureAwait(true);
+
+			// Gone while the script was on its way: nothing else would release it.
+			if (_disposed)
+			{
+				if (module is not null)
+				{
+					await module.DisposeAsync().ConfigureAwait(true);
+				}
+
+				return;
+			}
+
+			_module = module;
+
+			if (_module is not null)
+			{
+				_bridge = DotNetObjectReference.Create(new ViewBridge(this));
+				IJSObjectReference? controller = await _module.InvokeAsync<IJSObjectReference?>("attach", _root, _bridge).ConfigureAwait(true);
+
+				// Disposal found no controller to stop, so what has just arrived is stopped here.
+				if (_disposed)
+				{
+					await DetachAsync(controller).ConfigureAwait(true);
+					return;
+				}
+
+				_controller = controller;
+			}
+		}
+		catch (JSException)
+		{
+			// Without the script the pointer still moves the view; the keys and the descriptions of the nodes are missing.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	/// <summary>Detaches the script from the graph.</summary>
+	/// <returns>A task that completes once the browser has been told to stop listening.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+
+		try
+		{
+			await DetachAsync(_controller).ConfigureAwait(true);
+
+			if (_module is not null)
+			{
+				await _module.DisposeAsync().ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// Nothing left to detach.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the listeners with it.
+		}
+		finally
+		{
+			_bridge?.Dispose();
+		}
+	}
+
+	private static async Task DetachAsync(IJSObjectReference? controller)
+	{
+		if (controller is not null)
+		{
+			await controller.InvokeVoidAsync("dispose").ConfigureAwait(true);
+			await controller.DisposeAsync().ConfigureAwait(true);
+		}
+	}
+
+	private static string Key(long id) => id.ToString(CultureInfo.InvariantCulture);
+
+	private static string KindClass(RunGraphNodeKind kind) => kind switch
+	{
+		RunGraphNodeKind.Start => "wf-graph-node--start",
+		RunGraphNodeKind.End => "wf-graph-node--end",
+		RunGraphNodeKind.ContinuedAsNew => "wf-graph-node--continued",
+		RunGraphNodeKind.Step => "wf-graph-node--step",
+		RunGraphNodeKind.SubWorkflow => "wf-graph-node--sub-workflow",
+		RunGraphNodeKind.EntityCall => "wf-graph-node--entity-call",
+		RunGraphNodeKind.EventWait => "wf-graph-node--event",
+		RunGraphNodeKind.Timer => "wf-graph-node--timer",
+		RunGraphNodeKind.Approval => "wf-graph-node--approval",
+		_ => "wf-graph-node--lock",
+	};
+
+	private static string StateClass(RunGraphNodeState state) => state switch
+	{
+		RunGraphNodeState.Pending => "wf-state--pending",
+		RunGraphNodeState.Scheduled => "wf-state--scheduled",
+		RunGraphNodeState.Waiting => "wf-state--waiting",
+		RunGraphNodeState.Held => "wf-state--held",
+		RunGraphNodeState.Completed => "wf-state--completed",
+		RunGraphNodeState.Failed => "wf-state--failed",
+		RunGraphNodeState.TimedOut => "wf-state--timed-out",
+		RunGraphNodeState.Terminated => "wf-state--terminated",
+		RunGraphNodeState.Canceled => "wf-state--canceled",
+		RunGraphNodeState.ContinuedAsNew => "wf-state--continued",
+		RunGraphNodeState.Approved => "wf-state--approved",
+		RunGraphNodeState.Denied => "wf-state--denied",
+		RunGraphNodeState.Queued => "wf-state--queued",
+		RunGraphNodeState.Running => "wf-state--running",
+		_ => "wf-state--not-recorded",
+	};
+
+	// The classes of the component kit's style sheet that carry the colour of a tone.
+	private static string ToneClass(UiTone tone) => tone switch
+	{
+		UiTone.Primary => "ui-tone-primary",
+		UiTone.Info => "ui-tone-info",
+		UiTone.Success => "ui-tone-success",
+		UiTone.Warning => "ui-tone-warning",
+		UiTone.Error => "ui-tone-error",
+		_ => "ui-tone-default",
+	};
+
+	private static RenderFragment RenderPayload(string label, RunGraphPayloadSummary payload) => __builder =>
+	{
+		<span class="wf-graph-preview-label">@(payload.Size is { } size ? $"{label} ({RunGraphText.Size(size)})" : label)</span>
+		<code class="wf-graph-preview-payload ui-mono">@payload.Preview@(payload.IsPartial ? "…" : null)</code>
+	};
+
+	// An approval has no payloads: what it asks, and why it was decided, are what there is to see.
+	private static RenderFragment RenderApprovalPreview(RunGraphNode node) => __builder =>
+	{
+		@if (node.Description is { } description)
+		{
+			<span class="wf-graph-preview-label">Description</span>
+			<span class="wf-graph-preview-payload">@Shorten(description)</span>
+		}
+		@if (node.DecisionReason is { } reason)
+		{
+			<span class="wf-graph-preview-label">Reason</span>
+			<span class="wf-graph-preview-payload">@Shorten(reason)</span>
+		}
+	};
+
+	private static string Shorten(string text)
+	{
+		const int LENGTH = RunGraphPreviews.PREVIEW_LENGTH;
+
+		if (text.Length <= LENGTH)
+		{
+			return text;
+		}
+
+		// Never half of a surrogate pair.
+		return string.Concat(text.AsSpan(0, char.IsHighSurrogate(text[LENGTH - 1]) ? LENGTH - 1 : LENGTH), "…");
+	}
+
+	private RenderFragment RenderPreview(RunGraphNode node) => __builder =>
+	{
+		RunGraphNodePreview? preview = Previews?.GetValueOrDefault(node.Id);
+
+		<span class="wf-graph-preview-title">@RunGraphText.AccessibleName(node)</span>
+		@if (node.Kind == RunGraphNodeKind.Approval)
+		{
+			@RenderApprovalPreview(node)
+		}
+		@if (preview?.Input is { } input)
+		{
+			@RenderPayload("Input", input)
+		}
+		@if (preview?.Output is { } output)
+		{
+			@RenderPayload(node.Kind == RunGraphNodeKind.ContinuedAsNew ? "Output, the next input" : "Output", output)
+		}
+		@if (preview is null && node.Kind != RunGraphNodeKind.Approval)
+		{
+			<span class="ui-text-muted">No input or output to preview.</span>
+		}
+	};
+
+	private bool IsSelected(RunGraphNode node) => SelectedNodeId == node.Id;
+
+	private string NodeClass(RunGraphNode node)
+		=> $"wf-graph-node {KindClass(node.Kind)} {StateClass(node.State)}{(IsSelected(node) ? " wf-graph-node--selected" : null)}";
+
+	// The host of a node cannot say that it is pressed, so the name says that it is selected.
+	private string AccessibleName(FlowNode item)
+	{
+		RunGraphNode node = (RunGraphNode)item.Data!;
+		string name = RunGraphText.AccessibleName(node);
+
+		return IsSelected(node) ? $"{name}, selected" : name;
+	}
+
+	private string MapColor(FlowNode item)
+	{
+		RunGraphNode node = (RunGraphNode)item.Data!;
+
+		if (IsSelected(node))
+		{
+			return "var(--color-ring)";
+		}
+
+		return RunGraphText.StateColor(node.State) switch
+		{
+			UiTone.Success => "var(--color-success)",
+			UiTone.Error => "var(--color-destructive)",
+			UiTone.Warning => "var(--color-warning)",
+			UiTone.Info => "var(--color-info)",
+			UiTone.Primary => "var(--color-primary)",
+			_ => "var(--color-muted-foreground)",
+		};
+	}
+
+	private string Describers(RunGraphNode node)
+		=> _predecessors.ContainsKey(node.Id)
+			? $"{_idPrefix}-after-{Key(node.Id)} {_idPrefix}-preview-{Key(node.Id)}"
+			: $"{_idPrefix}-preview-{Key(node.Id)}";
+
+	private RenderFragment RenderNode(RunGraphNode node) => __builder =>
+	{
+		<div class="@NodeClass(node)" data-node-id="@Key(node.Id)" data-describedby="@Describers(node)" data-testid="wf-graph-node">
+			<div class="wf-graph-node-face">
+				<Icon Svg="@UiIcons.Find(RunGraphText.KindIcon(node.Kind))" Size="Lumeo.Size.Lg" Class="wf-graph-node-icon" />
+				<span class="wf-graph-node-text">
+					<span class="wf-graph-node-title">@RunGraphText.Title(node)</span>
+					<span class="wf-graph-node-detail">
+						<Icon Svg="@UiIcons.Find(RunGraphText.StateIcon(node.State))" Size="Lumeo.Size.Sm" Class="@($"wf-graph-state-icon {ToneClass(RunGraphText.StateColor(node.State))}")" />
+						<span>@RunGraphText.Detail(node)</span>
+					</span>
+				</span>
+			</div>
+			@if (_predecessors.TryGetValue(node.Id, out string? after))
+			{
+				<span id="@($"{_idPrefix}-after-{Key(node.Id)}")" class="ui-visually-hidden">@after</span>
+			}
+			<div id="@($"{_idPrefix}-preview-{Key(node.Id)}")" class="wf-graph-preview" role="tooltip">
+				<div class="wf-graph-preview-card">
+					@RenderPreview(node)
+				</div>
+			</div>
+		</div>
+	};
+
+	private Task SelectAsync(FlowNode item) => SelectedNodeIdChanged.InvokeAsync(((RunGraphNode)item.Data!).Id);
+
+	private Task ZoomInAsync() => _canvas?.ZoomInAsync() ?? Task.CompletedTask;
+
+	private Task ZoomOutAsync() => _canvas?.ZoomOutAsync() ?? Task.CompletedTask;
+
+	private Task FitAsync()
+		=> _canvas?.FitViewAsync(new FlowFitViewOptions(
+			MinZoom: FIT_MIN_ZOOM,
+			MaxZoom: 1,
+			AnchorNodeId: RunGraphFlow.Id(RunGraph.START_NODE_ID),
+			AnchorAlign: FlowAnchorAlign.Start)) ?? Task.CompletedTask;
+
+	// The canvas fits by itself once, up to its largest zoom; the first time, it is fitted again within the readable
+	// range, and a graph that opens with a selected node shows it.
+	private async Task OnFittedAsync()
+	{
+		if (_ready || _disposed)
+		{
+			return;
+		}
+
+		_ready = true;
+		await FitAsync().ConfigureAwait(true);
+
+		if (SelectedNodeId is { } selected)
+		{
+			await CenterAsync(selected).ConfigureAwait(true);
+		}
+	}
+
+	private Task CenterAsync(long nodeId)
+	{
+		string id = RunGraphFlow.Id(nodeId);
+
+		return _canvas is not null && _nodes.FirstOrDefault(node => string.Equals(node.Id, id, StringComparison.Ordinal)) is { } found
+			? _canvas.SetCenterAsync(found.X + (RunGraphLayout.NODE_WIDTH / 2d), found.Y + (RunGraphLayout.NODE_HEIGHT / 2d))
+			: Task.CompletedTask;
+	}
+
+	private Task ZoomAboutAsync(double factor, double x, double y)
+	{
+		if (_canvas is not { CurrentViewport: { } view } canvas || !(factor > 0))
+		{
+			return Task.CompletedTask;
+		}
+
+		// The point of the graph under (x, y) is put back there at the new zoom.
+		double zoom = Math.Clamp(view.Zoom * factor, MIN_ZOOM, MAX_ZOOM);
+		double scale = zoom / view.Zoom;
+
+		return canvas.SetViewportAsync(new FlowViewport(x - ((x - view.X) * scale), y - ((y - view.Y) * scale), zoom));
+	}
+
+	private Task MoveAsync(double x, double y)
+		=> _canvas is { CurrentViewport: { } view } canvas
+			? canvas.SetViewportAsync(new FlowViewport(view.X + x, view.Y + y, view.Zoom))
+			: Task.CompletedTask;
+
+	private Task OnKeyAsync(string key) => key switch
+	{
+		"ArrowLeft" => MoveAsync(PAN_STEP, 0),
+		"ArrowRight" => MoveAsync(-PAN_STEP, 0),
+		"ArrowUp" => MoveAsync(0, PAN_STEP),
+		"ArrowDown" => MoveAsync(0, -PAN_STEP),
+		"+" or "=" => ZoomInAsync(),
+		"-" => ZoomOutAsync(),
+		"0" => FitAsync(),
+		_ => Task.CompletedTask,
+	};
+
+	private void OnQueryChanged(string? query)
+	{
+		_query = query;
+		_searchResult = null;
+	}
+
+	// Each further search for the same text moves on to the next node that matches.
+	private async Task SearchAsync()
+	{
+		string text = _query?.Trim() ?? string.Empty;
+		if (text.Length == 0)
+		{
+			_searchResult = null;
+			return;
+		}
+
+		List<RunGraphNode> matches = [.. Graph.Nodes.Where(node => RunGraphText.Title(node).Contains(text, StringComparison.OrdinalIgnoreCase))];
+		if (matches.Count == 0)
+		{
+			_searchResult = $"No step matches \"{text}\".";
+			return;
+		}
+
+		int next = (matches.FindIndex(node => node.Id == SelectedNodeId) + 1) % matches.Count;
+		RunGraphNode match = matches[next];
+		_searchResult = string.Create(CultureInfo.InvariantCulture, $"Match {next + 1} of {matches.Count}: {RunGraphText.Title(match)}.");
+
+		await SelectedNodeIdChanged.InvokeAsync(match.Id).ConfigureAwait(true);
+		await CenterAsync(match.Id).ConfigureAwait(true);
+	}
+
+	/// <summary>What the script beside the component calls. Its methods are public because only those can be called.</summary>
+	/// <param name="canvas">The component.</param>
+	internal sealed class ViewBridge(RunGraphCanvas canvas)
+	{
+		/// <summary>Moves or zooms the view as a key asks.</summary>
+		/// <param name="key">The key as the browser names it.</param>
+		/// <returns>A task that completes once the view has been told.</returns>
+		[JSInvokable]
+		public Task PressAsync(string key) => canvas.InvokeAsync(() => canvas.OnKeyAsync(key));
+
+		/// <summary>Zooms the view about a point of the canvas, which stays where it is.</summary>
+		/// <param name="factor">What to multiply the zoom by; the zoom stays within its limits.</param>
+		/// <param name="x">The distance of the point from the left edge of the canvas, in pixels.</param>
+		/// <param name="y">The distance of the point from the top edge of the canvas, in pixels.</param>
+		/// <returns>A task that completes once the view has been told.</returns>
+		[JSInvokable]
+		public Task ZoomAsync(double factor, double x, double y) => canvas.InvokeAsync(() => canvas.ZoomAboutAsync(factor, x, y));
+
+		/// <summary>Brings a node into view.</summary>
+		/// <param name="nodeId">The id of the node, as the canvas names it.</param>
+		/// <returns>A task that completes once the view has been told.</returns>
+		[JSInvokable]
+		public Task RevealAsync(string nodeId)
+			=> long.TryParse(nodeId, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long id)
+				? canvas.InvokeAsync(() => canvas.CenterAsync(id))
+				: Task.CompletedTask;
+	}
+}

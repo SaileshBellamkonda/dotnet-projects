@@ -1,0 +1,1052 @@
+/*
+ * Styles of the workflow components: the hub switcher, the dashboard, the run graph, the step panel, the detail page and
+ * the entity page.
+ *
+ * Colours and fonts come only from the theme variables of Lumeo and from the --ui-* custom properties of the theming
+ * contract, so these follow whatever theme the host applies. The style sheet of the component kit is needed besides
+ * this one.
+ */
+
+/*
+ * Spacing of a screen: what stands apart from what follows or precedes it, a card with room inside, a row of actions
+ * that wraps, a column of form fields and a row of them, and a heading inside a screen.
+ */
+
+.wf-section {
+	margin-bottom: 1rem;
+}
+
+.wf-note {
+	margin: 0 0 0.5rem;
+}
+
+.wf-follow {
+	margin-top: 0.5rem;
+}
+
+.wf-panel {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 1rem;
+	margin-bottom: 1rem;
+}
+
+.wf-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.wf-fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+}
+
+.wf-fields > .wf-field {
+	flex: 1 1 12rem;
+}
+
+.wf-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.wf-field-error,
+.wf-field-hint {
+	margin: 0;
+	font-size: 0.8125rem;
+}
+
+.wf-field-error {
+	color: var(--color-destructive-text);
+}
+
+.wf-narrow {
+	max-width: 18.75rem;
+}
+
+.wf-fields.wf-tag-row > .wf-field {
+	flex: 0 1 12.5rem;
+}
+
+.wf-heading {
+	margin: 0.5rem 0 0.25rem;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+/* Hub switcher of the header, and the dashboard */
+
+.wf-hub-switcher {
+	flex: 0 1 12rem;
+	min-width: 8rem;
+}
+
+.wf-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	gap: 0.75rem;
+}
+
+.wf-failures {
+	margin-bottom: 0.5rem;
+}
+
+/* Saved filters of a list */
+
+.wf-saved {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.wf-saved-row,
+.wf-saved-form,
+.wf-saved-list,
+.wf-saved-item {
+	display: flex;
+	align-items: center;
+}
+
+.wf-saved-row,
+.wf-saved-form,
+.wf-saved-list {
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.wf-saved-form {
+	align-items: flex-end;
+}
+
+.wf-saved-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wf-saved-item {
+	max-width: 100%;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+.wf-saved-apply {
+	min-width: 0;
+	min-height: 2rem;
+	padding: 0 0.75rem;
+	overflow-wrap: anywhere;
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+}
+
+.wf-saved-apply[aria-pressed="true"] {
+	font-weight: 600;
+	color: var(--color-primary);
+	text-decoration: underline;
+}
+
+.wf-saved-apply:focus-visible {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 1px;
+}
+
+.wf-saved-note {
+	margin: 0;
+}
+
+/* Run section: the views, with the step panel beside them where there is room */
+
+.wf-run {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+	align-items: start;
+	gap: 1rem;
+}
+
+.wf-run-main,
+.wf-run-side {
+	min-width: 0;
+}
+
+.wf-run--single {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* Detail: the trail of workflows above it. The list wraps, and a long label is cut, so the page never scrolls sideways. */
+
+.wf-breadcrumb ol {
+	flex-wrap: wrap;
+}
+
+.wf-breadcrumb li,
+.wf-breadcrumb li > * {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.wf-breadcrumb-label {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	max-width: 16rem;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	text-overflow: ellipsis;
+}
+
+/* Detail: the facts below the title and the form that raises an event */
+
+.wf-detail-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+}
+
+.wf-detail-id {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.wf-raise {
+	display: flex;
+	flex: 1 0 100%;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+/* Detail: the failure of an execution and its overview, and the lock and state of an entity */
+
+.wf-lock {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.wf-entity-state {
+	min-width: 0;
+	overflow-x: auto;
+}
+
+.wf-failure-message {
+	overflow-wrap: anywhere;
+}
+
+.wf-failure-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.wf-overview {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-top: 1rem;
+	min-width: 0;
+}
+
+.wf-overview p {
+	margin: 0;
+}
+
+.wf-tags,
+.wf-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-wrap: anywhere;
+}
+
+.wf-tags li {
+	padding: 0.125rem 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+.wf-list {
+	flex-direction: column;
+}
+
+.wf-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+@media (max-width: 959px) {
+	.wf-run {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Graph: toolbar */
+
+.wf-graph {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+	padding-top: 0.5rem;
+}
+
+.wf-graph-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.wf-graph-search,
+.wf-graph-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.wf-graph-search .wf-graph-input {
+	width: 12rem;
+}
+
+.wf-graph-legend {
+	margin: 0;
+	font-size: 0.8125rem;
+}
+
+/* Graph: canvas */
+
+/* A line says what ran after what, so it needs 3:1 against the page. The canvas writes an opacity of 0.6 on each, which
+   takes much of the contrast of its colour away, and which only !important overrides. */
+.wf-graph {
+	--lumeo-flow-edge-stroke: var(--ui-chart-axis, var(--color-muted-foreground));
+}
+
+.wf-graph [data-flow-edge] {
+	opacity: 1 !important;
+}
+
+.wf-graph-viewport {
+	position: relative;
+	height: clamp(20rem, 60vh, 40rem);
+	overflow: hidden;
+	background-color: var(--color-background);
+	background-image: radial-gradient(var(--ui-chart-gridline, var(--color-border)) 1px, transparent 1px);
+	background-size: 1rem 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+/* Graph: nodes. The canvas builds and places the host of each; what is inside it is the graph's own. */
+
+.wf-graph [data-flow-node] {
+	cursor: pointer;
+}
+
+.wf-graph [data-flow-node]:hover,
+.wf-graph [data-flow-node]:focus-within {
+	z-index: 2;
+}
+
+.wf-graph-node {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+.wf-graph-node-face {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	height: 100%;
+	padding: 0.25rem 0.5rem;
+	text-align: left;
+	color: var(--color-foreground);
+	background-color: var(--color-card);
+	border: 1px solid var(--color-input);
+	border-left-width: 4px;
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+.wf-graph-node-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.35;
+}
+
+.wf-graph-node-title,
+.wf-graph-node-detail {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.wf-graph-node-title {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.wf-graph-node-detail {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.75rem;
+	color: var(--color-muted-foreground);
+}
+
+.wf-graph-node-icon,
+.wf-graph-node-detail .wf-graph-state-icon {
+	flex: none;
+}
+
+.wf-graph-node-detail .wf-graph-state-icon {
+	font-size: 0.875rem;
+}
+
+/* The words give way, not the icon: a flex item ends in an ellipsis only when it may shrink below its text. */
+.wf-graph-node-detail > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The accent on the left tells the kinds apart; the icon and the words say the same. */
+.wf-graph-node--start .wf-graph-node-face,
+.wf-graph-node--end .wf-graph-node-face,
+.wf-graph-node--continued .wf-graph-node-face { border-left-color: var(--color-primary); }
+.wf-graph-node--step .wf-graph-node-face { border-left-color: var(--ui-chart-lane-0, var(--color-chart-1)); }
+.wf-graph-node--sub-workflow .wf-graph-node-face { border-left-color: var(--ui-chart-lane-1, var(--color-chart-2)); }
+.wf-graph-node--entity-call .wf-graph-node-face { border-left-color: var(--ui-chart-lane-2, var(--color-chart-3)); }
+.wf-graph-node--event .wf-graph-node-face { border-left-color: var(--ui-chart-lane-3, var(--color-chart-4)); }
+.wf-graph-node--timer .wf-graph-node-face { border-left-color: var(--ui-chart-lane-4, var(--color-chart-5)); }
+.wf-graph-node--lock .wf-graph-node-face { border-left-color: var(--ui-chart-lane-5, color-mix(in oklch, var(--color-chart-3), var(--color-chart-4))); }
+.wf-graph-node--approval .wf-graph-node-face { border-left-color: var(--ui-chart-lane-6, color-mix(in oklch, var(--color-chart-1), var(--color-chart-5))); }
+
+.wf-graph-node.wf-state--failed .wf-graph-node-face,
+.wf-graph-node.wf-state--terminated .wf-graph-node-face,
+.wf-graph-node.wf-state--denied .wf-graph-node-face {
+	border-top-color: var(--color-destructive);
+	border-right-color: var(--color-destructive);
+	border-bottom-color: var(--color-destructive);
+}
+
+.wf-graph-node.wf-state--timed-out .wf-graph-node-face {
+	border-top-color: var(--color-warning);
+	border-right-color: var(--color-warning);
+	border-bottom-color: var(--color-warning);
+}
+
+.wf-graph-node.wf-state--pending .wf-graph-node-face,
+.wf-graph-node.wf-state--not-recorded .wf-graph-node-face {
+	border-style: dashed;
+}
+
+.wf-graph-node--selected .wf-graph-node-face {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 1px;
+}
+
+.wf-graph-viewport:focus-visible,
+.wf-table-scroll:focus-visible,
+.wf-step summary:focus-visible,
+.wf-step-stack:focus-visible {
+	outline: 3px solid var(--color-ring);
+	outline-offset: 2px;
+}
+
+/*
+ * Graph: preview. It is part of the node, so the pointer can move onto it, and its padding bridges the gap to it. It
+ * stays while the node is hovered or has keyboard focus, until the script marks it dismissed.
+ */
+
+.wf-graph-preview {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	width: 18rem;
+	padding-top: 0.375rem;
+	visibility: hidden;
+	transform: scale(var(--wf-graph-unscale, 1));
+	transform-origin: top left;
+}
+
+.wf-graph-preview-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.5rem 0.75rem;
+	font-size: 0.8125rem;
+	overflow-wrap: anywhere;
+	color: var(--color-foreground);
+	background-color: var(--color-card);
+	border: 1px solid var(--color-input);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+	box-shadow: var(--shadow-md);
+}
+
+.wf-graph-preview-title {
+	font-weight: 600;
+}
+
+.wf-graph-preview-label {
+	color: var(--color-muted-foreground);
+}
+
+.wf-graph-preview-payload {
+	display: block;
+	max-height: 6.5rem;
+	overflow: hidden;
+	white-space: pre-wrap;
+}
+
+.wf-graph [data-flow-node]:hover .wf-graph-preview,
+.wf-graph [data-flow-node]:focus-visible .wf-graph-preview {
+	visibility: visible;
+}
+
+.wf-graph-node[data-preview-above] > .wf-graph-preview {
+	top: auto;
+	bottom: 100%;
+	padding-top: 0;
+	padding-bottom: 0.375rem;
+	transform-origin: bottom left;
+}
+
+.wf-graph [data-flow-node] .wf-graph-node[data-preview-dismissed] > .wf-graph-preview {
+	visibility: hidden;
+}
+
+/* Step panel */
+
+.wf-step {
+	padding: 1rem;
+	overflow-wrap: anywhere;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+.wf-step-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+}
+
+.wf-step-title {
+	flex: 1 1 8rem;
+	min-width: 0;
+	margin: 0;
+}
+
+.wf-step-heading {
+	margin: 1rem 0 0.25rem;
+	font-size: 0.875rem;
+}
+
+.wf-step-text {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.wf-step-attempts {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wf-step-attempts li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+/* Lumeo has no outlined button in the warning colour. */
+.wf-step-rerun {
+	margin-bottom: 0.75rem;
+	border-color: var(--color-warning);
+	color: var(--color-warning-text);
+}
+
+/* Logs: of an execution in its tab, and of a step in the step panel, where they scroll */
+
+.wf-log {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.wf-log-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.wf-log-filter {
+	flex: 0 1 16rem;
+	min-width: 10rem;
+}
+
+.wf-log-note {
+	margin: 0;
+}
+
+.wf-log-entries {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-wrap: anywhere;
+}
+
+.wf-step-logs .wf-log-entries {
+	max-height: 24rem;
+	overflow: auto;
+}
+
+.wf-log-entries:focus-visible {
+	outline: 3px solid var(--color-ring);
+	outline-offset: 2px;
+}
+
+/* The level is written out; the edge only helps to find it */
+.wf-log-entry {
+	padding: 0.25rem 0.5rem;
+	border-left: 0.25rem solid var(--color-border);
+}
+
+.wf-log-entry--information { border-left-color: var(--color-info); }
+.wf-log-entry--warning { border-left-color: var(--color-warning); }
+.wf-log-entry--error { border-left-color: var(--color-destructive); }
+
+.wf-log-meta {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 0.75rem;
+	font-size: 0.8125rem;
+}
+
+.wf-log-message {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.wf-log-more {
+	align-self: flex-start;
+}
+
+/* Re-run confirmation */
+
+.wf-rerun {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	overflow-wrap: anywhere;
+}
+
+.wf-rerun h3,
+.wf-rerun p,
+.wf-rerun ul {
+	margin: 0;
+}
+
+.wf-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	overflow-wrap: anywhere;
+}
+
+.wf-dialog > p {
+	margin: 0;
+}
+
+.wf-dialog-actions {
+	justify-content: flex-end;
+	margin-top: 1rem;
+}
+
+.wf-step-failure {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.wf-step-stack {
+	max-height: 20rem;
+	margin: 0;
+	padding: 0.5rem;
+	overflow: auto;
+	font-size: 0.75rem;
+	white-space: pre-wrap;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+/* Export of a run */
+
+.wf-run-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.wf-export {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.wf-export-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+}
+
+.wf-export-note {
+	max-width: 36rem;
+	margin: 0;
+	font-size: 0.75rem;
+	text-align: right;
+}
+
+@media (max-width: 599px) {
+	.wf-export {
+		align-items: flex-start;
+	}
+
+	.wf-export-actions {
+		justify-content: flex-start;
+	}
+
+	.wf-export-note {
+		text-align: left;
+	}
+}
+
+/* Recent runs: the grid scrolls sideways, the step names stay in view */
+
+.wf-runs-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.wf-runs-legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.wf-runs {
+	overflow-x: auto;
+}
+
+.wf-runs:focus-visible {
+	outline: 3px solid var(--color-ring);
+	outline-offset: 2px;
+}
+
+.wf-runs-grid {
+	border-collapse: collapse;
+}
+
+.wf-runs-grid th,
+.wf-runs-grid td {
+	padding: 0.25rem 0.5rem;
+	border-bottom: 1px solid var(--color-border);
+	text-align: center;
+	vertical-align: middle;
+}
+
+.wf-runs-grid tr > :first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	background: var(--color-card);
+	text-align: left;
+}
+
+.wf-runs-grid th.wf-runs-run {
+	vertical-align: bottom;
+	font-weight: normal;
+}
+
+.wf-runs-run > * {
+	display: block;
+}
+
+.wf-runs-id {
+	max-width: 12rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wf-runs-time {
+	font-size: 0.75rem;
+}
+
+.wf-runs-state {
+	display: inline-flex;
+}
+
+/* Child workflows: one below the other, each with its own children indented below it */
+
+.wf-tree {
+	min-width: 0;
+}
+
+.wf-tree-node {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	overflow-wrap: anywhere;
+}
+
+.wf-tree-more {
+	color: var(--color-primary);
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* Cleanup: the entities to delete, one below the other */
+
+.wf-checklist {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-wrap: anywhere;
+}
+
+/* Activity on the dashboard: one small chart for each kind, all on one scale, and the table with the same numbers */
+
+.wf-trend-panels {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.75rem;
+}
+
+.wf-trend-panel {
+	min-width: 0;
+	margin: 0;
+	padding: 0.75rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--ui-radius-surface, var(--radius-md));
+}
+
+.wf-trend-panel figcaption {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.wf-trend-total {
+	margin-left: auto;
+	font-weight: 600;
+}
+
+.wf-trend-key {
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 2px;
+}
+
+/*
+ * The colours of the kinds are the status colours of the scheme: created in the primary one, completed as a success,
+ * failed as an error and any other end as a warning. Declared on the root because the chart script reads them from there.
+ */
+:root {
+	--color-wf-trend-created: var(--color-primary);
+	--color-wf-trend-completed: var(--color-success);
+	--color-wf-trend-failed: var(--color-destructive);
+	--color-wf-trend-other: var(--color-warning);
+}
+
+.wf-trend-created {
+	background-color: var(--color-wf-trend-created);
+}
+
+.wf-trend-completed {
+	background-color: var(--color-wf-trend-completed);
+}
+
+.wf-trend-failed {
+	background-color: var(--color-wf-trend-failed);
+}
+
+.wf-trend-other {
+	background-color: var(--color-wf-trend-other);
+}
+
+.wf-trend-scale,
+.wf-trend-axis {
+	font-size: 0.75rem;
+}
+
+.wf-trend-plot {
+	height: 6rem;
+	border-top: 1px solid var(--ui-chart-gridline, var(--color-border));
+	border-bottom: 1px solid var(--ui-chart-axis, var(--color-border));
+}
+
+.wf-trend-axis {
+	display: flex;
+	justify-content: space-between;
+}
+
+.wf-trend-table {
+	margin-top: 0.5rem;
+}
+
+.wf-trend-table summary {
+	cursor: pointer;
+}
+
+.wf-trend-scroll {
+	overflow-x: auto;
+}
+
+.wf-trend-table table {
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.wf-trend-table th,
+.wf-trend-table td {
+	padding: 0.25rem 0.75rem;
+	text-align: right;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.wf-trend-table th[scope="row"] {
+	font-weight: normal;
+	text-align: left;
+	white-space: nowrap;
+}
+
+/* Why something failed, what an instance waits for and the rest of a long history */
+
+.wf-failure-details {
+	min-width: 0;
+}
+
+.wf-failure-properties {
+	margin: 0.25rem 0;
+}
+
+.wf-stack pre {
+	max-height: 20rem;
+	margin: 0.25rem 0 0;
+	overflow: auto;
+	font-size: 0.8125rem;
+}
+
+.wf-stack summary,
+.wf-cause summary {
+	cursor: pointer;
+}
+
+.wf-cause > .wf-failure-details {
+	padding-left: 1rem;
+}
+
+.wf-pending p {
+	margin: 0 0 0.5rem;
+}
+
+.wf-history-more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	margin-top: 0.5rem;
+}
+
+/* Entity calls, workers and administration */
+
+.wf-call-result {
+	margin-top: 0.75rem;
+}
+
+.wf-call-result p {
+	margin: 0.25rem 0;
+}
+
+.wf-worker-definitions summary {
+	cursor: pointer;
+}
+
+.wf-admin-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* Live updates: toolbar of a followed instance */
+
+.wf-live-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.75rem;
+}
+
+.wf-live-choice {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 7rem;
+}
+
+/* A wide table scrolls in a region of its own, which takes the focus, and not in the wrapper of the table. */
+
+.wf-table-scroll {
+	overflow-x: auto;
+}
+
+.wf-table-scroll > [data-slot="table"] {
+	overflow: visible;
+}

@@ -1,0 +1,95 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@*
+	The body of the dialog that confirms running a finished instance again as a new one, with the same input or another
+	one. Confirming closes it with the request.
+*@
+
+<div class="wf-dialog">
+	<p>This starts a new instance with the name, version, input and tags of @InstanceId. That instance is not changed.</p>
+	<div class="wf-field">
+		<Label For="@NewIdId">New instance id (optional)</Label>
+		<Input id="@NewIdId" Value="@_newInstanceId" ValueChanged="@(value => _newInstanceId = value)" data-testid="wf-restart-id" />
+	</div>
+	<Checkbox Checked="_overrideInput" CheckedChanged="OnOverrideChanged" Label="Use another input" />
+	@if (_overrideInput)
+	{
+		<JsonEditor @bind-Value="_input" Label="Input (JSON; empty for none)" Lines="6" ValidityChanged="@(valid => _inputValid = valid)" />
+	}
+</div>
+<DialogFooter Class="wf-actions wf-dialog-actions">
+	<Button Variant="Button.ButtonVariant.Ghost" OnClick="Cancel" data-testid="wf-restart-cancel">Cancel</Button>
+	<Button Disabled="@(_overrideInput && !_inputValid)" OnClick="Confirm" data-testid="wf-restart-ok">Restart</Button>
+</DialogFooter>
+
+@code {
+	private readonly string _id = $"wf-restart-{Guid.NewGuid():N}";
+	private string _pagePath = string.Empty;
+	private string? _newInstanceId;
+	private string? _input;
+	private bool _overrideInput;
+	private bool _inputValid = true;
+
+	[CascadingParameter]
+	private OverlayReference Overlay { get; set; } = null!;
+
+	/// <summary>Gets or sets the instance to run again.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string InstanceId { get; set; }
+
+	/// <summary>Gets or sets its input as recorded, which another input starts from.</summary>
+	[Parameter]
+	public string? CurrentInput { get; set; }
+
+	private string NewIdId => $"{_id}-instance";
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_pagePath = new Uri(Navigation.Uri).AbsolutePath;
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <summary>Stops following the address.</summary>
+	public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+	// What was asked belongs to the page that asked, so going elsewhere answers no. A page keeps its view in the query and
+	// may replace it while the question is open, which stays on the page.
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+	{
+		if (!string.Equals(new Uri(e.Location).AbsolutePath, _pagePath, StringComparison.Ordinal))
+		{
+			_ = InvokeAsync(Cancel);
+		}
+	}
+
+	private void OnOverrideChanged(bool overrideInput)
+	{
+		_overrideInput = overrideInput;
+		_input = overrideInput ? CurrentInput : null;
+		_inputValid = true;
+	}
+
+	private void Confirm()
+	{
+		JsonElement? input = null;
+
+		if (_overrideInput && !JsonInput.TryRead(_input, out input))
+		{
+			_inputValid = false;
+			return;
+		}
+
+		Overlay.Close(new RestartWorkflowRequest
+		{
+			NewInstanceId = string.IsNullOrWhiteSpace(_newInstanceId) ? null : _newInstanceId,
+			OverrideInput = _overrideInput,
+			Input = input,
+		});
+	}
+
+	private void Cancel() => Overlay.Cancel();
+}

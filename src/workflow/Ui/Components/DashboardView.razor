@@ -1,0 +1,370 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject IServiceProvider Services
+
+@*
+	How many instances the selected task hub has in each status, each leading to the list of them, how many workers are
+	healthy and stale, how many instances were created and ended in each hour of the last day, and the instances that
+	failed in that day. The workers and the activity show only where the API offers them to the user. Hidden instances are
+	never asked for.
+*@
+
+<PageTitle>Dashboard</PageTitle>
+
+<PageHeader Title="Dashboard">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+			</LeftIcon>
+			<ChildContent>Refresh</ChildContent>
+		</Button>
+	</Actions>
+</PageHeader>
+
+<Card Class="wf-section" data-testid="wf-dashboard-instances">
+	<CardHeader>
+		<h2 class="wf-heading">Instances</h2>
+	</CardHeader>
+	<CardContent>
+		@if (_countsState is { } countsState)
+		{
+			<StateView Kind="countsState" Message="@_countsMessage" OnRetry="@(countsState == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadCountsAsync) : default)" />
+		}
+		else
+		{
+			<div class="wf-tiles">
+				<StatTile Label="All" Value="@Number(_counts?.Total)" Loading="@(_counts is null)" Href="@Links.Instances" />
+				@foreach (string status in WorkflowStatusText.All)
+				{
+					<StatTile @key="status" Label="@WorkflowStatusText.Label(status)" Value="@Number(CountOf(status))" Loading="@(_counts is null)"
+					          Icon="@WorkflowStatusText.IconOf(status)" Tone="@WorkflowStatusText.ColorOf(status)" Href="@Links.InstancesWithStatus(status)" />
+				}
+			</div>
+		}
+	</CardContent>
+</Card>
+
+@if (_showsWorkers)
+{
+	<Card Class="wf-section" data-testid="wf-dashboard-workers">
+		<CardHeader>
+			<h2 class="wf-heading">Workers</h2>
+		</CardHeader>
+		<CardContent>
+			@if (_workersState is { } workersState)
+			{
+				<StateView Kind="workersState" Message="@_workersMessage" OnRetry="@(workersState == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadWorkersAsync) : default)" />
+			}
+			else
+			{
+				<div class="wf-tiles wf-worker-tiles">
+					<StatTile Label="Healthy workers" Value="@Number(_workers?.Count(static worker => !worker.IsStale))" Loading="@(_workers is null)"
+					          Icon="@UiIcons.SUCCESS" Tone="UiTone.Success" Href="@Links.Workers" />
+					<StatTile Label="Stale workers" Value="@Number(_workers?.Count(static worker => worker.IsStale))" Loading="@(_workers is null)"
+					          Icon="@UiIcons.WARNING" Tone="UiTone.Warning" Href="@Links.Workers" />
+				</div>
+			}
+		</CardContent>
+	</Card>
+}
+
+@if (_showsTrend)
+{
+	<Card Class="wf-section" data-testid="wf-dashboard-activity">
+		<CardHeader>
+			<h2 class="wf-heading">Activity in the last 24 hours, by hour</h2>
+		</CardHeader>
+		<CardContent>
+			@if (_trendState is { } trendState)
+			{
+				<StateView Kind="trendState" Message="@_trendMessage" OnRetry="@(trendState == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadTrendAsync) : default)" />
+			}
+			else if (_trend is null)
+			{
+				<StateView Kind="ViewStateKind.Loading" />
+			}
+			else
+			{
+				<ActivityTrend Buckets="_trend.Buckets" />
+			}
+		</CardContent>
+	</Card>
+}
+
+<Card Class="wf-section" data-testid="wf-dashboard-failures">
+	<CardHeader>
+		<h2 class="wf-heading">Failed in the last 24 hours</h2>
+	</CardHeader>
+	<CardContent>
+		@if (_failuresState is { } failuresState)
+		{
+			<StateView Kind="failuresState" Message="@_failuresMessage" OnRetry="@(failuresState == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadFailuresAsync) : default)" />
+		}
+		else
+		{
+			<div class="wf-failures">
+				<RecordTable TItem="WorkflowInstanceResponse"
+				             Items="_failures"
+				             Columns="Columns()"
+				             ItemKey="@(instance => instance.InstanceId)"
+				             Caption="Recent failures"
+				             EmptyMessage="@(_knowsHidden ? "No instance failed in the last 24 hours. Hidden instances, including most sub-workflows, are not listed." : "No instance failed in the last 24 hours.")" />
+			</div>
+			<Lumeo.Link Href="@Links.InstancesWithStatus(WorkflowStatusText.FAILED)">All failed instances</Lumeo.Link>
+		}
+	</CardContent>
+</Card>
+
+@code {
+	private const int RECENT_FAILURES = 10;
+	private const string NEWEST_FIRST = "createdDesc";
+
+	private static readonly TimeSpan _recent = TimeSpan.FromDays(1);
+
+	private static readonly TimeSpan _trendInterval = TimeSpan.FromHours(1);
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private WorkflowCountsResponse? _counts;
+	private ViewStateKind? _countsState;
+	private string? _countsMessage;
+	private IReadOnlyList<WorkflowInstanceResponse>? _failures;
+	private ViewStateKind? _failuresState;
+	private string? _failuresMessage;
+	private bool _showsTrend;
+	private WorkflowTrendResponse? _trend;
+	private ViewStateKind? _trendState;
+	private string? _trendMessage;
+	private bool _showsWorkers;
+	private bool _knowsHidden;
+	private IReadOnlyList<WorkerResponse>? _workers;
+	private ViewStateKind? _workersState;
+	private string? _workersMessage;
+	private bool _loading;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public DashboardView() => _lifetimeToken = _lifetime.Token;
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		_loading = true;
+		await Task.WhenAll(LoadCountsAsync(), LoadFailuresAsync(), LoadOptionalAsync()).ConfigureAwait(true);
+		_loading = false;
+	}
+
+	// What only some users of some deployments see. Asked again with every refresh, as a failed lookup is not kept.
+	private async Task LoadOptionalAsync()
+	{
+		try
+		{
+			_showsTrend = await Permissions.IsGrantedAsync(WorkflowUiPermissions.INSTANCES, _lifetimeToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_TREND, _lifetimeToken).ConfigureAwait(true);
+			_showsWorkers = await Permissions.IsGrantedAsync(WorkflowUiPermissions.WORKERS, _lifetimeToken).ConfigureAwait(true);
+			_knowsHidden = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_HIDDEN, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			// The parts every user sees say that the API cannot be reached.
+			_showsTrend = false;
+			_showsWorkers = false;
+			_knowsHidden = false;
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			return;
+		}
+
+		await Task.WhenAll(
+			_showsTrend ? LoadTrendAsync() : Task.CompletedTask,
+			_showsWorkers ? LoadWorkersAsync() : Task.CompletedTask).ConfigureAwait(true);
+	}
+
+	private async Task LoadWorkersAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_workers = null;
+		_workersState = null;
+		_workersMessage = null;
+
+		ApiResponse<IReadOnlyList<WorkerResponse>>? response = await WorkflowApiCall
+			.TrySendAsync(() => WorkflowApiClient.ListWorkersAsync(_taskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } workers })
+		{
+			_workers = workers;
+		}
+		else
+		{
+			_workersState = WorkflowApiCall.StateOf(response?.StatusCode);
+			_workersMessage = _workersState == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("list the workers", response) : null;
+		}
+	}
+
+	private async Task LoadTrendAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_trend = null;
+		_trendState = null;
+		_trendMessage = null;
+
+		// The range ends with the current hour, so that each interval is an hour of the clock.
+		DateTimeOffset now = WorkflowLocalTime.Clock(Services).GetUtcNow();
+		DateTimeOffset from = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero) - _recent + _trendInterval;
+
+		ApiResponse<WorkflowTrendResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.GetWorkflowTrendAsync(_taskHub, from, from + _recent, _trendInterval, cancellationToken: _lifetimeToken),
+				_lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } trend })
+		{
+			_trend = trend;
+		}
+		else
+		{
+			_trendState = WorkflowApiCall.StateOf(response?.StatusCode);
+			_trendMessage = _trendState == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("count the activity", response) : null;
+		}
+	}
+
+	private async Task LoadCountsAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_counts = null;
+		_countsState = null;
+		_countsMessage = null;
+
+		ApiResponse<WorkflowCountsResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => WorkflowApiClient.CountWorkflowsAsync(_taskHub, cancellationToken: _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } counts })
+		{
+			_counts = counts;
+		}
+		else
+		{
+			_countsState = WorkflowApiCall.StateOf(response?.StatusCode);
+			_countsMessage = _countsState == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("count workflows", response) : null;
+		}
+	}
+
+	private async Task LoadFailuresAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_failures = null;
+		_failuresState = null;
+		_failuresMessage = null;
+		DateTimeOffset since = WorkflowLocalTime.Clock(Services).GetUtcNow() - _recent;
+
+		ApiResponse<WorkflowPageResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.ListWorkflowsAsync(
+					_taskHub,
+					runtimeStatus: [WorkflowStatusText.FAILED],
+					pageSize: RECENT_FAILURES,
+					completedTimeFrom: since,
+					sort: NEWEST_FIRST,
+					cancellationToken: _lifetimeToken),
+				_lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_failures = page.Instances;
+		}
+		else
+		{
+			_failuresState = WorkflowApiCall.StateOf(response?.StatusCode);
+			_failuresMessage = _failuresState == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load recent failures", response) : null;
+		}
+	}
+
+	// A status with no instance is absent from the answer.
+	private long? CountOf(string status) => _counts is null ? null : _counts.CountsByStatus.GetValueOrDefault(status);
+
+	private static string? Number(long? count) => count?.ToString("N0", CultureInfo.InvariantCulture);
+
+	private List<RecordColumn<WorkflowInstanceResponse>> Columns() =>
+	[
+		new("Instance") { Template = RenderInstance },
+		new("Name") { Text = static instance => instance.Name },
+		new("Failed") { Template = RenderCompleted },
+	];
+
+	private RenderFragment RenderInstance(WorkflowInstanceResponse instance) => __builder =>
+	{
+		<Lumeo.Link Href="@Links.Instance(instance.InstanceId)">@instance.InstanceId</Lumeo.Link>
+	};
+
+	private static RenderFragment RenderCompleted(WorkflowInstanceResponse instance) => __builder =>
+	{
+		<RelativeTime Value="@instance.CompletedTime" />
+	};
+}

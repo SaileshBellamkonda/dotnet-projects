@@ -1,0 +1,11 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<WorkflowHubScope Hub="@Hub">
+	<DashboardView />
+</WorkflowHubScope>
+
+@code {
+	/// <summary>Gets or sets the task hub from the route.</summary>
+	[Parameter]
+	public string? Hub { get; set; }
+}

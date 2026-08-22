@@ -1,0 +1,341 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject WorkflowTrail Trail
+
+@*
+	The child workflows an execution started, as one tree: for each a link to it, its name and status and, where the API
+	lists children, its own children below it. A branch reads them when it is first opened, a page at a time: a last item
+	reads the next page, and after a failed read the same item says why and tries again. The API lists hidden children
+	too, and a child it read as hidden is marked. Opening a child by a plain click is told to the trail of workflows the
+	user walked through, with the levels of the tree above it.
+*@
+
+<TreeView T="Row"
+          Items="_items"
+          LoadChildren="LoadFirstAsync"
+          OnItemClick="ActivateAsync"
+          ExpandOnRowClick="false"
+          Class="wf-tree"
+          aria-label="@AriaLabel">
+	<NodeTemplate Context="item">
+		@RenderRow(item.Value!)
+	</NodeTemplate>
+</TreeView>
+
+@code {
+	private const int PAGE_SIZE = 50;
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private List<TreeView<Row>.TreeViewItem<Row>> _items = [];
+	private bool _canExpand;
+	private bool _disposed;
+
+	// The addresses of the screens of the hub whose children these are.
+	private WorkflowHubUrls Links => Urls.ForHub(Hubs.Current);
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ChildWorkflowNode() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the child workflows at the top of the tree.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required IReadOnlyList<Root> Roots { get; set; }
+
+	/// <summary>
+	/// Gets or sets the id of the instance whose children the roots are. With it, opening a child by a plain click is told to
+	/// the trail of workflows the user walked through; without it nothing is.
+	/// </summary>
+	[Parameter]
+	public string? ParentInstanceId { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the tree.</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "Child workflows";
+
+	// The children are shown at once, as leaves until it is known whether the user may open them.
+	/// <inheritdoc/>
+	protected override void OnInitialized() => ShowRoots();
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet() => ShowRoots();
+
+	// Without the answer no branch can be opened, and each child is shown as it is. It is asked once for the whole tree.
+	/// <inheritdoc/>
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			_canExpand = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_LIST, _lifetimeToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_READ, _lifetimeToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_CHILDREN, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_canExpand = false;
+		}
+
+		ShowRoots();
+	}
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	// An item that stays keeps what was read below it; only what it says about the child is renewed.
+	private void ShowRoots()
+	{
+		Dictionary<long, TreeView<Row>.TreeViewItem<Row>> held = _items.ToDictionary(static item => item.Value!.Key);
+		_items =
+		[
+			.. Roots.Select(root =>
+			{
+				if (!held.TryGetValue(root.Key, out TreeView<Row>.TreeViewItem<Row>? item)
+					|| !string.Equals(item.Value!.InstanceId, root.InstanceId, StringComparison.Ordinal))
+				{
+					item = Item(new Row(RowKind.Child, root.InstanceId) { Key = root.Key }, leaf: true);
+				}
+
+				// The mark of a leaf cannot be changed on an item. The tree knows an item by what it stands for.
+				if (item.IsLeaf == _canExpand)
+				{
+					item = Item(item.Value!, !_canExpand);
+				}
+
+				item.Value!.Name = root.Name;
+				item.Value.StatusLabel = root.StatusLabel;
+				item.Value.Tone = root.Tone;
+				item.Value.Icon = root.StatusIcon;
+				return item;
+			}),
+		];
+	}
+
+	private static TreeView<Row>.TreeViewItem<Row> Item(Row row, bool leaf) => new() { Text = row.InstanceId, Value = row, IsLeaf = leaf };
+
+	// The tree is handed the list at once, so that it shows the waiting item while the first page is read.
+	private Task<List<TreeView<Row>.TreeViewItem<Row>>> LoadFirstAsync(TreeView<Row>.TreeViewItem<Row> parent)
+	{
+		List<TreeView<Row>.TreeViewItem<Row>> children = [];
+		parent.Value!.Children = children;
+		_ = ReadFirstAsync(parent.Value);
+		return Task.FromResult(children);
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nothing awaits this read, so what it throws is handed to the renderer.")]
+	private async Task ReadFirstAsync(Row parent)
+	{
+		try
+		{
+			await ReadAsync(parent, null).ConfigureAwait(true);
+		}
+		catch (Exception exception)
+		{
+			await DispatchExceptionAsync(exception).ConfigureAwait(true);
+		}
+	}
+
+	// A press on the last item of a branch reads on, or reads again; on any other item it only selects it.
+	private Task ActivateAsync(TreeView<Row>.TreeViewItem<Row> item)
+		=> item.Value is { Kind: RowKind.More or RowKind.Failed, Parent: { Children: { } siblings } parent } row && siblings.Remove(item)
+			? ReadAsync(parent, row.ContinuationToken)
+			: Task.CompletedTask;
+
+	// Reads one page below a child and puts it at the end of its branch, followed by what comes next.
+	private async Task ReadAsync(Row parent, string? continuationToken)
+	{
+		if (_disposed || parent.Children is not { } children)
+		{
+			return;
+		}
+
+		TreeView<Row>.TreeViewItem<Row> waiting = Item(new Row(RowKind.Loading, parent.InstanceId), leaf: true);
+		children.Add(waiting);
+		StateHasChanged();
+
+		string taskHub = Hubs.Current;
+		ApiResponse<WorkflowPageResponse>? response;
+
+		try
+		{
+			response = await WorkflowApiCall
+				.TrySendAsync(
+					() => WorkflowApiClient.ListChildWorkflowsAsync(taskHub, parent.InstanceId, parent.ExecutionId, PAGE_SIZE, continuationToken, _lifetimeToken),
+					_lifetimeToken)
+				.ConfigureAwait(true);
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			return;
+		}
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		children.Remove(waiting);
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			children.AddRange(page.Instances.Select(child => Item(
+				new Row(RowKind.Child, child.InstanceId)
+				{
+					Parent = parent,
+					ExecutionId = child.ExecutionId,
+					Name = child.Name,
+					StatusLabel = WorkflowStatusText.Label(child.Status),
+					Tone = WorkflowStatusText.ColorOf(child.Status),
+					Icon = WorkflowStatusText.IconOf(child.Status),
+					IsHidden = child.IsHidden,
+				},
+				leaf: false)));
+
+			if (page.ContinuationToken is { } next)
+			{
+				children.Add(Item(new Row(RowKind.More, parent.InstanceId) { Parent = parent, ContinuationToken = next, Shown = children.Count }, leaf: true));
+			}
+			else if (children.Count == 0)
+			{
+				children.Add(Item(new Row(RowKind.Empty, parent.InstanceId), leaf: true));
+			}
+		}
+		else
+		{
+			children.Add(Item(
+				new Row(RowKind.Failed, parent.InstanceId)
+				{
+					Parent = parent,
+					ContinuationToken = continuationToken,
+					Message = WorkflowApiCall.DescribeRefusal("load child workflows", response),
+				},
+				leaf: true));
+		}
+
+		StateHasChanged();
+	}
+
+	private RenderFragment RenderRow(Row row) => __builder =>
+	{
+		switch (row.Kind)
+		{
+			case RowKind.Child:
+				// What the link is drawn with: a click can be handled after the page has moved on.
+				string address = Links.Instance(row.InstanceId);
+				string hub = Hubs.Current;
+				string? from = ParentInstanceId;
+				<span class="wf-tree-node">
+					<Lumeo.Link Href="@address" @onclick="args => Opened(args, hub, from, address, row)">@row.InstanceId</Lumeo.Link>
+					<span class="ui-text-muted">@row.Name</span>
+					@if (row.StatusLabel is { } label)
+					{
+						<StatusChip Label="@label" Tone="@row.Tone" Icon="@row.Icon" />
+					}
+					@if (row.IsHidden)
+					{
+						<Badge Variant="Badge.BadgeVariant.Secondary" data-testid="wf-hidden-badge">Hidden</Badge>
+					}
+				</span>
+				break;
+			case RowKind.Loading:
+				<Spinner AriaLabel="Loading child workflows" Size="Lumeo.Size.Sm" />
+				break;
+			case RowKind.Empty:
+				<span class="ui-text-muted">No child workflow has run yet.</span>
+				break;
+			case RowKind.More:
+				<span class="wf-tree-more" data-testid="wf-tree-more">Show more (@row.Shown shown)</span>
+				break;
+			default:
+				<span class="wf-tree-node" data-testid="wf-tree-error">
+					<span role="alert">@row.Message</span>
+					<span class="wf-tree-more">Try again</span>
+				</span>
+				break;
+		}
+	};
+
+	// The trail hears of a click that opens the child in this tab. A child whose address is the filtered list, as one with a
+	// dot segment has, has no page that would ever answer.
+	private void Opened(MouseEventArgs args, string hub, string? from, string address, Row row)
+	{
+		if (from is null || !WorkflowTrail.IsPlainLeftClick(args) || address.Contains('?', StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		List<TrailEntry> between = [];
+
+		for (Row? above = row.Parent; above is not null; above = above.Parent)
+		{
+			between.Insert(0, new TrailEntry(above.InstanceId, above.Name, ExecutionId: null));
+		}
+
+		Trail.Opened(hub, from, between, new TrailEntry(row.InstanceId, row.Name, ExecutionId: null));
+	}
+
+	/// <summary>A child workflow at the top of the tree.</summary>
+	/// <param name="Key">What tells the call that started it from the others, such as the id of its node in the run.</param>
+	/// <param name="InstanceId">The id of the child instance.</param>
+	/// <param name="Name">The name of the workflow.</param>
+	/// <param name="StatusLabel">The state of the child, in words.</param>
+	/// <param name="Tone">The tone of that state.</param>
+	/// <param name="StatusIcon">The icon of that state, a key of <see cref="UiIcons"/>.</param>
+	public sealed record Root(long Key, string InstanceId, string? Name, string StatusLabel, UiTone Tone, string StatusIcon);
+
+	private enum RowKind
+	{
+		Child,
+		Loading,
+		Empty,
+		More,
+		Failed,
+	}
+
+	// What one item of the tree stands for. It is told apart by its reference, so what it says can be renewed.
+	private sealed class Row(RowKind kind, string instanceId)
+	{
+		public RowKind Kind { get; } = kind;
+
+		// The child of a child item; the parent's of the others.
+		public string InstanceId { get; } = instanceId;
+
+		public long Key { get; init; }
+
+		public string? ExecutionId { get; init; }
+
+		public string? Name { get; set; }
+
+		public string? StatusLabel { get; set; }
+
+		public UiTone Tone { get; set; }
+
+		public string? Icon { get; set; }
+
+		// Only a child read from the API says it: the history, which names the top ones, does not.
+		public bool IsHidden { get; init; }
+
+		public Row? Parent { get; init; }
+
+		public string? ContinuationToken { get; init; }
+
+		public int Shown { get; init; }
+
+		public string? Message { get; init; }
+
+		// What was read below this child, which is the list the tree shows.
+		public List<TreeView<Row>.TreeViewItem<Row>>? Children { get; set; }
+	}
+}

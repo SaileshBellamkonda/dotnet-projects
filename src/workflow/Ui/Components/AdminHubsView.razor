@@ -1,0 +1,216 @@
+@implements IDisposable
+@inject IWorkflowAdminApiClient AdminApiClient
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+
+@*
+	The task hubs the API serves: creating a hub's backing resources, and deleting a hub's with everything in them, which
+	takes typing its name.
+*@
+
+<PageTitle>Task hubs</PageTitle>
+
+<PageHeader Title="Task hubs" />
+
+<AdminGate OnGranted="LoadAsync">
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+	}
+	else if (_message is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_message</Alert>
+	}
+
+	@if (_listState is { } listState)
+	{
+		<StateView Kind="listState" Message="@_listMessage" OnRetry="@(listState == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+	}
+	else
+	{
+		<RecordTable TItem="string"
+		             Items="_hubs"
+		             Columns="Columns()"
+		             ItemKey="@(hub => hub)"
+		             Caption="Task hubs" />
+	}
+</AdminGate>
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private IReadOnlyList<string>? _hubs;
+	private ViewStateKind? _listState;
+	private string? _listMessage;
+	private string? _error;
+	private string? _message;
+	private bool _busy;
+
+	// Whether a question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public AdminHubsView() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <summary>Ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	// A user who may not list the hubs administers the selected one only.
+	private async Task LoadAsync()
+	{
+		_listState = null;
+		_listMessage = null;
+		_hubs = null;
+		bool listable;
+
+		try
+		{
+			listable = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.HUB_LIST, _lifetimeToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.HUBS_LIST, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_listState = ViewStateKind.Error;
+			_listMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+			return;
+		}
+
+		// The page may have been left while the permissions were read.
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (!listable)
+		{
+			_hubs = [_taskHub];
+			return;
+		}
+
+		ApiResponse<HubListResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => WorkflowApiClient.ListHubsAsync(_lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } list })
+		{
+			_hubs = [.. list.Hubs.Select(static hub => hub.Name)];
+		}
+		else
+		{
+			_listState = WorkflowApiCall.StateOf(response?.StatusCode);
+			_listMessage = _listState == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("list the task hubs", response) : null;
+		}
+	}
+
+	private List<RecordColumn<string>> Columns() =>
+	[
+		new("Task hub") { Template = RenderName },
+		new("Actions") { Template = RenderActions },
+	];
+
+	private RenderFragment RenderName(string hub) => __builder =>
+	{
+		<span class="ui-mono">@hub</span>
+		@if (string.Equals(hub, _taskHub, StringComparison.Ordinal))
+		{
+			<span class="ui-text-muted wf-selected-hub"> (selected)</span>
+		}
+	};
+
+	private RenderFragment RenderActions(string hub) => __builder =>
+	{
+		<div class="wf-admin-actions">
+			<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="_busy" OnClick="@(() => ConfirmInitializeAsync(hub))" aria-label="@($"Initialize {hub}")">Initialize</Button>
+			<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Destructive" Disabled="_busy" OnClick="@(() => ConfirmDeleteAsync(hub))" aria-label="@($"Delete {hub}")">Delete</Button>
+		</div>
+	};
+
+	private async Task ConfirmInitializeAsync(string hub)
+	{
+		string message = $"This creates the backing resources of task hub '{hub}' where they do not exist yet. What exists stays.";
+
+		if (await ConfirmAsync("Initialize task hub", message, "Initialize").ConfigureAwait(true))
+		{
+			await RunAsync(
+				() => AdminApiClient.CreateHubAsync(hub, _lifetimeToken),
+				$"Task hub '{hub}' is initialized.",
+				$"initialize task hub '{hub}'").ConfigureAwait(true);
+		}
+	}
+
+	private async Task ConfirmDeleteAsync(string hub)
+	{
+		string message = $"This permanently deletes everything in task hub '{hub}' - instances, entities, histories and queued messages - and revokes its API keys. It cannot be undone.";
+
+		if (await ConfirmAsync("Delete task hub", message, "Delete hub", UiTone.Error, hub).ConfigureAwait(true))
+		{
+			await RunAsync(
+				() => AdminApiClient.DeleteHubAsync(hub, _lifetimeToken),
+				$"The resources of task hub '{hub}' are deleted and its API keys revoked. Initialize it to use it again.",
+				$"delete task hub '{hub}'").ConfigureAwait(true);
+		}
+	}
+
+	private async Task<bool> ConfirmAsync(string title, string message, string confirmText, UiTone confirmTone = UiTone.Primary, string? requiredText = null)
+	{
+		// A button that is disabled can still be pressed before the page shows it so.
+		if (_busy || _confirming)
+		{
+			return false;
+		}
+
+		_error = null;
+		_message = null;
+
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(Overlays, title, message, confirmText, confirmTone, requiredText: requiredText).ConfigureAwait(true);
+		_confirming = false;
+
+		return !_disposed && confirmed;
+	}
+
+	private async Task RunAsync(Func<Task<ApiResponse<string>>> action, string success, string failureAction)
+	{
+		_busy = true;
+		ApiResponse<string>? response = await WorkflowApiCall.TrySendAsync(action, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (response is { IsSuccessStatusCode: true })
+		{
+			_message = success;
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeRefusal(failureAction, response);
+		}
+	}
+}

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Ui
+	The screens of the workflow product as a UI module that any Blazor shell can host: routable pages under workflow/,
+	the public components they are made of, the run graph, and the module registration (navigation, permissions, API
+	client). It takes its colours and fonts from the host's theme and knows no shell: test/architecture enforces that its
+	only project references are the UI contracts, the component kit and the workflow API client. It runs on the server
+	and in the browser, so it takes no server framework reference.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>Workflow screens for Blazor as a UI module for any shell: instances, run graph, step panel and entities, usable on the server and in the browser.</Description>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+	</PropertyGroup>
+
+	<!-- What a host has to supply, shown with the package. -->
+	<ItemGroup>
+		<None Include="README.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+	<!--
+		Approvals/ is a separate project (Workflow.Ui.Approvals), the opt-in inbox, nested under this one. Without these
+		exclusions, this project's own default SDK item globs would sweep up its files (and its obj/ generated
+		AssemblyInfo/GlobalUsings) as if they were this project's own.
+	-->
+	<ItemGroup>
+		<Compile Remove="Approvals\**\*" />
+		<Content Remove="Approvals\**\*" />
+		<EmbeddedResource Remove="Approvals\**\*" />
+		<None Remove="Approvals\**\*" />
+		<Resource Remove="Approvals\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Lumeo.Charts" />
+		<PackageReference Include="Lumeo.Flow" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+		<PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Ui\Ui.csproj" />
+		<ProjectReference Include="..\Api\Client\Workflow.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Ui.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.Options" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>

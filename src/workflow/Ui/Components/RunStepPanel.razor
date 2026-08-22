@@ -1,0 +1,435 @@
+@*
+	What one node of a run graph holds: input, output, details, failure, the attempts of a retried step and, when the host
+	passes them, its log lines. It shows what it is given and reads nothing itself, so the node passed in is expected to
+	carry its payloads in full. What can be done with the node is the host's: an action is shown only when the host listens
+	for it.
+*@
+
+<section class="wf-step @Class" aria-label="Step details">
+	@if (Node is null)
+	{
+		@if (ErrorMessage is null)
+		{
+			<p class="ui-text-muted">Select a step to see its input and output.</p>
+		}
+		else
+		{
+			@RenderError()
+		}
+	}
+	else
+	{
+		<div class="wf-step-header">
+			<h3 class="wf-heading wf-step-title">@RunGraphText.Title(Node)</h3>
+			<StatusChip Label="@RunGraphText.StateLabel(Node)" Tone="@RunGraphText.StateColor(Node.State)" Icon="@RunGraphText.StateIcon(Node.State)" />
+			@if (OnClose.HasDelegate)
+			{
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ui-icon-button--small" OnClick="CloseAsync" aria-label="Close step details" data-testid="wf-step-close">
+					<Icon Svg="@UiIcons.Find(UiIcons.CLOSE)" Size="Lumeo.Size.Sm" />
+				</Button>
+			}
+		</div>
+
+		@if (OnRerun.HasDelegate)
+		{
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" Class="wf-step-rerun" Disabled="RerunDisabled" OnClick="RerunAsync" data-testid="wf-step-rerun">
+				<Icon Svg="@UiIcons.Find(UiIcons.RERUN)" Size="Lumeo.Size.Sm" /> Re-run from here
+			</Button>
+		}
+
+		@if (ErrorMessage is not null)
+		{
+			@RenderError()
+		}
+
+		@if (Loading)
+		{
+			<StateView Kind="ViewStateKind.Loading" Message="Loading step details…" />
+		}
+		else
+		{
+			<KeyValueGrid Items="Details(Node)" />
+
+			@if (Attempts.Count > 1)
+			{
+				<h4 class="wf-heading wf-step-heading">Attempts</h4>
+				<ol class="wf-step-attempts">
+					@foreach (RunGraphNode attempt in Attempts)
+					{
+						<li @key="attempt.Id" aria-current="@(attempt.Id == Node.Id ? "step" : null)">
+							@if (attempt.Id != Node.Id && OnSelectAttempt.HasDelegate)
+							{
+								<Button Variant="Button.ButtonVariant.Link" Size="Button.ButtonSize.Sm" OnClick="@(() => OnSelectAttempt.InvokeAsync(attempt.Id))">@AttemptName(attempt)</Button>
+							}
+							else
+							{
+								<span>@AttemptName(attempt)</span>
+							}
+							<StatusChip Label="@RunGraphText.StateLabel(attempt)" Tone="@RunGraphText.StateColor(attempt.State)" Icon="@RunGraphText.StateIcon(attempt.State)" />
+						</li>
+					}
+				</ol>
+			}
+
+			@* After a failed read there is nothing to say about the payloads, so nothing is said about them. *@
+			@if (ErrorMessage is null)
+			{
+				@if (Node.Failure is { } failure)
+				{
+					<h4 class="wf-heading wf-step-heading">Failure</h4>
+					@RenderFailure(failure, 0)
+				}
+				@if (Node.Kind == RunGraphNodeKind.Approval)
+				{
+					<h4 class="wf-heading wf-step-heading">Description</h4>
+					@if (Node.Description is { } description)
+					{
+						<p class="wf-step-text wf-step-description">@description</p>
+					}
+					else
+					{
+						<p class="ui-text-muted">No description recorded.</p>
+					}
+					@if (Node.DecisionReason is { } reason)
+					{
+						<h4 class="wf-heading wf-step-heading">Reason</h4>
+						<p class="wf-step-text wf-step-reason">@reason</p>
+					}
+				}
+				@if (HasInput(Node.Kind))
+				{
+					<h4 class="wf-heading wf-step-heading">Input</h4>
+					<div class="wf-step-input">
+						@RenderPayload(Node, "Input", Node.Input, "No input recorded.")
+					</div>
+				}
+				@if (Node.Kind == RunGraphNodeKind.ContinuedAsNew)
+				{
+					<h4 class="wf-heading wf-step-heading">Next execution</h4>
+					@RenderNextExecution(Node)
+				}
+				@if (HasOutput(Node.Kind))
+				{
+					<h4 class="wf-heading wf-step-heading">Output</h4>
+					<div class="wf-step-output">
+						@if (Node.Kind == RunGraphNodeKind.ContinuedAsNew)
+						{
+							<p class="ui-text-muted">The input of the next execution.</p>
+						}
+						@RenderPayload(Node, "Output", OutputOf(Node), MissingOutput(Node))
+					</div>
+				}
+				@if (Node.Kind is RunGraphNodeKind.Timer or RunGraphNodeKind.EntityLock)
+				{
+					<p class="ui-text-muted">@(Node.Kind == RunGraphNodeKind.Timer ? "A timer has no input or output." : "An entity lock has no input or output.")</p>
+				}
+			}
+		}
+
+		@* Outside the branches above, so that reading the payloads again does not start the log over. *@
+		@if (Logs is not null)
+		{
+			<h4 class="wf-heading wf-step-heading">Logs</h4>
+			<div class="wf-step-logs">
+				@Logs
+			</div>
+		}
+	}
+</section>
+
+@code {
+	// A chain of causes longer than this is cut.
+	private const int MAX_FAILURE_DEPTH = 10;
+
+	/// <summary>
+	/// Gets or sets the selected node, or <see langword="null"/> when none is selected, in which case no payload is shown.
+	/// </summary>
+	[Parameter]
+	public RunGraphNode? Node { get; set; }
+
+	/// <summary>Gets or sets whether the payloads of <see cref="Node"/> are still being read.</summary>
+	[Parameter]
+	public bool Loading { get; set; }
+
+	/// <summary>Gets or sets why the node or its payloads could not be read, or <see langword="null"/>.</summary>
+	[Parameter]
+	public string? ErrorMessage { get; set; }
+
+	/// <summary>Gets or sets what trying again does after a failure. The button is shown only when this is set.</summary>
+	[Parameter]
+	public EventCallback OnRetry { get; set; }
+
+	/// <summary>Gets or sets what closing the panel does. The button is shown only when this is set.</summary>
+	[Parameter]
+	public EventCallback OnClose { get; set; }
+
+	/// <summary>
+	/// Gets or sets the execution that took over, for a continued-as-new node. Its input is shown as the node's output.
+	/// </summary>
+	[Parameter]
+	public WorkflowInstanceResponse? NextExecution { get; set; }
+
+	/// <summary>Gets or sets the address that opens <see cref="NextExecution"/>.</summary>
+	[Parameter]
+	public string? NextExecutionHref { get; set; }
+
+	/// <summary>Gets or sets the address of the instance the node targets, such as a sub-workflow's.</summary>
+	[Parameter]
+	public string? TargetInstanceHref { get; set; }
+
+	/// <summary>
+	/// Gets or sets what a plain click on the link of <see cref="TargetInstanceHref"/> tells the host, before the browser
+	/// follows it. A click with a modifier or another button, which opens the target elsewhere, tells nothing.
+	/// </summary>
+	[Parameter]
+	public EventCallback<MouseEventArgs> OnTargetOpened { get; set; }
+
+	/// <summary>
+	/// Gets or sets what running the execution again from this node does. The button is shown only when this is set, so
+	/// the host sets it only for a node and a user it is open to.
+	/// </summary>
+	[Parameter]
+	public EventCallback OnRerun { get; set; }
+
+	/// <summary>Gets or sets whether the button of <see cref="OnRerun"/> is disabled, such as while a request is sent.</summary>
+	[Parameter]
+	public bool RerunDisabled { get; set; }
+
+	/// <summary>
+	/// Gets or sets the attempts of the retried call <see cref="Node"/> is one of, the first one first; see
+	/// <see cref="RunGraph.AttemptsOf"/>. They are listed when there are at least two.
+	/// </summary>
+	[Parameter]
+	public IReadOnlyList<RunGraphNode> Attempts { get; set; } = [];
+
+	/// <summary>Gets or sets what selecting another attempt does. Without it the attempts cannot be selected.</summary>
+	[Parameter]
+	public EventCallback<long?> OnSelectAttempt { get; set; }
+
+	/// <summary>
+	/// Gets or sets what <see cref="Node"/> logged, shown under its own heading, such as an
+	/// <see cref="ExecutionLogView"/> of its task. Without it the panel says nothing about logs.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? Logs { get; set; }
+
+	/// <summary>Gets or sets additional CSS classes of the panel.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private static string AttemptName(RunGraphNode attempt) => string.Create(CultureInfo.InvariantCulture, $"Attempt {attempt.Attempt}");
+
+	private static bool HasInput(RunGraphNodeKind kind)
+		=> kind is RunGraphNodeKind.Start or RunGraphNodeKind.Step or RunGraphNodeKind.SubWorkflow or RunGraphNodeKind.EntityCall;
+
+	private static bool HasOutput(RunGraphNodeKind kind)
+		=> kind is RunGraphNodeKind.End or RunGraphNodeKind.ContinuedAsNew or RunGraphNodeKind.Step or RunGraphNodeKind.SubWorkflow
+			or RunGraphNodeKind.EntityCall or RunGraphNodeKind.EventWait;
+
+	private static List<KeyValueItem> FailureItems(RunGraphFailure failure)
+	{
+		List<KeyValueItem> items = [];
+		Add("Error type", failure.ErrorType, monospace: true);
+		Add("Message", failure.ErrorMessage, monospace: false);
+		Add("Reason", failure.Reason, monospace: false);
+		Add("Details", failure.Details, monospace: false);
+		return items;
+
+		void Add(string label, string? value, bool monospace)
+		{
+			if (!string.IsNullOrEmpty(value))
+			{
+				items.Add(new KeyValueItem(label, value) { Monospace = monospace });
+			}
+		}
+	}
+
+	private static List<KeyValueItem> NextItems(WorkflowInstanceResponse next) =>
+	[
+		new("Execution id", next.ExecutionId) { Monospace = true, Copyable = true },
+		new("Status", next.Status),
+		TimeItem("Started", next.CreatedTime),
+	];
+
+	private static RenderFragment RenderTime(DateTimeOffset value, string? note) => __builder =>
+	{
+		<LocalTime Value="value" />
+		@note
+	};
+
+	private RenderFragment RenderLink(string address, string text)
+	{
+		// What the link is drawn with: a click can be handled after the panel was given another node.
+		EventCallback<MouseEventArgs> opened = OnTargetOpened;
+
+		return __builder =>
+		{
+			<Lumeo.Link Href="@address" @onclick="args => OpenTargetAsync(opened, args)">@text</Lumeo.Link>
+		};
+	}
+
+	private static Task OpenTargetAsync(EventCallback<MouseEventArgs> opened, MouseEventArgs args)
+		=> WorkflowTrail.IsPlainLeftClick(args) ? opened.InvokeAsync(args) : Task.CompletedTask;
+
+	private static KeyValueItem TimeItem(string label, DateTimeOffset value, string? note = null)
+		=> new(label) { Content = RenderTime(value, note) };
+
+	private static RenderFragment RenderPayload(RunGraphNode node, string label, string? value, string missing) => __builder =>
+	{
+		@if (value is null)
+		{
+			<p class="ui-text-muted">@missing</p>
+		}
+		else
+		{
+			@* The key gives each node a viewer of its own, so that what was opened or chosen in one is not carried to the next. *@
+			<JsonViewer @key="@(string.Create(CultureInfo.InvariantCulture, $"{node.Id}:{label}"))" Value="@value" AriaLabel="@label" ExpandDepth="2" />
+		}
+	};
+
+	private string? OutputOf(RunGraphNode node) => node.Kind == RunGraphNodeKind.ContinuedAsNew ? NextExecution?.Input : node.Output;
+
+	private string MissingOutput(RunGraphNode node) => node switch
+	{
+		{ Kind: RunGraphNodeKind.ContinuedAsNew } => NextExecution is null ? "The next execution is not known." : "The next execution has no input.",
+		{ State: RunGraphNodeState.Pending or RunGraphNodeState.Scheduled or RunGraphNodeState.Queued or RunGraphNodeState.Running or RunGraphNodeState.Waiting } => "Not finished yet.",
+		{ State: RunGraphNodeState.NotRecorded } => "The outcome is not recorded.",
+		{ State: RunGraphNodeState.Failed } => "No output: it failed.",
+		_ => "No output recorded.",
+	};
+
+	private List<KeyValueItem> Details(RunGraphNode node)
+	{
+		List<KeyValueItem> items = [new("Kind", RunGraphText.KindLabel(node.Kind))];
+
+		bool isApproval = node.Kind == RunGraphNodeKind.Approval;
+
+		if (!string.IsNullOrWhiteSpace(node.Name))
+		{
+			bool isWorkflow = node.Kind is RunGraphNodeKind.Start or RunGraphNodeKind.End or RunGraphNodeKind.ContinuedAsNew;
+			items.Add(new KeyValueItem(isWorkflow ? "Workflow" : isApproval ? "Group" : "Name", node.Name));
+		}
+
+		if (node.ApprovalId is { } approvalId)
+		{
+			items.Add(new KeyValueItem("Approval id", approvalId) { Monospace = true });
+		}
+
+		if (node.DecidedBy is { } decidedBy)
+		{
+			items.Add(new KeyValueItem("Decided by", decidedBy));
+		}
+
+		if (node.Version is not null)
+		{
+			items.Add(new KeyValueItem("Version", node.Version));
+		}
+
+		if (node.Attempt is { } attempt)
+		{
+			items.Add(new KeyValueItem("Attempt", attempt.ToString(CultureInfo.InvariantCulture)));
+		}
+
+		if (node.TargetInstanceId is { } target)
+		{
+			items.Add(new KeyValueItem("Instance", target)
+			{
+				Monospace = true,
+				Content = TargetInstanceHref is { } address ? RenderLink(address, target) : null,
+			});
+		}
+
+		if (node.LockSet.Count > 0)
+		{
+			items.Add(new KeyValueItem("Entities", string.Join(", ", node.LockSet)) { Monospace = true });
+		}
+
+		if (node.StartedAt is { } startedAt)
+		{
+			items.Add(TimeItem(isApproval ? "Requested" : "Started", startedAt));
+		}
+
+		if (node.EndedAt is { } endedAt)
+		{
+			items.Add(TimeItem("Finished", endedAt));
+		}
+
+		// The start node is an instant, not something that lasted.
+		if (node.Kind != RunGraphNodeKind.Start && node is { StartedAt: { } from, EndedAt: { } to })
+		{
+			items.Add(new KeyValueItem("Duration", RunGraphText.Duration(to - from)));
+		}
+
+		if (node.DueAt is { } dueAt)
+		{
+			items.Add(TimeItem(isApproval ? "Expires" : "Due", dueAt));
+		}
+
+		if (node.Deadline is { } deadline)
+		{
+			items.Add(TimeItem("Deadline", deadline.DueAt, deadline.IsExceeded ? " (exceeded)" : null));
+		}
+
+		if (node.SequenceNumber is { } sequenceNumber)
+		{
+			items.Add(new KeyValueItem("History entry", sequenceNumber.ToString(CultureInfo.InvariantCulture)));
+		}
+
+		return items;
+	}
+
+	private RenderFragment RenderError() => __builder =>
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-note" data-testid="wf-alert">@ErrorMessage</Alert>
+		@if (OnRetry.HasDelegate)
+		{
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" Class="wf-note" OnClick="RetryAsync">Try again</Button>
+		}
+	};
+
+	private static RenderFragment RenderFailure(RunGraphFailure failure, int depth) => __builder =>
+	{
+		<div class="wf-step-failure">
+			<KeyValueGrid Items="FailureItems(failure)" />
+			@if (failure.StackTrace is not null)
+			{
+				<details>
+					<summary>Stack trace</summary>
+					<pre class="ui-mono wf-step-stack" role="group" tabindex="0" aria-label="Stack trace">@failure.StackTrace</pre>
+				</details>
+			}
+			@if (failure.InnerFailure is { } inner && depth < MAX_FAILURE_DEPTH)
+			{
+				<p class="ui-text-muted">Caused by</p>
+				@RenderFailure(inner, depth + 1)
+			}
+		</div>
+	};
+
+	private RenderFragment RenderNextExecution(RunGraphNode node) => __builder =>
+	{
+		@if (NextExecution is { } next)
+		{
+			<KeyValueGrid Items="NextItems(next)" />
+			@if (NextExecutionHref is not null)
+			{
+				<Lumeo.Link Href="@NextExecutionHref">Open execution</Lumeo.Link>
+			}
+		}
+		else if (node.NextExecutionId is { } id)
+		{
+			<p>Execution <span class="ui-mono">@id</span></p>
+		}
+		else
+		{
+			<p class="ui-text-muted">The next execution is not known.</p>
+		}
+	};
+
+	private Task CloseAsync() => OnClose.InvokeAsync();
+
+	// A button that is disabled can still be pressed once before the page shows it so.
+	private Task RerunAsync() => RerunDisabled ? Task.CompletedTask : OnRerun.InvokeAsync();
+
+	private Task RetryAsync() => OnRetry.InvokeAsync();
+}

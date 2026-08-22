@@ -1,0 +1,153 @@
+@implements IDisposable
+@inject IWorkflowAdminApiClient AdminApiClient
+@inject WorkflowHubSelection Hubs
+@inject IOverlayService Overlays
+
+@*
+	Runs one round of store maintenance for the selected task hub. It deletes data past its retention, so it takes typing
+	the name of the hub.
+*@
+
+<PageTitle>Maintenance</PageTitle>
+
+<PageHeader Title="Maintenance" />
+
+<AdminGate Feature="@WorkflowApiFeatureNames.ADMIN_MAINTENANCE" FeatureOffMessage="@NO_MAINTENANCE">
+	<p>
+		One round of maintenance of the store of task hub <span class="ui-mono">@_taskHub</span>, such as creating and
+		dropping time partitions. Partitioned storage is shared by every hub in the database, so a round reaches beyond this
+		one, and data past its retention is deleted for good.
+	</p>
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+	}
+	else if (_warning is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">@_warning</Alert>
+	}
+	else if (_message is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_message</Alert>
+	}
+
+	<Button Variant="Button.ButtonVariant.Destructive" Disabled="_running" OnClick="ConfirmRunAsync">Run maintenance</Button>
+
+	@if (_running)
+	{
+		<div class="wf-follow" role="status">
+			<Progress IsIndeterminate="true" aria-label="Maintenance is running" />
+			<span class="ui-text-muted">Maintenance is running. Leaving the page stops it.</span>
+		</div>
+	}
+</AdminGate>
+
+@code {
+	private const string NO_MAINTENANCE = "The store of this task hub has no maintenance to run.";
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private string? _error;
+	private string? _warning;
+	private string? _message;
+	private bool _running;
+
+	// Whether the question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public AdminMaintenanceView() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <summary>Ends a running round.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ConfirmRunAsync()
+	{
+		// A second press can arrive before the button is drawn disabled.
+		if (_running || _confirming)
+		{
+			return;
+		}
+
+		_error = null;
+		_warning = null;
+		_message = null;
+
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Run maintenance",
+			"This runs one round of maintenance now. Data past its retention is deleted for good, in every task hub that shares the database.",
+			"Run now",
+			UiTone.Error,
+			requiredText: _taskHub).ConfigureAwait(true);
+		_confirming = false;
+
+		if (_disposed || !confirmed)
+		{
+			return;
+		}
+
+		await RunAsync().ConfigureAwait(true);
+	}
+
+	private async Task RunAsync()
+	{
+		_running = true;
+		StateHasChanged();
+		ApiResponse<string>? response;
+
+		try
+		{
+			response = await WorkflowApiCall
+				.TrySendAsync(() => AdminApiClient.RunMaintenanceAsync(_taskHub, _lifetimeToken), _lifetimeToken)
+				.ConfigureAwait(true);
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			return;
+		}
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_running = false;
+
+		HttpStatusCode? status = response?.StatusCode;
+
+		if (response is { IsSuccessStatusCode: true })
+		{
+			_message = "Maintenance ran.";
+		}
+		else if (status is null)
+		{
+			_error = "The API did not answer. A round can outlast the time a request is allowed, which stops it; run it again, or from the server.";
+		}
+		else if (status == HttpStatusCode.Conflict)
+		{
+			_warning = "Another round is already running against this storage.";
+		}
+		else
+		{
+			_error = status == HttpStatusCode.NotImplemented ? NO_MAINTENANCE : WorkflowApiCall.DescribeRefusal("run maintenance", response);
+		}
+	}
+}

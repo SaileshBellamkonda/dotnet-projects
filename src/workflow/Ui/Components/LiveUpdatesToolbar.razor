@@ -1,0 +1,207 @@
+@implements IDisposable
+@inject IWorkflowLiveService Live
+
+@*
+	The toolbar of a screen that follows an instance: a Refresh button, the choice of how the screen is kept up to date
+	(Live, an interval, or Off), and a chip that says what is going on at the moment. The choice and the chip are those of
+	the tab, so every screen that has this toolbar shows the same ones. Live is offered only where the API has the events
+	stream. Without a followed instance, such as a finished one, only Refresh is shown.
+*@
+
+<div class="wf-live-toolbar" role="group" aria-label="Updates">
+	<Button Variant="Button.ButtonVariant.Outline" Disabled="Refreshing" OnClick="@(() => OnRefresh.InvokeAsync())" data-testid="wf-live-refresh">
+		<LeftIcon>
+			<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+		</LeftIcon>
+		<ChildContent>Refresh</ChildContent>
+	</Button>
+	@if (Following)
+	{
+		<div class="wf-live-choice">
+			<Label For="@_choiceId">Update</Label>
+			<Select Value="@SelectedKey" ValueChanged="ChooseAsync">
+				<SelectTrigger id="@_choiceId" data-testid="wf-live-choice" />
+				<SelectContent>
+					@if (_state.PushAvailable)
+					{
+						@RenderChoice(WorkflowLiveChoice.Live)
+					}
+					@foreach (WorkflowLiveChoice choice in Intervals)
+					{
+						@RenderChoice(choice)
+					}
+					@RenderChoice(WorkflowLiveChoice.Off)
+				</SelectContent>
+			</Select>
+		</div>
+		@if (_state.Mode != WorkflowLiveMode.Idle)
+		{
+			<span class="wf-live-state" role="status" aria-label="@StateName" data-testid="wf-live-state">
+				<StatusChip Label="@StateLabel" Tone="@StateTone" Icon="@StateIcon" />
+			</span>
+		}
+	}
+</div>
+
+@code {
+	private static readonly WorkflowLiveChoice[] _intervals = [.. WorkflowLiveChoice.Intervals.Select(WorkflowLiveChoice.Every)];
+
+	private readonly CancellationTokenSource _lifetime = new();
+
+	private readonly string _choiceId = $"wf-live-{Guid.NewGuid():N}";
+
+	// Taken once: the source is disposed with the component, and its token is not asked for again after that.
+	private readonly CancellationToken _token;
+	private WorkflowLiveState _state = null!;
+	private bool _disposed;
+
+	/// <summary>Initializes the toolbar.</summary>
+	public LiveUpdatesToolbar() => _token = _lifetime.Token;
+
+	/// <summary>Gets or sets what the Refresh button does: reads what the screen shows again.</summary>
+	[Parameter]
+	public EventCallback OnRefresh { get; set; }
+
+	/// <summary>Gets or sets whether the Refresh button is disabled, such as while a read is under way.</summary>
+	[Parameter]
+	public bool Refreshing { get; set; }
+
+	/// <summary>
+	/// Gets or sets whether an instance is followed. Without one, the choice and the state are left out and only Refresh is
+	/// offered.
+	/// </summary>
+	[Parameter]
+	public bool Following { get; set; } = true;
+
+	private static IEnumerable<WorkflowLiveChoice> Intervals => _intervals;
+
+	// Where the stream is not offered, "Live" falls back to the default interval, which is what then is chosen.
+	private string? SelectedKey
+		=> _state.Choice.IsLive && !_state.PushAvailable
+			? _intervals.FirstOrDefault(choice => choice.Interval == _state.DefaultInterval)?.Key
+			: _state.Choice.Key;
+
+	private string StateLabel => _state.Mode switch
+	{
+		WorkflowLiveMode.Live => "Live",
+		WorkflowLiveMode.Polling => $"Polling {Seconds(_state.PollingInterval)}",
+		WorkflowLiveMode.Paused => "Paused",
+		WorkflowLiveMode.Off => "Off",
+		WorkflowLiveMode.Connecting => "Connecting",
+		WorkflowLiveMode.Reconnecting => "Reconnecting",
+		WorkflowLiveMode.SignInRequired => "Sign in again",
+		_ => string.Empty,
+	};
+
+	private string StateName => _state.Mode switch
+	{
+		WorkflowLiveMode.Live => "Live updates: Live, changes appear as they happen",
+		WorkflowLiveMode.Polling => $"Live updates: Polling every {SecondsInWords(_state.PollingInterval)}",
+		WorkflowLiveMode.Paused => "Live updates: Paused while this tab is hidden",
+		WorkflowLiveMode.Off => "Live updates: Off, use Refresh to read again",
+		WorkflowLiveMode.Connecting => "Live updates: Connecting",
+		WorkflowLiveMode.Reconnecting => $"Live updates: Reconnecting, polling every {SecondsInWords(_state.PollingInterval)} meanwhile",
+		WorkflowLiveMode.SignInRequired => "Live updates: Stopped, sign in again",
+		_ => string.Empty,
+	};
+
+	private UiTone StateTone => _state.Mode switch
+	{
+		WorkflowLiveMode.Live => UiTone.Success,
+		WorkflowLiveMode.Polling or WorkflowLiveMode.Connecting => UiTone.Info,
+		WorkflowLiveMode.Reconnecting => UiTone.Warning,
+		WorkflowLiveMode.SignInRequired => UiTone.Error,
+		_ => UiTone.Default,
+	};
+
+	private string StateIcon => _state.Mode switch
+	{
+		WorkflowLiveMode.Live => UiIcons.LIVE_ON,
+		WorkflowLiveMode.Polling => UiIcons.LIVE_POLLING,
+		WorkflowLiveMode.Paused => UiIcons.PAUSED,
+		WorkflowLiveMode.Off => UiIcons.LIVE_OFF,
+		WorkflowLiveMode.Connecting or WorkflowLiveMode.Reconnecting => UiIcons.LIVE_CONNECTING,
+		_ => UiIcons.FORBIDDEN,
+	};
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_state = Live.State;
+		Live.StateChanged += OnStateChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		// What the browser remembers can be asked only once the page is interactive.
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			await Live.InitializeAsync(_token).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			// The page was left.
+		}
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Live.StateChanged -= OnStateChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	// An item shows what a choice is called, not the word that stands for it.
+	private static RenderFragment RenderChoice(WorkflowLiveChoice choice) => __builder =>
+	{
+		<SelectItem @key="choice.Key" Value="@choice.Key" data-testid="@($"wf-live-option-{choice.Key}")">@choice.Label</SelectItem>
+	};
+
+	private static string Seconds(TimeSpan? interval)
+		=> interval is { } value ? string.Create(CultureInfo.InvariantCulture, $"{(int)value.TotalSeconds} s") : string.Empty;
+
+	private static string SecondsInWords(TimeSpan? interval)
+		=> interval is { } value ? string.Create(CultureInfo.InvariantCulture, $"{(int)value.TotalSeconds} {((int)value.TotalSeconds == 1 ? "second" : "seconds")}") : string.Empty;
+
+	private async Task ChooseAsync(string? key)
+	{
+		if (_disposed || !WorkflowLiveChoice.TryParse(key, out WorkflowLiveChoice? choice))
+		{
+			return;
+		}
+
+		try
+		{
+			await Live.SetChoiceAsync(choice, _token).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			// The page was left while the choice was being kept.
+		}
+	}
+
+	// The service reports from its own threads.
+	private void OnStateChanged(object? sender, EventArgs e) => _ = InvokeAsync(() =>
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_state = Live.State;
+		StateHasChanged();
+	});
+}

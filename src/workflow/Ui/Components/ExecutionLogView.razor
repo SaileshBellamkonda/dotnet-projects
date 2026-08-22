@@ -1,0 +1,479 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject IWorkflowLiveService LiveService
+
+@*
+	What one execution's workflow and steps logged, or what one step of it logged: a minimum level, and following while the
+	execution may still write. Each read asks for what comes after the last line shown, so following only adds lines. The
+	live service says when to read again, and it keeps still while the browser tab is hidden or the user chose Off; the
+	events stream does not announce log lines, so it also asks every few seconds while it is open. Logs are kept per
+	execution, so the executions this one carries history over from are offered beside it. Every text a worker wrote is
+	shown as text, never as markup.
+*@
+
+<div class="wf-log @Class">
+	<div class="wf-log-toolbar">
+		<div class="wf-field wf-log-filter">
+			<Label For="@LevelId">Level</Label>
+			<Select Value="@_level" ValueChanged="@(value => OnLevelChangedAsync(value ?? ALL_LEVELS))">
+				<SelectTrigger id="@LevelId" data-testid="wf-log-level" />
+				<SelectContent>
+					<SelectItem Value="@ALL_LEVELS" data-testid="@($"wf-log-level-option-{ALL_LEVELS}")">All levels</SelectItem>
+					@foreach (string level in _minimumLevels)
+					{
+						<SelectItem Value="@level" data-testid="@($"wf-log-level-option-{level}")">@level and higher</SelectItem>
+					}
+				</SelectContent>
+			</Select>
+		</div>
+		@if (EarlierExecutionIds.Count > 0)
+		{
+			<div class="wf-field wf-log-filter">
+				<Label For="@LinesOfId">Lines of</Label>
+				<Select Value="@_viewedExecutionId" ValueChanged="@(value => OnViewedExecutionChangedAsync(value ?? ExecutionId))">
+					<SelectTrigger id="@LinesOfId" data-testid="wf-log-execution" />
+					<SelectContent>
+						<SelectItem Value="@ExecutionId" data-testid="@($"wf-log-execution-option-{ExecutionId}")">This execution</SelectItem>
+						@foreach (string earlier in EarlierExecutionIds.Reverse())
+						{
+							<SelectItem @key="earlier" Value="@earlier" data-testid="@($"wf-log-execution-option-{earlier}")">Earlier execution @earlier</SelectItem>
+						}
+					</SelectContent>
+				</Select>
+			</div>
+		}
+		@if (CanFollow)
+		{
+			<Switch Checked="_follow" CheckedChanged="OnFollowChanged" Label="Follow" />
+		}
+	</div>
+
+	@if (EarlierExecutionIds.Count > 0)
+	{
+		<p class="ui-text-muted wf-log-note">This execution carries history over from an earlier one. What was logged before that is listed under the earlier execution.</p>
+	}
+
+	@if (!_loaded)
+	{
+		<StateView Kind="ViewStateKind.Loading" Message="Loading the log…" />
+	}
+	else if (_errorMessage is not null && _entries.Count == 0)
+	{
+		@RenderFailedRead()
+	}
+	else
+	{
+		@if (_entries.Count == 0)
+		{
+			<StateView Kind="ViewStateKind.Empty" Title="No log lines" Message="@EmptyMessage" />
+		}
+		else
+		{
+			<ol class="wf-log-entries" tabindex="0" aria-label="Log lines">
+				@foreach (WorkflowLogEntryResponse entry in _entries)
+				{
+					<li @key="entry.SequenceNumber" class="@($"wf-log-entry {LevelClass(entry.Level)}")">
+						<div class="wf-log-meta">
+							<LocalTime Value="entry.Timestamp" />
+							<strong>@entry.Level</strong>
+							@if (TaskId is null)
+							{
+								<span class="wf-log-source">@Source(entry)</span>
+							}
+							<span class="ui-mono ui-text-muted">@entry.Category</span>
+						</div>
+						<p class="wf-log-message">@entry.Message</p>
+						@if (entry.ExceptionText is { Length: > 0 } exceptionText)
+						{
+							<details>
+								<summary>Exception</summary>
+								<pre class="ui-mono wf-step-stack wf-log-exception" role="group" tabindex="0" aria-label="Exception">@exceptionText</pre>
+							</details>
+						}
+					</li>
+				}
+			</ol>
+		}
+
+		@if (_errorMessage is not null)
+		{
+			<Alert Variant="Alert.AlertVariant.Warning" Class="wf-note" data-testid="wf-alert">@_errorMessage</Alert>
+		}
+		@if (_hasMore)
+		{
+			<Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" Class="wf-log-more" Disabled="_reading" OnClick="ReadAsync">Load more</Button>
+		}
+	}
+</div>
+
+@code {
+	private const string ALL_LEVELS = "All";
+	private const string NEXT_SEQUENCE_HEADER = "X-Next-Sequence";
+	private const int PAGE_SIZE = 200;
+
+	// The events stream announces no log line, so a followed log is also asked on a timer while the stream is open.
+	private static readonly WorkflowLiveSubscriptionOptions _followOptions = new() { TimedWhileLive = true };
+
+	// "Trace and higher" is every line, which "All levels" already says.
+	private static readonly string[] _minimumLevels = ["Debug", "Information", "Warning", "Error", "Critical"];
+
+	private readonly CancellationTokenSource _cancellationTokenSource = new();
+	private readonly CancellationToken _cancellationToken;
+	private readonly List<WorkflowLogEntryResponse> _entries = [];
+	private readonly string _id = $"wf-log-{Guid.NewGuid():N}";
+
+	private (string InstanceId, string ExecutionId, int? TaskId)? _shown;
+	private string _taskHub = string.Empty;
+	private string _viewedExecutionId = string.Empty;
+	private string _level = ALL_LEVELS;
+	private bool _follow = true;
+	private bool _wasLive;
+	private bool _settling;
+
+	// The notification that was under way when the execution ended is not the read that follows the end: workers store lines
+	// after the fact, so that read is the next one.
+	private bool _skipNextNotification;
+	private bool _loaded;
+	private bool _reading;
+	private bool _hasMore;
+	private int _generation;
+	private HttpStatusCode? _failedStatus;
+	private string? _errorMessage;
+	private IDisposable? _following;
+	private string? _followedInstanceId;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ExecutionLogView() => _cancellationToken = _cancellationTokenSource.Token;
+
+	/// <summary>Gets or sets the id of the instance.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string InstanceId { get; set; }
+
+	/// <summary>Gets or sets the id of the execution whose log is shown.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string ExecutionId { get; set; }
+
+	/// <summary>
+	/// Gets or sets the task id of the step whose lines alone are shown, or <see langword="null"/> for the lines of the
+	/// workflow and of every step.
+	/// </summary>
+	[Parameter]
+	public int? TaskId { get; set; }
+
+	/// <summary>
+	/// Gets or sets whether more lines may still be written, which offers following them. The host turns it off once the
+	/// execution or the step has finished; one more read is then made, since the last lines are stored after the fact.
+	/// </summary>
+	[Parameter]
+	public bool Live { get; set; }
+
+	/// <summary>
+	/// Gets or sets the ids of the executions this one was rewound or run again from, oldest first. Their logs are
+	/// offered beside this one's.
+	/// </summary>
+	[Parameter]
+	public IReadOnlyList<string> EarlierExecutionIds { get; set; } = [];
+
+	/// <summary>Gets or sets additional CSS classes of the view.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	private string LevelId => $"{_id}-level";
+
+	private string LinesOfId => $"{_id}-execution";
+
+	private bool ViewsOwnExecution => string.Equals(_viewedExecutionId, ExecutionId, StringComparison.Ordinal);
+
+	private bool CanFollow => (Live || _settling) && ViewsOwnExecution;
+
+	// None of these answers changes by asking again.
+	private bool Follows => CanFollow
+		&& _follow
+		&& _failedStatus is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.NotImplemented);
+
+	private string EmptyMessage
+	{
+		get
+		{
+			if (!string.Equals(_level, ALL_LEVELS, StringComparison.Ordinal))
+			{
+				return "No line of this level or higher was kept.";
+			}
+
+			if (Follows)
+			{
+				return "Nothing has been logged yet. New lines are added as they arrive.";
+			}
+
+			return "No line was kept. A worker with log capture turned off keeps none, and those written before a rewind or a re-run are under the earlier execution.";
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override void OnAfterRender(bool firstRender) => SyncFollowing();
+
+	// Following starts after the first render of an interactive page, never while it is only rendered ahead on the server.
+	private void SyncFollowing()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (_following is not null && !string.Equals(_followedInstanceId, InstanceId, StringComparison.Ordinal))
+		{
+			StopFollowing();
+		}
+
+		if (Follows)
+		{
+			if (_following is null)
+			{
+				_followedInstanceId = InstanceId;
+				_following = LiveService.Subscribe(_taskHub, InstanceId, OnLiveRefreshAsync, _followOptions);
+			}
+		}
+		else
+		{
+			StopFollowing();
+		}
+	}
+
+	private void StopFollowing()
+	{
+		_following?.Dispose();
+		_following = null;
+	}
+
+	// The service reads from a thread of its own; the log is read in the context of the view.
+	private async Task<WorkflowLiveFollow> OnLiveRefreshAsync(WorkflowLiveRefreshReason reason, CancellationToken cancellationToken)
+	{
+		WorkflowLiveFollow follow = WorkflowLiveFollow.Finished;
+
+		await InvokeAsync(async () =>
+		{
+			if (_disposed)
+			{
+				return;
+			}
+
+			if (_skipNextNotification)
+			{
+				_skipNextNotification = false;
+			}
+			else
+			{
+				await FollowAsync(cancellationToken).ConfigureAwait(true);
+			}
+
+			if (Follows)
+			{
+				follow = WorkflowLiveFollow.Continue;
+			}
+			else
+			{
+				// The service lets go of the subscription itself.
+				_following = null;
+			}
+
+			StateHasChanged();
+		}).ConfigureAwait(false);
+
+		return follow;
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+	{
+		(string, string, int?) asked = (InstanceId, ExecutionId, TaskId);
+
+		if (_shown != asked)
+		{
+			_shown = asked;
+			_viewedExecutionId = ExecutionId;
+			_wasLive = Live;
+			_settling = false;
+			_skipNextNotification = false;
+			await ReloadAsync().ConfigureAwait(true);
+			return;
+		}
+
+		bool settling = !Live && (_settling || _wasLive);
+		_skipNextNotification |= settling && !_settling;
+		_settling = settling;
+		_wasLive = Live;
+	}
+
+	private Task ReloadAsync()
+	{
+		// A read still under way belongs to what was shown before, and is discarded when it answers.
+		_generation++;
+		_entries.Clear();
+		_loaded = false;
+		_reading = false;
+		_hasMore = false;
+		_failedStatus = null;
+		_errorMessage = null;
+		return ReadAsync();
+	}
+
+	// Reads after the last line shown, and on from a short page until there is nothing more or a page's worth of lines was
+	// added: the server may return fewer than asked for, so only an empty page says that there are none now.
+	private async Task ReadAsync()
+	{
+		if (_disposed || _reading)
+		{
+			return;
+		}
+
+		int generation = _generation;
+		string executionId = _viewedExecutionId;
+		string? level = string.Equals(_level, ALL_LEVELS, StringComparison.Ordinal) ? null : _level;
+		int added = 0;
+		int read;
+		_reading = true;
+
+		do
+		{
+			long? afterSequence = _entries.Count == 0 ? null : _entries[^1].SequenceNumber;
+
+			ApiResponse<IReadOnlyList<WorkflowLogEntryResponse>>? response;
+			try
+			{
+				response = await WorkflowApiCall
+					.TrySendAsync(
+						() => WorkflowApiClient.GetWorkflowLogsAsync(_taskHub, InstanceId, executionId, afterSequence, TaskId, level, PAGE_SIZE, _cancellationToken),
+						_cancellationToken)
+					.ConfigureAwait(true);
+			}
+			catch (OperationCanceledException) when (_disposed)
+			{
+				return;
+			}
+
+			if (_disposed || generation != _generation)
+			{
+				return;
+			}
+
+			_loaded = true;
+			read = 0;
+
+			if (response is { IsSuccessStatusCode: true, Content: { } page })
+			{
+				int held = _entries.Count;
+				_entries.AddRange(page.Where(entry => afterSequence is not { } after || entry.SequenceNumber > after));
+				read = _entries.Count - held;
+				added += read;
+
+				// A page with lines says that there may be more; an empty one that there are none now.
+				_hasMore = response.Headers?.Contains(NEXT_SEQUENCE_HEADER) == true;
+				_failedStatus = null;
+				_errorMessage = null;
+			}
+			else
+			{
+				_failedStatus = response?.StatusCode;
+				_errorMessage = WorkflowApiCall.DescribeFailure("load the log", response);
+			}
+		}
+		// Each further read has to add a line, so there are at most PAGE_SIZE of them, however small the pages are.
+		while (_hasMore && read > 0 && added < PAGE_SIZE);
+
+		_reading = false;
+	}
+
+	private async Task FollowAsync(CancellationToken cancellationToken)
+	{
+		// A read under way is not the one that follows the end of the run, so that one is left for the next tick.
+		if (_reading || cancellationToken.IsCancellationRequested)
+		{
+			return;
+		}
+
+		bool last = !Live;
+		await ReadAsync().ConfigureAwait(true);
+
+		if (last)
+		{
+			_settling = false;
+		}
+	}
+
+	private Task OnLevelChangedAsync(string level)
+	{
+		if (string.Equals(level, _level, StringComparison.Ordinal))
+		{
+			return Task.CompletedTask;
+		}
+
+		_level = level;
+		return ReloadAsync();
+	}
+
+	private Task OnViewedExecutionChangedAsync(string executionId)
+	{
+		if (string.Equals(executionId, _viewedExecutionId, StringComparison.Ordinal))
+		{
+			return Task.CompletedTask;
+		}
+
+		_viewedExecutionId = executionId;
+		return ReloadAsync();
+	}
+
+	private void OnFollowChanged(bool follow) => _follow = follow;
+
+	private RenderFragment RenderFailedRead() => __builder =>
+	{
+		ViewStateKind kind = WorkflowApiCall.StateOf(_failedStatus);
+
+		// A store behind another API can keep no logs although this one announced them.
+		if (kind == ViewStateKind.FeatureOff)
+		{
+			<StateView Kind="kind" Title="Logs are not kept" Message="The store of this task hub keeps no logs." />
+		}
+		else if (kind == ViewStateKind.Error)
+		{
+			<StateView Kind="kind" Message="@_errorMessage" OnRetry="ReloadAsync" />
+		}
+		else
+		{
+			<StateView Kind="kind" />
+		}
+	};
+
+	private static string Source(WorkflowLogEntryResponse entry)
+		=> entry.TaskId is { } taskId
+			? string.Create(CultureInfo.InvariantCulture, $"{entry.StepName ?? "Step"} (task {taskId})")
+			: "Workflow";
+
+	private static string LevelClass(string level) => level switch
+	{
+		"Critical" or "Error" => "wf-log-entry--error",
+		"Warning" => "wf-log-entry--warning",
+		"Information" => "wf-log-entry--information",
+		_ => "wf-log-entry--detail",
+	};
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		StopFollowing();
+		_cancellationTokenSource.Cancel();
+		_cancellationTokenSource.Dispose();
+	}
+}

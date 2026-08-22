@@ -1,0 +1,164 @@
+@using Microsoft.JSInterop
+@inject IComponentInteropService Interop
+
+@*
+	The workflows the user walked through to an instance, above its page: the list of instances, the ancestors and the
+	current page. It shows what it is given and reads nothing. Of a long walk only the first and the last two ancestors
+	show until the user asks for the rest.
+*@
+
+<Breadcrumb Class="wf-breadcrumb" aria-label="Workflow trail">
+	<BreadcrumbList>
+		<BreadcrumbItem>
+			<BreadcrumbLink Href="@ListAddress" data-testid="wf-detail-back">Workflows</BreadcrumbLink>
+		</BreadcrumbItem>
+		@if (Ancestors.Count > 0)
+		{
+			@RenderCrumb(0)
+
+			@if (Truncated)
+			{
+				<BreadcrumbSeparator />
+				<BreadcrumbItem data-testid="wf-breadcrumb-cut">
+					<span aria-hidden="true" title="@CUT_TEXT">&hellip;</span>
+					<span class="ui-visually-hidden">@CUT_TEXT</span>
+				</BreadcrumbItem>
+			}
+
+			@if (Collapsed)
+			{
+				<BreadcrumbSeparator />
+				<BreadcrumbItem>
+					<Button Variant="Button.ButtonVariant.Link" Size="Button.ButtonSize.Sm" data-testid="wf-breadcrumb-expand" OnClick="Expand">@ExpandText</Button>
+				</BreadcrumbItem>
+			}
+
+			@for (int index = Collapsed ? Ancestors.Count - TRAILING : 1; index < Ancestors.Count; index++)
+			{
+				@RenderCrumb(index)
+			}
+		}
+		<BreadcrumbSeparator />
+		<BreadcrumbItem>
+			<BreadcrumbPage><span class="wf-breadcrumb-label">@CurrentLabel</span></BreadcrumbPage>
+		</BreadcrumbItem>
+	</BreadcrumbList>
+</Breadcrumb>
+
+@code {
+	private const string CUT_TEXT = "More levels not shown";
+
+	// A trail of more ancestors than these shows the first one and the last ones only.
+	private const int MOST_SHOWN = 3;
+	private const int TRAILING = 2;
+
+	private readonly string _id = $"wf-trail-{Guid.NewGuid():N}";
+
+	// The nearest ancestor of the trail the user expanded: another one means another page, which starts collapsed.
+	private string? _expandedUnder;
+
+	// The id of the element to focus once it is drawn: the button that had the focus is gone.
+	private string? _focusNext;
+
+	/// <summary>Gets or sets the address of the list of instances, with the filters the user left it with.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string ListAddress { get; set; }
+
+	/// <summary>Gets or sets the pages before the current one, the first of the walk first.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required IReadOnlyList<TrailEntry> Ancestors { get; set; }
+
+	/// <summary>Gets or sets what the current page is called.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string CurrentLabel { get; set; }
+
+	/// <summary>Gets or sets whether pages are missing after the first ancestor.</summary>
+	[Parameter]
+	public bool Truncated { get; set; }
+
+	/// <summary>Gets or sets the addresses of the hub of the page, from which those of the crumbs are built.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required WorkflowHubUrls HubLinks { get; set; }
+
+	private bool Collapsed => Ancestors.Count > MOST_SHOWN && !string.Equals(_expandedUnder, Ancestors[^1].InstanceId, StringComparison.Ordinal);
+
+	private string ExpandText
+	{
+		get
+		{
+			int hidden = Ancestors.Count - 1 - TRAILING;
+
+			return string.Create(CultureInfo.InvariantCulture, $"Show {hidden} more {(hidden == 1 ? "level" : "levels")}");
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		if (Ancestors.Count == 0 || !string.Equals(_expandedUnder, Ancestors[^1].InstanceId, StringComparison.Ordinal))
+		{
+			_expandedUnder = null;
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusNext is not { } target)
+		{
+			return;
+		}
+
+		_focusNext = null;
+
+		try
+		{
+			await Interop.FocusElement(target).ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// The focus stays where the browser left it.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+	}
+
+	private void Expand()
+	{
+		_expandedUnder = Ancestors[^1].InstanceId;
+		_focusNext = CrumbId(1);
+	}
+
+	private RenderFragment RenderCrumb(int index) => __builder =>
+	{
+		TrailEntry entry = Ancestors[index];
+		string label = Label(entry);
+
+		<BreadcrumbSeparator />
+		<BreadcrumbItem @key="entry.InstanceId">
+			<BreadcrumbLink Href="@HubLinks.Instance(entry.InstanceId, entry.ExecutionId)" id="@CrumbId(index)" title="@entry.InstanceId">
+				<span class="wf-breadcrumb-label">@label</span>
+				@if (NeedsId(entry, label))
+				{
+					<span class="ui-visually-hidden">@($" ({entry.InstanceId})")</span>
+				}
+			</BreadcrumbLink>
+		</BreadcrumbItem>
+	};
+
+	private string CrumbId(int index) => string.Create(CultureInfo.InvariantCulture, $"{_id}-{index}");
+
+	private static string Label(TrailEntry entry) => string.IsNullOrEmpty(entry.Name) ? entry.InstanceId : entry.Name;
+
+	// A workflow that calls itself gives crumbs that read the same, the current page among them.
+	private bool NeedsId(TrailEntry entry, string label)
+		=> !string.Equals(label, entry.InstanceId, StringComparison.Ordinal)
+			&& (string.Equals(label, CurrentLabel, StringComparison.Ordinal)
+				|| Ancestors.Count(other => string.Equals(Label(other), label, StringComparison.Ordinal)) > 1);
+}

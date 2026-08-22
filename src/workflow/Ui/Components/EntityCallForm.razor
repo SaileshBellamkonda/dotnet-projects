@@ -1,0 +1,294 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject IWorkflowLiveService LiveService
+
+@*
+	Calls one entity and shows its reply. The API runs the call through an instance of its own, whose output is the reply
+	and which fails when the operation does; that instance is read, as the live service says, until it has finished. The
+	reply is awaited, so it is read on a timer even when the user chose Off.
+*@
+
+<Card Class="wf-panel wf-entity-call">
+	<h2 class="wf-heading">Call</h2>
+	<p class="ui-text-muted">A call waits for the entity's reply. Calling an entity that does not exist creates it.</p>
+
+	<div class="wf-field">
+		<Label For="@OperationId">Operation</Label>
+		<Input id="@OperationId" Value="@_operation" ValueChanged="@(value => _operation = value)" Invalid="@(_operationError is not null)"
+			   aria-describedby="@(_operationError is null ? null : $"{OperationId}-error")" data-testid="wf-call-operation" />
+		@if (_operationError is not null)
+		{
+			<p id="@($"{OperationId}-error")" class="wf-field-error" role="alert">@_operationError</p>
+		}
+	</div>
+	<JsonEditor @bind-Value="_input" Label="Input (JSON, optional)" Lines="3" />
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" data-testid="wf-alert">@_error</Alert>
+	}
+
+	<div class="wf-actions">
+		<Button Disabled="_sending" OnClick="CallAsync">Call</Button>
+	</div>
+
+	@if (_instanceId is { } instanceId)
+	{
+		<div class="wf-call-result" role="status">
+			<p>Called through instance <Lumeo.Link Href="@Links.Instance(instanceId)">@instanceId</Lumeo.Link>.</p>
+
+			@if (!CanRead)
+			{
+				<p class="ui-text-muted">You may not read instances, so the reply is not shown here.</p>
+			}
+			else if (_reply is { } reply && WorkflowStatusText.IsTerminal(reply.Status))
+			{
+				<StatusChip Label="@WorkflowStatusText.Label(reply.Status)" Tone="@WorkflowStatusText.ColorOf(reply.Status)" Icon="@WorkflowStatusText.IconOf(reply.Status)" />
+
+				@if (reply.FailureDetails is { } failure)
+				{
+					<WorkflowFailureView Failure="failure" />
+				}
+				else if (reply.Output is { Length: > 0 } output)
+				{
+					<div class="wf-call-reply">
+						<JsonViewer @key="instanceId" Value="@output" AriaLabel="Reply" ExpandDepth="2" />
+					</div>
+				}
+				else
+				{
+					<p class="ui-text-muted">The operation replied with nothing.</p>
+				}
+			}
+			else if (Polls)
+			{
+				<p class="ui-text-muted">Waiting for the reply.</p>
+			}
+
+			@if (_replyError is not null)
+			{
+				<Alert Variant="Alert.AlertVariant.Warning" data-testid="wf-alert">@_replyError</Alert>
+			}
+		</div>
+	}
+</Card>
+
+@code {
+	// A call waits for its reply, so what the user chose for the screens does not switch the waiting off.
+	private static readonly WorkflowLiveSubscriptionOptions _replyOptions = new() { PollsWhenOff = true };
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-call-{Guid.NewGuid():N}";
+	private string _taskHub = string.Empty;
+	private string? _operation;
+	private string? _input;
+	private string? _operationError;
+	private string? _error;
+	private string? _instanceId;
+	private WorkflowInstanceResponse? _reply;
+	private string? _replyError;
+	private bool _refused;
+	private bool _sending;
+	private IDisposable? _following;
+	private string? _followedInstanceId;
+	private bool _disposed;
+
+	private string OperationId => $"{_id}-operation";
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public EntityCallForm() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the name of the entity.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string EntityName { get; set; }
+
+	/// <summary>Gets or sets the key of the entity.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string EntityKey { get; set; }
+
+	/// <summary>Gets or sets whether the user may read instances, without which the reply cannot be shown.</summary>
+	[Parameter]
+	public bool CanRead { get; set; }
+
+	/// <summary>Gets or sets what is told that a call was accepted.</summary>
+	[Parameter]
+	public EventCallback OnSent { get; set; }
+
+	// A reply is awaited until the instance has finished, or until the API no longer lets the user read it.
+	private bool Polls => CanRead && !_refused && _instanceId is not null && (_reply is null || !WorkflowStatusText.IsTerminal(_reply.Status));
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override void OnAfterRender(bool firstRender) => SyncFollowing();
+
+	// The reply is followed from the first render of an interactive page, while it is awaited.
+	private void SyncFollowing()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (_following is not null && !string.Equals(_followedInstanceId, _instanceId, StringComparison.Ordinal))
+		{
+			StopFollowing();
+		}
+
+		if (Polls && _instanceId is { } instanceId)
+		{
+			if (_following is null)
+			{
+				_followedInstanceId = instanceId;
+				_following = LiveService.Subscribe(_taskHub, instanceId, OnLiveRefreshAsync, _replyOptions);
+			}
+		}
+		else
+		{
+			StopFollowing();
+		}
+	}
+
+	private void StopFollowing()
+	{
+		_following?.Dispose();
+		_following = null;
+	}
+
+	// The service reads from a thread of its own; the reply is read in the context of the form.
+	private async Task<WorkflowLiveFollow> OnLiveRefreshAsync(WorkflowLiveRefreshReason reason, CancellationToken cancellationToken)
+	{
+		WorkflowLiveFollow follow = WorkflowLiveFollow.Finished;
+
+		await InvokeAsync(async () =>
+		{
+			if (_disposed)
+			{
+				return;
+			}
+
+			await ReadReplyAsync(cancellationToken).ConfigureAwait(true);
+
+			if (Polls)
+			{
+				follow = WorkflowLiveFollow.Continue;
+			}
+			else
+			{
+				// The service lets go of the subscription itself.
+				_following = null;
+			}
+
+			StateHasChanged();
+		}).ConfigureAwait(false);
+
+		return follow;
+	}
+
+	/// <summary>Ends any call and read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		StopFollowing();
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task CallAsync()
+	{
+		// A second press can arrive before the button is drawn disabled.
+		if (_sending)
+		{
+			return;
+		}
+
+		_operationError = string.IsNullOrWhiteSpace(_operation) ? "An operation is required." : null;
+		_error = JsonInput.TryRead(_input, out JsonElement? input) ? null : "The input is not valid JSON.";
+
+		if (_operationError is not null || _error is not null)
+		{
+			return;
+		}
+
+		CallEntityRequest request = new() { Operation = _operation!, Input = input };
+		_sending = true;
+		_instanceId = null;
+		_reply = null;
+		_replyError = null;
+		_refused = false;
+
+		ApiResponse<StartWorkflowResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.CallEntityAsync(_taskHub, EntityName, EntityKey, request, _lifetimeToken),
+				_lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_sending = false;
+
+		if (response is not { IsSuccessStatusCode: true, Content: { } started })
+		{
+			_error = WorkflowApiCall.DescribeRefusal("call the entity", response);
+			return;
+		}
+
+		_instanceId = started.InstanceId;
+		await ReadReplyAsync(_lifetimeToken).ConfigureAwait(true);
+		await OnSent.InvokeAsync().ConfigureAwait(true);
+	}
+
+	private async Task ReadReplyAsync(CancellationToken cancellationToken)
+	{
+		if (_disposed || !Polls || _instanceId is not { } instanceId)
+		{
+			return;
+		}
+
+		try
+		{
+			ApiResponse<WorkflowInstanceResponse>? response = await WorkflowApiCall
+				.TrySendAsync(() => WorkflowApiClient.GetWorkflowAsync(_taskHub, instanceId, cancellationToken), cancellationToken)
+				.ConfigureAwait(true);
+
+			// Another call may have been made meanwhile.
+			if (_disposed || !string.Equals(instanceId, _instanceId, StringComparison.Ordinal))
+			{
+				return;
+			}
+
+			if (response is { IsSuccessStatusCode: true, Content: { } instance })
+			{
+				_reply = instance;
+				_replyError = null;
+			}
+			else if (response?.StatusCode != HttpStatusCode.NotFound)
+			{
+				// A call just accepted may not be there yet, which is not worth saying.
+				_refused = response?.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
+				_replyError = WorkflowApiCall.DescribeFailure("read the reply", response);
+			}
+		}
+		catch (OperationCanceledException) when (_disposed)
+		{
+			// The page was left while the reply was read.
+		}
+	}
+}

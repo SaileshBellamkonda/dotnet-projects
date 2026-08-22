@@ -1,0 +1,377 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject NavigationManager Navigation
+
+@*
+	The recent runs of one workflow as a grid: a column per run, newest first, a row per step name in the order the columns
+	first show it, and in each cell where the latest call of that step stands in that run. The query of the address holds
+	the name and the number of runs. Hidden instances are never asked for.
+*@
+
+<PageTitle>Runs</PageTitle>
+
+<PageHeader Title="Runs" Description="The recent runs of one workflow, and where each of their steps stands.">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="@(_loading || _name is null)" OnClick="LoadAsync">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+			</LeftIcon>
+			<ChildContent>Refresh</ChildContent>
+		</Button>
+	</Actions>
+</PageHeader>
+
+<FilterBar OnApply="ApplyAsync" ApplyText="Show runs" Busy="_loading" AriaLabel="Which runs" Class="wf-section">
+	<div class="wf-field">
+		<Label For="@NameId">Workflow name</Label>
+		<Input id="@NameId" Value="@_nameInput" ValueChanged="@(value => _nameInput = value)" data-testid="wf-runs-name" />
+	</div>
+	<div class="wf-field">
+		<Label For="@LimitId">Number of runs</Label>
+		<Select Value="@Number(_limitInput)" ValueChanged="PickLimit">
+			<SelectTrigger id="@LimitId" data-testid="wf-runs-limit" />
+			<SelectContent>
+				@foreach (int limit in _limits)
+				{
+					<SelectItem Value="@Number(limit)" data-testid="@($"wf-runs-limit-option-{Number(limit)}")">@limit</SelectItem>
+				}
+			</SelectContent>
+		</Select>
+	</div>
+</FilterBar>
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Title="@_stateTitle" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else if (_runs is { } runs)
+{
+	<ul class="wf-runs-legend" aria-label="Legend">
+		@foreach ((string legendState, string legendText) in _legend)
+		{
+			<li @key="legendState">
+				@RenderIcon(legendState)
+				<span>@legendText</span>
+			</li>
+		}
+	</ul>
+
+	<div class="wf-runs" tabindex="0" role="region" aria-label="@($"Runs of {_name}")">
+		<table class="wf-runs-grid">
+			<caption class="ui-visually-hidden">The steps of the recent runs of @_name, newest run first</caption>
+			<thead>
+				<tr>
+					<th scope="col">Step</th>
+					@foreach (WorkflowRunResponse run in runs)
+					{
+						<th @key="run.InstanceId" scope="col" class="wf-runs-run">
+							<Lumeo.Link Href="@RunAddress(run)" Class="wf-runs-id" title="@run.InstanceId">@run.InstanceId</Lumeo.Link>
+							<StatusChip Label="@WorkflowStatusText.Label(run.Status)" Tone="@WorkflowStatusText.ColorOf(run.Status)" Icon="@WorkflowStatusText.IconOf(run.Status)" />
+							<LocalTime Value="@run.CreatedTime" Class="wf-runs-time" />
+							@if (run.IsTruncated)
+							{
+								<span class="ui-text-muted">Only the start of its history was read</span>
+							}
+						</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@if (_steps.Count == 0)
+				{
+					<tr>
+						<td colspan="@(runs.Count + 1)">None of these runs has asked for a step.</td>
+					</tr>
+				}
+				@foreach (string step in _steps)
+				{
+					<tr @key="step">
+						<th scope="row">@step</th>
+						@for (int index = 0; index < runs.Count; index++)
+						{
+							<td @key="runs[index].InstanceId">
+								@if (_cells[index].TryGetValue(step, out string? stepState))
+								{
+									@RenderState(stepState, StateText(stepState, runs[index].Status))
+								}
+								else
+								{
+									<span class="ui-visually-hidden">Not run</span>
+								}
+							</td>
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+@code {
+	private const string NAME_PARAMETER = "name";
+	private const string LIMIT_PARAMETER = "limit";
+	private const string COMPLETED = "Completed";
+	private const string FAILED = "Failed";
+	private const string SCHEDULED = "Scheduled";
+	private const int DEFAULT_LIMIT = 25;
+
+	private static readonly int[] _limits = [DEFAULT_LIMIT, 50, 100];
+	private static readonly (string State, string Text)[] _legend = [(COMPLETED, "Completed"), (FAILED, "Failed"), (SCHEDULED, "Scheduled, or no result")];
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-runs-{Guid.NewGuid():N}";
+	private string _taskHub = string.Empty;
+	private string _pagePath = string.Empty;
+	private string? _name;
+	private string? _nameInput;
+	private int _limit = DEFAULT_LIMIT;
+	private int _limitInput = DEFAULT_LIMIT;
+	private IReadOnlyList<WorkflowRunResponse>? _runs;
+	private IReadOnlyList<string> _steps = [];
+	private IReadOnlyList<Dictionary<string, string>> _cells = [];
+	private ViewStateKind? _state;
+	private string? _stateTitle;
+	private string? _stateMessage;
+	private bool _loading;
+	private bool _knowsHidden;
+	private bool _disposed;
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	private string NameId => $"{_id}-name";
+
+	private string LimitId => $"{_id}-limit";
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public RunsGridView() => _lifetimeToken = _lifetime.Token;
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_taskHub = Hubs.Current;
+		_pagePath = WorkflowAddress.PathOf(Navigation.Uri);
+		ReadAddress();
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => LoadAsync();
+
+	/// <summary>Stops watching the address and ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Navigation.LocationChanged -= OnLocationChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private void ReadAddress()
+	{
+		_name = WorkflowAddress.QueryValue(Navigation.Uri, NAME_PARAMETER);
+		_limit = int.TryParse(WorkflowAddress.QueryValue(Navigation.Uri, LIMIT_PARAMETER), NumberStyles.None, CultureInfo.InvariantCulture, out int limit)
+			&& Array.IndexOf(_limits, limit) >= 0
+				? limit
+				: DEFAULT_LIMIT;
+		_nameInput = _name;
+		_limitInput = _limit;
+	}
+
+	// The permissions are read with every load, so that trying again reads them again after a failure.
+	private async Task LoadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_runs = null;
+		Show(ViewStateKind.Loading);
+
+		try
+		{
+			bool allowed = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_LIST, _lifetimeToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_READ, _lifetimeToken).ConfigureAwait(true);
+			bool supported = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_RUNS, _lifetimeToken).ConfigureAwait(true);
+			_knowsHidden = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_HIDDEN, _lifetimeToken).ConfigureAwait(true);
+
+			if (_disposed || version != _version)
+			{
+				return;
+			}
+
+			if (!allowed || !supported)
+			{
+				_loading = false;
+				Show(allowed ? ViewStateKind.FeatureOff : ViewStateKind.Forbidden);
+				return;
+			}
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			if (!_disposed && version == _version)
+			{
+				_loading = false;
+				Show(ViewStateKind.Error, message: WorkflowApiCall.DescribeError("check your permissions", exception));
+			}
+
+			return;
+		}
+
+		if (_name is not { } name)
+		{
+			_loading = false;
+			Show(ViewStateKind.Empty, "Choose a workflow", "Enter the name of a workflow to see its recent runs.");
+			return;
+		}
+
+		ApiResponse<WorkflowRunsResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => WorkflowApiClient.ListWorkflowRunsAsync(_taskHub, name, _limit, cancellationToken: _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_loading = false;
+
+		if (response is not { IsSuccessStatusCode: true, Content: { } content })
+		{
+			ViewStateKind kind = WorkflowApiCall.StateOf(response?.StatusCode);
+			Show(kind, message: kind == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load the runs", response) : null);
+			return;
+		}
+
+		if (content.Runs.Count == 0)
+		{
+			string hidden = _knowsHidden ? " Hidden instances, including most sub-workflows, are not listed here." : string.Empty;
+			Show(ViewStateKind.Empty, "No runs", $"No instance of {name} was found. The name has to match whole, in the same casing.{hidden}");
+			return;
+		}
+
+		_runs = content.Runs;
+		_cells = [.. content.Runs.Select(static run => CellsOf(run))];
+		// Rows in the order the columns, newest first, first show each step.
+		_steps = [.. content.Runs.SelectMany(static run => run.Steps).Select(static step => step.Name).Distinct(StringComparer.Ordinal)];
+		_state = null;
+	}
+
+	private void Show(ViewStateKind kind, string? title = null, string? message = null)
+	{
+		_state = kind;
+		_stateTitle = title;
+		_stateMessage = message;
+	}
+
+	private static Dictionary<string, string> CellsOf(WorkflowRunResponse run)
+	{
+		Dictionary<string, string> cells = new(StringComparer.Ordinal);
+
+		foreach (WorkflowRunStepResponse step in run.Steps)
+		{
+			cells[step.Name] = step.State;
+		}
+
+		return cells;
+	}
+
+	// The name and the number of runs live in the address, so that a reload or a shared link keeps them.
+	private Task ApplyAsync()
+	{
+		string? name = string.IsNullOrWhiteSpace(_nameInput) ? null : _nameInput.Trim();
+
+		// Asking again for the same reads anew; there is no address to change.
+		if (string.Equals(name, _name, StringComparison.Ordinal) && _limitInput == _limit)
+		{
+			return LoadAsync();
+		}
+
+		Navigation.NavigateTo(
+			Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>(StringComparer.Ordinal)
+			{
+				[NAME_PARAMETER] = name,
+				[LIMIT_PARAMETER] = _limitInput == DEFAULT_LIMIT ? null : _limitInput,
+			}),
+			replace: true);
+		return Task.CompletedTask;
+	}
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(ApplyAddressAsync);
+
+	private async Task ApplyAddressAsync()
+	{
+		// Leaving the page changes the address too.
+		if (_disposed || !string.Equals(WorkflowAddress.PathOf(Navigation.Uri), _pagePath, StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		(string? name, int limit) = (_name, _limit);
+		ReadAddress();
+
+		if (string.Equals(name, _name, StringComparison.Ordinal) && limit == _limit)
+		{
+			return;
+		}
+
+		StateHasChanged();
+		await LoadAsync().ConfigureAwait(true);
+		StateHasChanged();
+	}
+
+	private string RunAddress(WorkflowRunResponse run) => Links.Instance(run.InstanceId, run.ExecutionId);
+
+	// A step without an answer in a finished run will not get one any more.
+	private static string StateText(string state, string runStatus)
+		=> state == SCHEDULED && WorkflowStatusText.IsTerminal(runStatus) ? "No result" : state;
+
+	private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+	private void PickLimit(string? value)
+	{
+		if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int limit))
+		{
+			_limitInput = limit;
+		}
+	}
+
+	private static (string Icon, string Tone) LookOf(string state) => state switch
+	{
+		COMPLETED => (UiIcons.STATUS_COMPLETED, "ui-tone-success"),
+		FAILED => (UiIcons.STATUS_FAILED, "ui-tone-error"),
+		_ => (UiIcons.STATUS_PENDING, "ui-tone-info"),
+	};
+
+	private static RenderFragment RenderIcon(string state) => __builder =>
+	{
+		(string icon, string tone) = LookOf(state);
+
+		<Icon Svg="@UiIcons.Find(icon)" Size="Lumeo.Size.Sm" Class="@tone" />
+	};
+
+	// The icon differs with the state and the words are read out, so a cell never rests on colour alone.
+	private static RenderFragment RenderState(string state, string text) => __builder =>
+	{
+		<span class="wf-runs-state" title="@text">
+			@RenderIcon(state)
+			<span class="ui-visually-hidden">@text</span>
+		</span>
+	};
+}

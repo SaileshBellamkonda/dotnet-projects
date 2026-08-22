@@ -1,0 +1,146 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@*
+	The body of the dialog that says what running a finished execution again from one of its steps would do, to confirm or
+	to leave. It lists what the API's preview returns and warns that side effects repeat. Confirming closes it with the
+	typed reason, empty when none was typed.
+*@
+
+<div class="wf-rerun">
+	<Alert Variant="Alert.AlertVariant.Warning">
+		Running again from @StepTitle repeats the tasks listed here: what they did outside the workflow happens again.
+	</Alert>
+
+	<h3 class="wf-heading">Runs again</h3>
+	@if (Preview.TasksToRun.Count == 0)
+	{
+		<p>No recorded task.</p>
+	}
+	else
+	{
+		<ul class="wf-rerun-tasks">
+			@foreach (RerunTaskResponse task in Preview.TasksToRun)
+			{
+				<li>@task.Name <span class="ui-text-muted">(@KindLabel(task.Kind))</span></li>
+			}
+		</ul>
+	}
+
+	@if (Preview.EventsToDeliver.Count > 0)
+	{
+		<h3 class="wf-heading">Events delivered again</h3>
+		<ul class="wf-rerun-events">
+			@foreach (string name in Preview.EventsToDeliver)
+			{
+				<li>@name</li>
+			}
+		</ul>
+	}
+
+	@if (Preview.LocksToRelease.Count > 0)
+	{
+		<h3 class="wf-heading">Entity locks released</h3>
+		<ul class="wf-rerun-locks">
+			@foreach (string entity in Preview.LocksToRelease)
+			{
+				<li class="ui-mono">@entity</li>
+			}
+		</ul>
+	}
+
+	@if (Preview.TimersToSet.Count > 0)
+	{
+		<h3 class="wf-heading">Timers set again</h3>
+		<ul class="wf-rerun-timers">
+			@foreach (RerunTimerResponse timer in Preview.TimersToSet)
+			{
+				<li>
+					@TimerLabel(timer)
+					@if (timer.FireAt is { } fireAt)
+					{
+						<span>, due <LocalTime Value="fireAt" /></span>
+					}
+				</li>
+			}
+		</ul>
+	}
+
+	<p class="ui-text-muted">This is read from the recorded history. The workflow may then ask for other work, and a worker can still refuse the request.</p>
+</div>
+<div class="wf-field wf-follow">
+	<Label For="@ReasonId">Reason (optional)</Label>
+	<Textarea id="@ReasonId" rows="2" Value="@_reason" ValueChanged="@(value => _reason = value)" data-testid="wf-rerun-reason" />
+</div>
+<DialogFooter Class="wf-actions wf-dialog-actions">
+	<Button Variant="Button.ButtonVariant.Ghost" OnClick="Cancel" data-testid="wf-rerun-cancel">Cancel</Button>
+	<Button Class="ui-tone-warning" OnClick="Confirm" data-testid="wf-rerun-ok">Re-run</Button>
+</DialogFooter>
+
+@code {
+	private readonly string _id = $"wf-rerun-{Guid.NewGuid():N}";
+	private string _pagePath = string.Empty;
+	private string? _reason;
+
+	[CascadingParameter]
+	private OverlayReference Overlay { get; set; } = null!;
+
+	/// <summary>Gets or sets what the API says would happen.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required RerunPreviewResponse Preview { get; set; }
+
+	/// <summary>Gets or sets the title of the picked step.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string StepTitle { get; set; }
+
+	private string ReasonId => $"{_id}-reason";
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_pagePath = new Uri(Navigation.Uri).AbsolutePath;
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <summary>Stops following the address.</summary>
+	public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+	// The kinds the API names a task by.
+	private static string KindLabel(string kind) => kind switch
+	{
+		"StepScheduled" => "step",
+		"SubWorkflowCreated" => "sub-workflow",
+		"EntityCallScheduled" => "entity call",
+		"ApprovalRequested" => "approval, asked again",
+		_ => kind,
+	};
+
+	private static string TimerLabel(RerunTimerResponse timer)
+	{
+		if (timer.IsExecutionDeadline)
+		{
+			return "Execution deadline";
+		}
+
+		return timer.EventName is { } name
+			? $"Time limit of event {name}"
+			: string.Create(CultureInfo.InvariantCulture, $"Timer {timer.TimerId}");
+	}
+
+	// What was asked belongs to the page that asked, so going elsewhere answers no. A page keeps its view in the query and
+	// may replace it while the question is open, which stays on the page.
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+	{
+		if (!string.Equals(new Uri(e.Location).AbsolutePath, _pagePath, StringComparison.Ordinal))
+		{
+			_ = InvokeAsync(Cancel);
+		}
+	}
+
+	private void Confirm() => Overlay.Close(_reason ?? string.Empty);
+
+	private void Cancel() => Overlay.Cancel();
+}

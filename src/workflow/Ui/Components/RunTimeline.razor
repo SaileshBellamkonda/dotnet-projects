@@ -1,0 +1,71 @@
+@*
+	When each step of a run started and how long it took, on the kit's Gantt timeline. The start and end of the run are
+	not bars. A step that has not finished stays open while the run goes on; once the run has ended, a step without a
+	recorded finish is a mark at its start, because how long it took is not known.
+*@
+
+<div class="@Class">
+	<GanttTimeline Items="_bars" SelectedId="@(SelectedNodeId?.ToString(CultureInfo.InvariantCulture))" SelectedIdChanged="Selected" AriaLabel="@AriaLabel" />
+</div>
+
+@code {
+	private List<GanttItem> _bars = [];
+
+	/// <summary>Gets or sets the graph whose steps are shown.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required RunGraph Graph { get; set; }
+
+	/// <summary>Gets or sets the <see cref="RunGraphNode.Id"/> of the selected step.</summary>
+	[Parameter]
+	public long? SelectedNodeId { get; set; }
+
+	/// <summary>Gets or sets what is told the id of a step the user selected. Without it bars cannot be selected.</summary>
+	[Parameter]
+	public EventCallback<long?> SelectedNodeIdChanged { get; set; }
+
+	/// <summary>Gets or sets the accessible name of the timeline.</summary>
+	[Parameter]
+	public string AriaLabel { get; set; } = "Step timeline";
+
+	/// <summary>Gets or sets additional CSS classes of the timeline.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	// The kit makes its rows selectable only when something listens.
+	private EventCallback<string> Selected
+		=> SelectedNodeIdChanged.HasDelegate ? EventCallback.Factory.Create<string>(this, SelectAsync) : default;
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		ArgumentNullException.ThrowIfNull(Graph);
+
+		_bars = Bars(Graph);
+	}
+
+	private static List<GanttItem> Bars(RunGraph graph)
+	{
+		bool ended = graph.Nodes.Any(node => node.Id == RunGraph.END_NODE_ID && node.State != RunGraphNodeState.Pending);
+
+		List<GanttItem> bars = [];
+		foreach (RunGraphNode node in graph.Nodes)
+		{
+			// An event that arrived without a wait has a time but no start: it is a mark at that time.
+			if (node.Id is RunGraph.START_NODE_ID or RunGraph.END_NODE_ID || (node.StartedAt ?? node.EndedAt) is not { } start)
+			{
+				continue;
+			}
+
+			bars.Add(new GanttItem(node.Id.ToString(CultureInfo.InvariantCulture), RunGraphText.Title(node), start, node.EndedAt ?? (ended ? start : (DateTimeOffset?)null))
+			{
+				Tone = RunGraphText.StateColor(node.State),
+				Detail = RunGraphText.StateText(node),
+			});
+		}
+
+		return bars;
+	}
+
+	private Task SelectAsync(string id) => SelectedNodeIdChanged.InvokeAsync(long.Parse(id, CultureInfo.InvariantCulture));
+}

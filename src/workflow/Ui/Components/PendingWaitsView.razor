@@ -1,0 +1,86 @@
+@*
+	What the current execution of an instance waits for: the external events it can take and its pending timers.
+*@
+
+@if (Error is not null)
+{
+	<StateView Kind="ViewStateKind.Error" Message="@Error" OnRetry="OnRetry" />
+}
+else if (Pending is null)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else
+{
+	<div class="wf-pending">
+		@if (OtherExecution)
+		{
+			<p class="ui-text-muted">These are the waits of the current execution, not of the one selected.</p>
+		}
+
+		<h3 class="wf-heading">Events</h3>
+		@if (Pending.Events is not { } events)
+		{
+			<p class="ui-text-muted">This task hub cannot tell which events are waited for.</p>
+		}
+		else if (events.Count == 0)
+		{
+			<p class="ui-text-muted">No event is waited for.</p>
+		}
+		else
+		{
+			<ul class="wf-list wf-pending-events">
+				@foreach (string name in events)
+				{
+					<li class="ui-mono">@name</li>
+				}
+			</ul>
+		}
+
+		<h3 class="wf-heading">Timers</h3>
+		@if (Pending.Timers.Count == 0)
+		{
+			<p class="ui-text-muted">No timer is waiting.</p>
+		}
+		else
+		{
+			<ul class="wf-list wf-pending-timers">
+				@foreach (WorkflowPendingTimerResponse timer in Pending.Timers)
+				{
+					<li @key="timer.TimerId">
+						<span>@Title(timer)</span>
+						<span>due <LocalTime Value="timer.FireAt" /></span>
+					</li>
+				}
+			</ul>
+		}
+	</div>
+}
+
+@code {
+	/// <summary>Gets or sets what the instance waits for, or <see langword="null"/> while it is read.</summary>
+	[Parameter]
+	public WorkflowPendingResponse? Pending { get; set; }
+
+	/// <summary>Gets or sets why it could not be read, or <see langword="null"/>.</summary>
+	[Parameter]
+	public string? Error { get; set; }
+
+	/// <summary>Gets or sets what reads it again after a failure.</summary>
+	[Parameter]
+	public EventCallback OnRetry { get; set; }
+
+	/// <summary>Gets or sets whether the screen shows another execution than the current one, which this is about.</summary>
+	[Parameter]
+	public bool OtherExecution { get; set; }
+
+	private static string Title(WorkflowPendingTimerResponse timer)
+	{
+		if (timer.IsExecutionDeadline)
+		{
+			return "Execution deadline";
+		}
+
+		return timer.EventName is { } name ? $"Time limit of event '{name}'" : "Timer";
+	}
+}

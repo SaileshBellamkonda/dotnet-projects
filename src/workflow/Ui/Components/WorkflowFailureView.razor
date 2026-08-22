@@ -1,0 +1,52 @@
+@*
+	Why something failed, as the API records it: the error, how it is classed, and behind a disclosure each its stack
+	trace and the failure that caused it.
+*@
+
+<div class="wf-failure-details">
+	<div class="wf-failure-message">@($"{Failure.ErrorType}: {Failure.ErrorMessage}")</div>
+	<div class="wf-failure-class">@Classification</div>
+
+	@if (Failure.Properties is { Count: > 0 } properties)
+	{
+		<ul class="wf-list wf-failure-properties">
+			@foreach (KeyValuePair<string, string> property in properties.OrderBy(static entry => entry.Key, StringComparer.Ordinal))
+			{
+				<li @key="property.Key" class="ui-mono">@($"{property.Key}: {property.Value}")</li>
+			}
+		</ul>
+	}
+
+	@if (!string.IsNullOrWhiteSpace(Failure.StackTrace))
+	{
+		<details class="wf-stack">
+			<summary>Stack trace</summary>
+			<pre class="ui-mono">@Failure.StackTrace</pre>
+		</details>
+	}
+
+	@if (Failure.InnerFailure is { } inner && Depth < MAXIMUM_DEPTH)
+	{
+		<details class="wf-cause">
+			<summary>Caused by @inner.ErrorType</summary>
+			<WorkflowFailureView Failure="inner" Depth="Depth + 1" />
+		</details>
+	}
+</div>
+
+@code {
+	// A chain of causes this long says nothing more.
+	private const int MAXIMUM_DEPTH = 10;
+
+	/// <summary>Gets or sets the failure.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required WorkflowFailureResponse Failure { get; set; }
+
+	/// <summary>Gets or sets how many causes led here, which bounds how deep the chain is drawn.</summary>
+	[Parameter]
+	public int Depth { get; set; }
+
+	private string Classification
+		=> Failure.IsNonRetriable ? $"Category {Failure.Category}, not retriable" : $"Category {Failure.Category}";
+}

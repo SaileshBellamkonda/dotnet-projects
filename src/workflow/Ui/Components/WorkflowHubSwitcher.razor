@@ -1,0 +1,192 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject WorkflowHubSelection Hubs
+@inject WorkflowHubAccess Access
+@inject WorkflowUiUrls Urls
+@inject NavigationManager Navigation
+@inject IUiPreferenceStore Preferences
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@*
+	Chooses the task hub the screens show, among the hubs the API lists for the user. It shows nothing for one hub, for none,
+	where the API gives no list, for a user who is not signed in and on the page that administers task hubs. It stands in
+	the header; a host without the shell puts it in its own layout. On a page that has a hub in its address, choosing a hub
+	is a navigation to the matching page of that hub, and the scope of the page selects the hub from the new address, so the
+	address and the held hub cannot differ. On any other page the hub is selected and remembered, and nothing navigates.
+	The layout keeps it for as long as the tab, so it asks for the list again on a navigation while it has none, and after
+	a sign-in change.
+*@
+
+@if (_hubs is { Count: > 1 } hubs && !OnTheTaskHubsPage)
+{
+	<div class="wf-hub-switcher">
+		<Label For="@_id" Class="ui-visually-hidden">Task hub</Label>
+		<Select Value="@Hubs.Current" ValueChanged="OnSelected">
+			<SelectTrigger id="@_id" data-testid="wf-hub-choice" />
+			<SelectContent>
+				@foreach (string hub in hubs)
+				{
+					<SelectItem Value="@hub" data-testid="@($"wf-hub-option-{hub}")">@hub</SelectItem>
+				}
+			</SelectContent>
+		</Select>
+	</div>
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-hub-{Guid.NewGuid():N}";
+	private IReadOnlyList<string>? _hubs;
+	private int _version;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public WorkflowHubSwitcher() => _lifetimeToken = _lifetime.Token;
+
+	private string RelativeUri => Navigation.ToBaseRelativePath(Navigation.Uri);
+
+	// The page that lists and creates task hubs is about the hubs themselves, and has no hub of its own to switch.
+	private bool OnTheTaskHubsPage
+	{
+		get
+		{
+			string path = RelativeUri.Split('?', '#')[0].Trim('/');
+
+			return string.Equals(path, Urls.AdminHubs.Trim('/'), StringComparison.OrdinalIgnoreCase);
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		Hubs.Changed += OnChanged;
+		Navigation.LocationChanged += OnLocationChanged;
+		AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReadHubsAsync();
+
+	private async Task ReadHubsAsync()
+	{
+		// Only the latest question is answered: one asked before a sign-in change must not overwrite what came after.
+		int version = ++_version;
+
+		try
+		{
+			WorkflowHubList list = await Access.GetAsync(_lifetimeToken).ConfigureAwait(true);
+
+			if (version == _version && list.Status == WorkflowHubListStatus.Listed)
+			{
+				_hubs = list.Hubs;
+			}
+		}
+		catch (Exception exception) when (_disposed || exception is ObjectDisposedException || WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken) || _lifetimeToken.IsCancellationRequested)
+		{
+			// Left before the list arrived, or the services are gone: nothing to show, and the next navigation asks again.
+		}
+	}
+
+	/// <summary>Stops watching the selection and the address, and ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Hubs.Changed -= OnChanged;
+		Navigation.LocationChanged -= OnLocationChanged;
+		AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private void OnSelected(string? hub)
+	{
+		if (string.IsNullOrWhiteSpace(hub))
+		{
+			return;
+		}
+
+		// On a page of a hub the address says which hub is shown: after a refusal the selection holds another one.
+		if (WorkflowHubAddress.TryParse(Urls.BasePath, RelativeUri, out WorkflowHubAddress address))
+		{
+			if (!string.Equals(hub, address.Hub, StringComparison.Ordinal))
+			{
+				// The scope of the page selects the hub from the new address; selecting it here would let the two differ.
+				Navigation.NavigateTo(address.In(Urls.ForHub(hub)));
+			}
+
+			return;
+		}
+
+		if (string.Equals(hub, Hubs.Current, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		Hubs.Select(hub);
+		_ = RememberAsync(hub);
+	}
+
+	private async Task RememberAsync(string hub)
+	{
+		try
+		{
+			AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync().WaitAsync(_lifetimeToken).ConfigureAwait(true);
+
+			_ = await LastHubStorage.TryWriteAsync(Preferences, state.User, hub, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (_disposed || exception is ObjectDisposedException || _lifetimeToken.IsCancellationRequested)
+		{
+			// Left before the choice was stored: it holds for this tab only.
+		}
+	}
+
+	private void OnChanged(object? sender, EventArgs e) => Refresh();
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+		=> _ = InvokeAsync(async () =>
+		{
+			if (_disposed)
+			{
+				return;
+			}
+
+			StateHasChanged();
+
+			if (_hubs is null)
+			{
+				await ReadHubsAsync().ConfigureAwait(true);
+				Refresh();
+			}
+		});
+
+	// The names are those of the user who was signed in, so they go at once and are asked for again.
+	private void OnAuthenticationStateChanged(Task<AuthenticationState> state)
+		=> _ = InvokeAsync(async () =>
+		{
+			if (_disposed)
+			{
+				return;
+			}
+
+			_hubs = null;
+			StateHasChanged();
+			await ReadHubsAsync().ConfigureAwait(true);
+			Refresh();
+		});
+
+	private void Refresh()
+		=> _ = InvokeAsync(() =>
+		{
+			if (!_disposed)
+			{
+				StateHasChanged();
+			}
+		});
+}

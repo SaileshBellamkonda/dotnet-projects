@@ -1,0 +1,427 @@
+@using System.Text.Json
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+
+@*
+	One entity: its identity, its lock with the pending operations, and its state as a JSON tree. Where the deployment and
+	the user's permissions allow, it can be signalled and called, also before it exists.
+*@
+
+<PageTitle>@(_entity is not null ? $"{_entity.InstanceId} - Entity" : "Entity")</PageTitle>
+
+<Lumeo.Link Href="@Links.Entities">&larr; Entities</Lumeo.Link>
+
+@if (_errorState is { } errorState)
+{
+	<StateView Kind="errorState" Message="@_error" OnRetry="@(errorState == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else if (_entity is null)
+{
+	<div class="wf-follow">
+		<Spinner AriaLabel="Loading the entity" />
+	</div>
+}
+else
+{
+	<PageHeader Title="@_entity.InstanceId" Class="wf-follow" />
+
+	@if (_permissionError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">
+			@_permissionError
+			<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="CheckPermissionsAsync">Try again</Button>
+		</Alert>
+	}
+
+	@if (_actionError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_actionError</Alert>
+	}
+	else if (_actionMessage is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_actionMessage</Alert>
+	}
+
+	@if (_refreshError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">@_refreshError</Alert>
+	}
+
+	<Card Class="wf-section">
+		<CardContent>
+			<KeyValueGrid Items="Identity(_entity)" />
+		</CardContent>
+	</Card>
+
+	@if (_entity.LockedBy is not null || _entity.BacklogQueueSize > 0)
+	{
+		<Card Class="wf-section">
+			<CardContent>
+				<h2 class="wf-heading wf-note">Lock</h2>
+				<div class="wf-lock wf-note">
+					<Icon Svg="@UiIcons.Find(_entity.LockedBy is null ? UiIcons.UNLOCKED : UiIcons.LOCKED)" Class="@(_entity.LockedBy is null ? null : "ui-tone-warning")" />
+					<span>@(_entity.LockedBy is { } holder ? $"Locked by {holder}" : "Unlocked")</span>
+				</div>
+				<KeyValueGrid Items="LockItems(_entity)" />
+
+				<div class="wf-actions wf-follow">
+					@if (_canControl && _entity.LockedBy is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Destructive" OnClick="ConfirmForceReleaseAsync" Disabled="_actionInFlight">Force release lock</Button>
+					}
+
+					@if (_entity.BacklogQueueSize > 0 && _backlog is null)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost" OnClick="LoadBacklogAsync" Disabled="_backlogLoading">View pending operations</Button>
+					}
+				</div>
+
+				@if (_backlogError is not null)
+				{
+					<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-follow" data-testid="wf-alert">@_backlogError</Alert>
+				}
+				else if (_backlog is not null)
+				{
+					<div class="wf-follow">
+						<Table Dense="true">
+							<TableHeader>
+								<TableRow>
+									<TableHead>Operation</TableHead>
+									<TableHead>Enqueued at</TableHead>
+									<TableHead>Sender</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								@foreach (EntityBacklogMessageResponse message in _backlog)
+								{
+									<TableRow>
+										<TableCell>@OperationNameOf(message)</TableCell>
+										<TableCell><LocalTime Value="@message.AvailableAt" /></TableCell>
+										<TableCell>@SenderOf(message)</TableCell>
+									</TableRow>
+								}
+							</TableBody>
+						</Table>
+					</div>
+				}
+			</CardContent>
+		</Card>
+	}
+
+	<h2 class="wf-heading wf-note">State</h2>
+
+	@if (_entity.State is not null)
+	{
+		<Card Class="wf-entity-state" data-testid="wf-entity-state">
+			<CardContent>
+				<JsonViewer Value="@_entity.State" AriaLabel="State" ExpandDepth="2" />
+			</CardContent>
+		</Card>
+	}
+	else
+	{
+		<p>No state recorded.</p>
+	}
+}
+
+@if (_addressable && (_canSignal || _canCall))
+{
+	<div class="wf-follow">
+		@if (_canSignal)
+		{
+			<EntitySignalForm @key="@($"signal:{EntityName}:{EntityKey}")" EntityName="@EntityName" EntityKey="@EntityKey" OnSent="LoadAsync" />
+		}
+		@if (_canCall)
+		{
+			<EntityCallForm @key="@($"call:{EntityName}:{EntityKey}")" EntityName="@EntityName" EntityKey="@EntityKey" CanRead="_canRead" OnSent="LoadAsync" />
+		}
+	</div>
+}
+
+@code {
+	private readonly CancellationTokenSource _cancellationTokenSource = new();
+	private readonly CancellationToken _cancellationToken;
+	private EntityResponse? _entity;
+	private string _taskHub = string.Empty;
+	private ViewStateKind? _errorState;
+	private string? _error;
+	private string? _refreshError;
+	private string? _permissionError;
+	private bool _canControl;
+	private bool _canSignal;
+	private bool _canCall;
+	private bool _canRead;
+
+	// Whether the address names an entity that can be signalled: one that is there, or one that is not there yet. Kept
+	// across reloads, so that what the forms hold stays.
+	private bool _addressable;
+	private bool _actionInFlight;
+
+	// Whether a question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+	private string? _actionMessage;
+	private string? _actionError;
+	private IReadOnlyList<EntityBacklogMessageResponse>? _backlog;
+	private string? _backlogError;
+	private bool _backlogLoading;
+
+	// The entity the page was last given, and a count of the changes, so that what was asked for one is not taken for another.
+	private (string Name, string Key)? _loadedEntity;
+	private int _entityVersion;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public EntityDetailView() => _cancellationToken = _cancellationTokenSource.Token;
+
+	/// <summary>Gets or sets the name of the entity.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string EntityName { get; set; }
+
+	/// <summary>Gets or sets the key of the entity.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string EntityKey { get; set; }
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+	{
+		if (_loadedEntity != (EntityName, EntityKey))
+		{
+			_loadedEntity = (EntityName, EntityKey);
+			_entityVersion++;
+			_actionInFlight = false;
+			_backlogLoading = false;
+		}
+
+		int version = _entityVersion;
+		_entity = null;
+		_addressable = false;
+		_actionMessage = null;
+		_actionError = null;
+
+		// A failure here leaves the actions out; the entity is still read and shown.
+		await CheckPermissionsAsync().ConfigureAwait(true);
+
+		// The move that made this one stale reads its own entity.
+		if (version == _entityVersion)
+		{
+			await LoadAsync().ConfigureAwait(true);
+		}
+	}
+
+	// Called for the first load, to try again, and after an action, when a failure leaves what is shown in place.
+	private async Task LoadAsync()
+	{
+		_errorState = null;
+		_error = null;
+		_refreshError = null;
+		_backlog = null;
+		_backlogError = null;
+
+		int version = _entityVersion;
+		ApiResponse<EntityResponse>? response = await GetEntityAsync().ConfigureAwait(true);
+
+		if (version != _entityVersion)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: not null })
+		{
+			_entity = response.Content;
+			_addressable = true;
+		}
+		else if (_entity is null)
+		{
+			_errorState = WorkflowApiCall.StateOf(response?.StatusCode);
+
+			// An entity that is not there is created by the first signal or call, so it can be addressed.
+			_addressable |= response?.StatusCode == HttpStatusCode.NotFound;
+
+			_error = _errorState == ViewStateKind.Error ? WorkflowApiCall.DescribeFailure("load entity", response) : null;
+		}
+		else
+		{
+			_refreshError = WorkflowApiCall.DescribeFailure("refresh entity", response);
+		}
+	}
+
+	private Task<ApiResponse<EntityResponse>?> GetEntityAsync()
+		=> WorkflowApiCall.TrySendAsync(
+			() => WorkflowApiClient.GetEntityAsync(_taskHub, EntityName, EntityKey, includeState: true, cancellationToken: _cancellationToken),
+			_cancellationToken);
+
+	private static List<KeyValueItem> Identity(EntityResponse entity) =>
+	[
+		new("Name", entity.Name),
+		new("Key", entity.Key) { Monospace = true },
+		new("Last modified") { Content = RenderInstant(entity.LastModifiedTime) },
+	];
+
+	private static List<KeyValueItem> LockItems(EntityResponse entity) =>
+	[
+		new("Pending operations", entity.BacklogQueueSize.ToString(CultureInfo.InvariantCulture)),
+	];
+
+	private static RenderFragment RenderInstant(DateTimeOffset instant) => __builder =>
+	{
+		<LocalTime Value="@instant" />
+	};
+
+	// A failed lookup is not kept, so trying again asks the API again.
+	private async Task CheckPermissionsAsync()
+	{
+		_permissionError = null;
+		_canControl = false;
+		_canSignal = false;
+		_canCall = false;
+		_canRead = false;
+
+		try
+		{
+			_canControl = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.ENTITIES_CONTROL, _cancellationToken).ConfigureAwait(true);
+			bool maySignal = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.ENTITIES_SIGNAL, _cancellationToken).ConfigureAwait(true);
+			_canSignal = maySignal
+				&& await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.ENTITY_SIGNAL, _cancellationToken).ConfigureAwait(true);
+
+			// A call runs through an instance, so it takes the permission to create one besides the one to signal.
+			_canCall = maySignal
+				&& await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_CREATE, _cancellationToken).ConfigureAwait(true)
+				&& await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.ENTITY_CALL, _cancellationToken).ConfigureAwait(true);
+			_canRead = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_READ, _cancellationToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _cancellationToken))
+		{
+			_permissionError = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+	}
+
+	/// <summary>Confirms with the operator before force-releasing, since the underlying workflow may still be running.</summary>
+	private async Task ConfirmForceReleaseAsync()
+	{
+		// A button that is disabled can still be pressed before the page shows it so.
+		if (_actionInFlight || _confirming || _entity?.LockedBy is not { } lockedBy)
+		{
+			return;
+		}
+
+		int version = _entityVersion;
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Force release lock",
+			$"This entity's lock is held by '{lockedBy}'. Force-releasing it does not stop that workflow — if it is still running, it may act on the entity again after the lock clears. Only do this if you believe '{lockedBy}' will never release the lock itself.",
+			"Force release",
+			UiTone.Error).ConfigureAwait(true);
+		_confirming = false;
+
+		if (!confirmed || version != _entityVersion)
+		{
+			return;
+		}
+
+		await ForceReleaseAsync(lockedBy).ConfigureAwait(true);
+	}
+
+	private async Task ForceReleaseAsync(string lockedBy)
+	{
+		int version = _entityVersion;
+		_actionInFlight = true;
+		_actionError = null;
+		_actionMessage = null;
+
+		ApiResponse<string>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.ForceReleaseEntityLockAsync(
+					_taskHub,
+					EntityName,
+					EntityKey,
+					new ControlRequest { Reason = "Force-released from the UI." },
+					_cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		if (version != _entityVersion)
+		{
+			return;
+		}
+
+		_actionInFlight = false;
+
+		if (response is { IsSuccessStatusCode: true })
+		{
+			_actionMessage = $"Force-release of the lock held by '{lockedBy}' requested.";
+
+			// The release is applied later by a worker, so this may still read as locked.
+			await LoadAsync().ConfigureAwait(true);
+		}
+		else
+		{
+			_actionError = WorkflowApiCall.DescribeFailure("force-release the lock", response);
+		}
+	}
+
+	/// <summary>Fetches and shows the entity's pending operations, on demand rather than on every page load.</summary>
+	private async Task LoadBacklogAsync()
+	{
+		int version = _entityVersion;
+		_backlogLoading = true;
+		_backlogError = null;
+
+		ApiResponse<IReadOnlyList<EntityBacklogMessageResponse>>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.GetEntityBacklogAsync(_taskHub, EntityName, EntityKey, cancellationToken: _cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		if (version != _entityVersion)
+		{
+			return;
+		}
+
+		_backlogLoading = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: not null })
+		{
+			_backlog = response.Content;
+		}
+		else
+		{
+			_backlogError = WorkflowApiCall.DescribeFailure("load pending operations", response);
+		}
+	}
+
+	/// <summary>Reads a friendly operation name out of a backlog message's raw payload, when one is present.</summary>
+	/// <remarks>
+	/// The payload is opaque to the API layer, exactly like a history event's <c>Raw</c> — this reads the same
+	/// <c>name</c> property <see cref="RunGraphBuilder"/> reads out of history events,
+	/// not a new convention.
+	/// </remarks>
+	private static string OperationNameOf(EntityBacklogMessageResponse message)
+		=> message.Raw is { ValueKind: JsonValueKind.Object } raw && raw.TryGetProperty("name", out JsonElement name)
+			? name.GetString() ?? message.EventType ?? "(unknown)"
+			: message.EventType ?? "(unknown)";
+
+	/// <summary>Reads the calling instance a call's reply is owed to, when the message is a call rather than a signal.</summary>
+	private static string? SenderOf(EntityBacklogMessageResponse message)
+		=> message.Raw is { ValueKind: JsonValueKind.Object } raw && raw.TryGetProperty("replyToInstanceId", out JsonElement sender)
+			? sender.GetString()
+			: null;
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_cancellationTokenSource.Cancel();
+		_cancellationTokenSource.Dispose();
+	}
+}

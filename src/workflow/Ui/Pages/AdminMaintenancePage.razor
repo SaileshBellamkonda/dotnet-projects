@@ -1,0 +1,9 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<WorkflowHubScope Requires="@_requires">
+	<AdminMaintenanceView />
+</WorkflowHubScope>
+
+@code {
+	private static readonly string[] _requires = [WorkflowApiPolicyNames.ADMIN];
+}

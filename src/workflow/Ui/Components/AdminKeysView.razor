@@ -1,0 +1,285 @@
+@implements IDisposable
+@inject IWorkflowAdminApiClient AdminApiClient
+@inject WorkflowHubSelection Hubs
+@inject IOverlayService Overlays
+
+@*
+	The API keys of the selected task hub: creating one, whose raw value is shown once and kept nowhere, and revoking one,
+	which takes typing its name.
+*@
+
+<PageTitle>API keys</PageTitle>
+
+<PageHeader Title="API keys" />
+
+<AdminGate Feature="@WorkflowApiFeatureNames.ADMIN_API_KEYS" FeatureOffMessage="@NO_KEY_STORE" OnGranted="LoadAsync">
+	<p class="ui-text-muted">Keys of task hub <span class="ui-mono">@_taskHub</span> authorize workers and other programs, not users.</p>
+
+	@if (_secret is { } secret)
+	{
+		<SecretReveal Secret="@secret"
+		              Title="@($"Copy the key '{_secretName}' now")"
+		              Message="It is shown only here and only now. The API keeps no copy that can be read back."
+		              OnDismissed="ForgetSecret"
+		Class="wf-section" />
+	}
+
+	<Card Class="wf-panel wf-key-form">
+		<h2 class="wf-heading">Create a key</h2>
+		<div class="wf-field">
+			<Label For="@NameId">Key name</Label>
+			<Input id="@NameId" Value="@_name" ValueChanged="@(value => _name = value)" Invalid="@(_nameError is not null)"
+				   aria-describedby="@(_nameError is null ? null : $"{NameId}-error")" data-testid="wf-key-name" />
+			@if (_nameError is not null)
+			{
+				<p id="@($"{NameId}-error")" class="wf-field-error" role="alert">@_nameError</p>
+			}
+		</div>
+		<div class="wf-field">
+			<Label For="@ScopesId">Scopes</Label>
+			<Input id="@ScopesId" Value="@_scopes" ValueChanged="@(value => _scopes = value)" Invalid="@(_scopesError is not null)"
+				   aria-describedby="@($"{ScopesId}-note")" data-testid="wf-key-scopes" />
+			@if (_scopesError is not null)
+			{
+				<p id="@($"{ScopesId}-note")" class="wf-field-error" role="alert">@_scopesError</p>
+			}
+			else
+			{
+				<p id="@($"{ScopesId}-note")" class="ui-text-muted wf-field-hint">Separated by spaces. A worker needs workflow.store.</p>
+			}
+		</div>
+		<div class="wf-actions">
+			<Button Disabled="@(_busy || _secret is not null)" OnClick="CreateAsync">Create key</Button>
+		</div>
+	</Card>
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+	}
+	else if (_message is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_message</Alert>
+	}
+
+	@if (_state is { } state)
+	{
+		<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+	}
+	else
+	{
+		<RecordTable TItem="WorkflowApiKeyResponse"
+		             Items="_keys"
+		             Columns="Columns()"
+		             ItemKey="@(key => key.Id)"
+		             Caption="API keys"
+		             EmptyMessage="This task hub has no active key." />
+	}
+</AdminGate>
+
+@code {
+	private const string NO_KEY_STORE = "This deployment has no dynamic API-key store, so keys cannot be created, listed or revoked here. The API host registers one (for PostgreSQL, AddPostgreSqlApiKeyStore). Keys configured on the host keep working.";
+	private const string DEFAULT_SCOPES = "workflow.store";
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-keys-{Guid.NewGuid():N}";
+	private string _taskHub = string.Empty;
+	private IReadOnlyList<WorkflowApiKeyResponse>? _keys;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private string? _name;
+	private string? _scopes = DEFAULT_SCOPES;
+	private string? _nameError;
+	private string? _scopesError;
+
+	// The raw key of the one just created. It is held only while it is shown and is never written anywhere.
+	private string? _secret;
+	private string? _secretName;
+	private string? _error;
+	private string? _message;
+	private bool _busy;
+
+	// Whether a question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+	private bool _disposed;
+
+	private string NameId => $"{_id}-name";
+
+	private string ScopesId => $"{_id}-scopes";
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public AdminKeysView() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <summary>Forgets a shown key and ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		ForgetSecret();
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private void ForgetSecret()
+	{
+		_secret = null;
+		_secretName = null;
+	}
+
+	private async Task LoadAsync()
+	{
+		_state = null;
+		_stateMessage = null;
+		_keys = null;
+
+		ApiResponse<IReadOnlyList<WorkflowApiKeyResponse>>? response = await WorkflowApiCall
+			.TrySendAsync(() => AdminApiClient.ListApiKeysAsync(_taskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } keys })
+		{
+			_keys = keys;
+		}
+		else
+		{
+			_state = WorkflowApiCall.StateOf(response?.StatusCode);
+			_stateMessage = _state switch
+			{
+				ViewStateKind.FeatureOff => NO_KEY_STORE,
+				ViewStateKind.Error => WorkflowApiCall.DescribeRefusal("list the API keys", response),
+				_ => null,
+			};
+		}
+	}
+
+	private async Task CreateAsync()
+	{
+		// A second press can arrive before the button is drawn disabled.
+		if (_busy || _secret is not null)
+		{
+			return;
+		}
+
+		_error = null;
+		_message = null;
+		_nameError = string.IsNullOrWhiteSpace(_name) ? "A name is required." : null;
+		_scopesError = string.IsNullOrWhiteSpace(_scopes) ? "At least one scope is required." : null;
+
+		if (_nameError is not null || _scopesError is not null)
+		{
+			return;
+		}
+
+		CreateWorkflowApiKeyRequest request = new() { Name = _name!.Trim(), Scopes = _scopes!.Trim() };
+		_busy = true;
+
+		ApiResponse<WorkflowApiKeyCreatedResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => AdminApiClient.CreateApiKeyAsync(_taskHub, request, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (response is not { IsSuccessStatusCode: true, Content: { } created })
+		{
+			_error = response?.StatusCode == HttpStatusCode.NotImplemented ? NO_KEY_STORE : WorkflowApiCall.DescribeRefusal("create the key", response);
+			return;
+		}
+
+		_secret = created.RawKey;
+		_secretName = created.Name;
+		_name = null;
+		await LoadAsync().ConfigureAwait(true);
+	}
+
+	private async Task ConfirmRevokeAsync(WorkflowApiKeyResponse key)
+	{
+		// A button that is disabled can still be pressed before the page shows it so.
+		if (_busy || _confirming)
+		{
+			return;
+		}
+
+		_error = null;
+		_message = null;
+
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Revoke API key",
+			$"This revokes the key '{key.Name}' ({key.KeyPrefix}). Whatever uses it is refused from now on. It cannot be undone.",
+			"Revoke key",
+			UiTone.Error,
+			requiredText: key.Name).ConfigureAwait(true);
+		_confirming = false;
+
+		if (_disposed || !confirmed)
+		{
+			return;
+		}
+
+		_busy = true;
+
+		ApiResponse<string>? response = await WorkflowApiCall
+			.TrySendAsync(() => AdminApiClient.RevokeApiKeyAsync(_taskHub, key.Id, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (response is { IsSuccessStatusCode: true })
+		{
+			_message = $"Revoked key '{key.Name}'.";
+			await LoadAsync().ConfigureAwait(true);
+		}
+		else
+		{
+			_error = response?.StatusCode == HttpStatusCode.NotImplemented ? NO_KEY_STORE : WorkflowApiCall.DescribeRefusal("revoke the key", response);
+		}
+	}
+
+	private List<RecordColumn<WorkflowApiKeyResponse>> Columns() =>
+	[
+		new("Name") { Text = static key => key.Name },
+		new("Starts with") { Template = RenderPrefix },
+		new("Scopes") { Text = static key => key.Scopes },
+		new("Created") { Template = RenderCreated },
+		new("Actions") { Template = RenderActions },
+	];
+
+	private static RenderFragment RenderPrefix(WorkflowApiKeyResponse key) => __builder =>
+	{
+		<span class="ui-mono">@key.KeyPrefix</span>
+	};
+
+	private static RenderFragment RenderCreated(WorkflowApiKeyResponse key) => __builder =>
+	{
+		<LocalTime Value="@key.CreatedAt" />
+	};
+
+	private RenderFragment RenderActions(WorkflowApiKeyResponse key) => __builder =>
+	{
+		<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Class="ui-tone-error" Disabled="_busy" OnClick="@(() => ConfirmRevokeAsync(key))" aria-label="@($"Revoke {key.Name}")">Revoke</Button>
+	};
+}

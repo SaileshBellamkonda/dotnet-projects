@@ -1,0 +1,155 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject IServiceProvider Services
+
+@*
+	Signals one entity: fire and forget, so nothing comes back. Signalling an entity that does not exist creates it. The
+	earliest delivery time is entered as the user's local time.
+*@
+
+<Card Class="wf-panel wf-entity-signal">
+	<h2 class="wf-heading">Signal</h2>
+	<p class="ui-text-muted">The entity applies the operation when a worker dispatches it, and no reply comes back. Signalling an entity that does not exist creates it.</p>
+
+	<div class="wf-field">
+		<Label For="@OperationId">Operation</Label>
+		<Input id="@OperationId" Value="@_operation" ValueChanged="@(value => _operation = value)" Invalid="@(_operationError is not null)"
+			   aria-describedby="@(_operationError is null ? null : $"{OperationId}-error")" data-testid="wf-signal-operation" />
+		@if (_operationError is not null)
+		{
+			<p id="@($"{OperationId}-error")" class="wf-field-error" role="alert">@_operationError</p>
+		}
+	</div>
+	<JsonEditor @bind-Value="_input" Label="Input (JSON, optional)" Lines="3" />
+	<div class="wf-field">
+		<Label For="@DeliverAtId">Deliver at (optional)</Label>
+		<Input id="@DeliverAtId" type="datetime-local" Value="@_deliverAt" ValueChanged="@(value => _deliverAt = value)"
+			   aria-describedby="@($"{DeliverAtId}-hint")" data-testid="wf-signal-at" />
+		<p id="@($"{DeliverAtId}-hint")" class="ui-text-muted wf-field-hint">Your local time (@Zone.Id). Leave empty to deliver now.</p>
+	</div>
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" data-testid="wf-alert">@_error</Alert>
+	}
+	else if (_message is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" data-testid="wf-alert">@_message</Alert>
+	}
+
+	<div class="wf-actions">
+		<Button Disabled="_sending" OnClick="SendAsync">Send signal</Button>
+	</div>
+</Card>
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-signal-{Guid.NewGuid():N}";
+	private string _taskHub = string.Empty;
+	private string? _operation;
+	private string? _input;
+	private string? _deliverAt;
+	private string? _operationError;
+	private string? _error;
+	private string? _message;
+	private bool _sending;
+	private bool _disposed;
+
+	private string OperationId => $"{_id}-operation";
+
+	private string DeliverAtId => $"{_id}-deliver-at";
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public EntitySignalForm() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the name of the entity.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string EntityName { get; set; }
+
+	/// <summary>Gets or sets the key of the entity.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string EntityKey { get; set; }
+
+	/// <summary>Gets or sets what is told that a signal was accepted.</summary>
+	[Parameter]
+	public EventCallback OnSent { get; set; }
+
+	[CascadingParameter(Name = BrowserTimeZone.CASCADE_NAME)]
+	private TimeZoneInfo? BrowserZone { get; set; }
+
+	private TimeZoneInfo Zone => WorkflowLocalTime.ZoneOf(BrowserZone, Services);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <summary>Ends any send.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task SendAsync()
+	{
+		// A second press can arrive before the button is drawn disabled.
+		if (_sending)
+		{
+			return;
+		}
+
+		_message = null;
+		_operationError = string.IsNullOrWhiteSpace(_operation) ? "An operation is required." : null;
+		_error = null;
+
+		if (!JsonInput.TryRead(_input, out JsonElement? input))
+		{
+			_error = "The input is not valid JSON.";
+		}
+
+		if (!WorkflowLocalTime.TryToUtc(_deliverAt, Zone, out DateTimeOffset? deliverAt))
+		{
+			_error = "Deliver at is not a valid date and time.";
+		}
+
+		if (_operationError is not null || _error is not null)
+		{
+			return;
+		}
+
+		SignalEntityRequest request = new() { Operation = _operation!, Input = input, DeliverAt = deliverAt };
+		_sending = true;
+
+		ApiResponse<string>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.SignalEntityAsync(_taskHub, EntityName, EntityKey, request, _lifetimeToken),
+				_lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_sending = false;
+
+		if (response is { IsSuccessStatusCode: true })
+		{
+			_message = $"Signal '{request.Operation}' sent.";
+			await OnSent.InvokeAsync().ConfigureAwait(true);
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeRefusal("signal the entity", response);
+		}
+	}
+}

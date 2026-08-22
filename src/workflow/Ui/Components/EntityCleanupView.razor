@@ -1,0 +1,394 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+
+@*
+	Scans the selected task hub for entities to clean up, and deletes the empty ones left ticked. A scan holds for the inputs
+	it was made with: changing one discards it.
+*@
+
+<PageTitle>Cleanup scan</PageTitle>
+
+<Lumeo.Link Href="@Links.Entities">&larr; Entities</Lumeo.Link>
+
+<PageHeader Title="Cleanup scan" Class="wf-follow" />
+
+@if (_error is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+}
+
+@if (_permissionError is not null)
+{
+	<StateView Kind="ViewStateKind.Error" Title="Permissions could not be checked" Message="@_permissionError" OnRetry="CheckPermissionsAsync" />
+}
+else if (_canClean is null)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else if (_canClean is true)
+{
+	<Alert Variant="Alert.AlertVariant.Info" Class="wf-section" data-testid="wf-alert">
+		Scanning reports cleanup candidates only. Applying permanently deletes the empty entities left ticked — and only
+			those that are still empty by then. That step asks for confirmation first, because it cannot be undone.
+		</Alert>
+
+	@if (!_supportsReviewedApply)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">
+			This workflow API cannot delete only the reviewed entities, so applying is not offered here.
+		</Alert>
+	}
+
+	<div class="wf-field wf-section">
+		<Checkbox Checked="_releaseOrphanedLocks" CheckedChanged="SetReleaseOrphanedLocks" Disabled="_applying" Label="Report entities holding a lock" />
+		<Checkbox Checked="_removeEmptyEntities" CheckedChanged="SetRemoveEmptyEntities" Disabled="_applying" Label="Report entities with no state and no pending work" />
+	</div>
+	<div class="wf-field wf-section" data-testid="wf-cleanup-idle">
+		<NumberInput Value="_emptyIdleWindowMinutes" ValueChanged="@(value => SetEmptyIdleWindowMinutes(value is { } minutes ? (int)Math.Clamp(minutes, int.MinValue, int.MaxValue) : null))"
+					 Label="Minimum idle minutes for an empty entity (optional)" Precision="0" Disabled="@(!_removeEmptyEntities || _applying)" />
+	</div>
+
+	<div class="wf-actions">
+		<Button OnClick="ScanAsync" Disabled="@(_scanning || _applying || !(_releaseOrphanedLocks || _removeEmptyEntities))">Scan</Button>
+
+		@if (_result is { EmptyEntityInstanceIds.Count: > 0 } && OffersApply)
+		{
+			<Button Variant="Button.ButtonVariant.Destructive" OnClick="ConfirmApplyAsync" Disabled="@(_applying || _ticked.Count == 0)">Apply cleanup</Button>
+		}
+	</div>
+}
+else
+{
+	<Alert Variant="Alert.AlertVariant.Warning" data-testid="wf-alert">You are not authorized to manage entity cleanup.</Alert>
+}
+
+@if (_discarded && _result is null)
+{
+	<Alert Variant="Alert.AlertVariant.Info" Class="wf-follow" data-testid="wf-alert">The inputs changed, so the scan was discarded. Scan again to see what would be cleaned up.</Alert>
+}
+
+@if (_result is not null)
+{
+	<h2 class="wf-heading wf-follow wf-note">Scan results</h2>
+
+	@if (_result.InstanceIdsWithOrphanedLocks.Count == 0 && _result.EmptyEntityInstanceIds.Count == 0)
+	{
+		<p>No cleanup candidates found.</p>
+	}
+	else
+	{
+		@if (_result.InstanceIdsWithOrphanedLocks.Count > 0)
+		{
+			<h3 class="wf-heading wf-follow">Holding a lock (@_result.InstanceIdsWithOrphanedLocks.Count)</h3>
+			<ul class="wf-list">
+				@foreach (string instanceId in _result.InstanceIdsWithOrphanedLocks)
+				{
+					<li>@instanceId</li>
+				}
+			</ul>
+		}
+
+		@if (_result.EmptyEntityInstanceIds.Count > 0)
+		{
+			<h3 class="wf-heading wf-follow">Empty (@_result.EmptyEntityInstanceIds.Count)</h3>
+			@if (OffersApply)
+			{
+				<Checkbox Checked="@(_ticked.Count == _result.EmptyEntityInstanceIds.Count)" CheckedChanged="TickAll" Disabled="_applying" Label="All empty entities" />
+				<ul class="wf-checklist">
+					@foreach (string instanceId in _result.EmptyEntityInstanceIds)
+					{
+						<li @key="instanceId">
+							<Checkbox Checked="@_ticked.Contains(instanceId)" CheckedChanged="@(ticked => Tick(instanceId, ticked))" Disabled="_applying" Label="@instanceId" />
+						</li>
+					}
+				</ul>
+			}
+			else
+			{
+				<ul class="wf-list">
+					@foreach (string instanceId in _result.EmptyEntityInstanceIds)
+					{
+						<li>@instanceId</li>
+					}
+				</ul>
+			}
+		}
+	}
+}
+
+@if (_applyError is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-follow" data-testid="wf-alert">@_applyError</Alert>
+}
+
+@if (_applyResult is not null)
+{
+	<h2 class="wf-heading wf-follow wf-note">Apply results</h2>
+	<p>Deleted @_applyResult.DeletedInstanceIds.Count of @_appliedAgainstCount reviewed entities.</p>
+
+	@if (_applyResult.DeletedInstanceIds.Count < _appliedAgainstCount)
+	{
+		<Alert Variant="Alert.AlertVariant.Info" Class="wf-follow" data-testid="wf-alert">
+			Fewer entities were deleted than reviewed — the rest no longer qualified, most likely because a message
+				arrived for one of them since the scan. Re-scan to see current state.
+			</Alert>
+	}
+
+	@if (_applyResult.DeletedInstanceIds.Count > 0)
+	{
+		<ul class="wf-list">
+			@foreach (string instanceId in _applyResult.DeletedInstanceIds)
+			{
+				<li>@instanceId</li>
+			}
+		</ul>
+	}
+}
+
+@code {
+	private readonly CancellationTokenSource _cancellationTokenSource = new();
+	private readonly CancellationToken _cancellationToken;
+	private bool _releaseOrphanedLocks;
+	private bool _removeEmptyEntities;
+	private int? _emptyIdleWindowMinutes;
+	private bool _scanning;
+	private string? _error;
+	private EntityCleanupResponse? _result;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public EntityCleanupView() => _cancellationToken = _cancellationTokenSource.Token;
+
+	/// <summary>The inputs <see cref="_result"/> was scanned with, which are not what the form holds once it is edited.</summary>
+	private EntityCleanupRequest? _scannedRequest;
+	private bool _discarded;
+
+	// Counts the scans and the changes of the inputs, so that the answer to a scan of other inputs is dropped.
+	private int _scanVersion;
+	private bool? _canClean;
+	private bool _supportsReviewedApply;
+	private readonly HashSet<string> _ticked = new(StringComparer.Ordinal);
+	private string _taskHub = string.Empty;
+	private string? _permissionError;
+	private bool _applying;
+
+	// Whether a question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+	private string? _applyError;
+	private EntityCleanupApplyResponse? _applyResult;
+	private int _appliedAgainstCount;
+
+	// An API that cannot delete only named entities would delete every one that qualifies, so it is not offered.
+	private bool OffersApply => _supportsReviewedApply && _applyResult is null;
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => CheckPermissionsAsync();
+
+	// A failed lookup is not kept, so trying again asks the API again.
+	private async Task CheckPermissionsAsync()
+	{
+		_permissionError = null;
+		_canClean = null;
+
+		try
+		{
+			_supportsReviewedApply = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.ENTITY_CLEANUP_BY_ID, _cancellationToken).ConfigureAwait(true);
+			_canClean = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.ENTITIES_CLEAN, _cancellationToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _cancellationToken))
+		{
+			_permissionError = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+	}
+
+	private void SetReleaseOrphanedLocks(bool value)
+	{
+		_releaseOrphanedLocks = value;
+		DiscardScan();
+	}
+
+	private void SetRemoveEmptyEntities(bool value)
+	{
+		_removeEmptyEntities = value;
+		DiscardScan();
+	}
+
+	private void SetEmptyIdleWindowMinutes(int? value)
+	{
+		_emptyIdleWindowMinutes = value;
+		DiscardScan();
+	}
+
+	// What was scanned no longer matches the inputs, so it is neither shown nor applied.
+	private void DiscardScan()
+	{
+		_scanVersion++;
+		_discarded = _discarded || _scanning || _result is not null;
+		_scanning = false;
+		_error = null;
+		_result = null;
+		_scannedRequest = null;
+		_ticked.Clear();
+		_applyResult = null;
+		_applyError = null;
+	}
+
+	private void Tick(string instanceId, bool ticked)
+	{
+		if (ticked)
+		{
+			_ticked.Add(instanceId);
+		}
+		else
+		{
+			_ticked.Remove(instanceId);
+		}
+	}
+
+	private void TickAll(bool ticked)
+	{
+		_ticked.Clear();
+
+		if (ticked && _result is not null)
+		{
+			_ticked.UnionWith(_result.EmptyEntityInstanceIds);
+		}
+	}
+
+	private async Task ScanAsync()
+	{
+		// A second press can arrive before the button is drawn disabled. A scan during an apply would show its result beside
+		// the apply's.
+		if (_scanning || _applying || !(_releaseOrphanedLocks || _removeEmptyEntities))
+		{
+			return;
+		}
+
+		int version = ++_scanVersion;
+		_discarded = false;
+		_scanning = true;
+		_error = null;
+		_result = null;
+		_scannedRequest = null;
+		_ticked.Clear();
+		_applyResult = null;
+		_applyError = null;
+
+		EntityCleanupRequest request = new()
+		{
+			ReleaseOrphanedLocks = _releaseOrphanedLocks,
+			RemoveEmptyEntities = _removeEmptyEntities,
+			EmptyEntityIdleWindow = _emptyIdleWindowMinutes is { } minutes ? TimeSpan.FromMinutes(minutes) : null,
+		};
+
+		ApiResponse<EntityCleanupResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.ListEntitiesForCleanupAsync(_taskHub, request, _cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		if (version != _scanVersion)
+		{
+			return;
+		}
+
+		_scanning = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: not null })
+		{
+			_result = response.Content;
+			_scannedRequest = request;
+			TickAll(true);
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeFailure("run the cleanup scan", response);
+		}
+	}
+
+	/// <summary>Confirms with the operator before applying, since applying is destructive and unrecoverable.</summary>
+	private async Task ConfirmApplyAsync()
+	{
+		// A button that is disabled can still be pressed before the page shows it so.
+		if (_applying || _confirming || _result is null || _scannedRequest is null)
+		{
+			return;
+		}
+
+		int version = _scanVersion;
+		List<string> reviewed = [.. _result.EmptyEntityInstanceIds.Where(_ticked.Contains)];
+		int candidateCount = reviewed.Count;
+
+		if (candidateCount == 0)
+		{
+			return;
+		}
+
+		// Built from what was scanned and ticked, never from the form as it stands now: an apply wider than that would
+		// delete entities the operator never reviewed. The limit repeats the count, so that no more can be deleted.
+		EntityCleanupApplyRequest request = new()
+		{
+			EmptyEntityIdleWindow = _scannedRequest.EmptyEntityIdleWindow,
+			InstanceIds = reviewed,
+			Limit = candidateCount,
+		};
+
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Apply cleanup",
+			$"This will permanently delete {candidateCount} entities. This cannot be undone.",
+			"Delete",
+			UiTone.Error).ConfigureAwait(true);
+		_confirming = false;
+
+		// Discarded while the question was open, it is no longer what was confirmed.
+		if (!confirmed || version != _scanVersion)
+		{
+			return;
+		}
+
+		_appliedAgainstCount = candidateCount;
+		await ApplyAsync(request).ConfigureAwait(true);
+	}
+
+	private async Task ApplyAsync(EntityCleanupApplyRequest request)
+	{
+		_applying = true;
+		_applyError = null;
+		_applyResult = null;
+
+		ApiResponse<EntityCleanupApplyResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.ApplyEntityCleanupAsync(_taskHub, request, _cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		_applying = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: not null })
+		{
+			_applyResult = response.Content;
+		}
+		else
+		{
+			_applyError = WorkflowApiCall.DescribeFailure("apply cleanup", response);
+		}
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_cancellationTokenSource.Cancel();
+		_cancellationTokenSource.Dispose();
+	}
+}

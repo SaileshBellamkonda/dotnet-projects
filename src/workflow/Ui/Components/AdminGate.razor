@@ -1,0 +1,109 @@
+@implements IDisposable
+@inject WorkflowPermissionProvider Permissions
+
+@*
+	Shows an administration screen only where the API maps its admin routes and offers what the screen needs, and to a user
+	who may administer. Otherwise it says which of these is missing. This hides markup only: the API checks every call.
+*@
+
+@if (_failure is not null)
+{
+	<StateView Kind="ViewStateKind.Error" Title="Permissions could not be checked" Message="@_failure" OnRetry="CheckAsync" />
+}
+else if (!_checked)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else if (_refusal is { } refusal)
+{
+	<StateView Kind="refusal" Message="@_refusalMessage" />
+}
+else
+{
+	@ChildContent
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private bool _checked;
+	private ViewStateKind? _refusal;
+	private string? _refusalMessage;
+	private string? _failure;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public AdminGate() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the feature the screen needs besides the admin routes, or <see langword="null"/> for none.</summary>
+	[Parameter]
+	public string? Feature { get; set; }
+
+	/// <summary>Gets or sets what is said when the deployment does not offer <see cref="Feature"/>.</summary>
+	[Parameter]
+	public string? FeatureOffMessage { get; set; }
+
+	/// <summary>Gets or sets what is told, once, that the screen may be used, so that it can read what it shows.</summary>
+	[Parameter]
+	public EventCallback OnGranted { get; set; }
+
+	/// <summary>Gets or sets the screen.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => CheckAsync();
+
+	/// <summary>Ends any check.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	// A failed lookup is not kept, so trying again asks the API again.
+	private async Task CheckAsync()
+	{
+		_failure = null;
+		_checked = false;
+		_refusal = null;
+		_refusalMessage = null;
+
+		try
+		{
+			if (!await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.ADMIN, _lifetimeToken).ConfigureAwait(true))
+			{
+				_refusal = ViewStateKind.FeatureOff;
+				_refusalMessage = "This API does not map its administration routes. Its host maps them with MapWorkflowAdminApi, usually when EnableAdmin is set.";
+			}
+			else if (Feature is { } feature && !await Permissions.IsGrantedAsync(feature, _lifetimeToken).ConfigureAwait(true))
+			{
+				_refusal = ViewStateKind.FeatureOff;
+				_refusalMessage = FeatureOffMessage;
+			}
+			else if (!await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.ADMIN, _lifetimeToken).ConfigureAwait(true))
+			{
+				_refusal = ViewStateKind.Forbidden;
+				_refusalMessage = "Administering takes a signed-in user whose token carries workflow.admin. An API key never does.";
+			}
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_failure = WorkflowApiCall.DescribeError("check your permissions", exception);
+			return;
+		}
+
+		_checked = true;
+
+		if (_refusal is null && !_disposed)
+		{
+			await OnGranted.InvokeAsync().ConfigureAwait(true);
+		}
+	}
+}

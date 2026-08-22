@@ -1,0 +1,423 @@
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject WorkflowHubSelection Hubs
+@inject WorkflowHubAccess Access
+@inject IEnumerable<IUiPermissionProvider> PermissionProviders
+@inject WorkflowUiUrls Urls
+@inject IUiPreferenceStore Preferences
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@*
+	Builds its content for the selected task hub, and anew when another hub is selected, so that nothing read from one hub
+	stays on the screen and no action goes to the wrong one. It is also the gate of every screen, and shows nothing of the
+	screen until the gate has answered, so that a hub that is not the user's sends no request: first the hubs the user may
+	use (none: nothing is for them), then, with a Hub, the task hub of the address (not among those: it is not selected and
+	nothing is asked of it; the user's own hub is selected instead, so that the menu, which follows the selection, leads to
+	a hub the user may use), then the discovery of that hub (refused: the same view, or, for a hub that is listed, that the
+	scopes are missing), then the rights the page names in Requires (one missing: the access-denied view, with the way back
+	to the dashboard of the hub, or to the start page for a page without one). Where the API gives no list of hubs, the
+	discovery of the hub decides alone. A discovery that cannot be read is not an answer about access: the screen is built
+	and says so itself, with its retry.
+	Without a Hub (the administration pages and the pages of a host) the hub is the one selected, else the one the user
+	last used, else the configured one. A page with a hub in its address changes hub by navigation, which the hub switcher
+	of the header does.
+	On such a page a selection or a remembered hub that is not listed is replaced by a listed one, and a switch of the hub
+	runs the gate again.
+	The pages of this library use it; a host that writes its own pages around the screen components wraps them in it too.
+	The cascading value is a keyed wrapper without markup.
+*@
+
+@if (_state == GateState.Loading)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else if (_state == GateState.NoHub)
+{
+	<UiUnauthorizedView Title="@WorkflowAccessWords.NO_HUB_TITLE" Message="@_noHubMessage" />
+}
+else if (_state == GateState.PageNotAllowed)
+{
+	<UiUnauthorizedView Title="@WorkflowAccessWords.PAGE_NOT_ALLOWED_TITLE" Message="@WorkflowAccessWords.PAGE_NOT_ALLOWED_MESSAGE">
+		@if (Hub is { } hub)
+		{
+			<Lumeo.Link Href="@Urls.ForHub(hub).Dashboard" data-testid="back-link">Go to the dashboard</Lumeo.Link>
+		}
+		else
+		{
+			<Lumeo.Link Href="." data-testid="back-link">Go to the start page</Lumeo.Link>
+		}
+	</UiUnauthorizedView>
+}
+else if (_state == GateState.NotAllowed)
+{
+	<UiUnauthorizedView Title="@WorkflowAccessWords.HUB_NOT_AVAILABLE_TITLE" Message="@WorkflowAccessWords.HubNotAvailableMessage(Hub ?? _taskHub)">
+		@foreach (string allowed in _allowed ?? [])
+		{
+			<Lumeo.Link Href="@Urls.ForHub(allowed).Dashboard" data-testid="allowed-hub">@allowed</Lumeo.Link>
+		}
+	</UiUnauthorizedView>
+}
+else
+{
+	<CascadingValue @key="_taskHub" Value="@_taskHub" Name="@CASCADING_NAME" IsFixed="true">@ChildContent</CascadingValue>
+}
+
+@code {
+	private const string CASCADING_NAME = "WorkflowTaskHub";
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private string? _rememberedHub;
+	private string _noHubMessage = string.Empty;
+	private IReadOnlyList<string>? _allowed;
+	private GateState _state = GateState.Loading;
+	private bool _gated;
+	private bool _selecting;
+	private string? _gatedHub;
+	private int _version;
+	private bool _disposed;
+
+	private enum GateState
+	{
+		Loading,
+		NoHub,
+		NotAllowed,
+		PageNotAllowed,
+		Ready,
+	}
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public WorkflowHubScope() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>
+	/// Gets or sets the task hub of the address, as the router decodes it, or <see langword="null"/> when the address holds
+	/// none, as with the administration pages and the pages of a host.
+	/// </summary>
+	[Parameter]
+	public string? Hub { get; set; }
+
+	/// <summary>
+	/// Gets or sets the names of the policies (<see cref="WorkflowApiPolicyNames"/>) the page needs, or <see langword="null"/>
+	/// for a page that needs none.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// When the hub is usable and the discovery of the hub does not grant one of the names, the access-denied view stands in
+	/// place of the content, which is then not built, so the page makes no call. A feature the deployment does not offer is
+	/// not a missing right: the page says that itself. Read when the gate runs, that is for each hub of the address.
+	/// </para>
+	/// <para>
+	/// The pages of this library state what they need. A host that writes its own page around a screen component passes
+	/// <see cref="Requires"/> itself, with the policies that screen needs.
+	/// </para>
+	/// </remarks>
+	[Parameter]
+	public string[]? Requires { get; set; }
+
+	/// <summary>Gets or sets the screen of the selected hub.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => Hubs.Changed += OnHubChanged;
+
+	/// <inheritdoc/>
+	protected override Task OnParametersSetAsync()
+	{
+		// The gate runs again only for another hub in the address.
+		if (_gated && string.Equals(_gatedHub, Hub, StringComparison.Ordinal))
+		{
+			return Task.CompletedTask;
+		}
+
+		_gated = true;
+		_gatedHub = Hub;
+		_state = GateState.Loading;
+
+		return PassGateAsync(++_version);
+	}
+
+	private async Task PassGateAsync(int version)
+	{
+		try
+		{
+			AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync().WaitAsync(_lifetimeToken).ConfigureAwait(true);
+			WorkflowHubList list = await Access.GetAsync(_lifetimeToken).ConfigureAwait(true);
+
+			if (version != _version)
+			{
+				return;
+			}
+
+			IReadOnlyList<string>? allowed = list.Status == WorkflowHubListStatus.Listed ? list.Hubs : null;
+			_allowed = allowed;
+			string? previous = Hubs.Selected;
+
+			if (allowed is { Count: 0 })
+			{
+				Deny(GateState.NoHub, state.User);
+				return;
+			}
+
+			if (Hub is { } hub)
+			{
+				if (!WorkflowHubName.IsValid(hub) || (allowed is not null && !allowed.Contains(hub, StringComparer.Ordinal)))
+				{
+					// The hub of the address is not selected, but the menu follows the selection, so the user's own hub is.
+					if (allowed is not null)
+					{
+						await SelectOwnHubAsync(allowed, state.User, version).ConfigureAwait(true);
+					}
+
+					if (version != _version)
+					{
+						return;
+					}
+
+					// Told after the user's own hub is selected, so that what follows the address (the menu links) turns to it at once.
+					if (allowed is not null)
+					{
+						Hubs.MarkRefused(hub);
+					}
+
+					Deny(GateState.NotAllowed, state.User);
+					return;
+				}
+
+				// Selected before the discovery, which reads the selected hub; the content is built only after that answered.
+				SelectInGate(hub);
+			}
+			else
+			{
+				await SelectOwnHubAsync(allowed, state.User, version).ConfigureAwait(true);
+			}
+
+			if (version != _version)
+			{
+				return;
+			}
+
+			_taskHub = Hubs.Current;
+			IUiPermissionProvider? permissions = PermissionProviders.FirstOrDefault(static provider => provider.ModuleId == WorkflowUiModule.ID);
+			bool refused = false;
+			bool missing = false;
+
+			try
+			{
+				// The name a hub that refused its discovery holds alone; a host without the workflow provider has no answer to wait for.
+				refused = permissions is not null && await permissions.IsGrantedAsync(WorkflowUiPermissions.HUB_REFUSED, _lifetimeToken).ConfigureAwait(true);
+
+				// The rights of the page are asked of the same document, once the hub is known to answer.
+				if (!refused && permissions is not null)
+				{
+					foreach (string right in Requires ?? [])
+					{
+						if (!await permissions.IsGrantedAsync(right, _lifetimeToken).ConfigureAwait(true))
+						{
+							missing = true;
+							break;
+						}
+					}
+				}
+			}
+			catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+			{
+				// Not an answer about access: the screen is built, and says that the API could not be read, with its retry.
+			}
+
+			if (version != _version)
+			{
+				return;
+			}
+
+			// A listed hub that refuses its discovery means the user lacks the scopes, and so has no hub to use.
+			if (refused)
+			{
+				string refusedHub = _taskHub;
+				Deny(allowed is null ? GateState.NotAllowed : GateState.NoHub, state.User);
+
+				if (allowed is null)
+				{
+					// Without a list nothing else tells that the hub is not the user's, so the tab keeps what it had.
+					RestoreInGate(previous);
+					_taskHub = refusedHub;
+
+					if (Hub is { } addressHub)
+					{
+						Hubs.MarkRefused(addressHub);
+					}
+				}
+
+				return;
+			}
+
+			if (missing)
+			{
+				_state = GateState.PageNotAllowed;
+				return;
+			}
+
+			_state = GateState.Ready;
+		}
+		catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+		{
+			// The scope was left before the gate answered.
+		}
+	}
+
+	// The hub the entry page would lead the user to, unless the tab already holds a hub the user may use: the one the user used
+	// last if listed, else the configured one if listed, else the first. Without a list only a remembered hub replaces the
+	// configured one. Nothing is selected for a list that holds no hub.
+	private async Task SelectOwnHubAsync(IReadOnlyList<string>? allowed, ClaimsPrincipal user, int version)
+	{
+		if (HoldsUsableSelection(allowed))
+		{
+			return;
+		}
+
+		string? remembered = await LastHubStorage.TryReadAsync(Preferences, user, _lifetimeToken).ConfigureAwait(true);
+		string? own = allowed is null ? remembered : await Hubs.ChooseAsync(Access, remembered, _lifetimeToken).ConfigureAwait(true);
+
+		if (own is not null && !_disposed && version == _version && !HoldsUsableSelection(allowed))
+		{
+			SelectInGate(own);
+		}
+	}
+
+	private bool HoldsUsableSelection(IReadOnlyList<string>? allowed)
+		=> Hubs.HasSelection && (allowed is null || allowed.Contains(Hubs.Current, StringComparer.Ordinal));
+
+	// A selection the gate makes itself is what the running pass is about, so it starts no further pass.
+	private void SelectInGate(string hub)
+	{
+		_selecting = true;
+
+		try
+		{
+			Hubs.Select(hub);
+		}
+		finally
+		{
+			_selecting = false;
+		}
+	}
+
+	private void RestoreInGate(string? selected)
+	{
+		_selecting = true;
+
+		try
+		{
+			Hubs.Restore(selected);
+		}
+		finally
+		{
+			_selecting = false;
+		}
+	}
+
+	private void Deny(GateState reason, ClaimsPrincipal user)
+	{
+		_noHubMessage = WorkflowAccessWords.NoHubMessage(user);
+		_taskHub = Hubs.Current;
+		_state = reason;
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		// A hub is remembered only once its discovery document was read: a typed or crafted address cannot set the preference,
+		// and prerender has no browser to write to.
+		if (Hub is not { } hub || _state != GateState.Ready || _disposed || string.Equals(_rememberedHub, hub, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		_rememberedHub = hub;
+
+		try
+		{
+			AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync().WaitAsync(_lifetimeToken).ConfigureAwait(true);
+
+			if (state.User.Identity?.IsAuthenticated != true)
+			{
+				return;
+			}
+
+			// Any name reads the one discovery document of the selected hub: cached by now, and thrown again when it could not be read.
+			// A host that has no workflow provider remembers nothing.
+			if (PermissionProviders.FirstOrDefault(static provider => provider.ModuleId == WorkflowUiModule.ID) is not { } permissions)
+			{
+				return;
+			}
+
+			_ = await permissions.IsGrantedAsync(WorkflowApiFeatureNames.HUB_LIST, _lifetimeToken).ConfigureAwait(true);
+
+			if (!_disposed && string.Equals(Hubs.Current, hub, StringComparison.Ordinal))
+			{
+				_ = await LastHubStorage.TryWriteAsync(Preferences, state.User, hub, _lifetimeToken).ConfigureAwait(true);
+			}
+		}
+		catch (Exception exception) when (exception is ObjectDisposedException || WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken) || _lifetimeToken.IsCancellationRequested)
+		{
+			// The API could not be reached or the scope was left: nothing is remembered, and the next render asks again.
+			_rememberedHub = null;
+		}
+	}
+
+	/// <summary>Stops watching the selection.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Hubs.Changed -= OnHubChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private void OnHubChanged(object? sender, EventArgs e)
+	{
+		// Read here, while the Select that raised the event is still running.
+		if (!_selecting)
+		{
+			_ = InvokeAsync(ShowSelectedHubAsync);
+		}
+	}
+
+	// A page with a hub in its address was gated for that hub; a page without one is gated again for the new selection.
+	private async Task ShowSelectedHubAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (Hub is not null)
+		{
+			_taskHub = Hubs.Current;
+			StateHasChanged();
+			return;
+		}
+
+		_state = GateState.Loading;
+		Task pass = PassGateAsync(++_version);
+		StateHasChanged();
+
+		try
+		{
+			await pass.ConfigureAwait(true);
+			StateHasChanged();
+		}
+		catch (Exception exception) when (!_disposed)
+		{
+			// Outside a lifecycle method nothing else would take the failure to the error boundary.
+			await DispatchExceptionAsync(exception).ConfigureAwait(true);
+		}
+	}
+}

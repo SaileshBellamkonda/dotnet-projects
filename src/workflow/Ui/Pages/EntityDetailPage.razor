@@ -1,0 +1,21 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<WorkflowHubScope Hub="@Hub" Requires="@_requires">
+	<EntityDetailView EntityName="@EntityName" EntityKey="@EntityKey" />
+</WorkflowHubScope>
+
+@code {
+	private static readonly string[] _requires = [WorkflowApiPolicyNames.ENTITIES_READ];
+
+	/// <summary>Gets or sets the task hub from the route.</summary>
+	[Parameter]
+	public string? Hub { get; set; }
+
+	/// <summary>Gets or sets the entity name from the route.</summary>
+	[Parameter]
+	public required string EntityName { get; set; }
+
+	/// <summary>Gets or sets the entity key from the route.</summary>
+	[Parameter]
+	public required string EntityKey { get; set; }
+}

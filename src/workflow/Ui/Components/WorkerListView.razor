@@ -1,0 +1,202 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowPermissionProvider Permissions
+
+@*
+	The workers of the selected task hub: whether each one still reports, since when, and what it can run. A worker whose
+	heartbeat is overdue is marked stale.
+*@
+
+<PageTitle>Workers</PageTitle>
+
+<PageHeader Title="Workers">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+			</LeftIcon>
+			<ChildContent>Refresh</ChildContent>
+		</Button>
+	</Actions>
+</PageHeader>
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else
+{
+	@if (_workers is { Count: > 0 })
+	{
+		<p class="ui-text-muted wf-note wf-total" role="status">@Summary(_workers)</p>
+	}
+
+	<RecordTable TItem="WorkerResponse"
+	             Items="_workers"
+	             Columns="Columns()"
+	             ItemKey="@(worker => worker.WorkerId)"
+	             Caption="Workers"
+	             EmptyMessage="No worker has registered with this task hub." />
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private List<WorkerResponse>? _workers;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private bool _loading;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public WorkerListView() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_loading = true;
+		_workers = null;
+		_state = null;
+		_stateMessage = null;
+
+		try
+		{
+			if (!await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKER_LIST, _lifetimeToken).ConfigureAwait(true))
+			{
+				_state = ViewStateKind.FeatureOff;
+				_stateMessage = "This task hub keeps no worker registry.";
+			}
+			else if (!await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKERS_READ, _lifetimeToken).ConfigureAwait(true))
+			{
+				_state = ViewStateKind.Forbidden;
+			}
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_state = ViewStateKind.Error;
+			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+
+		// The page may have been left while the permissions were read.
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (_state is not null)
+		{
+			_loading = false;
+			return;
+		}
+
+		ApiResponse<IReadOnlyList<WorkerResponse>>? response = await WorkflowApiCall
+			.TrySendAsync(() => WorkflowApiClient.ListWorkersAsync(_taskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_loading = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } workers })
+		{
+			_workers = [.. workers];
+		}
+		else
+		{
+			_state = WorkflowApiCall.StateOf(response?.StatusCode);
+			_stateMessage = _state == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("list the workers", response) : null;
+		}
+	}
+
+	private static string Summary(IReadOnlyList<WorkerResponse> workers)
+		=> string.Create(CultureInfo.InvariantCulture, $"{workers.Count} {(workers.Count == 1 ? "worker" : "workers")}, {workers.Count(static worker => worker.IsStale)} stale");
+
+	private static List<RecordColumn<WorkerResponse>> Columns() =>
+	[
+		new("Worker") { Template = RenderWorker },
+		new("State") { Template = RenderState },
+		new("Last heartbeat") { Template = RenderHeartbeat },
+		new("Registered") { Template = RenderRegistered },
+		new("Heartbeat every") { Text = static worker => string.Create(CultureInfo.InvariantCulture, $"{worker.HeartbeatInterval.TotalSeconds:0.#} s") },
+		new("Runs") { Template = RenderDefinitions },
+	];
+
+	private static RenderFragment RenderWorker(WorkerResponse worker) => __builder =>
+	{
+		<span class="ui-mono">@worker.WorkerId</span>
+	};
+
+	// Icon and words, so that a stale worker never rests on colour alone.
+	private static RenderFragment RenderState(WorkerResponse worker) => __builder =>
+	{
+		@if (worker.IsStale)
+		{
+			<StatusChip Label="Stale" Tone="UiTone.Warning" Icon="@UiIcons.WARNING" />
+		}
+		else
+		{
+			<StatusChip Label="Healthy" Tone="UiTone.Success" Icon="@UiIcons.SUCCESS" />
+		}
+	};
+
+	private static RenderFragment RenderHeartbeat(WorkerResponse worker) => __builder =>
+	{
+		<RelativeTime Value="@worker.LastHeartbeatAt" />
+	};
+
+	private static RenderFragment RenderRegistered(WorkerResponse worker) => __builder =>
+	{
+		<LocalTime Value="@worker.RegisteredAt" />
+	};
+
+	private static RenderFragment RenderDefinitions(WorkerResponse worker) => __builder =>
+	{
+		@if (worker.Definitions.Count == 0)
+		{
+			<span class="ui-text-muted">Nothing published</span>
+		}
+		else
+		{
+			<details class="wf-worker-definitions">
+				<summary>@(string.Create(CultureInfo.InvariantCulture, $"{worker.Definitions.Count} {(worker.Definitions.Count == 1 ? "definition" : "definitions")}"))</summary>
+				<ul class="wf-list">
+					@foreach (WorkerDefinitionResponse definition in worker.Definitions)
+					{
+						<li>
+							<span class="ui-mono">@(definition.Version is { Length: > 0 } version ? $"{definition.Name} ({version})" : definition.Name)</span>
+							<span class="ui-text-muted">@definition.Kind</span>
+						</li>
+					}
+				</ul>
+			</details>
+		}
+	};
+}

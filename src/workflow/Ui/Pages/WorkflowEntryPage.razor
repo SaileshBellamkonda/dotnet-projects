@@ -1,0 +1,79 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject NavigationManager Navigation
+@inject IUiPreferenceStore Preferences
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject WorkflowHubAccess Access
+
+@*
+	The address of the screens, and of their list of hubs: it leads to the hub the user used last, else to the configured
+	one, among the hubs the API lists for the user, and shows nothing but a loading state while it does. A user who may use
+	no hub is told so here, and not led anywhere. It is the only page that redirects; a page with a hub in its address
+	never rewrites it. Where the API gives no list, the hub is not checked: that is for the page it leads to.
+*@
+
+@if (_noAccess)
+{
+	<UiUnauthorizedView Title="@WorkflowAccessWords.NO_HUB_TITLE" Message="@_noAccessMessage" />
+}
+else
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private bool _noAccess;
+	private string _noAccessMessage = string.Empty;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public WorkflowEntryPage() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override async Task OnInitializedAsync()
+	{
+		string? hub;
+		ClaimsPrincipal user;
+
+		try
+		{
+			AuthenticationState state = await AuthenticationStateProvider.GetAuthenticationStateAsync().WaitAsync(_lifetimeToken).ConfigureAwait(true);
+			user = state.User;
+			string? remembered = await LastHubStorage.TryReadAsync(Preferences, state.User, _lifetimeToken).ConfigureAwait(true);
+			hub = await Hubs.ChooseAsync(Access, remembered, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+		{
+			// The page was left before the user was known.
+			return;
+		}
+
+		// A read of the preference that was cancelled counts as nothing stored, and a list already read answers at once, so
+		// the page can get here after the user has left it.
+		if (_lifetimeToken.IsCancellationRequested)
+		{
+			return;
+		}
+
+		if (hub is null)
+		{
+			_noAccessMessage = WorkflowAccessWords.NoHubMessage(user);
+			_noAccess = true;
+			return;
+		}
+
+		Navigation.NavigateTo(Urls.ForHub(hub).Dashboard, replace: true);
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+}

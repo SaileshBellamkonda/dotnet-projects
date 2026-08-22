@@ -1,0 +1,168 @@
+@inject IServiceProvider Services
+
+@*
+	How many instances were created and how many ended in each interval of a range: one small chart per kind on a shared
+	scale, so that no kind is told apart by colour alone, and the same numbers as a table. The charts are drawn by script in
+	the browser, into room that is set aside from the start; the numbers and the table are there without it.
+*@
+
+<div class="wf-trend">
+	<div class="wf-trend-panels">
+		@foreach (TrendSeries series in _series)
+		{
+			<figure class="wf-trend-panel" @key="series.Kind" data-testid="@($"wf-trend-{series.Kind}")">
+				<figcaption>
+					<span class="wf-trend-key wf-trend-@series.Kind" aria-hidden="true"></span>
+					<span>@series.Title</span>
+					<span class="wf-trend-total">@Number(series.Total)</span>
+				</figcaption>
+				<div class="ui-text-muted wf-trend-scale">Scale 0 to @Number(_scale)</div>
+				<div class="wf-trend-plot">
+					<Chart OptionJson="@OptionOf(series)" AriaLabel="@Describe(series)" AccessibilityLayer="false" Height="6rem" EChartsSource="@ECHARTS_SOURCE" />
+				</div>
+				@if (series.Points.Count > 0)
+				{
+					<div class="ui-text-muted wf-trend-axis" aria-hidden="true">
+						<span>@Time(series.Points[0].Start)</span>
+						<span>@Time(series.Points[^1].Start)</span>
+					</div>
+				}
+			</figure>
+		}
+	</div>
+
+	<details class="wf-trend-table">
+		<summary>Show as a table</summary>
+		<div class="wf-trend-scroll">
+			<table aria-label="Instances created and ended in each interval">
+				<thead>
+					<tr>
+						<th scope="col">Start of interval</th>
+						<th scope="col">Created</th>
+						<th scope="col">Completed</th>
+						<th scope="col">Failed</th>
+						<th scope="col">Ended otherwise</th>
+					</tr>
+				</thead>
+				<tbody>
+					@foreach (WorkflowTrendBucketResponse bucket in Buckets)
+					{
+						<tr @key="bucket.Start">
+							<th scope="row"><LocalTime Value="bucket.Start" /></th>
+							<td>@Number(bucket.Created)</td>
+							<td>@Number(Ended(bucket, WorkflowStatusText.COMPLETED))</td>
+							<td>@Number(Ended(bucket, WorkflowStatusText.FAILED))</td>
+							<td>@Number(EndedOtherwise(bucket))</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</details>
+</div>
+
+@code {
+	private sealed record TrendSeries(string Kind, string Title, IReadOnlyList<(DateTimeOffset Start, long Value)> Points)
+	{
+		public long Total => Points.Sum(static point => point.Value);
+	}
+
+	// The copy the component kit ships: named here, so that a host without the kit's document never fetches it elsewhere.
+	private const string ECHARTS_SOURCE = "_content/GoldBull.Ui/vendor/echarts/echarts.min.js";
+
+	private static readonly long[] _scaleSteps = [2, 4, 6, 10];
+
+	private List<TrendSeries> _series = [];
+	private long _scale;
+
+	/// <summary>Gets or sets the intervals, oldest first.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required IReadOnlyList<WorkflowTrendBucketResponse> Buckets { get; set; }
+
+	[CascadingParameter(Name = BrowserTimeZone.CASCADE_NAME)]
+	private TimeZoneInfo? BrowserZone { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		_series =
+		[
+			SeriesOf("created", "Created", static bucket => bucket.Created),
+			SeriesOf("completed", "Completed", static bucket => Ended(bucket, WorkflowStatusText.COMPLETED)),
+			SeriesOf("failed", "Failed", static bucket => Ended(bucket, WorkflowStatusText.FAILED)),
+		];
+
+		TrendSeries otherwise = SeriesOf("other", "Ended otherwise", EndedOtherwise);
+		if (otherwise.Total > 0)
+		{
+			_series.Add(otherwise);
+		}
+
+		_scale = ScaleOf(_series.SelectMany(static series => series.Points).Select(static point => point.Value).DefaultIfEmpty().Max());
+	}
+
+	private TrendSeries SeriesOf(string kind, string title, Func<WorkflowTrendBucketResponse, long> value)
+		=> new(kind, title, [.. Buckets.Select(bucket => (bucket.Start, value(bucket)))]);
+
+	private static long Ended(WorkflowTrendBucketResponse bucket, string status) => bucket.CompletedByStatus.GetValueOrDefault(status);
+
+	private static long EndedOtherwise(WorkflowTrendBucketResponse bucket)
+		=> bucket.CompletedByStatus
+			.Where(static entry => entry.Key is not (WorkflowStatusText.COMPLETED or WorkflowStatusText.FAILED))
+			.Sum(static entry => entry.Value);
+
+	// The scale ends at an even, round number, so that its half is a whole one too.
+	private static long ScaleOf(long peak)
+	{
+		for (long step = 1; step <= long.MaxValue / 100; step *= 10)
+		{
+			foreach (long factor in _scaleSteps)
+			{
+				if (factor * step >= peak)
+				{
+					return factor * step;
+				}
+			}
+		}
+
+		return peak;
+	}
+
+	// Every chart runs from 0 to the same end. An interval with nothing has no bar, so that the least height, which keeps a
+	// small number visible beside a large one, never shows where there is nothing.
+	private string OptionOf(TrendSeries series) => new JsonObject
+	{
+		["animation"] = false,
+		["color"] = new JsonArray(JsonValue.Create($"var(--color-wf-trend-{series.Kind})")),
+		["grid"] = new JsonObject { ["left"] = 0, ["right"] = 0, ["top"] = 0, ["bottom"] = 0 },
+		["tooltip"] = new JsonObject { ["trigger"] = "axis", ["confine"] = true },
+		["xAxis"] = new JsonObject
+		{
+			["type"] = "category",
+			["show"] = false,
+			["data"] = new JsonArray([.. series.Points.Select(point => (JsonNode?)JsonValue.Create(Time(point.Start)))]),
+		},
+		["yAxis"] = new JsonObject { ["type"] = "value", ["show"] = false, ["min"] = 0, ["max"] = _scale },
+		["series"] = new JsonArray(new JsonObject
+		{
+			["type"] = "bar",
+			["name"] = series.Title,
+			["barMaxWidth"] = 24,
+			["barMinHeight"] = 2,
+			["data"] = new JsonArray([.. series.Points.Select(static point => point.Value > 0 ? (JsonNode?)JsonValue.Create(point.Value) : null)]),
+		}),
+	}.ToJsonString();
+
+	private string Time(DateTimeOffset instant)
+		=> TimeZoneInfo.ConvertTime(instant, WorkflowLocalTime.ZoneOf(BrowserZone, Services)).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+	private static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+	private string Describe(TrendSeries series)
+	{
+		string range = series.Points.Count > 0 ? $", intervals starting {Time(series.Points[0].Start)} to {Time(series.Points[^1].Start)}" : string.Empty;
+
+		return $"{series.Title}{range}: {Number(series.Total)} in total, at most {Number(series.Points.Select(static point => point.Value).DefaultIfEmpty().Max())} in one interval. The table below lists each interval.";
+	}
+}

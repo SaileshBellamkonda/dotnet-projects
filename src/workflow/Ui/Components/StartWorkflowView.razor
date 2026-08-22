@@ -1,0 +1,493 @@
+@implements IDisposable
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
+
+@*
+	The form that starts a workflow in the selected task hub, shown to a user who may start one. Where the deployment lists
+	definitions, one can be picked, and its input is entered in a form made from its schema; JSON otherwise. The query of
+	the address can fill the form in: name and version, or from, the id of an instance whose name, version, input and tags
+	to start with. The start time is entered as the user's local time. Where the API knows hidden instances, the new one can
+	be started hidden, and the copy of a hidden instance is, unless the user unchecks it.
+*@
+
+<PageTitle>Start workflow</PageTitle>
+
+<PageHeader Title="Start workflow" />
+
+@if (_error is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+}
+
+@if (_permissionError is not null)
+{
+	<StateView Kind="ViewStateKind.Error" Title="Permissions could not be checked" Message="@_permissionError" OnRetry="CheckPermissionsAsync" />
+}
+else if (_canCreate is null)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else if (_canCreate is true)
+{
+	@if (_copyError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">@_copyError</Alert>
+	}
+
+	@if (_definitionError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">@_definitionError</Alert>
+	}
+
+	@if (_definitions is { Count: > 0 } definitions)
+	{
+		<div class="wf-field wf-section wf-definition">
+			<Label For="@IdOf("definition")">Definition</Label>
+			<Select Value="@Number(_definition)" ValueChanged="PickDefinition">
+				<SelectTrigger id="@IdOf("definition")" data-testid="wf-start-definition" />
+				<SelectContent>
+					<SelectItem Value="@Number(MANUAL)" data-testid="@($"wf-start-definition-option-{Number(MANUAL)}")">Enter a name</SelectItem>
+					@for (int i = 0; i < definitions.Count; i++)
+					{
+						int index = i;
+						<SelectItem Value="@Number(index)" data-testid="@($"wf-start-definition-option-{Number(index)}")">@DefinitionTitle(definitions[index])</SelectItem>
+					}
+				</SelectContent>
+			</Select>
+		</div>
+	}
+	else if (_definitions is not null)
+	{
+		<p class="ui-text-muted">No healthy worker publishes a workflow definition, so enter the name.</p>
+	}
+
+	@if (_definition == MANUAL)
+	{
+		@RenderField("name", "Name", _name, value => _name = value, _nameError)
+		@RenderField("version", "Version (optional)", _version, value => _version = value)
+	}
+	@RenderField("id", "Instance id (optional)", _instanceId, value => _instanceId = value)
+
+	<div class="wf-section" data-testid="wf-start-input">
+		<SchemaForm @key="_definition" Schema="@SelectedSchema()" Value="@_input" ValueChanged="@(value => _input = value)"
+					ValidityChanged="@(valid => _inputValid = valid)" ShowAllErrors="_showInputErrors" Label="Input (JSON, optional)" />
+	</div>
+	@if (_inputError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_inputError</Alert>
+	}
+
+	<h2 class="wf-heading wf-note">Tags</h2>
+	@for (int i = 0; i < _tags.Count; i++)
+	{
+		int index = i;
+		<div class="wf-fields wf-tag-row wf-note">
+			<div class="wf-field">
+				<Label For="@IdOf($"tag-key-{Number(index)}")">Key</Label>
+				<Input id="@IdOf($"tag-key-{Number(index)}")" Value="@_tags[index].Key" ValueChanged="@(value => _tags[index] = _tags[index] with { Key = value ?? string.Empty })" data-testid="wf-start-tag-key" />
+			</div>
+			<div class="wf-field">
+				<Label For="@IdOf($"tag-value-{Number(index)}")">Value</Label>
+				<Input id="@IdOf($"tag-value-{Number(index)}")" Value="@_tags[index].Value" ValueChanged="@(value => _tags[index] = _tags[index] with { Value = value ?? string.Empty })" data-testid="wf-start-tag-value" />
+			</div>
+			<Button Variant="Button.ButtonVariant.Outline" OnClick="@(() => _tags.RemoveAt(index))" data-testid="wf-start-remove-tag">Remove</Button>
+		</div>
+	}
+	@if (_tagError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-note" data-testid="wf-tag-error">@_tagError</Alert>
+	}
+	<div class="wf-actions wf-section">
+		<Button Variant="Button.ButtonVariant.Outline" OnClick="@(() => _tags.Add(new TagRow()))" data-testid="wf-start-add-tag">Add tag</Button>
+	</div>
+
+	@RenderField("at", "Start at (optional)", _startAt, value => _startAt = value, _startAtError, StartAtHint(), "datetime-local")
+
+	<div class="wf-field wf-narrow wf-section">
+		<Label For="@IdOf("reuse")">Reuse if status</Label>
+		<Select Value="@(ReuseIfStatus ?? NEVER_REPLACE)" Disabled="@string.IsNullOrWhiteSpace(_instanceId)"
+				ValueChanged="@(value => _reuseIfStatus = value == NEVER_REPLACE ? string.Empty : value)">
+			<SelectTrigger id="@IdOf("reuse")" data-testid="wf-start-reuse" />
+			<SelectContent>
+				<SelectItem Value="@NEVER_REPLACE" data-testid="@($"wf-start-reuse-option-{NEVER_REPLACE}")">Never replace</SelectItem>
+				@foreach (string status in WorkflowStatusText.Terminal)
+				{
+					<SelectItem Value="@status" data-testid="@($"wf-start-reuse-option-{status}")">@status</SelectItem>
+				}
+			</SelectContent>
+		</Select>
+	</div>
+
+	@if (_canHide)
+	{
+		<div class="wf-field wf-section">
+			<Checkbox Checked="_startHidden" CheckedChanged="@(value => _startHidden = value)" Label="Start hidden"
+					  aria-describedby="@(_copiedHidden && _startHidden ? $"{IdOf("hidden-note")} {IdOf("hidden-copied")}" : IdOf("hidden-note"))"
+					  data-testid="wf-start-hidden" />
+			<p id="@IdOf("hidden-note")" class="ui-text-muted wf-field-hint">A hidden instance is left out of the list unless the list shows hidden instances. It can still be opened by its id.</p>
+			@if (_copiedHidden && _startHidden)
+			{
+				<p id="@IdOf("hidden-copied")" class="wf-field-hint" data-testid="wf-start-hidden-copied">The copied instance is hidden, so the new one starts hidden too.</p>
+			}
+		</div>
+	}
+
+	<Button OnClick="SubmitAsync" Disabled="_submitting" data-testid="wf-start-submit">Start</Button>
+}
+else
+{
+	<Alert Variant="Alert.AlertVariant.Warning" data-testid="wf-alert">You are not authorized to start workflows.</Alert>
+}
+
+@code {
+	private const int MANUAL = -1;
+
+	// Stands for "Never replace" in its field, whose items cannot hold an empty value.
+	private const string NEVER_REPLACE = "never";
+	private const string WORKFLOW_KIND = "Workflow";
+	private const string NAME_PARAMETER = "name";
+	private const string VERSION_PARAMETER = "version";
+	private const string FROM_PARAMETER = "from";
+
+	// The limits the API puts on tags.
+	private const int MAXIMUM_TAGS = 64;
+	private const int MAXIMUM_TAG_KEY_LENGTH = 128;
+	private const int MAXIMUM_TAG_VALUE_LENGTH = 1024;
+
+	private sealed record TagRow
+	{
+		public string Key { get; init; } = string.Empty;
+
+		public string Value { get; init; } = string.Empty;
+	}
+
+	private readonly CancellationTokenSource _cancellationTokenSource = new();
+	private readonly CancellationToken _cancellationToken;
+	private readonly string _id = $"wf-start-{Guid.NewGuid():N}";
+	private readonly List<TagRow> _tags = [];
+	private string? _name;
+	private string? _version;
+	private string? _instanceId;
+	private string? _input;
+	private string? _startAt;
+	private string? _reuseIfStatus = string.Empty;
+	private string _taskHub = string.Empty;
+	private string? _copiedFrom;
+	private string? _copyError;
+	private string? _error;
+	private string? _nameError;
+	private string? _inputError;
+	private string? _tagError;
+	private string? _startAtError;
+	private string? _permissionError;
+	private bool _submitting;
+	private bool? _canCreate;
+	private bool _canHide;
+	private bool _startHidden;
+	private bool _copiedHidden;
+	private IReadOnlyList<DefinitionResponse>? _definitions;
+	private string? _definitionError;
+	private int _definition = MANUAL;
+	private bool _inputValid = true;
+	private bool _showInputErrors;
+
+	[CascadingParameter(Name = BrowserTimeZone.CASCADE_NAME)]
+	private TimeZoneInfo? BrowserZone { get; set; }
+
+	private TimeZoneInfo Zone => WorkflowLocalTime.ZoneOf(BrowserZone, Services);
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public StartWorkflowView() => _cancellationToken = _cancellationTokenSource.Token;
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_taskHub = Hubs.Current;
+		_name = WorkflowAddress.QueryValue(Navigation.Uri, NAME_PARAMETER);
+		_version = WorkflowAddress.QueryValue(Navigation.Uri, VERSION_PARAMETER);
+		_copiedFrom = WorkflowAddress.QueryValue(Navigation.Uri, FROM_PARAMETER);
+	}
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => CheckPermissionsAsync();
+
+	// A failed lookup is not kept, so trying again asks the API again.
+	private async Task CheckPermissionsAsync()
+	{
+		_permissionError = null;
+		_canCreate = null;
+
+		try
+		{
+			bool allowed = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_CREATE, _cancellationToken).ConfigureAwait(true);
+
+			// The form waits for the definitions and the copy, so that nothing typed is overwritten by them.
+			if (allowed && await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.DEFINITION_LIST, _cancellationToken).ConfigureAwait(true))
+			{
+				await LoadDefinitionsAsync().ConfigureAwait(true);
+			}
+
+			// An API that does not know the flag would ignore it and start a visible instance, so it is not offered there.
+			_canHide = allowed && await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_HIDDEN, _cancellationToken).ConfigureAwait(true);
+
+			if (allowed && _copiedFrom is { } instanceId)
+			{
+				await CopyAsync(instanceId).ConfigureAwait(true);
+			}
+
+			PickNamedDefinition();
+			_canCreate = allowed;
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _cancellationToken))
+		{
+			_permissionError = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+	}
+
+	// Without the list a name is typed, as where the deployment keeps none.
+	private async Task LoadDefinitionsAsync()
+	{
+		_definitionError = null;
+
+		ApiResponse<IReadOnlyList<DefinitionResponse>>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.ListDefinitionsAsync(_taskHub, _cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		if (response is not { IsSuccessStatusCode: true, Content: { } definitions })
+		{
+			_definitionError = WorkflowApiCall.DescribeRefusal("list the workflow definitions", response);
+			return;
+		}
+
+		_definitions = [.. definitions.Where(static definition => string.Equals(definition.Kind, WORKFLOW_KIND, StringComparison.Ordinal))];
+	}
+
+	// A name and version given by the address or the copied instance pick their definition, so its form shows them.
+	private void PickNamedDefinition()
+	{
+		if (_definitions is null || string.IsNullOrEmpty(_name))
+		{
+			return;
+		}
+
+		for (int index = 0; index < _definitions.Count; index++)
+		{
+			if (string.Equals(_definitions[index].Name, _name, StringComparison.Ordinal)
+				&& string.Equals(_definitions[index].Version ?? string.Empty, _version ?? string.Empty, StringComparison.Ordinal))
+			{
+				_definition = index;
+				return;
+			}
+		}
+	}
+
+	private void PickDefinition(string? value)
+	{
+		if (int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int definition))
+		{
+			OnDefinitionChosen(definition);
+		}
+	}
+
+	// What was entered for one definition means nothing for another; switching to a typed name keeps it as JSON.
+	private void OnDefinitionChosen(int definition)
+	{
+		_definition = definition;
+		_nameError = null;
+		_inputError = null;
+		_showInputErrors = false;
+		_inputValid = true;
+
+		if (definition != MANUAL && _definitions is { } definitions)
+		{
+			_name = definitions[definition].Name;
+			_version = definitions[definition].Version;
+			_input = null;
+		}
+	}
+
+	private string? SelectedSchema()
+		=> _definition != MANUAL && _definitions?[_definition].InputSchema is { ValueKind: JsonValueKind.Object } schema ? schema.GetRawText() : null;
+
+	private static string DefinitionTitle(DefinitionResponse definition)
+		=> definition.Version is { Length: > 0 } version ? $"{definition.Name} ({version})" : definition.Name;
+
+	// The address names the instance only, so that no payload travels in it.
+	private async Task CopyAsync(string instanceId)
+	{
+		_copyError = null;
+
+		ApiResponse<WorkflowInstanceResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.GetWorkflowAsync(_taskHub, instanceId, _cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		if (response is not { IsSuccessStatusCode: true, Content: { } instance })
+		{
+			_copyError = WorkflowApiCall.DescribeRefusal("read the workflow to copy", response);
+			return;
+		}
+
+		_name = instance.Name;
+		_version = instance.Version;
+		_input = instance.Input;
+		_copiedHidden = instance.IsHidden;
+		_startHidden = instance.IsHidden;
+		_tags.Clear();
+		if (instance.Tags is { } tags)
+		{
+			_tags.AddRange(tags.OrderBy(static tag => tag.Key, StringComparer.Ordinal).Select(static tag => new TagRow { Key = tag.Key, Value = tag.Value }));
+		}
+	}
+
+	private string StartAtHint()
+		=> WorkflowLocalTime.TryToUtc(_startAt, Zone, out DateTimeOffset? instant) && instant is { } start
+			? string.Create(CultureInfo.InvariantCulture, $"That is {start.UtcDateTime:yyyy-MM-dd HH:mm} UTC.")
+			: $"Your local time ({Zone.Id}). Leave empty to start now.";
+
+	// A status only means something with an instance id, and without one the choice cannot be changed, so it counts as not
+	// made until there is an id again.
+	private string? ReuseIfStatus => string.IsNullOrWhiteSpace(_instanceId) || string.IsNullOrEmpty(_reuseIfStatus) ? null : _reuseIfStatus;
+
+	private async Task SubmitAsync()
+	{
+		// A second press can arrive before the button is drawn disabled.
+		if (_submitting)
+		{
+			return;
+		}
+
+		_error = null;
+		_nameError = string.IsNullOrWhiteSpace(_name) ? "Name is required." : null;
+		_startAtError = WorkflowLocalTime.TryToUtc(_startAt, Zone, out DateTimeOffset? startAt)
+			? null
+			: "Start at is not a valid date/time.";
+		_inputError = CheckInput(out JsonElement? input);
+		_showInputErrors = !_inputValid;
+		_tagError = TryReadTags(out Dictionary<string, string> tags);
+
+		if (_nameError is not null || _startAtError is not null || _inputError is not null || _tagError is not null)
+		{
+			return;
+		}
+
+		_submitting = true;
+
+		StartWorkflowRequest request = new()
+		{
+			Name = _name!,
+			Version = string.IsNullOrWhiteSpace(_version) ? null : _version,
+			InstanceId = string.IsNullOrWhiteSpace(_instanceId) ? null : _instanceId,
+			Input = input,
+			Tags = tags.Count > 0 ? tags : null,
+			StartAt = startAt,
+			ReuseIfStatus = ReuseIfStatus,
+			IsHidden = _canHide && _startHidden,
+		};
+
+		ApiResponse<StartWorkflowResponse>? response = await WorkflowApiCall
+			.TrySendAsync(
+				() => WorkflowApiClient.StartWorkflowAsync(_taskHub, request, _cancellationToken),
+				_cancellationToken)
+			.ConfigureAwait(true);
+
+		_submitting = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: not null })
+		{
+			Navigation.NavigateTo(Links.Instance(response.Content.InstanceId));
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeRefusal("start workflow", response);
+		}
+	}
+
+	private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+	private string IdOf(string field) => $"{_id}-{field}";
+
+	// What is wrong with the entry takes the place of the hint.
+	private RenderFragment RenderField(string field, string label, string? value, Action<string?> change, string? error = null, string? hint = null, string? type = null) => __builder =>
+	{
+		<div class="wf-field wf-section">
+			<Label For="@IdOf(field)">@label</Label>
+			<Input id="@IdOf(field)" type="@type" Value="@value" ValueChanged="change" Invalid="@(error is not null)"
+				   aria-describedby="@(error is null && hint is null ? null : IdOf($"{field}-note"))" data-testid="@($"wf-start-{field}")" />
+			@if (error is not null)
+			{
+				<p id="@IdOf($"{field}-note")" class="wf-field-error" role="alert" data-testid="@($"wf-start-{field}-error")">@error</p>
+			}
+			else if (hint is not null)
+			{
+				<p id="@IdOf($"{field}-note")" class="ui-text-muted wf-field-hint">@hint</p>
+			}
+		</div>
+	};
+
+	// While a form holds an entry its schema refuses, the document it last made may be older than the screen.
+	private string? CheckInput(out JsonElement? input)
+	{
+		if (!JsonInput.TryRead(_input, out input))
+		{
+			return "The input is not valid JSON.";
+		}
+
+		return _inputValid ? null : "The input does not fit the definition. Correct the marked fields.";
+	}
+
+	// A row left empty is no tag.
+	private string? TryReadTags(out Dictionary<string, string> tags)
+	{
+		tags = new Dictionary<string, string>(StringComparer.Ordinal);
+
+		foreach (TagRow row in _tags)
+		{
+			if (string.IsNullOrWhiteSpace(row.Key))
+			{
+				if (!string.IsNullOrEmpty(row.Value))
+				{
+					return $"The tag value '{row.Value}' needs a key.";
+				}
+
+				continue;
+			}
+
+			if (row.Key.Contains(':', StringComparison.Ordinal))
+			{
+				return $"Tag key '{row.Key}' cannot contain ':'.";
+			}
+
+			if (row.Key.Length > MAXIMUM_TAG_KEY_LENGTH || row.Value.Length > MAXIMUM_TAG_VALUE_LENGTH)
+			{
+				return string.Create(CultureInfo.InvariantCulture, $"A tag key takes at most {MAXIMUM_TAG_KEY_LENGTH} characters, and a value {MAXIMUM_TAG_VALUE_LENGTH}.");
+			}
+
+			if (!tags.TryAdd(row.Key, row.Value))
+			{
+				return $"Tag key '{row.Key}' is used more than once.";
+			}
+		}
+
+		return tags.Count > MAXIMUM_TAGS
+			? string.Create(CultureInfo.InvariantCulture, $"A workflow takes at most {MAXIMUM_TAGS} tags.")
+			: null;
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_cancellationTokenSource.Cancel();
+		_cancellationTokenSource.Dispose();
+	}
+}
