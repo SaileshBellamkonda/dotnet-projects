@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Nothing injects these references by project name, so this project opts in explicitly: UseOptions for the IOptions/IOptionsMonitor
+		binding the worker-builder extension uses, UseLogging for the shared logging extensions the activities log failures with.
+	-->
+	<PropertyGroup>
+		<Description>Provides the database activity contract and its provider-agnostic ADO.NET implementation for parameterized query, non-query, and scalar SQL execution as DTFx orchestration activities.</Description>
+		<UseOptions>true</UseOptions>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\DTFx.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)DTFx.Activities.Data.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Collections.ObjectModel" />
+		<Using Include="System.Data" />
+		<Using Include="System.Data.Common" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.DTFx.Activities.Data" />
+	</ItemGroup>
+</Project>
