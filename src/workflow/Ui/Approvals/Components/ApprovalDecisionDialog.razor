@@ -1,0 +1,76 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@*
+	The body of the dialog that confirms a decision on an approval and collects the reason, which a denial requires. The
+	inbox and the approval screen show it through the overlay service; it closes with the reason as its result.
+*@
+
+<div class="wf-dialog">
+	<p><strong>@Approval.GroupName</strong></p>
+	<p class="wf-field-hint ui-text-muted">Instance @Approval.InstanceId, expires <LocalTime Value="@Approval.ExpiresAt" /></p>
+	@* The description is what is being decided: it is shown as text, whatever it holds. *@
+	<div class="wf-approval-description" tabindex="0" role="group" aria-label="Description" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto">@Approval.Description</div>
+	<div class="wf-field">
+		<Label For="@ReasonId">@(IsDenial ? "Reason (required)" : "Reason (optional)")</Label>
+		<Textarea id="@ReasonId" rows="3" required="@IsDenial" Value="@_reason" ValueChanged="@(value => _reason = value)" data-testid="approval-reason" />
+	</div>
+	<p class="wf-field-hint ui-text-muted">The reason is kept in the instance's history, which everyone who may read the instance can see.</p>
+</div>
+<DialogFooter Class="wf-actions wf-dialog-actions">
+	<Button Variant="Button.ButtonVariant.Ghost" OnClick="Cancel" data-testid="approval-cancel">Cancel</Button>
+	<Button Variant="@(IsDenial ? Button.ButtonVariant.Destructive : Button.ButtonVariant.Default)" Disabled="@(!CanConfirm)" OnClick="Confirm" data-testid="approval-confirm">@(IsDenial ? "Deny" : "Approve")</Button>
+</DialogFooter>
+
+@code {
+	private readonly string _id = $"wf-approval-{Guid.NewGuid():N}";
+	private string _pagePath = string.Empty;
+	private string? _reason;
+
+	[CascadingParameter]
+	private OverlayReference Overlay { get; set; } = null!;
+
+	/// <summary>Gets or sets the approval being decided.</summary>
+	[Parameter]
+	[EditorRequired]
+	public WorkflowApprovalResponse Approval { get; set; } = null!;
+
+	/// <summary>Gets or sets whether the decision is to deny rather than to approve.</summary>
+	[Parameter]
+	public bool IsDenial { get; set; }
+
+	private string ReasonId => $"{_id}-reason";
+
+	private bool CanConfirm => !IsDenial || !string.IsNullOrWhiteSpace(_reason);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_pagePath = new Uri(Navigation.Uri).AbsolutePath;
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <summary>Stops following the address.</summary>
+	public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+	// What was asked belongs to the page that asked, so going elsewhere answers no. A page keeps its view in the query and
+	// may replace it while the question is open, which stays on the page.
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+	{
+		if (!string.Equals(new Uri(e.Location).AbsolutePath, _pagePath, StringComparison.Ordinal))
+		{
+			_ = InvokeAsync(Cancel);
+		}
+	}
+
+	private void Confirm()
+	{
+		if (CanConfirm)
+		{
+			Overlay.Close(_reason ?? string.Empty);
+		}
+	}
+
+	private void Cancel() => Overlay.Cancel();
+}

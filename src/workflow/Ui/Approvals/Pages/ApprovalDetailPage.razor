@@ -1,0 +1,17 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<WorkflowHubScope Hub="@Hub" Requires="@_requires">
+	<ApprovalDetailView ApprovalId="@ApprovalId" />
+</WorkflowHubScope>
+
+@code {
+	private static readonly string[] _requires = [WorkflowApiPolicyNames.APPROVALS_READ];
+
+	/// <summary>Gets or sets the task hub from the route.</summary>
+	[Parameter]
+	public string? Hub { get; set; }
+
+	/// <summary>Gets or sets the approval id from the route.</summary>
+	[Parameter]
+	public required string ApprovalId { get; set; }
+}

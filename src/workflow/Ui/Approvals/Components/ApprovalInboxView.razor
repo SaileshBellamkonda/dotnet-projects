@@ -1,0 +1,431 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject IWorkflowApprovalApiClient ApprovalApiClient
+@inject IEnumerable<IUiPermissionProvider> PermissionProviders
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject NavigationManager Navigation
+@inject IOverlayService Overlays
+@inject IServiceProvider Services
+
+@*
+	The approvals of the signed-in user's approval groups, the pending ones by default, with approve and deny. The API
+	decides which groups those are. The query of the address holds the filters: status, group and instance. A pending
+	approval that expires within the hour says so, and the loaded rows can be ordered by expiry.
+*@
+
+<PageTitle>Approvals</PageTitle>
+
+<PageHeader Title="Approvals" Description="What workflows ask your approval groups to decide.">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="RefreshAsync">
+			<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" Size="Lumeo.Size.Sm" />
+			Refresh
+		</Button>
+	</Actions>
+</PageHeader>
+
+@if (_notice is { } notice)
+{
+	@if (notice.SignInRequired)
+	{
+		<SignInAgainNotice Message="@notice.Message" Class="wf-section" />
+	}
+	else
+	{
+		<Alert Variant="@notice.Variant" Class="wf-section" data-testid="approval-notice">@notice.Message</Alert>
+	}
+}
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else
+{
+	<FilterBar OnApply="ApplyFilters" OnClear="ClearFilters" CanClear="@(!_filters.IsDefault)" Busy="_loading" AriaLabel="Approval filters" Class="wf-section">
+		<div class="wf-field">
+			<Label For="@IdOf("status")">Status</Label>
+			<Select Value="@_statusFilter" ValueChanged="@(value => _statusFilter = value)">
+				<SelectTrigger id="@IdOf("status")" data-testid="approval-filter-status" />
+				<SelectContent>
+					@foreach (string status in ApprovalFilters.Statuses)
+					{
+						<SelectItem Value="@status" data-testid="@($"approval-status-option-{status}")">@ApprovalText.StatusLabel(status)</SelectItem>
+					}
+				</SelectContent>
+			</Select>
+		</div>
+		<div class="wf-field">
+			<Label For="@IdOf("group")">Group</Label>
+			<Input id="@IdOf("group")" Value="@_groupFilter" ValueChanged="@(value => _groupFilter = value)" data-testid="approval-filter-group" />
+		</div>
+		<div class="wf-field">
+			<Label For="@IdOf("instance")">Instance id</Label>
+			<Input id="@IdOf("instance")" Value="@_instanceFilter" ValueChanged="@(value => _instanceFilter = value)" data-testid="approval-filter-instance" />
+		</div>
+	</FilterBar>
+
+	@if (_sort is not null && _continuationToken is not null)
+	{
+		<p class="wf-note ui-text-muted" role="status" data-testid="approval-sort-note">Sorted by expiry among the loaded approvals only.</p>
+	}
+
+	<RecordTable TItem="WorkflowApprovalResponse"
+	             Items="Rows()"
+	             Sort="_sort"
+	             SortChanged="@(sort => _sort = sort)"
+	             Columns="Columns()"
+	             ItemKey="@(approval => approval.ApprovalId)"
+	             Caption="Approvals"
+	             EmptyMessage="@(_filters.IsDefault ? "No approval waits for your groups." : "No approval matches these filters.")"
+	             HasMore="@(_continuationToken is not null)"
+	             LoadingMore="_loadingMore"
+	             OnLoadMore="LoadMoreAsync" />
+}
+
+@code {
+	private const int PAGE_SIZE = 25;
+	private const int DESCRIPTION_LENGTH = 160;
+	private const string EXPIRY_SORT_KEY = "expires";
+
+	// How often the page looks at the clock again, for the warnings and for what has expired meanwhile.
+	private static readonly TimeSpan _clockCheck = TimeSpan.FromSeconds(30);
+
+	private readonly string _id = $"wf-approvals-{Guid.NewGuid():N}";
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private string _pagePath = string.Empty;
+	private ApprovalFilters _filters = new(ApprovalText.PENDING, GroupName: null, InstanceId: null);
+	private string? _statusFilter = ApprovalText.PENDING;
+	private string? _groupFilter;
+	private string? _instanceFilter;
+	private List<WorkflowApprovalResponse>? _approvals;
+	private string? _continuationToken;
+	private ViewStateKind? _state = ViewStateKind.Loading;
+	private string? _stateMessage;
+	private ApprovalNotice? _notice;
+	private RecordSort? _sort;
+	private ITimer? _timer;
+	private bool _canDecide;
+	private bool _loading;
+	private bool _loadingMore;
+	private bool _deciding;
+	private bool _disposed;
+
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	private TimeProvider Clock => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ApprovalInboxView() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_taskHub = Hubs.Current;
+		_pagePath = ApprovalAddress.PathOf(Navigation.Uri);
+		ShowFilters(ApprovalFilters.From(Navigation.Uri));
+		Navigation.LocationChanged += OnLocationChanged;
+	}
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	// No timer while a page is only rendered ahead on the server.
+	/// <inheritdoc/>
+	protected override void OnAfterRender(bool firstRender)
+	{
+		if (firstRender && !_disposed)
+		{
+			_timer = Clock.CreateTimer(_ => _ = InvokeAsync(StateHasChanged), null, _clockCheck, _clockCheck);
+		}
+	}
+
+	/// <summary>Stops watching the address and the clock, and ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		Navigation.LocationChanged -= OnLocationChanged;
+		_timer?.Dispose();
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private void ShowFilters(ApprovalFilters filters)
+	{
+		_filters = filters;
+		_statusFilter = filters.Status;
+		_groupFilter = filters.GroupName;
+		_instanceFilter = filters.InstanceId;
+	}
+
+	private string IdOf(string field) => $"{_id}-{field}";
+
+	private IReadOnlyList<WorkflowApprovalResponse>? Rows()
+	{
+		if (_approvals is null || _sort is not { } sort)
+		{
+			return _approvals;
+		}
+
+		return sort.Descending
+			? [.. _approvals.OrderByDescending(static approval => approval.ExpiresAt)]
+			: [.. _approvals.OrderBy(static approval => approval.ExpiresAt)];
+	}
+
+	private Task RefreshAsync() => _loading ? Task.CompletedTask : ReloadAsync();
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_loadingMore = false;
+		_approvals = null;
+		_continuationToken = null;
+
+		if (_state is not null)
+		{
+			_state = ViewStateKind.Loading;
+			_stateMessage = null;
+		}
+
+		ApprovalAccess access = await ApprovalAccess.CheckAsync(PermissionProviders, _lifetimeToken).ConfigureAwait(true);
+
+		if (IsOutdated(version))
+		{
+			return;
+		}
+
+		_canDecide = access.CanDecide;
+
+		if (access.Blocked is { } blocked)
+		{
+			Block(blocked, access.Message);
+			return;
+		}
+
+		_state = null;
+		ApiResponse<WorkflowApprovalPageResponse>? response = await ListAsync(continuationToken: null).ConfigureAwait(true);
+
+		if (IsOutdated(version))
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_approvals = [.. page.Approvals];
+			_continuationToken = page.ContinuationToken;
+			_loading = false;
+		}
+		else
+		{
+			ViewStateKind failure = ApprovalCalls.StateOf(response?.StatusCode);
+			Block(failure, failure == ViewStateKind.Error ? ApprovalCalls.Describe("load approvals", response?.StatusCode, response?.Error) : null);
+		}
+	}
+
+	private bool IsOutdated(int version) => _disposed || version != _version;
+
+	private void Block(ViewStateKind state, string? message)
+	{
+		_state = state;
+		_stateMessage = message;
+		_loading = false;
+	}
+
+	private async Task LoadMoreAsync()
+	{
+		if (_continuationToken is not { } token || _approvals is null)
+		{
+			return;
+		}
+
+		int version = _version;
+		_loadingMore = true;
+		ApiResponse<WorkflowApprovalPageResponse>? response = await ListAsync(token).ConfigureAwait(true);
+
+		if (IsOutdated(version))
+		{
+			return;
+		}
+
+		_loadingMore = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_approvals = [.. _approvals, .. page.Approvals];
+			_continuationToken = page.ContinuationToken;
+		}
+		else
+		{
+			_notice = new ApprovalNotice(
+				UiTone.Error,
+				ApprovalCalls.Describe("load more approvals", response?.StatusCode, response?.Error),
+				response?.StatusCode == HttpStatusCode.Unauthorized);
+		}
+	}
+
+	private Task<ApiResponse<WorkflowApprovalPageResponse>?> ListAsync(string? continuationToken)
+		=> ApprovalCalls.TrySendAsync(
+			() => ApprovalApiClient.ListApprovalsAsync(
+				_taskHub,
+				status: _filters.Status == ApprovalFilters.ALL ? null : [_filters.Status],
+				groupName: _filters.GroupName is { } group ? [group] : null,
+				instanceId: _filters.InstanceId,
+				pageSize: PAGE_SIZE,
+				continuationToken: continuationToken,
+				cancellationToken: _lifetimeToken),
+			_lifetimeToken);
+
+	private async Task DecideAsync(WorkflowApprovalResponse approval, bool deny)
+	{
+		if (_deciding)
+		{
+			return;
+		}
+
+		_deciding = true;
+
+		try
+		{
+			ApprovalNotice? notice = await ApprovalDecisions
+				.ConfirmAndSendAsync(Overlays, ApprovalApiClient, _taskHub, approval, deny, _lifetimeToken)
+				.ConfigureAwait(true);
+
+			if (notice is null || _disposed)
+			{
+				return;
+			}
+
+			_notice = notice;
+
+			// Read anew whatever the answer was: the approval may be gone from the list, or asked again under a new id.
+			await ReloadAsync().ConfigureAwait(true);
+		}
+		finally
+		{
+			_deciding = false;
+		}
+	}
+
+	// The filters live in the address, so that a reload or a shared link keeps them; the address change then applies them.
+	private void ApplyFilters()
+	{
+		_notice = null;
+		Navigation.NavigateTo(
+			Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>(StringComparer.Ordinal)
+			{
+				[ApprovalFilters.STATUS_PARAMETER] = _statusFilter == ApprovalText.PENDING ? null : _statusFilter,
+				[ApprovalFilters.GROUP_PARAMETER] = string.IsNullOrWhiteSpace(_groupFilter) ? null : _groupFilter.Trim(),
+				[ApprovalFilters.INSTANCE_PARAMETER] = string.IsNullOrWhiteSpace(_instanceFilter) ? null : _instanceFilter.Trim(),
+			}),
+			replace: true);
+	}
+
+	private void ClearFilters()
+	{
+		_statusFilter = ApprovalText.PENDING;
+		_groupFilter = null;
+		_instanceFilter = null;
+		ApplyFilters();
+	}
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(ApplyAddressAsync);
+
+	private async Task ApplyAddressAsync()
+	{
+		// Leaving the page changes the address too.
+		if (_disposed || !string.Equals(ApprovalAddress.PathOf(Navigation.Uri), _pagePath, StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		ApprovalFilters filters = ApprovalFilters.From(Navigation.Uri);
+
+		if (filters == _filters)
+		{
+			return;
+		}
+
+		ShowFilters(filters);
+		StateHasChanged();
+		await ReloadAsync().ConfigureAwait(true);
+		StateHasChanged();
+	}
+
+	private List<RecordColumn<WorkflowApprovalResponse>> Columns() =>
+	[
+		new("Group") { Text = static approval => approval.GroupName },
+		new("Description") { Template = RenderDescription },
+		new("Instance") { Template = RenderInstance },
+		new("Requested") { Template = RenderRequested },
+		new("Expires") { Template = RenderExpiry, SortKey = EXPIRY_SORT_KEY },
+		new("Status") { Template = RenderStatus },
+		new("Actions") { Template = RenderActions },
+	];
+
+	// As text, whatever it holds.
+	private static RenderFragment RenderDescription(WorkflowApprovalResponse approval) => __builder =>
+	{
+		<span class="wf-approval-description" style="overflow-wrap:anywhere">@ApprovalText.Shorten(approval.Description, DESCRIPTION_LENGTH)</span>
+	};
+
+	private RenderFragment RenderInstance(WorkflowApprovalResponse approval) => __builder =>
+	{
+		<Lumeo.Link Href="@Links.Instance(approval.InstanceId)">@approval.InstanceId</Lumeo.Link>
+	};
+
+	private static RenderFragment RenderRequested(WorkflowApprovalResponse approval) => __builder =>
+	{
+		<RelativeTime Value="@approval.RequestedAt" />
+	};
+
+	private RenderFragment RenderExpiry(WorkflowApprovalResponse approval) => __builder =>
+	{
+		<LocalTime Value="@approval.ExpiresAt" />
+		@if (ApprovalText.HasExpired(approval, Clock.GetUtcNow()))
+		{
+			<span> (expired)</span>
+		}
+		else if (ApprovalText.ExpiryWarning(approval, Clock.GetUtcNow()) is { } warning)
+		{
+			<span data-testid="approval-expiry-warning">
+				<StatusChip Label="@warning" Tone="UiTone.Warning" Icon="@UiIcons.APPROVAL_PENDING" />
+			</span>
+		}
+	};
+
+	private static RenderFragment RenderStatus(WorkflowApprovalResponse approval) => __builder =>
+	{
+		<StatusChip Label="@ApprovalText.StatusLabel(approval.Status)" Tone="@ApprovalText.StatusColor(approval.Status)" Icon="@ApprovalText.StatusIcon(approval.Status)" />
+	};
+
+	private RenderFragment RenderActions(WorkflowApprovalResponse approval) => __builder =>
+	{
+		<div class="wf-actions">
+			<Lumeo.Link Href="@Links.Approval(approval.ApprovalId)" aria-label="@($"Review approval of {approval.GroupName} for {approval.InstanceId}")">Review</Lumeo.Link>
+			@if (_canDecide && approval.Status == ApprovalText.PENDING && !ApprovalText.HasExpired(approval, Clock.GetUtcNow()))
+			{
+				<Button Size="Button.ButtonSize.Sm" Disabled="_deciding" OnClick="@(() => DecideAsync(approval, deny: false))" aria-label="@($"Approve for {approval.GroupName}, instance {approval.InstanceId}")">Approve</Button>
+				<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Destructive" Disabled="_deciding" OnClick="@(() => DecideAsync(approval, deny: true))" aria-label="@($"Deny for {approval.GroupName}, instance {approval.InstanceId}")">Deny</Button>
+			}
+		</div>
+	};
+}

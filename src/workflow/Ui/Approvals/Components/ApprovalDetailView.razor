@@ -1,0 +1,284 @@
+@implements IDisposable
+@inject IWorkflowApprovalApiClient ApprovalApiClient
+@inject IEnumerable<IUiPermissionProvider> PermissionProviders
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject IOverlayService Overlays
+@inject IServiceProvider Services
+
+@* One approval in full, with approve and deny while it waits for its decision. *@
+
+<PageTitle>Approval</PageTitle>
+
+<PageHeader Title="Approval" BackHref="@Links.Approvals()" BackText="Approvals">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" OnClick="ReloadAsync">
+			<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" Size="Lumeo.Size.Sm" />
+			Refresh
+		</Button>
+	</Actions>
+</PageHeader>
+
+@if (_notice is { } notice)
+{
+	@if (notice.SignInRequired)
+	{
+		<SignInAgainNotice Message="@notice.Message" Class="wf-section" />
+	}
+	else
+	{
+		<Alert Variant="@notice.Variant" Class="wf-section" data-testid="approval-notice">@notice.Message</Alert>
+	}
+}
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else if (_approval is { } approval)
+{
+	<Card>
+		<CardContent>
+			<div class="wf-section">
+				<StatusChip Label="@ApprovalText.StatusLabel(approval.Status)" Tone="@ApprovalText.StatusColor(approval.Status)" Icon="@ApprovalText.StatusIcon(approval.Status)" />
+			</div>
+			<KeyValueGrid Items="Details(approval)" Class="wf-section" />
+
+			<h2 class="wf-heading">Description</h2>
+			@* As text, whatever it holds. *@
+			<div class="wf-approval-description wf-section" style="white-space:pre-wrap;overflow-wrap:anywhere">@approval.Description</div>
+
+			@if (approval.Reason is { } reason)
+			{
+				<h2 class="wf-heading">Reason</h2>
+				<div class="wf-approval-reason wf-section" style="white-space:pre-wrap;overflow-wrap:anywhere">@reason</div>
+			}
+
+			@if (Explanation(approval) is { } explanation)
+			{
+				<Alert Variant="Alert.AlertVariant.Info" Class="wf-section">@explanation</Alert>
+			}
+
+			@if (approval.Status == ApprovalText.CLOSED)
+			{
+				<Lumeo.Link Href="@PendingOfInstance(approval)">Pending approvals of this instance</Lumeo.Link>
+			}
+			else if (approval.Status == ApprovalText.PENDING && !ApprovalText.HasExpired(approval, Clock.GetUtcNow()))
+			{
+				@if (_canDecide)
+				{
+					<div class="wf-actions">
+						<Button Disabled="_deciding" OnClick="@(() => DecideAsync(approval, deny: false))">Approve</Button>
+						<Button Variant="Button.ButtonVariant.Destructive" Disabled="_deciding" OnClick="@(() => DecideAsync(approval, deny: true))">Deny</Button>
+					</div>
+				}
+				else
+				{
+					<p class="ui-text-muted">You may see this approval but not decide it.</p>
+				}
+			}
+		</CardContent>
+	</Card>
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private string? _loadedApprovalId;
+	private WorkflowApprovalResponse? _approval;
+	private ViewStateKind? _state = ViewStateKind.Loading;
+	private string? _stateMessage;
+	private ApprovalNotice? _notice;
+	private bool _canDecide;
+	private bool _deciding;
+	private bool _disposed;
+
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	// Counts the approvals shown, so that what became of a decision on one is not said about another.
+	private int _approvalVersion;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ApprovalDetailView() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the id of the approval.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string ApprovalId { get; set; }
+
+	private TimeProvider Clock => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+	{
+		if (string.Equals(_loadedApprovalId, ApprovalId, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		_loadedApprovalId = ApprovalId;
+		_approvalVersion++;
+		_notice = null;
+		_deciding = false;
+		await ReloadAsync().ConfigureAwait(true);
+	}
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		string approvalId = ApprovalId;
+		_approval = null;
+		_state = ViewStateKind.Loading;
+		_stateMessage = null;
+
+		ApprovalAccess access = await ApprovalAccess.CheckAsync(PermissionProviders, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_canDecide = access.CanDecide;
+
+		if (access.Blocked is { } blocked)
+		{
+			_state = blocked;
+			_stateMessage = access.Message;
+			return;
+		}
+
+		ApiResponse<WorkflowApprovalResponse>? response = await ApprovalCalls
+			.TrySendAsync(() => ApprovalApiClient.GetApprovalAsync(_taskHub, approvalId, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } approval })
+		{
+			_approval = approval;
+			_state = null;
+			return;
+		}
+
+		ViewStateKind failure = ApprovalCalls.StateOf(response?.StatusCode);
+		_state = failure;
+		_stateMessage = failure switch
+		{
+			ViewStateKind.NotFound => "There is no such approval among those of your groups.",
+			ViewStateKind.Error => ApprovalCalls.Describe("load the approval", response?.StatusCode, response?.Error),
+			_ => null,
+		};
+	}
+
+	private async Task DecideAsync(WorkflowApprovalResponse approval, bool deny)
+	{
+		if (_deciding)
+		{
+			return;
+		}
+
+		int shown = _approvalVersion;
+		_deciding = true;
+
+		try
+		{
+			ApprovalNotice? notice = await ApprovalDecisions
+				.ConfirmAndSendAsync(Overlays, ApprovalApiClient, _taskHub, approval, deny, _lifetimeToken)
+				.ConfigureAwait(true);
+
+			// The page may have been left, or show another approval, by now.
+			if (notice is null || _disposed || shown != _approvalVersion)
+			{
+				return;
+			}
+
+			_notice = notice;
+
+			// Read anew whatever the answer was, so that what is shown is what the approval has become.
+			await ReloadAsync().ConfigureAwait(true);
+		}
+		finally
+		{
+			if (shown == _approvalVersion)
+			{
+				_deciding = false;
+			}
+		}
+	}
+
+	private string? Explanation(WorkflowApprovalResponse approval) => approval.Status switch
+	{
+		ApprovalText.CLOSED => "Closed without a decision: the workflow withdrew it, or the run that asked ended or was run again. A run that asks again does so with a new approval.",
+		ApprovalText.TIMED_OUT => "Nobody decided it in time.",
+		ApprovalText.PENDING when ApprovalText.HasExpired(approval, Clock.GetUtcNow()) => "It has expired and can no longer be decided. The workflow records it as timed out.",
+		_ => null,
+	};
+
+	private string PendingOfInstance(WorkflowApprovalResponse approval)
+		=> $"{Links.Approvals()}?{ApprovalFilters.INSTANCE_PARAMETER}={Uri.EscapeDataString(approval.InstanceId)}";
+
+	// The run that asked, which need not be the instance's current one.
+	private string RunAddress(WorkflowApprovalResponse approval) => Links.Instance(approval.InstanceId, approval.ExecutionId);
+
+	private List<KeyValueItem> Details(WorkflowApprovalResponse approval)
+	{
+		List<KeyValueItem> items =
+		[
+			new("Group", approval.GroupName),
+			new("Instance", approval.InstanceId) { Content = RenderLink(RunAddress(approval), approval.InstanceId) },
+			new("Execution id", approval.ExecutionId) { Monospace = true, Copyable = true },
+			new("Requested") { Content = RenderTime(approval.RequestedAt) },
+			new("Expires") { Content = RenderTime(approval.ExpiresAt) },
+		];
+
+		if (approval.CompletedAt is { } completedAt)
+		{
+			items.Add(new KeyValueItem("Completed") { Content = RenderTime(completedAt) });
+		}
+
+		if (approval.DecidedBy is { } decidedBy)
+		{
+			items.Add(new KeyValueItem("Decided by", decidedBy));
+		}
+
+		return items;
+	}
+
+	private static RenderFragment RenderLink(string address, string text) => __builder =>
+	{
+		<Lumeo.Link Href="@address">@text</Lumeo.Link>
+	};
+
+	private static RenderFragment RenderTime(DateTimeOffset value) => __builder =>
+	{
+		<LocalTime Value="value" />
+	};
+}

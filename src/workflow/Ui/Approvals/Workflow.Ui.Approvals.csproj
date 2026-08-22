@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Ui.Approvals
+	The approval inbox as a UI module of its own, which a host adds explicitly: a host routes every page of an assembly
+	it loads, so only a separate project leaves a host that did not ask for it without the route and the link. It builds
+	on Workflow.Ui, which knows nothing of it, and takes the same rules: no shell, no theme, colour or font, and no
+	server framework reference, so it runs on the server and in the browser.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>The workflow approval inbox for Blazor as an opt-in UI module: lists the approvals of the signed-in user's groups, and approves or denies them.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\Ui.csproj" />
+		<ProjectReference Include="..\..\Api\Client\Workflow.Api.Client.csproj" />
+		<ProjectReference Include="..\Workflow.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
