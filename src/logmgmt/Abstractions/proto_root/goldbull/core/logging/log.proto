@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package goldbull.core.logging;
+
+option csharp_namespace = "GoldBull.Core.Logging";
+
+import "google/protobuf/empty.proto";
+import "goldbull/core/logging/log_entry.proto";
+
+service Log {
+	rpc Write (goldbull.core.logging.LogEntry) returns (google.protobuf.Empty);
+	rpc Stream (stream goldbull.core.logging.LogEntry) returns (google.protobuf.Empty);
+}

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package goldbull.core.logging;
+
+option csharp_namespace = "GoldBull.Core.Logging";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "goldbull/core/logging/log_entry_level.proto";
+
+message LogEntry {
+	string applicationId = 1;
+	google.protobuf.Timestamp timestamp = 2;
+	goldbull.core.logging.LogEntryLevel level = 3;
+	google.protobuf.StringValue traceId = 4;
+	google.protobuf.StringValue spanId = 5;
+	google.protobuf.StringValue exception = 6;
+	map<string, string> properties = 7;
+	string message = 8;
+}
