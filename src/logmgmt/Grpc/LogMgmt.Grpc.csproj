@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Implements the gRPC Log service, converting incoming single and streamed log entries into LogEntry records for persistence via ILogRepository.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- ReadAllAsync over the request stream of the service -->
+		<PackageReference Include="Grpc.Net.Common" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\LogMgmt.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Core.Logging" />
+	</ItemGroup>
+</Project>
