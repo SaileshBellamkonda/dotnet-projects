@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Nothing injects these references by project name, so this project opts in explicitly: UseOptions for the IOptions/IOptionsMonitor
+		binding the worker-builder extension uses, UseLogging for the shared logging extensions the activities log failures with.
+	-->
+	<PropertyGroup>
+		<Description>Provides the email activity contract and its SMTP implementation, with HTML-to-plain-text conversion, as DTFx orchestration activities.</Description>
+		<UseOptions>true</UseOptions>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="UnDotNet.HtmlToText" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\DTFx.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)DTFx.Activities.Mail.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Net.Mail" />
+		<Using Include="System.Runtime.InteropServices" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="UnDotNet.HtmlToText" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.DTFx.Activities.Mail" />
+	</ItemGroup>
+</Project>
