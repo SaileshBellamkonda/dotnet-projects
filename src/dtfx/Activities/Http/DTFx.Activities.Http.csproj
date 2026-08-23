@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>JSON HTTP GET, POST, PUT, PATCH, and DELETE calls as Durable Task Framework activities, with their request and response models and a Refit-backed implementation with JMESPath response extraction.</Description>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Refit.Reflection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Json\Json.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Http\Http.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)DTFx.Activities.Http.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.DTFx.Activities.Http" />
+	</ItemGroup>
+</Project>
