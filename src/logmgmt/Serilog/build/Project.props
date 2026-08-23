@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="Serilog" />
+		<Using Include="Serilog.Configuration" />
+		<Using Include="Serilog.Core" />
+		<Using Include="Serilog.Events" />
+		<Using Include="Serilog.Filters" />
+		<Using Include="Serilog.Log" Alias="SLog" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.LogMgmt" />
+	</ItemGroup>
+</Project>
