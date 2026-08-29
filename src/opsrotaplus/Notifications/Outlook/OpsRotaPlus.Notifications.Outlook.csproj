@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Implements the email notification service via Microsoft Graph's sendMail action, dispatching app-only authenticated mail from a configured Microsoft 365 mailbox.</Description>
+	</PropertyGroup>
+	<ItemGroup>
+		<!-- Azure.Identity is the credential half of the Graph SDK: shared Azure infrastructure, not a second vendor SDK. -->
+		<PackageReference Include="Azure.Identity" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Graph" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Notifications.Outlook.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Net.Mail" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Azure.Identity" />
+		<Using Include="Microsoft.Graph" />
+		<Using Include="Microsoft.Graph.Models" />
+		<Using Include="Microsoft.Graph.Users.Item.SendMail" />
+	</ItemGroup>
+</Project>
