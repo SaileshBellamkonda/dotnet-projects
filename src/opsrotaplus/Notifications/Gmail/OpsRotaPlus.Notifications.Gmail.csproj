@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Implements the email notification service via the Gmail API, sending base64url-encoded RFC 2822 messages through the authenticated mailbox's Users.Messages.Send endpoint.</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the Google API client libraries and Newtonsoft.Json serialise by reflection, and the AOT compiler
+		warns inside them. The package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Google.Apis.Gmail.v1" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Notifications.Gmail.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Buffers.Text" />
+		<Using Include="System.Net.Mail" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Google.Apis.Auth.OAuth2" />
+		<Using Include="Google.Apis.Gmail.v1" />
+		<Using Include="Google.Apis.Gmail.v1.Data" />
+		<Using Include="Google.Apis.Services" />
+	</ItemGroup>
+</Project>
