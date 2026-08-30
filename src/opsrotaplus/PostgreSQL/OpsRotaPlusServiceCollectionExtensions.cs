@@ -1,0 +1,87 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.OpsRotaPlus.Store;
+
+/// <summary>
+/// Provides extension methods for <see cref="IServiceCollection"/> to register OpsRotaPlus infrastructure services.
+/// </summary>
+/// <remarks>
+/// Enables registration of PostgreSQL-backed data operations for OpsRotaPlus using keyed data sources. Supports method chaining for fluent configuration.
+/// </remarks>
+public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
+{
+	/// <summary>
+	/// Registers infrastructure services required for OpsRotaPlus PostgreSQL data operations.
+	/// Enables dependency injection of <see cref="IOpsRotaPlusDataOperations"/> using a keyed PostgreSQL data source.
+	/// </summary>
+	/// <param name="serviceDescriptors">The <see cref="IServiceCollection"/> to add the services to. Must not be null.</param>
+	/// <param name="serviceKey">
+	/// Optional service key for keyed service registration. When provided, <see cref="IOpsRotaPlusDataOperations"/> is
+	/// registered as a keyed singleton accessible by this key.
+	/// </param>
+	/// <param name="npgsqlDataSourceServiceKey">
+	/// Optional service key for resolving a keyed <see cref="NpgsqlDataSource"/> from the DI container.
+	/// If <see langword="null"/> or whitespace, the default <see cref="NpgsqlDataSource"/> is resolved from DI.
+	/// A plain data source is enough: it needs no type-mapping opt-in.
+	/// </param>
+	/// <returns>
+	/// The <see cref="IServiceCollection"/> for method chaining after registering OpsRotaPlus infrastructure services.
+	/// </returns>
+	/// <remarks>
+	/// This method registers <see cref="IOpsRotaPlusDataOperations"/> as a singleton, resolving dependencies from the DI container using the provided service key.
+	/// <para>
+	/// The <see cref="NpgsqlDataSource"/> the method resolves can be a plain one: the escalation action, notification type and automation
+	/// tool columns are text, read and written as the label strings, and the JSONB columns map to <see cref="JsonNode"/>, which Npgsql
+	/// reads and writes without <c>EnableDynamicJson</c>.
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// services.AddOpsRotaPlusPostgreSQL(&quot;OpsRotaPlusDb&quot;);
+	/// // IOpsRotaPlusDataOperations will be available for DI using the specified PostgreSQL data source.
+	/// </code>
+	/// </example>
+	/// <seealso cref="IOpsRotaPlusDataOperations"/>
+	/// <seealso cref="IServiceCollection"/>
+	/// <seealso href="https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection">Dependency Injection in .NET</seealso>
+	public static IServiceCollection AddOpsRotaPlusPostgreSQL(this IServiceCollection serviceDescriptors,
+		string? serviceKey = null,
+		string? npgsqlDataSourceServiceKey = null)
+	{
+		if (!string.IsNullOrWhiteSpace(serviceKey)
+			&& !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
+		{
+			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations>(serviceKey, (sp, _) =>
+			{
+				NpgsqlDataSource dataSource = sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey);
+				ILogger<OpsRotaPlusDataOperations> logger = sp.GetRequiredService<ILogger<OpsRotaPlusDataOperations>>();
+				return new OpsRotaPlusDataOperations(dataSource, logger);
+			});
+		}
+		else if (string.IsNullOrWhiteSpace(serviceKey)
+			&& !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
+		{
+			serviceDescriptors.TryAddSingleton<IOpsRotaPlusDataOperations>(sp =>
+			{
+				NpgsqlDataSource dataSource = sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey);
+				ILogger<OpsRotaPlusDataOperations> logger = sp.GetRequiredService<ILogger<OpsRotaPlusDataOperations>>();
+				return new OpsRotaPlusDataOperations(dataSource, logger);
+			});
+		}
+		else if (!string.IsNullOrWhiteSpace(serviceKey)
+			&& string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
+		{
+			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations, OpsRotaPlusDataOperations>(serviceKey);
+		}
+		else
+		{
+			serviceDescriptors.TryAddSingleton<IOpsRotaPlusDataOperations, OpsRotaPlusDataOperations>();
+		}
+
+		// Return the service collection for method chaining
+		return serviceDescriptors;
+	}
+}
