@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Defines the on-call rota workflow-step contracts for automation-rule evaluation, resource assignment, escalation-matrix resolution, and per-channel notification steps (email, SMS, phone call, push, Slack, Teams).</Description>
+	</PropertyGroup>
+	<!--
+		The OpsRotaPlus workflow-step contracts: the interfaces a step implementation satisfies, nothing more.
+		Namespace is GoldBull.OpsRotaPlus.Workflow, identical to the sibling implementation project, because the
+		trailing .Abstractions is stripped before RootNamespace is derived.
+
+		References OpsRotaPlus.Abstractions alone, for the SmsStatus/PhoneCallStatus enums two of the step
+		signatures return. No file here uses a workflow-engine type (no [Step] attribute, no StepResponse<T>), so the
+		project has no reference to the engine.
+	-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

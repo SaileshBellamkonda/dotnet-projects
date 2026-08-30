@@ -1,0 +1,170 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.OpsRotaPlus.Workflow;
+
+/// <summary>
+/// Defines the contract for core asynchronous steps in the OpsRotaPlus automation and escalation system, supporting rule evaluation, resource assignment, and escalation matrix resolution for incident and ticket workflows.
+/// </summary>
+/// <remarks>
+/// <para>
+/// This interface specifies the durable steps required for automation and escalation in the OpsRotaPlus domain, enabling:
+/// <list type="bullet">
+///   <item>Evaluation of automation rules against dynamic ticket data to drive automated actions and assignments.</item>
+///   <item>Determination of the next available resource in an assignment group, with support for exclusion logic and time window constraints.</item>
+///   <item>Resolution of the applicable escalation matrix entry for a given assignment group and ticket context, supporting multi-level escalation flows.</item>
+/// </list>
+/// </para>
+/// <para>
+/// Usage scenarios:
+/// <list type="bullet">
+///   <item>Automated triage and assignment of incidents based on custom rules and resource schedules.</item>
+///   <item>Dynamic escalation handling for on-call rotations, including support for complex escalation policies and multi-level escalation.</item>
+///   <item>Integration with external ticketing and alerting systems via durable workflows and JSON-based workflows.</item>
+/// </list>
+/// </para>
+/// <para>
+/// Implementation notes:
+/// <list type="bullet">
+///   <item>All methods are asynchronous and designed for use with workflows.</item>
+///   <item>Inputs and outputs are compatible with JSON serialization and contract enforcement.</item>
+///   <item>Implementations must ensure idempotency, robust error handling, and efficient data access patterns.</item>
+///   <item>Every asynchronous method takes a <see cref="CancellationToken"/> as its last parameter; implementations must observe it and stop as soon as it is cancelled.</item>
+/// </list>
+/// </para>
+/// <para>
+/// Security considerations:
+/// <list type="bullet">
+///   <item>All identifiers (rules, resources, groups, escalation matrices) are UUIDs to prevent enumeration attacks.</item>
+///   <item>Input validation and contract enforcement are required for all DTOs and parameters.</item>
+///   <item>Audit logging is recommended for all step invocations and outcomes.</item>
+/// </list>
+/// </para>
+/// <para>
+/// <b>Extensibility:</b>
+/// <list type="bullet">
+///   <item>Additional steps may be defined for notification, integration, or reporting as needed.</item>
+///   <item>Interface is versioned and should be extended with care to maintain backward compatibility.</item>
+/// </list>
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// // steps is the IOpsRotaPlusCoreSteps implementation the host that runs the step provides.
+/// Guid? ruleId = await steps.GetApplicableAutomationRuleAsync(ticketData, cancellationToken: cancellationToken);
+/// if (ruleId != null) { /* process rule */ }
+/// </code>
+/// </example>
+public interface IOpsRotaPlusCoreSteps
+{
+	/// <summary>
+	/// Asynchronously retrieves the first or next applicable active OpsRotaPlus automation rule for a given ticket.
+	/// </summary>
+	/// <param name="ticketData">A <see cref="JsonNode"/> representing the ticket details, including all relevant fields for rule evaluation. This must conform to the expected schema for automation rules in the OpsRotaPlus domain.</param>
+	/// <param name="lastProcessedRuleOrder">An optional <see cref="int"/> indicating the last processed rule order. If provided, the search for applicable rules will begin from the next rule order after this value.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the applicable active automation rule identifier as a <see cref="Guid"/>, or <see langword="null"/> if no matching rule is found.</returns>
+	/// <remarks>
+	/// <para>
+	/// This method evaluates all active automation rules against the provided ticket data, checking each rule's conditions for applicability.
+	/// If <paramref name="lastProcessedRuleOrder"/> is specified, the evaluation starts from the next rule order after the given value.
+	/// The method returns the identifier of the first rule that matches all conditions, or <see langword="null"/> if none are found.
+	/// </para>
+	/// <para>
+	/// <list type="bullet">
+	///   <item>Supports dynamic rule sets and complex ticket data structures.</item>
+	///   <item>Designed for use in workflows and automation workflows.</item>
+	///   <item>Ensures idempotency and robust error handling for repeated invocations.</item>
+	/// </list>
+	/// </para>
+	/// <para>
+	/// Security and validation:
+	/// <list type="bullet">
+	///   <item>All rule and ticket identifiers are UUIDs.</item>
+	///   <item>Input validation is enforced for all parameters.</item>
+	/// </list>
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// var ruleId = await steps.GetApplicableAutomationRuleAsync(ticketData, lastProcessedRuleOrder: 2);
+	/// if (ruleId != null) { /* process rule */ }
+	/// </code>
+	/// </example>
+	Task<Guid?> GetApplicableAutomationRuleAsync(JsonNode ticketData, int? lastProcessedRuleOrder = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Asynchronously determines the next available resource in a specified assignment group and time window, excluding specified resources.
+	/// </summary>
+	/// <param name="assignmentGroupId">A <see cref="Guid"/> representing the unique identifier of the assignment group to search within. Must correspond to a valid group in the OpsRotaPlus system.</param>
+	/// <param name="startTime">A <see cref="DateTimeOffset"/> indicating the start of the required availability window (inclusive).</param>
+	/// <param name="endTime">A <see cref="DateTimeOffset"/> indicating the end of the required availability window (exclusive).</param>
+	/// <param name="excludeResourceIds">An optional <see cref="IEnumerable{Guid}"/> containing resource identifiers to exclude from the search. May be <see langword="null"/> or empty.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the identifier of the next available resource as a <see cref="Guid"/>, or <see langword="null"/> if no suitable resource is found.</returns>
+	/// <remarks>
+	/// <para>
+	/// This method searches for the next available resource in the specified assignment group who is available for the entire given time window.
+	/// Resources listed in <paramref name="excludeResourceIds"/> are omitted from consideration. If no available resource is found, the method returns <see langword="null"/>.
+	/// </para>
+	/// <para>
+	/// <list type="bullet">
+	///   <item>Supports exclusion logic for resources already assigned or unavailable.</item>
+	///   <item>Handles overlapping schedules and time window constraints.</item>
+	///   <item>Designed for use in automated assignment and escalation workflows.</item>
+	/// </list>
+	/// </para>
+	/// <para>
+	/// Security and validation:
+	/// <list type="bullet">
+	///   <item>All resource and group identifiers are UUIDs.</item>
+	///   <item>Input validation is enforced for all parameters.</item>
+	/// </list>
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// var resourceId = await steps.GetNextAvailableResourceAsync(groupId, start, end, excludeList);
+	/// if (resourceId != null) { /* assign resource */ }
+	/// </code>
+	/// </example>
+	Task<Guid?> GetNextAvailableResourceAsync(Guid assignmentGroupId, DateTimeOffset startTime, DateTimeOffset endTime, IEnumerable<Guid>? excludeResourceIds = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Asynchronously resolves the applicable active OpsRotaPlus escalation matrix identifier for a given assignment group and ticket context.
+	/// </summary>
+	/// <param name="assignmentGroupId">A <see cref="Guid"/> representing the unique identifier of the assignment group. Must correspond to a valid group in the OpsRotaPlus system.</param>
+	/// <param name="ticketData">A <see cref="JsonNode"/> containing the ticket details, including all fields relevant for escalation matrix evaluation. Must conform to the expected schema for escalation policies.</param>
+	/// <param name="lastProcessedLevel">An optional <see cref="int"/> indicating the last processed escalation level. If provided, the search for applicable escalation matrix entries will begin from the next level after this value.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the identifier of the applicable active escalation matrix entry as a <see cref="Guid"/>, or <see langword="null"/> if no matching entry is found.</returns>
+	/// <remarks>
+	/// <para>
+	/// This method evaluates all active escalation matrix entries for the specified assignment group against the provided ticket data, checking each entry's conditions for applicability.
+	/// If <paramref name="lastProcessedLevel"/> is specified, the evaluation starts from the next escalation level after the given value. The method returns the identifier of the first entry that matches all conditions, or <see langword="null"/> if none are found.
+	/// </para>
+	/// <para>
+	/// <list type="bullet">
+	///   <item>Supports multi-level escalation flows and complex escalation policies.</item>
+	///   <item>Handles dynamic ticket data and assignment group configurations.</item>
+	///   <item>Designed for use in workflows and incident management workflows.</item>
+	/// </list>
+	/// </para>
+	/// <para>
+	/// Security and validation:
+	/// <list type="bullet">
+	///   <item>All escalation matrix and group identifiers are UUIDs.</item>
+	///   <item>Input validation is enforced for all parameters.</item>
+	/// </list>
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// var escalationId = await steps.GetApplicableEscalationMatrixIdAsync(groupId, ticketData, lastProcessedLevel: 1);
+	/// if (escalationId != null) { /* escalate incident */ }
+	/// </code>
+	/// </example>
+	Task<Guid?> GetApplicableEscalationMatrixIdAsync(Guid assignmentGroupId, JsonNode ticketData, int? lastProcessedLevel = null, CancellationToken cancellationToken = default);
+}
