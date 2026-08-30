@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sends SMS via Vonage's classic SMS API and places outbound voice calls with an inline NCCO text-to-speech action via the Vonage Voice API.</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the Vonage SDK and the libraries it brings (Newtonsoft.Json, jose-jwt, Enums.NET) reflect, and the
+		AOT compiler warns inside them. The package therefore does not claim it; the trim and AOT analyzers stay on for its
+		own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Vonage" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Notifications.Vonage.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Vonage" />
+		<Using Include="Vonage.Messaging" />
+		<Using Include="Vonage.Request" />
+		<Using Include="Vonage.Voice" />
+		<Using Include="Vonage.Voice.Nccos" />
+		<Using Include="Vonage.Voice.Nccos.Endpoints" />
+	</ItemGroup>
+</Project>
