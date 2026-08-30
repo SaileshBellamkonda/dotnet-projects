@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflow-step implementation project for the on-call rota product, kept empty today to settle the Contract/Library package pair ahead of the first step implementation.</Description>
+	</PropertyGroup>
+	<!--
+		The OpsRotaPlus workflow-step implementations. Deliberately empty: the contracts live in the Abstractions/
+		child project and no implementation has been written yet. The project exists so the Contract/Library pair
+		and its package ID are settled before publishing, mirroring the Workflow.Abstractions/Workflow pair in the
+		workflow product.
+	-->
+	<!--
+		Abstractions/ is a separate project nested inside this one's own directory, so it must be removed from
+		every default item glob - the same exclusion Workflow.Api.csproj applies to Client\ and Workflow.Ui.csproj
+		to its three children. Without it this assembly compiles the contracts into itself as well as referencing
+		them, and every contract type is declared twice.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="Abstractions\OpsRotaPlus.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
