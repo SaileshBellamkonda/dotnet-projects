@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Defines the ServiceNow workflow-step contracts (IServiceNowTableApiSteps, IServiceNowImportApiSteps) for querying, creating, updating, and deleting ServiceNow table and import-set records from Workflow steps, plus the product-independent ITSM ticket-dedup contracts (ITicketDedupSteps, TicketDedupStepsBase, workflow and step DTOs, validation, and comparison-rule planning).</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the contracts build on the Workflow engine, whose step clients are DispatchProxy types and whose
+		step and workflow scanning reflects. The package therefore does not claim it; the trim and AOT analyzers stay on for
+		its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+	<!--
+		The ServiceNow workflow-step contracts. Not dependency-free the way Workflow.Abstractions is: the step
+		signatures name the REST client's own DTOs (ServiceNowParms, ServiceNowParmsExtended,
+		ServiceNowImportSetResponse) as well as the engine's [Step] attribute and StepResponse<T>, so both
+		references are load-bearing rather than incidental.
+
+		It also holds the ITSM ticket-dedup contracts: the ITicketDedupSteps step contract and its product-independent
+		base class (TicketDedupStepsBase), the TicketDedupInputV1 / TicketDedupResultV1 workflow DTOs and the
+		request/result DTOs of the two steps, the validation, and the internal planning code (Planning/) that parses and
+		analyses the JSON Logic comparison rule and finds the duplicates. The planning code names Json.Logic types
+		(IJsonLogicEngine, JsonLogicRule, JsonLogicTextTransforms, TextLineMatchMode), so that foundation reference is
+		load-bearing too; foundation is always an allowed dependency.
+
+		The Workflow edge crosses a product boundary; it is the engine edge that
+		ProductArchitectureRuleTests.SanctionedEngineTarget sanctions. Namespace is GoldBull.ServiceNow.Workflow,
+		identical to the sibling implementation project.
+	-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\Api\Client\ServiceNow.Api.Client.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Json\Json.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ServiceNow.Workflow.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
