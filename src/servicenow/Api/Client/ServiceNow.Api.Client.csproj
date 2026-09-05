@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Refit-based HTTP client for the ServiceNow Table, Import Set, and Attachment REST APIs, supporting strongly-typed and legacy dictionary-based CRUD operations with automatic pagination, and retrying transient failures (429, 5xx) through a retry-only HTTP resilience handler.</Description>
+	</PropertyGroup>
+	<!--
+		A Refit client over the ServiceNow REST API. An adapter over an external SaaS HTTP API, the same shape as
+		Workflow.Api.Client - whose own header names this project as the shape it copied. Namespace is
+		GoldBull.ServiceNow.Api.Client, fully derived from the project name.
+
+		Api/ above this directory is a pure grouping folder with no project of its own: ServiceNow is an external
+		SaaS, so no API *host* project exists here or is planned, and unlike Workflow.Api/Client there is no
+		parent project needing a compile-glob exclusion.
+
+		Microsoft.Extensions.Http.Resilience supplies the retry strategy the registration methods install on the named
+		HttpClient (see Internal/ServiceNowHttpRetry.cs). Only the retry strategy is used, not the package's standard
+		pipeline: that pipeline's attempt/total timeouts and circuit breaker would change every existing call.
+	-->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+		<PackageReference Include="Refit.HttpClientFactory" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\Http\Http.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="Microsoft.Extensions.Http" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
