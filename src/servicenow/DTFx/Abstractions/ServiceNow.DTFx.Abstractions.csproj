@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		The activity contracts and ticket-dedup types ride on DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch) and the
+		Newtonsoft wire format, so this project cannot satisfy the trim and NativeAOT analyzers.
+
+		The Table API and Import API activity signatures name the REST client's own types (ServiceNowParms, ServiceNowParmsExtended, ServiceNowImportSetResponse and its result item)
+		instead of copies, so the ServiceNow.Api.Client reference is load-bearing. Within one product this edge is always allowed. The types write and read the same JSON under the
+		typeless converter as the copies they replaced, which the wire-format golden files in the test project pin; the display value preference is an enum there and serializes by name.
+	-->
+	<PropertyGroup>
+		<Description>Contracts for ServiceNow Import Set and Table API CRUD activities and for product-independent ITSM ticket-dedup activities used in ITSM automation orchestrations.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\Api\Client\ServiceNow.Api.Client.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Json\Json.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ServiceNow.DTFx.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+</Project>
