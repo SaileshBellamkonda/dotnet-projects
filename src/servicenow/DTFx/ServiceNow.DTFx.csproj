@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Abstractions/ is a separate project nested inside this one's own directory - remove it from every default item glob.
+		UseLogging: the shared logging extensions the activities log failures with; nothing injects them by project name, so this project opts in explicitly.
+		IsAotCompatible: the activities are registered through DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch) over the Newtonsoft wire format,
+		so this project cannot satisfy the trim and NativeAOT analyzers.
+	-->
+	<PropertyGroup>
+		<Description>ServiceNow Table API and Import API operations, and the ticket-dedup find and resolve activities, exposed as DTFx orchestration activities.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Refit.HttpClientFactory" />
+		<PackageReference Include="Refit.Reflection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="Abstractions\ServiceNow.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\Api\Client\ServiceNow.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ServiceNow.DTFx.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Net" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
