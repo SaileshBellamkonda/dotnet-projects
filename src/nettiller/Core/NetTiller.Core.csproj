@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Network device automation: the client, session and driver contracts, configuration diff, normalization, hashing and redaction utilities, and a standalone dependency injection surface. The wire protocols are separate packages.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Options" />
+		<PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Core.Tests$(AssemblyNameSuffix)" />
+		<!-- No wire-protocol package (nor the tests of one) has a grant: the transport primitives (the inbox, the bounded closer, the disposal sequence, the start-bounded file transfer contract) are public, so the SSH package, the Telnet package and a transport written by a third party use the same surface. -->
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Diagnostics.Metrics" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<!--
+		The usings of this project's own compilation. build/Project.props carries the same list for the projects that reference the
+		package, plus the root namespace GoldBull.NetTiller.Core, which this project's own code already sits in; keep the two lists in step.
+	-->
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Core.Capabilities" />
+		<Using Include="GoldBull.NetTiller.Core.Configuration" />
+		<Using Include="GoldBull.NetTiller.Core.Connections" />
+		<Using Include="GoldBull.NetTiller.Core.Detection" />
+		<Using Include="GoldBull.NetTiller.Core.Drivers" />
+		<Using Include="GoldBull.NetTiller.Core.Exceptions" />
+		<Using Include="GoldBull.NetTiller.Core.Features" />
+		<Using Include="GoldBull.NetTiller.Core.Files" />
+		<Using Include="GoldBull.NetTiller.Core.Governance" />
+		<Using Include="GoldBull.NetTiller.Core.Health" />
+		<Using Include="GoldBull.NetTiller.Core.Parsing" />
+		<Using Include="GoldBull.NetTiller.Core.Sessions" />
+		<Using Include="GoldBull.NetTiller.Core.State" />
+		<Using Include="GoldBull.NetTiller.Core.Structured" />
+		<Using Include="GoldBull.NetTiller.Core.Telemetry" />
+		<Using Include="GoldBull.NetTiller.Core.Transport" />
+	</ItemGroup>
+</Project>

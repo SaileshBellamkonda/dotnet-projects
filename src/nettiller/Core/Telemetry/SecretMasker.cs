@@ -1,0 +1,119 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.NetTiller.Core.Engine;
+
+namespace GoldBull.NetTiller.Core.Telemetry;
+
+/// <summary>
+/// Masks connection secrets (a login password, an enable secret, a private key, a key passphrase) in text, so that a recording, a report or a log made outside the session never holds them.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A masker is built once from the literal secrets and does not change afterwards, so one instance can be shared by every thread. It never exposes the values it holds: <see cref="ToString"/> says nothing about them,
+/// and no member returns them. The values are copied when the masker is built, so a collection that changes later has no effect on it.
+/// </para>
+/// <para>
+/// <b>The rule is the rule of the session.</b> The masker applies the same rule that keeps secrets out of the text of a session transcript, and the thresholds are fixed: they are not options, because a lower minimum mangles ordinary text and a
+/// higher one leaks. A secret of at least eight characters is masked wherever it occurs, because a long secret inside another word is still the secret. A secret of three to seven characters is masked only when it stands alone: if its own edge
+/// character is a letter, a digit or an underscore, the characters next to it must not be letters, digits or underscores, so a three-character password does not turn every word that contains it into a mask and does not survive when it is printed
+/// on its own. A secret of fewer than three characters is not masked at all. Overlapping and adjacent occurrences are masked as one run, and the mask is always <see cref="MASK"/>, so the text does not tell how long the secret was. The text may span
+/// lines, and a secret that holds a line break is found as it is and with each line end (a line feed, a carriage return or both).
+/// </para>
+/// <para>
+/// <b>Text that arrives in pieces.</b> The text of a device arrives read by read, and a read ends where the device chose to end it, so a secret can be cut in two. <see cref="OpenStream"/> returns a <see cref="SecretMaskStream"/> that holds back the end of
+/// each piece that could still be the beginning of a secret, so a secret that is split across two pieces is masked whole and no fragment of it is ever released.
+/// </para>
+/// <para>
+/// <b>Device configuration.</b> A configuration can print secrets that are not connection secrets (password hashes, SNMP communities, keys). <see cref="MaskConfig"/> masks the literal secrets first and then applies the built-in redaction rules (see
+/// <see cref="ConfigRedactor"/>) to the whole text. A masker belongs to no container, so it applies every built-in rule, whatever a container has removed from its own redaction of snapshots. Those rules work line by line and keep state across lines (a private key block),
+/// so they are not applied to the pieces of a stream: a prompt that ends without a line break is never delayed.
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// SecretMasker masker = new([options.Password, options.PrivilegedModeSecret]);
+/// string safe = masker.Mask(deviceOutput);
+///
+/// SecretMaskStream stream = masker.OpenStream();
+/// string released = stream.Push(chunk);
+/// string rest = stream.Complete();
+/// </code>
+/// </example>
+/// <seealso cref="SecretMaskStream"/>
+/// <seealso cref="ConfigRedactor"/>
+[SuppressMessage("Naming", "CA1708:Identifiers should differ by more than case", Justification = "MASK is the constant of the repository's UPPER_SNAKE_CASE rule and Mask is the method that masks; the constant is the text the method writes.")]
+public sealed class SecretMasker
+{
+	/// <summary>The text that replaces a secret: eight asterisks, whatever the length of the secret.</summary>
+	public const string MASK = SecretSet.MASK;
+
+	private readonly SecretSet _secrets;
+
+	/// <summary>Initializes a new instance of the <see cref="SecretMasker"/> class.</summary>
+	/// <param name="secrets">The literal secrets to mask. A <see langword="null"/> or empty entry, and an entry of fewer than three characters, is skipped; a repeated entry counts once.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="secrets"/> is <see langword="null"/>.</exception>
+	/// <remarks>The collection is read once, here, and copied. It is a plain list of literals with no distinction between a
+	/// password and an enable secret, because masking needs none: the values of the options of a client, of a resolved
+	/// connection request and of any other source of secrets can be passed together.</remarks>
+	public SecretMasker(IEnumerable<string?> secrets)
+	{
+		ArgumentNullException.ThrowIfNull(secrets);
+
+		_secrets = new SecretSet(null, null, secrets);
+	}
+
+	/// <summary>Gets a masker that holds no secret.</summary>
+	/// <value>A shared instance whose <see cref="IsEmpty"/> is <see langword="true"/>. It masks no literal; <see cref="MaskConfig"/> still applies the built-in redaction rules.</value>
+	public static SecretMasker Empty { get; } = new([]);
+
+	/// <summary>Gets whether the masker masks nothing.</summary>
+	/// <value><see langword="true"/> when no secret it was given is long enough to be masked.</value>
+	public bool IsEmpty => _secrets.IsEmpty;
+
+	/// <summary>Replaces every occurrence of a secret with <see cref="MASK"/>.</summary>
+	/// <param name="text">The text, or <see langword="null"/>.</param>
+	/// <returns>The masked text; the same instance when nothing was masked; <see cref="string.Empty"/> for <see langword="null"/>.</returns>
+	/// <remarks>Safe to call from many threads at once. The thresholds are described in the remarks of the type.</remarks>
+	public string Mask(string? text) => _secrets.Scrub(text);
+
+	/// <summary>Determines whether a text holds a secret that <see cref="Mask"/> would mask.</summary>
+	/// <param name="text">The text, or <see langword="null"/>.</param>
+	/// <returns><see langword="true"/> when <see cref="Mask"/> would change the text; <see langword="false"/> for <see langword="null"/>, for empty text and for text that holds no secret.</returns>
+	/// <remarks>
+	/// The same token rule as <see cref="Mask"/> applies: a secret of three to seven characters inside a longer word is not a secret there, so it is not contained, and a secret of fewer than three characters is never contained. A caller that refuses to write
+	/// text in which a secret survived asks this method instead of searching for the literal, which would refuse every text where a short secret sits inside a word.
+	/// </remarks>
+	public bool ContainsSecret(string? text) => _secrets.Contains(text);
+
+	/// <summary>Masks the literal secrets in device configuration text, and then the secrets that the configuration rules know.</summary>
+	/// <param name="text">The configuration text.</param>
+	/// <param name="extraLinePatterns">Additional line patterns, typically <see cref="NetTillerOptions.SecretLinePatterns"/>; <see langword="null"/> for none. Blank entries are ignored.</param>
+	/// <returns>The text with the literal secrets replaced by <see cref="MASK"/> and the values that the built-in redaction rules find replaced by <see cref="ConfigRedactor.MASK"/>; the same instance when nothing was masked.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">An extra pattern is not a valid regular expression.</exception>
+	/// <remarks>
+	/// <para>
+	/// The literals go first, so a configuration line that prints a connection secret (<c>enable secret 5 hunter2-secret</c>) keeps the mask of the literal: the built-in redaction rules leave a value that is a run of eight asterisks alone, so
+	/// the result is stable and masking it again changes nothing. The rules are applied to the whole text, because they need the lines around a line (a private key block, a key chain), and this method is not meant for the pieces of a stream.
+	/// </para>
+	/// <para>
+	/// Strict like <see cref="ConfigRedactor.Redact(string, IEnumerable{string})"/>, and unlike <see cref="Mask"/>: a <see langword="null"/> text and an invalid pattern throw, because skipping a pattern would silently leak what it was meant to hide.
+	/// </para>
+	/// </remarks>
+	public string MaskConfig(string text, IEnumerable<string>? extraLinePatterns = null)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+
+		return ConfigRedaction.Default.Redact(_secrets.Scrub(text), extraLinePatterns);
+	}
+
+	/// <summary>Opens a stream that masks text that arrives in pieces.</summary>
+	/// <returns>A new <see cref="SecretMaskStream"/> that holds nothing yet. Streams of one masker are independent of each other.</returns>
+	public SecretMaskStream OpenStream() => new(_secrets);
+
+	/// <inheritdoc/>
+	public override string ToString() => "SecretMasker { redacted }";
+}
