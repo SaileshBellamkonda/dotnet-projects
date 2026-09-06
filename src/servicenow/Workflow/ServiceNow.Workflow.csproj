@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Implements ServiceNow Table and Import Set API workflow steps and the ITSM ticket-dedup step and workflow over the ServiceNow REST client, and registers them with the Workflow engine's worker builder.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+	<!--
+		The ServiceNow workflow-step implementations, layered over this product's own Refit REST client, and the ITSM
+		ticket-dedup workflow (Workflows/) with its ServiceNow step implementation (Internal/). Lives in
+		servicenow/ rather than workflow/ because the ServiceNow-specific knowledge belongs to the ServiceNow
+		product, not to the engine; the engine reference is the engine edge, a cross-product edge that
+		ProductArchitectureRuleTests.SanctionedEngineTarget sanctions.
+
+		Workflow.csproj is referenced directly, not just inherited through the Abstractions sibling: this project
+		names WorkflowInfrastructureMeter, IWorkflowWorkerBuilder, WorkflowBase, WorkflowRunContext and
+		AddAnnotatedStepsFromInterface itself. Json.Logic is not referenced directly: nothing in this project names its
+		types (the comparison-rule planning that does lives in the Abstractions sibling).
+
+		IsAotCompatible: the Table API steps send and read whatever types the host names, so the registrations give the client a reflection
+		fallback (Refit.Reflection), which the trim and NativeAOT analyzers cannot accept.
+	-->
+	<!--
+		Abstractions/ is a separate project nested inside this one's own directory - remove it from every default
+		item glob, the same exclusion Workflow.Api.csproj applies to Client\.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Refit.HttpClientFactory" />
+		<PackageReference Include="Refit.Reflection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\Api\Client\ServiceNow.Api.Client.csproj" />
+		<ProjectReference Include="Abstractions\ServiceNow.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ServiceNow.Workflow.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
