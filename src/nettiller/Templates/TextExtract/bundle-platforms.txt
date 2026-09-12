@@ -1,0 +1,16 @@
+# The template platforms of the device drivers that NetTiller ships: every name that DeviceDriver.GetTemplatePlatforms returns for a
+# device type of the default driver registry. A test keeps this list equal to that set, so a driver that asks for a new platform
+# forces a decision here.
+#
+# The converter keeps the catalog entries whose platform pattern matches one of these names, and the templates those entries name
+# (convert <source> <bundle> --platforms bundle-platforms.txt); the sync script passes this file. A name marked no-templates has no
+# catalog entry on purpose: the driver either has no templates at all or is served through a fallback platform that is listed too.
+#
+# The engine holds no template: the platforms that have templates are listed in the platform file of the templates folder of their vendor
+# package, so this file lists the names that no vendor package serves.
+
+frr no-templates
+generic no-templates
+generic_termserver no-templates
+nokia_srl no-templates
+terminal_server no-templates
