@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- IsAotCompatible: the contracts are the activity interfaces of DTFx.Core, which proxies them with Castle DynamicProxy and cannot satisfy the trim and NativeAOT analyzers. -->
+	<PropertyGroup>
+		<Description>Contracts for network device command execution, configuration, backup, and file transfer activities.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\dtfx\Core\DTFx.Core.csproj" />
+	</ItemGroup>
+</Project>
