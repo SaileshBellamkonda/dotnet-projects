@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Bridges a deployed containerlab lab node directly into a GoldBull.NetTiller.Core connection target, so a test can go from "deploy a lab" to "open a NetTiller session to node X" without hand-wiring ports.</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the package builds on the ContainerLab library, which does not claim it because of Testcontainers.
+		The package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\ContainerLab\ContainerLab.csproj" />
+		<ProjectReference Include="..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.ContainerLab.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
