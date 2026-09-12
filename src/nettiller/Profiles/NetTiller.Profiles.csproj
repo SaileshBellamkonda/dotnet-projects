@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Typed, immutable per-platform profiles for NetTiller use cases (today the port-state profile): declared on a platform descriptor or attached to a platform, validated, read back without reflection.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Profiles.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<!--
+		The usings of this project's own compilation. build/Project.props carries the same list for the projects that reference the
+		package; keep the two lists in step.
+	-->
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Profiles.Port" />
+	</ItemGroup>
+</Project>
