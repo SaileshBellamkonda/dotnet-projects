@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		IsAotCompatible: the orchestrations run on DTFx.Core (Castle DynamicProxy activity clients, reflective dispatch) over the Newtonsoft wire format,
+		so this project cannot satisfy the trim and NativeAOT analyzers.
+	-->
+	<PropertyGroup>
+		<Description>Durable orchestrations and pure planners for network device automation: fleet command fan-out, configuration backup, and safe rolling configuration pushes.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Abstractions/ and Activities/ are separate projects nested inside this one's directory - remove them from every default item glob. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Remove="Activities\**\*" />
+		<Content Remove="Activities\**\*" />
+		<EmbeddedResource Remove="Activities\**\*" />
+		<None Remove="Activities\**\*" />
+		<Resource Remove="Activities\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.DTFx.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
