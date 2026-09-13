@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		UseOptions: the IOptions/IOptionsMonitor binding the worker-builder extension and the activity registration use; nothing injects it by project name.
+		No protocol project is referenced: the session protocol is selected by the host (UseSshProtocol, UseTelnetProtocol), and the secret scrubber asks the
+		ISecretsContributor instances of the credential domain, which the protocol verbs register, for the secrets of the protocol.
+		NetTiller.Templates.TextExtract is referenced so that a host that references this project has the engine verb (UseTextExtractTemplates) at hand: the registration adds no parser of its own.
+		NetTiller.Profiles is referenced for the port-state profile of a platform: the port profile activity reads it from the driver registry with GetPortStateProfile and hands it to the orchestration as plain data.
+		The orchestrations in NetTiller.DTFx reference neither this project nor NetTiller.Core nor NetTiller.Profiles.
+		IsAotCompatible: the activities are registered through DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch) over the Newtonsoft wire format,
+		so this project cannot satisfy the trim and NativeAOT analyzers.
+	-->
+	<PropertyGroup>
+		<Description>Network device command execution, configuration, backup, and file transfer operations as DTFx orchestration activities, backed by NetTiller.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\Profiles\NetTiller.Profiles.csproj" />
+		<ProjectReference Include="..\..\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.DTFx.Activities.Tests$(AssemblyNameSuffix)" />
+		<!-- The orchestration tests serve the port-state profile of the built-in platforms the way the port profile activity returns it (PortProfileMapper). -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.DTFx.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
