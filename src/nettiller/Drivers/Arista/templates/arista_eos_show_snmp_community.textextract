@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/arista_eos_show_snmp_community.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+`
+field ACCESS `\S+`
+field VIEW `\S+`
+field ACL `\S+`
+
+state Start
+  match `Community\sview:\s+{{VIEW}}`
+  match `.*list:\s+{{ACL}}`
+  match `Community\sname:\s+{{NAME}}`
+  match `Community\saccess:\s+{{ACCESS}}`
+  match `.*` then emit
+  #^Community\svies:\s+${VIEW}
+  #^Access\slist:\s+${ACL} -> Record

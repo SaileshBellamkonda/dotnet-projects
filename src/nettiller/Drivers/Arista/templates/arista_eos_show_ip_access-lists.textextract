@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_access-lists.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` carry
+field SN `\d+` required
+field ACTION `\w+`
+field PROTOCOL `[^any][\w+\d+]+`
+field SOURCE `host\s\d+\.\d+\.\d+\.\d+|any|\d+\.\d+\.\d+\.\d+/\d+`
+field PORT_MODIFIER `eq|gt|lt|neq|range`
+field PORT_RANGE `[(\S+\s\S+)]+`
+field DESTINATION `host\s\d+\.\d+\.\d+\.\d+|any|\d+\.\d+\.\d+\.\d+/\d+`
+field MODIFIER `.*`
+
+state Start
+  match `.*List\s+{{NAME}}(\s+\[readonly\])*`
+  match `\s+{{SN}}\s+{{ACTION}}\s+{{PROTOCOL}}\s+{{SOURCE}}(\s+{{PORT_MODIFIER}})*(\s{{PORT_RANGE}})*\s+{{DESTINATION}}(\s+{{MODIFIER}})*` then emit
+

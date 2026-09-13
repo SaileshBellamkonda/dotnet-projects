@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_ospf_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INSTANCE `\d+` carry
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field VRF `\S+` carry
+field AREA `\d+\.\d+\.\d+\.\d+`
+field TYPE `\S+`
+field INTERFACES `\d+`
+field NEIGHBORS `\d+`
+field NEIGHBORS_FULL `\d+`
+field ROUTER_LSAS `\d+`
+field NETWORK_LSAS `\d+`
+field SUMMARY_LSAS `\d+`
+field ASBR_LSAS `\d+`
+field NSSA_LSAS `\d+`
+
+state Start
+  match `OSPF instance {{INSTANCE}} with ID {{ROUTER_ID}}, VRF {{VRF}},.*$`
+  match `Time since.*$`
+  match `Max LSAs.*$`
+  match `Type-5.*$`
+  match `ID\s+Type\s+Intf\s+Nbrs\s+\(full\)\s+RTR LSA\s+NW LSA\s+SUM LSA\s+ASBR LSA\s+TYPE-7 LSA\s*$`
+  match `{{AREA}}\s+{{TYPE}}\s+{{INTERFACES}}\s+{{NEIGHBORS}}\s+\({{NEIGHBORS_FULL}}\s*\)\s+{{ROUTER_LSAS}}\s+{{NETWORK_LSAS}}\s+{{SUMMARY_LSAS}}\s+{{ASBR_LSAS}}\s+{{NSSA_LSAS}}\s*$` then emit

@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/arista_eos_show_pim_ipv4_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field INTERFACE `[\w\./-]+` required
+field MODE `\S+`
+field NEIGHBORS `\d+`
+field HELLO_INTERVAL `\d+`
+field DR_PRIORITY `\d+`
+field DR_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field PACKETS_QUEUED `\d+`
+field PACKETS_DROPPED `\d+`
+
+state Start
+  match `\s*Address\s+Interface\s+Mode\s+Neighbor\s+Hello\s+DR\s+DR Address\s+PktsQed\s+PktsDropped\s*$`
+  match `\s*Count\s+Intvl\s+Pri\s*$`
+  match `\s*{{IP_ADDRESS}}\s+{{INTERFACE}}\s+{{MODE}}\s+{{NEIGHBORS}}\s+{{HELLO_INTERVAL}}\s+{{DR_PRIORITY}}\s+{{DR_ADDRESS}}\s+{{PACKETS_QUEUED}}\s+{{PACKETS_DROPPED}}\s*$` then emit

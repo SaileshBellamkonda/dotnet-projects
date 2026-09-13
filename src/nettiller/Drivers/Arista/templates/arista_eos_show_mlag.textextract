@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/arista_eos_show_mlag.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DOMAIN `.*`
+field INTERFACE `\S+`
+field PEER_ADDR `\S+`
+field PEER_LINK `\S+`
+field STATE `\S+`
+
+state Start
+  match `domain-id\s+:\s+{{DOMAIN}}`
+  match `local-interface\s+:\s+{{INTERFACE}}`
+  match `peer-address\s+:\s+{{PEER_ADDR}}`
+  match `peer-link\s+:\s+{{PEER_LINK}}`
+  match `state\s+:\s+{{STATE}}` then emit

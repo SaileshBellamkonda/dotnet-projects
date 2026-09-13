@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_bgp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field STATUS `[bceEisS*>#?]`
+field PATH_SELECTION `[bceEisS*>#? ]`
+field ROUTE_SOURCE `[bceEisS*>#? ]`
+field NETWORK `\S+`
+field NEXT_HOP `\S+`
+field METRIC `\S+`
+field LOCAL_PREF `\S+`
+field WEIGHT `\S+`
+field AS_PATH `.*?`
+field ORIGIN `[ie\?]`
+field VRF `\S+` carry
+field LOCAL_AS `\d+\.\d+|\d+` carry
+field ROUTER_ID `\S+` carry
+
+state Start
+  match `BGP\s+routing\s+table\s+information\s+for\s+VRF\s+{{VRF}}`
+  match `Router\s+identifier\s+{{ROUTER_ID}},\s+local\s+AS\s+number\s+{{LOCAL_AS}}`
+  match `AS Path Attributes.+`
+  match `\s{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s+{{NETWORK}}\s+{{NEXT_HOP}}\s+{{METRIC}}\s+{{LOCAL_PREF}}\s+{{WEIGHT}}\s+{{AS_PATH}}\s+{{ORIGIN}}$` then emit
+
+at-end discard

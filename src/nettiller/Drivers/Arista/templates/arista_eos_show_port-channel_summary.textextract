@@ -1,0 +1,37 @@
+# Converted from ntc_templates/templates/arista_eos_show_port-channel_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BUNDLE_NAME `Po\d+`
+field BUNDLE_STATUS `\S+`
+field BUNDLE_PROTOCOL `\w+`
+field BUNDLE_PROTOCOL_STATE `\S+`
+field MEMBER_INTERFACE `Et\S+` collect placeholder "None"
+field MEMBER_INTERFACE_STATUS `\S+` collect placeholder "None"
+
+# template also used for `show port-channel dense`
+
+state Start
+  match `\s*Flags`
+  match `-+`
+  match `\s+\S\s+-`
+  match `Number`
+  match `\s+Port-Channel\s+Protocol\s+Ports\s*$` then goto PCS
+  match `\s*$`
+  match `.` then abort
+
+
+state PCS
+  match `\s*Po\d+` then emit, fall-through
+  match `\s*{{BUNDLE_NAME}}\({{BUNDLE_STATUS}}\)\s+{{BUNDLE_PROTOCOL}}\({{BUNDLE_PROTOCOL_STATE}}\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s*Po\d+.+?(Et.+?\(.+?\)\s){1}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s*Po\d+.+?(Et.+?\(.+?\)\s){2}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s*Po\d+.+?(Et.+?\(.+?\)\s){3}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)\s*$` then fall-through
+  match `\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s+(Et.+?\(.+?\)\s){1}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s+(Et.+?\(.+?\)\s){2}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s+(Et.+?\(.+?\)\s){3}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)\s*$` then fall-through
+  match `-+`

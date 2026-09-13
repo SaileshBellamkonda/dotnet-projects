@@ -1,0 +1,39 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field LOCAL_AS `\d+` carry
+field VRF `\S+` carry
+field DESCRIPTION `\S+|.+?`
+field BGP_NEIGH `\d+\.\d+\.\d+\.\d+` required
+field NEIGH_AS `\d+|\d+\.\d+`
+field MSG_RCVD `\d+`
+field MSG_SENT `\d+`
+field IN_QUEUE `\d+`
+field OUT_QUEUE `\d+`
+field UP_DOWN `\S+`
+field STATE `\S+`
+field STATE_PFXRCD `\d+`
+field STATE_PFXACC `\d+`
+
+state Start
+  match `BGP.+?VRF\s+{{VRF}}\s*$`
+  match `\s*Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+InQ\s+OutQ\s+Up/Down\s+State/PfxRcd\s*$`
+  match `\s*Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+InQ\s+OutQ\s+Up/Down\s+State\s+PfxRcd\s*$`
+  match `\s*Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+InQ\s+OutQ\s+Up/Down\s+State\s+PfxRcd\s+PfxAcc\s*$`
+  match `\s*Description\s+Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+InQ\s+OutQ\s+Up/Down\s+State\s+PfxRcd\s+PfxAcc\s*$`
+  match `.+\s+{{ROUTER_ID}},\s+[Ll]ocal\s+[Aa][Ss]\s+[Nn]umber\s+{{LOCAL_AS}}`
+  match `\s+{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE}}\s+{{STATE_PFXRCD}}\s+{{STATE_PFXACC}}` then emit
+  match `\s+{{DESCRIPTION}}\s+{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE}}\s*{{STATE_PFXRCD}}?\s*{{STATE_PFXACC}}?` then emit
+  match `\s+{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE}}\s+` then emit
+  match `\s+{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE}}\s*` then emit
+  match `{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE}}\s+{{STATE_PFXRCD}}` then emit
+  match `{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}` then emit
+  match `{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE}}` then emit
+  match `Neighbor\s+Status\s+Codes:`
+  match `\s*$`
+  match `.` then abort

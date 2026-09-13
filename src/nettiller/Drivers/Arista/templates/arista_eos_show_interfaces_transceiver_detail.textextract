@@ -1,0 +1,35 @@
+# Converted from ntc_templates/templates/arista_eos_show_interfaces_transceiver_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `\S+` required
+field TYPE `(\S|\s)+?` carry
+field CURRENT_VALUE `\S+`
+field HIGH_ALARM_THRESHOLD `\S+`
+field HIGH_WARN_THRESHOLD `\S+`
+field LOW_ALARM_THRESHOLD `\S+`
+field LOW_WARN_THRESHOLD `\S+`
+
+
+state Start
+  match `mA:\smilliamperes,\s+`
+  match `\+\+\s:\shigh\salarm,\s+`
+  match `A2D\sreadouts\s+`
+  match `The\sthreshold\svalues\sare\scalibrated\.`
+  match `\s+High\sAlarm\s+\S+`
+  match `\s+{{TYPE}}\s+Threshold\s+` then goto Values
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state Values
+  match `Port\s+\S+`
+  match `-+\s+-+\s+-+\s+-+\s+-+\s+-+\s+`
+  match `{{PORT}}\s+{{CURRENT_VALUE}}\s+{{HIGH_ALARM_THRESHOLD}}\s+{{HIGH_WARN_THRESHOLD}}\s+{{LOW_ALARM_THRESHOLD}}\s+{{LOW_WARN_THRESHOLD}}` then emit
+  match `\s+High\sAlarm\s+High Warn\s+Low\sAlarm\s+Low\sWarn` then goto Start
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"

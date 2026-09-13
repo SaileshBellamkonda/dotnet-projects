@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/arista_eos_show_interfaces_transceiver_hardware.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` required
+field MEDIA_TYPE `.*`
+field MODULE_PRESENCE `.*`
+field MAX_MODULE_POWER `\S+`
+field MAX_SLOT_POWER `\S+`
+field WAVELENGTH `\S+`
+field CABLE_TYPE `\S+`
+field DETECTED_MEDIA_TYPE `.*`
+
+state Start
+  match `Name:\s+{{NAME}}`
+  match `Media\s+type:\s+{{MEDIA_TYPE}}`
+  match `Module\s+presence:\s+{{MODULE_PRESENCE}}`
+  match `Maximum\s+module\s+power\s+\(W\):\s+{{MAX_MODULE_POWER}}`
+  match `Maximum\s+slot\s+power\s+\(W\):\s+{{MAX_SLOT_POWER}}`
+  match `Wavelength\s+\(nm\):\s+{{WAVELENGTH}}`
+  match `Cable\s+type:\s+{{CABLE_TYPE}}`
+  match `Detected\s+media\s+type:\s+{{DETECTED_MEDIA_TYPE}}`
+  match `$` then emit
+  match `.` then abort

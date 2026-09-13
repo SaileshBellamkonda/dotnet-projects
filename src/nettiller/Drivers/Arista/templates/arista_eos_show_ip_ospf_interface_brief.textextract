@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_ospf_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field INSTANCE `\d+`
+field VRF `\S+`
+field AREA `\d+\.\d+\.\d+\.\d+`
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field PREFIX_LENGTH `\d+`
+field COST `\d+`
+field STATE `\S+`
+field NEIGHBORS `\d+`
+
+state Start
+  match `\s*Interface\s+Instance VRF\s+Area\s+IP Address\s+Cost\s+State\s+Nbrs\s*$`
+  match `\s*{{INTERFACE}}\s+{{INSTANCE}}\s+{{VRF}}\s+{{AREA}}\s+{{IP_ADDRESS}}\/{{PREFIX_LENGTH}}\s+{{COST}}\s+{{STATE}}\s+{{NEIGHBORS}}\s*$` then emit

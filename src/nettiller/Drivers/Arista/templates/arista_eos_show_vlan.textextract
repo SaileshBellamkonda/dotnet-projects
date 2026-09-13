@@ -1,0 +1,143 @@
+# Converted from ntc_templates/templates/arista_eos_show_vlan.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\d+` required
+field VLAN_NAME `\S+`
+field STATUS `active|suspended`
+field INTERFACES `[\w\./]+` collect placeholder "None"
+
+state Start
+  match `\s*$`
+  match `\w+\s+[NnAaMmEe]{4}.*$` then goto VLANS
+
+state VLANS
+  match `\d+` then emit, fall-through
+  match `{{VLAN_ID}}\s+{{VLAN_NAME}}\s+{{STATUS}}\s*$`
+  match `{{VLAN_ID}}\s+{{VLAN_NAME}}\s+{{STATUS}}\s+{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){3}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){4}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){5}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){6}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){7}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){8}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){9}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){10}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){11}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){12}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){13}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){14}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){15}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){16}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){17}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){18}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){19}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){20}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){21}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){22}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){23}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){24}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){25}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){26}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){27}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){28}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){29}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){30}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){31}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){32}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){33}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){34}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){35}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){36}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){37}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){38}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){39}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){40}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){41}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){42}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){43}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){44}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){45}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){46}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){47}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){48}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){49}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){50}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){51}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){52}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){53}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){54}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){55}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){56}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){57}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){58}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){59}{{INTERFACES}},*` then fall-through
+  match `\d+\s+(?:\S+\s+){60}{{INTERFACES}},*` then fall-through
+  match `\s+{{INTERFACES}},*` then fall-through
+  match `\s+\S+\s+{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){2}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){3}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){4}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){5}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){6}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){7}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){8}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){9}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){10}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){11}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){12}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){13}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){14}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){15}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){16}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){17}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){18}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){19}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){20}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){21}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){22}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){23}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){24}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){25}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){26}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){27}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){28}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){29}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){30}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){31}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){32}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){33}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){34}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){35}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){36}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){37}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){38}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){39}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){40}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){41}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){42}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){43}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){44}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){45}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){46}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){47}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){48}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){49}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){50}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){51}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){52}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){53}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){54}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){55}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){56}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){57}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){58}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){59}{{INTERFACES}},*` then fall-through
+  match `\s+(?:\S+\s+){60}{{INTERFACES}},*` then fall-through
+  match `\d+`
+  match `\s+`
+  match `-+`
+  match `.+` then abort

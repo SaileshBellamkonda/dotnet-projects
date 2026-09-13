@@ -1,0 +1,33 @@
+# Converted from ntc_templates/templates/arista_eos_show_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODEL `\S+`
+field HW_VERSION `\S+`
+field SERIAL_NUMBER `\S+`
+field SYS_MAC `\S+`
+field IMAGE `\S+`
+field TOTAL_MEMORY `\d+`
+field FREE_MEMORY `\d+`
+field UPTIME `.+`
+
+state Start
+  match `Arista\s+{{MODEL}}`
+  match `Hardware\s+version:(\s+{{HW_VERSION}})?`
+  match `Hardware\s+MAC\s+address:\s+\S+`
+  match `Serial\s+number:(\s+{{SERIAL_NUMBER}})?`
+  match `System\s+MAC\s+address:\s+{{SYS_MAC}}`
+  match `Software\s+image\s+version:\s+{{IMAGE}}`
+  match `Architecture:\s+\S+`
+  match `Internal\s+build\s+(version|ID):\s+\S+`
+  match `Image\s+(format\s+version|optimization):\s+\S+`
+  match `Kernel\s+version:\s+\S+`
+  match `Uptime:\s+{{UPTIME}}`
+  match `Total\s+memory:\s+{{TOTAL_MEMORY}}`
+  match `Free\s+memory:\s+{{FREE_MEMORY}}` then emit
+  match `cEOS\s+tools\s+version:`
+  match `Kernel\s+version:`
+  match `.` then abort

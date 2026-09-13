@@ -1,0 +1,63 @@
+# Converted from ntc_templates/templates/arista_eos_show_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `.*`
+field PROTOCOL_STATUS `.*`
+field HARDWARE_TYPE `[\w+-]+`
+field MAC_ADDRESS `[a-zA-Z0-9]+.[a-zA-Z0-9]+.[a-zA-Z0-9]+`
+field BIA `[a-zA-Z0-9]+.[a-zA-Z0-9]+.[a-zA-Z0-9]+`
+field DESCRIPTION `[^\"]*`
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+\/\d+`
+field MTU `\d+`
+field BANDWIDTH `\d+\s+\w+`
+field LAST_LINK_FLAPPED `.*`
+field LINK_STATUS_CHANGE `\d+`
+
+state Start
+  match `\S+\s+is\s+\S+(\s+\S+)?,` then emit, fall-through
+  match `{{INTERFACE}}\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}`
+  match `\s+Hardware\s+is\s+{{HARDWARE_TYPE}}(.*address\s+is\s+{{MAC_ADDRESS}})*(.*bia\s+{{BIA}})*`
+  match `\s+Description:\s+"?{{DESCRIPTION}}"?$`
+  match `\s+Internet\s+address\s+is\s+{{IP_ADDRESS}}`
+  match `\s+(Up|Down)\s+{{LAST_LINK_FLAPPED}}`
+  match `\s+{{LINK_STATUS_CHANGE}}\s+link\s+status\s+changes.*`
+  match `.*MTU\s+{{MTU}}(.*BW\s+{{BANDWIDTH}})*`
+  match `\s+Broadcast\s+address`
+  match `\s+Address\s+determined`
+  match `\s+\S+(-|\s)duplex,`
+  match `\s+Last\s+clearing`
+  match `\s+\d+\s+\S+\s+(in|out)put\s+rate`
+  match `\s+\d+\s+packets\s+(in|out)put,`
+  match `\s+(Sent|Received)\s+\d+\s+broadcasts,`
+  match `\s+\d+\s+runts,`
+  match `\s+\d+\s+(in|out)put\s+errors,`
+  match `\s+\d+\s+PAUSE`
+  match `\s+\d+\s+late\s+collision,`
+  match `\s+Loopback\s+Mode\s*:`
+  match `\s+Active\s+members`
+  match `\s+Fallback\s+mode`
+  match `\s+IPv6\s+link-local`
+  match `\s+.+IPv6\s+global\s+unicast`
+  match `\s+[\dA-Fa-f:]+,\s+subnet\s+is`
+  match `\s+Member\s+of\s+`
+  match `\s+...\s+\S+\s+,`
+  match `\s+No\s+Internet\s+protocol\s+address\s+assigned`
+  match `\s+Source\s+interface\s+is`
+  match `\s+Listening\s+on`
+  match `\s+Replication/Flood\s+Mode`
+  match `\s+Remote\s+MAC\s+learning`
+  match `\s+VNI\s+mapping`
+  match `\s+\[(\d+(,\s+)?)+\]`
+  match `\s+Note:`
+  match `\s+Use\s+'show.*'`
+  match `\s+Static\s+V(RF|LAN)`
+  match `\s+Headend\s+replication`
+  match `\s+\d+\s+\S+\s+\S+`
+  match `\s+MLAG\s+Shared\s+Router\s+MAC`
+  match `\s*$`
+  match `.` then abort

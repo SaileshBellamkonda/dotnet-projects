@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/arista_eos_show_interfaces_description.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `\S+`
+field STATUS `up|down|admin\s+down`
+field PROTOCOL `up|down|lowerlayerdown|notpresent|unknown`
+field DESCRIPTION `\S.*?`
+
+state Start
+  match `Interface\s+Status\s+Protocol\s+Description\s*$` then goto Begin
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort
+
+state Begin
+  match `{{PORT}}\s+{{STATUS}}\s+{{PROTOCOL}}(?:\s+{{DESCRIPTION}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,44 @@
+# Converted from ntc_templates/templates/arista_eos_dir.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FILE_SYSTEM `\S+` carry
+field PERMISSIONS `\S+`
+field SIZE `\d+`
+field DATE_TIME `\S+\s+\d+\s+((\d+)|(\d+:\d+))|\<no date\>`
+field NAME `\S+`
+field TOTAL_SIZE `\d+` backfill
+field TOTAL_FREE `\d+` backfill
+
+state Start
+  match `Directory\s+of\s+{{FILE_SYSTEM}}` then goto Dispatcher
+  match `\s*$`
+  match `.` then abort "LINE NOT FOUND"
+
+state Dispatcher
+  match `\s+{{PERMISSIONS}}\s+{{SIZE}}\s+{{DATE_TIME}}\s+{{NAME}}` then emit, goto Files
+  match `Directory\s+of` then emit, fall-through
+  match `Directory\s+of\s+{{FILE_SYSTEM}}`
+  match `No\s+files` then goto NoFiles
+  match `\s*$`
+  match `\.` then abort "LINE NOT FOUND"
+
+state Files
+  match `\s+{{PERMISSIONS}}\s+{{SIZE}}\s+{{DATE_TIME}}\s+{{NAME}}` then emit
+  match `{{TOTAL_SIZE}}\s+\S+\s+\S+\s+\({{TOTAL_FREE}}\s+\S+\s+\S+\)` then goto Start
+  match `Directory\s+of\s+{{FILE_SYSTEM}}` then goto Dispatcher
+  match `No\s+space\s+information` then goto Start
+  match `\s*$`
+  match `.` then abort "LINE NOT FOUND"
+
+state NoFiles
+  match `{{TOTAL_SIZE}}\s+\S+\s+\S+\s+\({{TOTAL_FREE}}\s+\S+\s+\S+\)` then emit, goto Start
+  match `Directory\s+of` then emit, fall-through
+  match `Directory\s+of\s+{{FILE_SYSTEM}}` then goto Dispatcher
+  match `\s*$`
+  match `\.` then abort "LINE NOT FOUND"
+
+at-end discard

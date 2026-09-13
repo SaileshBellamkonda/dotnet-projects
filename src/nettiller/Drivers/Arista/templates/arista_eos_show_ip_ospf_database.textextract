@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_ospf_database.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field PROCESS_ID `\d+` carry
+field VRF `\S+` carry
+field AREA `\d+\.\d+\.\d+\.\d+|\d+` carry
+field LINK_ID `\d+\.\d+\.\d+\.\d+`
+field ADV_ROUTER `\d+\.\d+\.\d+\.\d+`
+field AGE `\d+:\d+:\d+|\d+`
+field LINK_COUNT `\d+`
+field TAG `\d+`
+
+state Start
+  match `.*\({{ROUTER_ID}}\).*?{{PROCESS_ID}}.*VRF\s+{{VRF}}\)`
+  match `.*\(Area\s+{{AREA}}\)`
+  match `{{LINK_ID}}\s+{{ADV_ROUTER}}\s+{{AGE}}\s+\S+\s+\S+\s+{{LINK_COUNT}}` then emit
+  match `{{LINK_ID}}\s+{{ADV_ROUTER}}\s+{{AGE}}\s+\S+\s+\S+` then emit
+  match `Link ID\s+ADV Router\s+Age\s+Seq#\s+Checksum\s+Tag` then goto Tag
+
+state Tag
+  match `Link ID\s+ADV Router\s+Age\s+Seq#\s+Checksum\s+Tag` then reset-all
+  match `{{LINK_ID}}\s+{{ADV_ROUTER}}\s+{{AGE}}\s+\S+\s+\S+\s+{{TAG}}`
+  match `\s` then goto Start
+
+at-end discard

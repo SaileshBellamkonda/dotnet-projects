@@ -1,0 +1,91 @@
+# Converted from ntc_templates/templates/arista_eos_show_inventory.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `[0-9\/]+`
+field PID `\S+`
+field SN `\S+`
+field DESCR `\S.*\S`
+field VID `\S+`
+
+state Start
+  match `\s*System\s+\S+?$` then goto Chassis
+  match `.` then abort
+
+state Chassis
+  match `\s+Model\s*$` then goto ChassisSplit
+  match `\s+---+`
+  match `\s+HW`
+  match `\s+{{VID}}\s+{{SN}}\s+\d+-\d+-\d+` then emit
+  match `\s+{{PID}}?\s+{{DESCR}}\s*$`
+  match `Subcomponent serial numbers\s*$` then goto Subcomponent
+  match `\s*System has \d+ card slot` then goto Modules
+  match `\s*System.+(power supply|power-supply)` then goto Power_Supply
+  match `.` then abort
+
+state ChassisSplit
+  match `\s+---+`
+  match `\s+Description\s*$`
+  match `\s+HW` then goto Chassis
+  match `\s+{{PID}}\s*$`
+  match `\s+{{DESCR}}$`
+  match `.` then abort
+
+state Subcomponent
+  match `\s+Component\s+Serial`
+  match `\s+---+`
+  match `\s+\S+\s+\S+\s*$`
+  match `\s*System.+(power supply|power-supply)` then goto Power_Supply
+  match `.` then abort
+
+state Modules
+  match `\s+Module\s+Model\s+HW`
+  match `\s+---+`
+  match `\s+{{DESCR}}\s+{{PID}}\s+{{VID}}\s+{{SN}}\s+\d+-\d+-\d+` then emit
+  match `\s*System.+(power supply|power-supply)` then goto Power_Supply
+  match `.` then abort
+
+state Power_Supply
+  match `\s+Slot`
+  match `\s+---+`
+  match `\s+{{PORT}}\s+{{PID}}\s+{{SN}}` then emit
+  match `\s*System.+(fan)` then goto Fan
+  match `.` then abort
+
+state Fan
+  match `\s+Module`
+  match `\s+---+`
+  match `\s+{{PORT}}?\s+\d+?\s+{{PID}}?\s+{{SN}}` then emit
+  match `\s*System.+ports` then goto Ports
+  match `.` then abort
+
+state Ports
+  match `\s+{{DESCR}}\s+{{PORT}}` then emit
+  match `\s*System.+transceiver` then goto Transceiver
+  match `\s+Type\s+Count$`
+  match `\s+---+`
+  match `.` then abort
+
+state Transceiver
+  match `\s+{{PORT}}\s+{{DESCR}}\s+{{PID}}\s+{{SN}}\s+{{VID}}` then emit
+  match `\s+\d[\d\/]*\s+Not Present\s*$`
+  match `\s+{{PORT}}\s+Arista Networks\s+\S+\s*$`
+  match `\s+{{PORT}}\s+{{DESCR}}\s+{{PID}}\s+{{SN}}\s*$` then emit
+  match `\s+Port\s+Manufacturer\s+Model\s+Serial\s+Number\s+Rev\s*$`
+  match `\s+---+`
+  match `\s*System has \d+ \S+ transceiver slots\s*$`
+  match `\s*System.+storage` then goto Storage
+  match `.` then abort
+
+state Storage
+  match `Supervisor \d+:\s*$`
+  match `\s+Mount\s+Type\s+Model\s+Serial`
+  match `\s+Size\s+\(GB\)`
+  match `\s+---+`
+  match `\s+/\S+`
+  match `\s+\d+\s*$`
+  match `\s*System has precision clock\s*$`
+  match `.` then abort

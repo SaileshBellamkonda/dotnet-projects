@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/arista_eos_show_mac_address-table.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MAC_ADDRESS `\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+`
+field TYPE `\w+`
+field VLAN_ID `\d+`
+field DESTINATION_PORT `(\w+\/\w+)|\w+` collect placeholder "None"
+field MOVES `\d+`
+field LAST_MOVE `.+`
+
+state Start
+  match `\s*Vlan\s+(M|m)ac\sAddress\s+Type\s+Ports\s+Moves\s+Last\sMove\s*$` then goto MAT
+  match `\s*Vlan\s+(M|m)ac\sAddress\s+Type\s+Ports\s*$` then goto MMAT
+  match `\s*$`
+  match `\s*(M|m)ac\sAddress\sTable\s*$`
+  match `\s*Multicast\s(M|m)ac\sAddress\sTable\s*$`
+  match `-*$`
+  # ^(-*\s*)*$$
+  match `.` then abort
+
+state MAT
+  # capture the mac address table
+  match `\s*{{VLAN_ID}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{DESTINATION_PORT}}\s*$` then emit
+  match `\s*{{VLAN_ID}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{DESTINATION_PORT}}\s+{{MOVES}}\s+{{LAST_MOVE}}\sago$` then emit
+  match `\s*Total\s+[M|m]ac` then goto Start
+  match `\s*-+\s+.*-*$`
+  match `\s*$`
+  match `.` then abort
+
+state MMAT
+  # capture the multicast mac address table
+  # key on the record
+  match `\s*\d+\s+(\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+)\s+\w+\s*.*$` then emit, fall-through
+  # match the record with one to five destination ports more.
+  match `\s*{{VLAN_ID}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{DESTINATION_PORT}}$` then emit
+  match `\s*{{VLAN_ID}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{DESTINATION_PORT}}\s` then fall-through
+  match `\s*\d+\s+(\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+)\s+\w+\s+((\w+\/\w+|\w+)\s){1}{{DESTINATION_PORT}}\s*` then fall-through
+  match `\s*\d+\s+(\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+)\s+\w+\s+((\w+\/\w+|\w+)\s){2}{{DESTINATION_PORT}}\s*` then fall-through
+  match `\s*\d+\s+(\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+)\s+\w+\s+((\w+\/\w+|\w+)\s){3}{{DESTINATION_PORT}}\s*` then fall-through
+  match `\s*\d+\s+(\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+)\s+\w+\s+((\w+\/\w+|\w+)\s){4}{{DESTINATION_PORT}}$` then fall-through
+  match `\s*Total\s+[M|m]ac` then goto Start
+  match `\s*-+\s+.*-*$`
+  match `\s*$`

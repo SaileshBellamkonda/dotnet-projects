@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/arista_eos_show_mac_security_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field SCI `\S+`
+field CONTROLLED_PORT `\S+`
+field KEY_IN_USE `\S+`
+
+state Start
+  match `Interface.*Use` then goto Data
+
+state Data
+  match `{{INTERFACE}}\s+{{SCI}}\s+{{CONTROLLED_PORT}}\s+{{KEY_IN_USE}}` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard
+

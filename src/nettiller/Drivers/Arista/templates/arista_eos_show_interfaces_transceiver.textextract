@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/arista_eos_show_interfaces_transceiver.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `\S+`
+field TEMP `\S+`
+field VOLTAGE `\S+`
+field BIAS_CURRENT `\S+`
+field TX_POWER `\S+`
+field RX_POWER `\S+`
+
+
+state Start
+  match `----` then goto Begin
+
+state Begin
+  match `{{PORT}}\s+{{TEMP}}\s+{{VOLTAGE}}\s+{{BIAS_CURRENT}}\s+{{TX_POWER}}\s+{{RX_POWER}}\s+(\S+ ago|N/A)` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

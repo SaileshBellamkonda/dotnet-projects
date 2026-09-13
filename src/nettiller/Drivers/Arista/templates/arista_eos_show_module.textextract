@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/arista_eos_show_module.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODULE `\S+`
+field PORTS `\d+`
+field CARD `.+?`
+field TYPE `\S+`
+field MODEL `\S+`
+field SERIAL_NUM `\S+`
+field MAC_ADDRESS_START `.+?` backfill
+field MAC_ADDRESS_END `.+?` backfill
+field HW_VER `\S+` backfill
+field SW_VER `\S+|\s+` backfill
+field STATUS `\S+` backfill
+field UPTIME `.+` backfill
+
+state Start
+  match `-.+`
+  match `Module\s+Ports\s+Card\s+Type\s+Model\s+Serial\s+No\.\s*$`
+  match `{{MODULE}}\s+{{PORTS}}\s+{{CARD}}\s+{{TYPE}}\s+{{MODEL}}\s+{{SERIAL_NUM}}\s*$` then emit
+  match `Module\s+MAC\s+addresses\s+Hw\s+Sw\s*$`
+  match `{{MODULE}}\s+(?:{{MAC_ADDRESS_START}}\s+-\s+{{MAC_ADDRESS_END}})?\s+{{HW_VER}}(\s+{{SW_VER}})?\s*$`
+  match `Module\s+Status\s+Uptime\s*$`
+  match `{{MODULE}}\s+{{STATUS}}(\s+{{UPTIME}})?\s*$`
+  match `\s*$`
+  match `.` then abort "LINE NOT FOUND"
+
+at-end discard

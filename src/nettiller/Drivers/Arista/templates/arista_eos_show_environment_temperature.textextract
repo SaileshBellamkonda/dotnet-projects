@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/arista_eos_show_environment_temperature.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SENSOR `\S+` required
+field DESCRIPTION `(\s|\S)+?`
+field CURRENT_VALUE `\S+`
+field SETPOINT `\S+`
+field ALERT_LIMIT `\S+`
+field CRITICAL_LIMIT `\S+`
+field MODULE `\S+\s\d+` carry
+
+state Start
+  match `System\stemperature\sstatus\sis`
+  match `\s+Alert\s+Critical`
+  match `\s+Temp\s+Setpoint\s+`
+  match `Sensor\s+Description\s+\(C\)\s+`
+  match `-+\s+-+\s+-+\s+-+\s+-+\s+-+`
+  match `{{MODULE}}:`
+  match `{{SENSOR}}\s+{{DESCRIPTION}}\s+{{CURRENT_VALUE}}\s+\({{SETPOINT}}\)\s+\S+\s+{{ALERT_LIMIT}}\s+{{CRITICAL_LIMIT}}` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"

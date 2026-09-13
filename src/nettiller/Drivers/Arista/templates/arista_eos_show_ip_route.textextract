@@ -1,0 +1,43 @@
+# Converted from ntc_templates/templates/arista_eos_show_ip_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field PROTOCOL `\S+\s\S+?|\w?`
+field NETWORK `\d+\.\d+\.\d+\.\d+` required
+field PREFIX_LENGTH `\d+`
+field DISTANCE `\d+`
+field METRIC `\d+`
+field DIRECT `directly`
+field NEXT_HOP `connected|\d+\.\d+\.\d+\.\d+` required collect placeholder "None"
+#Value INTERFACE (\S+)
+field INTERFACE `.+` collect placeholder "None"
+
+state Start
+  match `VRF(\s+name)?:\s+{{VRF}}\s*$`
+  match `WARNING`
+  match `kernel`
+  match `Codes:`
+  # Match for codes
+  match `\s+.+-.+`
+  match `\s*$` then goto Routes
+  # Ignore IP routing not enabled
+  match `\! IP routing not enabled`
+  # Error on everything else
+  match `.` then abort
+
+state Routes
+  match `\s+(\S+\s\S+?|\w?)\s+(\d+\.\d+\.\d+\.\d+)/(\d+)\s` then emit, fall-through
+  match `\s+{{PROTOCOL}}\s+{{NETWORK}}/{{PREFIX_LENGTH}}\s+is\s+{{DIRECT}}\s+{{NEXT_HOP}},\s+{{INTERFACE}}$`
+  match `\s+{{PROTOCOL}}\s+{{NETWORK}}/{{PREFIX_LENGTH}}\s+(?:\[{{DISTANCE}}/{{METRIC}}\]|is\s+{{DIRECT}})(?:.+?){{NEXT_HOP}},\s+{{INTERFACE}}$`
+  match `\s+via\s+{{NEXT_HOP}},\s+{{INTERFACE}}`
+  match `\s*$` then emit
+  match `VRF(\s+name)?:\s+{{VRF}}\s*$` then goto Start
+  match `Gateway\s+of\s+last`
+  # Ignore IP routing not enabled
+  match `\! IP routing not enabled`
+  # Error on everything else
+  match `.` then abort

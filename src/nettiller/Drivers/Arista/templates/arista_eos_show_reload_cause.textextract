@@ -1,0 +1,49 @@
+# Converted from ntc_templates/templates/arista_eos_show_reload_cause.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field RELOAD_CAUSE `.+`
+field RELOAD_TIME `.+`
+field RECOMMENDED_ACTION `.+`
+field DEBUG_INFO `.+`
+
+
+state Start
+  match `Reload Cause 1:`
+  match `--.+`
+  match `{{RELOAD_CAUSE}}` then goto RT
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state RT
+  match `\s+`
+  match `Reload Time:`
+  match `--.+`
+  match `{{RELOAD_TIME}}` then goto RA
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state RA
+  match `\s+`
+  match `Recommended Action:`
+  match `--.+`
+  match `{{RECOMMENDED_ACTION}}` then goto DI
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state DI
+  match `\s+`
+  match `Debugging Information:`
+  match `--.+`
+  match `{{DEBUG_INFO}}` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

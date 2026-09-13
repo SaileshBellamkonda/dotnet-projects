@@ -1,0 +1,59 @@
+# Converted from ntc_templates/templates/arista_eos_show_mac_security_participants_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` carry
+field CKN `\S+`
+field MESSAGE_ID `\S+`
+field ELECTED_SELF `\S+`
+field SUCCESS `\S+`
+field PRINCIPAL `\S+`
+field DEFAULT `\S+`
+field KEY_SERVER_SCI `\S+`
+field SAK_TRANSMIT `\S+`
+field LLPN_EXHAUSTION `\S+`
+field DISTRIBUTED_KEY_ID `\S+`
+field LIVE_PEER_LIST `\S+`
+field POTENTIAL_PEER_LIST `\S+`
+
+state Start
+  match `Interface:\s+{{INTERFACE}}` then goto Ckn1
+
+state Ckn1
+  match `\s+CKN:\s+{{CKN}}`
+  match `\s+Message ID:\s+{{MESSAGE_ID}}`
+  match `\s+Elected self:\s+{{ELECTED_SELF}}`
+  match `\s+Success:\s+{{SUCCESS}}`
+  match `\s+Principal:\s+{{PRINCIPAL}}`
+  match `\s+Default:\s+{{DEFAULT}}`
+  match `\s+KeyServer SCI:\s+{{KEY_SERVER_SCI}}`
+  match `\s+SAK transmit:\s+{{SAK_TRANSMIT}}`
+  match `\s+LLPN exhaustion:\s+{{LLPN_EXHAUSTION}}`
+  match `\s+Distributed key identifier:\s+{{DISTRIBUTED_KEY_ID}}`
+  match `\s+Live peer list:\s+{{LIVE_PEER_LIST}}`
+  match `\s+Potential peer list:\s+{{POTENTIAL_PEER_LIST}}` then emit
+  match `\s+$`
+  match `$` then goto Ckn2
+  match `.*` then abort "LINE NOT FOUND"
+
+state Ckn2
+  match `\s+CKN:\s+{{CKN}}`
+  match `\s+Message ID:\s+{{MESSAGE_ID}}`
+  match `\s+Elected self:\s+{{ELECTED_SELF}}`
+  match `\s+Success:\s+{{SUCCESS}}`
+  match `\s+Principal:\s+{{PRINCIPAL}}`
+  match `\s+Default:\s+{{DEFAULT}}`
+  match `\s+KeyServer SCI:\s+{{KEY_SERVER_SCI}}`
+  match `\s+SAK transmit:\s+{{SAK_TRANSMIT}}`
+  match `\s+LLPN exhaustion:\s+{{LLPN_EXHAUSTION}}`
+  match `\s+Distributed key identifier:\s+{{DISTRIBUTED_KEY_ID}}`
+  match `\s+Live peer list:\s+{{LIVE_PEER_LIST}}`
+  match `\s+Potential peer list:\s+{{POTENTIAL_PEER_LIST}}` then emit
+  match `\s+$`
+  match `$` then goto Start
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

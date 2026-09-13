@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/arista_eos_show_lldp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR_NAME `\S+` required
+field CHASSIS_ID `.+?`
+field MGMT_ADDRESS `.+?`
+field NEIGHBOR_DESCRIPTION `.+?`
+field NEIGHBOR_INTERFACE `.+?`
+field LOCAL_INTERFACE `\S+?` carry
+field NEIGHBOR_COUNT `[1-9]\d*` carry
+field AGE `.+?`
+
+state Start
+  match `\S+\s+{{LOCAL_INTERFACE}}\s+\S+\s+{{NEIGHBOR_COUNT}}.*`
+  match `.*age\s+{{AGE}}$` then goto Interface
+
+state Interface
+  match `\s+Chassis ID\s+:\s+{{CHASSIS_ID}}$`
+  match `\s+-\s+Port ID type` then goto Port_ID
+  match `\s+-\s+\S+\s+Name:\s+\"{{NEIGHBOR_NAME}}\"`
+  match `.*System Description:\s+\"{{NEIGHBOR_DESCRIPTION}}(\"|$)`
+  match `\s+\S+\s+Address\s+:\s+{{MGMT_ADDRESS}}$`
+  match `\s*$` then emit, goto Start
+
+state Port_ID
+  match `\s+Port ID\s+:(\s+\"|\s+){{NEIGHBOR_INTERFACE}}(\"|$)` then goto Interface

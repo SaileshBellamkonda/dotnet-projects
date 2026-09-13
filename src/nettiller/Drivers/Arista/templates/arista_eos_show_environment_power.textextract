@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/arista_eos_show_environment_power.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+# Tested against EOS version 4.14.15M and newer
+# When run against vEOS returns a single list item with status
+# power_supply_status: "no power supplies"
+field POWER_SUPPLY_LOCATION `\d+`
+field POWER_SUPPLY_PID `\S+`
+field POWER_SUPPLY_WATTS `\d+`
+field POWER_SUPPLY_INPUT `\S+`
+field POWER_SUPPLY_OUTPUT `\S+`
+field POWER_SUPPLY_WATTS_USING `\d+[.]?\d+?`
+# The expression below allows for up to three words in a status i.e. "Ok",
+# "Not Installed" or "Some Other Status"
+field POWER_SUPPLY_STATUS `\S+( [a-zA-Z]+)?( [a-zA-Z]+)?` required
+# The Uptime and total values below are not present in earlier versions of EOS
+field POWER_SUPPLY_UPTIME `.*`
+field SYSTEM_TOTAL_POWER_WATTS `\d+` backfill
+field SYSTEM_TOTAL_POWER_USED_WATTS `\d+[.]?\d+?` backfill
+
+state Start
+  # Virtual EOS devices with no power supplies
+  match `%\sThere\sseem\sto\sbe\s{{POWER_SUPPLY_STATUS}}\sconnected.$`
+  # Physical EOS devices with power supplies
+  match `Power\s+Input\s+Output\s+Output.*$`
+  match `Supply\s+Model\s+Capacity\s+Current\s+Current\s+Power\s+Status\s+Uptime$`
+  match `Supply\s+Model\s+Capacity\s+Current\s+Current\s+Power\s+Status$`
+  match `-.*$`
+  match `{{POWER_SUPPLY_LOCATION}}\s+{{POWER_SUPPLY_PID}}\s+{{POWER_SUPPLY_WATTS}}W\s+{{POWER_SUPPLY_INPUT}}\s+{{POWER_SUPPLY_OUTPUT}}\s+{{POWER_SUPPLY_WATTS_USING}}W\s+{{POWER_SUPPLY_STATUS}} *{{POWER_SUPPLY_UPTIME}}\s*$` then emit
+  match `{{POWER_SUPPLY_LOCATION}}\s+{{POWER_SUPPLY_PID}}\s+{{POWER_SUPPLY_WATTS}}W\s+{{POWER_SUPPLY_INPUT}}\s+{{POWER_SUPPLY_OUTPUT}}\s+{{POWER_SUPPLY_WATTS_USING}}W\s+{{POWER_SUPPLY_STATUS}}$` then emit
+  match `Total\s+-+\s+{{SYSTEM_TOTAL_POWER_WATTS}}W\s+-+\s+-+\s+{{SYSTEM_TOTAL_POWER_USED_WATTS}}W\s+.*$`
+  match `.` then abort
