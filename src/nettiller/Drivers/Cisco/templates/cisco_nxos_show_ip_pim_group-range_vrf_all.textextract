@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_pim_group-range_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field GROUP_RANGE `\d+\.\d+\.\d+\.\d+/\d+` required
+field ACTION `\S+`
+field MODE `\S+`
+field RP_ADDRESS `\S+`
+field SHARED_TREE_RANGE `\S+`
+field ORIGIN `\S+`
+
+
+state Start
+  match `\s*PIM Group-Range Configuration for VRF "{{VRF}}"\s*$`
+  match `\s*Group-range\s+Action\s+Mode\s+RP-address\s+Shrd-tree-range\s+Origin\s*$`
+  match `\s*{{GROUP_RANGE}}\s+{{ACTION}}\s+{{MODE}}\s+{{RP_ADDRESS}}\s+{{SHARED_TREE_RANGE}}\s+{{ORIGIN}}\s*$` then emit
+  match `.` then abort

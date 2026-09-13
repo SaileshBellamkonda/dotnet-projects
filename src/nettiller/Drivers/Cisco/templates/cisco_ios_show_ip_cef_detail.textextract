@@ -1,0 +1,112 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_cef_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+# Even though this template understands the output from
+#   - show ip cef [vrf NAME] [PREFIX | INTERFACE] [detail]
+# INDEX file forces you to use 'detail' keyword, or there
+# will be no match. This is done to simplify INDEX file
+# matching logic, otherwise matching regex is too complex.
+#
+# This template is compatible with IOS v12.x and above,
+# including IOS-XE. There are two versions of output
+# with significant differences depending on IOS version.
+# Template is able to recognize both versions and captures
+# same structured data regardless of IOS version.
+#
+field IP_ADDRESS `(?:\d{1,3}\.){3}\d{1,3}` required
+field PREFIX_LENGTH `\d{1,2}` required
+# Nexthop and Interface are lists to support ECMP
+# Usually these will be single item lists
+# However, if there are multiple paths available
+#     these will contain one item per route/path
+field NEXTHOP `(?:no\s)?\S+` collect placeholder "None"
+field INTERFACE `[A-Za-z][A-Za-z0-9\.\/-]+` collect placeholder "None"
+
+state Start
+  # >>> Parse EXCEPTIONS
+  # CEF is not enabled
+  match `%IPv4\s+CEF\s+not\s+running$` then stop
+  # Invalid prefix
+  match `\s+Invalid\s+prefix/mask` then stop
+  #
+  # >>> Parse HEADING
+  # Ignore Junk (irrelevant output)
+  match `IP(?:v4)?\s+CEF`
+  match `VRF|Adjacency`
+  match `\s+\d+\s+(?:routes|instant|leaves|load|prefixes|in-place)`
+  match `\s+(?:Default|Table|Database|Resolution|Non-stop|Switchover)`
+  match `\s+(?:universal|refcounts)`
+  match `.*?CEF\s+resets`
+  #
+  # >>> Parse CEF ENTRIES
+  # Entry detected, begin analysis
+  match `(?:\d{1,3}\.){3}\d{1,3}\/\d{1,2}` then emit, fall-through
+  #
+  # >>>>>> Cisco IOS >v15.x
+  # Extract prefix (no flags)
+  match `{{IP_ADDRESS}}\/{{PREFIX_LENGTH}},\s+epoch`
+  # Extract nexthop for recursive entries
+  match `\s+recursive\s+via\s+{{NEXTHOP}}` then goto Recursive
+  # Extract nexthop (receive) and interface
+  match `\s+{{NEXTHOP}}(?<=receive)\s+for\s+{{INTERFACE}}`
+  # Extract nexthop (attached) and interface
+  match `\s+{{NEXTHOP}}(?<=attached)\s+to\s+{{INTERFACE}}`
+  # Extract nexthop (drop)
+  match `\s+{{NEXTHOP}}(?<=drop)$`
+  # Extract nexthop (no route)
+  match `\s+{{NEXTHOP}}(?<=no route)$`
+  # Extract nexthop (receive)
+  match `\s+{{NEXTHOP}}(?<=receive)$`
+  # Extract nexthop (multicast)
+  match `\s+{{NEXTHOP}}(?<=multicast)$`
+  # Extract nexthop and interface
+  match `\s+nexthop\s+{{NEXTHOP}}\s+{{INTERFACE}}`
+  #
+  # >>>>>> Cisco IOS 12.x ISR G1 (legacy CEF formatting)
+  # Extract prefix
+  match `{{IP_ADDRESS}}\/{{PREFIX_LENGTH}},\s+version` then fall-through
+  # Extract nexthop (receive and attached)
+  match `.*?epoch\s+\d+,.+?{{NEXTHOP}}(?<=receive)`
+  match `.*?epoch\s+\d+,.+?{{NEXTHOP}}(?<=attached)`
+  match `.*?epoch.*?$`
+  # Extract interface for glean adjacency (attached)
+  match `\s+via\s+{{INTERFACE}},\s+\d+\s+depend`
+  match `.*?depend`
+  # Extract nexthop IP address and interface
+  match `\s+next\s+hop\s+{{NEXTHOP}},\s+{{INTERFACE}}`
+  match `\s+next\s+hop`
+  # Extract nexthop (drop)
+  match `\s+valid\s+{{NEXTHOP}}(?<=drop)\s+adjacency$`
+  match `\s+valid.+adjacency`
+  #
+  # >>> Parse OTHER BODY (irrelevant output)
+  match `\s+Adj\s+source`
+  match `\s+Special\s+source`
+  match `\s+Interface\s+source`
+  match `\s+DefNet\s+source`
+  match `\s+Q[Oo]S`
+  match `\s+Covered\s+dependent`
+  match `\s+need\s+deagg`
+  match `\s+notify\s+cover`
+  match `\s+Dependent\s+covered`
+  match `.*?RR\s+source`
+  match `\s+(?:Net)?Flow:`
+  match `\s+Interest\s+List:`
+  match `\s+-\s+`
+  match `\s+BFD\s+state`
+  match `\s+\d+\s+IPL\s+source`
+  match `\d+\s+packets`
+  #
+  # >>> Parse SPECIAL
+  match `\s*$`
+  match `.` then abort
+
+state Recursive
+  # Extract interface for recursive entries
+  match `\s+attached\s+to\s+{{INTERFACE}}` then goto Start
+  match `\s*$`
+  match `.` then abort

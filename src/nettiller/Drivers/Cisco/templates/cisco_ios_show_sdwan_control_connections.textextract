@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/cisco_ios_show_sdwan_control_connections.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TYPE `\S+`
+field PROTOCOL `\S+`
+field SYSTEM_IP `\S+`
+field SITE_ID `\d+`
+field DOMAIN_ID `\d+`
+field PRIVATE_IP `\S+`
+field PRIVATE_PORT `\d+`
+field PUBLIC_IP `\S+`
+field PUBLIC_PORT `\d+`
+field ORGANIZATION `\S+`
+field LOCAL_COLOR `\S+`
+field PROXY `\S+|-`
+field STATE `\S+`
+field UPTIME `\S+`
+field CONTROLLER_GROUP_ID `\S+`
+
+state Start
+  match `\s*(PEER\s+){2}CONTROLLER`
+  match `\s*(PEER\s+){3}SITE\s+DOMAIN\s+PEER\s+PRIV\s+PEER\s+PUB\s+GROUP`
+  match `\s*TYPE\s+PROT\s+SYSTEM\s+IP\s+ID\s+ID\s+PRIVATE\s+IP\s+PORT\s+PUBLIC\s+IP\s+PORT\s+ORGANIZATION\s+LOCAL\s+COLOR\s+PROXY\s+STATE\s+UPTIME\s+ID`
+  match `\s*--+$`
+  match `\s*{{TYPE}}\s+{{PROTOCOL}}\s+{{SYSTEM_IP}}\s+{{SITE_ID}}\s+{{DOMAIN_ID}}\s+{{PRIVATE_IP}}\s+{{PRIVATE_PORT}}\s+{{PUBLIC_IP}}\s+{{PUBLIC_PORT}}\s+{{ORGANIZATION}}\s+{{LOCAL_COLOR}}\s+{{PROXY}}\s+{{STATE}}\s+{{UPTIME}}(?:\s+{{CONTROLLER_GROUP_ID}})?` then emit
+  match `\s*$`
+  match `.` then abort

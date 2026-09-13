@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/cisco_ios_show_processes_cpu.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CPU_USAGE_5_SEC `\d+` carry
+field CPU_INTERRUPTION_5_SEC `\d+` carry
+field CPU_USAGE_1_MIN `\d+` carry
+field CPU_USAGE_5_MIN `\d+` carry
+field PROCESS_PID `\d+` required
+field PROCESS_RUNTIME `\d+`
+field PROCESS_INVOKED `\d+`
+field PROCESS_CPU_TIME_FOR_INVOCATION `\d+`
+field PROCESS_CPU_USAGE_5_SEC `\d+\.\d+`
+field PROCESS_CPU_USAGE_1_MIN `\d+\.\d+`
+field PROCESS_CPU_USAGE_5_MIN `\d+\.\d+`
+field PROCESS_TTY `\d+`
+field PROCESS_NAME `.*?`
+
+state Start
+  match `\s*CPU\s+utilization\s+for\s+five\s+seconds:\s+{{CPU_USAGE_5_SEC}}%/{{CPU_INTERRUPTION_5_SEC}}%;\s+one\s+minute:\s+{{CPU_USAGE_1_MIN}}%;\s+five\s+minutes:\s+{{CPU_USAGE_5_MIN}}%\s*$`
+  match `\s*PID\s+Runtime\(ms\)\s+Invoked\s+uSecs\s+5Sec\s+1Min\s+5Min\s+TTY\s+Process\s*$`
+  match `\s*{{PROCESS_PID}}\s+{{PROCESS_RUNTIME}}\s+{{PROCESS_INVOKED}}\s+{{PROCESS_CPU_TIME_FOR_INVOCATION}}\s+{{PROCESS_CPU_USAGE_5_SEC}}%\s+{{PROCESS_CPU_USAGE_1_MIN}}%\s+{{PROCESS_CPU_USAGE_5_MIN}}%\s+{{PROCESS_TTY}}\s+{{PROCESS_NAME}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

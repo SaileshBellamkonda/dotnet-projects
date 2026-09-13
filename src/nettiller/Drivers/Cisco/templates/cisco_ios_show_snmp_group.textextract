@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_ios_show_snmp_group.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GROUPNAME `\S+` required
+field SECURITY_MODEL `[\s\S]+?`
+field CONTEXTNAME `[\s\S]+?`
+field STORAGE_TYPE `\S+`
+field READVIEW `[\s\S]+?`
+field WRITEVIEW `[\s\S]+?`
+field NOTIFYVIEW `[\s\S]+?`
+field ROW_STATUS `[\s\S]+?`
+field ACCESS_LIST `\S+`
+
+state Start
+  match `\s*groupname:\s*\S+\s+security\s+model:\s*[\s\S]+\s*$` then emit, fall-through
+  match `\s*groupname:\s*{{GROUPNAME}}\s+security\s+model:\s*{{SECURITY_MODEL}}\s*$`
+  match `\s*contextname:\s+{{CONTEXTNAME}}\s+storage-type:\s+{{STORAGE_TYPE}}\s*$`
+  match `\s*readview\s*:\s+{{READVIEW}}\s+writeview:\s+{{WRITEVIEW}}\s*$`
+  match `\s*notifyview:\s+{{NOTIFYVIEW}}\s*$`
+  match `\s*row\s+status:\s+{{ROW_STATUS}}(?:\s+access-list:\s+{{ACCESS_LIST}})*\s*$`
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

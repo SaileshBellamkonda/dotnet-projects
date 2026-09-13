@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/cisco_ios_show_stack-power.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field POWER_STACK_NAME `\S+`
+field STACK_MODE `\S+`
+field STACK_TOPOLOGY `\w+`
+field TOTAL_POWER `\d+`
+field RESERVED_POWER `\d+`
+field ALLOCATED_POWER `\d+`
+field SWITCH_AVAILABLE_POWER `\d+`
+field STACK_NUMBER `\d+`
+field POWER_SUPPLY_NUMBERS `\d+`
+
+state Start
+  match `\s*Power\s+Stack`
+  match `\s*Name\s+Mode`
+  match `\s*-+` then goto Power
+  match `\s*$`
+  match `.` then abort
+
+state Power
+  match `\s*{{POWER_STACK_NAME}}\s+{{STACK_MODE}}\s+{{STACK_TOPOLOGY}}\s+{{TOTAL_POWER}}\s+{{RESERVED_POWER}}\s+{{ALLOCATED_POWER}}\s+{{SWITCH_AVAILABLE_POWER}}\s+{{STACK_NUMBER}}\s+{{POWER_SUPPLY_NUMBERS}}` then emit
+  match `\s*$`
+  match `.` then abort

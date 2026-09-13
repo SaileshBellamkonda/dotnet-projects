@@ -1,0 +1,46 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_bgp_vrf_all_ipv4_unicast_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ACTIVE `best`
+field AS_PATH `(?:\d+(\s.*?)*(\s.?)*|(?:\d+\.\d+(\s.*?)*))|(?:Local.*)|(?:NONE)` required
+field COMMUNITY `(?:(?:(?:no-export|no-advertise|local-as|internet)|\d+\s?:\s?\d+)\s?)*`
+field FILTERED `received\s+only`
+field LOCAL_PREF `\d+`
+field METRIC `\d+`
+field NEIGHBOR `\S+`
+field NEIGHBOR_ID `\S+`
+field NEXT_HOP `\d+\.\d+\.\d+\.\d+`
+field ORIGIN `\S+`
+field PATH_TYPE `\S+`
+field PREFIX `[A-Fa-f0-9:\.]+` carry
+field PREFIX_LENGTH `\d+` carry
+field VALID `\w+`
+field VRF `\S+` carry
+field WEIGHT `\S+`
+
+state Start
+  match `BGP\s+routing\s+table\sinformation\s+for\s+VRF\s+{{VRF}}`
+  match `BGP\s+routing\s+table\s+entry\s+for\s+{{PREFIX}}/{{PREFIX_LENGTH}}`
+  match `Paths:`
+  match `Flags:`
+  match `\s+Advertised\s+path-id\s`
+  match `\s+Path\s+type:` then emit, fall-through
+  match `\s+Path\s+type:\s+{{PATH_TYPE}},\s+path\s+is\s+{{VALID}},\s+is\s+{{ACTIVE}}\s+path`
+  match `\s+Path\s+type:\s+{{PATH_TYPE}},\s+path\s+is\s+{{VALID}},\s+{{FILTERED}},`
+  match `\s+Path\s+type:\s+{{PATH_TYPE}},\s+path\s+is\s+{{VALID}}`
+  match `\s+AS-Path:\s+{{AS_PATH}}\s+,`
+  match `\s+AS-Path:\s+{{AS_PATH}},`
+  match `\s+{{NEXT_HOP}}\s+\(metric\s+\d+\)\s+from\s+{{NEIGHBOR}}\s+\({{NEIGHBOR_ID}}\)`
+  match `\s+Origin\s+{{ORIGIN}},\s+MED\s+{{METRIC}},\s+localpref\s+{{LOCAL_PREF}},\s+weight\s+{{WEIGHT}}`
+  match `\s+Origin\s+{{ORIGIN}},\s+MED\s+not\s+set,\s+localpref\s+{{LOCAL_PREF}},\s+weight\s+{{WEIGHT}}`
+  match `\s+Aggregated\s+by`
+  match `\s+Community:\s+{{COMMUNITY}}\s+$`
+  match `\s+Community:\s+{{COMMUNITY}}$`
+  match `\s+Extcommunity:\s+` then emit
+  match `\s+Path-id\s+\d+\s+`
+  match `\s+\b(?:\d{1,3}\.){3}\d{1,3}\b`
+  match `.` then abort

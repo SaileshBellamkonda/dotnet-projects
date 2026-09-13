@@ -1,0 +1,102 @@
+# Converted from ntc_templates/templates/cisco_ios_show_redundancy.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SYSTEM_UPTIME_YEARS `\d+`
+field SYSTEM_UPTIME_WEEKS `\d+`
+field SYSTEM_UPTIME_DAYS `\d+`
+field SYSTEM_UPTIME_HOURS `\d+`
+field SYSTEM_UPTIME_MINUTES `\d+`
+field SWITCHOVERS `\d+`
+field STANDBY_FAILURES `\d+`
+field LAST_SWITCHOVER_REASON `.+?`
+field HARDWARE_MODE `.+?`
+field CONFIGURED_REDUNDANCY_MODE `.+?`
+field OPERATING_REDUNDANCY_MODE `.+?`
+field MAINTENANCE_MODE `.+?`
+field COMMUNICATION_STATUS `.+?`
+field ACTIVE_SLOT `\S+`
+field ACTIVE_SOFTWARE_STATE `.+?`
+field ACTIVE_UPTIME_YEARS `\d+`
+field ACTIVE_UPTIME_WEEKS `\d+`
+field ACTIVE_UPTIME_DAYS `\d+`
+field ACTIVE_UPTIME_HOURS `\d+`
+field ACTIVE_UPTIME_MINUTES `\d+`
+field ACTIVE_MAJOR_RELEASE `\d+`
+field ACTIVE_MINOR_RELEASE `\d+`
+field ACTIVE_MAINTENANCE_RELEASE `\S+`
+field ACTIVE_BOOT_DIRECTORY `\S+`
+field ACTIVE_BOOT_FILE `\S+`
+field FAST_SWITCHOVER `\S+`
+field INITIAL_GARP `\S+`
+field ACTIVE_CONFIG_REGISTER `\S+`
+field STANDBY_SLOT `\S+`
+field STANDBY_SOFTWARE_STATE `.+?`
+field STANDBY_UPTIME_YEARS `\d+`
+field STANDBY_UPTIME_WEEKS `\d+`
+field STANDBY_UPTIME_DAYS `\d+`
+field STANDBY_UPTIME_HOURS `\d+`
+field STANDBY_UPTIME_MINUTES `\d+`
+field STANDBY_MAJOR_RELEASE `\d+`
+field STANDBY_MINOR_RELEASE `\d+`
+field STANDBY_MAINTENANCE_RELEASE `\S+`
+field STANDBY_BOOT_DIRECTORY `\S+`
+field STANDBY_BOOT_FILE `\S+`
+field STANDBY_CONFIG_REGISTER `\S+`
+field STANDBY_STATUS `.+?`
+
+
+state Start
+  match `Redundant\s+System\s+Information`
+  match `\s*-+\s*$`
+  match `\s*Available\s+system\s+uptime\s*=\s*({{SYSTEM_UPTIME_YEARS}}\s*year(s)?,)?\s*({{SYSTEM_UPTIME_WEEKS}}\s*week(s)?,)?\s*({{SYSTEM_UPTIME_DAYS}}\s*day(s)?,)?\s*({{SYSTEM_UPTIME_HOURS}}\s*hour(s)?,)?\s*{{SYSTEM_UPTIME_MINUTES}}\s*minute(s)?\s*$`
+  match `\s*Switchovers\s+system\s+experienced\s*=\s*{{SWITCHOVERS}}\s*$`
+  match `\s*Standby\s+failures\s*=\s*{{STANDBY_FAILURES}}\s*$`
+  match `\s*Last\s+switchover\s+reason\s*=\s*{{LAST_SWITCHOVER_REASON}}\s*$`
+  match `\s*Hardware\s+Mode\s*=\s*{{HARDWARE_MODE}}\s*$`
+  match `\s*Configured\s+Redundancy\s+Mode\s*=\s*{{CONFIGURED_REDUNDANCY_MODE}}\s*$`
+  match `\s*Operating\s+Redundancy\s+Mode\s*=\s*{{OPERATING_REDUNDANCY_MODE}}\s*$`
+  match `\s*Maintenance\s+Mode\s*=\s*{{MAINTENANCE_MODE}}\s*$`
+  match `\s*Communications\s*=\s*{{COMMUNICATION_STATUS}}\s*$`
+  match `\s*Current\s+Processor` then goto Current
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `\s*$`
+  match `.` then abort
+
+state Current
+  match `\s*-+\s*$`
+  match `\s*Active\s+Location\s*=\s*(slot|Switch)\s+{{ACTIVE_SLOT}}\s*$`
+  match `\s*Current\s+Software\s+state\s*=\s*{{ACTIVE_SOFTWARE_STATE}}\s*$`
+  match `\s*Uptime\s+in\s+current\s+state\s*=\s*({{ACTIVE_UPTIME_YEARS}}\s*year(s)?,)?\s*({{ACTIVE_UPTIME_WEEKS}}\s*week(s)?,)?\s*({{ACTIVE_UPTIME_DAYS}}\s*day(s)?,)?\s*({{ACTIVE_UPTIME_HOURS}}\s*hour(s)?,)?\s*{{ACTIVE_UPTIME_MINUTES}}\s*minute(s)?\s*$`
+  match `\s*Image\s+Version`
+  match `.+Version\s+{{ACTIVE_MAJOR_RELEASE}}\.{{ACTIVE_MINOR_RELEASE}}\({{ACTIVE_MAINTENANCE_RELEASE}}\)`
+  match `.+[Cc][Ii][Ss][Cc][Oo]`
+  match `.*(?:Copyright|Compiled|CONFIG_FILE|BOOTLDR)`
+  match `\s*BOOT\s*=\s*{{ACTIVE_BOOT_DIRECTORY}}:{{ACTIVE_BOOT_FILE}}\s*$`
+  match `\s*Fast\s+Switchover\s+=\s+{{FAST_SWITCHOVER}}`
+  match `\s*Initial\s+Garp\s+=\s+{{INITIAL_GARP}}`
+  match `\s*Configuration\s+register\s*=\s*{{ACTIVE_CONFIG_REGISTER}}\s*$`
+  match `Peer\s*\(slot:\s*unavailable\)\s*\w*\s*\w*\s*\w*\s*\w*\s*\w\s*\w*\s*\w*\s*\w*\s*\w*\s*\'{{STANDBY_STATUS}}\'\s*state$` then finish
+  match `\s*Peer\s+Processor` then goto Peer
+  match `\s*$`
+  match `.` then abort
+
+state Peer
+  match `\s*-+\s*$`
+  match `\s*Standby\s+Location\s*=\s*(slot|Switch)\s+{{STANDBY_SLOT}}\s*$`
+  match `\s*Current\s+Software\s+state\s*=\s*{{STANDBY_SOFTWARE_STATE}}\s*$`
+  match `\s*Uptime\s+in\s+current\s+state\s*=\s*({{STANDBY_UPTIME_YEARS}}\s*year(s)?,)?\s*({{STANDBY_UPTIME_WEEKS}}\s*week(s)?,)?\s*({{STANDBY_UPTIME_DAYS}}\s*day(s)?,)?\s*({{STANDBY_UPTIME_HOURS}}\s*hour(s)?,)?\s*{{STANDBY_UPTIME_MINUTES}}\s*minute(s)?\s*$`
+  match `\s*Image\s+Version`
+  match `.+Version\s+{{STANDBY_MAJOR_RELEASE}}\.{{STANDBY_MINOR_RELEASE}}\({{STANDBY_MAINTENANCE_RELEASE}}\)`
+  match `.+[Cc][Ii][Ss][Cc][Oo]`
+  match `.*(?:Copyright|Compiled|CONFIG_FILE|BOOTLDR)`
+  match `\s*BOOT\s*=\s*{{STANDBY_BOOT_DIRECTORY}}:{{STANDBY_BOOT_FILE}}\s*$`
+  match `\s*Configuration\s+register\s*=\s*{{STANDBY_CONFIG_REGISTER}}\s*$`
+  match `\s*$`
+  match `\s*Compiled\s*`
+  match `.` then abort

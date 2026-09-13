@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_xr_show_ipv6_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IPV6_ADDRESS `.+?`
+field AGE `\S+`
+field MAC_ADDRESS `\S+`
+field STATE `\S+`
+field INTERFACE `\S+`
+field LOCATION `\S+`
+
+state Start
+  match `\S+\s+\S+\s+\S+\s+\S+:\S+:\S+\.\S+\s+\S+\s*`
+  match `IPv6\s+Address\s+Age\s+Link-layer\s+Add(r?)\s+State\s+Interface\s+Location\s*$` then goto Begin
+  match `\s*$`
+  match `.` then abort
+
+state Begin
+  match `\[?{{IPV6_ADDRESS}}\]?\s+{{AGE}}\s+{{MAC_ADDRESS}}\s+{{STATE}}\s+{{INTERFACE}}\s+{{LOCATION}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

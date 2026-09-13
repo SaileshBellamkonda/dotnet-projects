@@ -1,0 +1,10 @@
+# The template platforms of the Cisco drivers: every name that DeviceDriver.GetTemplatePlatforms returns for a device type that the drivers of this package serve. A test keeps this list equal to that set.
+# The folder holds the templates, the catalog, the licence and the version of the collection they came from, and the platform file lies inside it because the package embeds the folder.
+
+cisco_asa
+cisco_ios
+cisco_nxos
+cisco_xr
+
+cisco_ioswlc no-templates   # falls back to cisco_ios
+cisco_xe no-templates   # falls back to cisco_ios

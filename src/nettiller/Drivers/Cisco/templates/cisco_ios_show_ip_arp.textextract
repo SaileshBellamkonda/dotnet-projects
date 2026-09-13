@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_arp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROTOCOL `\S+` required
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+` required
+field AGE `\S+` required
+field MAC_ADDRESS `\S+` required
+field TYPE `\S+` required
+field INTERFACE `\S+`
+
+state Start
+  match `Protocol\s+Address\s+Age\s*\(min\)\s+Hardware Addr\s+Type\s+Interface`
+  match `{{PROTOCOL}}\s+{{IP_ADDRESS}}\s+{{AGE}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{INTERFACE}}` then emit
+  match `{{PROTOCOL}}\s+{{IP_ADDRESS}}\s+{{AGE}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

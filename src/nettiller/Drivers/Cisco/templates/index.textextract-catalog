@@ -1,0 +1,348 @@
+# Converted from ntc_templates/templates/index of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract catalog syntax; the entries of platforms not listed in bundle-platforms.txt were removed; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+catalog 1
+
+# First line is the header fields for columns and is mandatory.
+# Regular expressions are supported in all fields except the first.
+# Last field supports variable length command completion.
+# abc[[xyz]] is expanded to abc(x(y(z)?)?)?, regexp inside [[]] is not supported
+#
+# Rules of Ordering:
+#  - OS in alphabetical order
+#  - Template name in length order (longest to shortest)
+#  - When Length is the same, use alphabetical order
+#  - Keep space between OS's
+#
+
+entry `cisco_asa` `sh(o(w)?)? modu(l(e)?)?` uses cisco_asa_show_module, cisco_asa_show_module_details, cisco_asa_show_module_status
+entry `cisco_asa` `sh(o(w)?)? (?:ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? object-(g(r(o(u(p)?)?)?)?)?|ob(j(e(c(t(-(g(r(o(u(p)?)?)?)?)?)?)?)?)?)?) ser(v(i(c(e)?)?)?)?` uses cisco_asa_show_running-config_object-group_service
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? all cr(y(p(t(o)?)?)?)? m(a(p)?)?` uses cisco_asa_show_running-config_all_crypto_map
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? o(b(j(e(c(t)?)?)?)?)? n(e(t(w(o(r(k)?)?)?)?)?)?` uses cisco_asa_show_running-config_object_network
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? o(b(j(e(c(t)?)?)?)?)? s(e(r(v(i(c(e)?)?)?)?)?)?` uses cisco_asa_show_running-config_object_service
+entry `cisco_asa` `sh(o(w)?)? asp t(a(b(l(e)?)?)?)? vpn-co(n(t(e(x(t)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_asa_show_asp_table_vpn-context_detail
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? access-gr(o(u(p)?)?)?` uses cisco_asa_show_running-config_access-group
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? cr(y(p(t(o)?)?)?)? ikev1` uses cisco_asa_show_running-config_crypto_ikev1
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? tu(n(n(e(l(-(g(r(o(u(p)?)?)?)?)?)?)?)?)?)?` uses cisco_asa_show_running-config_tunnel-group
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? cr(y(p(t(o)?)?)?)? m(a(p)?)?` uses cisco_asa_show_running-config_crypto_map
+entry `cisco_asa` `sh(o(w)?)? vpn-(s(e(s(s(i(o(n(d(b)?)?)?)?)?)?)?)?)? a(n(y(c(o(n(n(e(c(t)?)?)?)?)?)?)?)?)?` uses cisco_asa_show_vpn-sessiondb_anyconnect
+entry `cisco_asa` `sh(o(w)?)? vpn-(s(e(s(s(i(o(n(d(b)?)?)?)?)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)? l(2(l)?)?` uses cisco_asa_show_vpn-sessiondb_detail_l2l
+entry `cisco_asa` `sh(o(w)?)? cry(p(t(o)?)?)? ikev1 sa d(e(t(a(i(l)?)?)?)?)?` uses cisco_asa_show_crypto_ikev1_sa_detail
+entry `cisco_asa` `sh(o(w)?)? (?:ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? object-(g(r(o(u(p)?)?)?)?)?|ob(j(e(c(t(-(g(r(o(u(p)?)?)?)?)?)?)?)?)?)?) n(e(t(w(o(r(k)?)?)?)?)?)?` uses cisco_asa_show_object-group_network
+entry `cisco_asa` `sh(o(w)?)? ospf int(e(r(f(a(c(e)?)?)?)?)?)? brief` uses cisco_asa_show_ospf_interface_brief
+entry `cisco_asa` `sh(o(w)?)? po(r(t(-(c(h(a(n(n(e(l)?)?)?)?)?)?)?)?)?)? sum(m(a(r(y)?)?)?)?` uses cisco_asa_show_port-channel_summary
+entry `cisco_asa` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? ips(e(c)?)?` uses cisco_asa_show_running-config_ipsec
+entry `cisco_asa` `sh(o(w)?)? cpu u(s(a(g(e)?)?)?)? d(e(t(a(i(l(e(d)?)?)?)?)?)?)?` uses cisco_asa_show_cpu_usage_detailed
+entry `cisco_asa` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? ip br(i(e(f)?)?)?` uses cisco_asa_show_interface_ip_brief
+entry `cisco_asa` `sh(o(w)?)? ac(c(e(s(s(-(l(i(s(t)?)?)?)?)?)?)?)?)? (\S+ )?br(i(e(f)?)?)?` uses cisco_asa_show_access-list_brief
+entry `cisco_asa` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_asa_show_interface_detail
+entry `cisco_asa` `sh(o(w)?)? (?:cry(p(t(o)?)?)? ip(s(e(c)?)?)?|ipsec) sa` uses cisco_asa_show_crypto_ipsec_sa
+entry `cisco_asa` `sh(o(w)?)? res(o(u(r(c(e)?)?)?)?)? u(s(a(g(e)?)?)?)?` uses cisco_asa_show_resource_usage
+entry `cisco_asa` `sh(o(w)?)? ospf nei(g(h(b(o(r)?)?)?)?)?` uses cisco_asa_show_ospf_neighbor
+entry `cisco_asa` `sh(o(w)?)? vpn-(s(e(s(s(i(o(n(d(b)?)?)?)?)?)?)?)?)?` uses cisco_asa_show_vpn-sessiondb
+entry `cisco_asa` `sh(o(w)?)? ac(c(e(s(s(-(l(i(s(t)?)?)?)?)?)?)?)?)?` uses cisco_asa_show_access-list
+entry `cisco_asa` `sh(o(w)?)? bg(p)? s(u(m(m(a(r(y)?)?)?)?)?)?` uses cisco_asa_show_bgp_summary
+entry `cisco_asa` `(?:fa(i(l(o(v(e(r)?)?)?)?)?)?\s+e(x(e(c)?)?)?\s+)?sh(o(w)?)? lic(e(n(s(e)?)?)?)? a(l(l)?)?` uses cisco_asa_show_license_all
+entry `cisco_asa` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_asa_show_interface
+entry `cisco_asa` `sh(o(w)?)? inven(t(o(r(y)?)?)?)?` uses cisco_asa_show_inventory
+entry `cisco_asa` `sh(o(w)?)? asp d(r(o(p)?)?)?` uses cisco_asa_show_asp_drop
+entry `cisco_asa` `sh(o(w)?)? fa(i(l(o(v(e(r)?)?)?)?)?)?` uses cisco_asa_show_failover
+entry `cisco_asa` `sh(o(w)?)? log(g(i(n(g)?)?)?)?` uses cisco_asa_show_logging
+entry `cisco_asa` `sh(o(w)?)? ver(s(i(o(n)?)?)?)?` uses cisco_asa_show_version
+entry `cisco_asa` `sh(o(w)?)? ro(u(t(e)?)?)?` uses cisco_asa_show_route
+entry `cisco_asa` `sh(o(w)?)? x(l(a(t(e)?)?)?)?` uses cisco_asa_show_xlate
+entry `cisco_asa` `sh(o(w)?)? nam(e)?` uses cisco_asa_show_name
+entry `cisco_(asa|ftd)` `sh(o(w)?)? arp` uses cisco_asa_show_arp
+entry `cisco_asa` `sh(o(w)?)? nat` uses cisco_asa_show_nat
+entry `cisco_(asa|ftd)` `ping` uses cisco_asa_ping
+entry `cisco_asa` `dir` uses cisco_asa_dir
+
+entry `cisco_ios` `sh(o(w)?)? mod(u(l(e)?)?)?` uses cisco_ios_show_module, cisco_ios_show_module_status, cisco_ios_show_module_submodule, cisco_ios_show_module_online_diag
+entry `cisco_ios` `sh(o(w)?)? sw(i(t(c(h)?)?)?)?( d(e(t(a(i(l)?)?)?)?)?)?\s*$` uses cisco_ios_show_switch_detail, cisco_ios_show_switch_detail_stack_ports
+entry `cisco_ios` `show authen(t(i(c(a(t(i(o(n)?)?)?)?)?)?)?)? ses(s(i(o(n(s)?)?)?)?)? met(h(o(d)?)?)?(\s+d(o(t(1(x)?)?)?)?|\s+m(a(b)?)?)? det(a(i(l(s)?)?)?)?` uses cisco_ios_show_authentication_sessions_method_details
+entry `cisco_ios` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? p(a(r(t(i(t(i(o(n)?)?)?)?)?)?)?)? a(c(c(e(s(s(-(l(i(s(t)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_running-config_partition_access-list
+entry `cisco_ios` `sh(o(w)?)? ip bgp nei(g(h(b(o(r(s)?)?)?)?)?)?(\s+\d+\.\d+\.\d+\.\d+)? adv(e(r(t(i(s(e(d(-(r(o(u(t(e(s)?)?)?)?)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_ip_bgp_neighbors_advertised-routes
+entry `cisco_ios` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? p(a(r(t(i(t(i(o(n)?)?)?)?)?)?)?)? route-(m(a(p)?)?)?` uses cisco_ios_show_running-config_partition_route-map
+entry `cisco_ios` `sh(o(w)?)? por(t(-(s(e(c(u(r(i(t(y)?)?)?)?)?)?)?)?)?)? i(n(t(e(r(f(a(c(e)?)?)?)?)?)?)?)? (\S+)` uses cisco_ios_show_port-security_interface_interface
+entry `cisco_ios` `sh(o(w)?)? endp(o(i(n(t(-(t(r(a(c(k(e(r)?)?)?)?)?)?)?)?)?)?)?)? tr(a(c(k(e(r(-(g(r(o(u(p)?)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_endpoint-tracker_tracker-group
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)? st(a(t(u(s)?)?)?)? err-d(i(s(a(b(l(e(d)?)?)?)?)?)?)?` uses cisco_ios_show_interfaces_status_err-disabled
+entry `cisco_ios` `sh(o(w)?)? sdw(a(n)?)? tunnel st(a(t(i(s(t(i(c(s)?)?)?)?)?)?)?)? ta(b(l(e)?)?)?` uses cisco_ios_show_sdwan_tunnel_statistics_table
+entry `cisco_ios` `sh(o(w)?)? wireless tag policy sum(m(a(r(y)?)?)?)?` uses cisco_ios_show_wireless_tag_policy_summary
+entry `cisco_ios` `sh(o(w)?)? cap(a(b(i(l(i(t(y)?)?)?)?)?)?)? f(e(a(t(u(r(e)?)?)?)?)?)? r(o(u(t(i(n(g)?)?)?)?)?)?` uses cisco_ios_show_capability_feature_routing
+entry `cisco_ios` `sh(o(w)?)? ip bgp vpnv4 all nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_ios_show_ip_bgp_vpnv4_all_neighbors
+entry `cisco_ios` `sh(o(w)?)? ip ei(g(r(p)?)?)? i(n(t(e(r(f(a(c(e(s)?)?)?)?)?)?)?)?)? de(t(a(i(l)?)?)?)?` uses cisco_ios_show_ip_eigrp_interfaces_detail
+entry `cisco_ios` `sh(o(w)?)? ip ei(g(r(p)?)?)? nei(g(h(b(o(r(s)?)?)?)?)?)? de(t(a(i(l)?)?)?)?` uses cisco_ios_show_ip_eigrp_neighbors_detail
+entry `cisco_ios` `sh(o(w)?)? sdw(a(n)?)? cont(r(o(l)?)?)? connections` uses cisco_ios_show_sdwan_control_connections
+entry `cisco_ios` `sh(o(w)?)? ip dhcp sn(o(o(p(i(n(g)?)?)?)?)?)? bi(n(d(i(n(g)?)?)?)?)?` uses cisco_ios_show_ip_dhcp_snooping_binding
+entry `cisco_ios` `sh(o(w)?)? ip ospf data(b(a(s(e)?)?)?)? ne(t(w(o(r(k)?)?)?)?)?` uses cisco_ios_show_ip_ospf_database_network
+entry `cisco_ios` `sh(o(w)?)? ru(n(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)?)? in(t(e(r(f(a(c(e)?)?)?)?)?)?)?` uses cisco_ios_show_running-config_interface
+entry `cisco_ios` `sh(o(w)?)? sdw(a(n)?)? bf(d)? ses(s(i(o(n(s)?)?)?)?)? ta(b(l(e)?)?)?` uses cisco_ios_show_sdwan_bfd_sessions_table
+entry `cisco_ios` `show authen(t(i(c(a(t(i(o(n)?)?)?)?)?)?)?)? ses(s(i(o(n(s)?)?)?)?)?` uses cisco_ios_show_authentication_sessions
+entry `cisco_ios` `sh(o(w)?)? cry(p(t(o)?)?)? p(k(i)?)? ce(r(t(i(f(i(c(a(t(e(s)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_crypto_pki_certificates
+entry `cisco_ios` `sh(o(w)?)? env(i(r(o(n(m(e(n(t)?)?)?)?)?)?)?)? t(e(m(p(e(r(a(t(u(r(e)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_environment_temperature
+entry `cisco_ios` `sh(o(w)?)? ip ospf data(b(a(s(e)?)?)?)? r(o(u(t(e(r)?)?)?)?)?` uses cisco_ios_show_ip_ospf_database_router
+entry `cisco_ios` `sh(o(w)?)? ip ospf int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_ios_show_ip_ospf_interface_brief
+entry `cisco_ios` `sh(o(w)?)? ip ospf nei(g(h(b(o(r(s)?)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_ios_show_ip_ospf_neighbor_detail
+entry `cisco_ios` `sh(o(w)?)? pro(c(e(s(s(e(s)?)?)?)?)?)? mem(o(r(y)?)?)? so(r(t(e(d)?)?)?)?` uses cisco_ios_show_processes_memory_sorted
+entry `cisco_ios` `sh(o(w)?)? cry(p(t(o)?)?)? ip(s(e(c)?)?)? sa d(e(t(a(i(l)?)?)?)?)?` uses cisco_ios_show_crypto_ipsec_sa_detail
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)?(?: (?:\S+))? des(c(r(i(p(t(i(o(n)?)?)?)?)?)?)?)?` uses cisco_ios_show_interfaces_description
+entry `cisco_ios` `sh(o(w)?)? ip de(v(i(c(e)?)?)?)? t(r(a(c(k(i(n(g)?)?)?)?)?)?)? a(l(l)?)?` uses cisco_ios_show_ip_device_tracking_all
+entry `cisco_ios` `sh(o(w)?)? bf(d)? n(e(i(g(h(b(o(r(s)?)?)?)?)?)?)?)? (?:(?:ipv\d+|client \S+) )?de(t(a(i(l(s)?)?)?)?)?` uses cisco_ios_show_bfd_neighbors_details
+entry `cisco_ios` `sh(o(w)?)? cry(p(t(o)?)?)? se(s(s(i(o(n)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_ios_show_crypto_session_detail
+entry `cisco_ios` `sh(o(w)?)? env(i(r(o(n(m(e(n(t)?)?)?)?)?)?)?)? p(o(w(e(r)?)?)?)? a(l(l)?)?` uses cisco_ios_show_environment_power_all
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? trans(c(e(i(v(e(r)?)?)?)?)?)?` uses cisco_ios_show_interface_transceiver
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)?(?: (?:\S+))? sw(i(t(c(h(p(o(r(t)?)?)?)?)?)?)?)?` uses cisco_ios_show_interfaces_switchport
+entry `cisco_ios` `sh(o(w)?)? ip http ser(v(e(r)?)?)? statu(s)?` uses cisco_ios_show_ip_http_server_status
+entry `cisco_ios` `sh(o(w)?)? lld(p)? neig(h(b(o(r(s)?)?)?)?)? det(a(i(l)?)?)?` uses cisco_ios_show_lldp_neighbors_detail
+entry `cisco_ios` `sh(o(w)?)? c(d(p)?)? neig(h(b(o(r(s)?)?)?)?)? det(a(i(l)?)?)?` uses cisco_ios_show_cdp_neighbors_detail
+entry `cisco_ios` `sh(o(w)?)? etherchann(e(l)?)? summ(a(r(y)?)?)?` uses cisco_ios_show_etherchannel_summary
+entry `cisco_ios` `sh(o(w)?)? ipv(6)? i(n(t(e(r(f(a(c(e)?)?)?)?)?)?)?)? b(r(i(e(f)?)?)?)?` uses cisco_ios_show_ipv6_interface_brief
+entry `cisco_ios` `sh(o(w)?)? ip nat translation(s)?` uses cisco_ios_show_ip_nat_translations
+entry `cisco_ios` `sh(o(w)?)? m(p(l(s)?)?)? l2(t(r(a(n(s(p(o(r(t)?)?)?)?)?)?)?)?)? v(c)?` uses cisco_ios_show_mpls_l2transport_vc
+entry `cisco_ios` `sh(o(w)?)? ip ei(g(r(p)?)?)? nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_ios_show_ip_eigrp_neighbors
+entry `cisco_ios` `sh(o(w)?)? ip fl(o(w)?)? top(-(t(a(l(k(e(r(s)?)?)?)?)?)?)?)?` uses cisco_ios_show_ip_flow_toptalkers
+entry `cisco_ios` `sh(o(w)?)? ip int(e(r(f(a(c(e)?)?)?)?)?)? br(i(e(f)?)?)?` uses cisco_ios_show_ip_interface_brief
+entry `cisco_ios` `sh(o(w)?)? sp(a(n(n(i(n(g(-(t(r(e(e)?)?)?)?)?)?)?)?)?)?)? ro(o(t)?)?` uses cisco_ios_show_spanning-tree_root
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)?(?: (?:\S+))? st(a(t(u(s)?)?)?)?` uses cisco_ios_show_interfaces_status
+entry `cisco_ios` `sh(o(w)?)? ip eigrp top(o(l(o(g(y)?)?)?)?)?` uses cisco_ios_show_ip_eigrp_topology
+entry `cisco_ios` `sh(o(w)?)? ip sou(r(c(e)?)?)? b(i(n(d(i(n(g)?)?)?)?)?)?` uses cisco_ios_show_ip_source_binding
+entry `cisco_ios` `sh(o(w)?)? ip vr(f)? in(t(e(r(f(a(c(e(s)?)?)?)?)?)?)?)?` uses cisco_ios_show_ip_vrf_interfaces
+entry `cisco_ios` `sh(o(w)?)? ipv6 acce(s(s(-(l(i(s(t(s)?)?)?)?)?)?)?)?` uses cisco_ios_show_ipv6_access-lists
+entry `cisco_ios` `sh(o(w)?)? mac(-(a(d(d(r(e(s(s(-(t(a(b(l(e)?)?)?)?)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_mac-address-table
+entry `cisco_ios` `sh(o(w)?)? sdw(a(n)?)? bf(d)? su(m(m(a(r(y)?)?)?)?)?` uses cisco_ios_show_sdwan_bfd_summary
+entry `cisco_ios` `sh(o(w)?)? ap c(d(p)?)? n(e(i(g(h(b(o(r(s)?)?)?)?)?)?)?)?` uses cisco_ios_show_ap_cdp_neighbors
+entry `cisco_ios` `sh(o(w)?)? endp(o(i(n(t(-(t(r(a(c(k(e(r)?)?)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_endpoint-tracker
+entry `cisco_ios` `sh(o(w)?)? ip bgp nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_ios_show_ip_bgp_neighbors
+entry `cisco_ios` `sh(o(w)?)? ip ospf data(b(a(s(e)?)?)?)?` uses cisco_ios_show_ip_ospf_database
+entry `cisco_ios` `sh(o(w)?)? ip ospf nei(g(h(b(o(r)?)?)?)?)?` uses cisco_ios_show_ip_ospf_neighbor
+entry `cisco_ios` `sh(o(w)?)? ip ro(u(t(e)?)?)? sum(m(a(r(y)?)?)?)?` uses cisco_ios_show_ip_route_summary
+entry `cisco_ios` `sh(o(w)?)? ct(s)? c(r(e(d(e(n(t(i(a(l(s)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_cts_credentials
+entry `cisco_ios` `sh(o(w)?)? ip acce(s(s(-(l(i(s(t(s)?)?)?)?)?)?)?)?` uses cisco_ios_show_ip_access-lists
+entry `cisco_ios` `sh(o(w)?)? ip dh(c(p)?)? b(i(n(d(i(n(g)?)?)?)?)?)?` uses cisco_ios_show_ip_dhcp_binding
+entry `cisco_ios` `sh(o(w)?)? mpls interfa(c(e(s)?)?)?` uses cisco_ios_show_mpls_interfaces
+entry `cisco_ios` `sh(o(w)?)? pow(e(r)?)? a(v(a(i(l(a(b(l(e)?)?)?)?)?)?)?)?` uses cisco_ios_show_power_available
+entry `cisco_ios` `sh(o(w)?)? sdw(a(n)?)? om(p)? pe(e(r(s)?)?)?` uses cisco_ios_show_sdwan_omp_peers
+entry `cisco_ios` `show access-s(e(s(s(i(o(n)?)?)?)?)?)?` uses cisco_ios_show_access-session
+entry `cisco_ios` `sh(o(w)?)? alert (c(o(u(n(t(e(r(s)?)?)?)?)?)?)?)?` uses cisco_ios_show_alert_counters
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)? li(n(k)?)?` uses cisco_ios_show_interface_link
+entry `cisco_ios` `sh(o(w)?)? ip bgp (?:all\s+)?sum(m(a(r(y)?)?)?)?` uses cisco_ios_show_ip_bgp_summary
+entry `cisco_ios` `sh(o(w)?)? ip pre(f(i(x(-(l(i(s(t)?)?)?)?)?)?)?)?` uses cisco_ios_show_ip_prefix-list
+entry `cisco_ios` `sh(o(w)?)? ipv(6)? ne(i(g(h(b(o(r(s)?)?)?)?)?)?)?` uses cisco_ios_show_ipv6_neighbors
+entry `cisco_ios` `sh(o(w)?)? isis ne(i(g(h(b(o(r(s)?)?)?)?)?)?)?` uses cisco_ios_show_isis_neighbors
+entry `cisco_ios` `sh(o(w)?)? lic(e(n(s(e)?)?)?)? st(a(t(u(s)?)?)?)?` uses cisco_ios_show_license_status
+entry `cisco_ios` `sh(o(w)?)? lld(p)? neig(h(b(o(r(s)?)?)?)?)?` uses cisco_ios_show_lldp_neighbors
+entry `cisco_ios` `sh(o(w)?)? pow(e(r)?)? su(p(p(l(i(e(s)?)?)?)?)?)?` uses cisco_ios_show_power_supplies
+entry `cisco_ios` `sh(o(w)?)? sn(m(p)?)? com(m(u(n(i(t(y)?)?)?)?)?)?` uses cisco_ios_show_snmp_community
+entry `cisco_ios` `sh(o(w)?)? sw(i(t(c(h)?)?)?)? vi(r(t(u(a(l)?)?)?)?)?` uses cisco_ios_show_switch_virtual
+entry `cisco_ios` `sh(o(w)?)? c(d(p)?)? neig(h(b(o(r(s)?)?)?)?)?` uses cisco_ios_show_cdp_neighbors
+entry `cisco_ios` `sh(o(w)?)? cont(r(o(l(l(e(r(s)?)?)?)?)?)?)? t1` uses cisco_ios_show_controller_t1
+entry `cisco_ios` `sh(o(w)?)? ho(s(t(s)?)?)? summary` uses cisco_ios_show_hosts_summary
+entry `cisco_ios` `sh(o(w)?)? ip ce(f)?.+?d(e(t(a(i(l)?)?)?)?)?` uses cisco_ios_show_ip_cef_detail
+entry `cisco_ios` `sh(o(w)?)? plat(f(o(r(m)?)?)?)? di(a(g)?)?` uses cisco_ios_show_platform_diag
+entry `cisco_ios` `sh(o(w)?)? proc(e(s(s(e(s)?)?)?)?)? (c(p(u)?)?)?` uses cisco_ios_show_processes_cpu
+entry `cisco_ios` `sh(o(w)?)? sp(a(n(n(i(n(g(-(t(r(e(e)?)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_spanning-tree
+entry `cisco_ios` `sh(o(w)?)? standby(?:\s+\S+)? br(i(e(f)?)?)?` uses cisco_ios_show_standby_brief
+entry `cisco_ios` `sh(o(w)?)? fi(l(e)?)? s(y(s(t(e(m(s)?)?)?)?)?)?` uses cisco_ios_show_file_systems
+entry `cisco_ios` `sh(o(w)?)? ip int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_ios_show_ip_interface
+entry `cisco_ios` `sh(o(w)?)? ob(j(e(c(t(-(g(r(o(u(p)?)?)?)?)?)?)?)?)?)?` uses cisco_ios_show_object-group
+entry `cisco_ios` `sh(o(w)?)? pow(e(r)?)? i(n(l(i(n(e)?)?)?)?)?` uses cisco_ios_show_power_inline
+entry `cisco_ios` `sh(o(w)?)? pow(e(r)?)? st(a(t(u(s)?)?)?)?` uses cisco_ios_show_power_status
+entry `cisco_ios` `sh(o(w)?)? rep topology` uses cisco_ios_show_rep_topology
+entry `cisco_ios` `sh(o(w)?)? acc(e(s(s(-(l(i(s(t)?)?)?)?)?)?)?)?` uses cisco_ios_show_access-list
+entry `cisco_ios` `sh(o(w)?)? isd(n)? st(a(t(u(s)?)?)?)?` uses cisco_ios_show_isdn_status
+entry `cisco_ios` `sh(o(w)?)? stack-(p(o(w(e(r)?)?)?)?)?` uses cisco_ios_show_stack-power
+entry `cisco_ios` `sh(o(w)?)? ap sum(m(a(r(y)?)?)?)?` uses cisco_ios_show_ap_summary
+entry `cisco_ios` `sh(o(w)?)? dh(c(p)?)? l(e(a(s(e)?)?)?)?` uses cisco_ios_show_dhcp_lease
+entry `cisco_ios` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)?(?: (?:\S+))?` uses cisco_ios_show_interfaces
+entry `cisco_ios` `sh(o(w)?)? ipv6 r(o(u(t(e)?)?)?)?` uses cisco_ios_show_ipv6_route
+entry `cisco_ios` `sh(o(w)?)? pol(i(c(y(-(m(a(p)?)?)?)?)?)?)?` uses cisco_ios_show_policy-map
+entry `cisco_ios` `sh(o(w)?)? pow(e(r)?)? u(s(e(d)?)?)?` uses cisco_ios_show_power_used
+entry `cisco_ios` `sh(o(w)?)? redu(n(d(a(n(c(y)?)?)?)?)?)?` uses cisco_ios_show_redundancy
+entry `cisco_ios` `sh(o(w)?)? snm(p)? g(r(o(u(p)?)?)?)?` uses cisco_ios_show_snmp_group
+entry `cisco_ios` `sh(o(w)?)? vlan g(r(o(u(p)?)?)?)?` uses cisco_ios_show_vlan_group
+entry `cisco_ios` `sh(o(w)?)? vrf detail` uses cisco_ios_show_vrf_detail
+entry `cisco_ios` `sh(o(w)?)? vrr(p)? b(r(i(e(f)?)?)?)?` uses cisco_ios_show_vrrp_brief
+entry `cisco_ios` `sh(o(w)?)? vtp stat(u(s)?)?` uses cisco_ios_show_vtp_status
+entry `cisco_ios` `sh(o(w)?)? ad(j(a(c(e(n(c(y)?)?)?)?)?)?)?` uses cisco_ios_show_adjacency
+entry `cisco_ios` `sh(o(w)?)? dot1x a(l(l)?)?` uses cisco_ios_show_dot1x_all
+entry `cisco_ios` `sh(o(w)?)? inven(t(o(r(y)?)?)?)?` uses cisco_ios_show_inventory
+entry `cisco_ios` `sh(o(w)?)? ip mr(o(u(t(e)?)?)?)?` uses cisco_ios_show_ip_mroute
+entry `cisco_ios` `sh(o(w)?)? nv(e)? p(e(e(r(s)?)?)?)?` uses cisco_ios_show_nve_peers
+entry `cisco_ios` `sh(o(w)?)? route-m(a(p)?)?` uses cisco_ios_show_route-map
+entry `cisco_ios` `sh(o(w)?)? sn(m(p)?)? u(s(e(r)?)?)?` uses cisco_ios_show_snmp_user
+entry `cisco_ios` `sh(o(w)?)? ct(s)? pa(c(s)?)?` uses cisco_ios_show_cts_pacs
+entry `cisco_ios` `sh(o(w)?)? ip r(o(u(t(e)?)?)?)?` uses cisco_ios_show_ip_route
+entry `cisco_ios` `sh(o(w)?)? plat(f(o(r(m)?)?)?)?` uses cisco_ios_show_platform
+entry `cisco_ios` `sh(o(w)?)? vrr(p)? a(l(l)?)?` uses cisco_ios_show_vrrp_all
+entry `cisco_ios` `sh(o(w)?)? alia(s(e(s)?)?)?` uses cisco_ios_show_aliases
+entry `cisco_ios` `sh(o(w)?)? arc(h(i(v(e)?)?)?)?` uses cisco_ios_show_archive
+entry `cisco_ios` `sh(o(w)?)? lic(e(n(s(e)?)?)?)?` uses cisco_ios_show_license
+entry `cisco_ios` `sh(o(w)?)? log(g(i(n(g)?)?)?)?` uses cisco_ios_show_logging
+entry `cisco_ios` `sh(o(w)?)? nv(e)? v(n(i)?)?` uses cisco_ios_show_nve_vni
+entry `cisco_ios` `sh(o(w)?)? sta(n(d(b(y)?)?)?)?` uses cisco_ios_show_standby
+entry `cisco_ios` `sh(o(w)?)? ver(s(i(o(n)?)?)?)?` uses cisco_ios_show_version
+entry `cisco_ios` `sh(o(w)?)? i(p)? a(r(p)?)?` uses cisco_ios_show_ip_arp
+entry `cisco_ios` `sh(o(w)?)? i(p)? bgp` uses cisco_ios_show_ip_bgp
+entry `cisco_ios` `sh(o(w)?)? ip ce(f)?(?: vrf? \S+)?\s*$` uses cisco_ios_show_ip_cef
+entry `cisco_ios` `sh(o(w)?)? tacacs` uses cisco_ios_show_tacacs
+entry `cisco_ios` `sh(o(w)?)? clo(c(k)?)?` uses cisco_ios_show_clock
+entry `cisco_ios` `sh(o(w)?)? dm(v(p(n)?)?)?` uses cisco_ios_show_dmvpn
+entry `cisco_ios` `sh(o(w)?)? users(?: (?:a(l(l)?)?))?` uses cisco_ios_show_users
+entry `cisco_ios` `sh(o(w)?)? vlans` uses cisco_ios_show_vlans
+entry `cisco_ios` `tr(a(c(e(r(o(u(t(e)?)?)?)?)?)?)?)?` uses cisco_ios_traceroute
+entry `cisco_ios` `sh(o(w)?)? boot` uses cisco_ios_show_boot
+entry `cisco_ios` `sh(o(w)?)? vlan` uses cisco_ios_show_vlan
+entry `cisco_ios` `sh(o(w)?)? arp` uses cisco_ios_show_arp
+entry `cisco_ios` `sh(o(w)?)? vrf` uses cisco_ios_show_vrf
+entry `cisco_ios` `ping` uses cisco_ios_ping
+entry `cisco_ios` `dir` uses cisco_ios_dir
+
+entry `cisco_nxos` `sh(o(w)?)? bg(p)? v(r(f)?)? (\S+) ipv4 uni(c(a(s(t)?)?)?)? neigh(b(o(r(s)?)?)?)?(\s+\S+)? (ro(utes)?|a(dvertised-routes)?|re(ceived-routes)?)` uses cisco_nxos_show_bgp_vrf_all_ipv4_unicast_neighbors_routes
+entry `cisco_nxos` `sh(o(w)?)? ha(r(d(w(a(r(e)?)?)?)?)?)? i(n(t(e(r(n(a(l)?)?)?)?)?)?)? bi(g(s(u(r)?)?)?)? al(l(-(p(o(r(t(s)?)?)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_nxos_show_hardware_internal_bigsur_all-ports_detail
+entry `cisco_nxos` `sh(o(w)?)? l2ri(b)? i(n(t(e(r(n(a(l)?)?)?)?)?)?)? pe(r(m(a(n(e(n(t(l(y(-(f(r(o(z(e(n(-(l(i(s(t)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_l2rib_internal_permanently-frozen-list
+entry `cisco_nxos` `sh(o(w)?)? bg(p)? v(r(f)?)? (\S+) ipv4 uni(c(a(s(t)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_nxos_show_bgp_vrf_all_ipv4_unicast_detail
+entry `cisco_nxos` `sh(o(w)?)? ip pim int(e(r(f(a(c(e)?)?)?)?)?)? br(i(e(f)?)?)? vrf all` uses cisco_nxos_show_ip_pim_interface_brief_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? nv(e)? vn(i)? int(e(r(f(a(c(e)?)?)?)?)?)? nv(e)? 1 det(a(i(l)?)?)?` uses cisco_nxos_show_nve_vni_interface_nve_1_detail
+entry `cisco_nxos` `sh(o(w)?)? configu(r(a(t(i(o(n)?)?)?)?)?)? s(e(s(s(i(o(n)?)?)?)?)?)? su(m(m(a(r(y)?)?)?)?)?` uses cisco_nxos_show_configuration_session_summary
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? st(a(t(u(s)?)?)?)? err-d(i(s(a(b(l(e(d)?)?)?)?)?)?)?` uses cisco_nxos_show_interface_status_err-disabled
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? tra(n(s(c(e(i(v(e(r)?)?)?)?)?)?)?)? de(t(a(i(l(s)?)?)?)?)?` uses cisco_nxos_show_interface_transceiver_details
+entry `cisco_nxos` `sh(o(w)?)? ip dh(c(p)?)? sn(o(o(p(i(n(g)?)?)?)?)?)? st(a(t(i(s(t(i(c(s)?)?)?)?)?)?)?)?` uses cisco_nxos_show_ip_dhcp_snooping_statistics
+entry `cisco_nxos` `sh(o(w)?)? ip pim group(-(r(a(n(g(e)?)?)?)?)?)? vrf all` uses cisco_nxos_show_ip_pim_group-range_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? env(i(r(o(n(m(e(n(t)?)?)?)?)?)?)?)? t(e(m(p(e(r(a(t(u(r(e)?)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_environment_temperature
+entry `cisco_nxos` `sh(o(w)?)? ip msdp summary vrf all` uses cisco_nxos_show_ip_msdp_summary_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? ip ospf int(e(r(f(a(c(e)?)?)?)?)?)? b(r(i(e(f)?)?)?)?(?: vrf \S+)?\s*$` uses cisco_nxos_show_ip_ospf_interface_brief
+entry `cisco_nxos` `sh(o(w)?)? ip pim nei(g(h(b(o(r)?)?)?)?)? vrf all` uses cisco_nxos_show_ip_pim_neighbor_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)?(?: (?:\S+))? cap(a(b(i(l(i(t(i(e(s)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_interface_capabilities
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? sn(m(p(-(i(f(i(n(d(e(x)?)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_interface_snmp-ifindex
+entry `cisco_nxos` `sh(o(w)?)? fo(r(w(a(r(d(i(n(g)?)?)?)?)?)?)?)? ipv4 ro(u(t(e)?)?)?` uses cisco_nxos_show_forwarding_ipv4_route
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? desc(r(i(p(t(i(o(n)?)?)?)?)?)?)?` uses cisco_nxos_show_interface_description
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? tra(n(s(c(e(i(v(e(r)?)?)?)?)?)?)?)?` uses cisco_nxos_show_interface_transceiver
+entry `cisco_nxos` `sh(o(w)?)? i(p)? a(r(p)?)? det(a(i(l)?)?)? vrf all` uses cisco_nxos_show_ip_arp_detail_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? ip dh(c(p)?)? r(e(l(a(y)?)?)?)? a(d(d(r(e(s(s)?)?)?)?)?)?` uses cisco_nxos_show_ip_dhcp_relay_address
+entry `cisco_nxos` `sh(o(w)?)? ll(d(p)?)? nei(g(h(b(o(r(s)?)?)?)?)?)? d(e(t(a(i(l)?)?)?)?)?` uses cisco_nxos_show_lldp_neighbors_detail
+entry `cisco_nxos` `sh(o(w)?)? c(d(p)?)? neig(h(b(o(r(s)?)?)?)?)? det(a(i(l)?)?)?` uses cisco_nxos_show_cdp_neighbors_detail
+entry `cisco_nxos` `sh(o(w)?)? fo(r(w(a(r(d(i(n(g)?)?)?)?)?)?)?)? (?:ipv4 )?ad(j(a(c(e(n(c(y)?)?)?)?)?)?)?` uses cisco_nxos_show_forwarding_adjacency
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)?(\s+.+)? sw(i(t(c(h(p(o(r(t)?)?)?)?)?)?)?)?` uses cisco_nxos_show_interface_switchport
+entry `cisco_nxos` `sh(o(w)?)? ip interf(a(c(e)?)?)? v(r(f)?)? a(l(l)?)?` uses cisco_nxos_show_ip_interface_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? ipv(6)? interf(a(c(e)?)?)? b(r(i(e(f)?)?)?)?` uses cisco_nxos_show_ipv6_interface_brief
+entry `cisco_nxos` `sh(o(w)?)? po(r(t(-(c(h(a(n(n(e(l)?)?)?)?)?)?)?)?)?)? sum(m(a(r(y)?)?)?)?` uses cisco_nxos_show_port-channel_summary
+entry `cisco_nxos` `sh(o(w)?)? cts inte(r(f(a(c(e)?)?)?)?)? br(i(e(f)?)?)?` uses cisco_nxos_show_cts_interface_brief
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? bre(a(k(o(u(t)?)?)?)?)?` uses cisco_nxos_show_interface_breakout
+entry `cisco_nxos` `sh(o(w)?)? ip b(g(p)?)? (?:all\s+)?s(u(m(m(a(r(y)?)?)?)?)?)? v(r(f)?)?` uses cisco_nxos_show_ip_bgp_summary_vrf
+entry `cisco_nxos` `sh(o(w)?)? ip ei(g(r(p)?)?)? nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_nxos_show_ip_eigrp_neighbors
+entry `cisco_nxos` `sh(o(w)?)? ip int(e(r(f(a(c(e)?)?)?)?)?)? b(r(i(e(f)?)?)?)?(?: vrf \S+)?\s*$` uses cisco_nxos_show_ip_interface_brief
+entry `cisco_nxos` `sh(o(w)?)? ip mr(o(u(t(e(s)?)?)?)?)? vrf al(l)?` uses cisco_nxos_show_ip_mroutes_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? sp(a(n)?)?ning-tree root` uses cisco_nxos_show_spanning-tree_root
+entry `cisco_nxos` `sh(o(w)?)? ct(s)? inter(f(a(c(e)?)?)?)? al(l)?` uses cisco_nxos_show_cts_interface_all
+entry `cisco_nxos` `sh(o(w)?)? ip comm(u(n(i(t(y(-(l(i(s(t)?)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_ip_community-list
+entry `cisco_nxos` `sh(o(w)?)? ip pim rp vrf all` uses cisco_nxos_show_ip_pim_rp_vrf_all
+entry `cisco_nxos` `sh(o(w)?)? m(a(c)?)? addr(e(s(s(-(t(a(b(l(e)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_mac_address-table
+entry `cisco_nxos` `sh(o(w)?)? fabricpath route` uses cisco_nxos_show_fabricpath_route
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? st(a(t(u(s)?)?)?)?` uses cisco_nxos_show_interface_status
+entry `cisco_nxos` `sh(o(w)?)? ip bgp nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_nxos_show_ip_bgp_neighbors
+entry `cisco_nxos` `sh(o(w)?)? ip o(s(p(f)?)?)? d(a(t(a(b(a(s(e)?)?)?)?)?)?)?` uses cisco_nxos_show_ip_ospf_database
+entry `cisco_nxos` `sh(o(w)?)? ip ospf nei(g(h(b(o(r)?)?)?)?)?` uses cisco_nxos_show_ip_ospf_neighbor
+entry `cisco_nxos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? bri(e(f)?)?` uses cisco_nxos_show_interface_brief
+entry `cisco_nxos` `sh(o(w)?)? fl(o(g(i)?)?)? d(a(t(a(b(a(s(e)?)?)?)?)?)?)?` uses cisco_nxos_show_flogi_database
+entry `cisco_nxos` `sh(o(w)?)? ip b(g(p)?)? s(u(m(m(a(r(y)?)?)?)?)?)?` uses cisco_nxos_show_ip_bgp_summary
+entry `cisco_nxos` `sh(o(w)?)? ll(d(p)?)? nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_nxos_show_lldp_neighbors
+entry `cisco_nxos` `sh(o(w)?)? switchi(n(g(-(m(o(d(e)?)?)?)?)?)?)?` uses cisco_nxos_show_switching-mode
+entry `cisco_nxos` `sh(o(w)?)? bf(d)? neig(h(b(o(r(s)?)?)?)?)?` uses cisco_nxos_show_bfd_neighbors
+entry `cisco_nxos` `sh(o(w)?)? cd(p)? neig(h(b(o(r(s)?)?)?)?)?` uses cisco_nxos_show_cdp_neighbors
+entry `cisco_nxos` `sh(o(w)?)? i(p)? a(r(p)?)? det(a(i(l)?)?)?` uses cisco_nxos_show_ip_arp_detail
+entry `cisco_nxos` `sh(o(w)?)? lic(e(n(s(e)?)?)?)? us(a(g(e)?)?)?` uses cisco_nxos_show_license_usage
+entry `cisco_nxos` `sh(o(w)?)? proc(e(s(s(e(s)?)?)?)?)? c(p(u)?)?` uses cisco_nxos_show_processes_cpu
+entry `cisco_nxos` `sh(o(w)?)? vrf int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_nxos_show_vrf_interface
+entry `cisco_nxos` `sh(o(w)?)? acc(e(s(s(-(l(i(s(t(s)?)?)?)?)?)?)?)?)?` uses cisco_nxos_show_access-lists
+entry `cisco_nxos` `sh(o(w)?)? ip ad(j(a(c(e(n(c(y)?)?)?)?)?)?)?` uses cisco_nxos_show_ip_adjacency
+entry `cisco_nxos` `sh(o(w)?)? ip int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_nxos_show_ip_interface
+entry `cisco_nxos` `sh(o(w)?)? env(i(r(o(n(m(e(n(t)?)?)?)?)?)?)?)?` uses cisco_nxos_show_environment
+entry `cisco_nxos` `sh(o(w)?)? vrf det(a(i(l)?)?)?` uses cisco_nxos_show_vrf_detail
+entry `cisco_nxos` `sh(o(w)?)? inte(r(f(a(c(e)?)?)?)?)?` uses cisco_nxos_show_interface
+entry `cisco_nxos` `sh(o(w)?)? inv(e(n(t(o(r(y)?)?)?)?)?)?` uses cisco_nxos_show_inventory
+entry `cisco_nxos` `sh(o(w)?)? nv(e)? p(e(e(r(s)?)?)?)?` uses cisco_nxos_show_nve_peers
+entry `cisco_nxos` `sh(o(w)?)? route-m(a(p)?)?` uses cisco_nxos_show_route-map
+entry `cisco_nxos` `sh(o(w)?)? hostn(a(m(e)?)?)?` uses cisco_nxos_show_hostname
+entry `cisco_nxos` `sh(o(w)?)? hsrp all` uses cisco_nxos_show_hsrp_all
+entry `cisco_nxos` `sh(o(w)?)? ip route` uses cisco_nxos_show_ip_route
+entry `cisco_nxos` `sh(o(w)?)? feat(u(r(e)?)?)?` uses cisco_nxos_show_feature
+entry `cisco_nxos` `sh(o(w)?)? nv(e)? vn(i)?` uses cisco_nxos_show_nve_vni
+entry `cisco_nxos` `sh(o(w)?)? ver(s(i(o(n)?)?)?)?` uses cisco_nxos_show_version
+entry `cisco_nxos` `sh(o(w)?)? fex (\S+)` uses cisco_nxos_show_fex_id
+entry `cisco_nxos` `sh(o(w)?)? i(p)? a(r(p)?)?` uses cisco_nxos_show_ip_arp
+entry `cisco_nxos` `sh(o(w)?)? i(p)? bgp(?: vrf \S+)?` uses cisco_nxos_show_ip_bgp
+entry `cisco_nxos` `sh(o(w)?)? mod(u(l(e)?)?)?` uses cisco_nxos_show_module
+entry `cisco_nxos` `sh(o(w)?)? clo(c(k)?)?` uses cisco_nxos_show_clock
+entry `cisco_nxos` `sh(o(w)?)? vl(a(n)?)?` uses cisco_nxos_show_vlan
+entry `cisco_nxos` `sh(o(w)?)? fex` uses cisco_nxos_show_fex
+entry `cisco_nxos` `sh(o(w)?)? vdc` uses cisco_nxos_show_vdc
+entry `cisco_nxos` `sh(o(w)?)? vpc` uses cisco_nxos_show_vpc
+entry `cisco_nxos` `sh(o(w)?)? vrf` uses cisco_nxos_show_vrf
+entry `cisco_nxos` `dir` uses cisco_nxos_dir
+
+entry `cisco_xr` `sh(o(w)?)? contr(o(l(l(e(r(s)?)?)?)?)?)? fabric fi(a)? err(o(r(s)?)?)? in(g(r(e(s(s)?)?)?)?)? loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_controllers_fabric_fia_errors_ingress_location
+entry `cisco_xr` `sh(o(w)?)? contr(o(l(l(e(r(s)?)?)?)?)?)? fabric fi(a)? dr(o(p(s)?)?)? in(g(r(e(s(s)?)?)?)?)? loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_controllers_fabric_fia_drops_ingress_location
+entry `cisco_xr` `sh(o(w)?)? contr(o(l(l(e(r(s)?)?)?)?)?)? fabric fi(a)? err(o(r(s)?)?)? eg(r(e(s(s)?)?)?)? loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_controllers_fabric_fia_errors_egress_location
+entry `cisco_xr` `sh(o(w)?)? contr(o(l(l(e(r(s)?)?)?)?)?)? fabric fi(a)? dr(o(p(s)?)?)? eg(r(e(s(s)?)?)?)? loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_controllers_fabric_fia_drops_egress_location
+entry `cisco_xr` `sh(o(w)?)? bg(p)? vr(f)? (\S+) nei(g(h(b(o(r(s)?)?)?)?)?)?(\s+\d+\.\d+\.\d+\.\d+)? advertised-r(o(u(t(e(s)?)?)?)?)?` uses cisco_xr_show_bgp_vrf_all_neighbors_advertised-routes
+entry `cisco_xr` `sh(o(w)?)? l2vpn mac-l(e(a(r(n(i(n(g)?)?)?)?)?)?)? mac all loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_l2vpn_mac-learning_mac_all_location
+entry `cisco_xr` `sh(o(w)?)? lpts pifib hardware police loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_lpts_pifib_hardware_police_location
+entry `cisco_xr` `sh(o(w)?)? contr(o(l(l(e(r(s)?)?)?)?)?)? Hu(n(d(r(e(d(G(i(g(a(b(i(t(E(t(h(e(r(n(e(t)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?` uses cisco_xr_show_controllers_HundredGigabitEthernet
+entry `cisco_xr` `sh(o(w)?)? bg(p)? v(r(f)?)? all ip(v(4)?)? uni(c(a(s(t)?)?)?)? summ(a(r(y)?)?)?` uses cisco_xr_show_bgp_vrf_all_ipv4_unicast_summary
+entry `cisco_xr` `adm(i(n)?)? sh(o(w)?)? controller fab(r(i(c)?)?)? hea(l(t(h)?)?)?` uses cisco_xr_admin_show_controller_fabric_health
+entry `cisco_xr` `sh(o(w)?)? plat(f(o(r(m)?)?)?)? sum(m(a(r(y)?)?)?)? loc(a(t(i(o(n)?)?)?)?)? (\S+)` uses cisco_xr_show_platform_summary_location_all
+entry `cisco_xr` `sh(o(w)?)? ipv4 vrf (\S+) int(e(r(f(a(c(e)?)?)?)?)?)? br(i(e(f)?)?)?` uses cisco_xr_show_ipv4_vrf_all_interface_brief
+entry `cisco_xr` `sh(o(w)?)? ospf vrf (\S+) int(e(r(f(a(c(e)?)?)?)?)?)? brief` uses cisco_xr_show_ospf_vrf_all_interface_brief
+entry `cisco_xr` `sh(o(w)?)? controller fab(r(i(c)?)?)? pla(n(e)?)? all` uses cisco_xr_show_controller_fabric_plane_all
+entry `cisco_xr` `sh(o(w)?)? controllers hund(r(e(d(g(i(g(e)?)?)?)?)?)?)? all` uses cisco_xr_show_controllers_hundredgige_all
+entry `cisco_xr` `sh(o(w)?)? conf(i(g(u(r(a(t(i(o(n)?)?)?)?)?)?)?)?)? c(o(m(m(i(t)?)?)?)?)? l(i(s(t)?)?)?` uses cisco_xr_show_configuration_commit_list
+entry `cisco_xr` `sh(o(w)?)? asic-er(r(o(r(s)?)?)?)? all loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_asic-errors_all_location
+entry `cisco_xr` `sh(o(w)?)? bg(p)? ins(t(a(n(c(e)?)?)?)?)? (\S+) sum(m(a(r(y)?)?)?)?` uses cisco_xr_show_bgp_instance_all_summary
+entry `cisco_xr` `sh(o(w)?)? run(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)? int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_xr_show_running-config_interface
+entry `cisco_xr` `adm(i(n)?)? sh(o(w)?)? env(i(r(o(n(m(e(n(t)?)?)?)?)?)?)?)? p(o(w(e(r)?)?)?)?` uses cisco_xr_admin_show_environment_power
+entry `cisco_xr` `sh(o(w)?)? dh(c(p)?)? ipv4 p(r(o(x(y)?)?)?)? b(i(n(d(i(n(g)?)?)?)?)?)?` uses cisco_xr_show_dhcp_ipv4_proxy_binding
+entry `cisco_xr` `sh(o(w)?)? mp(l(s)?)? ld(p)? neigh(b(o(r)?)?)? br(i(e(f)?)?)?` uses cisco_xr_show_mpls_ldp_neighbor_brief
+entry `cisco_xr` `sh(o(w)?)? run(n(i(n(g(-(c(o(n(f(i(g)?)?)?)?)?)?)?)?)?)?)? host(n(a(m(e)?)?)?)?` uses cisco_xr_show_running-config_hostname
+entry `cisco_xr` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)?(?: (?:\S+))? des(c(r(i(p(t(i(o(n)?)?)?)?)?)?)?)?` uses cisco_xr_show_interfaces_description
+entry `cisco_xr` `adm(i(n)?)? sh(o(w)?)? env(i(r(o(n(m(e(n(t)?)?)?)?)?)?)?)? f(a(n)?)?` uses cisco_xr_admin_show_environment_fan
+entry `cisco_xr` `sh(o(w)?)? ll(d(p)?)? ne(i(g(h(b(o(r(s)?)?)?)?)?)?)? de(t(a(i(l)?)?)?)?` uses cisco_xr_show_lldp_neighbors_detail
+entry `cisco_xr` `sh(o(w)?)? ospf vrf (\S+) nei(g(h(b(o(r)?)?)?)?)?` uses cisco_xr_show_ospf_vrf_all_neighbor
+entry `cisco_xr` `sh(o(w)?)? c(d(p)?)? neig(h(b(o(r(s)?)?)?)?)? det(a(i(l)?)?)?` uses cisco_xr_show_cdp_neighbors_detail
+entry `cisco_xr` `sh(o(w)?)? contr(o(l(l(e(r(s)?)?)?)?)?)? (\S+) ph(y)?` uses cisco_xr_show_controllers_all_phy
+entry `cisco_xr` `sh(o(w)?)? cef drops loc(a(t(i(o(n)?)?)?)?)?` uses cisco_xr_show_cef_drops_location
+entry `cisco_xr` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)? summ(a(r(y)?)?)?` uses cisco_xr_show_interfaces_summary
+entry `cisco_xr` `sh(o(w)?)? ip(v(4)?)? int(e(r(f(a(c(e)?)?)?)?)?)? br(i(e(f)?)?)?` uses cisco_xr_show_ip_interface_brief
+entry `cisco_xr` `sh(o(w)?)? pim ipv4 group-map` uses cisco_xr_show_pim_ipv4_group-map
+entry `cisco_xr` `sh(o(w)?)? pim ipv4 int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_xr_show_pim_ipv4_interface
+entry `cisco_xr` `sh(o(w)?)? redun(d(a(n(c(y)?)?)?)?)? summ(a(r(y)?)?)?` uses cisco_xr_show_redundancy_summary
+entry `cisco_xr` `sh(o(w)?)? pim ipv4 nei(g(h(b(o(r)?)?)?)?)?` uses cisco_xr_show_pim_ipv4_neighbor
+entry `cisco_xr` `(adm(i(n)?)? )?sh(o(w)?)? inven(t(o(r(y)?)?)?)?` uses cisco_xr_admin_show_inventory
+entry `cisco_xr` `sh(o(w)?)? eig(r(p)?)? n(e(i(g(h(b(o(r(s)?)?)?)?)?)?)?)?` uses cisco_xr_show_eigrp_neighbors
+entry `cisco_xr` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? br(i(e(f)?)?)?` uses cisco_xr_show_interface_brief
+entry `cisco_xr` `(adm(i(n)?)? )?sh(o(w)?)? pla(t(f(o(r(m)?)?)?)?)?` uses cisco_xr_admin_show_platform
+entry `cisco_xr` `sh(o(w)?)? install active` uses cisco_xr_show_install_active
+entry `cisco_xr` `sh(o(w)?)? ip b(g(p)?)? s(u(m(m(a(r(y)?)?)?)?)?)?` uses cisco_xr_show_ip_bgp_summary
+entry `cisco_xr` `sh(o(w)?)? ip(v(4)?)?(?: vrf \S+)? int(e(r(f(a(c(e)?)?)?)?)?)?` uses cisco_xr_show_ipv4_interface
+entry `cisco_xr` `sh(o(w)?)? ipv6 ne(i(g(h(b(o(r(s)?)?)?)?)?)?)?` uses cisco_xr_show_ipv6_neighbors
+entry `cisco_xr` `sh(o(w)?)? isis ne(i(g(h(b(o(r(s)?)?)?)?)?)?)?` uses cisco_xr_show_isis_neighbors
+entry `cisco_xr` `sh(o(w)?)? lld(p)? neig(h(b(o(r(s)?)?)?)?)?` uses cisco_xr_show_lldp_neighbors
+entry `cisco_xr` `sh(o(w)?)? rs(v(p)?)? neigh(b(o(r(s)?)?)?)?` uses cisco_xr_show_rsvp_neighbors
+entry `cisco_xr` `sh(o(w)?)? vrf (\S+) det(a(i(l)?)?)?` uses cisco_xr_show_vrf_all_detail
+entry `cisco_xr` `sh(o(w)?)? bg(p)? nei(g(h(b(o(r(s)?)?)?)?)?)?` uses cisco_xr_show_bgp_neighbors
+entry `cisco_xr` `sh(o(w)?)? ospf nei(g(h(b(o(r)?)?)?)?)?` uses cisco_xr_show_ospf_neighbor
+entry `cisco_xr` `sh(o(w)?)? proc(e(s(s(e(s)?)?)?)?)? c(p(u)?)?` uses cisco_xr_show_processes_cpu
+entry `cisco_xr` `sh(o(w)?)? ver(s(i(o(n)?)?)?)? br(i(e(f)?)?)?` uses cisco_xr_show_version_brief
+entry `cisco_xr` `sh(o(w)?)? bf(d)? sess(i(o(n(s)?)?)?)?` uses cisco_xr_show_bfd_sessions
+entry `cisco_xr` `sh(o(w)?)? drops np all` uses cisco_xr_show_drops_np_all
+entry `cisco_xr` `sh(o(w)?)? pi(m)? neigh(b(o(r)?)?)?` uses cisco_xr_show_pim_neighbor
+entry `cisco_xr` `sh(o(w)?)? inte(r(f(a(c(e(s)?)?)?)?)?)?` uses cisco_xr_show_interfaces
+entry `cisco_xr` `adm(i(n)?)? sh(o(w)?)? vm` uses cisco_xr_admin_show_vm
+entry `cisco_xr` `sh(o(w)?)? (?:ip )?ro(u(t(e)?)?)?` uses cisco_xr_show_ip_route
+entry `cisco_xr` `sh(o(w)?)? ver(s(i(o(n)?)?)?)?` uses cisco_xr_show_version
+entry `cisco_xr` `sh(o(w)?)? hs(r(p)?)?` uses cisco_xr_show_hsrp
+entry `cisco_xr` `sh(o(w)?)? arp` uses cisco_xr_show_arp
+entry `cisco_xr` `sh(o(w)?)? bg(p)?` uses cisco_xr_show_bgp
+entry `cisco_xr` `ping` uses cisco_xr_ping
+entry `cisco_xr` `dir` uses cisco_xr_dir

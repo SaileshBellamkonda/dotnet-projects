@@ -1,0 +1,126 @@
+# Converted from ntc_templates/templates/cisco_ios_show_crypto_ipsec_sa_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` carry
+field CRYPTO_MAP_TAG `[\S-]+` carry
+field LOCAL_ADDR `\S+` carry
+field PROTECTED_VRF `\S+` carry
+field LOCAL_IDENT_ADDR `\S+` carry
+field LOCAL_IDENT_MASK `\S+` carry
+field LOCAL_IDENT_PROT `\d+` carry
+field LOCAL_IDENT_PORT `\d+` carry
+field REMOTE_IDENT_ADDR `\S+` carry
+field REMOTE_IDENT_MASK `\S+` carry
+field REMOTE_IDENT_PROT `\d+` carry
+field REMOTE_IDENT_PORT `\d+` carry
+field CURRENT_PEER `\S+` carry
+field PORT `\d+` carry
+field ACTION `\S+` carry
+field FLAGS `[\S\s]*` carry
+field PKTS_ENCAPS `\d+` carry
+field PKTS_ENCRYPT `\d+` carry
+field PKTS_DIGEST `\d+` carry
+field PKTS_DECAPS `\d+` carry
+field PKTS_DECRYPT `\d+` carry
+field PKTS_VERIFY `\d+` carry
+field PKTS_COMPRESSED `\d+` carry
+field PKTS_DECOMPRESSED `\d+` carry
+field PKTS_NOT_COMPRESSED `\d+` carry
+field PKTS_NOT_DECOMPRESSED `\d+` carry
+field PKTS_COMPRESS_FAILED `\d+` carry
+field PKTS_DECOMPRESS_FAILED `\d+` carry
+field PKTS_NO_SA `\d+` carry
+field PKTS_INVALID_SA `\d+` carry
+field PKTS_ENCAPS_FAILED `\d+` carry
+field PKTS_DECAPS_FAILED `\d+` carry
+field PKTS_INVALID_PROT `\d+` carry
+field PKTS_VERIFY_FAILED `\d+` carry
+field PKTS_INVALID_IDENTITY `\d+` carry
+field PKTS_INVALID_LEN `\d+` carry
+field PKTS_REPLAY_ROLLOVER_SEND `\d+` carry
+field PKTS_REPLAY_ROLLOVER_RECV `\d+` carry
+field PKTS_REPLAY_FAILED `\d+` carry
+field PKTS_TAGGED `\d+` carry
+field PKTS_UNTAGGED `\d+` carry
+field PKTS_NOT_TAGGED `\d+` carry
+field PKTS_NOT_UNTAGGED `\d+` carry
+field PKTS_INTERNAL_ERR_SEND `\d+` carry
+field PKTS_INTERNAL_ERR_RECV `\d+` carry
+field LOCAL_CRYPTO_ENDPT `\S+` carry
+field REMOTE_CRYPTO_ENDPT `\S+` carry
+field PLAINTEXT_MTU `\d+` carry
+field PATH_MTU `\d+` carry
+field IP_MTU `\d+` carry
+field IP_MTU_IDB `\S+` carry
+field CURRENT_OUTBOUND_SPI_HEX `\S+` carry
+field CURRENT_OUTBOUND_SPI_DEC `\d+` carry
+field PFS `\S+` carry
+field DH_GROUP `\S+` carry
+field SA_ORIENTATION `\S+` carry
+field SA_TYPE `\S+` carry
+field SA_SPI_HEX `\S+` required
+field SA_SPI_DEC `\d+` required
+field SA_TRANSFORM `[\S\s]+`
+field SA_IN_USE_SETTINGS `[\S\s]+?`
+field SA_CONN_ID `\d+`
+field SA_FLOW_ID `[\S\s]+`
+field SA_SIBLING_FLAGS `[\d\w]+`
+field SA_CRYPTO_MAP `\S+`
+field SA_LIFETIME_KBYTES `\d+`
+field SA_LIFETIME_SEC `\d+`
+field SA_IV_SIZE `\d+`
+field SA_REPLAY_DETECTION_SUPPORT `\S+`
+field SA_REPLAY_WINDOW_SIZE `\d+`
+field SA_STATUS `\S+`
+
+state Start
+  #^\s*interface:\s+\S+\s*$$ -> Continue.Record
+  match `\s*interface:\s+{{INTERFACE}}\s*$`
+  match `\s*Crypto\s+map\s+tag:\s+{{CRYPTO_MAP_TAG}},\s+local\s+addr\s+{{LOCAL_ADDR}}\s*$`
+  match `\s*protected\s+vrf:\s+{{PROTECTED_VRF}}\s*$`
+  match `\s*local\s+ident\s+\(addr/mask/prot/port\):\s+\({{LOCAL_IDENT_ADDR}}/{{LOCAL_IDENT_MASK}}/{{LOCAL_IDENT_PROT}}/{{LOCAL_IDENT_PORT}}\)\s*$`
+  match `\s*remote\s+ident\s+\(addr/mask/prot/port\):\s+\({{REMOTE_IDENT_ADDR}}/{{REMOTE_IDENT_MASK}}/{{REMOTE_IDENT_PROT}}/{{REMOTE_IDENT_PORT}}\)\s*$`
+  match `\s*current_peer\s+{{CURRENT_PEER}}\s+port\s+{{PORT}}\s*$`
+  match `\s*{{ACTION}},\s+flags=\{{{FLAGS}}}\s*$`
+  match `\s*#pkts\s+encaps:\s+{{PKTS_ENCAPS}},\s+#pkts\s+encrypt:\s+{{PKTS_ENCRYPT}},\s+#pkts\s+digest:\s+{{PKTS_DIGEST}}\s*$`
+  match `\s*#pkts\s+decaps:\s+{{PKTS_DECAPS}},\s+#pkts\s+decrypt:\s+{{PKTS_DECRYPT}},\s+#pkts\s+verify:\s+{{PKTS_VERIFY}}\s*$`
+  match `\s*#pkts\s+compressed:\s+{{PKTS_COMPRESSED}},\s+#pkts\s+decompressed:\s+{{PKTS_DECOMPRESSED}}\s*$`
+  match `\s*#pkts\s+not\s+compressed:\s+{{PKTS_NOT_COMPRESSED}},\s+#pkts\s+compr.\s+failed:\s+{{PKTS_COMPRESS_FAILED}}\s*$`
+  match `\s*#pkts\s+not\s+decompressed:\s+{{PKTS_NOT_DECOMPRESSED}},\s+#pkts\s+decompress\s+failed:\s+{{PKTS_DECOMPRESS_FAILED}}\s*$`
+  match `\s*#pkts\s+no\s+sa\s+\(send\)\s+{{PKTS_NO_SA}},\s+#pkts\s+invalid\s+sa\s\(rcv\)\s+{{PKTS_INVALID_SA}}\s*$`
+  match `\s*#pkts\sencaps\s+failed\s\(send\)\s+{{PKTS_ENCAPS_FAILED}},\s+#pkts\s+decaps\s+failed\s+\(rcv\)\s+{{PKTS_DECAPS_FAILED}}\s*$`
+  match `\s*#pkts\s+invalid\s+prot\s+\(recv\)\s+{{PKTS_INVALID_PROT}},\s+#pkts\s+verify\s+failed:\s+{{PKTS_VERIFY_FAILED}}\s*$`
+  match `\s*#pkts\s+invalid\s+identity\s+\(recv\)\s+{{PKTS_INVALID_IDENTITY}},\s+#pkts\s+invalid\s+len\s+\(rcv\)\s+{{PKTS_INVALID_LEN}}\s*$`
+  match `\s*#pkts\s+replay\s+rollover\s\(send\):\s+{{PKTS_REPLAY_ROLLOVER_SEND}},\s+#pkts\s+replay\s+rollover\s+\(rcv\)\s+{{PKTS_REPLAY_ROLLOVER_RECV}}\s*$`
+  match `\s*##pkts\s+replay\s+failed\s+\(rcv\):\s+{{PKTS_REPLAY_FAILED}}\s*$`
+  match `\s*#pkts\s+tagged\s+\(send\):\s+{{PKTS_TAGGED}},\s+#pkts\s+untagged\s\(rcv\):\s+{{PKTS_UNTAGGED}}\s*$`
+  match `\s*#pkts\s+not\s+tagged\s\(send\):\s+{{PKTS_NOT_TAGGED}},\s+#pkts\s+not\s+untagged\s+\(rcv\):\s+{{PKTS_NOT_UNTAGGED}}\s*$`
+  match `\s*#pkts\s+internal\s+err\s+\(send\):\s+{{PKTS_INTERNAL_ERR_SEND}},\s+#pkts\s+internal\s+err\s+\(recv\)\s+{{PKTS_INTERNAL_ERR_RECV}}\s*$`
+  match `\s*local\s+crypto\s+endpt.:\s+{{LOCAL_CRYPTO_ENDPT}},\s+remote\s+crypto\s+endpt.:\s+{{REMOTE_CRYPTO_ENDPT}}\s*$`
+  match `\s*plaintext\s+mtu\s+{{PLAINTEXT_MTU}},\s+path\s+mtu\s+{{PATH_MTU}},\s+ip\s+mtu\s+{{IP_MTU}},\s+ip\s+mtu\s+idb\s+{{IP_MTU_IDB}}\s*$`
+  match `\s*current\s+outbound\s+spi:\s+{{CURRENT_OUTBOUND_SPI_HEX}}\({{CURRENT_OUTBOUND_SPI_DEC}}\)\s*$`
+  match `\s*PFS\s+\(Y/N\):\s+{{PFS}},\s+DH\s+group:\s+{{DH_GROUP}}\s*$`
+  match `\s*{{SA_ORIENTATION}}\s+{{SA_TYPE}}\s+sas:\s*$` then goto SAs
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort
+
+state SAs
+  match `\s*{{SA_ORIENTATION}}\s+{{SA_TYPE}}\s+sas:\s*$`
+  match `\s*spi:\s+{{SA_SPI_HEX}}\({{SA_SPI_DEC}}\)\s*$`
+  match `\s*transform:\s+{{SA_TRANSFORM}}\s+,\s*$`
+  match `\s*in\s+use\s+settings\s+=\{{{SA_IN_USE_SETTINGS}},*\s+}\s*$`
+  match `\s*conn\s+id:\s+{{SA_CONN_ID}},\s+flow_id:\s+{{SA_FLOW_ID}},\s+sibling_flags\s+{{SA_SIBLING_FLAGS}},\s+crypto\s+map:\s+{{SA_CRYPTO_MAP}}\s*$`
+  match `\s*sa\s+timing:\s+remaining\s+key\s+lifetime\s+\(k/sec\):\s+\({{SA_LIFETIME_KBYTES}}/{{SA_LIFETIME_SEC}}\)\s*$`
+  match `\s*IV\s+size:\s+{{SA_IV_SIZE}}\s+bytes\s*$`
+  match `\s*replay\s+detection\s+support:\s+{{SA_REPLAY_DETECTION_SUPPORT}}\s+replay\s+window\s+size:\s+{{SA_REPLAY_WINDOW_SIZE}}\s*$`
+  match `\s*Status:\s+{{SA_STATUS}}\s*$` then emit
+  match `\s*interface:\s+{{INTERFACE}}\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort

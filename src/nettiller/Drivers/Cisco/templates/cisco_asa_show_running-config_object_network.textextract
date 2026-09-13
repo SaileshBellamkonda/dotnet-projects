@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_object_network.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` required
+field DESCRIPTION `.+`
+field TYPE `host|subnet|range|fqdn`
+field HOST `\S+`
+field NETWORK `\S+`
+field NETMASK `\S+`
+field PREFIX_LENGTH `\d+`
+field START_IP `\S+`
+field END_IP `\S+`
+field FQDN `\S+`
+
+
+state Start
+  match `object\s+network` then emit, fall-through
+  match `object\s+network\s+{{NAME}}\s*`
+  match `\s+description\s+{{DESCRIPTION}}\s*`
+  match `\s+{{TYPE}}` then fall-through
+  match `\s+subnet\s+{{NETWORK}}\s+{{NETMASK}}\s*`
+  match `\s+subnet\s+{{NETWORK}}\/{{PREFIX_LENGTH}}\s*`
+  match `\s+range\s+{{START_IP}}\s+{{END_IP}}\s*`
+  match `\s+host\s+{{HOST}}\s*`
+  match `\s+fqdn\s+(?:v\d+\s+)?{{FQDN}}\s*`
+  match `.` then abort

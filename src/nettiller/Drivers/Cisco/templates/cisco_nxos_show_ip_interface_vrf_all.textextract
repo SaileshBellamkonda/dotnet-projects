@@ -1,0 +1,126 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_interface_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field INTERFACE `\S+` required
+field IP_ADDRESS `[a-zA-Z0-9./]+`
+field STATUS `\S+-\S+`
+field LINK `\S+-\S+`
+field PROTO `\S+-\S+`
+field SUBNET `\S+`
+field ROUTE_PREF `\d+`
+field ROUTE_TAG `\d+`
+field BROADCAST `[a-zA-Z0-9./]+`
+field MULTICAST_GROUPS `\S+` collect placeholder "None"
+field MTU `\d+`
+field PROXY_ARP `\S+`
+field IP_LOCAL_PROXY_ARP `\S+`
+field MULTICAST_ROUTING `\S+`
+field ICMP_REDIRECTS `\S+`
+field IP_DIRECTED_BROADCAST `\S+`
+field IP_FORWARDING `\S+`
+field ICMP_UNREACHABLES `\S+`
+field ICMP_PORT_UNREACHABLES `\S+`
+field IP_UNICAST_RPF `\S+`
+field IP_LOAD_SHARING `\S+`
+field WCCP_REDIRECT_OUTBOUND `\S+`
+field WCCP_REDIRECT_INBOUND `\S+`
+field WCCP_REDIRECT_EXCLUDE `\S+`
+field SECONDARY_IP_ADDRESS `\S+` collect placeholder "None"
+field SECONDARY_IP_SUBNET `\S+` collect placeholder "None"
+field SECONDARY_ROUTE_PREF `\d+` collect placeholder "None"
+field SECONDARY_ROUTE_TAG `\d+` collect placeholder "None"
+field ACL_OUT `\S+`
+field UNNUMBERED_PARENT_INTF `\S+`
+field UNNUMBERED_CHILD_INTFS `\S+` collect placeholder "None"
+
+state Start
+  match `IP\s+Interface\s+Status\s+for\s+VRF` then emit, fall-through
+  match `IP\s+Interface\s+Status\s+for\s+VRF\s+"{{VRF}}"`
+  match `\S+,\s+Interface\s+status:` then emit, fall-through
+  match `{{INTERFACE}},\s+Interface\s+status:\s+{{PROTO}}\/{{LINK}}\/{{STATUS}},\s+iod:\s+\d+,`
+  match `{{INTERFACE}},\s+Interface\s+status:\s+{{PROTO}}/{{LINK}}/{{STATUS}}`
+  match `\s+IP\s+address:\s+{{IP_ADDRESS}},\s+IP\s+subnet:\s+{{SUBNET}}\s+route-preference:\s+{{ROUTE_PREF}},\s+tag:\s+{{ROUTE_TAG}}`
+  match `\s+IP\s+address:\s+{{SECONDARY_IP_ADDRESS}},\s+IP\s+subnet:\s+{{SECONDARY_IP_SUBNET}}\s+secondary\s+route-preference:\s+{{SECONDARY_ROUTE_PREF}},\s+tag:\s+{{SECONDARY_ROUTE_TAG}}`
+  match `\s+IP\s+address:\s+{{IP_ADDRESS}},\s+IP\s+subnet:\s+{{SUBNET}}`
+  match `\s+IP\s+address: none`
+  match `\s+IP\s+broadcast\s+address:\s+{{BROADCAST}}`
+  match `\s+IP\s+multicast\s+groups\s+locally\s+joined:\s+{{MULTICAST_GROUPS}}`
+  match `\s+IP\s+multicast\s+groups\s+locally\s+joined:*` then goto MULTICAST
+  match `\s+IP\s+MTU:\s+{{MTU}}\s+bytes`
+  match `\s+IP\s+primary\s+address\s+route-preference:\s+{{ROUTE_PREF}},\s+tag:\s+{{ROUTE_TAG}}`
+  match `\s+IP\s+proxy\s+ARP\s+:\s+{{PROXY_ARP}}`
+  match `\s+IP\s+Local\s+Proxy\s+ARP\s+:\s+{{IP_LOCAL_PROXY_ARP}}`
+  match `\s+IP\s+multicast\s+routing:\s+{{MULTICAST_ROUTING}}`
+  match `\s+IP\s+icmp\s+redirects:\s+{{ICMP_REDIRECTS}}`
+  match `\s+IP\s+directed-broadcast:\s+{{IP_DIRECTED_BROADCAST}}`
+  match `\s+IP\s+Forwarding:\s+{{IP_FORWARDING}}`
+  match `\s+IP\s+icmp\s+unreachables.+:\s+{{ICMP_UNREACHABLES}}`
+  match `\s+IP\s+icmp\s+port-unreachable:\s+{{ICMP_PORT_UNREACHABLES}}`
+  match `\s+IP\s+unicast\s+reverse\s+path\s+forwarding:\s+{{IP_UNICAST_RPF}}`
+  match `\s+IP\s+load\s+sharing:\s+{{IP_LOAD_SHARING}}`
+  match `\s+(ip|IP)\s+interface\s+statistics\s+last\s+reset:`
+  match `\s+IP\s+interface\s+software\s+stats:`
+  match `\s+Unicast\s+packets\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Unicast\s+bytes\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Multicast\s+packets\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Multicast\s+bytes\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Broadcast\s+packets\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Broadcast\s+bytes\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Labeled\s+packets\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+Labeled\s+bytes\s+:\s+\d+\/\d+\/\d+\/\d+\/\d+`
+  match `\s+IP\s+outbound\s+access\s+list:\s+{{ACL_OUT}}`
+  match `\s+IP\s+unnumbered\s+interface\s+\({{UNNUMBERED_PARENT_INTF}}\)`
+  match `\s*Unnumbered\s+interfaces\s+of` then goto UNNUMBERED
+  match `\s+WCCP\s+Redirect\s+outbound:\s+{{WCCP_REDIRECT_OUTBOUND}}`
+  match `\s+WCCP\s+Redirect\s+inbound:\s+{{WCCP_REDIRECT_INBOUND}}`
+  match `\s+WCCP\s+Redirect\s+exclude:\s+{{WCCP_REDIRECT_EXCLUDE}}`
+  match `\s*$`
+  match `.` then abort
+
+
+state MULTICAST
+  match `\s+{{MULTICAST_GROUPS}}\s*$` then goto Start
+  match `\s+(?:\S+\s+){0}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){1}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){2}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){3}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){4}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){5}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){6}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){7}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){8}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){9}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){10}{{MULTICAST_GROUPS}}` then fall-through
+  match `.*` then goto Start
+  match `.` then abort
+
+state UNNUMBERED
+  match `\s*{{UNNUMBERED_CHILD_INTFS}}:\s*$` then fall-through
+  match `(?:\S+\s+){0}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){1}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){2}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){3}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){4}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){5}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){6}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){7}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){8}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){9}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){10}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){11}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){12}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){13}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){14}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){15}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){16}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){17}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){18}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){19}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `(?:\S+\s+){20}{{UNNUMBERED_CHILD_INTFS}}:` then fall-through
+  match `.*` then goto Start
+  match `.` then abort

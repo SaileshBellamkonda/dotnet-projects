@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_ios_show_module_online_diag.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODULE `\d+` key
+field ONLINE_DIAG `\w+`
+
+state Start
+  match `Mod\s+Online\s+Diag\s+Status` then goto Diag
+
+state Diag
+  match `-+`
+  match `\s*{{MODULE}}\s+{{ONLINE_DIAG}}` then emit
+  match `Mod\s+Ports\s+Card\s+Type\s+Model\s+Serial` then stop
+  match `(?:Mod|\s+M)\s+MAC\s+addresses\s+Hw\s+Fw\s+Sw\s+Status` then stop
+  match `Mod\s+Sub-Module\s+Model\s+Serial\s+Hw\s+Status` then stop
+  match `Mod\s+Redundancy\s+Role\s+Operating\s+Redundancy\s+Mode\s+Configured\s+Redundancy\s+Mode` then stop
+  match `Mod\s+Redundancy\s+Role\s+Operating\s+Mode\s+Configured\s+Mode\s+Redundancy\s+Status` then stop
+  match `Mod\s+Online\s+Diag\s+Status` then stop
+  match `\s*$`
+  match `.` then abort
+

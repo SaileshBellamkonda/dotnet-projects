@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/cisco_ios_show_power_supplies.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+####
+# For 4500 switches
+###
+field PS_NEEDED `\d`
+field PS_AVAIL `\d`
+
+state Start
+  match `Power\ssupplies\sneeded\sby\ssystem\s+:\s{{PS_NEEDED}}` then fall-through
+  match `Power\ssupplies\scurrently\savailable\s+:\s{{PS_AVAIL}}`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

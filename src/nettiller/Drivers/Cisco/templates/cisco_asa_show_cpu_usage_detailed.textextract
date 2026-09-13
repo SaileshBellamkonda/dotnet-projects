@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_asa_show_cpu_usage_detailed.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CORE `Core\s\d+`
+field CPU_5_SEC `\d+\.\d+`
+field CPU_5_SEC_DP `\d+\.\d+`
+field CPU_5_SEC_CP `\d+\.\d+`
+field CPU_1_MIN `\d+\.\d+`
+field CPU_1_MIN_DP `\d+\.\d+`
+field CPU_1_MIN_CP `\d+\.\d+`
+field CPU_5_MIN `\d+\.\d+`
+field CPU_5_MIN_DP `\d+\.\d+`
+field CPU_5_MIN_CP `\d+\.\d+`
+
+
+state Start
+  match `Break\s+down\s+of\s+per-core\s+data\s+path\s+versus\s+control\s+point\s+cpu\s+usage:`
+  match `Core\s+5\s+sec\s+1\s+min\s+5\s+min`
+  match `{{CORE}}\s+{{CPU_5_SEC}}\s+\({{CPU_5_SEC_DP}}\s+\+\s+{{CPU_5_SEC_CP}}\)\s+{{CPU_1_MIN}}\s+\({{CPU_1_MIN_DP}}\s+\+\s+{{CPU_1_MIN_CP}}\)\s+{{CPU_5_MIN}}\s+\({{CPU_5_MIN_DP}}\s+\+\s+{{CPU_5_MIN_CP}}.+` then emit
+  match `Current\s+control\s+point\s+elapsed\s+versus\s+the\s+maximum\s+control\s+point\s+elapsed\s+for:`
+  match `CPU\s+utilization\s+of\s+external\s+processes\s+for:`
+  match `Total\s+CPU\s+utilization\s+for:`
+  match `\s+\d+\s+seconds\s+=\s+\d+.\d+%`
+  match `\s*$`
+  match `.` then abort

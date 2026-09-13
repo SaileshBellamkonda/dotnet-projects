@@ -1,0 +1,14 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_processes_cpu.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CPU_5_SEC `\d+`
+field CPU_1_MIN `\d+`
+field CPU_5_MIN `\d+`
+field INTERRUPTS `\d+`
+
+state Start
+  match `CPU utilization for five seconds:\W+{{CPU_5_SEC}}%/{{INTERRUPTS}}%; one minute:\W+{{CPU_1_MIN}}%; five minutes:\W+{{CPU_5_MIN}}%` then emit

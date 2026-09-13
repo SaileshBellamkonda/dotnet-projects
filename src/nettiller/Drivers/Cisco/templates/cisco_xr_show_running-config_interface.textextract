@@ -1,0 +1,70 @@
+# Converted from ntc_templates/templates/cisco_xr_show_running-config_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field DESCRIPTION `.*`
+field BANDWIDTH `\d+`
+field OUTER_VLAN `\d+`
+field INNER_VLAN `\d+`
+field VRF `\S+`
+field MAC_ADDRESS `\S+?`
+field IP_ADDRESSES `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field NETMASKS `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field IPV6_ADDRESSES `[0-9a-fA-F:]+` collect placeholder "None"
+field IPV6_PREFIX_LENGTHS `\d+` collect placeholder "None"
+field LOAD_INTERVAL `\d+`
+field MTU `\d+`
+field MTU_IPV4 `\d+`
+field UNICAST_SOURCE `\S+`
+field UNICAST_SOURCE_V6 `\S+`
+field INPUT_POLICY `\S+`
+field OUTPUT_POLICY `\S+`
+field ACCESS_GROUP_IN `\S+`
+field ACCESS_GROUP_OUT `\S+`
+field ACCESS_GROUP_V6_IN `\S+`
+field ACCESS_GROUP_V6_OUT `\S+`
+field FLOW_MONITOR `\S+`
+field FLOW_MONITOR_V6 `\S+`
+field FLOW_MPLS `\S+`
+field FLOW_SAMPLER `\S+`
+field FLOW_SAMPLER_V6 `\S+`
+field FLOW_MPLS_SAMPLER `\S+`
+
+state Start
+  match `interface\s+{{INTERFACE}}`
+  match `\s+description\s+{{DESCRIPTION}}`
+  match `\s+bandwidth\s+{{BANDWIDTH}}`
+  match `\s+service-policy\s+input\s+{{INPUT_POLICY}}`
+  match `\s+service-policy\s+output\s+{{OUTPUT_POLICY}}`
+  match `\s+vrf\s+{{VRF}}`
+  match `\s+ipv4\s+address\s+{{IP_ADDRESSES}}\s+{{NETMASKS}}(?:\s+secondary)?`
+  match `\s+ipv4\s+verify\s+unicast\s+source\s+reachable-via\s+{{UNICAST_SOURCE}}(?:\s+allow\S)?`
+  match `\s+ipv4\s+unnumbered\s+\S`
+  match `\s+ipv6\s+(nd|verify)\s+\S`
+  match `\s+ipv(4|6)\s+flowspec\s+disable`
+  match `\s+ipv6\s+verify\s+unicast\s+source\s+reachable-via\s+{{UNICAST_SOURCE_V6}}\s+allow-self-ping`
+  match `\s+ipv6\s+address\s+{{IPV6_ADDRESSES}}(?:\/{{IPV6_PREFIX_LENGTHS}})?((?:\s+\S)?)`
+  match `\s+mac-address\s+{{MAC_ADDRESS}}`
+  match `\s+mtu\s+{{MTU}}`
+  match `\s+ipv4\s+mtu\s+{{MTU_IPV4}}`
+  match `\s+ipv6\s+enable`
+  match `\s+ipv6\s+mtu\s+\S`
+  match `\s+load-interval\s+{{LOAD_INTERVAL}}`
+  match `\s+flow\s+ipv4\s+monitor\s+{{FLOW_MONITOR}}\s+sampler\s+{{FLOW_SAMPLER}}\s+ingress`
+  match `\s+flow\s+ipv6\s+monitor\s+{{FLOW_MONITOR_V6}}\s+sampler\s+{{FLOW_SAMPLER_V6}}\s+ingress`
+  match `\s+flow\s+mpls\s+monitor\s+{{FLOW_MPLS}}\s+sampler\s+{{FLOW_MPLS_SAMPLER}}\s+ingress`
+  match `\s+encapsulation\s+(?:untagge|dot1q\s+{{OUTER_VLAN}})?(?:\s+second-dot1q\s+{{INNER_VLAN}})?`
+  match `\s+(mac-accounting|satellite-fabric-link|bfd|remote-ports|rewrite|carrier-delay|lacp|!)`
+  match `\s+(bundle|dampening|mpls|shutdown|nv|lldp|l2transport|cdp|negotiation|ethernet|speed|logging)`
+  match `\s+ipv4\s+access-group\s+{{ACCESS_GROUP_IN}}\s+ingress`
+  match `\s+ipv4\s+access-group\s+{{ACCESS_GROUP_OUT}}\s+egress`
+  match `\s+ipv6\s+access-group\s+{{ACCESS_GROUP_V6_IN}}\s+ingress`
+  match `\s+ipv6\s+access-group\s+{{ACCESS_GROUP_V6_OUT}}\s+egress`
+  match `!$` then emit
+  # date stamp
+  match `\w+\s+\w+\s+\d+`
+  match `.` then abort

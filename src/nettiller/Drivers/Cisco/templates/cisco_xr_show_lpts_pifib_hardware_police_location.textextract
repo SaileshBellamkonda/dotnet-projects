@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/cisco_xr_show_lpts_pifib_hardware_police_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCATION `\S+?` carry
+field FLOWTYPE `\S+`
+field POLICER `\d+`
+field TYPE `\S+`
+field CUR_RATE `\d+`
+field DEF_RATE `\d+`
+field ACCEPTED `\d+`
+field DROPPED `\d+`
+field TOS_VALUE `\d+`
+
+state Start
+  match `\s+Node\s+{{LOCATION}}:`
+  match `FlowType\s+Policer\s+Type\s+Cur.\s+Rate\s+Def.\s+Rate\s+Accepted\s+Dropped\s+TOS\s+Value` then goto Parse
+
+state Parse
+  match `{{FLOWTYPE}}\s+{{POLICER}}\s+{{TYPE}}\s+{{CUR_RATE}}\s+{{DEF_RATE}}\s+{{ACCEPTED}}\s+{{DROPPED}}\s+{{TOS_VALUE}}` then emit
+  match `statistics:`
+  match `Packets\s+accepted\s+by\s+deleted\s+entries:`
+  match `Packets\s+dropped\s+by\s+deleted\s+entries:`
+  match `Run\s+out\s+of\s+statistics\s+counter\s+errors:`
+  match `Statistics\s+last\s+cleared:`
+  match `[ -]*$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

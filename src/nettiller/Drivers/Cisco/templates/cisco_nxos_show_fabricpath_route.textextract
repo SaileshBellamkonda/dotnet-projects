@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_fabricpath_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FTAG `\d+` carry
+field SWITCH_ID `\d+` carry
+field SUBSWITCH_ID `\d+`
+field PORTS `\S+` required collect placeholder "None"
+field DISTANCE `\d+`
+field METRIC `\d+`
+
+state Start
+  match `FabricPath\s+Unicast\s+Route\s+Table\s+for\s+Topology-Default` then goto Start_record
+
+state Start_record
+  match `\d+/\d+/\d+,` then emit, fall-through
+  match `{{FTAG}}/{{SWITCH_ID}}/{{SUBSWITCH_ID}},\s+number\s+of\s+next-hops`
+  match `.+via\s+{{PORTS}}\s*,\s\[{{DISTANCE}}/{{METRIC}}\],\s`

@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_xr_show_mpls_ldp_neighbor_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PEER `\S+`
+field GR `\w`
+field NSR `\S+`
+field UPTIME `\S+`
+field DISCOVERY_IPV4 `\d+`
+field DISCOVERY_IPV6 `\d+`
+field ADDRESSES_IPV4 `\d+`
+field ADDRESSES_IPV6 `\d+`
+field LABELS_IPV4 `\d+`
+field LABELS_IPV6 `\d+`
+
+state Start
+  match `{{PEER}}\s+{{GR}}\s+{{NSR}}\s+{{UPTIME}}\s+{{DISCOVERY_IPV4}}\s+{{DISCOVERY_IPV6}}\s+{{ADDRESSES_IPV4}}\s+{{ADDRESSES_IPV6}}\s+{{LABELS_IPV4}}\s+{{LABELS_IPV6}}\s*$` then emit

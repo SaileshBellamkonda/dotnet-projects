@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_eigrp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AS `\d+` carry
+field H `\d+` required
+field IP_ADDRESS `[0-9A-Fa-f:\.]+` required
+field INTERFACE `\S+`
+field HOLD `\d+`
+field UPTIME `\S+`
+field SRTT `\d+`
+field RTO `\d+`
+field Q_CNT `\d+`
+field SEQ_NUM `\d+`
+field VERSION `\S+`
+field RETRANS `\d+`
+field RETRIES `\d+`
+field PREFIXES `\d+`
+field TOPOLOGY_IDS_FROM_PEER `\d+`
+field MAX_NEIGHBORS `\d+` backfill
+field CURRENT_NEIGHBORS `\d+` backfill
+
+state Start
+  match `\s*(IP-|)EIGRP(-IPv[46](:\(\d+\))?|)\s+[Nn]eighbors\s+for\s+(process\s+|AS\(){{AS}}(\)|)\s*$`
+  match `\s*(IP-|)EIGRP(-IPv[46](:\(\d+\))?|)\s+[Nn]eighbors\s+for\s+(process\s+|AS\(){{AS}}(\)|)\s+VRF default\s*$`
+  match `\s*H\s+Address\s+Interface\s+Hold\s+Uptime\s+SRTT\s+RTO\s+Q\s+Seq\s*$`
+  match `\s+\(sec\)\s+\(ms\)\s+Cnt\s+Num\s*$` then goto Neighbors
+
+state Neighbors
+  match `\s*{{H}}\s+{{IP_ADDRESS}}\s+{{INTERFACE}}\s+{{HOLD}}\s+{{UPTIME}}\s+{{SRTT}}\s+{{RTO}}\s+{{Q_CNT}}\s+{{SEQ_NUM}}\s*$`
+  match `\s*Version\s+{{VERSION}},\s+Retrans:\s+{{RETRANS}},\s+Retries:\s+{{RETRIES}},\s+Prefixes:\s+{{PREFIXES}}\s*$`
+  match `\s*Topology-ids\s+from\s+peer\s+\-\s+{{TOPOLOGY_IDS_FROM_PEER}}\s*$` then emit
+  match `\s*Max\s+Nbrs\:\s+{{MAX_NEIGHBORS}}\,\s+Current\s+Nbrs\:\s+{{CURRENT_NEIGHBORS}}\s*$`
+  match `\s*$`
+  match `.*` then abort
+
+at-end discard

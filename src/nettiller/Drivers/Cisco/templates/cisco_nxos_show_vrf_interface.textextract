@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_vrf_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field NAME `\S+`
+field ID `\S+`
+field ORIGIN `\S+`
+
+state Start
+  match `Interface\s+VRF-Name\s+VRF-ID\s+Site-of-Origin` then goto Start_record
+
+state Start_record
+  match `{{INTERFACE}}\s+{{NAME}}\s+{{ID}}\s+{{ORIGIN}}` then emit
+  match `\s*$`
+  match `.` then abort

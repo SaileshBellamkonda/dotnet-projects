@@ -1,0 +1,101 @@
+# Converted from ntc_templates/templates/cisco_asa_show_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field INTERFACE_ZONE `.+?`
+field LINK_STATUS `.+?`
+field PROTOCOL_STATUS `.*`
+field HARDWARE_TYPE `Virtual Tunnel|EtherChannel/LACP|[\w ]+`
+field BANDWIDTH `[^,]+`
+field DELAY `\d+\s+\w+`
+field DUPLEX `\w+(?:-\w+)?`
+field SPEED `\d+\w+\s?\w+`
+field DESCRIPTION `.*`
+field BONDED_PORT `.+?`
+field BONDED_PORT_MEMBERS `.*`
+field MAC_ADDRESS `[a-zA-Z0-9]+.[a-zA-Z0-9]+.[a-zA-Z0-9]+`
+field MTU `\d+`
+field VLAN_ID `\d+`
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field NETMASK `\d+\.\d+\.\d+\.\d+`
+field ONEMIN_IN_PPS `\d+`
+field ONEMIN_IN_RATE `\d+`
+field ONEMIN_OUT_PPS `\d+`
+field ONEMIN_OUT_RATE `\d+`
+field ONEMIN_DROP_RATE `\d+`
+field FIVEMIN_IN_PPS `\d+`
+field FIVEMIN_IN_RATE `\d+`
+field FIVEMIN_OUT_PPS `\d+`
+field FIVEMIN_OUT_RATE `\d+`
+field FIVEMIN_DROP_RATE `\d+`
+field TUNNEL_SOURCE_INTERFACE `\w+|\w+\s\w+`
+field TUNNEL_SOURCE_IP `\d+\.\d+\.\d+\.\d+`
+field TUNNEL_DESTINATION_IP `\d+\.\d+\.\d+\.\d+`
+field TUNNEL_MODE `\w+|\w+\s\w+`
+field TUNNEL_IPSEC_PROFILE `.*`
+
+state Start
+  match `\s+Tunnel\s+Interface\s+Information:`
+  match `.*Interface\s+` then emit, fall-through
+  match `.*Interface\s+{{INTERFACE}}\s+"{{INTERFACE_ZONE}}",\s+is\s+{{LINK_STATUS}},.*protocol\s+is\s+{{PROTOCOL_STATUS}}`
+  match `.*Interface\s+{{INTERFACE}}.*is\s+{{LINK_STATUS}},.*protocol\s+is\s+{{PROTOCOL_STATUS}}`
+  match `\s+Hardware\s+is\s+{{HARDWARE_TYPE}}` then fall-through
+  match `.*BW\s+{{BANDWIDTH}},\s+DLY\s+{{DELAY}}`
+  match `.*\({{DUPLEX}}\),\s+Auto-Speed\({{SPEED}}\)`
+  match `.*\({{DUPLEX}}\),\s+\d+\s+Mbps\({{SPEED}}\)`
+  match `.*\({{DUPLEX}}\),\s+\({{SPEED}}\)`
+  match `.*Duplex,\s+Auto-Speed`
+  match `.*Full-Duplex,\s+1000\s+Mbps`
+  match `.*Description:\s+{{DESCRIPTION}}`
+  match `.*VLAN\s+identifier\s+({{VLAN_ID}}|(?:none))`
+  match `.*MAC\s+address\s+{{MAC_ADDRESS}},\s+MTU\s+{{MTU}}`
+  match `.*MAC\s+address\s+{{MAC_ADDRESS}},\s+MTU\s+not\s+set`
+  match `\s+Available\s+but\s+not\s+configured\s+(?:with\s+VLAN|via\s+nameif)`
+  match `.*MAC\s+address\s+N/A,\s+MTU\s+{{MTU}}`
+  match `.*IP\s+address\s+{{IP_ADDRESS}},\s+subnet\s+mask\s+{{NETMASK}}`
+  match `.*1\s+minute\s+input\s+rate\s+{{ONEMIN_IN_PPS}}\s+pkts/sec,\s+{{ONEMIN_IN_RATE}}\s+bytes/sec`
+  match `.*1\s+minute\s+output\s+rate\s+{{ONEMIN_OUT_PPS}}\s+pkts/sec,\s+{{ONEMIN_OUT_RATE}}\s+bytes/sec`
+  match `.*1\s+minute\s+drop\s+rate,\s+{{ONEMIN_DROP_RATE}}`
+  match `.*5\s+minute\s+input\s+rate\s+{{FIVEMIN_IN_PPS}}\s+pkts/sec,\s+{{FIVEMIN_IN_RATE}}\s+bytes/sec`
+  match `.*5\s+minute\s+output\s+rate\s+{{FIVEMIN_OUT_PPS}}\s+pkts/sec,\s+{{FIVEMIN_OUT_RATE}}\s+bytes/sec`
+  match `.*5\s+minute\s+drop\s+rate,\s+{{FIVEMIN_DROP_RATE}}`
+  match `\s+Active\s+member\s+of\s+{{BONDED_PORT}}\s*$`
+  match `\s+Active:\s+{{BONDED_PORT_MEMBERS}}`
+  match `\s+Source\s+interface:\s+{{TUNNEL_SOURCE_INTERFACE}}\s+IP\s+address:\s+{{TUNNEL_SOURCE_IP}}`
+  match `\s+Destination\s+IP\s+address:\s+{{TUNNEL_DESTINATION_IP}}`
+  match `\s+Mode:\s+{{TUNNEL_MODE}}\s+IPsec\s+profile:\s+{{TUNNEL_IPSEC_PROFILE}}`
+  match `.*Input\s+flow\s+control\s+is\s+unsupported,\s+output\s+flow\s+control\s+is\s+off`
+  match `.*\d+\s+packets\s+input,\s+\d+\s+bytes,\s+\d+\s+no\s+buffer`
+  match `.*Received\s+\d+\s+broadcasts,\s+\d+\s+runts,\s+\d+\s+giants`
+  match `.*\d+\s+input\s+errors,\s+\d+\s+CRC,\s+\d+\s+frame,\s+\d+\s+overrun,\s+\d+\s+ignored,\s+\d+\s+abort`
+  match `.*\d+\s+pause\s+input,\s+\d+\s+resume\s+input`
+  match `.*\d+\s+(L2|output)\s+decode\s+drops`
+  match `.*\d+\s+packets\s+output,\s+\d+\s+bytes,\s+\d+\s+underruns`
+  match `.*\d+\s+pause\s+output,\s+\d+\s+resume\s+output`
+  match `.*\d+\s+output\s+errors,\s+\d+\s+collisions,\s+\d+\s+interface\s+resets`
+  match `.*\d+\s+late\s+collisions,\s+\d+\s+deferred`
+  match `.*\d+\s+input\s+reset\s+drops,\s+\d+\s+output\s+reset\s+drops`
+  match `.*input\s+queue\s+\(blocks\s+free\s+curr\/low\):\s+hardware\s+\(\d+\/\d+\)`
+  match `.*output\s+queue\s+\(blocks\s+free\s+curr\/low\):\s+hardware\s+\(\d+\/\d+\)`
+  match `.*Traffic\s+Statistics\s+for\s+".+?":`
+  match `.*\d+\s+packets\s+input,\s+\d+\s+bytes`
+  match `.*\d+\s+packets\s+output,\s+\d+\s+bytes`
+  match `.*\d+\s+packets\s+dropped`
+  match `.*Management-only\sinterface\.\s+Blocked\s+\d+\s+through-the-device\s+packets`
+  match `.*Input\s+flow\s+control\s+is\s+unsupported,\s+output\s+flow\s+control\s+is\s+unsupported`
+  match `.*Available\s+but\s+not\s+configured\s+via\s+nameif`
+  match `.*IP\s+address\s+unassigned`
+  match `\s*\d+\s+lost\s+carrier,\s+\d+\s+no\s+carrier`
+  match `\s*(input|output)\s+queue\s+\(curr\/max\s+packets\):\s+hardware\s+\(\d+\/\d+\)\s+software\s+\(\d+\/\d+\)`
+  match `.*input\s+queue\s+\(blocks\s+free\s+curr\/low\):\s+hardware\s+\(\d+\/\d+\)`
+  match `\s+Members\s+in\s+this\s+channel:`
+  match `.*MAC\s+address\s+N/A,\s+MTU\s+not\s+set`
+  match `.*\d+\s+pause/resume\s+(input|output)`
+  match `.*\d+\s+switch\s+(ingress|egress)\s+policy\s+drops`
+  match `.*\d+\s+rate\s+limit\s+drops`
+  match `\s*$`
+  match `.` then abort

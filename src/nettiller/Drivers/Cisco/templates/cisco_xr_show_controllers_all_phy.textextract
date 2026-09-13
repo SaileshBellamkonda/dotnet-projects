@@ -1,0 +1,52 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controllers_all_phy.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+/\S+` carry
+field LANE `\d+`
+field TEMPERATURE_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field RX_VALUE `.+?`
+field RX_ALARM_HIGH `([-\+]?\d+\.\d+)` carry
+field RX_ALARM_LOW `([-\+]?\d+\.\d+)` carry
+field RX_WARN_HIGH `([-\+]?\d+\.\d+)` carry
+field RX_WARN_LOW `([-\+]?\d+\.\d+)` carry
+field TX_VALUE `.+?`
+field TX_ALARM_HIGH `([-\+]?\d+\.\d+)` carry
+field TX_ALARM_LOW `([-\+]?\d+\.\d+)` carry
+field TX_WARN_HIGH `([-\+]?\d+\.\d+)` carry
+field TX_WARN_LOW `([-\+]?\d+\.\d+)` carry
+
+state Start
+  match `PHY\s+data\s+for\s+interface:\s+{{INTERFACE}}`
+  match `\s+Thresholds:\s+Alarm\s+High\s+Warning\s+High` then goto Controllers
+
+state Controllers
+  match `\s+Temperature:\s+{{TEMPERATURE_ALARM_HIGH}}\s+\w+\s+{{TEMPERATURE_WARN_HIGH}}\s+\w+\s+{{TEMPERATURE_WARN_LOW}}\s+\w+\s+{{TEMPERATURE_ALARM_LOW}}`
+  match `\s+Voltage:\s+{{VOLTAGE_ALARM_HIGH}}\s+\w+\s+{{VOLTAGE_WARN_HIGH}}\s+\w+\s+{{VOLTAGE_WARN_LOW}}\s+\w+\s+{{VOLTAGE_ALARM_LOW}}`
+  match `\s+Transmit Power:.+\({{TX_ALARM_HIGH}} dBm\).+\({{TX_WARN_HIGH}} dBm\).+\({{TX_WARN_LOW}} dBm\).+\({{TX_ALARM_LOW}} dBm\)`
+  match `\s+Receive Power:.+\({{RX_ALARM_HIGH}} dBm\).+\({{RX_WARN_HIGH}} dBm\).+\({{RX_WARN_LOW}} dBm\).+\({{RX_ALARM_LOW}} dBm\)`
+  match `\s+Temperature:\s+{{TEMPERATURE_VALUE}}`
+  match `\s+Voltage:\s+{{VOLTAGE_VALUE}}`
+  match `\s+Tx\s+Power:.+?\({{TX_VALUE}}\)\s*$`
+  match `\s+Rx\s+Power:.+?\({{RX_VALUE}}\)\s*$`
+  match `PHY\s+data\s+for\s+interface:` then emit, fall-through
+  match `PHY\s+data\s+for\s+interface:\s+{{INTERFACE}}`
+  match `\s+Lane` then emit, goto Lanes
+
+state Lanes
+  match `\s+Transmit Power:.+\({{TX_ALARM_HIGH}} dBm\).+\({{TX_WARN_HIGH}} dBm\).+\({{TX_WARN_LOW}} dBm\).+\({{TX_ALARM_LOW}} dBm\)`
+  match `\s+Receive Power:.+\({{RX_ALARM_HIGH}} dBm\).+\({{RX_WARN_HIGH}} dBm\).+\({{RX_WARN_LOW}} dBm\).+\({{RX_ALARM_LOW}} dBm\)`
+  match `\s+{{LANE}}\s+{{TEMPERATURE_VALUE}}.*\({{TX_VALUE}}\s+\S+\).*\({{RX_VALUE}}\s+\S+\)` then emit
+  match `\S` then reset-all, goto Start

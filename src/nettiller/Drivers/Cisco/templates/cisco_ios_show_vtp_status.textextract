@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/cisco_ios_show_vtp_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VERSION `\d`
+field DOMAIN `\S+`
+field PRUNING `\S+`
+field TRAPS `\S+`
+field DEVICE_ID `\S+`
+field LAST_MODIFIED_SERVER `\d+.\d+.\d+.\d+`
+field LAST_MODIFIED_DATE `\d+-\d+-\d+\s\d+:\d+:\d+`
+field LOCAL_UPDATER_ADDR `\d+.\d+.\d+.\d+`
+field LOCAL_UPDATER_IFACE `\S+`
+field MODE `\w+`
+field MAX_VLANS `\d+`
+field EXISTING_VLAN_COUNT `\d+`
+field REVISION_NUMBER `\d+`
+
+state Start
+  match `VTP\s+[v,V]ersion\s+[r,R]unning\s+:\s{{VERSION}}`
+  match `VTP\s+[d,D]omain\s+[n,N]ame\s+:\s{{DOMAIN}}`
+  match `VTP\s+[p,P]runing\s+[m,M]ode\s+:\s{{PRUNING}}`
+  match `VTP\s+[t,T]raps\s+[g,G]eneration\s+:\s{{TRAPS}}`
+  match `[d,D]evice\s+ID\s+:\s{{DEVICE_ID}}`
+  match `\w+\s\w+\s\w+\s\w+\s{{LAST_MODIFIED_SERVER}}\s\w+\s{{LAST_MODIFIED_DATE}}`
+  match `\w+\s\w+\s\w+\s\w+\s{{LOCAL_UPDATER_ADDR}}\s\w+\s\w+\s{{LOCAL_UPDATER_IFACE}}\s.*`
+  match `VTP\s[o,O]perating\s[m,M]ode\s+:\s{{MODE}}`
+  match `Maximum\sVLANs\s[s,S]upported\s[l,L]ocally\s+:\s{{MAX_VLANS}}`
+  match `Number\sof\sexisting\sVLANs\s+:\s{{EXISTING_VLAN_COUNT}}`
+  match `Configuration\s[r,R]evision\s+:\s{{REVISION_NUMBER}}` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_msdp_summary_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field LOCAL_ASN `\d+` carry
+field ORIGINATOR_ID `\d+\.\d+\.\d+\.\d+` carry
+field PEER_ADDRESS `\d+\.\d+\.\d+\.\d+` required
+field PEER_ASN `\d+` required
+field CONNECTION_STATE `\S+` required
+field UPTIME_DOWNTIME `\S+` required
+field LAST_MSG_RECEIVED `\S+` required
+field S_G_RECEIVED `\S+` required
+
+state Start
+  match `\s*MSDP Peer Status Summary for VRF "{{VRF}}"\s*$`
+  match `\s*Local ASN: {{LOCAL_ASN}}, originator-id: {{ORIGINATOR_ID}}\s*$`
+  match `\s*Number.+\s*$`
+  match `\s*Peer.+\s*$`
+  match `\s*Address.+\s*$`
+  match `\s*{{PEER_ADDRESS}}\s+{{PEER_ASN}}\s+{{CONNECTION_STATE}}\s+{{UPTIME_DOWNTIME}}\s+{{LAST_MSG_RECEIVED}}\s+{{S_G_RECEIVED}}` then emit
+  match `.` then abort

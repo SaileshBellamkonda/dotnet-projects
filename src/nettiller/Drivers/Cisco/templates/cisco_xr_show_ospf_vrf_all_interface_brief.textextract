@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_xr_show_ospf_vrf_all_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field INTERFACE `[\w\./-]+` required
+field PROCESS `\d+`
+field AREA `[\d\.]+`
+field IP_ADDRESS `\d+.\d+.\d+.\d+`
+field PREFIX_LENGTH `\d+`
+field COST `\d+`
+field STATE `\S+`
+field NEIGHBORS `\d+/\d+`
+
+state Start
+  match `\s*Interfaces for OSPF \d+, VRF {{VRF}}\s*$`
+  match `\s+Interface\s+PID\s+Area\s+IP Address/Mask\s+Cost\s+State\s+Nbrs\s+F/C\s*$`
+  match `\s*{{INTERFACE}}\s+{{PROCESS}}\s+{{AREA}}\s+{{IP_ADDRESS}}\/{{PREFIX_LENGTH}}\s+{{COST}}\s+{{STATE}}\s+{{NEIGHBORS}}\s*$` then emit

@@ -1,0 +1,51 @@
+# Converted from ntc_templates/templates/cisco_asa_show_vpn-sessiondb.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VPN_SESSION_NAME `\S+?\s?\S+` collect placeholder "None"
+field VPN_SESSION_ACTIVE `\d+` collect placeholder "None"
+field VPN_SESSION_CUMULATIVE `\d+` collect placeholder "None"
+field VPN_SESSION_PEAK_CONCURRENT `\d+` collect placeholder "None"
+field VPN_SESSION_INACTIVE `\d+` collect placeholder "None"
+#
+field TOTAL_ACTIVE_AND_INACTIVE `\d+`
+field TOTAL_CUMULATIVE `\d+`
+field DEVICE_TOTAL_VPN_CAPACITY `\d+`
+field DEVICE_LOAD_PERCENT `\d+`
+#
+field TUNNELS_SUMMARY_NAME `\S+?\s?\S+` collect placeholder "None"
+field TUNNELS_SUMMARY_ACTIVE `\d+` collect placeholder "None"
+field TUNNELS_SUMMARY_CUMULATIVE `\d+` collect placeholder "None"
+field TUNNELS_SUMMARY_PEAK_CONCURRENT `\d+` collect placeholder "None"
+#
+field TOTALS_ACTIVE `\d+`
+field TOTALS_CUMULATIVE `\d+`
+
+state Start
+  match `.+#\s+show\s+vpn-sessiondb\s*$`
+  match `\s*\-+\s*$`
+  match `\s*VPN\s+Session\s+Summary\s*$` then goto VPN_Session_Summary
+
+state VPN_Session_Summary
+  match `\s*\-+\s*$`
+  match `\s*Active\s+:\s+Cumulative\s+:\s+Peak\s+Concur\s+:\s+Inactive\s*$`
+  match `\s*{{VPN_SESSION_NAME}}\s+:\s+{{VPN_SESSION_ACTIVE}}\s+:\s+{{VPN_SESSION_CUMULATIVE}}\s+:\s+{{VPN_SESSION_PEAK_CONCURRENT}}\s*(:\s+{{VPN_SESSION_INACTIVE}}\s*)?$`
+  match `\s*Total\s+Active\s+and\s+Inactive\s+:\s+{{TOTAL_ACTIVE_AND_INACTIVE}}\s+Total\s+Cumulative\s+:\s+{{TOTAL_CUMULATIVE}}\s*$`
+  match `\s*Device\s+Total\s+VPN\s+Capacity\s+:\s+{{DEVICE_TOTAL_VPN_CAPACITY}}`
+  match `\s*Device\s+Load\s+:\s+{{DEVICE_LOAD_PERCENT}}%\s*$`
+  #
+  match `\s*Tunnels\s+Summary\s*` then goto Tunnels_Summary
+  #
+  match `\s*$`
+  match `.` then abort
+
+state Tunnels_Summary
+  match `\s*\-+\s*$`
+  match `\s*Active\s+:\s+Cumulative\s+:\s+Peak\s+Concurrent\s*$`
+  match `\s*{{TUNNELS_SUMMARY_NAME}}\s+:\s+{{TUNNELS_SUMMARY_ACTIVE}}\s+:\s+{{TUNNELS_SUMMARY_CUMULATIVE}}\s+:\s+{{TUNNELS_SUMMARY_PEAK_CONCURRENT}}\s*$`
+  match `\s*Totals\s+:\s+{{TOTALS_ACTIVE}}\s+:\s+{{TOTALS_CUMULATIVE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

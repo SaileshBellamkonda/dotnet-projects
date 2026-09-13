@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_crypto_ikev1.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IKE_VERSION `\d+`
+field POLICY_ID `\d+`
+field AUTH_METHOD `\S+`
+field ENCRYPTION `\S+`
+field AUTH_ALGORITHM `\S+`
+field DH_GROUP `group\s*\d+`
+field LIFETIME `\d+`
+
+
+state Start
+  match `crypto\s+ikev1` then emit, fall-through
+  match `crypto\s+ikev{{IKE_VERSION}}\s+policy\s+{{POLICY_ID}}\s*`
+  match `\s+authentication\s+{{AUTH_METHOD}}\s*`
+  match `\s+encryption\s+{{ENCRYPTION}}\s*`
+  match `\s+hash\s+{{AUTH_ALGORITHM}}\s*`
+  match `\s+{{DH_GROUP}}\s*`
+  match `\s+lifetime\s+{{LIFETIME}}\s*`

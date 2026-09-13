@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_community-list.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TYPE `Standard|Expanded` required carry
+field NAME `\S+` required carry
+field SEQ `\d+` required
+field ACTION `permit|deny` required
+field AS `\d+` collect placeholder "None"
+field TAG `\d+` collect placeholder "None"
+field COMMUNITY `\D+`
+
+state Start
+  match `{{TYPE}}\s+Community\s+List\s+{{NAME}}\s*$`
+  match `\s+{{SEQ}}\s+{{ACTION}}\s+\"*{{AS}}:{{TAG}}\"*` then fall-through
+  match `\s+\d+\s+(?:permit|deny)\s+\"*\d+:\d+\"*\s+\"*{{AS}}:{{TAG}}\"*` then fall-through
+  match `\s+\d+\s+(?:permit|deny)\s+(?:\"*\d+:\d+\"*\s+){2}\"*{{AS}}:{{TAG}}\"*` then fall-through
+  match `\s+\d+\s+(?:permit|deny)\s+(?:\"*\d+:\d+\"*\s+){3}\"*{{AS}}:{{TAG}}\"*` then fall-through
+  match `\s+.+\"*\d+:\d+\"*\s+{{COMMUNITY}}\s*$` then fall-through
+  match `\s+{{SEQ}}\s+{{ACTION}}\s+{{COMMUNITY}}\s*$` then fall-through
+  match `\s+` then emit
+  match `$`
+  match `.*$` then abort

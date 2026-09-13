@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_ios_show_spanning-tree_root.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\S+`
+field PRIORITY `\d+`
+field ROOT_ID `[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}`
+field ROOT_COST `\d+`
+field HELLO_TIME `\d+`
+field MAX_AGE `\d+`
+field FWD_DLY `\d+`
+field ROOT_PORT `\S+`
+
+state Start
+  match `Vlan\s+Root\s+ID\s+Cost\s+Time\s+Age\s+Dly\s+Root\s+Port\s*$` then goto STP
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state STP
+  match `{{VLAN_ID}}\s+{{PRIORITY}}\s+{{ROOT_ID}}\s+{{ROOT_COST}}\s+{{HELLO_TIME}}\s+{{MAX_AGE}}\s+{{FWD_DLY}}(\s+{{ROOT_PORT}})?\s*$` then emit
+  match `-+`
+  match `\s*$`

@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/cisco_ios_show_arp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROTOCOL `\S+`
+field ADDRESS `\S+`
+field AGE_MIN `\S+`
+field HARDWARE_ADDRESS `(?:([a-f0-9]{4}\.){2}[a-f0-9]{4})|Incomplete`
+field TYPE `\S+`
+field INTERFACE `\S+`
+
+state Start
+  match `\s*Protocol\s+Address\s+Age\s+\(min\)\s+Hardware\s+Addr\s+Type\s+Interface\s*$` then goto ArpTable
+  match `\s*$`
+  match `.` then abort
+
+state ArpTable
+  match `\s*{{PROTOCOL}}\s+{{ADDRESS}}\s+{{AGE_MIN}}\s+{{HARDWARE_ADDRESS}}\s+{{TYPE}}(?:\s+{{INTERFACE}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_environment_temperature.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CURRENT_VALUE `\d+`
+field MAJOR_THRESHOLD `\d+`
+field MINOR_THRESHOLD `\d+`
+field STATUS `\S+`
+field MODULE `\S+`
+field SENSOR `(\s|\S)+?`
+
+state Start
+  match `Temperature`
+  match `-+`
+  match `Module\s+Sensor\s+MajorThresh\s+`
+  match `(\s+\(Celsius\))+`
+  match `{{MODULE}}\s+{{SENSOR}}\s+{{MAJOR_THRESHOLD}}\s+{{MINOR_THRESHOLD}}\s+{{CURRENT_VALUE}}\s+{{STATUS}}` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"

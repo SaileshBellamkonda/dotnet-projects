@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/cisco_ios_show_cdp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR_NAME `\S+` required
+field MGMT_ADDRESS `\d+\.\d+\.\d+\.\d+|\w+\.\w+\.\w+`
+field PLATFORM `.*`
+field NEIGHBOR_INTERFACE `.*`
+field LOCAL_INTERFACE `.*`
+field NEIGHBOR_DESCRIPTION `.*$`
+field CAPABILITIES `.+?`
+
+state Start
+  match `Device ID: {{NEIGHBOR_NAME}}`
+  match `Entry address\(es\)\s*:\s*` then goto ParseIP
+  match `Platform\s*:\s*{{PLATFORM}}\s*,\s*Capabilities\s*:\s*{{CAPABILITIES}}\s+$`
+  match `Platform\s*:\s*{{PLATFORM}}\s*,\s*Capabilities\s*:\s*{{CAPABILITIES}}$`
+  match `Interface: {{LOCAL_INTERFACE}},  Port ID \(outgoing port\): {{NEIGHBOR_INTERFACE}}`
+  match `Version :` then goto GetVersion
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state ParseIP
+  match `.*IP address: {{MGMT_ADDRESS}}` then goto Start
+  match `Platform\s*:\s*{{PLATFORM}}\s*,\s*Capabilities\s*:\s*{{CAPABILITIES}}\s+$` then goto Start
+  match `Platform\s*:\s*{{PLATFORM}}\s*,\s*Capabilities\s*:\s*{{CAPABILITIES}}$` then goto Start
+  match `.*` then goto Start
+
+state GetVersion
+  match `{{NEIGHBOR_DESCRIPTION}}` then emit, goto Start

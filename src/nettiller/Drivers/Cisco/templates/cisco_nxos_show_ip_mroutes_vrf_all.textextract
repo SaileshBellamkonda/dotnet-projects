@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_mroutes_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GROUP `\S+` required
+field SOURCE `\*|\S+`
+field VRF `\S+` carry
+field OIF_LIST `\S+` collect placeholder "None"
+field INCOMING_INTERFACE `\S+`
+field RPF_NEIGHBOR `\S+`
+field LAST_UPTIME `\S+`
+
+state Start
+  match `\s*$`
+  match `IP\s+Multicast\s+Routing\s+Table\s+for\s+VRF\s+"{{VRF}}"`
+  match `\(` then emit, fall-through
+  match `\({{SOURCE}},\s+{{GROUP}}\),\s+uptime:\s+{{LAST_UPTIME}},.*`
+  match `\s+Incoming\s+interface:\s+{{INCOMING_INTERFACE}},\s+RPF\s+nbr:\s+{{RPF_NEIGHBOR}}`
+  match `\s+Outgoing\s+interface\s+list:\s+\(count:\s+\d+\)`
+  match `\s+{{OIF_LIST}},\s+uptime:\s+{{LAST_UPTIME}},\s+\w+`
+  match `.` then abort
+
+# nxos-2# show ip mroute vrf all
+# IP Multicast Routing Table for VRF "default"
+#
+# (10.0.13.10/32, 225.0.0.1/32), uptime: 00:11:35, pim mrib ip
+#   Incoming interface: Ethernet1/2, RPF nbr: 10.0.2.2, internal
+#   Outgoing interface list: (count: 0)
+#
+#
+# (*, 232.0.0.0/8), uptime: 23:48:01, pim ip
+#   Incoming interface: Null, RPF nbr: 0.0.0.0
+#   Outgoing interface list: (count: 0)

@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/cisco_ios_show_running-config_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field DESCRIPTION `.*`
+field BANDWIDTH `\d+`
+field MTU `\d+`
+field OUTER_VLAN `\d+`
+field INNER_VLAN `\d+`
+field VRF `\S+`
+field IP_ADDRESS `\d+.\d+.\d+.\d+`
+field NETMASK `\d+.\d+.\d+.\d+`
+field IPV6_ADDRESS `\S+`
+field PREFIXV6_LENGTH `\d+`
+field PROXY_ARP `\S+`
+field UNICAST_SOURCE `\S+`
+field INPUT_POLICY `\S+`
+field OUTPUT_POLICY `\S+`
+field ACCESS_GROUP_IN `\S+`
+field ACCESS_GROUP_OUT `\S+`
+
+state Start
+  match `(Building|Current)\s+`
+  match `interface\s+{{INTERFACE}}`
+  match `\s+description\s+{{DESCRIPTION}}`
+  match `\s+bandwidth\s+{{BANDWIDTH}}`
+  match `\s+encapsulation\s+dot1Q\s+{{OUTER_VLAN}}(?:\s+second-dot1q\s+{{INNER_VLAN}})?`
+  match `(?:\s+ip)?\s+vrf\s+forwarding\s+{{VRF}}`
+  match `\s+ip\s+address\s+{{IP_ADDRESS}}\s+{{NETMASK}}`
+  match `\s+ipv6\s+address\s+{{IPV6_ADDRESS}}\/+{{PREFIXV6_LENGTH}}`
+  match `\s+{{PROXY_ARP}}\s+ip\s+proxy-arp`
+  match `\s+mtu\s+{{MTU}}`
+  match `\s+ip\s+verify\s+unicast\s+source\s+reachable-via\s+{{UNICAST_SOURCE}}`
+  match `\s+no\s+clns\s+route-cache`
+  match `\s+no\s+ip`
+  match `\s+ip\s+access-group\s+{{ACCESS_GROUP_IN}}\s+in`
+  match `\s+ip\s+access-group\s+{{ACCESS_GROUP_OUT}}\s+out`
+  match `\s+(shutdown|ipv6|ppp|load|speed|ip|plim|dampening|carrier|mpls|bfd|standby|hold-queue)`
+  match `(?:\s+no)?\s+negotiation`
+  match `\s+service-policy\s+input\s+{{INPUT_POLICY}}`
+  match `\s+service-policy\s+output\s+{{OUTPUT_POLICY}}`
+  match `!$` then emit
+  match `.` then abort

@@ -1,0 +1,45 @@
+# Converted from ntc_templates/templates/cisco_ios_show_vrrp_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field GROUP `\d+`
+field ADDR_FAMILY `\S+`
+field PRIORITY `\d+`
+field TIME `\d+`
+field OWN `.?`
+field PREEMPT `.`
+field STATE `\w+`
+field MASTER_IP_ADDRESS `[a-fA-F\d\.\:]+`
+field VIRTUAL_IP_ADDRESS `[a-fA-F\d\.\:]+`
+
+state Start
+  match `Interface\s+Grp\s+Pri\s+Time\s+Own\s+Pre\s+State\s+Master addr\s+Group addr\s*$` then goto Vrrp
+  match `\s*Interface\s+Grp\s+A-F\s+Pri\s+Time\s+Own\s+Pre\s+State\s+Master addr\/Group addr\s*$` then goto Vrrpv3
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state Vrrp
+  # VRRP Legacy (VRRPv2 for IPv4)
+  match `{{INTERFACE}}\s+{{GROUP}}\s*{{PRIORITY}}\s+{{TIME}}\s+{{OWN}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{MASTER_IP_ADDRESS}}\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `{{INTERFACE}}\s*$`
+  match `\s*{{GROUP}}\s+{{PRIORITY}}\s+{{TIME}}\s+{{OWN}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{MASTER_IP_ADDRESS}}\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `\s*$`
+  match `.` then abort
+
+state Vrrpv3
+  # VRRP Unified (VRRPv3 for IPv4 and IPv6)
+  # - ignoring the "local" designation since we can use the STATE value to determine who the master is
+  match `\s*{{INTERFACE}}\s+{{GROUP}}\s+{{ADDR_FAMILY}}\s+{{PRIORITY}}\s+{{TIME}}\s+{{OWN}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{MASTER_IP_ADDRESS}}\(local\)\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `\s*{{INTERFACE}}\s+{{GROUP}}\s+{{ADDR_FAMILY}}\s+{{PRIORITY}}\s+{{TIME}}\s+{{OWN}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{MASTER_IP_ADDRESS}}\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  # rows that roll over to a second line
+  match `\s*{{INTERFACE}}\s*$`
+  match `\s*{{GROUP}}\s+{{ADDR_FAMILY}}\s+{{PRIORITY}}\s+{{TIME}}\s+{{OWN}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{MASTER_IP_ADDRESS}}\(local\)\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `\s*{{INTERFACE}}\s*$`
+  match `\s*{{GROUP}}\s+{{ADDR_FAMILY}}\s+{{PRIORITY}}\s+{{TIME}}\s+{{OWN}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{MASTER_IP_ADDRESS}}\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `\s*$`
+  match `.` then abort

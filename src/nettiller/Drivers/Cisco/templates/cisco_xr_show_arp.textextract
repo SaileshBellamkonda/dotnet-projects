@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_xr_show_arp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+` required
+field AGE `\S+` required
+field MAC_ADDRESS `\S+` required
+field STATE `\S+` required
+field TYPE `\S+` required
+field INTERFACE `\S+` required
+field CPU `\d+/\S*\d+/CPU\d+$` carry
+
+state Start
+  # Match the timestamp at beginning of command output
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\.\d+\s+\S+\s*$`
+  match `Address\s+Age\s+Hardware\s+Addr\s+State\s+Type\s+Interface$`
+  match `-+`
+  match `{{CPU}}`
+  match `\s*$`
+  match `{{IP_ADDRESS}}\s+{{AGE}}\s+{{MAC_ADDRESS}}\s+{{STATE}}\s+{{TYPE}}\s+{{INTERFACE}}\s*$` then emit
+  match `.` then abort

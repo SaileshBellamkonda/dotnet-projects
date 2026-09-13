@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/cisco_ios_show_users.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LINE `(\*\s+)?\d+\s+(con|aux|tty|vty)\s+\d+`
+field USER `\S+`
+field HOSTS `\S+`
+field IDLE `\S+`
+field LOCATION `\S+`
+
+state Start
+  match `\s*Line\s+User\s+Host\(s\)\s+Idle\s+Location\s*$` then goto UsersTable
+  match `\s*$`
+  match `.` then abort
+
+state UsersTable
+  match `\s*{{LINE}}(?:\s+{{USER}})?(?:\s+{{HOSTS}})?\s+{{IDLE}}(?:\s+{{LOCATION}})?\s*$` then emit
+  match `\s*Interface\s+User\s+Mode\s+Idle\s+Peer\s+Address\s*$`
+  match `\s*$`
+  match `.` then abort

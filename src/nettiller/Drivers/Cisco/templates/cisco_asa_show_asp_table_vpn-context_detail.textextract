@@ -1,0 +1,44 @@
+# Converted from ntc_templates/templates/cisco_asa_show_asp_table_vpn-context_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VPN_CTX `\S+` required
+field PEER_IP `\S+`
+field POINTER `\S+`
+field STATE `\S+`
+field FLAGS `\S+`
+field SA `\S+`
+field SPI `\S+`
+field GROUP `\d+`
+field PKTS `\d+`
+field BAD_PKTS `\d+`
+field BAD_SPI `\d+`
+field SPOOF `\d+`
+field BAD_CRYPTO `\d+`
+field REKEY_PKT `\d+`
+field REKEY_CALL `\d+`
+field VPN_FILTER `\S+`
+
+state Start
+  match `VPN\s+CTX` then emit, fall-through
+  match `VPN\s+CTX\s+=\s+{{VPN_CTX}}`
+  match `Peer\s+IP\s+=\s+{{PEER_IP}}`
+  match `Pointer\s+=\s+{{POINTER}}`
+  match `State\s+=\s+{{STATE}}`
+  match `Flags\s+=\s+{{FLAGS}}`
+  match `SA\s+=\s+{{SA}}`
+  match `SPI\s+=\s+{{SPI}}`
+  match `Group\s+=\s+{{GROUP}}`
+  match `Pkts\s+=\s+{{PKTS}}`
+  match `Bad\s+Pkts\s+=\s+{{BAD_PKTS}}`
+  match `Bad\s+SPI\s+=\s+{{BAD_SPI}}`
+  match `Spoof\s+=\s+{{SPOOF}}`
+  match `Bad\s+Crypto\s+=\s+{{BAD_CRYPTO}}`
+  match `Rekey\s+Pkt\s+=\s+{{REKEY_PKT}}`
+  match `Rekey\s+Call\s+=\s+{{REKEY_CALL}}`
+  match `VPN\s+Filter\s+=\s+{{VPN_FILTER}}`
+  match `\s*$`
+  match `.` then abort

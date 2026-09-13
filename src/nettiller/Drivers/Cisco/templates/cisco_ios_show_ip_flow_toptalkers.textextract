@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_flow_toptalkers.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SRC_INTF `\S+`
+field SRC_IPADDR `[0-9A-Fa-f:\.]+`
+field SRC_PORT `[A-Z0-9]+`
+field DST_INTF `\S+`
+field DST_IPADDR `[0-9A-Fa-f:\.]+`
+field PROTO `[A-Z0-9]+`
+field DST_PORT `[A-Z0-9]+`
+field PKT `[0-9]+`
+
+state Start
+  match `{{SRC_INTF}}\s+{{SRC_IPADDR}}\s+{{DST_INTF}}\s+{{DST_IPADDR}}\s+{{PROTO}}\s+{{SRC_PORT}}\s+{{DST_PORT}}\s+{{PKT}}` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/cisco_ios_show_hosts_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DEFAULT_DOMAIN `\S+`
+field NAME_SERVERS `.+`
+field LOCAL_CACHE_ENTRIES `\d+`
+field DYNAMIC_CACHE_ENTRIES `\d+`
+
+state Start
+  match `Default\s*domain\s*is\s*{{DEFAULT_DOMAIN}}`
+  match `Name\s*servers\s*are\s*{{NAME_SERVERS}}`
+  match `Local\s*cache\s*entries:\s*{{LOCAL_CACHE_ENTRIES}}`
+  match `Dynamic\s*cache\s*entries:\s*{{DYNAMIC_CACHE_ENTRIES}}`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `\s*$`
+  match `.` then abort

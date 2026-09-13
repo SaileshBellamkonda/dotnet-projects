@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_bfd_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field OUR_ADDRESS `\d+?\.\d+?\.\d+?\.\d+?`
+field NEIGHBOR_ADDRESS `\d+?\.\d+?\.\d+?\.\d+?`
+field LD_RD `\S+`
+field RH_RS `\S+`
+field HOLDDOWN `\S+`
+field STATE `\S+`
+field INTERFACE `\S+`
+field VRF `\S+`
+field TYPE `\S+`
+
+state Start
+  match `OurAddr\s+NeighAddr\s+LD\/RD\s+RH\/RS\s+Holdown\(mult\)\s+State\s+Int\s+Vrf\s+Type\s*$` then goto BFDNeigh
+  match `.` then abort
+
+state BFDNeigh
+  match `{{OUR_ADDRESS}}\s+{{NEIGHBOR_ADDRESS}}\s+{{LD_RD}}\s+{{RH_RS}}\s+{{HOLDDOWN}}\s+{{STATE}}\s+{{INTERFACE}}\s+{{VRF}}\s+{{TYPE}}\s*$` then emit
+  match `.` then abort

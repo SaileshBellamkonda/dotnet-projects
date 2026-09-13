@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_ios_show_vrf.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` required
+field DEFAULT_RD `(\d+|\d{1,3}.\d{1,3}.\d{1,3}.\d{1,3}):\d+|<not set>`
+field PROTOCOLS `\S+`
+field INTERFACES `\S+` collect placeholder "None"
+
+state Start
+  match `\s*Name\s+Default RD\s+Protocols\s+Interfaces` then goto Start_record
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `\s*__Platform_iVRF\:_ID00_`
+  match `\s*mgmtVrf\s+<not set>`
+  match `.` then abort
+
+state Start_record
+  match `\s{2}\S+` then emit, fall-through
+  match `\s{60}\s+{{INTERFACES}}`
+  match `\s+{{NAME}}\s+{{DEFAULT_RD}}\s+{{PROTOCOLS}}\s+{{INTERFACES}}\s*$`
+  match `\s+{{NAME}}\s+{{DEFAULT_RD}}\s+{{PROTOCOLS}}\s*$`
+  match `\s+{{NAME}}\s+{{DEFAULT_RD}}\s*$`
+  match `\s*Platform\s+iVRF\s+Name` then goto Start
+  match `.` then abort "VRFError"

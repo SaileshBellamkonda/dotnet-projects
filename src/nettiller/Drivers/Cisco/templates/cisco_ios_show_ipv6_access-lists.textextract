@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ipv6_access-lists.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ACL_NAME `\S+` required carry
+field ACTION `permit|deny`
+field PROTOCOL `\S+`
+field IPV6_SOURCE `[A-Za-z0-9:]+(\/(?:\d{1,3})|)`
+field IPV6_DESTINATION `[A-Za-z0-9:]+(\/(?:\d{1,3})|)`
+field SRC_PORT_MATCH `eq|neq|precedence|range|tos|lt|gt|established`
+field SEQUENCE `\d+`
+field PORT_NUMBER `\d+`
+field LOG `log`
+field AUTHENTIFICATION `auth`
+field ROUTING `routing`
+field SRC_PORT_RANGE_START `\S+`
+field SRC_PORT_RANGE_END `\S+`
+
+
+state Start
+  match `IPv6\s+access\s+list\s+{{ACL_NAME}}\s*` then fall-through
+  match `\s+{{ACTION}}\s+{{PROTOCOL}}\s+{{IPV6_SOURCE}}\s+{{IPV6_DESTINATION}}\s+({{SRC_PORT_MATCH}}\s|)sequence\s{{SEQUENCE}}\s*$` then emit
+  match `\s+{{ACTION}}\s+{{PROTOCOL}}\s+(host\s+|){{IPV6_SOURCE}}\s+(host\s+|)({{IPV6_DESTINATION}}\s+|)({{SRC_PORT_MATCH}}\s|range\s{{SRC_PORT_RANGE_START}}\s{{SRC_PORT_RANGE_END}}\s|)({{LOG}}\s+|)({{AUTHENTIFICATION}}\s+|)({{ROUTING}}\s+|)({{PORT_NUMBER}}\s+|)sequence\s{{SEQUENCE}}\s*$` then emit
+
+at-end discard

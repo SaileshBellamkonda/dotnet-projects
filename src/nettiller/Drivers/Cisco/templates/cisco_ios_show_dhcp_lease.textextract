@@ -1,0 +1,37 @@
+# Converted from ntc_templates/templates/cisco_ios_show_dhcp_lease.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field NETMASK `\d+\.\d+\.\d+\.\d+`
+field INTERFACE `\S+`
+field SERVER `\d+\.\d+\.\d+\.\d+`
+field STATE_ID `\d+`
+field STATE `\w+`
+field TRANSACTION_ID `\S+`
+field TIME_LEASE `\d+`
+field TIME_RENEWAL `\d+`
+field TIME_REBOUND `\d+`
+field TIME_NEXT_FIRE `\S+`
+field GATEWAY `\d+\.\d+\.\d+\.\d+`
+field RETRY_COUNT `\d+`
+field CLIENT_ID `\S+`
+field HOSTNAME `\S+`
+
+state Start
+  match `\s*Temp\s+IP\s+addr:\s+{{IP_ADDRESS}}\s+for\s+peer\s+on\s+Interface: {{INTERFACE}}`
+  match `\s*Temp\s+sub\s+net\s+mask:\s+{{NETMASK}}`
+  match `\s*DHCP\s+Lease\s+server:\s+{{SERVER}},\s+state:\s+{{STATE_ID}}\s+{{STATE}}`
+  match `\s*DHCP\s+transaction\s+id:\s+{{TRANSACTION_ID}}`
+  match `\s*Lease:\s+{{TIME_LEASE}}\s+secs,\s+Renewal:\s+{{TIME_RENEWAL}}\s+secs,\s+Rebind:\s+{{TIME_REBOUND}}\s+secs`
+  match `\s*Next\s+timer\s+fires\s+after:\s+{{TIME_NEXT_FIRE}}`
+  match `\s*Client\-ID\s+hex\s+dump.*$`
+  match `\s*\S+$`
+  match `\s*Temp\s+default-gateway\s+addr:\s+{{GATEWAY}}`
+  match `\s*Retry\s+count:\s+{{RETRY_COUNT}}\s+Client-ID:\s+{{CLIENT_ID}}`
+  match `\s*Hostname: {{HOSTNAME}}` then emit
+  match `\s*$`
+  match `.` then abort

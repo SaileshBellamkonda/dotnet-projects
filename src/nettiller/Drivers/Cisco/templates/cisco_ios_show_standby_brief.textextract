@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/cisco_ios_show_standby_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field GROUP `\d+`
+field PRIORITY `\d+`
+field PREEMPT `.`
+field STATE `\w+`
+field ACTIVE `\S+`
+field STANDBY `\S+`
+field VIRTUAL_IP_ADDRESS `\S+`
+
+state Start
+  match `Interface\s+Grp\s+Pri\s+P\s+State\s+Active\s+Standby\s+Virtual\s+IP\s*$` then goto Standby
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state Standby
+  match `{{INTERFACE}}\s+{{GROUP}}\s+{{PRIORITY}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{ACTIVE}}\s+{{STANDBY}}\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `{{INTERFACE}}\s*$`
+  match `\s*{{GROUP}}\s+{{PRIORITY}}\s+{{PREEMPT}}\s+{{STATE}}\s+{{ACTIVE}}\s+{{STANDBY}}\s+{{VIRTUAL_IP_ADDRESS}}` then emit
+  match `\s*$`
+  match `.` then abort

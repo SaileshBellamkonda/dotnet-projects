@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/cisco_xr_show_l2vpn_mac-learning_mac_all_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TOPO_ID `\d+`
+field PRODUCER `\S+`
+field NEXT_HOP `\S+`
+field MAC_ADDRESS `\w+\.\w+\.\w+|\w+\:\w+\:\w+\:\w+\:\w+\:\w+`
+
+state Start
+  # Match the timestamp at beginning of command output
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\.\d+\s+\S+\s*$`
+  match `Topo ID\s+Producer\s+Next Hop\(s\)\s+Mac Address\s+IP Address$`
+  match `-+\s+-+\s+-+\s+-+\s+-+$`
+  match `{{TOPO_ID}}\s*{{PRODUCER}}\s*{{NEXT_HOP}}\s*{{MAC_ADDRESS}}\s*` then emit
+  match `.` then abort

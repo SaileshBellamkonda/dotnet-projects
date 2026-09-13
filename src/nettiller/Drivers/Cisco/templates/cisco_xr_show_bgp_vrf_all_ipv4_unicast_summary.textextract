@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_xr_show_bgp_vrf_all_ipv4_unicast_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` required
+field RD `\S+`
+field STATE `\w+`
+field LOCAL_AS_NUMBER `\S+`
+field BGP_NEIGHBOR `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field NEIGHBOR_AS `\d+` collect placeholder "None"
+field MESSAGES_RECEIVED `\d+` collect placeholder "None"
+field MESSAGES_SENT `\d+` collect placeholder "None"
+field TABLE_VERSION `\d+` collect placeholder "None"
+field INPUT_QUEUE `\d+` collect placeholder "None"
+field OUTPUT_QUEUE `\d+` collect placeholder "None"
+field UP_DOWN `\S+` collect placeholder "None"
+field STATE_OR_PREFIXES_RECEIVED `\S+` collect placeholder "None"
+field SPK `\d+` collect placeholder "None"
+
+state Start
+  match `BGP\s+VRF\s+{{VRF}},\s+state:\s+{{STATE}}`
+  match `BGP\s+Route\s+Distinguisher:\s+{{RD}}`
+  match `.*,\s+local\s+AS\s+number\s+{{LOCAL_AS_NUMBER}}`
+  match `Neighbor\s+Spk\s+AS\s+MsgRcvd\s+MsgSent\s+TblVer\s+InQ\s+OutQ\s+Up/Down\s+St/PfxRcd\s*$`
+  match `{{BGP_NEIGHBOR}}\s+{{SPK}}\s+{{NEIGHBOR_AS}}\s+{{MESSAGES_RECEIVED}}\s+{{MESSAGES_SENT}}\s+{{TABLE_VERSION}}\s+{{INPUT_QUEUE}}\s+{{OUTPUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_OR_PREFIXES_RECEIVED}}\s*$` then fall-through
+  match `VRF:` then emit

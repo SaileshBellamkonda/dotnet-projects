@@ -1,0 +1,46 @@
+# Converted from ntc_templates/templates/cisco_ios_show_environment_temperature.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SWITCH `\d+`
+field SWITCH_TEMPERATURE `\w+`
+field INLET_TEMPERATURE_VALUE `\d+`
+field INLET_TEMPERATURE_STATE `\S+`
+field INLET_YELLOW_THRESHOLD `\d+`
+field INLET_RED_THRESHOLD `\d+`
+field HOTSPOT_TEMPERATURE_VALUE `\d+`
+field HOTSPOT_TEMPERATURE_STATE `\S+`
+field HOTSPOT_YELLOW_THRESHOLD `\d+`
+field HOTSPOT_RED_THRESHOLD `\d+`
+
+state Start
+  match `Switch\s+\d` then emit, fall-through
+  match `Switch\s+{{SWITCH}}:\s+SYSTEM\s+TEMPERATURE\s+is\s+{{SWITCH_TEMPERATURE}}\s*$`
+  match `Inlet\s+Temperature\s+Value:\s+{{INLET_TEMPERATURE_VALUE}}\s+Degree\s+Celsius\s*$` then goto Inlet
+  match `Hotspot\s+Temperature\s+Value:\s+{{HOTSPOT_TEMPERATURE_VALUE}}\s+Degree\s+Celsius\s*$` then goto Hotspot
+  match `\s*$`
+  match `.` then abort
+
+state Inlet
+  match `Temperature\s+State:\s+{{INLET_TEMPERATURE_STATE}}\s*$`
+  match `Yellow\s+Threshold\s+:\s+{{INLET_YELLOW_THRESHOLD}}\s+Degree\s+Celsius\s*$`
+  match `Red\s+Threshold\s+:\s+{{INLET_RED_THRESHOLD}}\s+Degree\s+Celsius\s*$`
+  match `Hotspot\s+Temperature\s+Value:\s+{{HOTSPOT_TEMPERATURE_VALUE}}\s+Degree\s+Celsius\s*$` then goto Hotspot
+  match `Switch\s+\d` then emit, fall-through
+  match `Switch\s+{{SWITCH}}:\s+SYSTEM\s+TEMPERATURE\s+is\s+{{SWITCH_TEMPERATURE}}\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state Hotspot
+  match `Temperature\s+State:\s+{{HOTSPOT_TEMPERATURE_STATE}}\s*$`
+  match `Yellow\s+Threshold\s+:\s+{{HOTSPOT_YELLOW_THRESHOLD}}\s+Degree\s+Celsius\s*$`
+  match `Red\s+Threshold\s+:\s+{{HOTSPOT_RED_THRESHOLD}}\s+Degree\s+Celsius\s*$`
+  match `Switch\s+\d` then emit, fall-through
+  match `Switch\s+{{SWITCH}}:\s+SYSTEM\s+TEMPERATURE\s+is\s+{{SWITCH_TEMPERATURE}}\s*$` then goto Start
+  match `Inlet\s+Temperature\s+Value:\s+{{INLET_TEMPERATURE_VALUE}}\s+Degree\s+Celsius\s*$` then goto Inlet
+  match `\s*$`
+  match `.` then abort
+

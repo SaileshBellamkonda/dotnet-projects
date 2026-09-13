@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_nat_translations.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROTOCOL `tcp|udp|icmp|---`
+field INSIDE_GLOBAL_IP `\d+\.\d+\.\d+\.\d+|---`
+field INSIDE_GLOBAL_PORT `\S+`
+field INSIDE_LOCAL_IP `\d+\.\d+\.\d+\.\d+|---`
+field INSIDE_LOCAL_PORT `\S+`
+field OUTSIDE_LOCAL_IP `\d+\.\d+\.\d+\.\d+|---`
+field OUTSIDE_LOCAL_PORT `\S+`
+field OUTSIDE_GLOBAL_IP `\d+\.\d+\.\d+\.\d+|---`
+field OUTSIDE_GLOBAL_PORT `\S+`
+
+state Start
+  match `Pro\s+Inside\sglobal\s+Inside\slocal\s+Outside\slocal\s+Outside\sglobal`
+  match `{{PROTOCOL}}\s+{{INSIDE_GLOBAL_IP}}(:{{INSIDE_GLOBAL_PORT}})?\s+{{INSIDE_LOCAL_IP}}(:{{INSIDE_LOCAL_PORT}})?\s+{{OUTSIDE_LOCAL_IP}}(:{{OUTSIDE_GLOBAL_PORT}})?\s+{{OUTSIDE_GLOBAL_IP}}(:{{OUTSIDE_LOCAL_PORT}})?` then emit

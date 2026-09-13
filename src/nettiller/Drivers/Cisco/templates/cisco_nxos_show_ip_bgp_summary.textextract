@@ -1,0 +1,37 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\S+` carry
+field LOCAL_AS `\d+` carry
+field VRF `[A-Za-z0-9\-_]+` carry
+field BGP_NEIGH `\d+?\.\d+?\.\d+?\.\d+?` required
+field NEIGH_AS `\d+`
+field MSG_RCVD `\d+`
+field MSG_SENT `\d+`
+field IN_QUEUE `\d+`
+field OUT_QUEUE `\d+`
+field UP_DOWN `\S+`
+field STATE_PFXRCD `\S+?\s+\S+?|\S+?`
+
+state Start
+  match `BGP.+VRF\s+{{VRF}},?`
+  match `BGP\s+router\s+identifier\s+{{ROUTER_ID}},\s+[Ll]ocal\s+[Aa][Ss]\s+number\s+{{LOCAL_AS}}`
+  match `Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+TblVer\s+InQ\s+OutQ\s+Up/Down\s+State/PfxRcd\s*$`
+  match `{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+\d+\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}\s*$` then emit
+  match `{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}`
+  match `\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+\d+\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}\s*$` then emit
+  # ignoring all lines ending in bytes of memory
+  match `.*\s+bytes\s+of\s+memory`
+  match `BGP\s+table\s+version`
+  match `\d+\s+network\s+entries`
+  match `BGP\s+attribute\s+entries`
+  match `BGP\s+community\s+entries`
+  match `\d+\s+(received|identical)`
+  match `BGP\s+activity`
+  match `\d+\s+networks\s+peaked\s+at`
+  match `\s*$`
+  match `.` then abort

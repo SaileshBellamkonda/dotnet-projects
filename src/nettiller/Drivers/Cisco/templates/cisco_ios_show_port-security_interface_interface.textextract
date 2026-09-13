@@ -1,0 +1,35 @@
+# Converted from ntc_templates/templates/cisco_ios_show_port-security_interface_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT_SECURITY `\w+`
+field PORT_STATUS `\S+`
+field VIOLATION_MODE `[Pp]rotect|[Rr]estrict|[Ss]hutdown`
+field AGING_TIME `\d{1,4}\smins`
+field AGING_TYPE `[Aa]bsolute|[Ii]nactivity`
+field SS_ADDR_AGING `\w+`
+field MAX_MAC_ADDRS `\d+`
+field TOTAL_MAC_ADDRS `\d+`
+field CONFIG_MAC_ADDRS `\d+`
+field STICKY_MAC_ADDRS `\d+`
+field LAST_SRC_MAC_ADDR_VLAN `\w.+:\d+`
+field VIOLATION_COUNT `\d+`
+
+state Start
+  match `Port Security\s+:\s+{{PORT_SECURITY}}`
+  match `Port Status\s+:\s+{{PORT_STATUS}}`
+  match `Violation Mode\s+:\s+{{VIOLATION_MODE}}`
+  match `Aging Time\s+:\s+{{AGING_TIME}}`
+  match `Aging Type\s+:\s+{{AGING_TYPE}}`
+  match `SecureStatic Address Aging\s+:\s+{{SS_ADDR_AGING}}`
+  match `Maximum MAC Addresses\s+:\s+{{MAX_MAC_ADDRS}}`
+  match `Total MAC Addresses\s+:\s+{{TOTAL_MAC_ADDRS}}`
+  match `Configured MAC Addresses\s+:\s+{{CONFIG_MAC_ADDRS}}`
+  match `Sticky MAC Addresses\s+:\s+{{STICKY_MAC_ADDRS}}`
+  match `Last Source Address:Vlan\s+:\s+{{LAST_SRC_MAC_ADDR_VLAN}}`
+  match `Security Violation Count\s+:\s+{{VIOLATION_COUNT}}`
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_asa_show_inventory.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `.*`
+field DESCR `.*`
+field PID `[\w\d\s/-]+[\S]+`
+field VID `\S+`
+field SN `\S+`
+
+state Start
+  match `Name:\s+"{{NAME}}"\s*,\s+DESCR:\s+"{{DESCR}}"`
+  match `PID:\s+{{PID}}\s*,\s+VID:\s+{{VID}}\s*,\s+SN:\s+{{SN}}` then emit
+  match `PID:\s+{{PID}}\s*,\s+VID:\s+{{VID}}\s*,\s+SN:` then emit
+  match `\s*$`
+  match `show_inventory_all\s+\S+`
+  match `.+` then abort

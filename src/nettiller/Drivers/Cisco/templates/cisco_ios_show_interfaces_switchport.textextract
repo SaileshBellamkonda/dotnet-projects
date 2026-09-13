@@ -1,0 +1,99 @@
+# Converted from ntc_templates/templates/cisco_ios_show_interfaces_switchport.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field SWITCHPORT `.+?`
+field SWITCHPORT_MONITOR `.+?`
+field SWITCHPORT_NEGOTIATION `.+?`
+field MODE `.+?`
+field ADMIN_MODE `.+?`
+field ACCESS_VLAN `\d+|unassigned`
+field NATIVE_VLAN `\d+`
+field VOICE_VLAN `\S+`
+field TRUNKING_VLANS `\d+|\d+\-\d+|ALL|NONE` collect placeholder "None"
+
+state Start
+  match `Name:` then emit, fall-through
+  match `Name:\s+{{INTERFACE}}`
+  match `\s*Switchport:\s+{{SWITCHPORT}}$`
+  match `\s*Switchport\s+Monitor:\s+{{SWITCHPORT_MONITOR}}$`
+  match `\s*Operational\s+Mode:\s+{{MODE}}$`
+  match `\s*Negotiation\s+of\s+Trunking:\s+{{SWITCHPORT_NEGOTIATION}}$`
+  match `\s*Access\s+Mode\s+VLAN:\s+{{ACCESS_VLAN}}`
+  match `\s*Trunking\s+Native\s+Mode\s+VLAN:\s+{{NATIVE_VLAN}}`
+  match `\s*Voice\s+VLAN:\s+{{VOICE_VLAN}}`
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){1}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){2}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){3}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){4}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){5}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){6}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){7}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){8}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){9}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){10}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){11}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){12}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){13}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){14}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){15}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){16}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){17}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){18}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){19}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),){20}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),)+{{TRUNKING_VLANS}}\s*$`
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+((\d+|\d+\-\d+),)+\s*$` then goto Trunk
+  match `\s*Trunking\s+VLANs\s+Enabled:\s+{{TRUNKING_VLANS}}$`
+  match `\s*Trunking\s+VLANs\s+Active`
+  match `\s*Administrative\s+Mode:\s+{{ADMIN_MODE}}$`
+  match `\s*(?:Operational|Administrative)\s+(?:Trunking|Native\s+VLAN|private-vlan)`
+  match `\s*Voice\s+VLAN:`
+  match `\s*Pruning\s+VLANs`
+  match `\s*Capture\s+(?:Mode|VLANs)`
+  match `\s*Autostate\s+mode\s+exclude`
+  match `\s*Protected`
+  match `\s*Unknown\s+(unicast|multicast)`
+  match `\s*Vepa\s+Enabled`
+  match `\s*App\s+Interface`
+  match `\s*Appliance\s+trust`
+  match `\s*Operational\s+Dot1q\s+Ethertype`
+  match `\s*Priority\s+for\s+untagged\s+frame`
+  match `\s*Override\s+vlan\s+tag\s+priority`
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort
+
+state Trunk
+  match `\s+{{TRUNKING_VLANS}},\S+$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){1}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){2}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){3}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){4}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){5}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){6}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){7}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){8}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){9}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){10}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){11}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){12}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){13}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){14}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){15}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){16}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){17}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){18}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){19}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),){20}{{TRUNKING_VLANS}},\S*$` then fall-through
+  match `\s+((\d+|\d+\-\d+),)+{{TRUNKING_VLANS}}\s*$` then goto Start
+  match `\s+((\d+|\d+\-\d+),)+(\d+|\d+\-\d+),\s*$` then goto Trunk
+  match `\s+{{TRUNKING_VLANS}}$` then goto Start
+  match `.` then abort

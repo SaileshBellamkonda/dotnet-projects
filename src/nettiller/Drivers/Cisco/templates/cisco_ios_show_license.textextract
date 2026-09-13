@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_ios_show_license.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FEATURE `\S+`
+field PERIOD_LEFT `.*`
+field PERIOD_USED `.*`
+field LICENSE_TYPE `.*`
+field LICENSE_STATE `.*`
+field LICENSE_COUNT `.*`
+field LICENSE_PRIORITY `.*`
+
+state Start
+  match `Index\s+\d+\s+Feature:` then emit, fall-through
+  match `Index\s+\d+\s+Feature:\s+{{FEATURE}}\s*$`
+  match `\s+Period\s+left:\s+{{PERIOD_LEFT}}$`
+  match `\s+Period\s+Used:\s+{{PERIOD_USED}}$`
+  match `\s+License\s+Type:\s+{{LICENSE_TYPE}}$`
+  match `\s+License\s+State:\s+{{LICENSE_STATE}}$`
+  match `\s+License\s+Count:\s+{{LICENSE_COUNT}}$`
+  match `\s+License\s+Priority:\s+{{LICENSE_PRIORITY}}$`
+  match `\s*$`
+  match `.` then abort

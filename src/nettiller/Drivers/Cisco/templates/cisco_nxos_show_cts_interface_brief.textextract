@@ -1,0 +1,15 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_cts_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field MODE `\S+`
+field IFC_STATE `\S+`
+field SGT_ASSIGNMENT `(\S+(\s\S+)*)`
+field SGT_PROPAGATE `Enabled|Disabled`
+
+state Start
+  match `{{INTERFACE}}\s+{{MODE}}\s+{{IFC_STATE}}\s+{{SGT_ASSIGNMENT}}\s+{{SGT_PROPAGATE}}` then emit

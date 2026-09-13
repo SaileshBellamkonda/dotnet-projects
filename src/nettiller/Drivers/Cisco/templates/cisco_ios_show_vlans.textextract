@@ -1,0 +1,63 @@
+# Converted from ntc_templates/templates/cisco_ios_show_vlans.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\d+` required
+field INTERFACES `[\w\./-]+` collect placeholder "None"
+field IP_ADDRESSES `\S+` collect placeholder "None"
+field IPV6_ADDRESSES `\S+` collect placeholder "None"
+field INNER_VLANS `\d+` collect placeholder "None"
+
+state Start
+  match `VLAN\s+ID:\s+{{VLAN_ID}}` then goto Data
+  match `Virtual\s+LAN\s+ID\:\s+{{VLAN_ID}}` then goto Data
+  match `No\s+Virtual\s+LANs\s+configured`
+  match `\s*$`
+  match `.` then abort
+
+state Data
+  match `Virtual\s+LAN\s+ID\:\s+\d.*` then emit, fall-through
+  match `Virtual\s+LAN\s+ID\:\s+{{VLAN_ID}}.*`
+  match `VLAN\s+ID:\s+\d+` then emit, fall-through
+  match `VLAN\s+ID:\s+{{VLAN_ID}}`
+  match `\s+This\s+is\s+configured\s+as\s+native\s+Vlan\s+for\s+the\s+following\s+interface\(s\)\s+:\s*$`
+  match `\S+(\s+Native-vlan\s+Tx-type:\s+\S+)?\s*$`
+  match `\s+Protocols\s+Configured`
+  match `\s+IP\s+\d+\s+\d+`
+  match `\s+CLNS\s+\d+\s+\d+`
+  match `\s+MPLS\s+\d+\s+\d+`
+  match `\s+MPLS\:\s+\S+`
+  match `\s+[vV]LAN\s+Trunk\s+Interfaces?\:\s+{{INTERFACES}}` then goto Interface
+  match `VLAN\s+trunk\s+interfaces` then goto Interface
+  match `[\w\./]+\s*$`
+  match `{{INTERFACES}}\s+\(\d+\)\s*$`
+  match `\s+IP:\s+{{IP_ADDRESSES}}\s*$`
+  match `\s+IP\s+{{IP_ADDRESSES}}\s+`
+  match `\s+IPv6:\s+{{IPV6_ADDRESSES}}\s*$`
+  match `\s+IPv6\s+{{IPV6_ADDRESSES}}\s+\d+\s+\d+`
+  match `\s+Other\s+`
+  match `\s+IPv6\s+\d+\s+\d+`
+  match `\s+Total\s\d+`
+  match `\s+\d+\s+packets,`
+  match `\s*$`
+  match `.` then abort "Data"
+
+state Interface
+  match `\s*{{INTERFACES}}\s*$`
+  match `\s*\S+\s+\(\d+\/{{INNER_VLANS}}\)\s*$`
+  match `\s*\S+\s+\(\S+\)$`
+  match `\s*$`
+  match `\s+Total\s+\d+\s+`
+  match `\s+IP\:\s+{{IP_ADDRESSES}}`
+  match `\s+IPv6\:\s+{{IPV6_ADDRESSES}}`
+  match `\s+MPLS\:\s+`
+  match `\s+Protocols\s+Configured\:` then goto Data
+  match `\s+This\s+is\s+configured\s+as\s+native\s+Vlan` then goto Data
+  match `Virtual\s+LAN\s+ID\:\s+\d.*` then emit, fall-through
+  match `Virtual\s+LAN\s+ID\:\s+{{VLAN_ID}}.*` then goto Data
+  match `VLAN\s+ID:\s+\d+` then emit, fall-through
+  match `VLAN\s+ID:\s+{{VLAN_ID}}` then goto Data
+  match `.` then abort "Interface"

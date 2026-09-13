@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/cisco_ios_show_environment_power_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PS_MODULE `\w+`
+field PID `\S+(\s\S+)?`
+field SERIAL `\w+`
+field STATUS `.+?`
+field SYS_PWR `Good|Bad`
+field POE_PWR `\S+`
+field WATTS `\w+`
+
+state Start
+  match `\s*SW\s+PID\s+Serial#\s+Status\s+Sys\s+Pwr\s+PoE\s+Pwr\s+Watts$`
+  match `\s*Power\s+Source\s+Type\s+Power\(w\)\s+Mode\s*$`
+  match `--+`
+  match `{{PS_MODULE}}\s+{{PID}}\s+{{SERIAL}}\s+{{STATUS}}\s+{{SYS_PWR}}\s+{{POE_PWR}}\s+{{WATTS}}\s*(/\d+)?\s*$` then emit
+  # when power supplies are not present/installed
+  match `{{PS_MODULE}}\s+{{PID}}$` then emit
+  # external PSUs such as 9200CX
+  match `{{PID}}\s+{{PS_MODULE}}\s+{{WATTS}}\(w\)\s+{{STATUS}}\s*$` then emit
+  # built-in PSUs such as 2960-S, 2960-X, 3750G
+  match `\s*{{PS_MODULE}}\s+{{PID}}\s+{{SYS_PWR}}\s*$` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

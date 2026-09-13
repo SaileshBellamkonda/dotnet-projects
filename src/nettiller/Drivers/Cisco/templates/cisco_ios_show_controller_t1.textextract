@@ -1,0 +1,56 @@
+# Converted from ntc_templates/templates/cisco_ios_show_controller_t1.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\d/\d\/\d` required
+field LINK_STATUS `down|up`
+field AIS_STATE `\w+`
+field LOS_STATE `\w+`
+field LOF_STATE `\w+`
+field FRAMING `\w+`
+field LINE_CODE `\w+`
+field CLOCK_SOURCE `[a-zA-Z0-9\s]+`
+field CURR_INTERVAL_ELAPSED_SECONDS `\d+`
+field CURR_LINE_CODE_VIOLATIONS `\d+`
+field CURR_PATH_CODE_VIOLATIONS `\d+`
+field CURR_SLIP_SECS `\d+`
+field CURR_FR_LOSS_SECS `\d+`
+field CURR_LINE_ERR_SECS `\d+`
+field CURR_DEGRADED_MINS `\d+`
+field CURR_ERR_SECS `\d+`
+field CURR_BURSTY_ERR_SECS `\d+`
+field CURR_SEV_ERR_SECS `\d+`
+field CURR_UNAVAIL_SECS `\d+`
+field TOTAL_LINE_CODE_VIOLATIONS `\d+`
+field TOTAL_PATH_CODE_VIOLATIONS `\d+`
+field TOTAL_SLIP_SECS `\d+`
+field TOTAL_FR_LOSS_SECS `\d+`
+field TOTAL_LINE_ERR_SECS `\d+`
+field TOTAL_DEGRADED_MINS `\d+`
+field TOTAL_ERR_SECS `\d+`
+field TOTAL_BURSTY_ERR_SECS `\d+`
+field TOTAL_SEV_ERR_SECS `\d+`
+field TOTAL_UNAVAIL_SECS `\d+`
+
+state Start
+  match `T1\s{{INTERFACE}}\sis\s{{LINK_STATUS}}\.`
+  match `\s+AIS\sState:{{AIS_STATE}}\s+LOS\sState:{{LOS_STATE}}\s+LOF\sState:{{LOF_STATE}}`
+  match `\s+Framing\sis\s{{FRAMING}},\sLine\sCode\sis\s{{LINE_CODE}},\sClock\sSource\sis\s{{CLOCK_SOURCE}}.`
+  match `\s+Data\sin\scurrent\sinterval\s\({{CURR_INTERVAL_ELAPSED_SECONDS}}\sseconds\selapsed\):` then goto ParseCurrentCounters
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state ParseCurrentCounters
+  match `\s+{{CURR_LINE_CODE_VIOLATIONS}}\sLine\sCode\sViolations,\s{{CURR_PATH_CODE_VIOLATIONS}}\sPath\sCode\sViolations`
+  match `\s+{{CURR_SLIP_SECS}}\sSlip\sSecs,\s{{CURR_FR_LOSS_SECS}}\sFr\sLoss\sSecs,\s{{CURR_LINE_ERR_SECS}}\sLine\sErr\sSecs,\s{{CURR_DEGRADED_MINS}}\sDegraded\sMins`
+  match `\s+{{CURR_ERR_SECS}}\sErrored\sSecs,\s{{CURR_BURSTY_ERR_SECS}}\sBursty\sErr\sSecs,\s{{CURR_SEV_ERR_SECS}}\sSeverely\sErr\sSecs,\s{{CURR_UNAVAIL_SECS}}\sUnavail\sSecs`
+  match `\s+Total Data.+` then goto ParseTotalCounters
+
+state ParseTotalCounters
+  match `\s+{{TOTAL_LINE_CODE_VIOLATIONS}}\sLine\sCode\sViolations,\s{{TOTAL_PATH_CODE_VIOLATIONS}}\sPath\sCode\sViolations,`
+  match `\s+{{TOTAL_SLIP_SECS}}\sSlip\sSecs,\s{{TOTAL_FR_LOSS_SECS}}\sFr\sLoss\sSecs,\s{{TOTAL_LINE_ERR_SECS}}\sLine\sErr\sSecs,\s{{TOTAL_DEGRADED_MINS}}\sDegraded\sMins,`
+  match `\s+{{TOTAL_ERR_SECS}}\sErrored\sSecs,\s{{TOTAL_BURSTY_ERR_SECS}}\sBursty\sErr\sSecs,\s{{TOTAL_SEV_ERR_SECS}}\sSeverely\sErr\sSecs,\s{{TOTAL_UNAVAIL_SECS}}\sUnavail\sSecs` then emit, goto Start

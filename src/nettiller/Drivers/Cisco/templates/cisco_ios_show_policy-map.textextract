@@ -1,0 +1,41 @@
+# Converted from ntc_templates/templates/cisco_ios_show_policy-map.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field POLICY_MAP `\S+` required carry
+field CLASS `\S+` required
+field CLASS_BW_RATIO `\d+`
+field CLASS_BW_ACCOUNT `\d+`
+field CLASS_SERVICE_POLICY `\S+`
+field CLASS_QUEUE_LIMIT `\d+`
+field CLASS_POLICE_CIR `\d+`
+field CLASS_POLICE_BC `\d+`
+field CLASS_POLICE_ACTION_CONFORM `\S+`
+field CLASS_POLICE_ACTION_EXCEED `\S+`
+field CLASS_POLICE_ACCOUNT `\d+`
+field CLASS_POLICE_PRIORITY `\d+`
+field CLASS_SHAPE_CIR `\d+`
+field CLASS_SHAPE_ACCOUNT `\d+`
+field CLASS_SHAPE_RATE_TYPE `\S+`
+
+state Start
+  match `\s+Policy\sMap\s\S+$` then emit, fall-through
+  match `\s+Class\s\S+$` then emit, fall-through
+  match `\s+bandwidth\sremaining\sratio\s{{CLASS_BW_RATIO}}\saccount\suser-defined\s{{CLASS_BW_ACCOUNT}}$`
+  match `\s+service-policy\s{{CLASS_SERVICE_POLICY}}$`
+  match `\s+queue-limit\s{{CLASS_QUEUE_LIMIT}}\sms$`
+  match `\s+police\scir\s{{CLASS_POLICE_CIR}}\sbc\s{{CLASS_POLICE_BC}}$`
+  match `\s+conform-action\s{{CLASS_POLICE_ACTION_CONFORM}}$`
+  match `\s+exceed-action\s{{CLASS_POLICE_ACTION_EXCEED}}$`
+  match `\s+account\suser-defined\s{{CLASS_POLICE_ACCOUNT}}$`
+  match `\s+priority\slevel\s{{CLASS_POLICE_PRIORITY}}$`
+  match `\s+{{CLASS_SHAPE_RATE_TYPE}}\sRate\sTraffic\sShaping$```
+  match `\s+cir\s{{CLASS_SHAPE_CIR}}\s+\S+\s+account\suser-defined\s{{CLASS_SHAPE_ACCOUNT}}$`
+  match `\s+Policy\sMap\s{{POLICY_MAP}}$`
+  match `\s+Class\s{{CLASS}}$`
+  match `[\S\s]*$`
+  match `\s*$`
+  match `.` then abort "PolicyMap"

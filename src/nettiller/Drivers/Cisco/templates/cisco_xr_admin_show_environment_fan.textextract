@@ -1,0 +1,46 @@
+# Converted from ntc_templates/templates/cisco_xr_admin_show_environment_fan.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODULE `\S+`
+field TYPE `\S+`
+field FAN_SPEED `\d+` collect placeholder "None"
+
+state Start
+  match `.+UTC`
+  match `=+`
+  match `\s+Fan\s+speed\s+\(rpm\)\s*$`
+  match `Location\s+FRU\s+Type.+FAN_\d`
+  match `\s+FAN_.+$`
+  match `-+` then goto FM
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state FM
+  match `{{MODULE}}\s+{{TYPE}}\s+{{FAN_SPEED}}\s*$` then emit
+  match `{{MODULE}}\s+{{TYPE}}\s+{{FAN_SPEED}}` then fall-through
+  match `{{MODULE}}\s+{{TYPE}}\s+\d+\s+{{FAN_SPEED}}\s*$` then emit
+  match `{{MODULE}}\s+{{TYPE}}\s+\d+\s+{{FAN_SPEED}}` then fall-through
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){2}{{FAN_SPEED}}\s*$` then emit
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){2}{{FAN_SPEED}}` then fall-through
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){3}{{FAN_SPEED}}\s*$` then emit
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){3}{{FAN_SPEED}}` then fall-through
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){4}{{FAN_SPEED}}\s*$` then emit
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){4}{{FAN_SPEED}}` then fall-through
+  match `{{MODULE}}\s+{{TYPE}}\s+(?:\d+\s+){5}{{FAN_SPEED}}`
+  match `\s+{{FAN_SPEED}}\s*$` then emit
+  match `\s+{{FAN_SPEED}}` then fall-through
+  match `\s+\d+\s+{{FAN_SPEED}}\s*$` then emit
+  match `\s+\d+\s+{{FAN_SPEED}}` then fall-through
+  match `(?:\s+\d+\s+){2}{{FAN_SPEED}}\s*$` then emit
+  match `(?:\s+\d+\s+){2}{{FAN_SPEED}}` then fall-through
+  match `(?:\s+\d+\s+){3}{{FAN_SPEED}}\s*$` then emit
+  match `(?:\s+\d+\s+){3}{{FAN_SPEED}}` then fall-through
+  match `(?:\s+\d+\s+){4}{{FAN_SPEED}}\s*$` then emit
+  match `(?:\s+\d+\s+){4}{{FAN_SPEED}}` then fall-through
+  match `(?:\s+\d+\s+){5}{{FAN_SPEED}}` then emit
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"

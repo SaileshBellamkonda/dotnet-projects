@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_route-map.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` required
+field ACTION `\S+` required
+field SEQ `\d+` required
+field MATCH_CLAUSES `.+?` collect placeholder "None"
+field SET_CLAUSES `.+?` collect placeholder "None"
+
+state Start
+  match `route-map\s+{{NAME}},\s+{{ACTION}},\s+sequence\s+{{SEQ}}\s*$`
+  match `\s+Match\s+clauses` then goto Match
+  match `\s+Set\s+clauses` then goto Set
+  match `\s*$`
+  match `.` then abort
+
+state Match
+  match `\s*$`
+  match `\s+Set\s+clauses` then goto Set
+  match `\s+Policy\s+routing`
+  match `\s+{{MATCH_CLAUSES}}\s*$`
+  match `route-map` then emit, fall-through
+  match `route-map\s+{{NAME}},\s+{{ACTION}},\s+sequence\s+{{SEQ}}\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state Set
+  match `\s*$`
+  match `\s+Policy\s+routing`
+  match `\s+{{SET_CLAUSES}}\s*$`
+  match `route-map` then emit, fall-through
+  match `route-map\s+{{NAME}},\s+{{ACTION}},\s+sequence\s+{{SEQ}}\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort

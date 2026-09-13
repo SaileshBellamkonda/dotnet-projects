@@ -1,0 +1,50 @@
+# Converted from ntc_templates/templates/cisco_ios_show_access-list.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+# IOS ACL structure is quite complex.
+#
+# Extended IP ACL:
+# 	SEQUENCE_NUMBER ACTION PROTOCOL SOURCE [PORT id] [RANGE start finish] DESTINATION [MODIFIER]
+#
+# Standard ACL:
+#	SEQUENCE_NUMBER ACTION SOURCE DESTINATION [MODIFIER]
+#
+#
+field NAME `\S+` carry
+field TYPE `\S+` carry
+field SN `\d+` required
+field ACTION `\w+`
+field PROTOCOL `\w+`
+#
+# SOURCE RegEx must be able to catch every possible source combination including masks. 'any' and 'host' and 'wildcard bits' are possible too.
+#
+field SOURCE `host\s\d+\.\d+\.\d+\.\d+|any|\d+\.\d+\.\d+\.\d+\s\d+\.\d+\.\d+\.\d+|\d+\.\d+\.\d+\.\d+,\s+wildcard bits\s\d+\.\d+\.\d+\.\d+|\d+\.\d+\.\d+\.\d+`
+#
+# We can specify protocols to match. 'eq', 'gt', 'lt', 'range' and 'neq' are supported.
+#
+field OPERATOR_SOURCE_PORT `eq|gt|lt|neq|range`
+field OPERATOR_DESTINATION_PORT `eq|gt|lt|neq|range`
+#
+# This can be either a single port or a list.
+#
+field SOURCE_PORT `[\da-zA-Z\s]+`
+field DESTINATION_PORT `[\da-zA-Z\s]+`
+#
+# DESTINATION RegEx must be able to catch every possible source combination including masks. 'any' and 'host' and 'wildcard bits' are possible too.
+#
+field DESTINATION `host\s\d+\.\d+\.\d+\.\d+|any|\d+\.\d+\.\d+\.\d+\s\d+\.\d+\.\d+\.\d+|\d+\.\d+\.\d+\.\d+,\s+wildcard bits\s\d+\.\d+\.\d+\.\d+`
+field MODIFIER `log|tos normal|eq ftp|gt 1024`
+field MATCHES `\d+`
+
+state Start
+  match `{{TYPE}}.*list\s+{{NAME}}`
+  match `\s*{{SN}}\s+{{ACTION}}\s+{{PROTOCOL}}\s+{{SOURCE}}\s+{{OPERATOR_SOURCE_PORT}}\s{{SOURCE_PORT}}\s{{DESTINATION}}\s{{OPERATOR_DESTINATION_PORT}}\s{{DESTINATION_PORT}}(?<=[^()\s])+(\s\({{MATCHES}}\smatches\))*` then emit
+  match `\s*{{SN}}\s+{{ACTION}}\s+{{PROTOCOL}}\s+{{SOURCE}}\s+{{DESTINATION}}(\s{{OPERATOR_SOURCE_PORT}}\s{{SOURCE_PORT}}(?<=[^()\s])+)?(\s\({{MATCHES}}\smatches\))?` then emit
+  match `\s*{{SN}}\s+{{ACTION}}\s+{{PROTOCOL}}\s+{{SOURCE}}(\s{{OPERATOR_SOURCE_PORT}}\s{{SOURCE_PORT}})*\s+{{DESTINATION}}(\s+{{MODIFIER}})*(\s\({{MATCHES}}\smatches\))*` then emit
+  match `\s*{{SN}}\s+{{ACTION}}\s+{{SOURCE}}(\s+{{MODIFIER}})*(\s\({{MATCHES}}\smatches\))*` then emit
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

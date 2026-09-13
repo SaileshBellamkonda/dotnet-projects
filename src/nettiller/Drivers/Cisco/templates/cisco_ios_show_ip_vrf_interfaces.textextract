@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_vrf_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field IP_ADDRESS `\S+` required
+field VRF `\S+` required
+field PROTO_STATE `\S+` required
+
+# This command returns a list of interfaces which are assigned to
+# non-default VRF, including IP address (if available), VRF name,
+# interface name and protocol status
+
+state Start
+  match `Interface\s+IP-Address\s+VRF\s+Protocol` then goto Entries
+  match `\s*$`
+  match `.` then abort
+
+state Entries
+  match `{{INTERFACE}}\s+{{IP_ADDRESS}}\s+{{VRF}}\s+{{PROTO_STATE}}` then emit
+  match `\s*$`
+  match `.` then abort

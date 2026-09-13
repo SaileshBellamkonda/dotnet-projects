@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_inventory.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `.*`
+field DESCR `.*`
+field PID `[^,]\S+`
+field VID `[\d+\w-]*`
+field SN `[\d+\w+/]+`
+
+state Start
+  match `NAME:\s+"{{NAME}}",\s+DESCR:\s+"{{DESCR}}"`
+  match `NAME:\s+{{NAME}},\s+DESCR:\s+{{DESCR}}`
+  match `PID:\s+{{PID}}.*,.*VID:\s+{{VID}}.*SN:\s+{{SN}}` then emit
+  match `PID:\s+{{PID}}.*,.*VID:\s+{{VID}}.*SN:` then emit
+  match `PID:\s+,.*VID:\s+{{VID}}.*SN:\s+{{SN}}` then emit
+  match `PID:\s+,.*VID:\s+{{VID}}.*SN:` then emit
+  match `PID:\s+{{PID}}.*,.*VID:\s+{{VID}}.*`
+  match `PID:\s+,.*VID:\s+{{VID}}.*`
+  match `.*SN:\s+{{SN}}` then emit
+  match `.*SN:` then emit

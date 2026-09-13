@@ -1,0 +1,57 @@
+# Converted from ntc_templates/templates/cisco_xr_show_bgp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\S+` carry
+field LOCAL_AS `\d+` carry
+field NSR `.+?` carry
+field BGP_STATE `.+?` carry
+field DAMPENING `.+?` carry
+# Documenting STATUS, PATH_SELECTION, and ROUTE_SOURCE capture group options
+# https://www.cisco.com/c/en/us/td/docs/ios_xr_sw/iosxr_r3-7/routing/command/reference/rr37bgp.pdf
+# https://www.cisco.com/c/en/us/support/docs/routers/asr-9000-series-aggregation-services-routers/116386-configure-asr9000-00.html
+field STATUS `[NrSs*]?`
+field PATH_SELECTION `[>dh]?`
+field ROUTE_SOURCE `[i]?`
+field NETWORK `\S+?` carry
+field NETMASK `\d+` carry
+field NEXT_HOP `\S+` required
+field METRIC `\d{0,10}`
+field LOCAL_PREF `\d{0,10}`
+field WEIGHT `\d+`
+field AS_PATH `.*?`
+field ORIGIN `[ie\?]`
+
+state Start
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\.\d+\s+\S+\s*$`
+  match `BGP\s+router\s+identifier\s+{{ROUTER_ID}},\s+local\s+AS\s+number\s+{{LOCAL_AS}}\s*$`
+  match `BGP\s+generic\s+scan`
+  match `Non-stop\s+routing\s+is\s+{{NSR}}\s*$`
+  match `BGP\s+table\s+state:\s+{{BGP_STATE}}\s*$`
+  match `BGP\s+(NSR|main|scan)`
+  match `Table\s+ID:`
+  match `Dampening\s+{{DAMPENING}}\s*$`
+  match `Status\s+codes:`
+  match `\s+\S+\s+-\s+\S+`
+  match `Origin\s+codes`
+  # Checking for header
+  match `\s*Network\s+Next(?:\s+|-)[Hh]op\s+Metric\s+LocPrf\s+Weight\s+Path\s*$` then goto BGPTable
+  match `\s*$`
+  match `.` then abort
+
+state BGPTable
+  # Regex to match the complete line including network
+  # *> 10.0.0.0/8          192.168.1.1          900    100      0 65135 65235 i
+  match `{{STATUS}}\s*{{PATH_SELECTION}}\s*{{ROUTE_SOURCE}}\s*{{NETWORK}}/{{NETMASK}}\s+{{NEXT_HOP}}\s{1,19}{{METRIC}}\s{1,10}{{LOCAL_PREF}}\s{2,6}{{WEIGHT}}\s*{{AS_PATH}}\s*{{ORIGIN}}\s*$` then emit
+  #
+  # Regex to match the lines without network
+  # * i                   192.168.1.2          900    100      0 65135 65235 i
+  match `\s*{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s+{{NEXT_HOP}}\s{1,19}{{METRIC}}\s{1,10}{{LOCAL_PREF}}\s{2,6}{{WEIGHT}}\s*{{AS_PATH}}\s*{{ORIGIN}}\s*$` then emit
+  match `Processed`
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

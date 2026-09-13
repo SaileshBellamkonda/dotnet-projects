@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/cisco_ios_show_sdwan_bfd_sessions_table.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SRC_IP `\S+`
+field DST_IP `\S+`
+field PROTOCOL `\S+`
+field SRC_PORT `\d+`
+field DST_PORT `\d+`
+field SYSTEM_IP `\S+`
+field SITE_ID `\d+`
+field LOCAL_COLOR `\S+`
+field REMOTE_COLOR `\S+`
+field STATE `\S+`
+field DETECT_MULTIPLIER `\d+`
+field TX_INTERVAL `\d+`
+field UPTIME `\S+`
+field TRANSITIONS `\d+`
+
+state Start
+  # Skip headers and separators
+  match `\s*SRC\s+DST\s+SITE\s+(LOCAL\s+)?DETECT\s+TX`
+  match `\s*SRC\s+IP\s+DST\s+IP\s+PROTO\s+PORT\s+PORT\s+SYSTEM\s+IP\s+ID\s+(LOCAL\s+)?COLOR\s+COLOR\s+STATE\s+MULTIPLIER\s+INTERVAL\s+UPTIME\s+TRANSITIONS`
+  match `\s*--+$`
+  # Match data rows
+  match `{{SRC_IP}}\s+{{DST_IP}}\s+{{PROTOCOL}}\s+{{SRC_PORT}}\s+{{DST_PORT}}\s+{{SYSTEM_IP}}\s+{{SITE_ID}}\s+{{LOCAL_COLOR}}\s+{{REMOTE_COLOR}}\s+{{STATE}}\s+{{DETECT_MULTIPLIER}}\s+{{TX_INTERVAL}}\s+{{UPTIME}}\s+{{TRANSITIONS}}` then emit
+  match `\s*$`
+  match `.` then abort

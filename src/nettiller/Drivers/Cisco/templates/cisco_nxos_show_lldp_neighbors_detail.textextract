@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_lldp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR_NAME `\S+` required
+field LOCAL_INTERFACE `\S+` required
+field NEIGHBOR_INTERFACE `\S+` required
+field CHASSIS_ID `\w+?\.\w+?\.\w+?`
+field MGMT_ADDRESS `\d+?\.\d+?\.\d+?\.\d+?|\w+?\.\w+?\.\w+?`
+field NEIGHBOR_DESCRIPTION `.*`
+field CAPABILITIES `.*`
+field VLAN_ID `[0-9]+`
+
+
+state Start
+  match `[Cc]hassis\s[idID]{2}\:\s{{CHASSIS_ID}}$`
+  match `[Pp]ort\s[idID]{2}\:\s{{NEIGHBOR_INTERFACE}}$`
+  match `[Ll]ocal\s[Pp]ort\s[idID]{2}\:\s{{LOCAL_INTERFACE}}$`
+  match `[Ss]ystem\s[Nn]ame\:\s{{NEIGHBOR_NAME}}$`
+  match `[Ss]ystem\s[Dd]escription\:\s{{NEIGHBOR_DESCRIPTION}}$`
+  match `[Ee]nabled\s[Cc]apabilities\:\s{{CAPABILITIES}}$`
+  match `[Mm]anagement\s[Aa]ddress\:\s{{MGMT_ADDRESS}}$`
+  match `[Vv]lan\s[idID]{2}\:\s{{VLAN_ID}}$` then emit
+  match `[Vv]lan\s[idID]{2}\:\snot advertised` then emit

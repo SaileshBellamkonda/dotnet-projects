@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_nxos_dir.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SIZE `\d+`
+field DATE_TIME `\w+\s+\d+\s+\d+\:\d+\:\d+\s+\d+`
+field ITEM_NAME `\S+`
+field TOTAL_SIZE `\d+` backfill
+field TOTAL_FREE `\d+` backfill
+field TOTAL_USED `\d+` backfill
+field FILE_SYSTEM `\w+` backfill
+
+state Start
+  match `Input\/output\s+error`
+  match `\s*{{SIZE}}\s+{{DATE_TIME}}\s+{{ITEM_NAME}}` then emit
+  match `\s*Usage\s+for\s+{{FILE_SYSTEM}}://`
+  match `\s*{{TOTAL_USED}}\s+bytes\s+used`
+  match `\s*{{TOTAL_FREE}}\s+bytes\s+free`
+  match `\s*{{TOTAL_SIZE}}\s+bytes\s+total`
+  match `.+` then abort
+
+at-end discard

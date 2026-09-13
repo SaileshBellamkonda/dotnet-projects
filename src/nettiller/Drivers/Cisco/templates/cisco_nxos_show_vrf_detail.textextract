@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_vrf_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` required
+field ID `\S+`
+field VPN_ID `\S+`
+field STATE `\S+`
+field DEFAULT_RD `(\d+|\d{1,3}.\d{1,3}.\d{1,3}.\d{1,3}):\d+|<not set>`
+field MAX_ROUTES `\S+`
+field MID_THRESHOLD `\S+`
+field TABLE_ID `\S+` collect placeholder "None"
+field ADDRESS_FAMILY `\S+` collect placeholder "None"
+field FWD_ID `\S+` collect placeholder "None"
+field TABLE_STATUS `\S+` collect placeholder "None"
+
+state Start
+  match `VRF-Name:\s+{{NAME}},\s+VRF-ID:\s+{{ID}},\s+State:\s+{{STATE}}` then goto VRF
+  match `.` then abort
+
+state VRF
+  match `VRF-Name:\s+{{NAME}},\s+VRF-ID:\s+{{ID}},\s+State:\s+{{STATE}}`
+  match `\s+VPNID:\s+{{VPN_ID}}`
+  match `\s+RD:\s+{{DEFAULT_RD}}`
+  match `\s+Max\s+Routes:\s+{{MAX_ROUTES}}\s+Mid\-Threshold:\s+{{MID_THRESHOLD}}`
+  match `\s+Table\-ID:\s+{{TABLE_ID}},\s+AF:\s+{{ADDRESS_FAMILY}},\s+Fwd-ID:\s+{{FWD_ID}},\s+State:\s+{{TABLE_STATUS}}`
+  match `\s*$` then emit
+  match `$` then emit
+  match `.` then abort

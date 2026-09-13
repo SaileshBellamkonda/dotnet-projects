@@ -1,0 +1,37 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_cts_interface_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` carry
+field CTS_STATUS `\w+` required
+field CTS_MODE `\S+`
+field IFC_STATE `\S+`
+field AUTHENTICATION_STATUS `\S+`
+field PEER_IDENTITY `(\S+(\s\S+)*)`
+field PEER_IS `(\S+(\s\S+)*)`
+field DOT1X_ROLE `\S+`
+field AUTHORIZATION_STATUS `\S+`
+field PEER_SGT `\d+`
+field PEER_SGT_ASSIGNMENT `(\S+(\s\S+)*)`
+field SAP_STATUS `\S+`
+field SGT_PROPAGATE `\S+`
+
+state Start
+  match `CTS\s+Information\s+for\s+Interface\s+{{INTERFACE}}:` then goto Interface
+
+state Interface
+  match `\s+CTS\s+is\s+{{CTS_STATUS}},\s+mode:\s+{{CTS_MODE}}`
+  match `\s+IFC\s+state:\s+{{IFC_STATE}}`
+  match `\s+Authentication\s+Status:\s+{{AUTHENTICATION_STATUS}}`
+  match `\s+Peer\s+Identity:\s+{{PEER_IDENTITY}}`
+  match `\s+Peer\s+is:\s+{{PEER_IS}}`
+  match `\s+802.1X\s+role:\s+{{DOT1X_ROLE}}`
+  match `\s+Authorization\s+Status:\s+{{AUTHORIZATION_STATUS}}`
+  match `\s+PEER\s+SGT:\s+{{PEER_SGT}}`
+  match `\s+Peer\s+SGT\s+assignment:\s+{{PEER_SGT_ASSIGNMENT}}`
+  match `\s+SAP\s+Status:\s+{{SAP_STATUS}}`
+  match `\s+Propagate\s+SGT:\s+{{SGT_PROPAGATE}}` then emit, goto Start
+

@@ -1,0 +1,53 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_port-channel_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BUNDLE_NAME `Po\d+` required carry
+field BUNDLE_STATUS `\w+` carry
+field BUNDLE_PROTOCOL `\w+` carry
+field BUNDLE_PROTOCOL_STATE `\w+` carry
+field MEMBER_INTERFACE `[\w\/]+|\-\-` collect placeholder "None"
+field MEMBER_INTERFACE_STATUS `.+?` collect placeholder "None"
+
+
+state Start
+  match `\s+Flag` then goto CASE1
+  match `Flags:` then goto CASE2
+
+
+state CASE1
+  match `.*------------` then goto CASE1_RTE
+
+state CASE1_RTE
+  match `Po` then emit, fall-through
+  match `{{BUNDLE_NAME}}\({{BUNDLE_STATUS}}\)\s+{{BUNDLE_PROTOCOL}}\({{BUNDLE_PROTOCOL_STATE}}\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `Po\d+\(\w+\)\s+\w+\(\w+\)\s+Et.+?\(.+?\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `Po\d+\(\w+\)\s+\w+\(\w+\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `Po\d+\(\w+\)\s+\w+\(\w+\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `Po\d+\(\w+\)\s+\w+\(\w+\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `Po\d+\(\w+\)\s+\w+\(\w+\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+Et.+?\(.+?\)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{24}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{24}Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{24}Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{24}Et.+?\s+Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{24}Et.+?\s+Et.+?\s+Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+
+
+state CASE2
+  match `Group\s+Port` then goto CASE2_RTE
+
+state CASE2_RTE
+  match `------------`
+  match `\d+` then emit, fall-through
+  match `\d+\s+{{BUNDLE_NAME}}\({{BUNDLE_STATUS}}\)\s+\w+\s+{{BUNDLE_PROTOCOL}}\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\d+\s+Po\d+\(\w+\)\s+\w+\s+\w+\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\d+\s+Po\d+\(\w+\)\s+\w+\s+\w+\s+Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\d+\s+Po\d+\(\w+\)\s+\w+\s+\w+\s+Et.+?\s+Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{37}{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{37}Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{37}Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\s{37}Et.+?\s+Et.+?\s+Et.+?\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)(\s|$)` then fall-through
+  match `\d+\s+{{BUNDLE_NAME}}\({{BUNDLE_STATUS}}\)\s+\w+\s+{{BUNDLE_PROTOCOL}}\s+{{MEMBER_INTERFACE}}($)`

@@ -1,0 +1,33 @@
+# Converted from ntc_templates/templates/cisco_asa_dir.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FILE_SYSTEM `\S+` carry
+field ID `\d+`
+field PERMISSIONS `\S+`
+field SIZE `\d+`
+field TOTAL_SIZE `\d+` backfill
+field TOTAL_FREE `\d+` backfill
+field TOTAL_PERCENT_FREE `\d+` backfill
+field DATE_TIME `(<no date>)|(\S+\s\w+\s\d+\s\d+)`
+field NAME `\S+`
+
+state Start
+  match `Directory of\s+{{FILE_SYSTEM}}` then goto DIR
+  match `.` then abort
+
+state DIR
+  match `Directory of\s+{{FILE_SYSTEM}}` then goto DIR
+  match `((\s+)*{{ID}})\s+{{PERMISSIONS}}\s+{{SIZE}}\s+{{DATE_TIME}}\s+{{NAME}}` then emit
+  match `{{TOTAL_SIZE}}\s+\S+\s+\S+\s\({{TOTAL_FREE}} bytes free\)`
+  # Accounts for X files total size: X bytes
+  match `\d+\s+\S+\s+\S+\s+\d+\s+\S+`
+  match `{{TOTAL_SIZE}} bytes total \({{TOTAL_FREE}} bytes free/{{TOTAL_PERCENT_FREE}}\% free\)`
+  match `.*$`
+  match `.` then abort "DIR"
+
+#
+at-end discard

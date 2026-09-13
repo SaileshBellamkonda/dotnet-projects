@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_pim_interface_brief_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field INTERFACE `[\w\./-]+` required
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field PIM_DR_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field NEIGHBOR_COUNT `\d+`
+field BORDER_INTERFACE `\S+`
+
+state Start
+  match `\s*PIM Interface Status for VRF "{{VRF}}"\s*$`
+  match `\s*Interface\s+IP Address\s+PIM DR Address\s+Neighbor\s+Border\s*$`
+  match `\s*Count\s+Interface\s*$`
+  match `\s*{{INTERFACE}}\s+{{IP_ADDRESS}}\s+{{PIM_DR_ADDRESS}}\s+{{NEIGHBOR_COUNT}}\s+{{BORDER_INTERFACE}}\s*$` then emit
+  match `.` then abort

@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/cisco_ios_show_mpls_l2transport_vc.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `[a-zA-Z0-9\-/.]+`
+field LOCAL_CIRCUIT `.*`
+field DEST_ADDRESS `\S+`
+field VC_ID `\d+`
+field STATUS `.*`
+
+state Start
+  match `\s*Local\s+intf\s+Local\s+circuit\s+Dest\s+address\s+VC\s+ID\s+Status\s*$` then goto L2transportTable
+  match `\s*$`
+  match `.` then abort
+
+state L2transportTable
+  match `\s*-+(\s+-+)*\s*$`
+  match `\s*{{INTERFACE}}\s+{{LOCAL_CIRCUIT}}\s+{{DEST_ADDRESS}}\s+{{VC_ID}}\s+{{STATUS}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

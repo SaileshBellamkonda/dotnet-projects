@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/cisco_ios_show_etherchannel_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GROUP `\d+` required
+field BUNDLE_NAME `\S+`
+field BUNDLE_STATUS `\D+`
+field BUNDLE_PROTOCOL `\S+`
+field MEMBER_INTERFACE `[\w\.\/]+` collect placeholder "None"
+field MEMBER_INTERFACE_STATUS `\D+` collect placeholder "None"
+
+state Start
+  match `Group\s+Port-channel\s+Protocol` then goto PortChannel
+  match `\s*$`
+
+
+
+state PortChannel
+  match `\d+` then emit, fall-through
+  match `{{GROUP}}\s+{{BUNDLE_NAME}}\({{BUNDLE_STATUS}}\)\s+{{BUNDLE_PROTOCOL}}\s*` then fall-through
+  match `.+(-|LACP|PAgP)\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `.+(-|LACP|PAgP)\s+[\w\.\/\(\)]+\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `.+(-|LACP|PAgP)\s+[\w\.\/\(\)]+\s+[\w\.\/\(\)]+\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `.+(-|LACP|PAgP)\s+[\w\.\/\(\)]+\s+[\w\.\/\(\)]+\s+[\w\.\/\(\)]+\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `\s+[\w\.\/\(\)]+\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `\s+[\w\.\/\(\)]+\s+[\w\.\/\(\)]+\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `\s+[\w\.\/\(\)]+\s+[\w\.\/\(\)]+\s+[\w\.\/\(\)]+\s+{{MEMBER_INTERFACE}}\({{MEMBER_INTERFACE_STATUS}}\)` then fall-through
+  match `\d+`
+  match `\s+`
+  match `-+\++`
+  match `\s*$`
+  match `(RU|SU)\s+-\s+L(2|3)\s+port-channel\s+UP\s+(s|S)tate`
+  match `(P|S)/(bndl|susp)\s+-\s+(Bundled|Suspended)`
+  match `.` then abort

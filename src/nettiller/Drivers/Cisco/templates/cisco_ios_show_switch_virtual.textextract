@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_ios_show_switch_virtual.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODE `\S+(?:\s+\S+)*`
+field DOMAIN `\d+`
+field SWITCH `\d+` key
+field ROLE `Active|Standby`
+field PEER_SWITCH `\d+`
+field PEER_ROLE `Active|Standby`
+
+state Start
+  match `\s*Executing\s+the\s+command\s+on\s+VSS\s+member\s+switch\s+role\s*=\s*VSS\s+(?:Active|Standby),\s*id\s*=\s*\d+\s*$`
+  match `\s*Switch\s+mode\s*:\s+{{MODE}}\s*$`
+  match `\s*Virtual\s+switch\s+domain\s+number\s*:\s+{{DOMAIN}}\s*$`
+  match `\s*Local\s+switch\s+number\s*:\s+{{SWITCH}}\s*$`
+  match `\s*Local\s+switch\s+operational\s+role\s*:\s+Virtual\s+Switch\s+{{ROLE}}\s*$`
+  match `\s*Peer\s+switch\s+number\s*:\s+{{PEER_SWITCH}}\s*$`
+  match `\s*Peer\s+switch\s+operational\s+role\s*:\s+Virtual\s+Switch\s+{{PEER_ROLE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

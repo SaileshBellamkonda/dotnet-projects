@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/cisco_xr_show_interfaces_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTF_TYPE `ALL TYPES|IFT_ETHERBUNDLE|IFT_HUNDREDGE|IFT_LOOPBACK|IFT_ETHERNET|IFT_NULL|IFT_TENGETHERNET`
+field TOTAL `\d+`
+field UP `\S+`
+field DOWN `\S+`
+field ADMIN_DOWN `\S+`
+
+state Start
+  match `Interface\s+Type\s+Total\s+UP\s+\Down\s+Admin\s+Down\s*$`
+  match `----`
+  match `{{INTF_TYPE}}+\s+{{TOTAL}}\s+{{UP}}\s+{{DOWN}}\s+{{ADMIN_DOWN}}` then emit
+  match `\s*$`
+  match `.` then abort

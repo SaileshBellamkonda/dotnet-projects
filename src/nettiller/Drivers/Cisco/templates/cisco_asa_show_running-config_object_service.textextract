@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_object_service.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` required
+field DESCRIPTION `.+?`
+field PROTOCOL `\S+`
+field SRC_OPERATOR `\S+`
+field SRC_PORT_START `\S+`
+field SRC_PORT_END `\S+`
+field DST_OPERATOR `\S+`
+field DST_PORT_START `\S+`
+field DST_PORT_END `\S+`
+field ICMP_TYPE `\S+`
+field ICMP_CODE `\S+`
+
+state Start
+  match `object\s+service` then emit, fall-through
+  match `object\s+service\s+{{NAME}}\s*$`
+  match `\s+description\s+{{DESCRIPTION}}\s*$`
+  match `\s+service\s+{{PROTOCOL}}(\s+{{ICMP_TYPE}}(\s+{{ICMP_CODE}})?)?\s*$`
+  match `\s+service\s+{{PROTOCOL}}(\s+source\s+{{SRC_OPERATOR}}\s+{{SRC_PORT_START}}(\s+{{SRC_PORT_END}})?)?(\s+destination\s+{{DST_OPERATOR}}\s+{{DST_PORT_START}}(\s+{{DST_PORT_END}})?)?\s*$`
+  match `.` then abort "Did not match any lines"

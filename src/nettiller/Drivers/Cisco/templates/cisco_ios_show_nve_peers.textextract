@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_ios_show_nve_peers.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field VNI `\d+`
+field TYPE `L2CP|L3CP`
+field PEER `\d+.\d+.\d+.\d+`
+field MAC_ADDRESS `[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}`
+field STATE `UP|DOWN`
+
+state Start
+  match `Interface\s+VNI\s+Type\s+Peer-IP\s+RMAC/Num_RTs\s+eVNI\s+state\s+flags\s+UP\s+time\s*$`
+  match `{{INTERFACE}}\s+{{VNI}}\s+{{TYPE}}\s+{{PEER}}\s+{{MAC_ADDRESS}}\s+\d+\s+{{STATE}}` then emit
+  match `\s*$`
+  match `.` then abort
+

@@ -1,0 +1,186 @@
+# Converted from ntc_templates/templates/cisco_asa_show_license_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SMART_STATUS `.+?`
+field REGISTRATION_STATUS `.+?`
+field SMART_ACCOUNT `.+?`
+field VIRTUAL_ACCOUNT `.+?`
+field EXPORT_CONTROLLED `.+?`
+field REGISTRATION_INITIAL_STATUS `.+?`
+field REGISTRATION_INITIAL_DATE `.+?`
+field REGISTRATION_LAST_RENEWAL `.+?`
+field REGISTRATION_LAST_RENEWAL_DATE `.+?`
+field REGISTRATION_LAST_RENEWAL_ERROR `.+?`
+field REGISTRATION_NEXT_RENEWAL_DATE `.+?`
+field REGISTRATION_EXPIRATION_DATE `.+?`
+field AUTH_STATUS `.+?`
+field AUTH_DATE `.+?`
+field EVAL_REMAINING `.+?`
+field AUTH_LAST_COMMUNICATION `.+?`
+field AUTH_LAST_COMMUNICATION_DATE `.+?`
+field AUTH_FAIL_ERROR `.+?`
+field AUTH_NEXT_COMMUNICATION_DATE `.+?`
+field AUTH_DEADLINE `.+?`
+field LICENSE `\S.*?`
+field LICENSE_PID `\S+?`
+field LICENSE_DESCRIPTION `.+?`
+field LICENSE_COUNT `\d+`
+field LICENSE_VERSION `\S+`
+field LICENSE_STATUS `.+?`
+field LICENSE_EXPORT_STATUS `.+?`
+field PID `.+?`
+field SN `.+?`
+field SMART_AGENT_VERSION `.+?`
+field UTILITY_STATUS `.+?`
+field PRIVACY_SENDING_HOSTNAME `.+?`
+field PRIVACY_CALLHOME_HOSTNAME_PRIVACY `.+?`
+field PRIVACY_SMART_LICENSING_HOSTNAME_PRIVACY `.+?`
+field PRIVACY_VERSION_PRIVACY `.+?`
+field TRANSPORT_TYPE `.+?`
+field LICENSE_RESERVATION `.+?`
+
+state Start
+  match `\s*$`
+  match `Smart\s+Licensing\s+Status`
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Utility:\s*$` then goto UTILITY
+  match `Data\s+Privacy:\s*$` then goto PRIVACY
+  match `Transport:\s*$` then goto TRANSPORT
+  match `No\s+licenses\s+in\s+use\s*$`
+  match `=+\s*$`
+  match `.` then abort
+
+state REGISTRATION
+  match `\s*$`
+  match `\s+Status:\s+{{REGISTRATION_STATUS}}\s*$`
+  match `\s+Smart\s+Account:\s+{{SMART_ACCOUNT}}\s*$`
+  match `\s+Virtual\s+Account:\s+{{VIRTUAL_ACCOUNT}}\s*$`
+  match `\s+Export-Controlled\s+Functionality:\s+{{EXPORT_CONTROLLED}}\s*$`
+  match `\s+Initial\s+Registration:\s+{{REGISTRATION_INITIAL_STATUS}}(?:\s+on\s+{{REGISTRATION_INITIAL_DATE}})?\s*$`
+  match `\s+Last\s+Renewal\s+Attempt:\s+{{REGISTRATION_LAST_RENEWAL}}(?:\s+on\s+{{REGISTRATION_LAST_RENEWAL_DATE}})?\s*$`
+  match `\s+Failure\s+reason:\s+{{REGISTRATION_LAST_RENEWAL_ERROR}}\s*$`
+  match `\s+Next\s+Renewal\s+Attempt:\s+{{REGISTRATION_NEXT_RENEWAL_DATE}}\s*$`
+  match `\s+Registration\s+Expires:\s+{{REGISTRATION_EXPIRATION_DATE}}\s*$`
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `=+\s*$`
+  match `.` then abort
+
+state AUTHORIZATION
+  match `\s*$`
+  match `\s+Status:\s+{{AUTH_STATUS}}(?:\s+on\s+{{AUTH_DATE}})?\s*$`
+  match `\s+Evaluation\s+Period\s+Remaining:\s+{{EVAL_REMAINING}}\s*$`
+  match `\s+Last\s+Communication\s+Attempt:\s+{{AUTH_LAST_COMMUNICATION}}(?:\s+on\s+{{AUTH_LAST_COMMUNICATION_DATE}})?\s*$`
+  match `\s+Failure\s+reason:\s+{{AUTH_FAIL_ERROR}}\s*$`
+  match `\s+Next\s+Communication\s+Attempt:\s+{{AUTH_NEXT_COMMUNICATION_DATE}}\s*$`
+  match `\s+Communication\s+Deadline:\s+{{AUTH_DEADLINE}}\s*$`
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `Utility:\s*$` then goto UTILITY
+  match `Export\s+Authorization\s+Key:\s*$` then goto EXPORT_AUTHORIZATION_KEY
+  match `=+\s*$`
+  match `.` then abort
+
+state LICENSE_USAGE
+  match `\s*$`
+  match `{{LICENSE}}?\s*\({{LICENSE_PID}}\):\s*$`
+  match `\s+Description:(?:\s+{{LICENSE_DESCRIPTION}})?\s*$`
+  match `\s+Count:\s+{{LICENSE_COUNT}}\s*$`
+  match `\s+Version:\s+{{LICENSE_VERSION}}\s*$`
+  match `\s+Status:\s+{{LICENSE_STATUS}}\s*$`
+  match `\s+Export\s+status:\s+{{LICENSE_EXPORT_STATUS}}\s*$`
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `No\s+licenses\s+in\s+use\s*$`
+  match `=+\s*$`
+  match `.` then abort
+
+state PRODUCT_INFORMATION
+  match `\s*$`
+  match `UDI:.*PID:{{PID}},\s*SN:{{SN}}\s*$` then goto Start
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `=+\s*$`
+  match `.` then abort
+
+state AGENT_VERSION
+  match `\s*$`
+  match `Smart\s+Agent\s+for\s+Licensing:\s+{{SMART_AGENT_VERSION}}\s*$`
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Reservation\s+Info\s*$` then goto RESERVATION_INFO
+  match `=+\s*$`
+  match `.` then abort
+
+state RESERVATION_INFO
+  match `\s*$`
+  match `\s*License\s+reservation:\s+{{LICENSE_RESERVATION}}\s*$`
+  match `=+\s*$`
+  match `.` then abort
+
+state UTILITY
+  match `\s*$`
+  match `\s+Status:\s+{{UTILITY_STATUS}}\s*$`
+  match `Data\s+Privacy:\s*$` then goto PRIVACY
+  match `=+\s*$`
+  match `.` then abort
+
+state PRIVACY
+  match `\s*$`
+  match `\s+Sending\s+Hostname:\s+{{PRIVACY_SENDING_HOSTNAME}}\s*$`
+  match `\s+Callhome\s+hostname\s+privacy:\s+{{PRIVACY_CALLHOME_HOSTNAME_PRIVACY}}\s*$`
+  match `\s+Smart\s+Licensing\s+hostname\s+privacy:\s+{{PRIVACY_SMART_LICENSING_HOSTNAME_PRIVACY}}\s*$`
+  match `\s+Version\s+privacy:\s+{{PRIVACY_VERSION_PRIVACY}}\s*$`
+  match `Transport:\s*$` then goto TRANSPORT
+  match `=+\s*$`
+  match `.` then abort
+
+state TRANSPORT
+  match `\s*$`
+  match `\s+Type:\s+{{TRANSPORT_TYPE}}\s*$`
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `=+\s*$`
+  match `.` then abort
+
+state EXPORT_AUTHORIZATION_KEY
+  match `\s*$`
+  match `\s+Features\s+Authorized:\s*$`
+  match `\s+<none>\s*$`
+  match `License\s+Usage\s*$` then goto LICENSE_USAGE
+  match `Product\s+Information\s*$` then goto PRODUCT_INFORMATION
+  match `Agent\s+Version\s*$` then goto AGENT_VERSION
+  match `Smart\s+Licensing\s+is\s+{{SMART_STATUS}}\s*$`
+  match `Registration:\s*$` then goto REGISTRATION
+  match `License\s+Authorization:\s*$` then goto AUTHORIZATION
+  match `Utility:\s*$` then goto UTILITY
+  match `=+\s*$`
+  match `.` then abort

@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_dhcp_binding.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\S+`
+field HARDWARE_ADDRESS `\S+`
+field EXPIRATION `\S+`
+field TYPE `\S+`
+
+state Start
+  match `\s*Bindings from all pools not associated with VRF:\s*$`
+  match `\s*IP\s+address\s+Client-ID/(?:Hardware\s+address/(?:User\s+name)?)?\s+Lease expiration\s+Type\s*$` then goto DhcpTable
+  match `\s*$`
+  match `.` then abort
+
+state DhcpTable
+  match `\s*Hardware\s+address/\s*$`
+  match `\s*User\s+name\s*$`
+  match `\s*{{IP_ADDRESS}}\s+{{HARDWARE_ADDRESS}}\s+{{EXPIRATION}}\s+{{TYPE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

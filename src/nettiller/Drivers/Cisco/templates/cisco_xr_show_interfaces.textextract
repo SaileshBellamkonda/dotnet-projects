@@ -1,0 +1,63 @@
+# Converted from ntc_templates/templates/cisco_xr_show_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `.+?`
+field ADMIN_STATE `.+?`
+field HARDWARE_TYPE `\S+?(?:\s+Ethernet|)`
+field MAC_ADDRESS `(?:\w{4}\.){2}\w{4}`
+field BIA `(?:\w{4}\.){2}\w{4}`
+field DESCRIPTION `.*?`
+field IP_ADDRESS `.*?`
+field MTU `\d+`
+field DUPLEX `.+?`
+field HARDWARE_MEDIA `.*?`
+field SPEED `.+?b/s`
+field BANDWIDTH `\d+\s+\w+`
+field ENCAPSULATION `[\w\.\s]+`
+field VLAN_ID `\d+`
+field LAST_INPUT `.+?`
+field LAST_OUTPUT `.+?`
+field INPUT_RATE `\d+`
+field OUTPUT_RATE `\d+`
+field INPUT_PPS `\d+`
+field OUTPUT_PPS `\d+`
+field INPUT_PACKETS `\d+`
+field OUTPUT_PACKETS `\d+`
+field RUNTS `\d+`
+field GIANTS `\d+`
+field INPUT_ERRORS `\d+`
+field CRC `\d+`
+field FRAME `\d+`
+field OVERRUN `\d+`
+field ABORT `\d+`
+field OUTPUT_ERRORS `\d+`
+
+state Start
+  match `\S+\s+is` then emit, fall-through
+  match `{{INTERFACE}}\sis\s+{{LINK_STATUS}},\s+line\sprotocol\sis\s+{{ADMIN_STATE}}\s*$`
+  match `\s+Hardware\s+is\s+{{HARDWARE_TYPE}}(?:\s+(sub-)?interface\(s\)|)(?:,\s+address\s+is\s+{{MAC_ADDRESS}}(?:\s+\(bia\s+{{BIA}}\)\s*)*$|\s.+|\s*$)`
+  match `\s+Description:\s+{{DESCRIPTION}}\s*$`
+  match `\s+[Ii]nternet\s+[Aa]ddress\s+is\s+{{IP_ADDRESS}}\s*$`
+  match `\s+MTU\s+{{MTU}}.*BW\s+{{BANDWIDTH}}`
+  match `\s+Encapsulation\s+{{ENCAPSULATION}},\s+(Vlan|VLAN)\s+I(D|d)\s+{{VLAN_ID}}.+$`
+  match `\s+Encapsulation\s+{{ENCAPSULATION}},.*$`
+  match `\s+(?:[Dd]uplex\s+|){{DUPLEX}}(?:-[Dd]uplex|),\s+{{SPEED}}(?:,\s+{{HARDWARE_MEDIA}},)?`
+  match `\s+Last\s+input\s+{{LAST_INPUT}},\s+output\s+{{LAST_OUTPUT}}\s*$`
+  match `.*input\s+rate\s+{{INPUT_RATE}}\s+\w+/sec,\s+{{INPUT_PPS}}\s+packets.+$`
+  match `.*output\s+rate\s+{{OUTPUT_RATE}}\s+\w+/sec,\s+{{OUTPUT_PPS}}\s+packets.+$`
+  match `\s+{{INPUT_PACKETS}}\s+packets\s+input,\s+\d+\s+bytes,\s+\d+(\s+\S+){3}\s*$`
+  match `\s+\d+\s+drops\s+for\s+unrecognized(\s+\S+)+$`
+  match `\s+Received\s+\d+`
+  match `\s+{{RUNTS}}\s+runts,\s+{{GIANTS}}\s+giants,\s+\d+\s+throttles,\s+\d+\s+parity\s*$`
+  match `\s+{{INPUT_ERRORS}}\s+input\s+errors,\s+{{CRC}}\s+CRC,\s+{{FRAME}}\s+frame,\s+{{OVERRUN}}\s+overrun,\s+\d+\s+ignored\s*$`
+  match `\s+{{INPUT_ERRORS}}\s+input\s+errors,\s+{{CRC}}\s+CRC,\s+{{FRAME}}\s+frame,\s+{{OVERRUN}}\s+overrun,\s+\d+\s+ignored,\s+{{ABORT}}\s+abort\s*$`
+  match `\s+{{OUTPUT_PACKETS}}\s+packets\s+output,\s+\d+\s+bytes,\s+\d+(\s+\S+){3}\s*$`
+  match `\s+Output\s+\d+`
+  match `\s+{{OUTPUT_ERRORS}}\s+output\s+errors,(\s+\d+\s+\S+,?)+\s*$`
+  match `\s+\d+output\s+buffer`
+  match `\s+\d+carrier\s+transitions`

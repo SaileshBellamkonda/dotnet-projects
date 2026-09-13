@@ -1,0 +1,33 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ap_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AP_NAME `\S+`
+field SLOT `\d+`
+field AP_MODEL `\S+`
+field MAC_ADDRESS `[a-fA-F0-9:\.]+`
+field RADIO_MAC `[a-fA-F0-9:\.]+`
+field LOCATION `.+?`
+field COUNTRY `\S+`
+field REGULATORY_DOMAIN `\S+`
+field IP_ADDRESS `[a-fA-F0-9:\.]+`
+field STATE `\S+`
+
+state Start
+  # AP count summary
+  match `[a-zA-Z]+\s[a-z]+\s[a-zA-z]+:\s\d+$`
+  # abbreviation legend
+  match `[A-Z]+\s+=\s+.*$`
+  # line of dashes
+  match `-+\s*$`
+  # legacy ios-xe wlc
+  match `AP\s+Name\s+Slots\s+AP\s+Model\s+Ethernet\s+MAC\s+Radio\sMAC\s+Location\s+Country\s+IP\s+Address\s+State\s*$`
+  match `{{AP_NAME}}\s+{{SLOT}}\s+{{AP_MODEL}}\s+{{MAC_ADDRESS}}\s+{{RADIO_MAC}}\s+{{LOCATION}}\s+{{COUNTRY}}\s+{{IP_ADDRESS}}\s+{{STATE}}\s*$` then emit
+  # ios-xe wlc approximately 17.9.4 and later
+  match `AP\s+Name\s+Slots\s+AP\s+Model\s+Ethernet\s+MAC\s+Radio\sMAC\s+CC\s+RD\s+IP\s+Address\s+State\s+Location\s*$`
+  match `{{AP_NAME}}\s+{{SLOT}}\s+{{AP_MODEL}}\s+{{MAC_ADDRESS}}\s+{{RADIO_MAC}}\s+{{COUNTRY}}\s+{{REGULATORY_DOMAIN}}\s+{{IP_ADDRESS}}\s+{{STATE}}\s+{{LOCATION}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

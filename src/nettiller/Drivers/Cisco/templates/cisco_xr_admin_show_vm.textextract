@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/cisco_xr_admin_show_vm.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCATION `\S+` carry
+field ID `\S+`
+field STATUS `\S+` required
+field IP_ADDRESS `\S+` required
+field HB_SENT `\S+`
+field HB_RECV `\S+`
+
+state Start
+  match `.+UTC`
+  match `Location:\s{{LOCATION}}`
+  match `Id\s+Status\s+IP\sAddress\s+HB\sSent/Recv`
+  match `-+` then goto Loc
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state Loc
+  match `{{ID}}\s+{{STATUS}}\s+{{IP_ADDRESS}}\s+{{HB_SENT}}\/{{HB_RECV}}` then emit
+  match `\s+$`
+  match `$` then goto Start
+  match `.*` then abort "LINE NOT FOUND"

@@ -1,0 +1,93 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_http_server_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SERVER_STATUS `\S+`
+field SERVER_PORT `\d+`
+field AUTH_METHOD `\S+`
+field AUTH_RETRY `\d+`
+field TIME_WINDOW `\d+`
+field SERVER_DIGEST `\S+`
+field ACCESS_CLASS `\S+`
+field IPV4_ACCESS_CLASS `\S+`
+field IPV6_ACCESS_CLASS `\S+`
+field FILE_UPLOAD_STATUS `\S+`
+field CONCURRENT_CONNECTIONS_ALLOWED `\d+`
+field SECONDARY_CONNECTIONS_ALLOWED `\d+`
+field SERVER_IDLE_TIMEOUT `.*`
+field SERVER_LIFE_TIMEOUT `.*`
+field SERVER_SESSION_TIMEOUT `.*`
+field MAX_REQUESTS_PER_CONNECTION `\d+`
+field SERVER_LINGER_TIME `.*`
+field ACTIVE_SESSION_MODULES `\S+`
+field SECURE_SERVER_CAPABILITY `\S+`
+field SECURE_SERVER_STATUS `\S+`
+field SECURE_SERVER_PORT `\d+`
+field SECURE_CIPHERSUITE `\S+` collect placeholder "None"
+field TLS_VERSIONS `\S+` collect placeholder "None"
+field SECURE_CLIENT_AUTH `\S+`
+field SECURE_PIV_AUTHN `\S+`
+field SECURE_PIV_AUTHZ `\S+`
+field SECURE_ECDHE_CURVE `\S+`
+field SECURE_ACTIVE_SESSION_MODULES `.+`
+
+
+state Start
+  match `HTTP\s+server\s+status:\s+{{SERVER_STATUS}}`
+  match `HTTP\s+server\s+port:\s+{{SERVER_PORT}}`
+  match `HTTP\s+server\s+active\s+supplementary\s+listener\s+ports:`
+  match `HTTP\s+server\s+authentication\s+method:\s+{{AUTH_METHOD}}`
+  match `HTTP\s+server\s+auth-retry\s+{{AUTH_RETRY}}\s+time-window\s+{{TIME_WINDOW}}`
+  match `HTTP\s+server\s+digest\s+algorithm:\s+{{SERVER_DIGEST}}`
+  match `HTTP\s+server\s+access\s+class:\s+{{ACCESS_CLASS}}`
+  match `HTTP\s+server\s+IPv4\s+access\s+class:\s+{{IPV4_ACCESS_CLASS}}`
+  match `HTTP\s+server\s+IPv6\s+access\s+class:\s+{{IPV6_ACCESS_CLASS}}`
+  match `HTTP\s+server\s+base\s+path:`
+  match `HTTP\s+File\s+Upload\s+status:\s+{{FILE_UPLOAD_STATUS}}`
+  match `HTTP\s+server\s+upload\s+path:`
+  match `HTTP\s+server\s+help\s+root:`
+  match `Maximum\s+number\s+of\s+concurrent\s+server\s+connections\s+allowed:\s+{{CONCURRENT_CONNECTIONS_ALLOWED}}`
+  match `Maximum\s+number\s+of\s+secondary\s+server\s+connections\s+allowed:\s+{{SECONDARY_CONNECTIONS_ALLOWED}}`
+  match `Server\s+idle\s+time-out:\s+{{SERVER_IDLE_TIMEOUT}}`
+  match `Server\s+life\s+time-out:\s+{{SERVER_LIFE_TIMEOUT}}`
+  match `Server\s+session\s+idle\s+time-out:\s+{{SERVER_SESSION_TIMEOUT}}`
+  match `Maximum\s+number\s+of\s+requests\s+allowed\s+on\s+a\s+connection:\s+{{MAX_REQUESTS_PER_CONNECTION}}`
+  match `Server\s+linger\s+time\s+:\s+{{SERVER_LINGER_TIME}}`
+  match `HTTP\s+server\s+active\s+session\s+modules:\s+{{ACTIVE_SESSION_MODULES}}`
+  match `HTTP\s+secure\s+server\s+capability:\s+{{SECURE_SERVER_CAPABILITY}}`
+  match `HTTP\s+secure\s+server\s+status:\s+{{SECURE_SERVER_STATUS}}`
+  match `HTTP\s+secure\s+server\s+port:\s+{{SECURE_SERVER_PORT}}`
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+{{SECURE_CIPHERSUITE}}\s*$`
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+{{SECURE_CIPHERSUITE}}` then fall-through
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+(?:\S+\s+){{SECURE_CIPHERSUITE}}\s*$`
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+(?:\S+\s+){{SECURE_CIPHERSUITE}}` then fall-through
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+(?:\S+\s+){2}{{SECURE_CIPHERSUITE}}\s*$`
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+(?:\S+\s+){2}{{SECURE_CIPHERSUITE}}` then fall-through
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+(?:\S+\s+){3}{{SECURE_CIPHERSUITE}}\s*$`
+  match `HTTP\s+secure\s+server\s+ciphersuite:\s+(?:\S+\s+){3}{{SECURE_CIPHERSUITE}}` then fall-through
+  match `\s+{{SECURE_CIPHERSUITE}}\s*$`
+  match `\s+{{SECURE_CIPHERSUITE}}` then fall-through
+  match `\s+(?:\S+\s+){{SECURE_CIPHERSUITE}}\s*$`
+  match `\s+(?:\S+\s+){{SECURE_CIPHERSUITE}}` then fall-through
+  match `\s+(?:\S+\s+){2}{{SECURE_CIPHERSUITE}}\s*$`
+  match `\s+(?:\S+\s+){2}{{SECURE_CIPHERSUITE}}` then fall-through
+  match `\s+(?:\S+\s+){3}{{SECURE_CIPHERSUITE}}\s*$`
+  match `\s+(?:\S+\s+){3}{{SECURE_CIPHERSUITE}}` then fall-through
+  match `\s+(?:\S+\s+){4}{{SECURE_CIPHERSUITE}}\s*$`
+  match `\s+(?:\S+\s+){4}{{SECURE_CIPHERSUITE}}` then fall-through
+  match `\s+(?:\S+\s+){5}{{SECURE_CIPHERSUITE}}\s*$`
+  match `\s+(?:\S+\s+){5}{{SECURE_CIPHERSUITE}}` then fall-through
+  match `HTTP\s+secure\s+server\s+TLS\s+version:\s+{{TLS_VERSIONS}}` then fall-through
+  match `HTTP\s+secure\s+server\s+TLS\s+version:\s+(?:\S+\s+){{TLS_VERSIONS}}`
+  match `HTTP\s+secure\s+server\s+client\s+authentication:\s+{{SECURE_CLIENT_AUTH}}`
+  match `HTTP\s+secure\s+server\s+PIV\s+authentication:\s+{{SECURE_PIV_AUTHN}}`
+  match `HTTP\s+secure\s+server\s+PIV\s+authorization\s+only:\s+{{SECURE_PIV_AUTHZ}}`
+  match `HTTP\s+secure\s+server\s+trustpoint:`
+  match `HTTP\s+secure\s+server\s+peer\s+validation\s+trustpoint:`
+  match `HTTP\s+secure\s+server\s+ECDHE\s+curve:\s+{{SECURE_ECDHE_CURVE}}`
+  match `HTTP\s+secure\s+server\s+active\s+session\s+modules:\s+{{SECURE_ACTIVE_SESSION_MODULES}}`
+  match `\s*$`
+  match `.` then abort

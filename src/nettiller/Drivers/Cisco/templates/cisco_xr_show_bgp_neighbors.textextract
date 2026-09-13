@@ -1,0 +1,151 @@
+# Converted from ntc_templates/templates/cisco_xr_show_bgp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR `\S+`
+field REMOTE_AS `\d+`
+field LOCAL_AS `\d+`
+field TYPE `\w+`
+field DESCRIPTION `.+?`
+field REMOTE_ROUTER_ID `\S+`
+field CLUSTER_ID `\S+`
+field STATE `.+?`
+field UPTIME `.+?`
+field NSR_STATE `.+?`
+field HOLDTIME `\d+`
+field KEEPALIVE `\d+`
+field NSR `.+?`
+field GR `.+?`
+field AFI `.+?` collect placeholder "None"
+field VERSION `\d+` collect placeholder "None"
+field ROUTE_REFLECTOR_ROLE `\S+` collect placeholder "None"
+field POLICY_INCOMING `\S+` collect placeholder "None"
+field POLICY_OUTGOING `\S+` collect placeholder "None"
+field PREFIXES_IN `\d+` collect placeholder "None"
+field PREFIXES_IN_BEST `\d+` collect placeholder "None"
+field PREFIXES_OUT `\d+` collect placeholder "None"
+field PREFIXES_OUT_SUPPRESSED `\d+` collect placeholder "None"
+field PREFIXES_OUT_WITHDRAWN `\d+` collect placeholder "None"
+field MAX_PREFIXES `\d+` collect placeholder "None"
+field MAX_PREFIXES_WARN_PERCENT `\d+` collect placeholder "None"
+field DEFAULT_ORIGINATE `.+?` collect placeholder "None"
+field LAST_ACK_VERSION `\d+` collect placeholder "None"
+field LAST_SYNCED_ACK_VERSION `\d+` collect placeholder "None"
+field CONNECTIONS_ESTABLISHED `\d+`
+field CONNECTIONS_DROPPED `\d+`
+field LOCAL_ADDRESS `.*`
+field LOCAL_PORT `\d+`
+field REMOTE_ADDRESS `.*`
+field REMOTE_PORT `\d+`
+field LAST_RESET `.+?`
+field LAST_RESET_REASON `.+?`
+field LAST_NOTIFICATION_SENT `\S+`
+field ERROR_CODE `.+?`
+field LAST_NOTIFICATION_RECEIVED `\S+`
+field PEER_ERROR_CODE `.+?`
+field PEER_RESET_REASON `.+?`
+field MAX_HOPS `\d+`
+
+
+state Start
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\.\d+\s+\S+\s*$`
+  match `BGP\s+neighbor` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}}\s*$`
+  match `\s+Remote\s+AS\s+{{REMOTE_AS}}\,\s+local\s+AS\s+{{LOCAL_AS}}\,\s+(?:no\-prepend,\s+)?(?:replace\-as\,\s+)?{{TYPE}}\s+link`
+  match `\s+Administratively\s+shut\s+down`
+  match `\s+Description:\s+{{DESCRIPTION}}\s*$`
+  match `\s+Remote\s+router\s+ID\s+{{REMOTE_ROUTER_ID}}`
+  match `\s+Cluster\s+ID\s+{{CLUSTER_ID}}\s*$`
+  match `\s+BGP\s+[Ss]tate\s+=\s+{{STATE}}(?:,\s+up\s+for\s+{{UPTIME}})?\s*$`
+  match `\s+NSR\s+[Ss]tate:\s+(?:NSR\s+)?{{NSR_STATE}}\s*$`
+  match `\s+BFD\s+[Ee]nabled`
+  match `\s+Last\s+[Rr]ead`
+  match `\s+Hold\s+time\s+is\s+{{HOLDTIME}},\s+keepalive\s+interval\s+is\s+{{KEEPALIVE}}`
+  match `\s+Configured hold time\:\s+\d+\,\s+keepalive\:`
+  match `\s+(?:Second\s+)?[Ll]ast\s+write`
+  match `\s+Socket\s+(?:not\s+)?armed`
+  match `\s+Last\s+KA`
+  match `\s+Precedence:`
+  match `\s+Non-stop\s+routing\s+is\s+{{NSR}}\s*$`
+  match `\s+Graceful\s+restart\s+is\s+{{GR}}\s*$`
+  match `\s+Restart\s+time\s+is`
+  match `\s+Stale\s+path\s+timeout\s+time\s+is`
+  match `\s+Enforcing\s+first\s+AS`
+  match `\s+Multi-protocol\s+capability`
+  match `\s+Neighbor\s+capabilities:`
+  match `\s+Graceful\s+Restart\s+\(GR\s+Awareness\)\:`
+  match `\s+Route\s+refresh:`
+  match `\s+4-byte\s+AS:`
+  match `\s+Address\s+family`
+  match `\s+Received\s+\d+\s+`
+  match `\s+Sent\s+\d+\s+messages`
+  match `\s+Inbound\s+message\s+logging`
+  match `\s+Outbound\s+message\s+logging`
+  match `\s+Minimum\s+time\s+between\s+advertisement`
+  match `\s+For\s+Address\s+Family:\s+{{AFI}}\s*$` then goto AFI
+  match `\s+Connections\s+established\s+{{CONNECTIONS_ESTABLISHED}};\s+dropped\s+{{CONNECTIONS_DROPPED}}\s*$` then goto Connection
+  match `\s*$`
+  match `.` then abort
+
+state AFI
+  match `\s+For\s+Address\s+Family:\s+{{AFI}}\s*$`
+  match `\s+BGP\s+neighbor\s+version\s+{{VERSION}}\s*$`
+  match `\s+Update\s+group:`
+  match `\s+Route-Reflector\s+{{ROUTE_REFLECTOR_ROLE}}\s*$`
+  match `\s+Default\s+information\s+originate\:\s+{{DEFAULT_ORIGINATE}}\s*$`
+  match `\s+AF-dependent capabilities`
+  match `\s+Graceful\s+Restart\s+capability`
+  match `\s+Local\s+restart\s+time\s+is`
+  match `\s+Maximum\s+stalepath\s+time\s+is`
+  match `\s+Remote\s+Restart\s+time\s+is`
+  match `\s+NEXT_HOP`
+  match `\s+Route\s+refresh\s+request:`
+  match `\s+Policy\s+for\s+incoming\s+advertisements\s+is\s+{{POLICY_INCOMING}}\s*$`
+  match `\s+Policy\s+for\s+outgoing\s+advertisements\s+is\s+{{POLICY_OUTGOING}}\s*$`
+  match `\s+{{PREFIXES_IN}}\s+accepted\s+prefixes,\s+{{PREFIXES_IN_BEST}}\s+are\s+bestpaths`
+  match `\s+Cumulative\s+no\.\s+of\s+prefixes\s+denied:`
+  match `\s+No\s+policy:`
+  match `\s+By\s+ORF\s+policy:`
+  match `\s+Prefix\s+advertised\s+{{PREFIXES_OUT}},\s+suppressed\s+{{PREFIXES_OUT_SUPPRESSED}},\s+withdrawn\s+{{PREFIXES_OUT_WITHDRAWN}}`
+  match `\s+Maximum\s+prefixes\s+allowed\s+{{MAX_PREFIXES}}`
+  match `\s+Threshold\s+for\s+warning\s+message\s+{{MAX_PREFIXES_WARN_PERCENT}}`
+  match `\s+AIGP`
+  match `\s+An\s+EoR`
+  match `\s+Private\s+AS\s+number\s+removed`
+  match `\s+Community\s+attribute`
+  match `\s+Advertise\s+VPNv[46]\s+routes\s+(is\s)?enabled\s+with`
+  match `\s+Last\s+ack\s+version\s+{{LAST_ACK_VERSION}},\s+Last\s+synced\s+ack\s+version\s+{{LAST_SYNCED_ACK_VERSION}}`
+  match `\s+Outstanding\s+version\s+objects:`
+  match `\s+Additional-paths\s+operation:`
+  match `\s+AS\s+[oO]verride\s+is`
+  match `\s+Send\s+Multicast\s+Attributes`
+  match `\s+Connections\s+established\s+{{CONNECTIONS_ESTABLISHED}};\s+dropped\s+{{CONNECTIONS_DROPPED}}\s*$` then goto Connection
+  match `BGP\s+neighbor` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}}\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state Connection
+  match `\s+Local\s+host\:\s+{{LOCAL_ADDRESS}}\,\s+Local\s+port\:\s+{{LOCAL_PORT}}`
+  match `\s+Foreign\s+host\:\s+{{REMOTE_ADDRESS}}\,\s+Foreign\s+port\:\s+{{REMOTE_PORT}}`
+  match `\s+Last\s+reset\s+{{LAST_RESET}}(?:\,\s+due\s+to\s+{{LAST_RESET_REASON}})?\s*$`
+  match `\s+External\s+BGP\s+neighbor\s+not\s+directly`
+  match `\s+Time\s+since\s+last\s+notification\s+sent\s+to\s+neighbor:\s+{{LAST_NOTIFICATION_SENT}}`
+  match `\s+Error\s+Code:\s+{{ERROR_CODE}}\s*$`
+  match `\s+Notification\s+data\s+(?:sent|received):`
+  match `\s+(?:[0-9A-F]{8}|None)\s*$`
+  match `\s+Time\s+since\s+last\s+notification\s+received\s+from\s+neighbor:\s+{{LAST_NOTIFICATION_RECEIVED}}` then goto PeerError
+  match `\s+Peer\s+reset\s+reason:\s+{{PEER_RESET_REASON}}\s*$`
+  match `\s+.+up\s+to\s+{{MAX_HOPS}}\s+hops\s+away`
+  match `BGP\s+neighbor` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}}\s*$` then goto Start
+  match `\s+For\s+Address\s+Family:\s+{{AFI}}\s*$` then goto AFI
+  match `\s*$`
+  match `.` then abort
+
+state PeerError
+  match `\s+Error\s+Code:\s+{{PEER_ERROR_CODE}}\s*$` then goto Connection
+  match `.` then abort

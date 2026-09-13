@@ -1,0 +1,116 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_tunnel-group.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+|\d+\.\d+\.\d+\.\d+` required
+field TYPE `\S+` required
+field DHCP_SELECTION `[linksubet\-co]+` collect placeholder "None"
+field DHCP_SERVER `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field AUTHORIZATION `\S+`
+field AUTHORIZATION_INTFC `\S+`
+field AUTHORIZATION_GRP `\S+`
+field ACCOUNTING_GRP `\S+`
+field IPV4_POOL_INTFC `\S+`
+field IPV4_POOL_NAME `\S+`
+field AUTHENTICATION_INTFC `\S+`
+field AUTHENTICATION_PRI_GRP `\S+`
+field AUTHENTICATION_SEC_GRP `\S+`
+field AUTHENTICATION_SVR `\S+`
+field AUTHENTICATED_USER `\S+`
+field GROUP_POLICY `\S+`
+field IPV6_POOL_INTFC `\S+`
+field IPV6_POOL_NAME `\S+`
+field NAT_INTFC `\S+`
+field SCEP_ENROLL `\S+`
+field SEC_AUTHENTICATION_GRP_INTFC `\S+`
+field SEC_AUTHENTICATION_PRI_GRP `\S+`
+field SEC_AUTHENTICATION_SEC_GRP `\S+`
+field SEC_AUTHENTICATION_USE_PRI_USER `\S+`
+field SEC_CERT_CODES `\S+\s+\S+|\S+`
+field SEC_CERT_FALLBACK `\S+`
+field PRI_CERT_CODES `\S+\s+\S+|\S+`
+field PRI_CERT_FALLBACK `\S+`
+field STRIP_GRP `strip\-group`
+field STRIP_REALM `strip\-realm`
+field IKEV1_PSK `\*+`
+field CHAIN `chain`
+field CLIENT_OS `\S+` collect placeholder "None"
+field UPDATE_URL `\S+` collect placeholder "None"
+field REVS `(\d+,){0,10}\d+` collect placeholder "None"
+field TRUST_POINT `\S+`
+field IKEV1_USER_AUTH_INTFC `\S+` collect placeholder "None"
+field IKEV1_USER_AUTH_TYPE `\S+` collect placeholder "None"
+field IKEV2_LOCAL_AUTH_CERT `\S+`
+field IKEV2_REMOTE_AUTH_TYPE `\S+\s+\S+|\S+` collect placeholder "None"
+field PEER_ID_VALIDATE `\S+`
+field RADIUS_WITH_EXPIRY `radius\-with\-expiry`
+field PPP_AUTH_TYPE `pap|ms-chap-v2|eap-proxy` collect placeholder "None"
+field WEBVPN_AUTH `\S+\s+\S+|\S+`
+field WEBVPN_CUSTOM `\S+`
+field DNS_GRP `\S+`
+field WEBVPN_GRP_ALIAS `\S+` collect placeholder "None"
+field WEBVPN_GRP_ALIAS_STATE `enable|disable` collect placeholder "None"
+field WEBVPN_GRP_URL `\S+` collect placeholder "None"
+field WEBVPN_GRP_URL_STATE `enable|disable` collect placeholder "None"
+field NBNS_SVR `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field NBNS_MASTER `master` collect placeholder "None"
+field NBNS_TIMEOUT `\d+` collect placeholder "None"
+field NBNS_RETRY `\d+` collect placeholder "None"
+field OVERRIDE_SVC_DOWNLOAD `override\-svc\-download`
+field PRI_PREFILL_USER_TYPE `\S+\s+\S+|\S+` collect placeholder "None"
+field SEC_PREFILL_USER_TYPE `\S+\s+\S+|\S+` collect placeholder "None"
+field PROXY_AUTH `\S+`
+field RADIUS_REJECT_MSG `radius\-reject\-message`
+field SAML_ID_PROVIDER `\S+`
+field WITHOUT_CSD `\S+\s+\S+|\S+`
+
+state Start
+  match `tunnel\-group\s+(\S+|\d+\.\d+\.\d+\.\d+)\s+type` then emit, fall-through
+  match `tunnel\-group\s+{{NAME}}\s+type\s+{{TYPE}}\s*`
+  # GENERAL ATTRIBUTES
+  match `\s+dhcp\-server(\s+){0,1}({{DHCP_SELECTION}}{0,1})\s+{{DHCP_SERVER}}\s*`
+  match `\s+authorization\-server\-group(\s+\({{AUTHORIZATION_INTFC}}\)){0,1}\s+{{AUTHORIZATION_GRP}}\s*`
+  match `\s+authorization\-{{AUTHORIZATION}}\s*`
+  match `\s+accounting\-server\-group\s+{{ACCOUNTING_GRP}}\s*`
+  match `\s+address\-pool(\s+\({{IPV4_POOL_INTFC}}\)){0,1}\s+{{IPV4_POOL_NAME}}\s*`
+  match `\s+authentication\-server\-group(\s+\({{AUTHENTICATION_INTFC}}\)){0,1}\s+{{AUTHENTICATION_PRI_GRP}}(\s+{{AUTHENTICATION_SEC_GRP}}){0,1}\s*`
+  match `\s+authentication\-attr\-from\-server\s+{{AUTHENTICATION_SVR}}\s*`
+  match `\s+authenticated\-session\-username\s+{{AUTHENTICATED_USER}}\s*`
+  match `\s+default\-group\-policy\s+{{GROUP_POLICY}}\s*`
+  match `\s+ipv6\-address\-pool(\s+\({{IPV6_POOL_INTFC}}\)){0,1}\s+{{IPV6_POOL_NAME}}\s*`
+  match `\s+nat\-assigned\-to\-public\-ip\s+{{NAT_INTFC}}\s*`
+  match `\s+scep\-enrollment\s+{{SCEP_ENROLL}}\s*`
+  match `\s+secondary\-authentication\-server\-group(\s+\({{SEC_AUTHENTICATION_GRP_INTFC}}\)){0,1}\s+{{SEC_AUTHENTICATION_PRI_GRP}}(\s+{{SEC_AUTHENTICATION_SEC_GRP}}){0,1}(\s+{{SEC_AUTHENTICATION_USE_PRI_USER}}){0,1}\s*`
+  match `\s+secondary\-username\-from\-certificate\s+{{SEC_CERT_CODES}}(\s+no-certificate-fallback\s+{{SEC_CERT_FALLBACK}}){0,1}\s*`
+  match `\s+username\-from\-certificate\s+{{PRI_CERT_CODES}}(\s+no-certificate-fallback\s+{{PRI_CERT_FALLBACK}}){0,1}\s*`
+  match `\s+{{STRIP_GRP}}\s*`
+  match `\s+{{STRIP_REALM}}\s*`
+  # PPP ATTRIBUTES
+  match `\s+authentication\s+{{PPP_AUTH_TYPE}}\s*`
+  # IPSEC ATTRIBUTES
+  match `\s+ikev1\s+pre\-shared\-key\s+{{IKEV1_PSK}}\s*`
+  match `\s+{{CHAIN}}\s*`
+  match `\s+ikev1\s+client\-update\s+type\s+{{CLIENT_OS}}\s+url\s+{{UPDATE_URL}}\s+rev\-nums\s+{{REVS}}\s*`
+  match `\s+ikev1\s+trust\-point\s+{{TRUST_POINT}}\s+`
+  match `\s+ikev1\s+user\-authentication(\s+\({{IKEV1_USER_AUTH_INTFC}}\)){0,1}\s+{{IKEV1_USER_AUTH_TYPE}}\s*`
+  match `\s+ikev2\s+local\-authentication\s+certificate\s+{{IKEV2_LOCAL_AUTH_CERT}}\s*`
+  match `\s+ikev2\s+remote\-authentication\s+{{IKEV2_REMOTE_AUTH_TYPE}}\s*`
+  match `\s+peer\-id\-validate\s+{{PEER_ID_VALIDATE}}\s*`
+  match `\s+{{RADIUS_WITH_EXPIRY}}\s*`
+  # WEBVPN ATTRIBUTES
+  match `\s+authentication\s+{{WEBVPN_AUTH}}\s*`
+  match `\s+customization\s+{{WEBVPN_CUSTOM}}\s*`
+  match `\s+dns\-group\s+{{DNS_GRP}}\s*`
+  match `\s+group\-alias\s+{{WEBVPN_GRP_ALIAS}}\s+{{WEBVPN_GRP_ALIAS_STATE}}\s*`
+  match `\s+group\-url\s+{{WEBVPN_GRP_URL}}\s+{{WEBVPN_GRP_URL_STATE}}\s*`
+  match `\s+nbns\-server\s+{{NBNS_SVR}}(\s+{{NBNS_MASTER}}){0,1}\s+timeout\s+{{NBNS_TIMEOUT}}\s+retry\s+{{NBNS_RETRY}}\s*`
+  match `\s+{{OVERRIDE_SVC_DOWNLOAD}}\s*`
+  match `\s+pre\-fill\-username\s+{{PRI_PREFILL_USER_TYPE}}\s*`
+  match `\s+proxy\-auth\s+{{PROXY_AUTH}}\s*`
+  match `\s+{{RADIUS_REJECT_MSG}}\s*`
+  match `\s+saml\s+identity\-provider{{SAML_ID_PROVIDER}}\s*`
+  match `\s+secondary\s+pre\-fill\-username\s+{{SEC_PREFILL_USER_TYPE}}\S*`
+  match `\s+without\-csd\s+{{WITHOUT_CSD}}\s*`

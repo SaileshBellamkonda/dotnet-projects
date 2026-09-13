@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/cisco_xr_show_install_active.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NODE `\S+` required
+field NODE_TYPE `\w+`
+field BOOT_PARTITION `\S+`
+field BOOT_DEVICE `\S+`
+field BOOT_IMAGE `\S+`
+field PACKAGES `\S+` collect placeholder "None"
+
+state Start
+  # Match the timestamp at beginning of command output
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\.\d+\s+\S+\s*$`
+  match `Label\s+:`
+  match `Secure\s+Domain\s+Router:`
+  match `\s*Node\s+{{NODE}}\s+\[{{NODE_TYPE}}\]` then goto Node
+  match `\s*$`
+  match `.` then abort "LINE NOT FOUND"
+
+state Node
+  match `\s+Boot\s+Partition:\s+{{BOOT_PARTITION}}`
+  match `\s+Boot\s+Device:\s+{{BOOT_DEVICE}}`
+  match `\s+Boot\s+Image:\s+{{BOOT_IMAGE}}`
+  match `\s+Active\s+Packages:` then goto Packages
+  match `.` then abort "LINE NOT FOUND"
+
+state Packages
+  match `\s+{{PACKAGES}}`
+  match `\s*$` then emit, goto Start
+  match `.` then abort "LINE NOT FOUND"

@@ -1,0 +1,64 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_eigrp_interfaces_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AS `\d+` carry
+field INTERFACE `\S+` required
+field PEERS `\d+`
+field XMIT_Q_UNRELIABLE `\d+`
+field XMIT_Q_RELIABLE `\d+`
+field PEER_Q_UNRELIABLE `\d+`
+field PEER_Q_RELIABLE `\d+`
+field MEAN_SRTT `\d+`
+field PACING_TIME_UNRELIABLE `\d+`
+field PACING_TIME_RELIABLE `\d+`
+field MCAST_FLOW_TIMER `\d+`
+field PENDING_ROUTES `\d+`
+field HELLO_INTERVAL `\d+`
+field HOLD_TIME `\d+`
+field SPLIT_HORIZON `\S+`
+field NEXT_XMIT_SERIAL `\S+`
+field PACKETIZED_SENT `\d+`
+field PACKETIZED_EXPEDITED `\d+`
+field HELLOS_SENT `\d+`
+field HELLOS_EXPEDITED `\d+`
+field MCASTS_UNRELIABLE `\d+`
+field MCASTS_RELIABLE `\d+`
+field UCASTS_UNRELIABLE `\d+`
+field UCASTS_RELIABLE `\d+`
+field MCAST_EXCEPTIONS `\d+`
+field CR_PACKETS `\d+`
+field ACKS_SUPPRESSED `\d+`
+field RETRANSMISSIONS_SENT `\d+`
+field OUT_OF_SEQUENCE_RCVD `\d+`
+field TOPOLOGY_IDS `\d+`
+field AUTHENTICATION_MODE `.+`
+field TOPOLOGIES_ADVERTISED `\S*`
+field TOPOLOGIES_NOT_ADVERTISED `\S*`
+
+state Start
+  match `\s*EIGRP-IPv\d\s+Interfaces\s+for\sAS\({{AS}}\)\s*$`
+  match `\s*Xmit\sQueue\s+PeerQ\s+Mean\s+Pacing\s+Time\s+Multicast\s+Pending\s*$`
+  match `\s*Interface\s+Peers\s+Un/Reliable\s+Un/Reliable\s+SRTT\s+Un/Reliable\s+Flow\s+Timer\s+Routes\s*$`
+  match `\s*\S+\s+\d+\s+\d+/\d+\s+\d+/\d+\s+\d+\s+\d+/\d+\s+\d+\s+\d+\s*$` then emit, fall-through
+  match `\s*{{INTERFACE}}\s+{{PEERS}}\s+{{XMIT_Q_UNRELIABLE}}/{{XMIT_Q_RELIABLE}}\s+{{PEER_Q_UNRELIABLE}}/{{PEER_Q_RELIABLE}}\s+{{MEAN_SRTT}}\s+{{PACING_TIME_UNRELIABLE}}/{{PACING_TIME_RELIABLE}}\s+{{MCAST_FLOW_TIMER}}\s+{{PENDING_ROUTES}}\s*$`
+  match `\s*Hello-interval\s+is\s+{{HELLO_INTERVAL}},\s+Hold-time\s+is\s+{{HOLD_TIME}}\s*$`
+  match `\s*Split-horizon\s+is\s+{{SPLIT_HORIZON}}\s*$`
+  match `\s*Next\s+xmit\s+serial\s+{{NEXT_XMIT_SERIAL}}\s*$`
+  match `\s*Packetized\s+sent/expedited:\s+{{PACKETIZED_SENT}}/{{PACKETIZED_EXPEDITED}}\s*$`
+  match `\s*Hello's\s+sent/expedited:\s+{{HELLOS_SENT}}/{{HELLOS_EXPEDITED}}\s*$`
+  match `\s*Un/reliable\s+mcasts:\s+{{MCASTS_UNRELIABLE}}/{{MCASTS_RELIABLE}}\s+Un/reliable\s+ucasts:\s+{{UCASTS_UNRELIABLE}}/{{UCASTS_RELIABLE}}\s*$`
+  match `\s*Mcast\s+exceptions:\s+{{MCAST_EXCEPTIONS}}\s+CR\s+packets:\s+{{CR_PACKETS}}\s+ACKs\s+suppressed:\s+{{ACKS_SUPPRESSED}}\s*$`
+  match `\s*Retransmissions\s+sent:\s+{{RETRANSMISSIONS_SENT}}\s+Out-of-sequence\s+rcvd:\s+{{OUT_OF_SEQUENCE_RCVD}}\s*$`
+  match `\s*Topology-ids\s+on\s+interface\s+-\s+{{TOPOLOGY_IDS}}\s*$`
+  match `\s*Authentication\s+mode\s+is\s+{{AUTHENTICATION_MODE}}\s*$`
+  match `\s*Topologies\s+advertised\s+on\s+this\s+interface:\s*{{TOPOLOGIES_ADVERTISED}}\s*$`
+  match `\s*Topologies\s+not\s+advertised\s+on\s+this\s+interface:\s*{{TOPOLOGIES_NOT_ADVERTISED}}\s*$`
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

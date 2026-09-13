@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/cisco_asa_show_xlate.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SOURCE_INTF `\S+`
+field SOURCE `[0-9a-fA-F:\./]{7,}` collect placeholder "None"
+field DESTINATION_INTF `\S+`
+field DESTINATION `[0-9a-fA-F:\./]{7,}` collect placeholder "None"
+
+state Start
+  match `\d+\s+in\s+use`
+  match `Flags:`
+  match `\S+\s+-\s+\S+`
+  match `NAT\s+from\s+{{SOURCE_INTF}}:{{SOURCE}}` then fall-through
+  match `NAT\s+from\s+\S+:[0-9a-fA-F:\./]+,\s+{{SOURCE}}` then fall-through
+  match `NAT\s+from\s+\S+:(?:[0-9a-fA-F:\./]+,\s+){2}{{SOURCE}},\s*$`
+  match `NAT\s+from\s+\S+:(?:[0-9a-fA-F:\./]+,\s+){2}{{SOURCE}}` then fall-through
+  match `{{SOURCE}}` then fall-through
+  match `[0-9a-fA-F:\./]+,\s+{{SOURCE}}` then fall-through
+  match `(?:[0-9a-fA-F:\./]+,\s+){2}{{SOURCE}}`
+  match `.+to\s+{{DESTINATION_INTF}}:{{DESTINATION}}\s*$` then goto Dest
+  match `.+to\s+{{DESTINATION_INTF}}:{{DESTINATION}}` then fall-through
+  match `.+to\s+\S+:[0-9a-fA-F:\./]+\s+{{DESTINATION}}\s*$` then goto Dest
+  match `.+to\s+\S+:[0-9a-fA-F:\./]+\s+{{DESTINATION}}` then fall-through
+  match `.+to\s+\S+:(?:[0-9a-fA-F:\./]+\s+){2}{{DESTINATION}}\s*$` then goto Dest
+  match `.*flags` then emit
+  match `\s*$`
+  match `.` then abort
+
+state Dest
+  match `{{DESTINATION}}` then fall-through
+  match `[0-9a-fA-F:\./]+,\s+{{DESTINATION}}` then fall-through
+  match `(?:[0-9a-fA-F:\./]+,\s+){2}{{DESTINATION}}\s*$`
+  match `(?:[0-9a-fA-F:\./]+,\s+){2}{{DESTINATION}}`
+  match `.*flags` then emit, goto Start
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,57 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field PROTOCOL `[\w-]+`
+field TYPE `[\w-]+`
+field NETWORK `\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}` carry
+field PREFIX_LENGTH `\d{1,2}` carry
+field DISTANCE `\d+`
+field METRIC `\d+`
+field NEXTHOP_IP `\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}`
+field NEXTHOP_IF `[\w\./]+`
+field UPTIME `[\w:\.]+`
+field NEXTHOP_VRF `\S+`
+field TAG `\d+( \(\w+\))?`
+field SEGID `\d+`
+field TUNNELID `0x[a-f\d]+`
+field ENCAP `\w+`
+
+state Start
+  match `IP\s+Route\s+Table\s+for\s+VRF\s+"{{VRF}}"\s*$`
+  # Match the Network/Prefix Line
+  match `\s*{{NETWORK}}\/{{PREFIX_LENGTH}}, ubest/mbest:`
+  #
+  # Match empty vrf
+  match `\s*Route not found` then emit
+  #
+  # Match VXLAN Route Entry
+  match `\s+(\*+)?via {{NEXTHOP_IP}}(%{{NEXTHOP_VRF}})?, \[{{DISTANCE}}/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}, {{TYPE}}, tag {{TAG}}(\s+segid: {{SEGID}}\s+tunnelid: {{TUNNELID}}\s+encap: {{ENCAP}})?` then emit
+  #
+  # Match routes with no type, but with a tag (e.g. statics out SVIs with a tag)
+  match `\s+\*+via {{NEXTHOP_IP}}(%{{NEXTHOP_VRF}})?, {{NEXTHOP_IF}}, \[{{DISTANCE}}\/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}, tag {{TAG}}` then emit
+  #
+  # Match standard dynamic route line (with or without tag)
+  match `\s+(\*+)?via {{NEXTHOP_IP}}(%{{NEXTHOP_VRF}})?, {{NEXTHOP_IF}}, \[{{DISTANCE}}/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}, {{TYPE}}(, tag {{TAG}})?` then emit
+  #
+  # Match route without a type (e.g. direct, local)
+  match `\s+\*+via {{NEXTHOP_IP}}(%{{NEXTHOP_VRF}})?, {{NEXTHOP_IF}}, \[{{DISTANCE}}\/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}` then emit
+  #
+  # Match route without an outgoing interface (e.g. some statics) (with tag)
+  match `\s+\*+via {{NEXTHOP_IP}}(%{{NEXTHOP_VRF}})?, \[{{DISTANCE}}\/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}, tag {{TAG}}` then emit
+  #
+  # Match route without an outgoing interface (e.g. some statics) (without tag)
+  match `\s+\*+via {{NEXTHOP_IP}}(%{{NEXTHOP_VRF}})?, \[{{DISTANCE}}\/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}` then emit
+  #
+  # Match route without a nexthop IP, only nexthop interface (e.g. null routes)
+  match `\s+(\*+)?via {{NEXTHOP_IF}}, \[{{DISTANCE}}\/{{METRIC}}\], {{UPTIME}}, {{PROTOCOL}}` then emit
+  match `'\S+'\s+denotes\s`
+  match `'%<string>'`
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

@@ -1,0 +1,39 @@
+# Converted from ntc_templates/templates/cisco_ios_show_interface_link.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `\S+`
+field NAME `.*?`
+field DOWNTIME `(([0-9]{1,2} years? , )?([0-9]{1,2} weeks?, )?([0-9]{1,2} days?, )?([0-9]{1,2} hours?, )?([0-9]{1,2} minutes? )?([0-9]{1,2} secs))|((([0-9]{1,2}y)?([0-9]{1,2}w)?([0-9]{1,2}d)([0-9]{1,2}h)?|([0-9]{1,2}y)?([0-9]{1,2}w)|[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}))`
+field SINCE `.+?`
+field UPTIME `(([0-9]{1,2}m)?([0-9]{1,2}w)?([0-9]{1,2}d)([0-9]{1,2}h)?|([0-9]{1,2}y)?([0-9]{1,2}w)|[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2})`
+
+state Start
+  match `\s*\^\s*` then finish
+  match `.*Invalid\s+input\s+detected.*` then finish
+  match `Load\s+for\s+`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Time\s+source\s+is`
+  match `-+\s*$`
+  match `\s*Port\s+Name\s+Down\s+Time\s+Down\s+Since\s*$` then goto DownSince
+  match `\s*Port\s+Name\s+Down\s+Time\s+Up\s+Time\s*$` then goto UpTime
+  match `\s*$`
+  match `.` then abort
+
+state DownSince
+  match `\s*{{PORT}}\s+{{DOWNTIME}}\s*$` then emit
+  match `\s*{{PORT}}\s+{{DOWNTIME}}\s*{{SINCE}}\s*$` then emit
+  match `\s*{{PORT}}\s+{{NAME}}\s*{{DOWNTIME}}\s*$` then emit
+  match `\s*{{PORT}}\s+{{NAME}}\s*{{DOWNTIME}}\s+{{SINCE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort
+
+state UpTime
+  match `\s*{{PORT}}\s+{{NAME}}\s+{{DOWNTIME}}\s+{{UPTIME}}?\s*$` then emit
+  match `\s*{{PORT}}\s+{{DOWNTIME}}\s+{{UPTIME}}?\s*$` then emit
+  match `\s*{{PORT}}\s+{{NAME}}\s+{{DOWNTIME}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

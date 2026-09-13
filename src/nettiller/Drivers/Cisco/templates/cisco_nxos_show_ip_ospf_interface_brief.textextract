@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_ospf_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROCESS `\S+` carry
+field VRF `\S+` carry
+field INTERFACE_COUNT `\d+` carry
+field INTERFACE `\S+` required
+field AREA `\S+`
+field COST `\d+`
+field STATE `\S+`
+field NEIGHBORS_FC `\d+`
+field STATUS `up|down`
+
+state Start
+  match `\s+OSPF\s+Process\s+ID\s+{{PROCESS}}\s+VRF\s+{{VRF}}`
+  match `\s+Total\s+number\s+of\s+interface:\s+{{INTERFACE_COUNT}}`
+  match `\s+Interface\s+ID\s+Area\s+Cost\s+State\s+Neighbors\s+Status`
+  match `\s+{{INTERFACE}}\s+\d+\s+{{AREA}}\s+{{COST}}\s+{{STATE}}\s+{{NEIGHBORS_FC}}\s+{{STATUS}}` then emit
+  match `\s*$`
+  match `.` then abort

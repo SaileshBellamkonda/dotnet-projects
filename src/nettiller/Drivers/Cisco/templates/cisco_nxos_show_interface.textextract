@@ -1,0 +1,150 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `.+?`
+field ADMIN_STATE `.+?`
+field HARDWARE_TYPE `.*`
+field MAC_ADDRESS `[a-zA-Z0-9]+.[a-zA-Z0-9]+.[a-zA-Z0-9]+`
+field BIA `[a-zA-Z0-9]+.[a-zA-Z0-9]+.[a-zA-Z0-9]+`
+field DESCRIPTION `\S+((\s+\S+)+)?`
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field PREFIX_LENGTH `\d+`
+field MTU `\d+`
+field MODE `\S+`
+field DUPLEX `.+duplex?`
+field SPEED `.+?`
+field INPUT_PACKETS `\d+`
+field OUTPUT_PACKETS `\d+`
+field INPUT_ERRORS `\d+`
+field OUTPUT_ERRORS `\d+`
+field BANDWIDTH `\d+\s+\w+`
+field DELAY `\d+\s+\w+`
+field ENCAPSULATION `[\w\.]+`
+field LAST_LINK_FLAPPED `.+?`
+field VLAN_ID `\d+`
+field PACKET_INPUT_RATE `.+?`
+field PACKET_OUTPUT_RATE `.+?`
+field BANDWIDTH_INPUT_RATE `.+?`
+field BANDWIDTH_OUTPUT_RATE `.+?`
+field MEDIA_TYPE `.+?`
+# RX
+field SHORT_FRAME `\d+`
+field OVERRUN `\d+`
+field UNDERRUN `\d+`
+field IGNORED `\d+`
+field WATCHDOG `\d+`
+field BAD_ETYPE_DROP `\d+`
+field BAD_PROTO_DROP `\d+`
+field INTERFACE_DOWN_DROP `\d+`
+field DRIBBLE `\d+`
+field INPUT_DISCARDS `\d+`
+field RX_PAUSE `\d+`
+field STOMPED_CRC `\d+`
+field RX_JUMBO_PACKETS `\d+`
+field STORM_SUPPRESSION_BYTES `\d+`
+field RUNTS `\d+`
+field GIANTS `\d+`
+field CRC `\d+`
+field NO_BUFFER `\d+`
+# TX
+field TX_JUMBO_PACKETS `\d+`
+field COLLISIONS `\d+`
+field DEFERRED `\d+`
+field LATE_COLLISIONS `\d+`
+field LOST_CARRIER `\d+`
+field NO_CARRIER `\d+`
+field BABBLE `\d+`
+field OUTPUT_DISCARDS `\d+`
+field TX_PAUSE `\d+`
+
+state Start
+  match `\S+\s+is.+` then emit, fall-through
+  match `{{INTERFACE}}\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{ADMIN_STATE}}$`
+  match `{{INTERFACE}}\s+is\s+{{LINK_STATUS}}$`
+  match `admin\s+state\s+is\s+{{ADMIN_STATE}},`
+  match `admin\s+state\s+is\s+{{ADMIN_STATE}}`
+  match `\s+[Aa]dmin\s+[Ss]tate:\s+{{ADMIN_STATE}}`
+  match `\s+Hardware(:|\s+is)\s+{{HARDWARE_TYPE}},\s+address(:|\s+is)\s+{{MAC_ADDRESS}}(.*bia\s+{{BIA}})*`
+  match `\s+Hardware(:|\s+is)\s+{{HARDWARE_TYPE}}`
+  match `\s+(Port\s+)?[Dd]escription(:|\s+is)\s+{{DESCRIPTION}}\s*$`
+  match `\s+Internet\s+[aA]ddress\s+is\s+{{IP_ADDRESS}}\/{{PREFIX_LENGTH}}`
+  match `\s+Port\s+mode\s+is\s+{{MODE}}`
+  match `\s+{{DUPLEX}},\s+{{SPEED}}(,\s+media\s+type\s+is\s+{{MEDIA_TYPE}})?\s*$`
+  match `\s+MTU\s+{{MTU}}(.*BW\s+{{BANDWIDTH}}.*DLY\s+{{DELAY}})?`
+  match `\s+Encapsulation\s+{{ENCAPSULATION}},?(\s+Virtual\s+LAN,\s+Vlan\s+ID\s+{{VLAN_ID}},)?`
+  match `\s+{{INPUT_PACKETS}}\s+input\s+packets\s+\d+\s+bytes\s*$`
+  match `\s+{{OUTPUT_PACKETS}}\s+output\s+packets\s+\d+\s+bytes\s*$`
+  match `\s+{{INPUT_PACKETS}}\s+input\s+packets(\s+\d+\s+(unicast|multicast)+\s+packets){2}\s*$`
+  match `\s+{{OUTPUT_PACKETS}}\s+output\s+packets(\s+\d+\s+(unicast|multicast)+\s+packets){2}\s*$`
+  match `\s+{{INPUT_PACKETS}}\s+packets\s+input,?\s+\d+\s+bytes\s*$`
+  match `\s+{{OUTPUT_PACKETS}}\s+packets\s+output,?\s+\d+\s+bytes(\s+{{UNDERRUN}}\s+underruns\s*)?$`
+  match `\s+input:\s+{{INPUT_PACKETS}}\s+pkts,\s+\d+\s+bytes\s+-\s+output:\s+{{OUTPUT_PACKETS}}\s+pkts,\s+\d+\s+bytes\s*$`
+  match `\s+Last\s+link\s+flapped\s+{{LAST_LINK_FLAPPED}}\s*$`
+  match `\s+\d+\s+(second|minute)s?\s+input\s+rate\s+{{BANDWIDTH_INPUT_RATE}}\s+bits/sec(,\s+{{PACKET_INPUT_RATE}}\s+packets/sec)?`
+  match `\s+\d+\s+(second|minute)s?\s+output\s+rate\s+{{BANDWIDTH_OUTPUT_RATE}}\s+bits/sec(,\s+{{PACKET_OUTPUT_RATE}}\s+packets/sec)?`
+  # RX
+  match `\s+{{INPUT_ERRORS}}\s+input\s+errors?\s+{{SHORT_FRAME}}\s+short\s+frame\s+{{OVERRUN}}\s+overrun\s+{{UNDERRUN}}\s+underrun\s+{{IGNORED}}\s+ignored\s*$`
+  match `\s+{{INPUT_ERRORS}}\s+input\s+errors\s+{{SHORT_FRAME}}\s+frame\s+{{OVERRUN}}\s+overrun\s+\d+\s+fifo\s*$`
+  match `\s+{{WATCHDOG}}\s+watchdog\s+{{BAD_ETYPE_DROP}}\s+bad\s+etype\s+drop\s+{{BAD_PROTO_DROP}}\s+bad\s+proto\s+drop\s+{{INTERFACE_DOWN_DROP}}\s+if\s+down\s+drop\s*$`
+  match `\s+{{DRIBBLE}}\s+input\s+with\s+dribble\s+{{INPUT_DISCARDS}}\s+input\s+discard\s*$`
+  match `\s+{{RX_PAUSE}}\s+Rx\s+pause\s*$`
+  match `\s+{{STOMPED_CRC}}\s+Stomped\s+CRC\s*$`
+  match `\s+{{RX_JUMBO_PACKETS}}\s+jumbo\s+packets\s+{{STORM_SUPPRESSION_BYTES}}\s+storm\s+suppression\s+bytes\s*$`
+  match `\s+{{RX_JUMBO_PACKETS}}\s+jumbo\s+packets\s+\d+\s+storm\s+suppression\s+packets\s*$`
+  match `\s+{{RX_JUMBO_PACKETS}}\s+jumbo\s+pa(ckets)?\s+Encapsulation\s+\S+,\s+medium\s+is\s+\S+`
+  match `\s+{{RUNTS}}\s+runts\s+{{GIANTS}}\s+giants\s+{{CRC}}\s+CRC(/FCS)?\s+{{NO_BUFFER}}\s+no\s+buffer\s*$`
+  match `\s+{{CRC}}\s+CRC,\s+\d+\s+unknown\s+class`
+  # TX
+  match `\s+{{TX_JUMBO_PACKETS}}\s+jumbo\s+packets\s*$`
+  match `\s+{{OUTPUT_ERRORS}}\s+output\s+errors?\s+{{COLLISIONS}}\s+collision\s+{{DEFERRED}}\s+deferred\s+{{LATE_COLLISIONS}}\s+late\s+collision\s*$`
+  match `\s+{{OUTPUT_ERRORS}}\s+output\s+errors\s+{{COLLISIONS}}\s+collisions\s+\d+\s+fifo\s*$`
+  match `\s+{{LOST_CARRIER}}\s+lost\s+carrier\s+{{NO_CARRIER}}\s+no\s+carrier\s+{{BABBLE}}\s+babble\s+{{OUTPUT_DISCARDS}}\s+output\s+discard\s*$`
+  match `\s+{{TX_PAUSE}}\s+Tx\s+pause\s*$`
+  # Unmatched
+  match `\s+reliability\s+\d+/\d+,\s+txload\s+\d+/\d+,\s+rxload\s+\d+/\d+\s*$`
+  match `\s+Auto-(mdix|Negotiation)\s+is\s+`
+  match `\s+(Beacon|EtherType|Rate\s+mode|Switchport\s+monitor)\s+is\s+`
+  match `\s+Input\s+flow-control\s+is\s+\S+,\s+output\s+flow-control\s+is\s+\S+\s*$`
+  match `\s+EEE\s+\(efficient-ethernet\)\s+`
+  match `\s+[Ll]ast\s+clearing\s+of\s+"show\s+interface"\s+counters\s+`
+  match `\s+\d+\s+interface\s+resets\s*$`
+  match `\s+Load-Interval\s+`
+  match `\s+L3\s+((in|out)\s+)?Switched:\s*$`
+  match `\s+[RT][Xx]\s*$`
+  match `\s+Dedicated\s+Interface\s*$`
+  match `\s+Belongs\s+to\s+`
+  match `\s+admin\s+fec\s+state\s+is\s+\S+,\s+oper\s+fec\s+state\s+is\s+\S+\s*$`
+  match `\s+Keepalive\s+`
+  match `\s+ARP\s+type:\s+\S+\s*$`
+  match `\s+\d+\s+broadcast\s+packets\s+\d+\s+(bytes|packets/sec)\s*$`
+  match `\s+ucast:\s+\d+\s+pkts,\s+\d+\s+bytes(\s+-\s+mcast:\s+\d+\s+pkts,\s+\d+\s+bytes)?\s*$`
+  match `\s*\d+\s+unicast\s+packets\s+\d+\s+multicast\s+packets(\s+\d+\s+broadcast\s+packets)?\s*$`
+  match `\s+(Ha\s+)?input\s+rate\s+\S+\s+\w?bps,\s+\S+\s+\w?pps;\s+output\s+rate\s+\S+\s+\w?bps,\s+\S+\s+\w?pps\s*$`
+  match `\s+Members\s+in\s+this\s+channel:\s+`
+  match `\s+No\s+members`
+  match `\s+Management\s+transceiver:`
+  match `\s+Active\s+connector:`
+  match `\s+Configured\s+Media-type:`
+  match `\s+vPC\s+Status:\s+\S+,\s+vPC\s+number:\s+\d+`
+  match `\s+Input\s+flow-control\s+is\s+\S+,\s+Port\s+mode\s+is\s+\S+\s*$`
+  match `\s+\d+\s+multicast\s+frames\s+\d+\s+compressed\s*$`
+  match `\s+\d+\s+out_carrier_errors\s*$`
+  match `\s+VFC\s+not\s+bound`
+  match `\s+Port\s+(WWN|vsan)`
+  match `\s+Admin\s+port\s+mode`
+  match `\s+snmp\s+link\s+state`
+  match `\s+Current\s+counters\s+not\s+available`
+  match `\s+Receive\s+data\s+field\s+[Ss]ize\s+is`
+  match `\s+\d+\s+frames\s+(in|out)put,\s+\d+\s+bytes`
+  match `\s+\d+\s+discards,\s+\d+\s+errors`
+  match `\s+\d+\s+too\s+long,\s+\d+\s+too\s+short`
+  match `\s+\d+\s+(in|out)put\s+OLS,\s+\d+\s+LRR,\s+\d+\s+NOS,\s+\d+\s+loop\s+inits`
+  match `\s+Interface\s+last\s+changed`
+  match `\s+T(unnel|ransport)\s+protocol`
+  match `\s+Tunnel\s+(source|interface)`
+  match `.` then abort

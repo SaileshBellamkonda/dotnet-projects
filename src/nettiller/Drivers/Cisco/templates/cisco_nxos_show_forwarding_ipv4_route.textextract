@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_forwarding_ipv4_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+(\.\d+){3}`
+field PREFIX_LENGTH `\d{1,2}`
+field NEXTHOP `Drop|Receive|Attached|\d+(\.\d+){3}` required collect placeholder "None"
+field INTERFACE `\S+` collect placeholder "None"
+
+state Start
+  match `Prefix.*Next.*Interface.*Labels.*Partial.*Install\s*$` then goto FIB
+  # N5K doesn't have Partial Install field
+  match `Prefix.*Next.*Interface.*Labels\s*$` then goto FIB
+
+state FIB
+  # Start Record on encountering a Prefix, don't substitute any values yet
+  match `\*?(\d+\.\d+\.\d+\.+\d+\/\d+)` then emit, fall-through
+  # Match lines with all Values present, some entries can start with * (for multiple entries in RIB, one in FIB prefixes)
+  match `\*?{{IP_ADDRESS}}\/{{PREFIX_LENGTH}}\s+{{NEXTHOP}}\s+{{INTERFACE}}\s*$`
+  # Match lines which do not have an interface, strange but can exists
+  match `\*?{{IP_ADDRESS}}\/{{PREFIX_LENGTH}}\s+{{NEXTHOP}}\s*$`
+  # Match lines which have Nexthop and interface, and fill in the list; these are for prefixes which have multiple equal cost paths
+  match `\s+{{NEXTHOP}}\s+{{INTERFACE}}\s*$`
+  # Match other lines before erroring out on unknown input lines
+  match `\s*$`
+  match `[-+]*$`
+  match `.` then abort
+

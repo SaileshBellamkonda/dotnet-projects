@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_switching-mode.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CONFIGURED_SWITCHING_MODE `[\S\s]+?` carry
+field MODULE_NUMBER `\S+` required
+field OPERATIONAL_MODE `[\S\s]+?` required
+
+state Start
+  match `\s*Configured\s*switching\s*mode:\s*{{CONFIGURED_SWITCHING_MODE}}\s*$`
+  match `\s*Module\s*Number\s*Operational\s*Mode\s*$`
+  match `\s*{{MODULE_NUMBER}}\s*{{OPERATIONAL_MODE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

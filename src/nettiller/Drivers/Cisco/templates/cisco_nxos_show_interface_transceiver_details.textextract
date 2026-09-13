@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_transceiver_details.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+/\S+` carry
+field LANE `\d+`
+field TEMPERATURE_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field TEMPERATURE_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field VOLTAGE_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field AMPS_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field AMPS_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field AMPS_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field AMPS_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field AMPS_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field RX_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field RX_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field RX_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field RX_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field RX_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field TX_VALUE `([-\+]?\d+\.\d+|(N\/A))`
+field TX_ALARM_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field TX_ALARM_LOW `([-\+]?\d+\.\d+|(N\/A))`
+field TX_WARN_HIGH `([-\+]?\d+\.\d+|(N\/A))`
+field TX_WARN_LOW `([-\+]?\d+\.\d+|(N\/A))`
+
+
+state Start
+  match `{{INTERFACE}}`
+  match `Lane Number:{{LANE}}`
+  match `\s+Temperature\s+{{TEMPERATURE_VALUE}}\s+(\w+\s+)?[+-]*\s+{{TEMPERATURE_ALARM_HIGH}}\s+(\w+\s+)?[+-]*\s+{{TEMPERATURE_ALARM_LOW}}\s+(\w+\s+)?[+-]*\s+{{TEMPERATURE_WARN_HIGH}}\s+(\w+\s+)?[+-]*\s+{{TEMPERATURE_WARN_LOW}}`
+  match `\s+Voltage\s+{{VOLTAGE_VALUE}}\s+(\w+\s+)?[+-]*\s+{{VOLTAGE_ALARM_HIGH}}\s+(\w+\s+)?[+-]*\s+{{VOLTAGE_ALARM_LOW}}\s+(\w+\s+)?[+-]*\s+{{VOLTAGE_WARN_HIGH}}\s+(\w+\s+)?[+-]*\s+{{VOLTAGE_WARN_LOW}}`
+  match `\s+Current\s+{{AMPS_VALUE}}\s+(\w+\s+)?[+-]*\s+{{AMPS_ALARM_HIGH}}\s+(\w+\s+)?[+-]*\s+{{AMPS_ALARM_LOW}}\s+(\w+\s+)?[+-]*\s+{{AMPS_WARN_HIGH}}\s+(\w+\s+)?[+-]*\s+{{AMPS_WARN_LOW}}`
+  match `\s+Rx\s+Power\s+{{RX_VALUE}}\s+(\w+\s+)?[+-]*\s+{{RX_ALARM_HIGH}}\s+(\w+\s+)?[+-]*\s+{{RX_ALARM_LOW}}\s+(\w+\s+)?[+-]*\s+{{RX_WARN_HIGH}}\s+(\w+\s+)?[+-]*\s+{{RX_WARN_LOW}}`
+  match `\s+Tx\s+Power\s+{{TX_VALUE}}\s+(\w+\s+)?[+-]*\s+{{TX_ALARM_HIGH}}\s+(\w+\s+)?[+-]*\s+{{TX_ALARM_LOW}}\s+(\w+\s+)?[+-]*\s+{{TX_WARN_HIGH}}\s+(\w+\s+)?[+-]*\s+{{TX_WARN_LOW}}`
+  match `\s+Note:` then emit
+
+at-end discard

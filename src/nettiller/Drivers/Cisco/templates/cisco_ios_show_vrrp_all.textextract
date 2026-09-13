@@ -1,0 +1,48 @@
+# Converted from ntc_templates/templates/cisco_ios_show_vrrp_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field GROUP `\d+`
+field ADDR_FAMILY `\S+`
+field STATE `\w+`
+field STATE_DURATION `.+`
+field VIRTUAL_IP_ADDRESS `[a-fA-F\d\.\:]+`
+field VIRTUAL_MAC_ADDRESS `[a-fA-F\d\.\:]+`
+field ADV_INTERVAL `\S+`
+field PREEMPT `\w+`
+field PRIORITY `\d+`
+field PRIORITY_CONFIGURED `\d+`
+field TRACK_OBJ `\d+`
+field TRACK_STATUS `\S+`
+field TRACK_ACTION `\S+(\s+\S+)?`
+field MASTER_IP_ADDRESS `\S+`
+field MASTER_PRIORITY `\S+`
+field MASTER_ADV_INTERVAL `\S+`
+field MASTER_DOWN_INTERVAL `\S+`
+
+state Start
+  match `\S+\s+-\s+Group\s+\d+.*$` then emit, fall-through
+  match `\s*{{INTERFACE}}\s+-\s+Group\s+{{GROUP}}(\s+-\s+Address-Family\s+{{ADDR_FAMILY}})?\s*$`
+  match `\s+State is\s+{{STATE}}.*\s*$`
+  match `\s*State duration\s+{{STATE_DURATION}}\s*$`
+  match `\s+Virtual IP address is\s+{{VIRTUAL_IP_ADDRESS}}\s*$`
+  match `\s+Virtual MAC address is\s+{{VIRTUAL_MAC_ADDRESS}}\s*$`
+  match `\s+Advertisement interval is\s+{{ADV_INTERVAL}}`
+  match `\s+Preemption\s+{{PREEMPT}}\s*$`
+  match `\s+Priority is\s+{{PRIORITY}}(\s+\((cfgd|[cC]onfigured)\s+{{PRIORITY_CONFIGURED}}\))?\s*$`
+  match `\s*Track object\s+{{TRACK_OBJ}}\s+state\s+{{TRACK_STATUS}}\s+{{TRACK_ACTION}}\s*$`
+  # ignore authentication output since later VRRP versions do not even support it
+  match `\s+Authentication\s`
+  # ignoring the "local" designation since we can use the STATE value to determine who the master is
+  match `\s+Master Router is\s+{{MASTER_IP_ADDRESS}}(\s+\(local\))?, priority is\s+{{MASTER_PRIORITY}}\s*$`
+  match `\s+Master Advertisement interval is\s+{{MASTER_ADV_INTERVAL}}`
+  match `\s+Master Down interval is\s+{{MASTER_DOWN_INTERVAL}}`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `\s*$`
+  match `.` then abort

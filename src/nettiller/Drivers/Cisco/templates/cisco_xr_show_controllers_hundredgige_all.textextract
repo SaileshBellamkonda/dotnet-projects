@@ -1,0 +1,172 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controllers_hundredgige_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` carry
+field ADMIN_STATE `\S+` carry
+field OPS_STATE `\S+` carry
+field VENDOR `\S+` carry
+field PART_NUM `\S+` carry
+field SERIAL_NUM `\S+` carry
+field LED_STATE `.*`
+field MEDIA_TYPE `.*`
+field TEMPERATURE_VALUE `\S+`
+field VOLTAGE_VALUE `\S+`
+field DOM_ALARMS `.*`
+field LANE `\d+`
+field WAVELENGTH `\S+`
+field RX_VALUE_DBM `\S+`
+field RX_VALUE_MW `\S+`
+field TX_VALUE_DBM `\S+`
+field TX_VALUE_MW `\S+`
+field LASER_BIAS `\S+`
+field TEMPERATURE_ALARM_HIGH `\S+`
+field TEMPERATURE_ALARM_LOW `\S+`
+field TEMPERATURE_WARN_HIGH `\S+`
+field TEMPERATURE_WARN_LOW `\S+`
+field VOLTAGE_ALARM_HIGH `\S+`
+field VOLTAGE_ALARM_LOW `\S+`
+field VOLTAGE_WARN_HIGH `\S+`
+field VOLTAGE_WARN_LOW `\S+`
+field AMPS_ALARM_HIGH `\S+`
+field AMPS_ALARM_LOW `\S+`
+field AMPS_WARN_HIGH `\S+`
+field AMPS_WARN_LOW `\S+`
+field RX_ALARM_MW_HIGH `\S+`
+field RX_ALARM_MW_LOW `\S+`
+field RX_WARN_MW_HIGH `\S+`
+field RX_WARN_MW_LOW `\S+`
+field TX_ALARM_MW_HIGH `\S+`
+field TX_ALARM_MW_LOW `\S+`
+field TX_WARN_MW_HIGH `\S+`
+field TX_WARN_MW_LOW `\S+`
+field RX_ALARM_DBM_HIGH `\S+`
+field RX_ALARM_DBM_LOW `\S+`
+field RX_WARN_DBM_HIGH `\S+`
+field RX_WARN_DBM_LOW `\S+`
+field TX_ALARM_DBM_HIGH `\S+`
+field TX_ALARM_DBM_LOW `\S+`
+field TX_WARN_DBM_HIGH `\S+`
+field TX_WARN_DBM_LOW `\S+`
+field FEC_CORRECTED `\d+`
+field FEC_UNCORRECTED `\d+`
+field MAC_ADDRESS `\S+`
+field BIA `\S+`
+field AUTONEGOTIATION `\S+`
+field SPEED `\S+`
+field DUPLEX `.*`
+field FLOW_CONTROL `\S+`
+field LOOPBACK `.*`
+field MTU `\d+`
+field MRU `\d+`
+field FEC `\S+`
+
+state Start
+  match `Operational\s+data\s+for\s+interface\s+{{INTERFACE}}:` then goto StateChanger
+
+state StateChanger
+  match `State:` then goto State
+  match `Phy:` then goto Phy
+  match `\s+Alarm.+Alarm` then goto AlarmHeader
+  match `\s+Statistics:` then goto Stats
+  match `Lane` then goto Lanes
+  match `MAC\s+address\s+information:` then goto MacInfo
+  match `Operational\s+data\s+for\s+interface\s+{{INTERFACE}}:`
+  match `Operational\s+values:` then goto OpsValues
+  match `Autonegotiation\s+disabled.*`
+  match `Management\s+information\s+for\s+interface` then goto Ender
+  match `$`
+  match `\s+$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state State
+  match `\s+Administrative\s+state:\s+{{ADMIN_STATE}}`
+  match `\s+Operational\s+state:\s+{{OPS_STATE}}`
+  match `\s+LED\s+state:\s+{{LED_STATE}}`
+  match `Autonegotiation\s+{{AUTONEGOTIATION}}`
+  match `\s+$` then emit, goto StateChanger
+  match `$` then emit, goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state Phy
+  match `\s+Media\s+type:\s+{{MEDIA_TYPE}}`
+  match `\s+Optics:`
+  match `\s+Vendor:\s+{{VENDOR}}`
+  match `\s+Part\s+number:\s+{{PART_NUM}}`
+  match `\s+Serial\s+number:\s+{{SERIAL_NUM}}`
+  match `\s+Wavelength:\s+{{WAVELENGTH}}\s+nm`
+  match `\s+Digital\s+Optical\s+Monitoring:`
+  match `\s+Transceiver\s+Temp:\s+{{TEMPERATURE_VALUE}}`
+  match `\s+Transceiver\s+Voltage:\s+{{VOLTAGE_VALUE}}\s+V`
+  match `\s+Alarms.*high`
+  match `\s+\(L\).+low`
+  match `\s+Wavelength.+Bias`
+  match `\s+Lane.+\(mA\)` then emit
+  match `\s+$`
+  match `$` then emit, goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state Lanes
+  match `\s+{{LANE}}\s+{{WAVELENGTH}}\s+{{TX_VALUE_DBM}}\s+{{TX_VALUE_MW}}\s+{{RX_VALUE_DBM}}\s+{{RX_VALUE_MW}}\s+{{LASER_BIAS}} ` then emit
+  match `\s+DOM\s+alarms:` then goto Dom
+  match `\s*$` then goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state Dom
+  match `\s+{{DOM_ALARMS}}` then emit
+  match `\s*$` then goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state AlarmHeader
+  match `\s+Thresholds.+Low\s+Low`
+  match `\s+--.+--` then goto AlarmThresholds
+  match `.*` then abort "LINE NOT FOUND"
+
+state AlarmThresholds
+  match `\s+Transceiver\s+Temp\s+\(C\):\s+{{TEMPERATURE_ALARM_HIGH}}\s+{{TEMPERATURE_WARN_HIGH}}\s+{{TEMPERATURE_WARN_LOW}}\s+{{TEMPERATURE_ALARM_LOW}}`
+  match `\s+Transceiver\s+Voltage\s+\(V\):\s+{{VOLTAGE_ALARM_HIGH}}\s+{{VOLTAGE_WARN_HIGH}}\s+{{VOLTAGE_WARN_LOW}}\s+{{VOLTAGE_ALARM_LOW}}`
+  match `\s+Laser\s+Bias\s+\(mA\):\s+{{AMPS_ALARM_HIGH}}\s+{{AMPS_WARN_HIGH}}\s+{{AMPS_WARN_LOW}}\s+{{AMPS_ALARM_LOW}}`
+  match `\s+Transmit\s+Power\s+\(mW\):\s+{{TX_ALARM_MW_HIGH}}\s+{{TX_WARN_MW_HIGH}}\s+{{TX_WARN_MW_LOW}}\s+{{TX_ALARM_MW_LOW}}`
+  match `\s+Transmit\s+Power\s+\(dBm\):\s+{{TX_ALARM_DBM_HIGH}}\s+{{TX_WARN_DBM_HIGH}}\s+{{TX_WARN_DBM_LOW}}\s+{{TX_ALARM_DBM_LOW}}`
+  match `\s+Receive\s+Power\s+\(mW\):\s+{{RX_ALARM_MW_HIGH}}\s+{{RX_WARN_MW_HIGH}}\s+{{RX_WARN_MW_LOW}}\s+{{RX_ALARM_MW_LOW}}`
+  match `\s+Receive\s+Power\s+\(dBm\):\s+{{RX_ALARM_DBM_HIGH}}\s+{{RX_WARN_DBM_HIGH}}\s+{{RX_WARN_DBM_LOW}}\s+{{RX_ALARM_DBM_LOW}}` then emit, goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state Stats
+  match `\s+FEC:`
+  match `\s+Corrected\s+Codeword\s+Count:\s+{{FEC_CORRECTED}}`
+  match `\s+Uncorrected\s+Codeword\s+Count:\s+{{FEC_UNCORRECTED}}` then emit
+  match `\s+$` then goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state MacInfo
+  match `\s+Operational\s+address:\s+{{MAC_ADDRESS}}`
+  match `\s+Burnt-in\s+address:\s+{{BIA}}`
+  match `\s+No\s+unicast.*`
+  match `\s+Operating\s+in.*`
+  match `\s+$` then emit, goto StateChanger
+  match `$` then emit, goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state OpsValues
+  match `\s+Speed:\s+{{SPEED}}`
+  match `\s+Duplex:\s+{{DUPLEX}}`
+  match `\s+Flowcontrol:\s+{{FLOW_CONTROL}}`
+  match `\s+Loopback:\s+{{LOOPBACK}}`
+  match `\s+MTU:\s+{{MTU}}`
+  match `\s+MRU:\s+{{MRU}}`
+  match `\s+Forward\s+error\s+correction:\s+{{FEC}}`
+  match `\s+Inter\-pack.*`
+  match `\s+BER\s+monitoring:.*`
+  match `\s+Signal.*`
+  match `\s+$` then emit, goto StateChanger
+  match `$` then emit, goto StateChanger
+  match `.*` then abort "LINE NOT FOUND"
+
+state Ender
+  match `.*`
+
+at-end discard

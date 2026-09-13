@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_eigrp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AS `\d+` carry
+field IP_ADDRESS `[0-9A-Fa-f:\.]+`
+field INTERFACE `\S+`
+field VRF `\S+` carry
+field HOLD `\d+`
+field UPTIME `\d+:\d+:\d+`
+field SRTT `\d+`
+field RTO `\d+`
+field Q_CNT `\d+`
+field SEQ_NUM `\d+`
+
+state Start
+  # Match the EIGRP process and AS number line
+  match `IP-EIGRP neighbors for process {{AS}} VRF {{VRF}}\s*$`
+  # Match the header lines
+  match `\s*H\s+Address\s+Interface\s+Hold\s+Uptime\s+SRTT\s+RTO\s+Q\s+Seq\s*$`
+  match `\s*\(sec\)\s+\(ms\)\s+Cnt\s+Num\s*$`
+  # Match the data lines
+  match `\d+\s+{{IP_ADDRESS}}\s+{{INTERFACE}}\s+{{HOLD}}\s+{{UPTIME}}\s+{{SRTT}}\s+{{RTO}}\s+{{Q_CNT}}\s+{{SEQ_NUM}}\s*$` then emit
+  match `.` then abort
+
+at-end discard

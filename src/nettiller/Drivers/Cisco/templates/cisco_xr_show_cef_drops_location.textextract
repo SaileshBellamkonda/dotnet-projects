@@ -1,0 +1,45 @@
+# Converted from ntc_templates/templates/cisco_xr_show_cef_drops_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCATION `\S+`
+field UNRESOLVED_DROPS `\d+`
+field UNSUPPORTED_DROPS `\d+`
+field NULL0_DROPS `\d+`
+field NO_ROUTE_DROPS `\d+`
+field NO_ADJACENCY_DROPS `\d+`
+field CHECKSUM_ERROR_DROPS `\d+`
+field RPF_DROPS `\d+`
+field RPF_SUPPRESSED_DROPS `\d+`
+field RP_DESTINED_DROPS `\d+`
+field DISCARD_DROPS `\d+`
+field GRE_LOOKUP_DROPS `\d+`
+field GRE_PROCESSING_DROPS `\d+`
+field LISP_PUNT_DROPS `\d+`
+field LISP_ENCAP_ERR_DROPS `\d+`
+field LISP_DECAP_ERR_DROPS `\d+`
+
+state Start
+  match `Node:` then emit, fall-through
+  match `Node:\s+{{LOCATION}}`
+  match `\s+Unresolved\s+drops\s+packets\s+:\s+{{UNRESOLVED_DROPS}}`
+  match `\s+Unsupported\s+drops\s+packets\s+:\s+{{UNSUPPORTED_DROPS}}`
+  match `\s+Null0\s+drops\s+packets\s+:\s+{{NULL0_DROPS}}`
+  match `\s+No\s+route\s+drops\s+packets\s+:\s+{{NO_ROUTE_DROPS}}`
+  match `\s+No\s+Adjacency\s+drops\s+packets\s+:\s+{{NO_ADJACENCY_DROPS}}`
+  match `\s+Checksum\s+error\s+drops\s+packets\s+:\s+{{CHECKSUM_ERROR_DROPS}}`
+  match `\s+RPF\s+drops\s+packets\s+:\s+{{RPF_DROPS}}`
+  match `\s+RPF\s+suppressed\s+drops\s+packets\s+:\s+{{RPF_SUPPRESSED_DROPS}}`
+  match `\s+RP\s+destined\s+drops\s+packets\s+:\s+{{RP_DESTINED_DROPS}}`
+  match `\s+Discard\s+drops\s+packets\s+:\s+{{DISCARD_DROPS}}`
+  match `\s+GRE\s+lookup\s+drops\s+packets\s+:\s+{{GRE_LOOKUP_DROPS}}`
+  match `\s+GRE\s+processing\s+drops\s+packets\s+:\s+{{GRE_PROCESSING_DROPS}}`
+  match `\s+LISP\s+punt\s+drops\s+packets\s+:\s+{{LISP_PUNT_DROPS}}`
+  match `\s+LISP\s+encap\s+err\s+drops\s+packets\s+:\s+{{LISP_ENCAP_ERR_DROPS}}`
+  match `\s+LISP\s+decap\s+err\s+drops\s+packets\s+:\s+{{LISP_DECAP_ERR_DROPS}}`
+  match `CEF\s+Drop\s+Statistics\s*$`
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"

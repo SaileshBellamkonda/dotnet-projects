@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_ios_show_interface_transceiver.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\w+\d+\/\S+`
+field TEMPERATURE `\d+.\d+`
+field VOLTAGE `\d+.\d+`
+field CURRENT `\d+.\d+`
+field TX_PWR `\S+`
+field RX_PWR `\S+`
+
+state Start
+  match `{{INTERFACE}}\s+{{TEMPERATURE}}\s+{{VOLTAGE}}\s+{{CURRENT}}?\s+{{TX_PWR}}\s+{{RX_PWR}}\s*` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `(\s+Optical){2}`
+  match `\s+Temperature\s+Voltage(\s+Current)?(\s+[TR]x\s+Power){2}`
+  match `Port\s+\(Celsius\)\s+\(Volts\)(\s+\(mA\))?\s+(\(dBm\)\s*){2}`
+  match `(If\s+device|\+\+|NA|mA|---+)`
+  match `No\s+transceiver\s+present`
+  match `Diagnostic\s+Monitoring\s+is\s+not\s+implemented\.`
+  match `.` then abort

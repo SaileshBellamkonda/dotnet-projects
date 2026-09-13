@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_xr_show_isis_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SYSTEM_ID `(\d+.\d+.\d+)|\S+`
+field INTERFACE `\S+`
+field SNPA `(\d+.\d+.\d+)|\S+`
+field STATE `\S+`
+field HOLD_TIME `\d+`
+field TYPE `(L\d)+`
+field IETF_NSF `\S+`
+
+state Start
+  match `{{SYSTEM_ID}}\s+{{INTERFACE}}\s+{{SNPA}}\s+{{STATE}}\s+{{HOLD_TIME}}\s+{{TYPE}}\s+{{IETF_NSF}}` then emit

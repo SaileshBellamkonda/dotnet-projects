@@ -1,0 +1,95 @@
+# Converted from ntc_templates/templates/cisco_ios_show_authentication_sessions_method_details.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field MAC_ADDRESS `\S+`
+field IPV4_ADDRESS `\S+`
+field IPV6_ADDRESS `\S+`
+field USERNAME `\S+`
+field DEVICE_TYPE `\S+`
+field DEVICE_NAME `\S+`
+field STATUS `\S+`
+field DOMAIN `\S+`
+field OPERATIONAL_HOST_MODE `\S+`
+field OPERATIONAL_CONTROL_DIR `\S+`
+field SESSION_TIMEOUT `\S+`
+field TIMEOUT_ACTION `\S+`
+field ACCOUNTING_UPDATE_SECONDS `\d+`
+field ACCOUNTING_UPDATE_REMAINING_SECONDS `\d+`
+field CURRENT_POLICY `\S+`
+field SERVER_POLICY_VLAN_GROUP `\d+`
+field SERVER_POLICY_SGT `\d+` collect placeholder "None"
+field SERVER_POLICY_VN `\S+`
+field SERVER_SESSION_TIMEOUT `\d+`
+field SERVER_TEMPLATE `\S+`
+field RESULTANT_POLICY_VLAN_GROUP `\d+`
+field RESULTANT_POLICY_SGT `\d+` collect placeholder "None"
+field RESULTANT_POLICY_VN `\S+`
+field METHOD_TYPE_LIST `\S+` collect placeholder "None"
+field METHOD_STATE_LIST `.*` collect placeholder "None"
+
+state Start
+  match `\s*Interface:` then emit, fall-through
+  match `\s*Interface:\s+{{INTERFACE}}`
+  match `\s*IIF-ID:\s+.*`
+  match `\s*MAC Address:\s+{{MAC_ADDRESS}}`
+  match `\s*IPv6 Address:\s+{{IPV6_ADDRESS}}`
+  match `\s*IPv4 Address:\s+{{IPV4_ADDRESS}}`
+  match `\s*User-Name:\s+{{USERNAME}}`
+  match `\s*Device-type:\s+{{DEVICE_TYPE}}`
+  match `\s*Device-name:\s+{{DEVICE_NAME}}`
+  match `\s*Status:\s+{{STATUS}}`
+  match `\s*Domain:\s+{{DOMAIN}}`
+  match `\s*Oper\s+host\s+mode:\s+{{OPERATIONAL_HOST_MODE}}`
+  match `\s*Oper\s+control\s+dir:\s+{{OPERATIONAL_CONTROL_DIR}}`
+  match `\s*Session\s+timeout:\s+{{SESSION_TIMEOUT}}`
+  match `\s*Timeout\s+action:\s+{{TIMEOUT_ACTION}}`
+  match `\s*Acct\s+update\s+timeout:\s+{{ACCOUNTING_UPDATE_SECONDS}}s\s+\(local\),\s+Remaining:\s+{{ACCOUNTING_UPDATE_REMAINING_SECONDS}}s`
+  match `\s*Common\s+Session\s+ID:\s+.*`
+  match `\s*Acct\s+Session\s+ID:\s+.*`
+  match `\s*Handle:\s+.*`
+  match `\s*Current\s+Policy:\s+{{CURRENT_POLICY}}`
+  match `\s*Local\s+Policies:` then goto LOCAL_POLICIES
+  match `Server\s+Policies:` then goto SERVER_POLICIES
+  match `Resultant\s+Policies:` then goto RESULTANT_POLICIES
+  match `-+\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state LOCAL_POLICIES
+  match `\s*$`
+  match `Server Policies:` then goto SERVER_POLICIES
+  match `Resultant\s+Policies:` then goto RESULTANT_POLICIES
+  match `.` then abort "LocalPolicy"
+
+state SERVER_POLICIES
+  match `\s*Vlan\s+Group:\s+Vlan:\s+{{SERVER_POLICY_VLAN_GROUP}}`
+  match `\s*SGT\s+Value:\s+{{SERVER_POLICY_SGT}}`
+  match `\s*VN\s+Value:\s+{{SERVER_POLICY_VN}}`
+  match `Resultant\s+Policies:` then goto RESULTANT_POLICIES
+  match `\s*Method\s+status\s+list:` then goto METHOD_STATUS
+  match `\s*Session-Timeout:\s+{{SERVER_SESSION_TIMEOUT}} sec`
+  match `\s*Interface\s+Template:\s+{{SERVER_TEMPLATE}}`
+  match `-+\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort "ServerPolicy"
+
+state RESULTANT_POLICIES
+  match `\s*Vlan\s+Group:\s+Vlan:\s+{{RESULTANT_POLICY_VLAN_GROUP}}`
+  match `\s*SGT\s+Value:\s+{{RESULTANT_POLICY_SGT}}`
+  match `\s*VN\s+Value:\s+{{RESULTANT_POLICY_VN}}`
+  match `-+\s*$` then goto Start
+  match `\s*Method\s+status\s+list:` then goto METHOD_STATUS
+  match `\s*$`
+  match `.` then abort "ResultantPolicy"
+
+state METHOD_STATUS
+  match `\s+Method\s+State`
+  match `\s+{{METHOD_TYPE_LIST}}\s+{{METHOD_STATE_LIST}}\s*$`
+  match `-+\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort "MethodStatus"

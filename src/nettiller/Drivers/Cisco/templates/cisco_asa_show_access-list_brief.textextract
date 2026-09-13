@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/cisco_asa_show_access-list_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ACL_NAME `\S+` carry
+field ACL_TOTAL_ELEMENTS `\d+` carry
+field ACL_NAME_HASH `0x\w+` carry
+field LINE_HASH `\w{8}` required
+field GROUP_HASH `\w{8}`
+field COUNTER `\w{8}`
+field LAST_HIT `\w{8}`
+
+state Start
+  match `access\-list\s+{{ACL_NAME}};\s+{{ACL_TOTAL_ELEMENTS}}\s+elements;\s+name\s+hash:\s+{{ACL_NAME_HASH}}\s*`
+  match `{{LINE_HASH}}\s+{{GROUP_HASH}}\s+{{COUNTER}}\s+{{LAST_HIT}}\s*` then emit
+  match `\s*$`
+  match `.*` then abort
+
+at-end discard

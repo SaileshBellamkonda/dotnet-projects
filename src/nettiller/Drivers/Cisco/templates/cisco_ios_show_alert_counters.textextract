@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_ios_show_alert_counters.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `.+` carry
+field ERRORCODE `.+`
+field TIMESTAMP `.+`
+field DESCRIPTION `.+`
+field RECOMMENDATION `.+`
+
+state Start
+  match `Interface:\s+{{INTERFACE}}` then reset
+  match `Error Code:\s+{{ERRORCODE}}`
+  match `Timestamp:\s+{{TIMESTAMP}}`
+  match `Description:\s+{{DESCRIPTION}}`
+  match `Recommendation:\s+{{RECOMMENDATION}}` then emit
+  match `\s*Global\s+Errors`
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

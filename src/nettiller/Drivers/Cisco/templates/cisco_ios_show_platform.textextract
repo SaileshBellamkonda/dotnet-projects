@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_ios_show_platform.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field PORTS `\d+`
+field MODEL `\S+`
+field SERIAL `\S+`
+field MAC `\S+`
+field HARDWARE_VERSION `\S+`
+field SOFTWARE_VERSION `\d+\.\d+\.\d+`
+
+state Start
+  match `Switch\s+Ports\s+Model\s+Serial\s+No\.\s+MAC\s+address\s+Hw\s+Ver\.\s+Sw\s+Ver\.\s*$`
+  match `(-+\s*)+$`
+  match `\s*{{INDEX}}\s+{{PORTS}}\s+{{MODEL}}\s+{{SERIAL}}\s+{{MAC}}\s+{{HARDWARE_VERSION}}\s+{{SOFTWARE_VERSION}}\s*` then emit
+  match `\s*$`
+  match `.` then abort

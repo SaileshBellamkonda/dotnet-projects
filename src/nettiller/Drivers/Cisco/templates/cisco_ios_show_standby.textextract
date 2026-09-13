@@ -1,0 +1,59 @@
+# Converted from ntc_templates/templates/cisco_ios_show_standby.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field GROUP `\d+`
+field VERSION `\d+`
+field STATE `\w+`
+field STATE_CHANGES `\d+`
+field STATE_LAST_CHANGE `\S+`
+field VIRTUAL_IP `\S+`
+field SECONDARY_IPS `\S+` collect placeholder "None"
+field ACTIVE_VIRTUAL_MAC `\S+`
+field LOCAL_VIRTUAL_MAC `\S+`
+field HELLO_TIME `\d+`
+field HOLD_TIME `\d+`
+field AUTHENTICATION `\w+`
+field PREEMPTION `\w+`
+field ACTIVE_ROUTER `\d+\.\d+\.\d+\.\d+|local|unknown`
+field ACTIVE_ROUTER_PRIORITY `\d+`
+field ACTIVE_ROUTER_MAC `\S+`
+field STANDBY_ROUTER `\d+\.\d+\.\d+\.\d+|local|unknown`
+field STANDBY_ROUTER_PRIORITY `\d+`
+field PRIORITY `\d+`
+field GROUP_NAME `\S+`
+field FLAGS `\S+`
+field TRACK_ITEM `\S+`
+field TRACK_TYPE `object|interface`
+field TRACK_STATE `\S+`
+field TRACK_DECREMENT_TIME `\d+`
+
+state Start
+  match `\S+` then emit, fall-through
+  match `\s*{{INTERFACE}}\s+-\s+Group\s+{{GROUP}}\s*(\(version\s+{{VERSION}}\))?$`
+  match `.*State\s+is\s+{{STATE}}`
+  match `.*Virtual\s+IP\s+address\s+is\s+{{VIRTUAL_IP}}`
+  match `.*Secondary\s+virtual\s+IP\s+address\s+{{SECONDARY_IPS}}`
+  match `.*Active\s+virtual\s+MAC\s+address\s+is\s+{{ACTIVE_VIRTUAL_MAC}}`
+  match `.*Local\s+virtual\s+MAC\s+address\s+is\s+{{LOCAL_VIRTUAL_MAC}}`
+  match `.*Hello\s+time\s+{{HELLO_TIME}}.*hold\s+time\s+{{HOLD_TIME}}`
+  match `.*Next\s+hello\s+sent\s+in.*secs`
+  match `.*Authentication\s+{{AUTHENTICATION}}`
+  match `.*Preemption\s+{{PREEMPTION}}`
+  match `.*Active\s+router\s+is\s+{{ACTIVE_ROUTER}}(,\s+priority\s+{{ACTIVE_ROUTER_PRIORITY}})?`
+  match `\s+MAC\s+address\s+is\s+{{ACTIVE_ROUTER_MAC}}`
+  match `.*Standby\s+router\s+is\s+{{STANDBY_ROUTER}}(,\s+priority\s+{{STANDBY_ROUTER_PRIORITY}})?`
+  match `.*Priority\s+{{PRIORITY}}`
+  match `\s*Track\s+{{TRACK_TYPE}}(\s+{{TRACK_ITEM}})?(\(unknown\))?(\s+state\s+{{TRACK_STATE}}(\s+decrement\s+{{TRACK_DECREMENT_TIME}})?)?`
+  match `.*{{STATE_CHANGES}}\s+state\s+(change|changes),\s+last\s+state\s+change\s+{{STATE_LAST_CHANGE}}`
+  match `.*Group\s+name\s+is\s+"{{GROUP_NAME}}"`
+  match `.*FLAGS:\s+{{FLAGS}}`
+  match `.*IP\s+redundancy\s+name\s+is\s+\"{{GROUP_NAME}}\"(\s+\(default\))?`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

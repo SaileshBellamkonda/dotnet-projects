@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_asa_show_object-group_network.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+` carry
+field DESCRIPTION `.+` carry
+field TYPE `[newrkguphsobjct]+`
+field HOST `\d+.\d+.\d+.\d+`
+field NET_OBJECT `\S+`
+field NETWORK `\d+.\d+.\d+.\d+`
+field NETMASK `\d+.\d+.\d+.\d+`
+field GRP_OBJECT `\S+`
+
+state Start
+  match `object-group` then reset-all, fall-through
+  match `object-group\s+network\s+{{NAME}}\s*`
+  match `\s+description:?\s+{{DESCRIPTION}}\s*`
+  match `\s+network-object\s+{{TYPE}}\s+{{HOST}}\s*` then emit
+  match `\s+network-object\s+{{TYPE}}\s+{{NET_OBJECT}}\s*` then emit
+  match `\s+{{TYPE}}-object\s+{{NETWORK}}\s+{{NETMASK}}\s*` then emit
+  match `\s+{{TYPE}}-object\s+{{GRP_OBJECT}}\s*` then emit
+
+at-end discard

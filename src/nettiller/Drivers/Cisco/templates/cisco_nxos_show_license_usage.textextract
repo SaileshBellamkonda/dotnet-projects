@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_license_usage.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FEATURE `\S+`
+field INSTALLED `Yes|No`
+field LICENSE_COUNT `\d+|-`
+field STATUS `Unused|In\s+use|IN\s+USE|Not\s+Applicable`
+field EXPIRY_DATE `\S+|\s*?`
+field COMMENTS `.+`
+
+state Start
+  match `Feature\s+Ins\s+Lic\s+Status\s+Expiry\s+Date\s+Comments` then goto Begin
+  match `License\s+Authorization:\s*$` then goto Version10
+  match `\s*$`
+  match `.` then abort
+
+state Begin
+  match `\s+Count`
+  match `{{FEATURE}}\s+{{INSTALLED}}\s+{{LICENSE_COUNT}}\s+{{STATUS}}\s+?{{EXPIRY_DATE}}\s+{{COMMENTS}}\s*$` then emit
+  match `-+\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state Version10
+  match `License\s+Authorization:\s*$`
+  match `\s*$`
+  match `\s+Status:\s+{{STATUS}}$`
+  match `\s+Status:\s+.+$`
+  match `\({{FEATURE}}\):$`
+  match `\s+Description:\s+{{COMMENTS}}$`
+  match `\s+Count:\s+{{LICENSE_COUNT}}$`
+  match `\s+Version:\s+\S+$`
+  match `\s+Status:\s+{{STATUS}}$`
+  match `\s+Enforcement\s+Type:\s+.+$`
+  match `\s+License\s+Type:\s+.+$` then emit
+  match `.` then abort

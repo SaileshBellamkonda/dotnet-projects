@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/cisco_xr_show_hsrp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field GROUP `\d+`
+field PRIO `\d+`
+field PREEMPT `P`
+field STATE `\w+`
+field ACTIVE_ADDR `\S+`
+field STANDBY_ADDR `\S+`
+field GROUP_ADDR `(?:\d+\.?){4}|(?:[a-f0-9]*:){1,7}[a-f0-9]*`
+
+state Start
+  match `{{INTERFACE}}\s+{{GROUP}}\s+{{PRIO}}\s+(?:{{PREEMPT}}\s+)?{{STATE}}\s+{{ACTIVE_ADDR}}\s+{{STANDBY_ADDR}}\s+{{GROUP_ADDR}}\s*$` then emit
+  match `IPv6\s+Groups:` then goto IPv6Groups
+  match `Interface\s+Grp\s+Pri\s+P\s+State\s+Active\s+addr\s+Standby\s+addr\s+\s+Group\s+addr\s*$`
+  match `IPv4\s+Groups:`
+  match `\s+P\s+indicates`
+  match `\s+|\s*$`
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\.\d+\s+\S+\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state IPv6Groups
+  # multiline IPv6 HSRP group
+  match `{{INTERFACE}}\s+{{GROUP}}\s+{{PRIO}}\s+(?:{{PREEMPT}}\s+)?{{STATE}}\s+{{ACTIVE_ADDR}}(?:\s+{{STANDBY_ADDR}})?\s*$`
+  match `(?:\s){45,50}{{STANDBY_ADDR}}\s*$`
+  match `(?:\s){62,}{{GROUP_ADDR}}\s*$` then emit
+  # single line IPv6 HSRP group
+  match `{{INTERFACE}}\s+{{GROUP}}\s+{{PRIO}}\s+(?:{{PREEMPT}}\s+)?{{STATE}}\s+{{ACTIVE_ADDR}}\s+{{STANDBY_ADDR}}(?:\s+{{GROUP_ADDR}})?\s*$` then emit
+  match `Interface\s+Grp\s+Pri\s+P\s+State\s+Active\s+addr\s+Standby\s+addr\s+\s+Group\s+addr\s*$`
+  match `\s+P\s+indicates`
+  match `\s+|\s*$`
+  match `.` then abort

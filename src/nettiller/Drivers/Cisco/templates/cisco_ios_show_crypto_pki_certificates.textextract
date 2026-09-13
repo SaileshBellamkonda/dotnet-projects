@@ -1,0 +1,84 @@
+# Converted from ntc_templates/templates/cisco_ios_show_crypto_pki_certificates.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CERTIFICATE_TYPE `[CA]*\s*Certificate` required
+field STATUS `[\s\S]+?`
+field SERIAL_NUMBER `\S+`
+field CERTIFICATE_USAGE `[\s\S]+?`
+field ISSUER_E `\S+`
+field ISSUER_CN `[\s\S]+`
+field ISSUER_OU `[\s\S]+`
+field ISSUER_O `[\s\S]+`
+field ISSUER_L `[\s\S]+`
+field ISSUER_ST `[\s\S]+`
+field ISSUER_C `[\s\S]+`
+field SUBJECT_E `\S+`
+field SUBJECT_CN `[\s\S]+`
+field SUBJECT_OU `[\s\S]+`
+field SUBJECT_O `[\s\S]+`
+field SUBJECT_L `[\s\S]+`
+field SUBJECT_ST `[\s\S]+`
+field SUBJECT_C `[\s\S]+`
+field SUBJECT_NAME `\S+`
+field SUBJECT_SERIAL_NUMBER `\S+`
+field SUBJECT_HOSTNAME `\S+`
+field CRL_DISTRIBUTION_POINT `\S+`
+field START_DATE `[\s\S]+?`
+field END_DATE `[\s\S]+?`
+field RENEW_DATE `[\s\S]+?`
+field ASSOCIATED_TRUSTPOINTS `\S+`
+field STORAGE `\S+`
+
+state Start
+  match `\s*[CA]*\s*Certificate\s*$` then emit, fall-through
+  match `\s*{{CERTIFICATE_TYPE}}\s*$`
+  match `\s*Status:\s*{{STATUS}}\s*$`
+  match `\s*Certificate\s*Serial\s*Number\s*\(hex\):\s*{{SERIAL_NUMBER}}\s*$`
+  match `\s*Certificate\s*Usage:\s*{{CERTIFICATE_USAGE}}\s*$`
+  match `\s*Issuer:\s*$` then goto Issuer
+  match `\s*start\s*date:\s*{{START_DATE}}\s*$`
+  match `\s*end\s*date:\s*{{END_DATE}}\s*$`
+  match `\s*renew\s*date:\s*{{RENEW_DATE}}\s*$`
+  match `\s*Associated\s*Trustpoints:\s*{{ASSOCIATED_TRUSTPOINTS}}\s*$`
+  match `\s*Storage:\s*{{STORAGE}}\s*$`
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort
+
+state Issuer
+  match `\s*e={{ISSUER_E}}\s*$`
+  match `\s*cn={{ISSUER_CN}}\s*$`
+  match `\s*ou={{ISSUER_OU}}\s*$`
+  match `\s*o={{ISSUER_O}}\s*$`
+  match `\s*l={{ISSUER_L}}\s*$`
+  match `\s*st={{ISSUER_ST}}\s*$`
+  match `\s*c={{ISSUER_C}}\s*$`
+  match `\s*Subject:\s*$` then goto Subject
+  match `.` then abort
+
+state Subject
+  match `\s*e={{SUBJECT_E}}\s*$`
+  match `\s*cn={{SUBJECT_CN}}\s*$`
+  match `\s*ou={{SUBJECT_OU}}\s*$`
+  match `\s*o={{SUBJECT_O}}\s*$`
+  match `\s*l={{SUBJECT_L}}\s*$`
+  match `\s*st={{SUBJECT_ST}}\s*$`
+  match `\s*c={{SUBJECT_C}}\s*$`
+  match `\s*Name:\s*{{SUBJECT_NAME}}\s*$`
+  match `\s*Serial\s*Number:\s*{{SUBJECT_SERIAL_NUMBER}}\s*$`
+  match `\s*serialNumber=\S+\s*$`
+  match `\s*hostname={{SUBJECT_HOSTNAME}}\s*$`
+  match `\s*CRL Distribution Points:\s*$` then goto CRLDistPoints
+  match `\s*Validity\s*Date:\s*$` then goto Start
+  match `.` then abort
+
+state CRLDistPoints
+  match `\s*{{CRL_DISTRIBUTION_POINT}}\s*$`
+  match `\s*Validity\s*Date:\s*$` then goto Start
+  match `.` then abort

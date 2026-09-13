@@ -1,0 +1,43 @@
+# Converted from ntc_templates/templates/cisco_xr_show_platform_summary_location_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PLATFORM_NODE `\S+(\s\S+)*` required
+field PART_ID `\S+`
+field CARD_TYPE `\S+(\s\S+)*`
+field HW_VERSION `\w+`
+field SERIAL_NUMBER `\w+`
+field OPER_STATE `\S+(\s\S+)*`
+field LAST_RESET `\S+(\s\S+)*`
+field LAST_RESET_PROCESS `\S+(\s\S+)*`
+field LAST_RESET_TIME `\S+(\s\S+)*`
+field CONFIGURATION `[\w\.]+(\s[\w\.]+)*` collect placeholder "None"
+field ROMMON_VERSION `\S+(\s\S+)*`
+field IOS_VERSION `\S+(\s\S+)*`
+field MAIN_POWER `\S+(\s\S+)*`
+field FAULTS `\S+(\s\S+)*`
+
+
+state Start
+  match `\s*Platform Node : {{PLATFORM_NODE}}\s*$`
+  match `\s*PID : {{PART_ID}}\s*$`
+  match `\s*Card Type : {{CARD_TYPE}}\s*$`
+  match `\s*VID/SN : {{HW_VERSION}} / {{SERIAL_NUMBER}}\s*$`
+  match `\s*Oper State : {{OPER_STATE}}\s*$` then goto LastReset
+
+state LastReset
+  match `\s*Last Reset : {{LAST_RESET}}(\s+Process: {{LAST_RESET_PROCESS}})?\s*$`
+  match `\s*: {{LAST_RESET_TIME}}\s*$`
+  match `\s*Configuration : {{CONFIGURATION}}\s*$` then goto Configuration
+
+state Configuration
+  match `\s*{{CONFIGURATION}}\s*$`
+  match `\s*Rommon Ver : {{ROMMON_VERSION}}\s*$` then goto Finish
+
+state Finish
+  match `\s*IOS SW Ver : {{IOS_VERSION}}\s*$`
+  match `\s*Main Power : {{MAIN_POWER}}\s*$`
+  match `\s*Faults : {{FAULTS}}\s*$` then emit, goto Start

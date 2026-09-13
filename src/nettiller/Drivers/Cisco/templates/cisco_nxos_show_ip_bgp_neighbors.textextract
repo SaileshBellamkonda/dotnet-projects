@@ -1,0 +1,117 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_bgp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR `\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}`
+field PEER_GROUP `\S+`
+field DESCRIPTION `.*`
+field VRF `\S+`
+field ASN `\d+|\d+\.\d+`
+field REMOTE_ASN `\d+|\d+\.\d+`
+field LOCAL_ASN `\d+|\d+\.\d+`
+field BGP_STATE `[\(\)\w\s]+`
+field UPTIME `[\w:]+`
+field SOURCE_IFACE `\w+[\/\d+]+`
+field CONN_ESTAB `\w+`
+field CONN_DROPPED `\w+`
+field LAST_RESET `\S+`
+field LAST_RESET_REASON `.*`
+field LAST_PEER_RESET `\S+`
+field LAST_PEER_RESET_REASON `.*`
+field ADDR_FAMILY `[\w\s]+` collect placeholder "None"
+field TABLE_VERSION `\d+` collect placeholder "None"
+field NEI_TABLE_VERSION `\d+` collect placeholder "None"
+field ADDR_FAM_ADV `[\s\w]+$`
+field LOCALHOST_IP `\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}`
+field LOCALHOST_PORT `\d+`
+field REMOTE_IP `\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}`
+field REMOTE_PORT `\d+`
+field ACCEPTED_PATHS `\d+`
+field SENT_PATHS `\d+`
+field CONSUMED_MEM `\d+`
+field RR_OLD_CAP `[\w\s]+`
+field RR_NEW_CAP `[\w\s]+`
+field GRACEFUL_CAP `[\w\s]+`
+field FOURBYTE_CAP `[\w\s]+`
+field EXT_NH_CAP `[\w\s]+`
+field RESTART_TIME_ADV `\d+`
+field RESTART_TIME_RCV `\d+`
+field STALE_TIME `\d+`
+field OPENS_COUNT_SENT `\d+`
+field NOTIFICATIONS_COUNT_SENT `\d+`
+field UPDATES_COUNT_SENT `\d+`
+field KEEPALIVES_COUNT_SENT `\d+`
+field ROUTE_REFRESH_COUNT_SENT `\d+`
+field CAPABILITY_COUNT_SENT `\d+`
+field TOTAL_MESS_COUNT_SENT `\d+`
+field TOTAL_BYTES_COUNT_SENT `\d+`
+field OPENS_COUNT_RCVD `\d+`
+field NOTIFICATIONS_COUNT_RCVD `\d+`
+field UPDATES_COUNT_RCVD `\d+`
+field KEEPALIVES_COUNT_RCVD `\d+`
+field ROUTE_REFRESH_COUNT_RCVD `\d+`
+field CAPABILITY_COUNT_RCVD `\d+`
+field TOTAL_MESS_COUNT_RCVD `\d+`
+field TOTAL_BYTES_COUNT_RCVD `\d+`
+field TOTAL_BYTES_SEND_QUEUE `\d+`
+field TOTAL_BYTES_RCVD_QUEUE `\d+`
+field INBOUND_ROUTEMAP `\S+`
+field OUTBOUND_ROUTEMAP `\S+`
+
+state Start
+  match `BGP\s+neighbor\s+is` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{ASN}},.*` then fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{REMOTE_ASN}},\s+local\s+AS\s+{{LOCAL_ASN}}.*`
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{REMOTE_ASN}},.*`
+  match `\s+Inherits.+\s{{PEER_GROUP}}`
+  match `\s+Description:\s+{{DESCRIPTION}}`
+  match `\s+BGP state = {{BGP_STATE}}, \w+ for {{UPTIME}}`
+  match `\s+Neighbor\s+vrf:\s+{{VRF}}`
+  match `\s+Using {{SOURCE_IFACE}} as [\w\s]+`
+  match `\s+[\w\s]+, interface {{SOURCE_IFACE}}`
+  match `\s+Connections established {{CONN_ESTAB}}, dropped {{CONN_DROPPED}}`
+  match `\s+Last reset by us {{LAST_RESET}}, due to {{LAST_RESET_REASON}}`
+  match `\s+Last reset by peer {{LAST_PEER_RESET}}, due to {{LAST_PEER_RESET_REASON}}`
+  match `\s+Route refresh capability \(new\):\s+{{RR_NEW_CAP}}`
+  match `\s+Route refresh capability \(old\):\s+{{RR_OLD_CAP}}`
+  match `\s+4-Byte AS capability:\s+{{FOURBYTE_CAP}}`
+  match `\s+Graceful Restart capability:\s+{{GRACEFUL_CAP}}`
+  match `\s+Address families advertised to peer:` then goto AddrFamCap
+  match `\s+Address families received from peer:` then goto AddrFamCap
+  match `\s+Restart time advertised to peer:\s+{{RESTART_TIME_ADV}} seconds`
+  match `\s+Stale time for routes advertised by peer:\s+{{STALE_TIME}} seconds`
+  match `\s+Restart time advertised by peer:\s+{{RESTART_TIME_RCV}} seconds`
+  match `\s+Extended Next Hop Encoding Capability:\s+{{EXT_NH_CAP}}`
+  match `\s+Opens:\s+{{OPENS_COUNT_SENT}}\s+{{OPENS_COUNT_RCVD}}`
+  match `\s+Notifications:\s+{{NOTIFICATIONS_COUNT_SENT}}\s+{{NOTIFICATIONS_COUNT_RCVD}}`
+  match `\s+Updates:\s+{{UPDATES_COUNT_SENT}}\s+{{UPDATES_COUNT_RCVD}}`
+  match `\s+Keepalives:\s+{{KEEPALIVES_COUNT_SENT}}\s+{{KEEPALIVES_COUNT_RCVD}}`
+  match `\s+Route Refresh:\s+{{ROUTE_REFRESH_COUNT_SENT}}\s+{{ROUTE_REFRESH_COUNT_RCVD}}`
+  match `\s+Capability:\s+{{CAPABILITY_COUNT_SENT}}\s+{{CAPABILITY_COUNT_RCVD}}`
+  match `\s+Total:\s+{{TOTAL_MESS_COUNT_SENT}}\s+{{TOTAL_MESS_COUNT_RCVD}}`
+  match `\s+Total bytes:\s+{{TOTAL_BYTES_COUNT_SENT}}\s+{{TOTAL_BYTES_COUNT_RCVD}}`
+  match `\s+Bytes in queue:\s+{{TOTAL_BYTES_SEND_QUEUE}}\s+{{TOTAL_BYTES_RCVD_QUEUE}}` then goto AddrFamState
+
+state AddrFamCap
+  match `\s+{{ADDR_FAM_ADV}}` then goto Start
+  match `BGP\s+neighbor\s+is` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{ASN}},.*` then goto Start
+
+state AddrFamState
+  match `\s+For address family:\s+{{ADDR_FAMILY}}`
+  match `\s+BGP table version {{TABLE_VERSION}}, neighbor version {{NEI_TABLE_VERSION}}`
+  match `\s+{{ACCEPTED_PATHS}} accepted paths consume {{CONSUMED_MEM}} bytes of memory`
+  match `\s+{{SENT_PATHS}} sent paths`
+  match `\s+Inbound\s+route-map\s+configured\s+is\s+{{INBOUND_ROUTEMAP}},\s+handle\s+obtained`
+  match `\s+Outbound\s+route-map\s+configured\s+is\s+{{OUTBOUND_ROUTEMAP}},\s+handle\s+obtained`
+  match `\s+Last End-of-RIB received [\d:]+ after session start` then goto AddrFamState
+  match `\s+Local host:\s+{{LOCALHOST_IP}}, Local port:\s+{{LOCALHOST_PORT}}`
+  match `\s+Foreign host:\s+{{REMOTE_IP}}, Foreign port:\s+{{REMOTE_PORT}}`
+  match `\s+No\s+established\s+BGP\s+session\s+with\s+peer`
+  match `BGP\s+neighbor\s+is` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{ASN}},.*` then fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{REMOTE_ASN}},\s+local\s+AS\s+{{LOCAL_ASN}}.*` then goto Start
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{REMOTE_ASN}},.*` then goto Start

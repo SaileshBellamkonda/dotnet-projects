@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_nve_vni_interface_nve_1_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VNI `\d+`
+field NVE_INTERFACE `\S+`
+field MULTICAST_ADDRESS `\S+`
+field VNI_STATE `\S+`
+field MODE `\S+`
+field VNI_TYPE `\S+(?:\s+\[\S+\])?`
+field VNI_FLAGS `\S*`
+field DCI_MULTICAST_ADDRESS `\S*`
+field PROVISION_STATE `\S+`
+field VLAN_BD `\d+`
+field SVI_STATE `.*`
+
+state Start
+  match `$` then goto Start
+  match `VNI:\s+{{VNI}}`
+  match `\s+NVE-Interface\s+:\s+{{NVE_INTERFACE}}`
+  match `\s+Mcast-Addr\s+:\s+{{MULTICAST_ADDRESS}}`
+  match `\s+VNI State\s+:\s+{{VNI_STATE}}`
+  match `\s+Mode\s+:\s+{{MODE}}`
+  match `\s+VNI Type\s+:\s+{{VNI_TYPE}}`
+  match `\s+VNI Flags\s+:\s*{{VNI_FLAGS}}`
+  match `\s+DCI Mcast-Addr\s+:\s*{{DCI_MULTICAST_ADDRESS}}`
+  match `\s+Provision State\s+:\s+{{PROVISION_STATE}}`
+  match `\s+Vlan-BD\s+:\s+{{VLAN_BD}}`
+  match `\s+SVI State\s+:\s+{{SVI_STATE}}` then emit
+  match `VNI:\s+\d+` then goto Start
+  match `.*` then abort

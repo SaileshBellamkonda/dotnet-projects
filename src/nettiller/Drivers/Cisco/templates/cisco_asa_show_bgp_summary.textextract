@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/cisco_asa_show_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `[0-9a-f:\.]+` carry required
+field LOCAL_AS `\d+` carry
+field BGP_NEIGH `\d+?\.\d+?\.\d+?\.\d+?`
+field NEIGH_AS `\d+`
+field UP_DOWN `\S+?`
+field STATE_PFXRCD `\S+?\s+\S+?|\S+?`
+
+state Start
+  match `BGP\s+router\s+identifier\s+{{ROUTER_ID}},\s+local\s+AS\s+number\s+{{LOCAL_AS}}\s*$`
+  match `BGP\s+table\s+version\s+is\s+\d+,\s+main\s+routing\s+table\s+version\s+\d+\s*$`
+  match `\d+\s+network\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+path\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+multipath\s+network\s+entries\s+and\s+\d+\s+multipath\s+paths`
+  match `\d+\/\d+\s+BGP\s+path\/bestpath\s+attribute\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+BGP\s+AS-PATH\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+BGP\s+community\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+BGP\s+extended\s+community\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+BGP\s+route-map\s+cache\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `\d+\s+BGP\s+filter-list\s+cache\s+entries\s+using\s+\d+\s+bytes\s+of\s+memory\s*$`
+  match `BGP\s+using\s\d+\s+total\s+bytes\s+of\s+memory\s*$`
+  match `BGP\s+activity\s+\d+\/\d+\s+prefixes,\s+\d+\/\d+\s+paths,\s+scan\s+interval\s+\d+\s+secs\s*$`
+  match `Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+TblVer\s+InQ\s+OutQ\s+Up\/Down\s+State\/PfxRcd`
+  match `{{BGP_NEIGH}}\s+\S+\s+{{NEIGH_AS}}(\s+\d+?){5}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

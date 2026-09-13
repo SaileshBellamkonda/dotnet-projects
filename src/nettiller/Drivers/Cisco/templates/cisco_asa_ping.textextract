@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/cisco_asa_ping.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SENT_QTY `\d+` required
+field SENT_TYPE `.*` required
+field DESTINATION `\S+` required
+field TIMEOUT `\d+` required
+field RESPONSE_STREAM `[\.\!/Q/U]+` required
+field SUCCESS_PCT `\d+` required
+field SUCCESS_QTY `\d+` required
+field RTT_MIN `\d+`
+field RTT_AVG `\d+`
+field RTT_MAX `\d+`
+
+
+state Start
+  match `Type\s+escape\s+sequence\s+to\s+abort.`
+  match `Sending\s+{{SENT_QTY}},\s+{{SENT_TYPE}}\s+to\s+{{DESTINATION}},\s+timeout\s+is\s+{{TIMEOUT}}\s+seconds:`
+  match `{{RESPONSE_STREAM}}`
+  match `Success\s+rate\s+is\s+{{SUCCESS_PCT}}\s+percent\s+\({{SUCCESS_QTY}}\/\d+\)(?:,\s+round-trip\s+min/avg/max\s+\=\s+)?(?:{{RTT_MIN}}/{{RTT_AVG}}/{{RTT_MAX}})?(?:\sms)?`
+  match `\s*$`
+  # Error out if raw data does not match any above rules.
+  match `.*` then abort "Could not parse line:"

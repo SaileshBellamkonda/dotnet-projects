@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/cisco_ios_show_object-group.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TYPE `Service|Network|V6-Service|V6-Network` required carry
+field NAME `\S+` required carry
+field DESCRIPTION `.+`
+field NESTED_GROUPS `\S+`
+field ANY `any`
+field HOST `((\d+\.\d+\.\d+\.\d+)|([A-Fa-f0-9:]+:+)+[A-Fa-f0-9]+)`
+field HOST_RANGE_START `\d+\.\d+\.\d+\.\d+`
+field HOST_RANGE_END `\d+\.\d+\.\d+\.\d+`
+field NETWORK `(\d+\.\d+\.\d+\.\d+)|([A-Fa-f0-9:]+:+[A-Fa-f0-9:]+)`
+field NETMASK `(\d+\.\d+\.\d+\.\d+)|((?:\d{1,3}))`
+field PROTOCOL `\S+`
+field PORT_MATCH `eq|neq|range|lt|gt`
+field PORT `(?<!range\s)\S+`
+field PORT_RANGE_START `(?<=range\s)\S+`
+field PORT_RANGE_END `\S+`
+field ICMP_TYPE `echo|echo-reply|administratively-prohibited|unreachable|port-unreachable|redirect|router-advertisement|router-solicitation|packet-too-big|time-exceeded|ttl-exceeded|parameter-problem`
+field ICMP6_TYPE `dhaad-reply|dhaad-request|echo-reply|echo-request|mld-query|mld-reduction|mld-report|mld-v2-report|mpd-advertisement|mpd-solicitation|nd-na|nd-ns|packet-too-big|parameter-problem|redirect|router-advertisement|router-renumbering|router-solicitation|time-exceeded|unreachable`
+
+state Start
+  match `(Service|Network|V6-Service|V6-Network)` then reset-all, fall-through
+  match `{{TYPE}}\s+object\s+group\s+{{NAME}}\s*$` then emit
+  match `\s+Description\s+{{DESCRIPTION}}$` then emit
+  match `\s+group-object\s+{{NESTED_GROUPS}}\s*$` then emit
+  match `\s+(host\s+{{HOST}}|range\s+{{HOST_RANGE_START}}\s+{{HOST_RANGE_END}}|{{ANY}}|{{NETWORK}}\s*/?{{NETMASK}})\s*$` then emit
+  match `\s+icmp\s+({{ICMP_TYPE}}|{{ICMP6_TYPE}})\s*$` then emit
+  match `\s+{{PROTOCOL}}\s+{{PORT_MATCH}}\s+({{PORT_RANGE_START}}\s+{{PORT_RANGE_END}}|{{PORT}})\s*$` then emit
+  match `\s+{{PROTOCOL}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

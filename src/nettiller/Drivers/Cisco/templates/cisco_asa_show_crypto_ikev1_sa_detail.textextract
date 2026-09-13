@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_asa_show_crypto_ikev1_sa_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SEQUENCE `\d+`
+field PEER `\d+\.\d+\.\d+\.\d+`
+field TYPE `\w+`
+field DIR `\w+`
+field REKEY `Yes|No`
+field STATE `\S+`
+field ENCRYPTION `\w+`
+field HASH `\w+`
+field AUTHENTICATION `\w+`
+field LIFETIME `\d+`
+
+state Start
+  match `IKE\s+Peer\s+Type\s+Dir\s+Rky\s+State\s+Encrypt\s+Hash\s+Auth\s+Lifetime\s*`
+  match `{{SEQUENCE}}\s+{{PEER}}\s+{{TYPE}}\s+{{DIR}}\s+{{REKEY}}\s+{{STATE}}\s+{{ENCRYPTION}}\s+{{HASH}}\s+{{AUTHENTICATION}}\s+{{LIFETIME}}\s*` then emit

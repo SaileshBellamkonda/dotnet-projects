@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Cisco package for NetTiller: the drivers of Cisco IOS, IOS XR, NX-OS and the ASA with their platform descriptions, detection fingerprints, config families and configuration rules, the port-state profiles and the command set of the IOS file transfer, and the verbs that add and remove them on the drivers scope of the NetTiller builder; the embedded templates for parsing their command output, converted from the upstream collection that the third-party notice of the package names, and the verbs that add, remove and replace them on the templates scope of a template engine.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\Profiles\NetTiller.Profiles.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Vendored templates">
+		<!-- The folder holds the converted templates of the four platforms (templates, catalog, licence, version, platform file) and no code. A file is embedded as templates/<name>, which the packs of the package read through EmbeddedTemplateSource. The git attributes file of the folder is not embedded. -->
+		<None Remove="templates\**" />
+		<EmbeddedResource Include="templates\**" Exclude="templates\**\.gitattributes" LogicalName="templates/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Cisco.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Drivers.Cisco" />
+	</ItemGroup>
+</Project>

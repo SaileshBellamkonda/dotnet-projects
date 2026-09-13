@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ipv6_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field IPV6_ADDRESS `\S+` collect placeholder "None"
+field ADMIN `\S+|\S+\s\S+`
+field PROTOCOL `\S+|\S+\s\S+`
+
+
+state Start
+  match `{{INTERFACE}}\s+\[{{ADMIN}}/{{PROTOCOL}}\]` then goto Interfaces
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state Interfaces
+  match `(\S+)\s+\[(\S+|\S+\s\S+)/(\S+|\S+\s\S+)\]` then emit, fall-through
+  match `{{INTERFACE}}\s+\[{{ADMIN}}/{{PROTOCOL}}\]`
+  match `\s+{{IPV6_ADDRESS}}`
+

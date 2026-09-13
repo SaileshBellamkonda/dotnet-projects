@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_mac_address-table.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\S+`
+field MAC_ADDRESS `\S+`
+field TYPE `\S+`
+field AGE `\S+`
+field SECURE `[TF]`
+field NTFY `[TF]`
+field PORTS `\S+`
+
+state Start
+  match `VLAN\s+MAC\s+Address\s+Type\s+age\s+Secure\s+NTFY\s+Ports` then fall-through
+  match `.*\s{{VLAN_ID}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{AGE}}\s+{{SECURE}}\s+{{NTFY}}\s+{{PORTS}}` then emit

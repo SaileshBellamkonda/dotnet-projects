@@ -1,0 +1,70 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controllers_fabric_fia_drops_ingress_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FIA `\S+`
+field CATEGORY `\S+`
+field FROM_SPAUI_DROP_0 `\d+`
+field ACCPT_TBL_0 `\d+`
+field CTL_LEN_0 `\d+`
+field SHORT_PKT_0 `\d+`
+field MAX_PKT_LEN_0 `\d+`
+field MIN_PKT_LEN_0 `\d+`
+field FROM_SPAUI_DROP_1 `\d+`
+field ACCPT_TBL_1 `\d+`
+field CTL_LEN_1 `\d+`
+field SHORT_PKT_1 `\d+`
+field MAX_PKT_LEN_1 `\d+`
+field MIN_PKT_LEN_1 `\d+`
+field TAIL_DRP `\d+`
+field VQI_DRP `\d+`
+field HEADER_PARSING_DRP `\d+`
+field PW_TO_NI_DRP `\d+`
+field NI_FROM_PW_DRP `\d+`
+field SP0_CRC_ERR `\d+`
+field SP0_BAD_ALIGN `\d+`
+field SP0_BAD_CODE `\d+`
+field SP0_ALIGN_FAIL `\d+`
+field SP0_PROT_ERR `\d+`
+field SP1_CRC_ERR `\d+`
+field SP1_BAD_ALIGN `\d+`
+field SP1_BAD_CODE `\d+`
+field SP1_ALIGN_FAIL `\d+`
+field SP1_PROT_ERR `\d+`
+
+state Start
+  match `\s*\*+\s+\S+` then emit, fall-through
+  match `\s*\*+\s+{{FIA}}\s+\*+`
+  match `Category:\s+{{CATEGORY}}`
+  match `\s+From\s+Spaui\s+Drop-0\s+{{FROM_SPAUI_DROP_0}}`
+  match `\s+accpt\s+tbl-0\s+{{ACCPT_TBL_0}}`
+  match `\s+ctl\s+len-0\s+{{CTL_LEN_0}}`
+  match `\s+short\s+pkt-0\s+{{SHORT_PKT_0}}`
+  match `\s+max\s+pkt\s+len-0\s+{{MAX_PKT_LEN_0}}`
+  match `\s+min\s+pkt\s+len-0\s+{{MIN_PKT_LEN_0}}`
+  match `\s+From\s+Spaui\s+Drop-1\s+{{FROM_SPAUI_DROP_1}}`
+  match `\s+accpt\s+tbl-1\s+{{ACCPT_TBL_1}}`
+  match `\s+ctl\s+len-1\s+{{CTL_LEN_1}}`
+  match `\s+short\s+pkt-1\s+{{SHORT_PKT_1}}`
+  match `\s+max\s+pkt\s+len-1\s+{{MAX_PKT_LEN_1}}`
+  match `\s+min\s+pkt\s+len-1\s+{{MIN_PKT_LEN_1}}`
+  match `\s+Tail\s+drp\s+{{TAIL_DRP}}`
+  match `\s+Vqi\s+drp\s+{{VQI_DRP}}`
+  match `\s+Header\s+parsing drp\s+{{HEADER_PARSING_DRP}}`
+  match `\s+pw\s+to\s+ni\s+drp\s+{{PW_TO_NI_DRP}}`
+  match `\s+ni\s+from\s+pw\s+drp\s+{{NI_FROM_PW_DRP}}`
+  match `\s+sp0\s+crc\s+err\s+{{SP0_CRC_ERR}}`
+  match `\s+sp0\s+bad\s+align\s+{{SP0_BAD_ALIGN}}`
+  match `\s+sp0\s+bad\s+code\s+{{SP0_BAD_CODE}}`
+  match `\s+sp0\s+align\s+fail\s+{{SP0_ALIGN_FAIL}}`
+  match `\s+sp0\s+prot\s+err\s+{{SP0_PROT_ERR}}`
+  match `\s+sp1\s+crc\s+err\s+{{SP1_CRC_ERR}}`
+  match `\s+sp1\s+bad\s+align\s+{{SP1_BAD_ALIGN}}`
+  match `\s+sp1\s+bad\s+code\s+{{SP1_BAD_CODE}}`
+  match `\s+sp1\s+align\s+fail\s+{{SP1_ALIGN_FAIL}}`
+  match `\s+sp1\s+prot\s+err\s+{{SP1_PROT_ERR}}`
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"

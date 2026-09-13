@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/cisco_ios_show_dmvpn.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PEER_NBMA `\S*?`
+field PEER_TUNNEL `\S*?`
+field STATE `\S*?`
+field UPTIME `\S*?`
+field ATTRIBUTE `\S*?`
+
+state Start
+  match `\s+\d+\s+{{PEER_NBMA}}\s+{{PEER_TUNNEL}}\s+{{STATE}}\s+{{UPTIME}}\s+{{ATTRIBUTE}}$` then emit
+  match `Legend.*`
+  match `\s+\D.*.*$`
+  match `=*$`
+  match `Interface.*$`
+  match `Type.*$`
+  match `\s*$`
+  match `\s+#\s+Ent\s+Peer\s+NBMA\s+Addr\s+Peer\s+Tunnel\s+Add\s+State\s+UpDn\s+Tm\s+Attrb`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

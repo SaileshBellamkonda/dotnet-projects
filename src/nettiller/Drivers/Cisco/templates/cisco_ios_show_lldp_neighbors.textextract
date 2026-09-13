@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_ios_show_lldp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR_NAME `.{0,20}(?<! )` required
+field LOCAL_INTERFACE `\S+` required
+field CAPABILITIES `[BRCWPSTO,]+`
+field NEIGHBOR_INTERFACE `\S+(?:\s+\S+)*` required
+
+state Start
+  match `Device.*ID` then goto LLDP
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `Capability\s+codes:`
+  match `\s+\(`
+  match `\s*$`
+  match `.` then abort
+
+state LLDP
+  match `{{NEIGHBOR_NAME}}\s*{{LOCAL_INTERFACE}}\s+\d+\s+(?:{{CAPABILITIES}}\s+)?{{NEIGHBOR_INTERFACE}}\s*$` then emit
+  match `Total\s+entries\s+displayed`
+  match `\s*$`
+  match `{{NEIGHBOR_NAME}}`
+  match `\s+{{LOCAL_INTERFACE}}\s+\d+\s+(?:{{CAPABILITIES}}\s+)?{{NEIGHBOR_INTERFACE}}\s*$` then emit
+  match `.` then abort

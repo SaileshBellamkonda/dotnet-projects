@@ -1,0 +1,64 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_hsrp_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+# Object names are based on pyATS/Genie parser (boolean values are left out)
+field INTERFACE `\S+`
+field VERSION `\d+`
+field GROUP_NUMBER `\d+`
+field PRIORITY `\d+`
+field HSRP_ROUTER_STATE `\w+(\(\w+\s+\w+\))?`
+field CONFIGURED_PRIORITY `\d+`
+field PREEMPT `.*`
+field LOWER_FWD_TRESHOLD `\d+`
+field UPPER_FWD_TRESHOLD `\d+`
+# Value TIMERS_HELLO_MSEC_FLAG
+# Value TIMERS_HOLD_MSEC_FLAG
+field TIMERS_HELLO_SEC `\d+`
+field TIMERS_HOLD_SEC `\d+`
+field PRIMARY_IPV4_ADDRESS `\S+`
+# Value VIRTUAL_IP_LEARN
+field SECONDARY_IPV4_ADDRESS `\S+`
+field ACTIVE_ROUTER `\S+`
+field ACTIVE_EXPIRE `\d+\.\d+`
+field ACTIVE_IP_ADDRESS `\S+`
+field ACTIVE_PRIORITY `\d+`
+field STANDBY_ROUTER `\S+`
+field STANDBY_EXPIRE `\d+\.\d+`
+field STANDBY_IP_ADDRESS `\S+`
+field STANDBY_PRIORITY `\d+`
+field AUTHENTICATION `\S+`
+field VIRTUAL_MAC_ADDRESS `\S+`
+field VIRTUAL_MAC_ADDRESS_STATUS `.*`
+field NUM_STATE_CHANGES `\d+`
+field LAST_STATE_CHANGE `\S+`
+field SESSION_NAME `\S+`
+
+state Start
+  match `{{INTERFACE}}\s+-\s+Group\s{{GROUP_NUMBER}}\s+\(HSRP-V{{VERSION}}\)\s\(IPv[46]\)\s*$`
+  match `\s+Local\s+state\s+is\s+{{HSRP_ROUTER_STATE}},\s+priority\s+{{PRIORITY}}\s+\(Cfged\s+{{CONFIGURED_PRIORITY}}\),\s+{{PREEMPT}}\s*$`
+  match `\s+.*lower:\s+{{LOWER_FWD_TRESHOLD}}\s+upper:\s+{{UPPER_FWD_TRESHOLD}}\s*$`
+  match `\s+Preemption\s+Delay.*$`
+  match `\s+Hellotime\s+{{TIMERS_HELLO_SEC}}.*holdtime\s+{{TIMERS_HOLD_SEC}}.*$`
+  match `\s+Next\s+hello\s+sent.*$`
+  match `\s+Virtual\s+IP\s+address\s+is\s+{{PRIMARY_IPV4_ADDRESS}}\s+.*$`
+  match `\s+Secondary\s+Virtual\s+IP\s+address\s+is\s+{{SECONDARY_IPV4_ADDRESS}}\s*$`
+  match `\s+Active\s+router\s+is\s+{{ACTIVE_ROUTER}}\s*$`
+  match `\s+Active\s+router\s+is\s+{{ACTIVE_IP_ADDRESS}}\s?,\s+priority\s+{{ACTIVE_PRIORITY}}\s+expires\s+in\s+{{ACTIVE_EXPIRE}}.*$`
+  match `\s+Standby\s+router\s+is\s+{{STANDBY_ROUTER}}\s*$`
+  match `\s+Standby\s+router\s+is\s+{{STANDBY_IP_ADDRESS}}\s?,\s+priority\s+{{STANDBY_PRIORITY}}\s+expires\s+in\s+{{STANDBY_EXPIRE}}.*$`
+  # catch clear text authetication:
+  match `\s+Authentication\stext\s+.*$`
+  match `\s+Authentication\s+{{AUTHENTICATION}},.*$`
+  match `\s+Virtual\s+mac\s+address\s+is\s+{{VIRTUAL_MAC_ADDRESS}}\s+\({{VIRTUAL_MAC_ADDRESS_STATUS}}\)\s*$`
+  match `\s+{{NUM_STATE_CHANGES}}\s+state\s+changes,\s+last\s+state\s+change\s+{{LAST_STATE_CHANGE}}\s*$`
+  match `\s+IP\s+redundancy\s+name\s+is\s+{{SESSION_NAME}}\s.*$`
+  match `\s+Secondary\s+VIP.*$`
+  # Catch secondary VIPs:
+  match `\s+\d+\.\d+\.\d+\.\d+$`
+  # Record data when empty line is found
+  match `\s*$` then emit
+  match `.` then abort

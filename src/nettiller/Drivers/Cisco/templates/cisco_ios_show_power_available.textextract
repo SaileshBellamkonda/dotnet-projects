@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/cisco_ios_show_power_available.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+####
+# For 4500 switches
+###
+field SYS_USED_WATTS `\d+`
+field SYS_AVAIL_WATTS `\d+`
+field INLINE_USED_WATTS `\d+`
+field INLINE_AVAIL_WATTS `\d+`
+field BACKPLANE_USED_WATTS `\d+`
+field BACKPLANE_AVAIL_WATTS `\d+`
+field TOTAL_USED_WATTS `\d+`
+field MAX_AVAIL_WATTS `\d+`
+
+state Start
+  match `Power.*Maximum` then goto SUMMARY
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state SUMMARY
+  match `System Power \(12V\)\s+{{SYS_USED_WATTS}}\s+{{SYS_AVAIL_WATTS}}` then fall-through
+  match `Inline Power \(-50V\)\s+{{INLINE_USED_WATTS}}\s+{{INLINE_AVAIL_WATTS}}` then fall-through
+  match `Backplane Power \(3.3V\)\s+{{BACKPLANE_USED_WATTS}}\s+{{BACKPLANE_AVAIL_WATTS}}` then fall-through
+  # Capture output that uses a phrase like not to exceed Total Maximum Available
+  match `Total\s+{{TOTAL_USED_WATTS}}.*Available\s=\s{{MAX_AVAIL_WATTS}}`
+  # Capture output that only displays digits
+  match `Total\s+{{TOTAL_USED_WATTS}}\s+{{MAX_AVAIL_WATTS}}`
+

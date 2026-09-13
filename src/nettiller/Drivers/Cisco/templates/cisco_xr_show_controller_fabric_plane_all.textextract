@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controller_fabric_plane_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PLANE_ID `\d+`
+field ADMIN_STATE `\S+`
+field PLANE_STATE `\S+`
+field UP_DN_COUNTER `\d+`
+field UP_MCAST_COUNTER `\d+`
+
+
+state Start
+  match `.+UTC`
+  match `Plane.+up->mcast`
+  match `Id.+counter\s+counter`
+  match `-.+`
+  match `{{PLANE_ID}}\s+{{ADMIN_STATE}}\s+{{PLANE_STATE}}\s+{{UP_DN_COUNTER}}\s+{{UP_MCAST_COUNTER}}` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

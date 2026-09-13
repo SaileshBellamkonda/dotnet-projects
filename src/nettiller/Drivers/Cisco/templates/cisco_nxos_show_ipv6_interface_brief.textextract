@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ipv6_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field IPV6_ADDRESS `[a-zA-Z0-9:/]+` required
+field LINKIPADDR `[a-zA-Z0-9:/]+`
+field STATUS `\S+/\S+`
+field PROTO `\S+`
+
+state Start
+  match `{{INTERFACE}}\s+{{IPV6_ADDRESS}}\s+{{STATUS}}/{{PROTO}}`
+  match `\s+{{LINKIPADDR}}` then emit
+

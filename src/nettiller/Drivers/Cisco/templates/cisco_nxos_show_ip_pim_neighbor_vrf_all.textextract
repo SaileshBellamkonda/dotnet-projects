@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_pim_neighbor_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field NEIGHBOR `\d+\.\d+\.\d+\.\d+` required
+field INTERFACE `[\w\./-]+`
+field UPTIME `\S+`
+field EXPIRES `\S+`
+field DR_PRIORITY `\S+`
+field BIDIR_CAPABLE `\S+`
+field BFD_STATE `\S+`
+field ECMP_REDIRECT_CAPABLE `\S+`
+
+state Start
+  match `\s*\^`
+  match `%\s+Invalid` then reset
+  match `\s*PIM Neighbor Status for VRF "{{VRF}}"\s*$`
+  match `\s*Neighbor\s+Interface\s+Uptime\s+Expires\s+DR\s+Bidir-\s+BFD\s+ECMP Redirect\s*$`
+  match `\s*Priority\s+Capable\s+State\s+Capable\s*$`
+  match `\s*{{NEIGHBOR}}\s+{{INTERFACE}}\s+{{UPTIME}}\s+{{EXPIRES}}\s+{{DR_PRIORITY}}\s+{{BIDIR_CAPABLE}}\s+{{BFD_STATE}}\s+{{ECMP_REDIRECT_CAPABLE}}\s*$` then emit
+  match `.` then abort
+
+at-end discard

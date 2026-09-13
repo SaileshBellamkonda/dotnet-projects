@@ -1,0 +1,175 @@
+# Converted from ntc_templates/templates/cisco_asa_show_interface_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field INTERFACE_NAME `.*`
+field LINK_STATUS `.*`
+field PROTOCOL_STATUS `.*`
+field HARDWARE_TYPE `[\w ]+`
+field BANDWIDTH `\d+\s+\w+`
+field DELAY `\d+\s+\w+`
+field DUPLEX `[Ff][Uu][Ll]{2}|[Hh][Aa][Ll][Ff]|[Aa][Uu][Tt][Oo]`
+field SPEED `\d+\s*\S+|[Aa][Uu][Tt][Oo]`
+field FLOWCONTROL_IN `\w+`
+field FLOWCONTROL_OUT `\w+`
+field BONDED_PORT `.+?`
+field DESCRIPTION `.*`
+field MAC_ADDRESS `[a-zA-Z0-9]+\.[a-zA-Z0-9]+\.[a-zA-Z0-9]+`
+field MTU `.+`
+field IP_ADDRESS `.+?`
+field NETMASK `.+?`
+field IN_PACKETS `\d+`
+field IN_BYTES `\d+`
+field NO_BUFFER `\d+`
+field BROADCASTS `\d+`
+field RUNTS `\d+`
+field GIANTS `\d+`
+field IN_ERRORS `\d+`
+field CRC `\d+`
+field FRAME `\d+`
+field OVERRUN `\d+`
+field IGNORED `\d+`
+field ABORT `\d+`
+field IN_PAUSE_RESUME `\d+`
+field IN_PAUSE `\d+`
+field IN_RESUME `\d+`
+field L2_DECODE_DROPS `\d+`
+field SWITCH_INGRESS_POLICY_DROPS `\d+`
+field OUT_PACKETS `\d+`
+field OUT_BYTES `\d+`
+field UNDERRUNS `\d+`
+field OUT_PAUSE_RESUME `\d+`
+field OUT_PAUSE `\d+`
+field OUT_RESUME `\d+`
+field OUT_ERRORS `\d+`
+field COLLISIONS `\d+`
+field INTERFACE_RESETS `\d+`
+field LATE_COLLISIONS `\d+`
+field DEFERRED `\d+`
+field OUT_DECODE_DROPS `\d+`
+field RATE_LIMIT_DROPS `\d+`
+field SWITCH_EGRESS_POLICY_DROPS `\d+`
+field IN_RESET_DROPS `\d+`
+field OUT_RESET_DROPS `\d+`
+field VLAN_ID `\d+`
+#
+# Control Point Interface States
+#
+field CONTROL_INTERFACE_NUMBER `\d+`
+field CONTROL_INTERFACE_CONFIG_STATUS `.+`
+field CONTROL_INTERFACE_STATE `.+`
+#
+# Queue Stats
+#
+# RXRING
+field RXRING_NUMBER `\d+` collect placeholder "None"
+field RXRING_PACKETS `\d+` collect placeholder "None"
+field RXRING_BYTES `\d+` collect placeholder "None"
+field RXRING_OVERRUN `\d+` collect placeholder "None"
+field RXRING_BLOCKS_FREE_CURR `\d+` collect placeholder "None"
+field RXRING_BLOCKS_FREE_LOW `\d+` collect placeholder "None"
+field RXRING_INTERFACE `.+?` collect placeholder "None"
+#
+# TXRING
+field TXRING_NUMBER `\d+` collect placeholder "None"
+field TXRING_PACKETS `\d+` collect placeholder "None"
+field TXRING_BYTES `\d+` collect placeholder "None"
+field TXRING_UNDERRUN `\d+` collect placeholder "None"
+field TXRING_BLOCKS_FREE_CURR `\d+` collect placeholder "None"
+field TXRING_BLOCKS_FREE_LOW `\d+` collect placeholder "None"
+field TXRING_INTERFACE `.+?` collect placeholder "None"
+
+
+state Start
+  match `Interface` then emit, fall-through
+  match `Interface\s+{{INTERFACE}}\s+"{{INTERFACE_NAME}}",\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}`
+  match `\s+Hardware\s+is\s+{{HARDWARE_TYPE}}.*BW\s+{{BANDWIDTH}}.*DLY\s+{{DELAY}}`
+  match `\s+Hardware\s+is\s+{{HARDWARE_TYPE}}.*MAC\s+address\s+{{MAC_ADDRESS}},\s+MTU\s+{{MTU}}`
+  match `\s+\S*{{DUPLEX}}\S*,\s+\S*?{{SPEED}}(?:\)|\S+)\s*$`
+  match `\s+Input\s+flow\s+control\s+is\s+{{FLOWCONTROL_IN}},\s+output\s+flow\s+control\s+is\s+{{FLOWCONTROL_OUT}}`
+  match `\s+Active\s+member\s+of\s+{{BONDED_PORT}}\s*$`
+  match `\s+Description:\s+{{DESCRIPTION}}`
+  match `\s+MAC\s+address\s+{{MAC_ADDRESS}}.*MTU\s+{{MTU}}\s*$`
+  match `\s+IP\s+[Aa]ddress\s+{{IP_ADDRESS}}(?:,\s+[Ss]ubnet\s+[Mm]ask\s+{{NETMASK}})?\s*$`
+  match `\s+{{IN_PACKETS}}\s+packets\s+input,\s+{{IN_BYTES}}\s+bytes,\s+{{NO_BUFFER}}\s+no\s+buffer`
+  match `\s+{{IN_PACKETS}}\s+packets\s+input,\s+{{IN_BYTES}}\s+bytes`
+  match `\s+Received\s+{{BROADCASTS}}\s+broadcasts,\s+{{RUNTS}}\s+runts,\s+{{GIANTS}}\s+giants`
+  match `\s+{{IN_ERRORS}}\s+input\s+errors,\s+{{CRC}}\s+CRC,\s+{{FRAME}}\s+frame,\s+{{OVERRUN}}\s+overrun,\s+{{IGNORED}}\s+ignored,\s+{{ABORT}}\s+abort`
+  match `\s+{{IN_PAUSE_RESUME}}\s+pause/resume\s+input`
+  match `\s+{{IN_PAUSE}}\s+pause\s+input,\s+{{IN_RESUME}}\s+resume\s+input`
+  match `\s+{{L2_DECODE_DROPS}}\s+L2\s+decode\s+drops`
+  match `\s+{{SWITCH_INGRESS_POLICY_DROPS}}\s+switch\s+ingress\s+policy\s+drops`
+  match `\s+{{OUT_PACKETS}}\s+packets\s+output,\s+{{OUT_BYTES}}\s+bytes,\s+{{UNDERRUNS}}\s+underruns`
+  match `\s+{{OUT_PACKETS}}\s+packets\s+output,\s+{{OUT_BYTES}}\s+bytes`
+  match `\s+{{OUT_PAUSE_RESUME}}\s+pause/resume\s+output`
+  match `\s+{{OUT_PAUSE}}\s+pause\s+output,\s+{{OUT_RESUME}}\s+resume\s+output`
+  match `\s+{{OUT_ERRORS}}\s+output\s+errors,\s+{{COLLISIONS}}\s+collisions,\s+{{INTERFACE_RESETS}}\s+interface\s+resets`
+  match `\s+{{LATE_COLLISIONS}}\s+late\s+collisions,\s+{{DEFERRED}}\s+deferred`
+  match `\s+{{OUT_DECODE_DROPS}}\s+output\s+decode\s+drops`
+  match `\s+{{RATE_LIMIT_DROPS}}\s+rate\s+limit\s+drops`
+  match `\s+{{SWITCH_EGRESS_POLICY_DROPS}}\s+switch\s+egress\s+policy\s+drops`
+  match `\s+{{IN_RESET_DROPS}}\s+input\s+reset\s+drops,\s+{{OUT_RESET_DROPS}}\s+output\s+reset\s+drops`
+  match `\s+input\s+queue`
+  match `\s+output\s+queue`
+  match `\s+Queue\s+Stats:`
+  match `\s+Traffic\s+Statistics`
+  match `\s+\d+\s+packets\s+dropped`
+  match `\s+\d+\s+minute\s+\w+\s+rate`
+  match `\s+VLAN\s+identifier\s+{{VLAN_ID}}`
+  match `\s+Control\s+Point\s+Interface\s+States` then goto ControlPoint
+  match `\s+RX\[{{RXRING_NUMBER}}\]:\s+{{RXRING_PACKETS}}\s+packets,\s+{{RXRING_BYTES}}\s+bytes,\s+{{RXRING_OVERRUN}}\s+overrun` then goto RXRingBlocks
+  match `\s+TX\[{{TXRING_NUMBER}}\]:\s+{{TXRING_PACKETS}}\s+packets,\s+{{TXRING_BYTES}}\s+bytes,\s+{{TXRING_UNDERRUN}}\s+underruns` then goto TXRingBlocks
+  match `\s+Available\s+for\s+allocation\s+to\s+a\s+context`
+  match `Interface` then emit, fall-through
+  match `Interface\s+{{INTERFACE}}\s+"{{INTERFACE_NAME}}",\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}`
+  match `\s+Topology\s+Information:` then goto Topology
+  match `\s*$`
+  match `.` then abort
+
+state ControlPoint
+  match `\s+Interface\s+number\s+is\s+{{CONTROL_INTERFACE_NUMBER}}`
+  match `\s+Interface\s+config\s+status\s+is\s+{{CONTROL_INTERFACE_CONFIG_STATUS}}`
+  match `\s+Interface\s+state\s+is\s+{{CONTROL_INTERFACE_STATE}}`
+  match `Interface` then emit, fall-through
+  match `Interface\s+{{INTERFACE}}\s+"{{INTERFACE_NAME}}",\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}` then goto Start
+  match `\s+Queue\s+Stats:`
+  match `\s+RX\[{{RXRING_NUMBER}}\]:\s+{{RXRING_PACKETS}}\s+packets,\s+{{RXRING_BYTES}}\s+bytes,\s+{{RXRING_OVERRUN}}\s+overrun` then goto RXRingBlocks
+  match `\s+TX\[{{TXRING_NUMBER}}\]:\s+{{TXRING_PACKETS}}\s+packets,\s+{{TXRING_BYTES}}\s+bytes,\s+{{TXRING_UNDERRUN}}\s+underruns` then goto TXRingBlocks
+
+state RXRingBlocks
+  match `\s+RX\[{{RXRING_NUMBER}}\]:\s+{{RXRING_PACKETS}}\s+packets,\s+{{RXRING_BYTES}}\s+bytes,\s+{{RXRING_OVERRUN}}\s+overrun`
+  match `\s+Blocks\s+free\s+curr/low:\s+{{RXRING_BLOCKS_FREE_CURR}}/{{RXRING_BLOCKS_FREE_LOW}}`
+  match `\s+Used\s+by\s+{{RXRING_INTERFACE}}\s*$`
+  match `\s+TX\[{{TXRING_NUMBER}}\]:\s+{{TXRING_PACKETS}}\s+packets,\s+{{TXRING_BYTES}}\s+bytes,\s+{{TXRING_UNDERRUN}}\s+underruns` then goto TXRingBlocks
+  match `\s+Topology\s+Information:` then goto Topology
+  match `\s+Control\s+Point\s+Interface\s+States` then goto ControlPoint
+  match `Interface` then emit, fall-through
+  match `Interface\s+{{INTERFACE}}\s+"{{INTERFACE_NAME}}",\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state TXRingBlocks
+  match `\s+TX\[{{TXRING_NUMBER}}\]:\s+{{TXRING_PACKETS}}\s+packets,\s+{{TXRING_BYTES}}\s+bytes,\s+{{TXRING_UNDERRUN}}\s+underruns`
+  match `\s+Blocks\s+free\s+curr/low:\s+{{TXRING_BLOCKS_FREE_CURR}}/{{TXRING_BLOCKS_FREE_LOW}}`
+  match `\s+Used\s+by\s+{{TXRING_INTERFACE}}\s*$`
+  match `\s+Topology\s+Information:` then goto Topology
+  match `\s+RX\[{{RXRING_NUMBER}}\]:\s+{{RXRING_PACKETS}}\s+packets,\s+{{RXRING_BYTES}}\s+bytes,\s+{{RXRING_OVERRUN}}\s+overrun` then goto RXRingBlocks
+  match `\s+Control\s+Point\s+Interface\s+States` then goto ControlPoint
+  match `Interface` then emit, fall-through
+  match `Interface\s+{{INTERFACE}}\s+"{{INTERFACE_NAME}}",\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state Topology
+  match `\s{4,}\S+`
+  match `\s+Control\s+Point\s+Interface\s+States` then goto ControlPoint
+  match `Interface` then emit, fall-through
+  match `Interface\s+{{INTERFACE}}\s+"{{INTERFACE_NAME}}",\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}` then goto Start
+  match `\s+RX\[{{RXRING_NUMBER}}\]:\s+{{RXRING_PACKETS}}\s+packets,\s+{{RXRING_BYTES}}\s+bytes,\s+{{RXRING_OVERRUN}}\s+overrun` then goto RXRingBlocks
+  match `\s+TX\[{{TXRING_NUMBER}}\]:\s+{{TXRING_PACKETS}}\s+packets,\s+{{TXRING_BYTES}}\s+bytes,\s+{{TXRING_UNDERRUN}}\s+underruns` then goto TXRingBlocks
+  match `\s*$`
+  match `.` then abort

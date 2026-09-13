@@ -1,0 +1,59 @@
+# Converted from ntc_templates/templates/cisco_asa_show_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROTOCOL `C|S|R|B|D|O|i|L|V` carry
+field TYPE `\w{0,2}` carry
+field NETWORK `\d+\.\d+\.\d+\.\d+|\S+` required carry
+field NETMASK `\d+\.\d+\.\d+\.\d+` carry
+field DISTANCE `\d+`
+field METRIC `\d+`
+field NEXTHOPIP `\d+\.\d+\.\d+\.\d+`
+field NEXTHOPIF `\S+`
+field UPTIME `\d\S+?`
+
+state Start
+  # Skips over the code line that explains what each code means
+  match `Codes:`
+  # Skips over the definitions for the codes
+  match `\s{6,}\S*\s-\s\S.*`
+  match `Gateway` then goto ROUTES
+  match `.` then abort
+
+state ROUTES
+  # Match regular routes with all data in same line
+  match `{{PROTOCOL}}(\s|\*){{TYPE}}\s+{{NETWORK}}\s+{{NETMASK}}\s\[{{DISTANCE}}\/{{METRIC}}\]\svia\s{{NEXTHOPIP}}(,\s{{UPTIME}}){0,1}(,\s{{NEXTHOPIF}}){0,1}\s*$` then emit
+  #
+  # Clear all non Filldown variables when line started with network that is variably subnetted
+  match `\s+[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}{{NETMASK}}\s*$` then reset
+  match `{{PROTOCOL}}(\s|\*){{TYPE}}\s+{{NETWORK}}\s\[{{DISTANCE}}\/{{METRIC}}\]\svia\s{{NEXTHOPIP}}(,\s{{UPTIME}}){0,1}(,\s{{NEXTHOPIF}}){0,1}\s*$` then emit
+  #
+  # Match multiline route statements
+  match `{{PROTOCOL}}(\s|\*){{TYPE}}\s+{{NETWORK}}\s+{{NETMASK}}\s*$`
+  #
+  # Match load-balanced routes
+  match `\s+\[{{DISTANCE}}\/{{METRIC}}\]\s+via\s+{{NEXTHOPIP}},(?:\s+{{UPTIME}},)?\s+{{NEXTHOPIF}}\s*$` then emit
+  #
+  # Match directly connected routes
+  match `{{PROTOCOL}}\s{{TYPE}}\s+{{NETWORK}}\sis\sdirectly\sconnected,\s{{NEXTHOPIF}}` then emit
+  match `{{PROTOCOL}}(\*){0,1}\s{{TYPE}}\s+{{NETWORK}}\s+{{NETMASK}}\sis\sdirectly\sconnected,\s{{NEXTHOPIF}}` then emit
+  match `\s+is\sdirectly\sconnected,\s{{NEXTHOPIF}}` then emit
+  #
+  # Match VPN routes
+  match `{{PROTOCOL}}\s+{{TYPE}}\s+{{NETWORK}}\s+{{NETMASK}}\s+connected\s+by\s+VPN\s+\(advertised\),\s+{{NEXTHOPIF}}\s*$` then emit
+  #
+  # Match multiline VPN routes
+  match `{{PROTOCOL}}\s+{{TYPE}}\s+{{NETWORK}}\s+{{NETMASK}}\s*$` then fall-through
+  match `\s+connected\s+by\s+VPN\s+\(advertised\),\s+{{NEXTHOPIF}}\s*$` then emit
+  #
+  # Clear all variables on empty lines
+  match `\s*$` then reset-all
+  #^${TYPE} -> Continue.Record
+  #^${TYPE}\s+${NETWORK}\s+${NETMASK}\s+\[\d+\/\d+\]\s+via\s+${GATEWAY}\,\s+${UPTIME},\s+${INTFC}\s*$$ -> Record
+  #^\s+\[\d+\/\d+\]\s+via\s+${GATEWAY}\,\s+${UPTIME},\s+${INTFC}\s*$$ -> Record
+  match `.` then abort
+
+at-end discard

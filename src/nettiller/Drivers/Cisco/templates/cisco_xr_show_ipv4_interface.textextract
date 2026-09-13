@@ -1,0 +1,70 @@
+# Converted from ntc_templates/templates/cisco_xr_show_ipv4_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `\S+`
+field PROTOCOL `\S+`
+field PROTOCOL_STATUS `\S+`
+field VRF `\S+`
+field VRF_ID `\S+`
+field IP_ADDRESS `\S+?`
+field SEC_IP_ADDRESS `\S+?` collect placeholder "None"
+field PREFIX_LENGTH `\d*`
+field SEC_PREFIX_LENGTH `\d*` collect placeholder "None"
+field MTU `\d+`
+field IP_MTU `\d+`
+field MULTICAST_GROUPS `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field OUT_ACL `.*`
+field IN_ACL `.*`
+field RPF_CHECK `\S+`
+
+
+state Start
+  match `(Mon?)|(Tue?)|(Wed?)|(Thu?)|(Fri?)|(Sat?)|(Sun?)\s.*$`
+  match `\S+\s+is` then emit, fall-through
+  match `{{INTERFACE}}\sis\s{{LINK_STATUS}},\s+{{PROTOCOL}}\sprotocol\sis\s{{PROTOCOL_STATUS}}.*$`
+  match `\s+Vrf\s+is\s+{{VRF}}\s+\(vrfid\s+{{VRF_ID}}\)`
+  match `\s+Internet\s+address\s+is\s+{{IP_ADDRESS}}/?{{PREFIX_LENGTH}}\s*$`
+  match `\s+Secondary\s+address\s+{{SEC_IP_ADDRESS}}/?{{SEC_PREFIX_LENGTH}}\s*$`
+  match `\s+Interface\s+is\s+unnumbered\S*`
+  match `\s+MTU\s+is\s+{{MTU}}\s+\({{IP_MTU}}\s+is\s+available\s+to\s+IP\)`
+  match `\s+Helper.*$`
+  match `\s+Multicast\s+reserved\s+groups\s+joined\:\s+{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+Multicast\s+reserved\s+groups\s+joined\:\s+\S+\s+{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+Multicast\s+reserved\s+groups\s+joined\:\s+\S+\s+\S+\s+{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+Multicast\s+reserved\s+groups\s+joined\:` then goto MULTICAST
+  match `\s+Internet\s+protocol.*$`
+  match `\s+Directed.*$`
+  match `\s+Outgoing\s+access\s+list\s+is\s+{{OUT_ACL}}`
+  match `\s+Inbound\s+(?:common)?\s+access\s+list\s+is\s+{{IN_ACL}}`
+  match `\s+Proxy.*$`
+  match `\s+ARP\s+EVPN.*$`
+  match `\s+ICMP\s+redirects.*$`
+  match `\s+ICMP\s+unreachables.*$`
+  match `\s+ICMP\s+mask.*$`
+  match `\s+Table.*$`
+  match `\s+mLACP.*$`
+  match `IP\s+unicast\s+RPF\s+check\s+is\s+{{RPF_CHECK}}`
+  match `RPF\s+mode.*$`
+  match `\s*$`
+  match `.` then abort
+
+state MULTICAST
+  match `\s+{{MULTICAST_GROUPS}}\s*$` then goto Start
+  match `\s+(?:\S+\s+){0}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){1}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){2}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){3}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){4}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){5}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){6}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){7}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){8}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){9}{{MULTICAST_GROUPS}}` then fall-through
+  match `\s+(?:\S+\s+){10}{{MULTICAST_GROUPS}}` then fall-through
+  match `.*` then goto Start
+  match `.` then abort "MULTICAST"

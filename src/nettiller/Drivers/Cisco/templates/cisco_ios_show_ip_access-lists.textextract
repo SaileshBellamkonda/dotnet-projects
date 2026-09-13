@@ -1,0 +1,52 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_access-lists.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ACL_TYPE `Standard|Extended` required carry
+field ACL_NAME `\S+` required carry
+field LINE_NUM `\d+`
+field ACTION `permit|deny`
+field PROTOCOL `\S+`
+field SRC_HOST `\d+\.\d+\.\d+\.\d+`
+field SRC_ANY `any`
+field SRC_NETWORK `\d+\.\d+\.\d+\.\d+`
+field SRC_WILDCARD `\d+\.\d+\.\d+\.\d+`
+field SRC_NETWORK_OBJECT_GROUP_NAME `\S+`
+field SRC_PORT_MATCH `eq|neq|precedence|range|tos|lt|gt`
+field SRC_PORT `(?<!range\s).+?`
+field SRC_PORT_RANGE_START `(?<=range\s)\S+`
+field SRC_PORT_RANGE_END `\S+`
+field DST_HOST `\d+\.\d+\.\d+\.\d+`
+field DST_ANY `any`
+field DST_NETWORK `\d+\.\d+\.\d+\.\d+`
+field DST_WILDCARD `\d+\.\d+\.\d+\.\d+`
+field DST_NETWORK_OBJECT_GROUP_NAME `\S+`
+field DST_PORT_MATCH `eq|neq|precedence|range|tos|lt|gt`
+field DST_PORT `(?<!range\s).+?`
+field DST_PORT_RANGE_START `(?<=range\s)\S+`
+field DST_PORT_RANGE_END `\S+`
+field SERVICE_OBJECT_GROUP_NAME `\S+`
+field FLAGS_MATCH `match-all|match-any`
+field TCP_FLAG `((\+|-|)ack(\s*?)|(\+|-|)established(\s*?)|(\+|-|)fin(\s*?)|(\+|-|)fragments(\s*?)|(\+|-|)psh(\s*?)|(\+|-|)rst(\s*?)|(\+|-|)syn(\s*?)|urg(\s*?))+`
+field LOG `log-input|log`
+field LOG_TAG `\S+`
+field ICMP_TYPE `administratively-prohibited|echo|echo-reply|mask-request|packet-too-big|parameter-problem|port-unreachable|redirect|router-advertisement|router-solicitation|time-exceeded|ttl-exceeded|unreachable`
+field TIME `\S+`
+field STATE `inactive|active`
+field MATCHES `\d+`
+
+state Start
+  match `(Standard|Extended)` then reset-all, fall-through
+  match `{{ACL_TYPE}}\s+IP\s+access\s+list\s+{{ACL_NAME}}\s*` then emit
+  match `\s+{{LINE_NUM}}\s+{{ACTION}}\s+({{PROTOCOL}}|{{SERVICE_OBJECT_GROUP_NAME}})\s+(host\s+{{SRC_HOST}}|{{SRC_ANY}}|{{SRC_NETWORK}}\s+{{SRC_WILDCARD}}|object-group\s+{{SRC_NETWORK_OBJECT_GROUP_NAME}})(\s+{{SRC_PORT_MATCH}}\s+|)({{SRC_PORT_RANGE_START}}\s+{{SRC_PORT_RANGE_END}}|{{SRC_PORT}}|)\s+(host\s+{{DST_HOST}}|{{DST_ANY}}|{{DST_NETWORK}}\s+{{DST_WILDCARD}}|object-group\s+{{DST_NETWORK_OBJECT_GROUP_NAME}})(\s+{{DST_PORT_MATCH}}\s+({{DST_PORT_RANGE_START}}\s+{{DST_PORT_RANGE_END}}|{{DST_PORT}}|)|\s+({{FLAGS_MATCH}}\s+|){{TCP_FLAG}}|)(\s+{{ICMP_TYPE}}|)(\s+{{LOG}}|)(\s+time-range\s+{{TIME}}\s+\({{STATE}}\)|)(?:\s+\({{MATCHES}}\s+\S+\)|)(\s+\(tag\s+=\s+{{LOG_TAG}}\)|)\s*$` then emit
+  match `\s+{{LINE_NUM}}\s+{{ACTION}}\s+({{SRC_NETWORK}},\s+wildcard\s+bits\s+{{SRC_WILDCARD}}|{{SRC_HOST}}|{{SRC_ANY}})(\s+{{LOG}}|)(\s+time-range\s+{{TIME}}\s+\({{STATE}}\)|)(?:\s+\({{MATCHES}}\s+\S+\)|)(\s+\(tag\s+=\s+{{LOG_TAG}}\)|)\s*$` then emit
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.*` then abort "Could not parse line:"
+
+at-end discard

@@ -1,0 +1,70 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controllers_fabric_fia_drops_egress_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FIA `\S+`
+field CATEGORY `\S+`
+field FROM_XBAR_UC_CRC_0 `\d+`
+field FROM_XBAR_UC_CRC_1 `\d+`
+field FROM_XBAR_UC_CRC_2 `\d+`
+field FROM_XBAR_UC_CRC_3 `\d+`
+field FROM_XBAR_UC_DRP_0 `\d+`
+field FROM_XBAR_UC_DRP_1 `\d+`
+field FROM_XBAR_UC_DRP_2 `\d+`
+field FROM_XBAR_UC_DRP_3 `\d+`
+field FROM_XBAR_MC_CRC_0 `\d+`
+field FROM_XBAR_MC_CRC_1 `\d+`
+field FROM_XBAR_MC_CRC_2 `\d+`
+field FROM_XBAR_MC_CRC_3 `\d+`
+field FROM_XBAR_MC_DRP_0 `\d+`
+field FROM_XBAR_MC_DRP_1 `\d+`
+field FROM_XBAR_MC_DRP_2 `\d+`
+field FROM_XBAR_MC_DRP_3 `\d+`
+field UC_DQ_PKT_LEN_CRC_RO_SEQ_LEN_ERROR_DRP `\d+`
+field UC_EQ_PKT_LEN_CRC_LOOKUP_DRP `\d+`
+field MC_RF_CRC_DRP `\d+`
+field MC_VL0_SRC0_BUFFER_FULL_DRP `\d+`
+field MC_VL1_SRC0_BUFFER_FULL_DRP `\d+`
+field MC_VL2_SRC0_BUFFER_FULL_DRP `\d+`
+field MC_VL3_SRC0_BUFFER_FULL_DRP `\d+`
+field MC_VL0_SRC1_BUFFER_FULL_DRP `\d+`
+field MC_VL1_SRC1_BUFFER_FULL_DRP `\d+`
+field MC_VL2_SRC1_BUFFER_FULL_DRP `\d+`
+field MC_VL3_SRC1_BUFFER_FULL_DRP `\d+`
+
+state Start
+  match `\s*\*+\s+\S+\s+\*+` then emit, fall-through
+  match `\s*\*+\s+{{FIA}}\s+\*+`
+  match `Category:\s+{{CATEGORY}}`
+  match `\s+From\s+Xbar\s+Uc\s+Crc-0\s+{{FROM_XBAR_UC_CRC_0}}`
+  match `\s+From\s+Xbar\s+Uc\s+Crc-1\s+{{FROM_XBAR_UC_CRC_1}}`
+  match `\s+From\s+Xbar\s+Uc\s+Crc-2\s+{{FROM_XBAR_UC_CRC_2}}`
+  match `\s+From\s+Xbar\s+Uc\s+Crc-3\s+{{FROM_XBAR_UC_CRC_3}}`
+  match `\s+From\s+Xbar\s+Uc\s+Drp-0\s+{{FROM_XBAR_UC_DRP_0}}`
+  match `\s+From\s+Xbar\s+Uc\s+Drp-1\s+{{FROM_XBAR_UC_DRP_1}}`
+  match `\s+From\s+Xbar\s+Uc\s+Drp-2\s+{{FROM_XBAR_UC_DRP_2}}`
+  match `\s+From\s+Xbar\s+Uc\s+Drp-3\s+{{FROM_XBAR_UC_DRP_3}}`
+  match `\s+From\s+Xbar\s+Mc\s+Crc-0\s+{{FROM_XBAR_MC_CRC_0}}`
+  match `\s+From\s+Xbar\s+Mc\s+Crc-1\s+{{FROM_XBAR_MC_CRC_1}}`
+  match `\s+From\s+Xbar\s+Mc\s+Crc-2\s+{{FROM_XBAR_MC_CRC_2}}`
+  match `\s+From\s+Xbar\s+Mc\s+Crc-3\s+{{FROM_XBAR_MC_CRC_3}}`
+  match `\s+From\s+Xbar\s+Mc\s+Drp-0\s+{{FROM_XBAR_MC_DRP_0}}`
+  match `\s+From\s+Xbar\s+Mc\s+Drp-1\s+{{FROM_XBAR_MC_DRP_1}}`
+  match `\s+From\s+Xbar\s+Mc\s+Drp-2\s+{{FROM_XBAR_MC_DRP_2}}`
+  match `\s+From\s+Xbar\s+Mc\s+Drp-3\s+{{FROM_XBAR_MC_DRP_3}}`
+  match `\s+Uc\s+dq\s+pkt-len-crc/RO-seq/len\s+error\s+drp\s+{{UC_DQ_PKT_LEN_CRC_RO_SEQ_LEN_ERROR_DRP}}`
+  match `\s+Uc\s+eq\s+pkt-len-crc/lookup-drp\s+{{UC_EQ_PKT_LEN_CRC_LOOKUP_DRP}}`
+  match `\s+Mc\s+rf\s+crc\s+drp\s+{{MC_RF_CRC_DRP}}`
+  match `\s+Mc\s+vl0\s+src0\s+buffer\s+full\s+drp\s+{{MC_VL0_SRC0_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl1\s+src0\s+buffer\s+full\s+drp\s+{{MC_VL1_SRC0_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl2\s+src0\s+buffer\s+full\s+drp\s+{{MC_VL2_SRC0_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl3\s+src0\s+buffer\s+full\s+drp\s+{{MC_VL3_SRC0_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl0\s+src1\s+buffer\s+full\s+drp\s+{{MC_VL0_SRC1_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl1\s+src1\s+buffer\s+full\s+drp\s+{{MC_VL1_SRC1_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl2\s+src1\s+buffer\s+full\s+drp\s+{{MC_VL2_SRC1_BUFFER_FULL_DRP}}`
+  match `\s+Mc\s+vl3\s+src1\s+buffer\s+full\s+drp\s+{{MC_VL3_SRC1_BUFFER_FULL_DRP}}`
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"

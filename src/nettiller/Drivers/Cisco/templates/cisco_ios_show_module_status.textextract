@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/cisco_ios_show_module_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODULE `\d+` key
+field MAC_ADDRESS `\S{4}\.\S{4}\.\S{4}(\sto\s\S{4}\.\S{4}\.\S{4})?`
+field MOD_HW `\S+`
+field MOD_FW `\S+(\s+\[\w+\])?`
+field MOD_SW `\S+`
+field STATUS `\S+`
+
+
+state Start
+  match `\s*Mod\s+MAC\s+addresses\s+Hw\s+Fw\s+Sw\s+Status\s*$` then goto ModStatus
+  # #1083 C9200L-24T
+  match `Switch\s+Ports\s+Model\s+Serial\sNo\.\s+MAC\saddress\s+Hw\sVer\.\s+Sw\sVer\.` then goto SwitchStack
+
+state ModStatus
+  match `---+`
+  match `\s*{{MODULE}}\s+{{MAC_ADDRESS}}\s+{{MOD_HW}}\s+{{MOD_FW}}\s+{{MOD_SW}}\s+{{STATUS}}\s*$` then emit
+  match `\s*{{MODULE}}\s+{{MOD_FW}}\s+{{MOD_SW}}\s+{{STATUS}}\s*$` then emit
+  match `Mod\s+Ports\s+Card\s+Type\s+Model\s+Serial` then stop
+  match `\s*Mod\s+Sub-Module\s+Model\s+Serial\s+Hw\s+Status\s*$` then stop
+  match `Mod\s+Online\s+Diag\s+Status` then stop
+  match `Mod\s+Redundancy\s+Role\s+Operating\s+Redundancy\s+Mode\s+Configured\s+Redundancy\s+Mode` then stop
+  match `Mod\s+Redundancy\s+Role\s+Operating\s+Mode\s+Configured\s+Mode\s+Redundancy\s+Status` then stop
+  match `\s*$`
+  match `.` then abort "NotInModStatus"
+
+state SwitchStack
+  # #1083 C9200L-24T
+  match `---+`
+  match `\s*{{MODULE}}\s+\d+\s+\S+\s+\S+\s+{{MAC_ADDRESS}}\s+{{MOD_HW}}\s+{{MOD_SW}}\s*$` then emit
+  #\s -> Record
+  match `\s*$`
+  match `.` then abort "NotInSwtichStack"
+

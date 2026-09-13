@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_spanning-tree_root.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\S+` required
+field PRIORITY `\S+` required
+field ROOT_ID `\S+` required
+field ROOT_COST `\d+` required
+field HELLO_TIME `\d+` required
+field MAX_AGE `\d+` required
+field FWD_DLY `\d+` required
+field ROOT_PORT `.*` required
+
+state Start
+  match `\s*Root\s*Hello\s*Max\s*Fwd$`
+  match `\s*Vlan\s*Root\sID\s*Cost\s*Time\s*Age\s*Dly\s*Root\s*Port$`
+  match `\s*-`
+  match `\s*{{VLAN_ID}}\s+{{PRIORITY}}\s+{{ROOT_ID}}+\s+{{ROOT_COST}}+\s+{{HELLO_TIME}}+\s+{{MAX_AGE}}+\s+{{FWD_DLY}}+\s+{{ROOT_PORT}}` then emit
+  match `.` then abort

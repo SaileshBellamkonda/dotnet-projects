@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_switchport.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field SWITCHPORT `.+`
+field SWITCHPORT_MONITOR `\S+(?:\s+\S+)?`
+field MODE `.+`
+field ACCESS_VLAN `\d+`
+field ACCESS_VLAN_NAME `.+`
+field NATIVE_VLAN `\d+`
+field NATIVE_VLAN_NAME `.+`
+field TRUNKING_VLANS `\S+`
+field VOICE_VLAN `\S+`
+
+state Start
+  match `Name:` then emit, fall-through
+  match `Name:\s+{{INTERFACE}}`
+  match `\s*Switchport:\s+{{SWITCHPORT}}`
+  match `\s*Switchport\s+Monitor:\s+{{SWITCHPORT_MONITOR}}`
+  match `\s*Operational\s+Mode:\s+{{MODE}}`
+  match `\s*Access\s+Mode\s+VLAN:\s+{{ACCESS_VLAN}}\s+\({{ACCESS_VLAN_NAME}}\)`
+  match `\s*Access\s+Mode\s+VLAN:\s+{{ACCESS_VLAN}}`
+  match `\s*Trunking\s+Native\s+Mode\s+VLAN:\s+{{NATIVE_VLAN}}\s+\({{NATIVE_VLAN_NAME}}\)`
+  match `\s*Trunking\s+Native\s+Mode\s+VLAN:\s+{{NATIVE_VLAN}}`
+  match `\s*Trunking\s+VLANs\s+Allowed:\s+{{TRUNKING_VLANS}}`
+  match `\s*Voice\s+VLAN:\s+{{VOICE_VLAN}}`
+  match `.+$`
+  match `.` then abort

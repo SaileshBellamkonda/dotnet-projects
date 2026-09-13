@@ -1,0 +1,60 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_transceiver.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+/\S+`
+field STATUS `not\s\w+|\w+`
+field MANUFACTURER `\S+`
+field TYPE `.+`
+field SERIAL `\S+`
+field PART_NUMBER `\S+`
+field PRODUCT_ID `\S+`
+
+state Start
+  match `\S+/\S+` then emit, fall-through
+  match `{{INTERFACE}}`
+  match `\s+transceiver\s+is\s+{{STATUS}}`
+  match `\s+type\s+is(\s+{{TYPE}})?`
+  match `\s+[nN]ame\s+is(\s+{{MANUFACTURER}})?`
+  match `\s+(Manufacturer's\s+)?part\s+number\s+is(\s+{{PART_NUMBER}})?`
+  match `\s+[sS]erial\s+number\s+is(\s+{{SERIAL}})?`
+  match `\s+transceiver\s+`
+  match `\s+[nN]ominal\s+`
+  match `\s+[rR]evision\s+`
+  match `\s+Link\s+`
+  match `\s+cable\s+type\s+is`
+  match `\s+cisco\s+id`
+  match `\s+[cC]isco\s+extended`
+  match `\s+[cC]isco\s+part\s+number`
+  match `\s+cisco\s+product\s+id\s+is(\s+{{PRODUCT_ID}})?`
+  match `\s+cisco\s+version\s+id`
+  match `\s+cisco\s+vendor\s+id`
+  match `\s*DOM\s+is\s+(Enabled|Disabled)`
+  match `\s*Lane\s+Number`
+  match `\s*SFP(\s+Detail)?\s+Diagnostics\s+Information`
+  match `\s*-+`
+  match `\s*(Alarms|Warnings)`
+  match `\s*(High|Low)`
+  match `\s*(Temperature|Voltage|Current|(Optical\s+)?[TR]x\s+Power)`
+  match `\s*T(x|ransmit)\s+Fault\s+[cC]ount`
+  match `\s+FC\s+Transmitter`
+  match `\s+Transmission\s+medium`
+  match `\s+Supported\s+speeds`
+  match `\s+.*\s+diagnostic\s+monitoring\s+type`
+  match `\s+Note:`
+  match `\s+firmware\s+version`
+  match `\s+Wavelength\s+tolerance`
+  match `\s+(host|media)\s+lane\s+count`
+  match `\s+\S+\s+module\s+temperature`
+  match `\s+\S+\s+operational\s+voltage`
+  match `\s+vendor\s+OUI`
+  match `\s+(date|clei|Advertising)\s+code`
+  match `\s+power\s+class`
+  match `\s+max\s+power`
+  match `\s+(near|far)-end\s+lane`
+  match `\s+(media|Host\s+electrical)\s+interface`
+  match `\s*$`
+  match `.` then abort

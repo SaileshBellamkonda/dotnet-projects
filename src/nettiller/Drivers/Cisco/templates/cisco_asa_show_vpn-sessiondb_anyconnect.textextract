@@ -1,0 +1,61 @@
+# Converted from ntc_templates/templates/cisco_asa_show_vpn-sessiondb_anyconnect.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SESSION_TYPE `\S+` carry required
+field USERNAME `\S+`
+field INDEX `\d+` required
+field ASSIGNED_IP `\d+\.\d+\.\d+\.\d+`
+field PUBLIC_IP `\S+`
+field ASSIGNED_IPV6 `\S+`
+field PROTOCOL `.+?`
+field LICENSE `.+?`
+field ENCRYPTION `.+?`
+field HASHING `.+?`
+field BYTES_TX `\d+`
+field BYTES_RX `\d+`
+field GROUP_POLICY `\S+`
+field TUNNEL_GROUP `\S+`
+field LOGIN_TIME `\d+:\d+:\d+`
+field LOGIN_TIME_ZONE `\S+`
+field LOGIN_WEEKDAY `\w+`
+field LOGIN_MONTH `\w+`
+field LOGIN_DAY `\d+`
+field LOGIN_YEAR `\d+`
+field DURATION `.+?`
+field INACTIVITY `.+?`
+field VLAN_MAPPING `\S+`
+field VLAN_ID `.+?`
+field AUDT_SESS_ID `.+?`
+field SECURITY_GRP `\S+`
+
+state Start
+  match `Session\s+Type:\s+{{SESSION_TYPE}}$` then goto Connection
+
+state Connection
+  match `\s*Username\s*:\s+{{USERNAME}}\s+Index\s+:\s*{{INDEX}}$`
+  match `\s*Username\s*:\s+{{USERNAME}}$`
+  match `\s*Index\s*:\s+{{INDEX}}$`
+  match `\s*Assigned\s+IP\s*:\s+{{ASSIGNED_IP}}\s+Public\s*IP\s*:\s*{{PUBLIC_IP}}$`
+  match `\s*Assigned\s+IP\s*:\s+{{ASSIGNED_IP}}$`
+  match `\s*Assigned\s+IPv6\s*:\s+{{ASSIGNED_IPV6}}$`
+  match `\s*Public\s+IP\s*:\s+{{PUBLIC_IP}}$`
+  match `\s*Protocol\s+:\s+{{PROTOCOL}}$`
+  match `\s*License\s+:\s*{{LICENSE}}$`
+  match `\s*Encryption\s+:\s*{{ENCRYPTION}}$`
+  match `\s*Hashing\s+:\s*{{HASHING}}$`
+  match `\s*Bytes\s+Tx\s+:\s+{{BYTES_TX}}\s+Bytes\s+Rx\s+:\s+{{BYTES_RX}}$`
+  match `\s*Group\s+Policy\s+:\s+{{GROUP_POLICY}}\s+Tunnel\s+Group\s+:\s+{{TUNNEL_GROUP}}$`
+  match `\s*Group\s+Policy\s+:\s+{{GROUP_POLICY}}$`
+  match `\s*Tunnel\s+Group\s+:\s+{{TUNNEL_GROUP}}$`
+  match `\s*Login\s+Time\s+:\s+{{LOGIN_TIME}}\s+{{LOGIN_TIME_ZONE}}\s+{{LOGIN_WEEKDAY}}\s+{{LOGIN_MONTH}}\s+{{LOGIN_DAY}}\s+{{LOGIN_YEAR}}$`
+  match `\s*Duration\s+:\s+{{DURATION}}$`
+  match `\s*Inactivity\s+:\s+{{INACTIVITY}}$`
+  match `\s*VLAN\s+Mapping\s+:\s+{{VLAN_MAPPING}}\s+VLAN\s+:\s+{{VLAN_ID}}$`
+  match `\s*Audt\s+Sess\s+ID\s+:\s+{{AUDT_SESS_ID}}$`
+  match `\s*Security\s+Grp\s+:\s+{{SECURITY_GRP}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

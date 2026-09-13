@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/cisco_ios_show_power_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+####
+# For 4500 switches
+###
+field PS `\S+` required
+field INPUT_TYPE `\S+`
+field INPUT_STATUS `off|good|err-disable`
+field MODEL `\S+` carry
+field TYPE `.+?`
+field STATUS `off|good|err-disable`
+field FAN_SENSOR `\w+` carry
+field INLINE_STATUS `good|n.a.` carry
+
+state Start
+  match `Supply.*Model` then goto POWER
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+
+state POWER
+  match `{{PS}}\s+{{MODEL}}\s+{{TYPE}}\s+{{STATUS}}\s+{{FAN_SENSOR}}\s+{{INLINE_STATUS}}` then emit
+  match `{{PS}}\s{25}{{INPUT_TYPE}}\s+{{INPUT_STATUS}}` then emit
+  # Capture just INPUT_STATUS when INPUT_TYPE field is blank
+  match `{{PS}}\s{32}{{INPUT_STATUS}}` then emit
+  match `$` then reset-all

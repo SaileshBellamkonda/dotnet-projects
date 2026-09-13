@@ -1,0 +1,64 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_eigrp_topology.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROCESS_ID `\d+` carry
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field CODE `\S+` required
+field NETWORK `\d+\.\d+\.\d+\.\d+`
+field PREFIX_LENGTH `\d+`
+field SUCCESSORS `\d+`
+field FD `\d+|Inaccessible`
+field TAG `\d+`
+field ADV_ROUTER `\d+\.\d+\.\d+\.\d+|\w+` collect placeholder "None"
+field ADV_FD `\d+` collect placeholder "None"
+field ADV_RD `\d+` collect placeholder "None"
+field OUT_INTERFACE `\S+` collect placeholder "None"
+field SOURCE `R\S+`
+
+state Start
+  # Captures Process ID and Router ID
+  match `.+AS\({{PROCESS_ID}}\)/ID\({{ROUTER_ID}}\)`
+  # Skips over the code line that explains what each code means
+  match `Codes:`
+  # Skips over the definitions for the codes
+  match `\s*\S\s-\s\S+`
+  # Matches a route and captures if ${TAG} is use for the route and then moves to Gateway section
+  match `{{CODE}}\s+{{NETWORK}}/{{PREFIX_LENGTH}},\s+{{SUCCESSORS}}\s+successors,\s+FD\s+is\s+{{FD}},\s+tag\s+is\s+{{TAG}}` then goto Gateway
+  # Matches a route and captures it and then moves to Gateway section
+  match `{{CODE}}\s+{{NETWORK}}/{{PREFIX_LENGTH}},\s+{{SUCCESSORS}}\s+successors,\s+FD\s+is\s+{{FD}}` then goto Gateway
+  # If it doesn't match anything above, this just acknowledges a new line
+  match `\s*$`
+  # This will throw an error if there are no matches
+  match `.` then abort
+
+state Gateway
+  # This captures adv router, FD to router, and Reported Distance(RD)
+  match `\s*via\s+{{ADV_ROUTER}}\s+\({{ADV_FD}}/{{ADV_RD}}\),\s+{{OUT_INTERFACE}}`
+  # This captures the advertising router and outgoing interface
+  match `\s*via\s+{{ADV_ROUTER}},\s+{{OUT_INTERFACE}}`
+  # This captures the scenarion where the route is injected via Redistribution.
+  match `\s*via\s+{{SOURCE}}`
+  # This will not capture anything but if it encounters another route, it will continue and record what it already captured
+  match `\S+\s+(?:\d+(?:\.|)){4}/\d+,\s+\d+\s+successors` then emit, fall-through
+  # These are the same as above and capture the next set of routes
+  match `{{CODE}}\s+{{NETWORK}}/{{PREFIX_LENGTH}},\s+{{SUCCESSORS}}\s+successors,\s+FD\s+is\s+{{FD}},\s+tag\s+is\s+{{TAG}}`
+  match `{{CODE}}\s+{{NETWORK}}/{{PREFIX_LENGTH}},\s+{{SUCCESSORS}}\s+successors,\s+FD\s+is\s+{{FD}}`
+  # If it encounters another AS/Router ID it will continue and record what it just captured
+  match `.+AS\(\d+\)/ID` then emit, fall-through
+  # If it encounters it again, it will continue, but clear all captured data other than Filldown Values
+  match `.+AS\(\d+\)/ID` then reset-all, fall-through
+  # It will start the process over again if it encounters a new process ID / router id
+  match `.+AS\({{PROCESS_ID}}\)/ID\({{ROUTER_ID}}\)`
+  match `Codes:` then goto Start
+  # If it doesn't match anything above, this just acknowledges a new line
+  match `\s*$`
+  # This will throw an error if there are no matches
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort
+

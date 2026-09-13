@@ -1,0 +1,79 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `.+?`
+field PROTOCOL_STATUS `.+?`
+field IP_ADDRESS `\S+?` collect placeholder "None"
+field PREFIX_LENGTH `\d*` collect placeholder "None"
+field VRF `\S+`
+field MTU `\d+`
+field IP_HELPER `\d+\.\d+\.\d+\.\d+` collect placeholder "None"
+field OUTGOING_ACL `.*?`
+field INBOUND_ACL `.*?`
+
+
+state Start
+  match `\S` then emit, fall-through
+  match `{{INTERFACE}}\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}\s*$`
+  match `\s+Internet\s+address\s+is\s+{{IP_ADDRESS}}/?{{PREFIX_LENGTH}}\s*$`
+  match `\s+Internet\s+address\s+will\s+be\s+negotiated`
+  match `\s+Secondary\s+address\s+{{IP_ADDRESS}}/?{{PREFIX_LENGTH}}\s*$`
+  match `.+VPN\s+Routing/Forwarding\s+"{{VRF}}"`
+  match `\s+MTU\s+is\s+{{MTU}}\s+bytes`
+  match `\s+Helper\s+address(es|)\s(is|are)\s+{{IP_HELPER}}\s*$` then goto HELPERS
+  match `\s+Outgoing\s+(?:Common\s+)?access\s+list\s+is\s+not\s+set`
+  match `\s+Outgoing\s+(?:Common\s+)?access\s+list\s+is\s+{{OUTGOING_ACL}}\s*$`
+  match `\s+Inbound\s+(?:Common\s+)?access\s+list\s+is\s+not\s+set`
+  match `\s+Inbound\s+(?:Common\s+)?access\s+list\s+is\s+{{INBOUND_ACL}}\s*$`
+  match `\s+Internet\s+protocol`
+  match `\s+Interface\s+is\s+unnumbered`
+  match `\s+Peer\s+address`
+  match `\s+Dialer`
+  match `\s+Broadcast`
+  match `\s+Multicast`
+  match `\s+2[2-5]\d\.`
+  match `\s+Address\s+determined`
+  match `\s+Peer`
+  match `\s+Directed`
+  match `\s+MTU`
+  match `\s+Helper`
+  match `\s+Directed`
+  match `\s+Outgoing`
+  match `\s+Inbound`
+  match `\s+.*Proxy`
+  match `\s+Security`
+  match `\s+Split`
+  match `\s+ICMP`
+  match `\s+IP\s+(?:fast|Fast|Flow|Normal|CEF|Null|multicast|route|output|access|Clear)`
+  match `\s+Downstream`
+  match `\s+Associated`
+  match `\s+Topology`
+  match `\s+Router`
+  match `\s+TCP`
+  match `\s+RTP`
+  match `\s+Probe`
+  match `\s+Policy`
+  match `\s+Network\s+address\s+`
+  match `\s+BGP`
+  match `\s+Sampled\s+Netflow`
+  match `\s+IP\s+(Routed|Bridged)\s+Flow`
+  match `\s+(Input|Output|Post)\s+.*features`
+  match `\s+(IPv4\s+)?WCCP`
+  match `\s+IP\s+verify\s+source\s+reachable`
+  match `\s+\d+\s+(suppressed\s+)?verification\s+drop(s)?`
+  match `\s*IP\s+Distributed\s+switching\s+is`
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort
+
+state HELPERS
+  match `\s+{{IP_HELPER}}\s*$`
+  match `\s+Directed` then goto Start
+  match `.*` then abort

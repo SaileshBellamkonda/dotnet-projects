@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_asa_show_resource_usage.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field RESOURCE `.+?` required
+field CURRENT `\d+`
+field PEAK `\d+`
+field LIMIT `\S+`
+field DENIED `\d+`
+field CONTEXT `.+?`
+
+
+state Start
+  match `Resource\s+Current\s+Peak\s+Limit\s+Denied\s+Context\s*$` then goto Start_record
+  match `\s*$`
+  match `.` then abort
+
+state Start_record
+  match `{{RESOURCE}}\s+{{CURRENT}}\s+{{PEAK}}\s+{{LIMIT}}\s+{{DENIED}}\s+{{CONTEXT}}\s*$` then emit
+  match `S\s+=\s+System:\s+Combined\s+context\s+limits`
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"

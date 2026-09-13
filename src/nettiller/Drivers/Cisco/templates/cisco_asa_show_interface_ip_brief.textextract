@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_asa_show_interface_ip_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field IP_ADDRESS `\S+`
+field STATUS `up|down|admin(istratively)? down`
+field PROTO `up|down`
+
+state Start
+  match `Interface\s+IP-Address\s+OK\?\s+Method\s+Status\s+Protocol\s*$`
+  match `{{INTERFACE}}\s+{{IP_ADDRESS}}\s+\w+\s+\w+\s+{{STATUS}}\s+{{PROTO}}` then emit
+  match `\s*$`
+  match `.` then abort

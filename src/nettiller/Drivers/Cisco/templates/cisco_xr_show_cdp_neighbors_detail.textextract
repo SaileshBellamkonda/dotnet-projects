@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/cisco_xr_show_cdp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CHASSIS_ID `\S+` required
+field NEIGHBOR_NAME `.*`
+field MGMT_ADDRESS `.*`
+field PLATFORM `.*`
+field NEIGHBOR_INTERFACE `.*`
+field LOCAL_INTERFACE `.*`
+field NEIGHBOR_DESCRIPTION `.*`
+field CAPABILITIES `.*`
+
+state Start
+  match `Device ID: {{CHASSIS_ID}}`
+  match `SysName : {{NEIGHBOR_NAME}}`
+  match `Entry address\(es\):` then goto GetIP
+  match `Platform: {{PLATFORM}},  Capabilities: {{CAPABILITIES}}`
+  match `Interface: {{LOCAL_INTERFACE}}`
+  match `Port ID \(outgoing port\): {{NEIGHBOR_INTERFACE}}`
+  match `Version :` then goto GetVersion
+
+state GetIP
+  match `.*IP.+address: {{MGMT_ADDRESS}}` then goto Start
+
+state GetVersion
+  match `{{NEIGHBOR_DESCRIPTION}}` then emit, goto Start
+

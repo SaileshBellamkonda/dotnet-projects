@@ -1,0 +1,49 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_forwarding_adjacency.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+# Nexus 7k have multiple slots
+field SLOT `\d+` carry
+field NEXTHOP `(?:\d{1,3}\.){3}\d{1,3}` required
+field REWRITE `\S+` required
+field INTERFACE `\S+` required
+field ORIGIN_AS `\S+`
+field PEER_AS `\S+`
+field NEIGHBOR `\S+`
+
+state Start
+  # Extract slot #, if available (Nexus 7k)
+  match `slot\s+{{SLOT}}`
+  match `====`
+  # Match headers
+  match `IPv4\s+adjacency\s+information`
+  match `next-hop\s+rewrite\s+info\s+interface\s*$` then goto Entries
+  match `next-hop\s+rewrite\s+info\s+interface\s+Origin\s+AS\s+Peer\s+AS\s+Neighbor` then goto EntriesDetail
+  # Empty and unknowns lines
+  match `\s*$`
+  match `.` then abort
+
+state Entries
+  # Ignore delimiter
+  match `--------`
+  # Match single adjacency entry (brief view)
+  match `{{NEXTHOP}}\s+{{REWRITE}}\s+{{INTERFACE}}` then emit
+  # New slot?
+  match `slot\s+{{SLOT}}` then goto Start
+  # Empty and unknowns lines
+  match `\s*$`
+  match `.` then abort
+
+state EntriesDetail
+  # Ignore delimiter
+  match `--------`
+  # Match single adjacency entry (detailed view)
+  match `{{NEXTHOP}}\s+{{REWRITE}}\s+{{INTERFACE}}\s*(?:{{ORIGIN_AS}}\s+{{PEER_AS}}\s+{{NEIGHBOR}})?` then emit
+  # New slot?
+  match `slot\s+{{SLOT}}` then goto Start
+  # Empty and unknowns lines
+  match `\s*$`
+  match `.` then abort

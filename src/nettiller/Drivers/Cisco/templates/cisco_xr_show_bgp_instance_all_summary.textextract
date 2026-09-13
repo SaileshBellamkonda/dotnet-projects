@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_xr_show_bgp_instance_all_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INSTANCE_ID `\d+` carry
+field INSTANCE_NAME `\S+` carry
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field LOCAL_AS `\d+` carry
+field BGP_NEIGH `\d+\.\d+\.\d+\.\d+` required
+field NEIGH_AS `\d+`
+field MSG_RCVD `\d+`
+field MSG_SENT `\d+`
+field IN_QUEUE `\d+`
+field OUT_QUEUE `\d+`
+field UP_DOWN `\S+`
+field STATE_PFXRCD `\S+`
+
+state Start
+  match `\s*BGP instance {{INSTANCE_ID}}: '{{INSTANCE_NAME}}'\s*$`
+  match `\s*BGP router identifier {{ROUTER_ID}}, local AS number {{LOCAL_AS}}\s*$`
+  match `\s*Neighbor\s+Spk\s+AS\s+MsgRcvd\s+MsgSent\s+TblVer\s+InQ\s+OutQ\s+Up/Down\s+St/PfxRcd\s*$`
+  match `\s*{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+\d+\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}\s*$` then emit

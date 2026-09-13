@@ -1,0 +1,56 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_all_crypto_map.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MATCHED_ADDRESS `\S+`
+field CONNECTION_TYPE `\S+`
+field MAP `\S+` required
+field SEQ `\d+` required
+field PFS `group\d|\s*`
+field PEER `\S+`
+field IKEV1_PHASE1_MODE `\S+`
+field IKEV1_TRANSFORM_SET `\S+(\s\S+)*?`
+field IKEV2_MODE `\S+`
+field ISAKMP_DYNAMIC `\S+`
+field INTERFACE `\S+` backfill
+field SA_SEC `\d+`
+field SA_KB `\d+`
+field TFC_PACKETS `\S\S`
+
+state Start
+  # Value's address , start of block
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\smatch\saddress\s{{MATCHED_ADDRESS}}\s*$` then goto ReadBlockLines
+  match `.` then abort
+
+state ReadBlockLines
+  #1 Fake start, block "match address" to trigger recording of current block
+  match `crypto\s+map\s\S+\s\d+\s+match\s+address\s\S+\s*$` then emit, fall-through
+  #1 Real capture of "match address" start of new record
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\smatch\saddress\s{{MATCHED_ADDRESS}}\s*$`
+  #
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sset\sconnection-type\s{{CONNECTION_TYPE}}\s*$`
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sset\spfs\s{{PFS}}\s*$`
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sset\speer\s{{PEER}}\s*$`
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sset\sikev1\sphase1-mode\s{{IKEV1_PHASE1_MODE}}\s*$`
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sset\sikev1\stransform-set\s{{IKEV1_TRANSFORM_SET}}\s*$`
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sset\sikev2\smode\s{{IKEV2_MODE}}\s*$`
+  # SA Second/Byte alone or in different combinations
+  match `crypto\smap\s\S+\s\d+\sset\ssecurity-association\slifetime\sseconds\s{{SA_SEC}}\s*$`
+  match `crypto\smap\s\S+\s\d+\sset\ssecurity-association\slifetime\skilobytes\s{{SA_KB}}\s*$`
+  match `crypto\smap\s\S+\s\d+\sset\ssecurity-association\slifetime\skilobytes\s{{SA_KB}}\sseconds\s{{SA_SEC}}\s*$`
+  match `crypto\smap\s\S+\s\d+\sset\ssecurity-association\slifetime\sseconds\s{{SA_SEC}}\skilobytes\s{{SA_KB}}\s*$`
+  #2 Fake start, block "match address" to trigger recording of current block
+  match `crypto\s+map\s\S+\s\d+\sipsec-isakmp\sdynamic\s{{ISAKMP_DYNAMIC}}\s*$` then emit, fall-through
+  #2 Real capture of "match address" start of new record
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\sipsec-isakmp\sdynamic\s{{ISAKMP_DYNAMIC}}\s*$`
+  #
+  #3 no crypto map only at end of each block, if unset (add -> Record for safety)
+  match `{{TFC_PACKETS}}\scrypto\smap\s{{MAP}}\s{{SEQ}}\sset\stfc-packets\s*$` then emit
+  #4 Interface only after multiple blocks, FillUp
+  match `crypto\smap\s{{MAP}}\sinterface\s{{INTERFACE}}\s*$`
+  #
+  match `\s*$`
+  match `.` then abort

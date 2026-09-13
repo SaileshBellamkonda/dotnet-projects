@@ -1,0 +1,43 @@
+# Converted from ntc_templates/templates/cisco_ios_show_cts_pacs.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AID `\S+`
+field PAC_TYPE `.*`
+field INITIATOR_ID `\S+`
+field AUTHENTICATOR_ID_INFO `.*`
+field TIME `\d+:\d+:\d+`
+field TIMEZONE `\w+`
+field WEEKDAY `Mon|Tue|Wed|Thu|Fri|Sat|Sun`
+field MONTH `\w+`
+field DAY `\d+`
+field YEAR `\d+`
+field PAC_OPAQUE `\S+`
+field REFRESH_TIMER `\S+`
+field REFRESH_TIMER_STOPPED `Refresh\s+timer\s+stopped`
+field ERROR `No\s+PACs\s+found\s+in\s+the\s+key\s+store\.`
+field SECONDS_WAITING_FOR_SERVER `\d+`
+
+state Start
+  match `\s*Load\s+for\s+five\s+secs\s*:`
+  match `\s*Time\s+source\s+is\s+`
+  match `-+\s+show\s+(?:cts|sga-binos)\s+pacs\s+-+`
+  match `{{ERROR}}` then emit
+  match `\s*AID\s*:\s+{{AID}}`
+  match `\s*PAC-Info\s*:`
+  match `\s+PAC-type\s+=\s+{{PAC_TYPE}}`
+  match `\s+AID\s*:`
+  match `\s+I-ID\s*:\s+{{INITIATOR_ID}}`
+  match `\s+A-ID-Info\s*:\s+{{AUTHENTICATOR_ID_INFO}}`
+  match `\s+Credential\s+Lifetime\s*:\s+{{TIME}}\s+{{TIMEZONE}}(\s+{{WEEKDAY}})?\s+{{MONTH}}\s+{{DAY}}(\s+{{YEAR}})?`
+  match `\s*PAC-Opaque\s*:\s+{{PAC_OPAQUE}}`
+  match `\s*Refresh\s+timer\s+is\s+set\s+for\s+{{REFRESH_TIMER}}`
+  match `\s*{{REFRESH_TIMER_STOPPED}}\s*,\s+provisioning\s+jobs\s+in\s+session`
+  match `\s*$`
+  match `\s*Reqid=\S+\s+\S+`
+  match `\s*Refresh\s+delayed\s+for\s+{{SECONDS_WAITING_FOR_SERVER}}\s+seconds\s+waiting\s+for\s+server\s+address\s+information`
+  match `\S+$`
+  match `.*` then abort

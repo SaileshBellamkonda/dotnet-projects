@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/cisco_xr_admin_show_platform.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NODE `\S+`
+field TYPE `\S+`
+field STATE `(\S+(\s\S+)*)`
+field CONFIG_STATE `\S+`
+
+state Start
+  match `(\S+\s+){2}PLIM(\s+\S+){2,3}\s*$` then goto XRvChassis
+  match `\-+` then goto Normal
+  match `Location`
+  match `Node`
+  match `(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s\S{3}\s+\d`
+  match `.` then abort
+
+state Normal
+  # show platform
+  match `{{NODE}}\s+{{TYPE}}\s+{{STATE}}\s+({{CONFIG_STATE}})?` then emit
+  # admin show platform
+  match `{{NODE}}\s+{{TYPE}}\s+\S+\s+{{STATE}}\s+({{CONFIG_STATE}})?` then emit
+  match `.` then abort
+
+state XRvChassis
+  match `{{NODE}}\s+{{TYPE}}\s+\S+\s+{{STATE}}\s+({{CONFIG_STATE}})?` then emit
+  match `\-+`
+  match `.` then abort

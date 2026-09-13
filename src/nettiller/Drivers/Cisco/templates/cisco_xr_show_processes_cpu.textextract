@@ -1,0 +1,14 @@
+# Converted from ntc_templates/templates/cisco_xr_show_processes_cpu.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CPU_1_MIN `\d+`
+field CPU_5_MIN `\d+`
+field CPU_15_MIN `\d+`
+
+state Start
+  match `CPU utilization for one minute:\s{{CPU_1_MIN}}%;\s+five minutes:\s+{{CPU_5_MIN}}%;\s+fifteen minutes:\s+{{CPU_15_MIN}}%` then emit
+

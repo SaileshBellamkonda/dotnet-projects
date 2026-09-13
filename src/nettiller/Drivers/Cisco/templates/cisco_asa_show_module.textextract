@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/cisco_asa_show_module.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODULE `\d+|sfr|ips|cxsc` key
+field CARDTYPE `\S.+?`
+field MODEL `\S+`
+field SERIAL `\w+`
+
+state Start
+  match `Mod\s+Card\s+Type\s+Model\s+Serial\s+No\.` then goto Status
+  match `.` then abort
+
+state Status
+  match `-+`
+  match `\s*{{MODULE}}\s+{{CARDTYPE}}(\s+{{MODEL}})?(\s+{{SERIAL}})?\s*$` then emit
+  match `\s*Mod\s+MAC\s+Address\s+Range\s+Hw\s+Version\s+Fw\s+Version\s+Sw\s+Version` then stop
+  match `\s*$`
+  match `.` then abort "Status"
+

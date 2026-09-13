@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_adjacency.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\S+` required
+field MAC_ADDRESS `\S+` required
+field PREF `\d+` required
+field SOURCE `\S+` required
+field INTERFACE `\S+` required
+# Flags:
+# # - Adjacencies Throttled for Glean
+# G - Adjacencies of vPC peer with G/W bit
+field FLAGS `[G#]*`
+
+state Start
+  # Ignore headers
+  match `.*?-\s+Adjacencies`
+  match `IP\s+Adjacency\s+Table`
+  match `Total\s+number\s+of\s+entries:`
+  # Jump to a list of entries:
+  match `Address\s+MAC\s+Address\s+Pref\s+Source\s+Interface` then goto Entries
+  # Process empty and unknown lines
+  match `\s*$`
+  match `.` then abort
+
+state Entries
+  # Entry with optional flags
+  match `{{IP_ADDRESS}}\s+{{MAC_ADDRESS}}\s+{{PREF}}\s+{{SOURCE}}\s+{{INTERFACE}}\s*{{FLAGS}}$` then emit
+  # Process empty and unknown lines
+  match `\s*$`
+  match `.` then abort

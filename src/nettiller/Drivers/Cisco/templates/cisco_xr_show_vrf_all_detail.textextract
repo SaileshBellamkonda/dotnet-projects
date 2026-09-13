@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/cisco_xr_show_vrf_all_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+`
+field RD `\S+|not set`
+field RT_IMPORT `\S+` collect placeholder "None"
+field RT_EXPORT `\S+` collect placeholder "None"
+field VPN_ID `\S+|not set`
+field MODE `\S+`
+field DESCRIPTION `[\S\s]+|not set`
+field INTERFACES `[\w\./-]+` collect placeholder "None"
+
+state Start
+  match `\s*VRF\s\S+;\sRD\s.+;\sVPN\sID\s.+\s*$` then emit, fall-through
+  match `\s*VRF {{VRF}}; RD {{RD}}; VPN ID {{VPN_ID}}\s*$`
+  match `\s*VRF mode: {{MODE}}\s*$`
+  match `\s*Description {{DESCRIPTION}}\s*$`
+  match `\s*Import\sVPN.*:+\s*$` then goto Rt_Import
+  match `\s*Export\sVPN.*:+\s*$` then goto Rt_Export
+  match `\s*Interfaces:+s*$` then goto Interfaces
+
+state Interfaces
+  match `\s*{{INTERFACES}}\s*$`
+  match `\s*Address family.+$` then goto Start
+
+state Rt_Import
+  match `\s*{{RT_IMPORT}}\s*$`
+  match `\s*(Export\sVPN.*:|No\simport\sroute\spolicy)+\s*$` then goto Rt_Export
+
+state Rt_Export
+  match `\s*{{RT_EXPORT}}\s*$`
+  match `\s*No\simport\sroute\spolicy+\s*$` then goto Start

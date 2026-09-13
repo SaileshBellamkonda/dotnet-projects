@@ -1,0 +1,175 @@
+# Converted from ntc_templates/templates/cisco_asa_show_vpn-sessiondb_detail_l2l.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SESSION_TYPE `\S+` carry required
+field CONNECTION `\S+` carry
+field INDEX `\d+` carry
+field IP_ADDRESS `\S+` carry
+field PROTOCOL `.+?` carry
+field ENCRYPTION `.+?` carry
+field HASHING `.+?` carry
+field TOTAL_BYTES_TRANSMITTED `\d+` carry
+field TOTAL_BYTES_RECEIVED `\d+` carry
+field LOGIN_TIME `\d+:\d+:\d+` carry
+field LOGIN_TIME_ZONE `\S+` carry
+field LOGIN_WEEKDAY `\w+` carry
+field LOGIN_MONTH `\w+` carry
+field LOGIN_DAY `\d+` carry
+field LOGIN_YEAR `\d+` carry
+field DURATION `.+?` carry
+field FILTER_NAME `.*?` carry
+field TOTAL_IKE_SESSIONS `\d+` carry
+field TOTAL_IPSEC_SESSIONS `\d+` carry
+field CONNECTION_TYPE `\S+`
+field SESSION_ID `\d+`
+field UDP_SRC_PORT `\d+`
+field UDP_DST_PORT `\d+`
+field NEGOTIAION_MODE `\w+`
+field AUTHENTICATION_MODE `\w+`
+field REMOTE_AUTHENTICATION_MODE `\S+|`
+field LOCAL_AUTHENTICATION_MODE `\S+|`
+field ENCRYPTION_METHOD `\S+`
+field HASH_METHOD `\w+`
+field REKEY_INTERVAL `\d+`
+field REKEY_INTERVAL_UNIT `\S+`
+field REKEY_TIME_LEFT `\d+`
+field REKEY_TIME_LEFT_UNIT `\S+`
+field REKEY_DATA_INTERVAL `\d+`
+field REKEY_DATA_INTERVAL_UNIT `\S+`
+field REKEY_DATA_REMAINING `\d+`
+field REKEY_DATA_REMAINING_UNIT `\S+`
+field IDLE_TIMEOUT_INTERVAL `\d+`
+field IDLE_TIMEOUT_INTERVAL_UNIT `\S+`
+field IDLE_TIMEOUT_REMAINING `\d+`
+field IDLE_TIMEOUT_REMAINING_UNIT `\S+`
+field PRF `\S+`
+field DH_GROUP `\d+`
+field IPV6_FILTER_NAME `.*?`
+field LOCAL_ADDRESS_NETWORK `\d+\.\d+\.\d+\.\d+`
+field LOCAL_ADDRESS_MASK `\d+\.\d+\.\d+\.\d+`
+field REMOTE_ADDRESS_NETWORK `\d+\.\d+\.\d+\.\d+`
+field REMOTE_ADDRESS_MASK `\d+\.\d+\.\d+\.\d+`
+field ENCAPSULATION `\w+`
+field PFS_GROUP `\d+`
+field BYTES_TRANSMITTED `\d+`
+field BYTES_RECEIVED `\d+`
+field PACKETS_TRANSMITTED `\d+`
+field PACKETS_RECEIVED `\d+`
+field REVAL_TIMEOUT `\d+`
+field REVAL_TIMOUT_UNIT `\S+`
+field REVAL_TIMEOUT_REMAINING `\d+`
+field REVAL_TIMEOUT_REMAINING_UNIT `\S+`
+field STATUS_QUERY_INTERVAL `\S+`
+field STATUS_QUERY_INTERVAL_UNIT `\S+`
+field EAP_OVER_UDP_TIMER `\d+`
+field EAP_OVER_UDP_TIMER_UNIT `\S+`
+field POSTURE_HOLDTIME_REMAINING `\d+`
+field POSTURE_HOLDTIME_REMAINING_UNIT `\S+`
+field POSTURE_TOKEN `.*?`
+field REDIRECT_URL `.*?`
+
+
+state Start
+  match `Session\s+Type:\s+{{SESSION_TYPE}}\s+Detailed\s*$` then goto Connection
+  match `\s*$`
+  match `.` then abort
+
+state Connection
+  match `\s*Connection\s*:(\s+{{CONNECTION}})?\s*$`
+  match `\s*Index\s*:\s+{{INDEX}}\s+IP\s+Addr\s*:\s+{{IP_ADDRESS}}\s*$`
+  match `\s*Protocol\s*:\s+{{PROTOCOL}}(?:\s+Encryption\s*:\s+{{ENCRYPTION}}|)\s*$`
+  match `\s*Encryption\s*:\s+{{ENCRYPTION}}\s+Hashing\s*:\s+{{HASHING}}\s*$`
+  match `\s*Encryption\s*:\s+{{ENCRYPTION}}\s*$`
+  match `\s*Hashing\s*:\s+{{HASHING}}\s*$`
+  match `\s*Bytes\s+Tx\s*:\s+{{TOTAL_BYTES_TRANSMITTED}}\s+Bytes\s+Rx\s*:\s+{{TOTAL_BYTES_RECEIVED}}\s*$`
+  match `\s*Login\s+Time\s*:\s+{{LOGIN_TIME}}\s+{{LOGIN_TIME_ZONE}}\s+{{LOGIN_WEEKDAY}}\s+{{LOGIN_MONTH}}\s+{{LOGIN_DAY}}\s+{{LOGIN_YEAR}}\s*$`
+  match `\s*Duration\s*:\s+{{DURATION}}\s*$`
+  match `\s*Filter\s+Name\s*:\s*{{FILTER_NAME}}\s*$`
+  match `\s*IKE(?:[Vv]\d|)\s+Sessions:\s+{{TOTAL_IKE_SESSIONS}}\s+IPSec\s+Sessions:\s+{{TOTAL_IPSEC_SESSIONS}}\s*$`
+  match `\s*IKE(?:[Vv]\d|)\s+Tunnels:\s*{{TOTAL_IKE_SESSIONS}}\s*$`
+  match `\s*IP[Ss]ec\s+Tunnels:\s*{{TOTAL_IPSEC_SESSIONS}}\s*$`
+  match `\s*IP[Ss]ecOverNatT\s+Tunnels:\s*{{TOTAL_IPSEC_SESSIONS}}\s*$`
+  match `\s*{{CONNECTION_TYPE}}:\s*$` then fall-through
+  match `\s*IKE(?:[Vv]\d|):` then goto IKE
+  match `\s*IP[Ss]ec:` then goto IPSec
+  match `\s*NAC:` then goto NAC
+  match `\s*Connection\s*:` then emit, fall-through
+  match `\s*Connection\s*:\s+{{CONNECTION}}\s*$`
+  match `Session\s+Type` then emit, fall-through
+  match `Session\s+Type` then reset-all, fall-through
+  match `Session\s+Type:\s+{{SESSION_TYPE}}\s+Detailed\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state IKE
+  match `\s*(Session|Tunnel)\s+ID\s*:\s+(?:\d+\.|){{SESSION_ID}}\s*$`
+  match `\s*UDP\s+Src\s+Port\s*:\s+{{UDP_SRC_PORT}}\s+UDP\s+Dst\s+Port\s*:\s+{{UDP_DST_PORT}}\s*$`
+  match `\s*Rem\s+Auth\s+Mode\s*:\s*{{REMOTE_AUTHENTICATION_MODE}}\s*$`
+  match `\s*Loc\s+Auth\s+Mode\s*:\s*{{LOCAL_AUTHENTICATION_MODE}}\s*$`
+  match `\s*IKE\s+Neg\s+Mode\s*:\s+{{NEGOTIAION_MODE}}\s+Auth\s+Mode\s*:\s+{{AUTHENTICATION_MODE}}\s*$`
+  match `\s*Encryption\s*:\s+{{ENCRYPTION_METHOD}}\s+Hashing\s*:\s+{{HASH_METHOD}}\s*$`
+  match `\s*Encapsulation\s+:\s*{{ENCAPSULATION}}\s*$`
+  match `\s*Rekey\s+Int\s+\([Tt]\):\s+{{REKEY_INTERVAL}}\s+{{REKEY_INTERVAL_UNIT}}\s+Rekey\s+Left\([Tt]\):\s+{{REKEY_TIME_LEFT}}\s+{{REKEY_TIME_LEFT_UNIT}}\s*$`
+  match `\s*Rekey\s+Int\s+\([Dd]\):\s+{{REKEY_DATA_INTERVAL}}\s+{{REKEY_DATA_INTERVAL_UNIT}}\s+Rekey\s+Left\([Dd]+\):\s+{{REKEY_DATA_REMAINING}}\s+{{REKEY_DATA_REMAINING_UNIT}}\s*$`
+  match `\s*(?:PRF\s*:\s+{{PRF}}\s+|)D\/H\s+Group\s*:\s+{{DH_GROUP}}\s*$`
+  match `\s*Filter\s+Name\s+:\s*{{FILTER_NAME}}\s*$`
+  match `\s*IPv6\s+Filter\s+:\s*{{IPV6_FILTER_NAME}}\s*$`
+  match `\s*\S+:\s*$` then emit, fall-through
+  match `\s*{{CONNECTION_TYPE}}:\s*$` then fall-through
+  match `\s*IKE(?:[Vv]\d|):` then goto IKE
+  match `\s*IP[Ss]ec(?:OverNatT|):` then goto IPSec
+  match `\s*NAC:` then goto NAC
+  match `\s*Connection\s*:` then emit, fall-through
+  match `\s*Connection\s*:\s+{{CONNECTION}}\s*$` then goto Connection
+  match `Session\s+Type` then emit, fall-through
+  match `Session\s+Type` then reset-all, fall-through
+  match `Session\s+Type:\s+{{SESSION_TYPE}}\s+Detailed\s*$` then goto Connection
+  match `\s*$`
+  match `.` then abort
+
+state IPSec
+  match `\s*(Session|Tunnel)\s+ID\s*:\s+(?:\d+\.|){{SESSION_ID}}\s*$`
+  match `\s*Local\s+Addr\s*:\s+{{LOCAL_ADDRESS_NETWORK}}\/{{LOCAL_ADDRESS_MASK}}`
+  match `\s*Remote\s+Addr\s*:\s+{{REMOTE_ADDRESS_NETWORK}}\/{{REMOTE_ADDRESS_MASK}}`
+  match `\s*Encryption\s*:\s+{{ENCRYPTION_METHOD}}\s+Hashing\s*:\s+{{HASH_METHOD}}\s*$`
+  match `\s*Encapsulation\s*:\s+{{ENCAPSULATION}}(?:\s+PFS\s+Group\s*:\s+{{PFS_GROUP}}|)\s*$`
+  match `\s*Rekey\s+Int\s+\([Tt]\):\s+{{REKEY_INTERVAL}}\s+{{REKEY_INTERVAL_UNIT}}\s+Rekey\s+Left\([Tt]\):\s+{{REKEY_TIME_LEFT}}\s+{{REKEY_TIME_LEFT_UNIT}}\s*$`
+  match `\s*Rekey\s+Int\s+\([Dd]\):\s+{{REKEY_DATA_INTERVAL}}\s+{{REKEY_DATA_INTERVAL_UNIT}}\s+Rekey\s+Left\([Dd]+\):\s+{{REKEY_DATA_REMAINING}}\s+{{REKEY_DATA_REMAINING_UNIT}}\s*$`
+  match `\s*Idle\s+Time\s+Out\s*:\s+{{IDLE_TIMEOUT_INTERVAL}}\s+{{IDLE_TIMEOUT_INTERVAL_UNIT}}\s+Idle\s+TO\s+Left\s*:\s+{{IDLE_TIMEOUT_REMAINING}}\s+{{IDLE_TIMEOUT_REMAINING_UNIT}}\s*$`
+  match `\s*Bytes\s+Tx\s*:\s+{{BYTES_TRANSMITTED}}\s+Bytes\s+Rx\s*:\s+{{BYTES_RECEIVED}}\s*$`
+  match `\s*Pkts\s+Tx\s*:\s+{{PACKETS_TRANSMITTED}}\s+Pkts\s+Rx\s*:\s+{{PACKETS_RECEIVED}}\s*$`
+  match `\s*\S+:\s*$` then emit, fall-through
+  match `\s*{{CONNECTION_TYPE}}:\s*$` then fall-through
+  match `\s*IKE(?:[Vv]\d|):` then goto IKE
+  match `\s*IP[Ss]ec(?:OverNatT|):` then goto IPSec
+  match `\s*NAC:` then goto NAC
+  match `\s*Connection\s*:` then emit, fall-through
+  match `\s*Connection\s*:\s+{{CONNECTION}}\s*$` then goto Connection
+  match `Session\s+Type` then emit, fall-through
+  match `Session\s+Type` then reset-all, fall-through
+  match `Session\s+Type:\s+{{SESSION_TYPE}}\s+Detailed\s*$` then goto Connection
+  match `\s*$`
+  match `.` then abort
+
+state NAC
+  match `\s*Reval\s+Int\s+\(\w\)\s*:\s+{{REVAL_TIMEOUT}}\s+{{REVAL_TIMOUT_UNIT}}\s+Reval\s+Left\s*\(\w\)\s*:\s+{{REVAL_TIMEOUT_REMAINING}}\s+{{REVAL_TIMEOUT_REMAINING_UNIT}}\s*$`
+  match `\s*SQ\s+Int\s+\(\w\)\s*:\s+{{STATUS_QUERY_INTERVAL}}\s+{{STATUS_QUERY_INTERVAL_UNIT}}\s+EoU\s+Age\(\w\)\s*:\s+{{EAP_OVER_UDP_TIMER}}\s+{{EAP_OVER_UDP_TIMER_UNIT}}\s*$`
+  match `\s*Hold\s+Left\s+\(\w\)\s*:\s+{{POSTURE_HOLDTIME_REMAINING}}\s+{{POSTURE_HOLDTIME_REMAINING_UNIT}}\s+Posture\s+Token\s*:\s*{{POSTURE_TOKEN}}\s*$`
+  match `\s*Redirect\s+URL\s*:\s*{{REDIRECT_URL}}\s*$`
+  match `\s*\S+:\s*$` then emit, fall-through
+  match `\s*{{CONNECTION_TYPE}}:\s*$` then fall-through
+  match `\s*IKE(?:[Vv]\d|):` then goto IKE
+  match `\s*IP[Ss]ec(?:OverNatT|):` then goto IPSec
+  match `\s*NAC:` then goto NAC
+  match `\s*Connection\s*:` then emit, fall-through
+  match `\s*Connection\s*:\s+{{CONNECTION}}\s*$` then goto Connection
+  match `Session\s+Type` then emit, fall-through
+  match `Session\s+Type` then reset-all, fall-through
+  match `Session\s+Type:\s+{{SESSION_TYPE}}\s+Detailed\s*$` then goto Connection
+  match `\s*$`
+  match `.` then abort
+

@@ -1,0 +1,45 @@
+# Converted from ntc_templates/templates/cisco_ios_show_adjacency.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field ENDPOINT `\S+` required
+field REWRITE_HEADERS `[A-F0-9]+` collect placeholder "None"
+field RECURSIVE_INTERFACE `\S+`
+field RECURSIVE_NEXTHOP `\S+`
+
+state Start
+  match `Protocol\s+Interface\s+Address\s*$` then goto Entries
+
+state Entries
+  match `IP.*?\(\d+\).*?$` then emit, fall-through
+  match `IP\s+{{INTERFACE}}\s+{{ENDPOINT}}\(\d+\).*?$`
+  match `\s+connectionid`
+  match `\s+\d+\s+packets,\s+\d+\s+bytes`
+  match `\s+epoch\s+\d+`
+  match `\s+sourced\s+in\s+sev-epoch`
+  match `\s+punt\s+\(rate-limited\)\s+packets`
+  match `\s+empty\s+encap\s+string`
+  match `\s+P2P-ADJ`
+  match `\s+Encap\s+length\s+\d+`
+  match `\s+{{REWRITE_HEADERS}}$`
+  match `\s+L2\s+destination\s+address`
+  match `\s+Link-type\s+after\s+encap:\s+`
+  match `\s+Inject\s+p2mp\s+Multicast`
+  match `\s+ARP`
+  match `\s+Tun\s+endpt`
+  match `\s+Next\s+chain\s+element:` then goto Chain
+  match `\s+CEF\s+expires:`
+  match `\s+refresh:`
+  match `\s+Epoch:`
+  match `\s*$`
+  match `.` then abort
+
+state Chain
+  match `\s+IP\sadj\sout\sof\s{{RECURSIVE_INTERFACE}},\saddr\s{{RECURSIVE_NEXTHOP}}$` then goto Entries
+  match `\s+{{RECURSIVE_INTERFACE}}` then goto Entries
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,57 @@
+# Converted from ntc_templates/templates/cisco_ios_show_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SOFTWARE_IMAGE `\S+`
+field VERSION `.+?`
+field RELEASE `\S+`
+field ROMMON `\S+`
+field HOSTNAME `\S+`
+field UPTIME `.+`
+field UPTIME_YEARS `\d+`
+field UPTIME_WEEKS `\d+`
+field UPTIME_DAYS `\d+`
+field UPTIME_HOURS `\d+`
+field UPTIME_MINUTES `\d+`
+field RELOAD_REASON `.+?`
+field RUNNING_IMAGE `\S+`
+field HARDWARE `\S+|\S+\d\S+` collect placeholder "None"
+field SERIAL `\w+` collect placeholder "None"
+field CONFIG_REGISTER `\S+`
+field MAC_ADDRESS `[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}` collect placeholder "None"
+field RESTARTED `.+`
+
+state Start
+  match `.*Software,*\s+\({{SOFTWARE_IMAGE}}\),\sVersion\s{{VERSION}},*\s+RELEASE.*\({{RELEASE}}\)`
+  # CUST-SPECIAL:
+  match `.*Software,*\s+\({{SOFTWARE_IMAGE}}\),\sVersion\s{{VERSION}},*\s+\S+.*:{{RELEASE}}`
+  match `.*Software,*\s+\({{SOFTWARE_IMAGE}}\),\sVersion\s{{VERSION}},`
+  match `ROM:\s+{{ROMMON}}`
+  match `\s*{{HOSTNAME}}\s+uptime\s+is\s+{{UPTIME}}` then fall-through
+  match `.*\s+uptime\s+is.*\s+{{UPTIME_YEARS}}\syear` then fall-through
+  match `.*\s+uptime\s+is.*\s+{{UPTIME_WEEKS}}\sweek` then fall-through
+  match `.*\s+uptime\s+is.*\s+{{UPTIME_DAYS}}\sday` then fall-through
+  match `.*\s+uptime\s+is.*\s+{{UPTIME_HOURS}}\shour` then fall-through
+  match `.*\s+uptime\s+is.*\s+{{UPTIME_MINUTES}}\sminute`
+  match `[sS]ystem\s+image\s+file\s+is\s+"(.*?):{{RUNNING_IMAGE}}"`
+  match `(?:[lL]ast\s+reload\s+reason:|System\s+returned\s+to\s+ROM\s+by)\s+{{RELOAD_REASON}}\s*$`
+  match `[Pp]rocessor\s+board\s+ID\s+{{SERIAL}}`
+  match `[Cc]isco\s+{{HARDWARE}}\s+\(.+\).+`
+  match `[Cc]onfiguration\s+register\s+is\s+{{CONFIG_REGISTER}}`
+  match `Base\s+[Ee]thernet\s+MAC\s+[Aa]ddress\s+:\s+{{MAC_ADDRESS}}`
+  match `System\s+restarted\s+at\s+{{RESTARTED}}$`
+  match `Switch\s+Port` then goto Stack
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Switch\s\d+` then goto Stack
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+
+state Stack
+  match `[Ss]ystem\s+[Ss]erial\s+[Nn]umber\s+:\s+{{SERIAL}}`
+  match `[Mm]odel\s+[Nn]umber\s+:\s+{{HARDWARE}}\s*`
+  match `[Cc]onfiguration\s+register\s+is\s+{{CONFIG_REGISTER}}`
+  match `Base [Ee]thernet MAC [Aa]ddress\s+:\s+{{MAC_ADDRESS}}`

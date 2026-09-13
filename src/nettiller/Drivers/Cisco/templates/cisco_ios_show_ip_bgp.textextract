@@ -1,0 +1,51 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_bgp.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field STATUS `[bdhimrsSx*>]` carry
+field PATH_SELECTION `[bdhimrsSx*> ]` carry
+field ROUTE_SOURCE `[bdhimrsSx*> ]` carry
+field NETWORK `\S{0,18}` carry
+field NEXT_HOP `\S{0,15}` required
+field METRIC `\S{0,10}` carry
+field LOCAL_PREF `\S{0,6}`
+field WEIGHT `\S{0,6}`
+field AS_PATH `.*?`
+field ORIGIN `[ie\?]`
+
+state Start
+  # Since using mostly position, play it safe and ensure we see header first
+  match `\s+Network\s+Next Hop\s+Metric\s+LocPrf\s+Weight\s+Path` then goto Bgp_table
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state Bgp_table
+  # Account for show ip bgp vpnv4 vrf command
+  match `Route\s+Distinguisher`
+  #
+  #
+  # Match if subnet is 17,18 characters long, creates two lines
+  # Example: *>i 10.104.192.208/29
+  match `\s{0,1}{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s{0,2}(?={{NETWORK}}).{17,18}$`
+  #
+  #
+  # Compliment to previous, status, path_selection, route_source, network is filldown.
+  # Example:                     200.200.186.194          0    100  50000 64801 64808 64608 64601 64787 i
+  match `\s{20,25}(?={{NEXT_HOP}}).{15}\s(?=\s{0,10}{{METRIC}}).{10}\s(?=\s{0,6}{{LOCAL_PREF}}).{6}\s(?=\s{0,6}{{WEIGHT}}).{6}\s*{{AS_PATH}}\s*{{ORIGIN}}$` then emit
+  #
+  #
+  # Match first when there is no network, since previous line had it already (compliment and filldown below)
+  # Example: *>                  0.0.0.0                  0         32768 i
+  match `\s{0,1}{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s{0,2}\s{16}\s(?={{NEXT_HOP}}).{15}\s(?=\s{0,10}{{METRIC}}).{10}\s(?=\s{0,6}{{LOCAL_PREF}}).{6}\s(?=\s{0,6}{{WEIGHT}}).{6}\s*{{AS_PATH}}\s*{{ORIGIN}}$` then emit
+  #
+  #
+  # Full normal example. metric, and as_path might not exist, regex defaults to blank line.
+  # Example: * i172.16.1.0/24    172.16.1.2               0    100      0 i
+  match `\s{0,1}{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s{0,2}(?={{NETWORK}}).{16}\s(?={{NEXT_HOP}}).{15}\s(?=\s{0,10}{{METRIC}}).{10}\s(?=\s{0,6}{{LOCAL_PREF}}).{6}\s(?=\s{0,6}{{WEIGHT}}).{6}\s*{{AS_PATH}}\s*{{ORIGIN}}$` then emit
+
+
+at-end discard

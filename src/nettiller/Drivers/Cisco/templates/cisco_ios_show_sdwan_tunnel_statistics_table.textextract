@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/cisco_ios_show_sdwan_tunnel_statistics_table.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROTOCOL `\S+`
+field SOURCE_IP `\S+`
+field DEST_IP `\S+`
+field SOURCE_PORT `\d+`
+field DEST_PORT `\d+`
+field SYSTEM_IP `\S+`
+field LOCAL_COLOR `\S+`
+field REMOTE_COLOR `\S+`
+field MTU `\d+`
+field IPV4_TX_PACKETS `\d+`
+field IPV4_TX_OCTETS `\d+`
+field IPV4_RX_PACKETS `\d+`
+field IPV4_RX_OCTETS `\d+`
+field MSS_ADJUST `\d+`
+field IPV6_TX_PACKETS `\d+`
+field IPV6_TX_OCTETS `\d+`
+field IPV6_RX_PACKETS `\d+`
+field IPV6_RX_OCTETS `\d+`
+field IPV4_TX_MCAST_PACKETS `\d+`
+field IPV4_TX_MCAST_OCTETS `\d+`
+field IPV4_RX_MCAST_PACKETS `\d+`
+field IPV4_RX_MCAST_OCTETS `\d+`
+
+state Start
+  match `\s+TCP`
+  match `\s*TUNNEL\s+SOURCE\s+DEST\s+LOCAL\s+REMOTE\s+TUNNEL\s+MSS`
+  match `\s*PROTOCOL\s+SOURCE\s+IP\s+DEST\s+IP\s+PORT\s+PORT\s+SYSTEM\s+IP\s+COLOR\s+COLOR\s+MTU\s+tx-pkts\s+tx-octets\s+rx-pkts\s+rx-octets\s+ADJUST\s+ipv6-tx-pkts\s+ipv6-tx-octets\s+ipv6-rx-pkts\s+ipv6-rx-octets\s+tx-ipv4-mcast-pkts\s+tx-ipv4-mcast-octets\s+rx-ipv4-mcast-pkts\s+rx-ipv4-mcast-octets`
+  match `\s*--+$`
+  match `\s*{{PROTOCOL}}\s+{{SOURCE_IP}}\s+{{DEST_IP}}\s+{{SOURCE_PORT}}\s+{{DEST_PORT}}\s+{{SYSTEM_IP}}\s+{{LOCAL_COLOR}}\s+{{REMOTE_COLOR}}\s+{{MTU}}\s+{{IPV4_TX_PACKETS}}\s+{{IPV4_TX_OCTETS}}\s+{{IPV4_RX_PACKETS}}\s+{{IPV4_RX_OCTETS}}\s+{{MSS_ADJUST}}\s+{{IPV6_TX_PACKETS}}\s+{{IPV6_TX_OCTETS}}\s+{{IPV6_RX_PACKETS}}\s+{{IPV6_RX_OCTETS}}\s+{{IPV4_TX_MCAST_PACKETS}}\s+{{IPV4_TX_MCAST_OCTETS}}\s+{{IPV4_RX_MCAST_PACKETS}}\s+{{IPV4_RX_MCAST_OCTETS}}` then emit
+  match `\s*$`
+  match `.` then abort

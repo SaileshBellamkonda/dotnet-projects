@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_flogi_database.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field VSAN `\d+`
+field FCID `\w+`
+field PORT_NAME `[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}`
+field PORT_DEVICE_ALIAS `\w+`
+field NODE_NAME `[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}:[a-fA-F0-9]{2}`
+
+state Start
+  match `\S` then emit, fall-through
+  match `{{INTERFACE}}\s+{{VSAN}}\s+{{FCID}}\s+{{PORT_NAME}}\s+{{NODE_NAME}}`
+  match `\s+\[{{PORT_DEVICE_ALIAS}}\]`

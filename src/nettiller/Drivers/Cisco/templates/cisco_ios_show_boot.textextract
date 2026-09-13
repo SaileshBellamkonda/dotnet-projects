@@ -1,0 +1,56 @@
+# Converted from ntc_templates/templates/cisco_ios_show_boot.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SWITCH_NUMBER `\d+`
+field BOOT_PATH `\S+`
+field CONFIG_FILE `\S+`
+field PRIV_CONFIG_FILE `\S+`
+field ENABLE_BREAK `yes|no`
+field MANUAL_BOOT `yes|no`
+field ALLOW_DEV_KEY `yes|no`
+field AUTO_UPGRADE `yes|no`
+field BUFFER_SIZE `\d+`
+field TIMEOUT_CONFIG_DOWNLOAD `\d+`
+field CONFIG_DOWNLOAD_DHCP `enabled|disabled`
+field CONFIG_DOWNLOAD_DHCP_NEXT_BOOT `enabled|disabled`
+field BOOT_MODE `\S+`
+field BOOT_OPTIMIZATION `\S+`
+field CURRENT_BOOT_VARIABLES `BOOT\s*variable\s*does\s*not\s*exist|BOOT\s*variable\s*=\s*\S+`
+
+state Start
+  match `.+show\s+boot`
+  match `Current\s*Boot\s*Variables:` then goto CurrentBootVariables
+  match `Switch\s+{{SWITCH_NUMBER}}`
+  match `BOOT\s+(path-list|variable)\s+(:|=)\s+{{BOOT_PATH}}`
+  match `Config\s+file\s+:\s+{{CONFIG_FILE}}`
+  match `Private\s+Config\s+file\s+:\s+{{PRIV_CONFIG_FILE}}`
+  match `Enable\s+Break\s+(:|=)\s+{{ENABLE_BREAK}}`
+  match `Manual\s+Boot\s+(:|=)\s+{{MANUAL_BOOT}}`
+  match `Allow\s+Dev\s+Key\s+:\s+{{ALLOW_DEV_KEY}}`
+  match `HELPER\s+path-list\s+:.*`
+  match `Auto\s+upgrade\s+:\s+{{AUTO_UPGRADE}}`
+  match `Auto\s+upgrade\s+path\s+:.*`
+  match `NVRAM/Config\s+file`
+  match `\s*buffer\s+size:\s+{{BUFFER_SIZE}}`
+  match `iPXE\s*Timeout\s*=\s*{{TIMEOUT_CONFIG_DOWNLOAD}}`
+  match `Timeout\s+for\s+Config`
+  match `\s*Download:\s+{{TIMEOUT_CONFIG_DOWNLOAD}}`
+  match `\s*Config\s+Download`
+  match `\s*via\s+DHCP:\s+{{CONFIG_DOWNLOAD_DHCP}}\s\(next\sboot:\s{{CONFIG_DOWNLOAD_DHCP_NEXT_BOOT}}`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `Boot\s*Mode\s*=\s*{{BOOT_MODE}}`
+  match `Boot\s+optimization\s+:\s+{{BOOT_OPTIMIZATION}}`
+  match `\s*$`
+  match `-+`
+  match `.` then abort
+
+state CurrentBootVariables
+  match `{{CURRENT_BOOT_VARIABLES}}`
+  match `Boot\s*Variables\s*on\s*next\s*reload:` then goto Start
+  match `.` then abort

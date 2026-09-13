@@ -1,0 +1,46 @@
+# Converted from ntc_templates/templates/cisco_ios_show_power_inline.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field ADMIN_STATUS `\S+`
+field OPERATIONAL_STATUS `\S+`
+field POWER `\d+\.\d+`
+field DEVICE `\S+(\s\S+)*`
+field CLASS `\d|n/a`
+field MAX `\d+\.\d+`
+
+state Start
+  match `Interface\s+Admin\s+Oper\s+Power\s+Device\s+Class\s+Max\s*$` then goto Interfaces
+  match `Interface\s+Admin\s+Oper\s+Power\(Watts\)\s+Device\s+Class\s*$` then goto Interfaces45xx
+  match `Available:`
+  match `Module`
+  match `\d+`
+  match `-+`
+  match `\s+\(Watts\)`
+  match `\s*$`
+  match `%No\s+inline\s+power\s+card\s+on\s+switch\s*$`
+  match `Interface\s+Admin\s+Priority\s+Oper\s+Power\(Watts\)\s+Device\s+Class\s+Police\s+ActConsumption\s*$`
+  match `\s+\(enabled\s*\)\s+From\s+PS\s+To\s+PD\s*$`
+  match `Totals:\s+\d+\s+pd\(s\)\s+\S+\s+\S+\s+\S+\s*$`
+  match `.` then abort
+
+state Interfaces
+  match `Totals.*`
+  match `\s*{{INTERFACE}}\s+{{ADMIN_STATUS}}\s+{{OPERATIONAL_STATUS}}\s+{{POWER}}\s+{{DEVICE}}\s+{{CLASS}}\s+{{MAX}}\s*$` then emit
+  match `\s*{{INTERFACE}}\s+{{ADMIN_STATUS}}\s+{{OPERATIONAL_STATUS}}\s+{{POWER}}\s*$` then emit
+  match `\s+\(Watts\)`
+  match `-+`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state Interfaces45xx
+  match `\s*{{INTERFACE}}\s+{{ADMIN_STATUS}}\s+{{OPERATIONAL_STATUS}}\s+\d+\.\d+\s+{{POWER}}\s+{{DEVICE}}\s+{{CLASS}}\s*$` then emit
+  match `\s+From\s+PS\s+To\s+Device\s*$`
+  match `-+`
+  match `\s*$`
+  match `Totals:.*`
+  match `.` then abort

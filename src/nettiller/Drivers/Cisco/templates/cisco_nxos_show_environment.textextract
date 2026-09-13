@@ -1,0 +1,73 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_environment.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field POWER_SUPPLY `\d+`
+field POWER_SUPPLY_MODEL `\S+`
+field POWER_SUPPLY_OUTPUT `\d+`
+field POWER_SUPPLY_INPUT `\d+`
+field POWER_SUPPLY_CAPACITY `\d+`
+field POWER_SUPPLY_STATUS `\w+`
+field FAN `Fan\S+`
+field FAN_STATUS `\S+`
+field TEMPERATURE_MODULE `\d+`
+field TEMPERATURE_SENSOR `[^\s\(\)]+`
+field TEMPERATURE_MAJOR_THRESH `\d+`
+field TEMPERATURE_MINOR_THRESH `\d+`
+field TEMPERATURE_CURRENT `\d+`
+field TEMPERATURE_STATUS `\S+`
+
+state Start
+  # Note: 2020-12 this template is broken, mashing 3 tables into one.
+  match `Power Supply:\s*$` then goto Power
+  match `Fan:\s*$` then goto Fan
+  match `Temperature:\s*$` then goto Temperature
+  #^Fan\s+Model\s+Hw\s+(Direction\s+)?Status -> Fan
+
+state Power
+  #Capture Power with only Out
+  match `Power\s+Actual\s+Total`
+  match `{{POWER_SUPPLY}}\s+{{POWER_SUPPLY_MODEL}}\s+{{POWER_SUPPLY_OUTPUT}}\s+\w+\s+{{POWER_SUPPLY_CAPACITY}}\s+\w+\s+{{POWER_SUPPLY_STATUS}}\s*$` then emit
+  #
+  # Capture Power with Out and In
+  match `Power\s+Actual\s+Actual\s+Total`
+  match `{{POWER_SUPPLY}}\s+{{POWER_SUPPLY_MODEL}}\s+{{POWER_SUPPLY_OUTPUT}}\s+\w+\s+{{POWER_SUPPLY_INPUT}}\s+\w+\s+{{POWER_SUPPLY_CAPACITY}}\s+\w+\s+{{POWER_SUPPLY_STATUS}}\s*$` then emit
+  #
+  # Done with Power section back to Start
+  match `Module\s+Model\s+Draw\s+Allocated\s+Status\s*` then goto Start
+  match `Power\s+Usage\s+Summary:` then goto Start
+  #
+  # Skip junk in Power section
+  match `Voltage:\s+\d+\s+Volts`
+  match `\s*$` then goto Start
+  match `Supply\s+Model\s+Output\s+Capacity\s+Status`
+  match `Supply\s+Model\s+Output\s+Input\s+Capacity\s+Status`
+  match `\s+\(Watts\s\)\s+`
+  match `-+\s+-+`
+  match `.` then abort
+
+state Fan
+  match `\s*Fan\s+Model\s+Hw\s+Status`
+  match `{{FAN}}\s+\S+\s+\S+\s+{{FAN_STATUS}}\s*$` then emit
+  match `\s*Fan\s+Model\s+Hw\s+Direction\s+Status`
+  match `{{FAN}}\s+\S+\s+\S+\s+\S+\s+{{FAN_STATUS}}\s*$` then emit
+  #
+  # Blank line back to Start
+  match `\s*$` then goto Start
+  #
+  # Fan Ignore
+  match `Fan\s+Zone\s+Speed\s*:`
+  match `Fan\sAir\sFilter\s:`
+  match `-+\s*$`
+  match `.` then abort
+
+state Temperature
+  match `Module\s+Sensor\s+MajorThresh\s+MinorThres\s+CurTemp\s+Status`
+  match `{{TEMPERATURE_MODULE}}\s+{{TEMPERATURE_SENSOR}}(\s*\(\S+\))?\s+{{TEMPERATURE_MAJOR_THRESH}}\s+{{TEMPERATURE_MINOR_THRESH}}\s+{{TEMPERATURE_CURRENT}}\s+{{TEMPERATURE_STATUS}}\s*` then emit
+  match `\s*\(Celsius\)\s+\(Celsius\)`
+  match `-+\s*$`
+  match `\s*$`
+  match `.` then abort

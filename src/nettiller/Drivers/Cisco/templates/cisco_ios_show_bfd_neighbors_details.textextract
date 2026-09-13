@@ -1,0 +1,91 @@
+# Converted from ntc_templates/templates/cisco_ios_show_bfd_neighbors_details.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field OUR_ADDR `\S+`
+field NEIGHBOR_ADDR `\S+`
+field LOCAL_DISCRIM `\d+`
+field REMOTE_DISCRIM `\d+`
+field REMOTE_HEARD `\S+`
+field HOLDDOWN `\d+`
+field MULTIPLIER `\d{1,2}`
+field STATE `\w+`
+field INTERFACE `\S+`
+field ECHO_FUNCTION `(?:\w+\s+)?\w+\s+echo\s+function`
+field ECHO_INTERVAL `\d+`
+field DIAGNOSTIC_BIT `\d`
+field DEMAND_BIT `\d`
+field POLL_BIT `\d`
+field MIN_TX_INTERVAL `\d+`
+field MIN_RX_INTERVAL `\d+`
+field RECEIVED_MIN_RX_INTERVAL `\d+`
+field RECEIVED_MULTIPLIER `\d{1,2}`
+field HOLDDOWN_HITS `\d+`
+field HELLO_INTERVAL `\d+`
+field HELLO_HITS `\d+`
+field RX_COUNT `\d+`
+field RX_LAST `\d+`
+field TX_COUNT `\d+`
+field TX_LAST `\d+`
+field ECHO_RX_COUNT `\d+`
+field ECHO_RX_LAST `\d+`
+field ECHO_TX_COUNT `\d+`
+field ECHO_TX_LAST `\d+`
+field REGISTERED_PROTOCOLS `\S+(?:\s+\S+)*`
+field TEMPLATE `\S+`
+field UPTIME `\S+`
+field DOWNTIME `\S+`
+field VERSION `\d+`
+
+state Start
+  match `\s*IPv\d+\s+Sessions\s*$`
+  match `\s*(?:\S+\s+)?NeighAddr.*$` then goto BFD
+  #
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `\s*$`
+  match `.` then abort
+
+state BFD
+  match `\s*{{OUR_ADDR}}\s*{{NEIGHBOR_ADDR}}\s+{{LOCAL_DISCRIM}}\/{{REMOTE_DISCRIM}}\s+{{REMOTE_HEARD}}\s+\d+\s+\(\s*\d+\s*\)\s+{{STATE}}\s+{{INTERFACE}}\s*$`
+  #
+  match `\s*{{NEIGHBOR_ADDR}}\s+{{LOCAL_DISCRIM}}\/{{REMOTE_DISCRIM}}\s+{{REMOTE_HEARD}}\s+{{STATE}}\s+{{INTERFACE}}\s*$`
+  match `\s*OurAddr:\s+{{OUR_ADDR}}\s*$`
+  #
+  # common BFD details
+  match `\s*Session\s+state\s+is\s+\S+\s+and\s+{{ECHO_FUNCTION}}(?:\s+with\s+{{ECHO_INTERVAL}}\s+)?.*$`
+  match `\s*Local\s+Diag:\s+{{DIAGNOSTIC_BIT}},\s+Demand\s+mode:\s+{{DEMAND_BIT}},\s+Poll\s+bit:\s+{{POLL_BIT}}\s*$`
+  match `\s*MinTxInt:\s+{{MIN_TX_INTERVAL}},\s+MinRxInt:\s+{{MIN_RX_INTERVAL}},\s+Multiplier:\s+{{MULTIPLIER}}\s*$`
+  match `\s*Received\s+MinRxInt:\s+{{RECEIVED_MIN_RX_INTERVAL}},\s+Received Multiplier:\s+{{RECEIVED_MULTIPLIER}}\s*$`
+  #
+  # some legacy output spells holddown with one d
+  match `\s*Holdd?own\s+\(hits\):\s+{{HOLDDOWN}}\({{HOLDDOWN_HITS}}\),\s+Hello\s+\(hits\):\s+{{HELLO_INTERVAL}}\({{HELLO_HITS}}\)\s*$`
+  #
+  match `\s*Rx\s+Count:\s+{{RX_COUNT}},(?:\s+\S+){5}\s*$`
+  match `\s*Tx\s+Count:\s+{{TX_COUNT}},(?:\s+\S+){5}\s*$`
+  match `\s*Rx\s+Count:\s+{{RX_COUNT}},(?:\s+\S+){6}\s+{{RX_LAST}}(?:\s+\S+){2}\s*$`
+  match `\s*Tx\s+Count:\s+{{TX_COUNT}},(?:\s+\S+){6}\s+{{TX_LAST}}(?:\s+\S+){2}\s*$`
+  match `\s*Echo\s+Rx\s+Count:\s+{{ECHO_RX_COUNT}},(?:\s+\S+){7}\s+{{ECHO_RX_LAST}}(?:\s+\S+){2}\s*$`
+  match `\s*Echo\s+Tx\s+Count:\s+{{ECHO_TX_COUNT}},(?:\s+\S+){7}\s+{{ECHO_TX_LAST}}(?:\s+\S+){2}\s*$`
+  match `\s*Registered\s+protocols:\s+{{REGISTERED_PROTOCOLS}}\s*$`
+  match `\s*Template:\s+{{TEMPLATE}}\s*$`
+  match `\s*Uptime:\s+{{UPTIME}}\s*$`
+  match `\s*Downtime:\s+{{DOWNTIME}}\s*$`
+  match `\s*Last\s+packet:\s+Version:\s+{{VERSION}}\s+.*$` then emit
+  #
+  # lines of no interest for the time being
+  #
+  match `\s*Session\s+Host.*$`
+  match `\s*Handle.*$`
+  match `\s*Elapsed\s+time\s+watermarks.*$`
+  match `\s+(?:\S+\s+){1,3}bit.*$`
+  match `\s+Multiplier.*$`
+  match `\s+My\s+Discr.*$`
+  match `\s+Min\s+\S+\s+interval.*$`
+  #
+  match `\s*$` then goto Start
+  match `.` then abort

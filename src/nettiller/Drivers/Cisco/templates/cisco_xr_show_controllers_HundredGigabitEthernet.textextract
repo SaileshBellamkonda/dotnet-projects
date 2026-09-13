@@ -1,0 +1,75 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controllers_HundredGigabitEthernet.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field ADMIN_STATE `\S+`
+field OPS_STATE `\S+`
+field LED_STATE `\S+`
+field MEDIA_TYPE `.+`
+field TEMPERATURE_VALUE `\S+`
+field VOLTAGE_VALUE `\S+`
+field LANE `\d+` collect placeholder "None"
+field WAVELENGTH `\d+|\S+|n/a` collect placeholder "None"
+field RX_VALUE_DBM `[-\+]?\d+\.\d+|n/a` collect placeholder "None"
+field RX_VALUE_MW `[-\+]?\d+\.\d+` collect placeholder "None"
+field TX_VALUE_DBM `[-\+]?\d+\.\d+|n/a` collect placeholder "None"
+field TX_VALUE_MW `[-\+]?\d+\.\d+` collect placeholder "None"
+field LASER_BIAS `[-\+]?\d+\.\d+` collect placeholder "None"
+
+state Start
+  match `$`
+  match `\s+$`
+  match `\w+\s+\w+\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}.\d{3}\s+\w+\s*$`
+  match `Operational\s+data\s+for\s+interface.*$` then emit, fall-through
+  match `Operational\s+data\s+for\s+interface\s+{{INTERFACE}}:\s*$`
+  match `State:\s*$`
+  match `\s+Administrative\s+state:\s+{{ADMIN_STATE}}\s*$`
+  match `\s+Operational\s+state:\s+{{OPS_STATE}}\s*$`
+  match `\s+LED\s+state:\s+{{LED_STATE}}.*$`
+  match `Phy:\s*$`
+  match `\s+Media\s+type:\s+{{MEDIA_TYPE}}\s*$`
+  match `\s+Optics:\s*$`
+  match `\s+Vendor:.*$`
+  match `\s+Part\s+number:.*$`
+  match `\s+Serial\s+number:.*$`
+  match `\s+Wavelength:.*$`
+  match `\s+Digital\s+Optical\s+Monitoring:\s*$`
+  match `\s+Transceiver\s+Temp:\s+{{TEMPERATURE_VALUE}}\s+C\s*$`
+  match `\s+Transceiver\s+Voltage:\s+{{VOLTAGE_VALUE}}\s+V\s*$`
+  match `\s+Alarms\s+key:.*$`
+  match `\s+(\(\w+\).*(,|))+$`
+  match `\s+Wavelength\s+Tx\s+Power\s+Rx\s+Power\s+Laser\s+Bias\s*$`
+  match `\s+Lane\s+\(\w+\).+$`
+  # NEED TO ACCOUNT FOR ALARM STATUS IN OPTICAL READINGS
+  match `\s+{{LANE}}\s+{{WAVELENGTH}}\s+{{TX_VALUE_DBM}}\s+{{TX_VALUE_MW}}\s+{{RX_VALUE_DBM}}\s+{{RX_VALUE_MW}}\s+{{LASER_BIAS}}\s*$`
+  match `\s+DOM\s+alarms:\s*$`
+  # NEED TO ADD SUPPORT FOR ALARM MESSAGES
+  match `\s+No\s+alarms\s*$`
+  match `\s+Alarm\s+Alarm.*$`
+  match `\s+Thresholds.*$`
+  match `(\s+-+)+\s*$`
+  match `\s+Transceiver\s+Temp.+$`
+  match `\s+Transceiver\s+Voltage.+$`
+  match `\s+Laser\s+Bias.+$`
+  match `\s+(Transmit|Receive)\s+Power.+$`
+  match `\s+Statistics:\s*$`
+  match `\s+FEC:\s*$`
+  match `\s+Corrected.+$`
+  match `\s+Uncorrected.+$`
+  match `MAC.+:\s*$`
+  match `\s+Operational\s+address:\s+([a-f0-9]{4}(\.|))+\s*$`
+  match `\s+Burnt-in\s+address:\s+([a-f0-9]{4}(\.|))+\s*$`
+  match `Autonegotiation\s+\w+.\s*$`
+  match `Operational\s+values:\s*$`
+  match `\s+Speed:\s+\w+\s*$`
+  match `\s+Duplex:\s+\w+.*$`
+  match `\s+Flowcontrol:\s+.+?\s*$`
+  match `\s+Loopback:\s+.+?\s*$`
+  match `\s+MTU:\s+\d+\s*$`
+  match `\s+MRU:\s+\d+\s*$`
+  match `\s+Forward\s+error\s+correction:\s+\w+\s*$`
+  match `.*` then abort "LINE NOT FOUND"

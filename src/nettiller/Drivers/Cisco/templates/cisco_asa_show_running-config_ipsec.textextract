@@ -1,0 +1,37 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_ipsec.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IKE_VERSION `[1-2]` required
+field NAME `\S+`
+field ENCRYPTION `\S+` collect placeholder "None"
+field AUTH `\S+` collect placeholder "None"
+
+
+state Start
+  match `crypto\s+ipsec\s+ikev` then emit, fall-through
+  match `crypto\s+ipsec\s+ikev{{IKE_VERSION}}\s+transform-set\s+{{NAME}}\s+{{ENCRYPTION}}\s+{{AUTH}}\s+` then emit
+  match `crypto\s+ipsec\s+ikev{{IKE_VERSION}}\s+ipsec-proposal\s+{{NAME}}\s*`
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+\S+\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+encryption\s+{{ENCRYPTION}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+integrity\s+\S+\s+\S+\s+\S+\s+\S+\s+{{AUTH}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+integrity\s+\S+\s+\S+\s+\S+\s+{{AUTH}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+integrity\s+\S+\s+\S+\s+{{AUTH}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+integrity\s+\S+\s+{{AUTH}}\s*` then fall-through
+  match `\s+protocol\s+esp\s+integrity\s+{{AUTH}}\s*` then emit
+
+at-end discard
+
+

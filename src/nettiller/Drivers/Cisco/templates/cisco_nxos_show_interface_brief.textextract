@@ -1,0 +1,85 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `[\w+/\.]+`
+field VRF `\S+`
+field STATUS `up|down`
+field IP_ADDRESS `\S+`
+field PEER_IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field SPEED `\S+`
+field MTU `\d+`
+field VLAN_ID `\S+`
+field TYPE `\S+`
+field MODE `\S+`
+field REASON `\S+((\s\w+)+)?`
+field PORTCH `\S+`
+field DESCRIPTION `\S+((\s\w+)+)?`
+field PROTOCOL `\S+`
+field VCID `\S+`
+
+state Start
+  match `Port\s+VRF\s+Status\s+IP\s+Address\s+Speed\s+MTU` then goto Management
+  match `Ethernet\s+VLAN\s+Type\sMode\s+Status\s+Reason\s+Speed\s+Port\s*$` then goto Ethernet
+  match `Interface\s+Ch\s+` then goto Ethernet
+  match `Interface\s+Status\s+Description\s*$` then goto Loopback
+  match `Interface\s+Secondary\s+VLAN\(Type\)\s+Status\s+Reason` then goto VLAN
+  match `Port-channel\s+VLAN\s+Type\sMode\s+Status\s+Reason\s+Speed\s+Protocol` then goto PORTCHANNEL
+  match `Port\s+Status\s+Reason\s+MTU\s+VRF` then goto NVE
+  match `Port\s+Status\s+Reason\s+MTU\s*$` then goto NVE
+  match `Interface\s+Status\s+IP\s+Address\s+Encap\s+type\s+MTU` then goto TUNNEL
+  match `Interface\s+Status\s+Peer\s+IP\s+Address\s+VC\s+ID` then goto PSEUDOWIRE
+  match `---+$`
+  match `.` then abort "Start"
+
+state Management
+  match `{{INTERFACE}}\s+{{VRF}}\s+{{STATUS}}\s+{{IP_ADDRESS}}\s+{{SPEED}}\s+{{MTU}}` then emit
+  match `Ethernet\s+VLAN\s+Type\s+Mode\s+Status\s+Reason\s+Speed\s+Port` then goto Start
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "Management"
+
+state Ethernet
+  match `Interface\s+Ch\s+#\s*$`
+  match `{{INTERFACE}}\s+{{VLAN_ID}}\s+{{TYPE}}\s+{{MODE}}\s+{{STATUS}}\s+{{REASON}}\s+{{SPEED}}\s+{{PORTCH}}` then emit
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "Etherenet"
+
+state Loopback
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{DESCRIPTION}}` then emit
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "Loopback"
+
+state VLAN
+  match `{{INTERFACE}}\s+{{TYPE}}\s+{{STATUS}}\s+{{REASON}}` then emit
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "VLAN"
+
+state PORTCHANNEL
+  match `Interface\s*$`
+  match `{{INTERFACE}}\s+{{VLAN_ID}}\s+{{TYPE}}\s+{{MODE}}\s+{{STATUS}}\s+{{REASON}}\s+{{SPEED}}\s+{{PROTOCOL}}` then emit
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "PORTCHANNEL"
+
+state TUNNEL
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{IP_ADDRESS}}\s+{{TYPE}}\s+{{MTU}}` then emit
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "TUNNEL"
+
+state NVE
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{REASON}}\s+{{MTU}}\s+{{VRF}}` then emit
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{REASON}}\s+{{MTU}}` then emit
+  match `---+$`
+  match `\s*$` then goto Start
+  match `.` then abort "NVE"
+
+state PSEUDOWIRE
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{PEER_IP_ADDRESS}}\s+{{VCID}}`

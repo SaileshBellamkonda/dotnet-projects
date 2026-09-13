@@ -1,0 +1,52 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_ospf_database_network.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field PROCESS_ID `\d+` carry
+field AREA `\d+\.\d+\.\d+\.\d+|\d+` carry
+field LSA_AGE `\d+` carry
+field LSA_OPTIONS `.+` carry
+field LSA_TYPE `.+` carry
+field LSA_ID `\d+\.\d+\.\d+\.\d+` carry
+field LSA_ADV_ROUTER `\d+\.\d+\.\d+\.\d+` carry
+field LSA_SEQ_NUMBER `\S+` carry
+field LSA_CHECKSUM `\S+` carry
+field LSA_LENGTH `\d+` carry
+field LSA_NETWORK_MASK `\S+` carry
+field LSA_ABR `Area\s+Border\s+Router` carry
+field LSA_ASBR `AS\s+Boundary\s+Router` carry
+field LS_ATT_ROUTER `\d+\.\d+\.\d+\.\d+`
+
+state Start
+  match `\s*OSPF\s+Router\s+with\s+ID\s+\({{ROUTER_ID}}\)\s+\(Process\s+ID\s+{{PROCESS_ID}}\)`
+  match `\s+Net\s+Link\s+States\s+\(Area {{AREA}}\)` then goto LSAInfo
+  match `\s*$`
+  match `.` then abort
+
+state LSAInfo
+  match `\s+LS\s+age:\s+{{LSA_AGE}}`
+  match `\s+Options:\s+\({{LSA_OPTIONS}}\)`
+  match `\s+LS\s+Type:\s+{{LSA_TYPE}}`
+  match `\s+Link\s+State\s+ID:\s+{{LSA_ID}}`
+  match `\s+Advertising\s+Router:\s+{{LSA_ADV_ROUTER}}`
+  match `\s+LS\s+Seq\s+Number:\s+{{LSA_SEQ_NUMBER}}`
+  match `\s+Checksum:\s+{{LSA_CHECKSUM}}`
+  match `\s+Length:\s+{{LSA_LENGTH}}`
+  match `\s+{{LSA_ABR}}$`
+  match `\s+{{LSA_ASBR}}$`
+  match `\s+Network\s+Mask:\s+{{LSA_NETWORK_MASK}}` then goto LSAs
+  match `\s*$`
+  match `.` then abort
+
+state LSAs
+  match `\s+Attached\s+Router:\s+{{LS_ATT_ROUTER}}` then emit
+  match `\s+LS\s+age:\s+{{LSA_AGE}}` then goto LSAInfo
+  match `\s+Router\s+Link\s+States\s+\(Area {{AREA}}\)` then goto LSAInfo
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

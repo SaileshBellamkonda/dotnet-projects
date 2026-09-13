@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_ios_show_sdwan_bfd_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BFD_TOTAL `\d+`
+field BFD_UP `\d+`
+field BFD_MAX `\d+`
+field BFD_FLAP `\d+`
+
+state Start
+  match `\s*sessions-total\s*{{BFD_TOTAL}}`
+  match `\s*sessions-up\s*{{BFD_UP}}`
+  match `\s*sessions-max\s*{{BFD_MAX}}`
+  match `\s*sessions-flap\s*{{BFD_FLAP}}` then emit
+  match `\s*poll-interval`
+  match `\s*$`
+  match `.` then abort

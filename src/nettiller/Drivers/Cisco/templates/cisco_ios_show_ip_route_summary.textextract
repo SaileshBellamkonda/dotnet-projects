@@ -1,0 +1,41 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_route_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTE_SOURCE `[^\s][\S ]+?` required
+field NAME `.*` carry
+field NETWORKS `\d*`
+field SUBNETS `\d*`
+field REPLICATES `\d*`
+field OVERHEAD `\d*`
+field MEMORY `\d*`
+
+state Start
+  # Checking for header
+  match `IP\s+routing\s+table\s+name\s+is\s+{{NAME}}\s*$`
+  match `IP\s+routing\s+table\s+maximum-paths\s+is\s+\d+\s*$`
+  match `Route\s+Source\s+Networks\s+Subnets\s+Overhead\s+Memory\s+\(bytes\)\s*$` then goto RouteData1
+  match `Route\s+Source\s+Networks\s+Subnets\s+Replicates\s+Overhead\s+Memory\s+\(bytes\)\s*$` then goto RouteData2
+  match `\s*$`
+  match `.` then abort
+
+state RouteData1
+  match `{{ROUTE_SOURCE}}\s{2,16}{{NETWORKS}}\s{1,12}{{SUBNETS}}\s{1,12}{{OVERHEAD}}\s{1,12}{{MEMORY}}\s*$` then emit
+  match `\s+External:\s+\d+\s+Internal:\s+\d+\s+Local:\s+\d+\s*$`
+  match `\s+Level\s+1:\s+\d+\s+Level\s+2:\s+\d+\s+Inter-area:\s+\d+\s*$`
+  match `\s+Intra-area:\s+\d+\s+Inter-area:\s+\d+\s+External-1:\s+\d+\s+External-2:\s+\d+\s*$`
+  match `\s+NSSA\s+External-1:\s+\d+\s+NSSA\s+External-2:\s+\d+\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state RouteData2
+  match `{{ROUTE_SOURCE}}\s{2,16}{{NETWORKS}}\s{1,12}{{SUBNETS}}\s{1,12}{{REPLICATES}}\s{1,12}{{OVERHEAD}}\s{1,12}{{MEMORY}}\s*$` then emit
+  match `\s+External:\s+\d+\s+Internal:\s+\d+\s+Local:\s+\d+\s*$`
+  match `\s+Level\s+1:\s+\d+\s+Level\s+2:\s+\d+\s+Inter-area:\s+\d+\s*$`
+  match `\s+Intra-area:\s+\d+\s+Inter-area:\s+\d+\s+External-1:\s+\d+\s+External-2:\s+\d+\s*$`
+  match `\s+NSSA\s+External-1:\s+\d+\s+NSSA\s+External-2:\s+\d+\s*$`
+  match `\s*$`
+  match `.` then abort

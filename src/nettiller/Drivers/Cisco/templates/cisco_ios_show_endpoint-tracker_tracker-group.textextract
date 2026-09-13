@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/cisco_ios_show_endpoint-tracker_tracker-group.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+`
+field TRACKERS `.+?`
+field STATUS `\S+\(.*\)`
+field RTT `(?:\d+(?:,\s*\d+)*)`
+field PROBE_ID `(?:\d+(?:,\s*\d+)*)`
+
+state Start
+  match `\s*Tracker\s+Name\s+Element\s+trackers\s+name\s+Status\s+RTT\s+in\s+msec\s+Probe\s+ID`
+  match `{{NAME}}\s+{{TRACKERS}}\s+{{STATUS}}\s+{{RTT}}\s+{{PROBE_ID}}` then emit
+  match `\s*$`
+  match `.` then abort

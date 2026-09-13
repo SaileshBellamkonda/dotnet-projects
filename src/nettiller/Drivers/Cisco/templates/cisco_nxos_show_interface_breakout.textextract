@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_breakout.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PARENT `\S+`
+field BREAKOUT_MAP `\S+`
+field BREAKOUT_PORTS `\S+`
+
+state Start
+  match `{{PARENT}}\s+{{BREAKOUT_MAP}}\s+{{BREAKOUT_PORTS}}\s*$` then emit
+  match `Parent\s+Breakout\s+Map\s+Breakout\s+Ports\s*$`
+  match `---+`
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_fex_id.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FEX `\d+`
+field DESCRIPTION `\S+`
+field STATE `\S+`
+field VERSION `\S+`
+field EXTENDER_SERIAL `\S+`
+field EXTENDER_MODEL `\S+`
+field PART_NO `\S+`
+field PINNING_MODE `\w+`
+field MAX_LINKS `\d+`
+field FABRIC_PORT `\S+`
+field FCOE_ADMIN `\w+`
+field FCOE_OPER `\w+`
+field FCOE_FEX_AA_CONFIGURED `\w+`
+field FABRIC_INTERFACE `\S+` collect placeholder "None"
+field INTERFACE_MODE `\w+` collect placeholder "None"
+field INTERFACE_STATE `\w+` collect placeholder "None"
+
+state Start
+  match `FEX:\s+{{FEX}}\s+Description:\s+{{DESCRIPTION}}\s+state:\s+{{STATE}}`
+  match `.*FEX\s+version:\s+{{VERSION}}`
+  match `.*Extender\s+Serial:\s+{{EXTENDER_SERIAL}}`
+  match `.*Extender\s+Model:\s+{{EXTENDER_MODEL}},.*Part\s+No:\s+{{PART_NO}}`
+  match `.*Pinning\-mode:\s+{{PINNING_MODE}}.*Max\-links:\s+{{MAX_LINKS}}`
+  match `.*Fabric\s+port\s+for\s+control\s+traffic:\s+{{FABRIC_PORT}}`
+  match `.*FCoE\s+Admin:\s+{{FCOE_ADMIN}}`
+  match `.*FCoE\s+Oper:\s+{{FCOE_OPER}}`
+  match `.*FCoE\s+FEX\s+AA\s+Configured:\s+{{FCOE_FEX_AA_CONFIGURED}}`
+  match `\s+{{FABRIC_INTERFACE}}\s+\-\s+Interface\s+{{INTERFACE_MODE}}\.\s+State:\s+{{INTERFACE_STATE}}`
+  match `\S` then emit

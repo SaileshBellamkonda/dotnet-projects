@@ -1,0 +1,55 @@
+# Converted from ntc_templates/templates/cisco_ios_show_dot1x_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SYSAUTHCONTROL `\w+` carry
+field DOT1XVERSION `\d` carry
+field CRITICAL_RECOVERY_DELAY `\d+` carry
+field CRITICAL_EAPOL `\w+` carry
+field INTERFACE `\S+` required
+field PAE `\w+`
+field PORTCONTROL `\w+`
+field CONTROLDIRECTION `\w+`
+field HOSTMODE `\w+`
+field REAUTHENTICATION `\w+`
+field QUIETPERIOD `\d+`
+field SERVERTIMEOUT `\d+`
+field SUPPTIMEOUT `\d+`
+field REAUTHPERIOD `\d+`
+field REAUTHMAX `\d+`
+field MASREQ `\d+`
+field TXPERIOD `\d+`
+field RATELIMITPERIOD `\d+`
+
+state Start
+  match `Sysauthcontrol\s+{{SYSAUTHCONTROL}}`
+  match `Dot1x Protocol Version\s+{{DOT1XVERSION}}`
+  match `Critical Recovery Delay\s+{{CRITICAL_RECOVERY_DELAY}}`
+  match `Critical EAPOL\s+{{CRITICAL_EAPOL}}`
+  match `$` then goto Interfaces
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state Interfaces
+  match `Dot1x Info for\s` then emit, fall-through
+  match `Dot1x Info for\s{{INTERFACE}}`
+  match `PAE\s+=\s{{PAE}}`
+  match `PortControl\s+=\s{{PORTCONTROL}}`
+  match `ControlDirection\s+=\s{{CONTROLDIRECTION}}`
+  match `HostMode\s+=\s{{HOSTMODE}}`
+  match `ReAuthentication\s+=\s{{REAUTHENTICATION}}`
+  match `QuietPeriod\s+=\s{{QUIETPERIOD}}`
+  match `ServerTimeout\s+=\s{{SERVERTIMEOUT}}`
+  match `SuppTimeout\s+=\s{{SUPPTIMEOUT}}`
+  match `ReAuthPeriod\s+=\s{{REAUTHPERIOD}}`
+  match `ReAuthMax\s+=\s{{REAUTHMAX}}`
+  match `MaxReq\s+=\s{{MASREQ}}`
+  match `TxPeriod\s+=\s{{TXPERIOD}}`
+  match `RateLimitPeriod\s+=\s+{{RATELIMITPERIOD}}`
+  match `-+\s*$`
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,103 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_dhcp_snooping_statistics.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DHCP_DISCOVER_RX `\d+`
+field DHCP_DISCOVER_TX `\d+`
+field DHCP_DISCOVER_DROPS `\d+`
+field DHCP_OFFER_RX `\d+`
+field DHCP_OFFER_TX `\d+`
+field DHCP_OFFER_DROPS `\d+`
+field DHCP_REQUEST_RX `\d+`
+field DHCP_REQUEST_TX `\d+`
+field DHCP_REQUEST_DROPS `\d+`
+field DHCP_ACK_RX `\d+`
+field DHCP_ACK_TX `\d+`
+field DHCP_ACK_DROPS `\d+`
+field DHCP_RELEASE_RX `\d+`
+field DHCP_RELEASE_TX `\d+`
+field DHCP_RELEASE_DROPS `\d+`
+field DHCP_DECLINE_RX `\d+`
+field DHCP_DECLINE_TX `\d+`
+field DHCP_DECLINE_DROPS `\d+`
+field DHCP_INFORM_RX `\d+`
+field DHCP_INFORM_TX `\d+`
+field DHCP_INFORM_DROPS `\d+`
+field DHCP_NACK_RX `\d+`
+field DHCP_NACK_TX `\d+`
+field DHCP_NACK_DROPS `\d+`
+field DHCP_TOTAL_MESSAGES_RX `\d+`
+field DHCP_TOTAL_MESSAGES_TX `\d+`
+field DHCP_TOTAL_MESSAGES_DROPS `\d+`
+field DHCP_L2_FORWARDING_TOTAL_PACKETS_TX `\d+`
+field DHCP_L2_FORWARDING_TOTAL_PACKETS_RX `\d+`
+field DHCP_L2_FORWARDING_TOTAL_PACKETS_DROPPED `\d+`
+field NON_DHCP_TOTAL_PACKETS_RX `\d+`
+field NON_DHCP_TOTAL_PACKETS_TX `\d+`
+field NON_DHCP_TOTAL_PACKETS_DROPPED `\d+`
+field DHCP_DROP_RECEIVED_ON_UNTRUSTED_PORT `\d+`
+field DHCP_DROP_UNKNOWN_FAILURE `\d+`
+field DHCP_DROP_SOURCE_MAC_VALIDATION_FAILED `\d+`
+field DHCP_DROP_BINDING_ENTRY_VALIDATION_FAILED `\d+`
+field DHCP_DROP_INVALID_DHCP_MESSAGE_TYPE `\d+`
+field DHCP_DROP_INTERFACE_ERROR `\d+`
+field DHCP_DROP_TX_OVER_TRUSTED_PORT_FAILED `\d+`
+field DHCP_DROP_TRUST_PORT_NOT_CONFIGURED `\d+`
+field DHCP_DROP_VLAN_VALIDATION_FAILURE `\d+`
+field DHCP_DROP_INSERTION_OF_OPTION_82_FAILED `\d+`
+field DHCP_DROP_PACKET_MALFORMED `\d+`
+
+state Start
+  match `Message\s+Type\s+Rx\s+Tx\s+Drops\s*$` then goto DHCP_MESSAGE_TYPES
+  match `DHCP\s+L2\s+Forwarding:$` then goto DHCP_L2_FORWARDING
+  match `Non\s+DHCP:$` then goto NON_DHCP
+  match `DROP:$` then goto DROP
+  match `-+\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state DHCP_MESSAGE_TYPES
+  match `Discover\s+{{DHCP_DISCOVER_RX}}\s+{{DHCP_DISCOVER_TX}}\s+{{DHCP_DISCOVER_DROPS}}$`
+  match `Offer\s+{{DHCP_OFFER_RX}}\s+{{DHCP_OFFER_TX}}\s+{{DHCP_OFFER_DROPS}}$`
+  match `Request\s+{{DHCP_REQUEST_RX}}\s+{{DHCP_REQUEST_TX}}\s+{{DHCP_REQUEST_DROPS}}$`
+  match `Ack\s+{{DHCP_ACK_RX}}\s+{{DHCP_ACK_TX}}\s+{{DHCP_ACK_DROPS}}$`
+  match `Release\s+{{DHCP_RELEASE_RX}}\s+{{DHCP_RELEASE_TX}}\s+{{DHCP_RELEASE_DROPS}}$`
+  match `Decline\s+{{DHCP_DECLINE_RX}}\s+{{DHCP_DECLINE_TX}}\s+{{DHCP_DECLINE_DROPS}}$`
+  match `Inform\s+{{DHCP_INFORM_RX}}\s+{{DHCP_INFORM_TX}}\s+{{DHCP_INFORM_DROPS}}$`
+  match `Nack\s+{{DHCP_NACK_RX}}\s+{{DHCP_NACK_TX}}\s+{{DHCP_NACK_DROPS}}$`
+  match `Total\s+{{DHCP_TOTAL_MESSAGES_RX}}\s+{{DHCP_TOTAL_MESSAGES_TX}}\s+{{DHCP_TOTAL_MESSAGES_DROPS}}$` then goto Start
+  match `-+\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state DHCP_L2_FORWARDING
+  match `Total\s+Packets\s+Forwarded\s+:\s+{{DHCP_L2_FORWARDING_TOTAL_PACKETS_TX}}$`
+  match `Total\s+Packets\s+Received\s+:\s+{{DHCP_L2_FORWARDING_TOTAL_PACKETS_RX}}$`
+  match `Total\s+Packets\s+Dropped\s+:\s+{{DHCP_L2_FORWARDING_TOTAL_PACKETS_DROPPED}}$` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state NON_DHCP
+  match `Total\s+Packets\s+Forwarded\s+:\s+{{NON_DHCP_TOTAL_PACKETS_RX}}$`
+  match `Total\s+Packets\s+Received\s+:\s+{{NON_DHCP_TOTAL_PACKETS_TX}}$`
+  match `Total\s+Packets\s+Dropped\s+:\s+{{NON_DHCP_TOTAL_PACKETS_DROPPED}}$` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state DROP
+  match `Received\s+on\s+untrusted\s+port\s+:\s+{{DHCP_DROP_RECEIVED_ON_UNTRUSTED_PORT}}$`
+  match `Unknown\s+Failure\s+:\s+{{DHCP_DROP_UNKNOWN_FAILURE}}$`
+  match `Source\s+mac\s+validation\s+failed\s+:\s+{{DHCP_DROP_SOURCE_MAC_VALIDATION_FAILED}}$`
+  match `Binding\s+entry\s+validation\s+Failed\s+:\s+{{DHCP_DROP_BINDING_ENTRY_VALIDATION_FAILED}}$`
+  match `Invalid\s+DHCP\s+message\s+type\s+:\s+{{DHCP_DROP_INVALID_DHCP_MESSAGE_TYPE}}$`
+  match `Interface\s+error\s+:\s+{{DHCP_DROP_INTERFACE_ERROR}}$`
+  match `Tx\s+over\s+trusted\s+port\s+failed\s+:\s+{{DHCP_DROP_TX_OVER_TRUSTED_PORT_FAILED}}$`
+  match `Trust\s+port\s+not\s+configured\s+:\s+{{DHCP_DROP_TRUST_PORT_NOT_CONFIGURED}}$`
+  match `Vlan\s+validation\s+failure\s+:\s+{{DHCP_DROP_VLAN_VALIDATION_FAILURE}}$`
+  match `Insertion\s+of\s+option\s+82\s+failed\s+:\s+{{DHCP_DROP_INSERTION_OF_OPTION_82_FAILED}}$`
+  match `Packet\s+Malformed\s+:\s+{{DHCP_DROP_PACKET_MALFORMED}}$` then goto Start
+  match `\s*$`
+  match `.` then abort

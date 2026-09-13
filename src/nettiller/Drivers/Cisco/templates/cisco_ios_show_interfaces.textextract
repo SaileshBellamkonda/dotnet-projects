@@ -1,0 +1,78 @@
+# Converted from ntc_templates/templates/cisco_ios_show_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `.+?`
+field PROTOCOL_STATUS `.+?`
+field HARDWARE_TYPE `[\w \-]+`
+field MAC_ADDRESS `[a-fA-F0-9]{4}\.[a-fA-F0-9]{4}\.[a-fA-F0-9]{4}`
+field BIA `[a-fA-F0-9]{4}\.[a-fA-F0-9]{4}\.[a-fA-F0-9]{4}`
+field DESCRIPTION `.+?`
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field PREFIX_LENGTH `\d+`
+field MTU `\d+`
+field DUPLEX `([Ff]ull|[Aa]uto|[Hh]alf|[Aa]-).*?`
+field SPEED `.*?`
+field MEDIA_TYPE `\S+.*`
+field BANDWIDTH `\d+\s+\w+`
+field DELAY `\d+\s+\S+`
+field ENCAPSULATION `.+?`
+field LAST_INPUT `.+?`
+field LAST_OUTPUT `.+?`
+field LAST_OUTPUT_HANG `.+?`
+field QUEUE_STRATEGY `.+`
+field INPUT_RATE `\d+`
+field OUTPUT_RATE `\d+`
+field INPUT_PPS `\d+`
+field OUTPUT_PPS `\d+`
+field INPUT_PACKETS `\d+`
+field OUTPUT_PACKETS `\d+`
+field RUNTS `\d+`
+field GIANTS `\d+`
+field INPUT_ERRORS `\d+`
+field CRC `\d+`
+field FRAME `\d+`
+field OVERRUN `\d+`
+field ABORT `\d+`
+field OUTPUT_ERRORS `\d+`
+field VLAN_ID `\d+`
+field VLAN_ID_INNER `\d+`
+field VLAN_ID_OUTER `\d+`
+field QUEUE_SIZE `\d+`
+field QUEUE_MAX `\d+`
+field QUEUE_DROPS `\d+`
+field QUEUE_FLUSHES `\d+`
+field QUEUE_OUTPUT_DROPS `\d+`
+
+state Start
+  match `\S+\s+is\s+.+?,\s+line\s+protocol.*$` then emit, fall-through
+  match `{{INTERFACE}}\s+is\s+{{LINK_STATUS}},\s+line\s+protocol\s+is\s+{{PROTOCOL_STATUS}}\s*$`
+  match `\s+Hardware\s+is\s+{{HARDWARE_TYPE}}` then fall-through
+  match `.+address\s+is\s+{{MAC_ADDRESS}}\s+\(bia\s+{{BIA}}\)\s*$`
+  match `\s+Description:\s+{{DESCRIPTION}}\s*$`
+  match `\s+Internet\s+address\s+is\s+{{IP_ADDRESS}}\/{{PREFIX_LENGTH}}\s*$`
+  match `\s+MTU\s+{{MTU}}.*BW\s+{{BANDWIDTH}}.*DLY\s+{{DELAY}},\s*$`
+  match `\s+Encapsulation\s+{{ENCAPSULATION}},\s+Vlan\s+ID\s+{{VLAN_ID}}`
+  match `\s+Encapsulation\s+{{ENCAPSULATION}},\s+outer\s+ID\s+{{VLAN_ID_OUTER}},\s+inner\s+ID\s+{{VLAN_ID_INNER}}`
+  match `\s+Encapsulation\s+{{ENCAPSULATION}},.+$`
+  match `\s+Last\s+input\s+{{LAST_INPUT}},\s+output\s+{{LAST_OUTPUT}},\s+output\s+hang\s+{{LAST_OUTPUT_HANG}}\s*$`
+  match `\s+Input\s+queue:\s+{{QUEUE_SIZE}}\/{{QUEUE_MAX}}\/{{QUEUE_DROPS}}\/{{QUEUE_FLUSHES}}\s+\(size\/max\/drops\/flushes\);\s+Total output\s+drops:\s+{{QUEUE_OUTPUT_DROPS}}\s*$`
+  match `\s+Queueing\s+strategy:\s+{{QUEUE_STRATEGY}}\s*$`
+  match `\s+{{DUPLEX}},\s+{{SPEED}},.+media\s+type\s+is\s*({{MEDIA_TYPE}})?$`
+  match `\s+{{DUPLEX}},\s+{{SPEED}},.+TX/FX$`
+  match `\s+{{DUPLEX}},\s+{{SPEED}}$`
+  match `.*input\s+rate\s+{{INPUT_RATE}}\s+\w+/sec,\s+{{INPUT_PPS}}\s+packets.+$`
+  match `.*output\s+rate\s+{{OUTPUT_RATE}}\s+\w+/sec,\s+{{OUTPUT_PPS}}\s+packets.+$`
+  match `\s+{{INPUT_PACKETS}}\s+packets\s+input,\s+\d+\s+bytes,\s+\d+\s+no\s+buffer\s*$`
+  match `\s+{{RUNTS}}\s+runts,\s+{{GIANTS}}\s+giants,\s+\d+\s+throttles\s*$`
+  match `\s+{{INPUT_ERRORS}}\s+input\s+errors,\s+{{CRC}}\s+CRC,\s+{{FRAME}}\s+frame,\s+{{OVERRUN}}\s+overrun,\s+\d+\s+ignored\s*$`
+  match `\s+{{INPUT_ERRORS}}\s+input\s+errors,\s+{{CRC}}\s+CRC,\s+{{FRAME}}\s+frame,\s+{{OVERRUN}}\s+overrun,\s+\d+\s+ignored,\s+{{ABORT}}\s+abort\s*$`
+  match `\s+{{OUTPUT_PACKETS}}\s+packets\s+output,\s+\d+\s+bytes,\s+\d+\s+underruns\s*$`
+  match `\s+{{OUTPUT_ERRORS}}\s+output\s+errors,\s+\d+\s+collisions,\s+\d+\s+interface\s+resets\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/cisco_xr_show_ip_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field PROTOCOL `\S+|\S+\s\S+` carry
+field NETWORK `\d+\.\d+\.\d+\.\d+` carry
+field PREFIX_LENGTH `\d+` carry
+field DISTANCE `\d+|is`
+field METRIC `\d+`
+field TYPE `directly|via`
+field NEXT_HOP `connected|\d+\.\d+\.\d+\.\d+` required
+field INTERFACE `\S+|vrf\s\S+`
+field UPTIME `\S+`
+
+
+state Start
+  match `VRF?:\s{{VRF}}`
+  match `Codes:`
+  match `\s+(\S+\s+-\s+.+[,]*)+`
+  match `Gateway\s+of\s+last\s+resort`
+  match `{{PROTOCOL}}\s+{{NETWORK}}/{{PREFIX_LENGTH}}\s+(?:\[{{DISTANCE}}/{{METRIC}}\]|is)\s+{{TYPE}}\s+{{NEXT_HOP}},\s+{{UPTIME}},\s+{{INTERFACE}}` then emit
+  match `\s+(?:\[{{DISTANCE}}/{{METRIC}}\]|is)\s+{{TYPE}}\s+{{NEXT_HOP}},\s+{{UPTIME}},\s+{{INTERFACE}}` then emit
+  match `{{PROTOCOL}}\s+{{NETWORK}}/{{PREFIX_LENGTH}}\s+(?:\[{{DISTANCE}}/{{METRIC}}\]|is)\s+{{TYPE}}\s+{{NEXT_HOP}},\s+{{UPTIME}}` then emit
+  match `{{PROTOCOL}}\s+{{NETWORK}}/{{PREFIX_LENGTH}}\s+(?:\[{{DISTANCE}}/{{METRIC}}\]|is)\s+{{TYPE}}\s+{{NEXT_HOP}}\s+\(nexthop\sin\s{{INTERFACE}}\),\s+{{UPTIME}}` then emit
+  match `\s+(?:\[{{DISTANCE}}/{{METRIC}}\]|is)\s+{{TYPE}}\s+{{NEXT_HOP}},\s+{{UPTIME}}` then emit
+  match `\s*$`
+  match `\S+\s+\S+\s+\d+\s+\d+:\d+:\d+`
+  match `% No matching routes found`
+  match `% Network not in table`
+  match `\s*Routing\s+entry\s+for\s+{{NETWORK}}/{{PREFIX_LENGTH}}` then goto ROUTE_ENTRY
+  match `\s+Route\s+metric\s+is\s+\d+`
+  match `\s+\S+,\s+from\s+\S+,\s+via\s+\S+`
+  match `\s+No\s+advertising\s+protos`
+  match `.` then abort "LINE NOT FOUND"
+
+state ROUTE_ENTRY
+  match `\s+Known\s+via\s+\"{{PROTOCOL}}\",\s+distance\s+{{DISTANCE}},\s+metric\s+{{METRIC}},\s+candidate\s+default\s+path`
+  match `\s+Tag\s+\d+,\s+type\s+extern\s+\d+`
+  match `\s+Installed\s\S+\s+\S+\s+\S+\s+for\s+{{UPTIME}}`
+  match `\s+Routing\s+Descriptor\s+Blocks`
+  match `\s+{{NEXT_HOP}},\s+from\s+\S+,\s+{{TYPE}}\s+{{INTERFACE}}` then emit, goto Start
+  match `\s+{{NEXT_HOP}}$` then emit, goto Start
+  match `.` then abort "ROUTE_ENTRY"

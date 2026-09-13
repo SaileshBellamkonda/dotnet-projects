@@ -1,0 +1,64 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field PROTOCOL `\w` carry
+field TYPE `\w{0,2}` carry
+field NETWORK `\d{1,3}.\d{1,3}.\d{1,3}.\d{1,3}` required carry
+field PREFIX_LENGTH `\d{1,2}` carry
+field DISTANCE `\d+`
+field METRIC `\d+`
+field NEXTHOP_IP `\d{1,3}.\d{1,3}.\d{1,3}.\d{1,3}`
+field NEXTHOP_VRF `\S+`
+field NEXTHOP_IF `[A-Za-z][\w\-\.:/]+`
+field UPTIME `\d[\w:\.]+`
+field FLAG `[\*%p]`
+
+state Start
+  match `Routing\s+Table:\s{{VRF}}\s*$`
+  match `Gateway.*` then goto Routes
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+state Routes
+  match `Routing\s+Table:` then reset-all, fall-through
+  match `Routing\s+Table:\s+{{VRF}}\s*$`
+  # For "is (variably )subnetted" line, capture mask, clear all values.
+  match `\s+\d{1,3}.\d{1,3}.\d{1,3}.\d{1,3}\/{{PREFIX_LENGTH}}\sis` then reset
+  #
+  # Match directly connected route with explicit mask
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\/{{PREFIX_LENGTH}}\sis\sdirectly\sconnected(,\s{{UPTIME}})?(,\s{{NEXTHOP_IF}})?` then emit
+  #
+  # Match directly connected route (mask is inherited from "is subnetted")
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\sis\sdirectly\sconnected,\s{{NEXTHOP_IF}}` then emit
+  #
+  # Match regular routes, with mask, where all data in same line
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\/{{PREFIX_LENGTH}}\s\[{{DISTANCE}}/{{METRIC}}\]\svia\s{{NEXTHOP_IP}}(\s\({{NEXTHOP_VRF}}\))?(,\s{{UPTIME}})?(,\s{{NEXTHOP_IF}})?` then emit
+  #
+  # Match regular route, all one line, where mask is learned from "is subnetted" line
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\s\[{{DISTANCE}}\/{{METRIC}}\]\svia\s{{NEXTHOP_IP}}(,\s{{UPTIME}})?(,\s{{NEXTHOP_IF}})?` then emit
+  #
+  # Match route with no via statement (Null via protocol)
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\/{{PREFIX_LENGTH}}\s\[{{DISTANCE}}/{{METRIC}}\],\s{{UPTIME}},\s{{NEXTHOP_IF}}` then emit
+  #
+  # Match "is a summary" routes (often Null0)
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\/{{PREFIX_LENGTH}}\sis\sa\ssummary,\s{{UPTIME}},\s{{NEXTHOP_IF}}` then emit
+  #
+  # Match regular routes where the network/mask is on the line above the rest of the route
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}\/{{PREFIX_LENGTH}}`
+  #
+  # Match regular routes where the network only (mask from subnetted line) is on the line above the rest of the route
+  match `{{PROTOCOL}}(\s|{{FLAG}}){{TYPE}}\s+{{NETWORK}}`
+  #
+  # Match the rest of the route information on line below network (and possibly mask)
+  match `\s+\[{{DISTANCE}}\/{{METRIC}}\]\svia\s{{NEXTHOP_IP}}(,\s{{UPTIME}})?(,\s{{NEXTHOP_IF}})?` then emit
+  #
+  # Match load-balanced routes
+  match `\s+\[{{DISTANCE}}\/{{METRIC}}\]\svia\s{{NEXTHOP_IP}}` then emit
+
+at-end discard

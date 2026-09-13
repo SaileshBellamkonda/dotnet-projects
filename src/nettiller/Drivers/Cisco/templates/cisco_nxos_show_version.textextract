@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field UPTIME `(\d+\s\w+.s.,?\s?){4}`
+field LAST_REBOOT_REASON `.+`
+field BIOS `\d+.\d+(.+)?`
+field OS `\d+.\d+(.+)?`
+field BOOT_IMAGE `.*`
+field PLATFORM `[\w-]+`
+field HOSTNAME `.*`
+field SERIAL `\w+`
+
+state Start
+  match `\s+(BIOS:\s+version)\s+{{BIOS}}\s*$`
+  match `\s+(NXOS: version|system:\s+version)\s+{{OS}}\s*$`
+  match `\s+(NXOS|kickstart)\s+image\s+file\s+is:\s+{{BOOT_IMAGE}}\s*$`
+  match `\s+cisco\s+{{PLATFORM}}\s+[cC]hassis`
+  match `\s+cisco\s+Nexus\d+\s+{{PLATFORM}}`
+  # Cisco N5K platform
+  match `\s+cisco\s+Nexus\s+{{PLATFORM}}\s+[cC]hassis`
+  match `\s+Device\s+name:\s+{{HOSTNAME}}$`
+  match `\s+cisco\s+.+-{{PLATFORM}}\s*`
+  # Nexus intel platform uses Board ID as serial/license
+  match `\s*Processor\s[Bb]oard\sID\s+{{SERIAL}}$`
+  match `Kernel\s+uptime\s+is\s+{{UPTIME}}`
+  match `\s+Reason:\s{{LAST_REBOOT_REASON}}` then emit

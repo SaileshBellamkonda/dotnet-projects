@@ -1,0 +1,83 @@
+# Converted from ntc_templates/templates/cisco_ios_show_license_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SL_ENABLED `\S+`
+field TRANSPORT_TYPE `.*`
+field URL `\S+`
+field PROXY_ADDRESS `\S+`
+field PROXY_PORT `\d+`
+field PROXY_USERNAME `\S+`
+field PROXY_PASSWORD `\S+`
+field VRF `\S+`
+field REG_STATUS `\S+`
+field VIRT_ACCT `.*`
+field SMART_ACCT `.*?`
+field LICENSE_AUTH `.*`
+field LAST_ACK_RECEIVED `.*`
+field NEXT_ACK_DEADLINE `.*`
+field RPT_PUSH_INTERVAL `.*`
+field NEXT_ACK_PUSH_CHECK `.*`
+field NEXT_RPT_PUSH `.*`
+field LAST_RPT_PUSH `.*`
+field LAST_RPT_FILE_WRITE `.*`
+
+state Start
+  match `Smart\s+Licensing\s+is\s+{{SL_ENABLED}}\s*$`
+  match `Smart\s+Licensing\s+Using\s+Policy:\s*$` then goto UsingPolicy
+  match `Transport:\s*$` then goto Transport
+  match `Registration:\s*$` then goto Registration
+  match `Account\s+Information:\s*$` then goto Registration
+  match `License\s+Authorization:\s*$` then goto LicenseAuth
+  match `Usage\s+Reporting:\s*$` then goto UsageReporting
+  # match other sections
+  match `\s*(\S+\s*)+$`
+  match `\s*$`
+  match `.` then abort
+
+state UsingPolicy
+  match `\s+Status:\s+{{SL_ENABLED}}\s*$`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state Transport
+  match `\s+Type:\s+{{TRANSPORT_TYPE}}\s*$`
+  match `\s+URL:\s+{{URL}}\s*$`
+  match `\s+Address:\s+{{PROXY_ADDRESS}}\s*$`
+  match `\s+Port:\s+{{PROXY_PORT}}\s*$`
+  match `\s+Username:\s+{{PROXY_USERNAME}}\s*$`
+  match `\s+Password:\s+{{PROXY_PASSWORD}}\s*$`
+  match `\s+VRF:\s+{{VRF}}\s*$`
+  match `\s+(\S+\s*)+$`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state Registration
+  match `\s+Status:\s+{{REG_STATUS}}\s*$`
+  match `\s+Smart\s+Account:\s+{{SMART_ACCT}}(\s+As\s+of(\s+\S+)+)?\s*$`
+  match `\s+Virtual\s+Account:\s+{{VIRT_ACCT}}\s*$`
+  # match other lines
+  match `\s+(\S+\s*)+$`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state LicenseAuth
+  match `\s+Status:\s+{{LICENSE_AUTH}}(\s+\S+){6}$`
+  # match other lines
+  match `\s+(\S+\s*)+$`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state UsageReporting
+  match `\s+Last\s+ACK\s+received:\s+{{LAST_ACK_RECEIVED}}\s*$`
+  match `\s+Next\s+ACK\s+deadline:\s+{{NEXT_ACK_DEADLINE}}\s*$`
+  match `\s+Reporting\s+push\s+interval:\s+{{RPT_PUSH_INTERVAL}}\s*$`
+  match `\s+Next\s+ACK\s+push\s+check:\s+{{NEXT_ACK_PUSH_CHECK}}\s*$`
+  match `\s+Next\s+report\s+push:\s+{{NEXT_RPT_PUSH}}\s*$`
+  match `\s+Last\s+report\s+push:\s+{{LAST_RPT_PUSH}}\s*$`
+  match `\s+Last\s+report\s+file\s+write:\s+{{LAST_RPT_FILE_WRITE}}\s*$`
+  match `\s*$` then goto Start
+  match `.` then abort

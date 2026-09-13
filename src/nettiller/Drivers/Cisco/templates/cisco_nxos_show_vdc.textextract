@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_vdc.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VDC_ID `\d+`
+field VDC_NAME `\S+`
+field STATE `\S+`
+field MAC_ADDRESS `\S+`
+field TYPE `\S+`
+field LC `\S+`
+
+state Start
+  match `[Ss]witchwide\s+mode`
+  match `vdc_id\s+vdc_name\s+state\s+mac\s+type\s+lc\s*$`
+  match `-+`
+  match `\s*{{VDC_ID}}\s+{{VDC_NAME}}\s+{{STATE}}\s+{{MAC_ADDRESS}}\s+{{TYPE}}\s+{{LC}}` then emit
+  match `\s*$`
+  match `.` then abort

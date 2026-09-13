@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/cisco_ios_show_snmp_user.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field USER_NAME `\S+` required
+field ENGINE_ID `\S+`
+field STORAGE_TYPE `\S+`
+field ACCESS_LIST `.*`
+field AUTHENTICATION_PROTOCOL `\S+`
+field PRIVACY_PROTOCOL `\S+`
+field GROUP_NAME `\S+`
+
+state Start
+  match `User\s+name:\s+{{USER_NAME}}$`
+  match `Engine\s+ID:\s+{{ENGINE_ID}}$`
+  match `storage-type:\s{{STORAGE_TYPE}}\s+active\s+access-list:\s+{{ACCESS_LIST}}$`
+  match `storage-type:\s{{STORAGE_TYPE}}\s+active$`
+  match `Authentication\s+Protocol:\s+{{AUTHENTICATION_PROTOCOL}}$`
+  match `Privacy\s+Protocol:\s+{{PRIVACY_PROTOCOL}}$`
+  match `Group-name:\s+{{GROUP_NAME}}$` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `\s*$`
+  match `.` then abort

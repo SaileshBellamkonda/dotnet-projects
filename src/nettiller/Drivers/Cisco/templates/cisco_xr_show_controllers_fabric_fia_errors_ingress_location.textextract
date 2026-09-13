@@ -1,0 +1,48 @@
+# Converted from ntc_templates/templates/cisco_xr_show_controllers_fabric_fia_errors_ingress_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FIA `\S+`
+field CATEGORY `\S+`
+field TO_XBAR_UC_CRC_0 `\d+`
+field TO_XBAR_UC_CRC_1 `\d+`
+field TO_XBAR_UC_CRC_2 `\d+`
+field TO_XBAR_UC_CRC_3 `\d+`
+field TO_XBAR_MC_CRC_0 `\d+`
+field TO_XBAR_MC_CRC_1 `\d+`
+field TO_XBAR_MC_CRC_2 `\d+`
+field TO_XBAR_MC_CRC_3 `\d+`
+field NB_PA_READ_DATA_ERR `\d+`
+field PA_HEADER_ERR `\d+`
+field PA_CRC16_ERR `\d+`
+field PA_CRC32_ERR `\d+`
+field PA_TO_TF_ERR `\d+`
+field AB_OVERFLOW_REQ_LOST `\d+`
+field NI_BAD_CRC32 `\d+`
+field NI_CRC32_CORRUPT `\d+`
+
+state Start
+  match `\s*\*+\s+\S+` then emit, fall-through
+  match `\s*\*+\s+{{FIA}}\s+\*+`
+  match `Category:\s+{{CATEGORY}}`
+  match `\s+To\s+Xbar\s+Uc\s+Crc-0\s+{{TO_XBAR_UC_CRC_0}}`
+  match `\s+To\s+Xbar\s+Uc\s+Crc-1\s+{{TO_XBAR_UC_CRC_1}}`
+  match `\s+To\s+Xbar\s+Uc\s+Crc-2\s+{{TO_XBAR_UC_CRC_2}}`
+  match `\s+To\s+Xbar\s+Uc\s+Crc-3\s+{{TO_XBAR_UC_CRC_3}}`
+  match `\s+To\s+Xbar\s+Mc\s+Crc-0\s+{{TO_XBAR_MC_CRC_0}}`
+  match `\s+To\s+Xbar\s+Mc\s+Crc-1\s+{{TO_XBAR_MC_CRC_1}}`
+  match `\s+To\s+Xbar\s+Mc\s+Crc-2\s+{{TO_XBAR_MC_CRC_2}}`
+  match `\s+To\s+Xbar\s+Mc\s+Crc-3\s+{{TO_XBAR_MC_CRC_3}}`
+  match `\s+nb\s+pa\s+read\s+data\s+err\s+{{NB_PA_READ_DATA_ERR}}`
+  match `\s+pa\s+header\s+err\s+{{PA_HEADER_ERR}}`
+  match `\s+pa\s+crc16\s+err\s+{{PA_CRC16_ERR}}`
+  match `\s+pa\s+crc32\s+err\s+{{PA_CRC32_ERR}}`
+  match `\s+pa\s+to\s+tf\s+err\s+{{PA_TO_TF_ERR}}`
+  match `\s+ab\s+overflow\s+req lost\s+{{AB_OVERFLOW_REQ_LOST}}`
+  match `\s+ni\s+bad\s+crc32\s+{{NI_BAD_CRC32}}`
+  match `\s+ni\s+crc32\s+corrupt\s+{{NI_CRC32_CORRUPT}}`
+  match `\s*$`
+  match `.*` then abort "LINE NOT FOUND"

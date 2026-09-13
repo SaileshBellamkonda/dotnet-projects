@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_xr_show_pim_ipv4_group-map.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GROUP_RANGE `\d+\.\d+\.\d+\.\d+/\d+` required
+field PROTOCOL `\w+`
+field CLIENT `\w+`
+field GROUPS `\d+`
+field RP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field INFO `(\S+(\s\S+)*)`
+
+state Start
+  match `\s*Group Range\s+Proto\s+Client\s+Groups\s+RP address\s+Info\s*$`
+  match `\s*{{GROUP_RANGE}}(\*)?\s+{{PROTOCOL}}\s+{{CLIENT}}\s+{{GROUPS}}\s+{{RP_ADDRESS}}(\s+{{INFO}})?\s*$` then emit

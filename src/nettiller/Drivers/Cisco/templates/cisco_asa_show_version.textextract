@@ -1,0 +1,101 @@
+# Converted from ntc_templates/templates/cisco_asa_show_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VERSION `\S+`
+field DEVICE_MGR_VERSION `\S+`
+field COMPILE_DATE `\d+-\w+-\d+`
+field IMAGE `\S+`
+field HOSTNAME `\S+`
+field UPTIME `.+`
+field HARDWARE `.+?`
+field MODEL `\S+`
+field FLASH `\S+`
+field INTERFACES `\S+` collect placeholder "None"
+field LICENSE_MODE `.+`
+field LICENSE_STATE `.+`
+field MAX_INTF `\S+`
+field MAX_VLANS `\d+`
+field FAILOVER `\S+`
+field CLUSTER `\S+`
+field SERIAL `\S+` collect placeholder "None"
+field LAST_MOD `.+`
+
+state Start
+  match `.*Software\sVersion\s{{VERSION}}`
+  match `Device.+\s{{DEVICE_MGR_VERSION}}`
+  match `Compiled\s+on\s+\w+\s+{{COMPILE_DATE}}.*`
+  match `System image file.+"{{IMAGE}}"`
+  match `{{HOSTNAME}} up {{UPTIME}}`
+  match `Hardware:\s+{{HARDWARE}},?\s*$`
+  match `Model Id:\s+{{MODEL}}`
+  match `Internal.+Flash,\s{{FLASH}}`
+  match `\s*\d+:.\S+\s*{{INTERFACES}}.*`
+  match `License mode:\s{{LICENSE_MODE}}`
+  match `.+License State:\s{{LICENSE_STATE}}`
+  match `Maximum Physical.+:\s{{MAX_INTF}}`
+  match `Maximum VLANs.+:\s{{MAX_VLANS}}`
+  match `Failover\s+:\s{{FAILOVER}}`
+  match `Cluster\s+:\s{{CLUSTER}}`
+  match `Serial Number:\s{{SERIAL}}`
+  match `.+last modified by\s{{LAST_MOD}}`
+  match `Config\s+file\s+at\s+boot\s+was`
+  match `Slot\s+\d:`
+  match `Firepower\s+Extensible\s+Operating\s+System\s+Version`
+  match `BIOS\s+Flash\s+Firmware\s+Hub`
+  match `No\s+active\s+entitlement:`
+  match `[F|f]ailover\s+cluster`
+  match `Licensed\s+features\s+for\s+this.*:`
+  match `BIOS\s+Flash`
+  match `\*Memory\s+resource\s+allocation`
+  match `Licensed\s+features\s+for`
+  match `Encryption\s+hardware\s+device`
+  match `Encryption\-`
+  match `Inside\s+Hosts\s*:`
+  match `\s*Number\s+of\s+accelerators\s*:`
+  match `Carrier\s*:`
+  match `Security\s+Contexts\s*:`
+  match `AnyConnect\s+.*:`
+  match `\w+\s+VPN\s+Peers\s*:`
+  match `Advanced\s+Endpoint\s+Assessment\s*:`
+  match `Shared\s+License`
+  match `Failover\s+cluster\s+licensed\s+features\s+for\s+this\s+user\s+context\s*:`
+  match `Total\s+\w+\s+Proxy\s+Sessions\s*:`
+  match `Botnet\s+Traffic\s+Filter\s*:`
+  match `Image\s+type\s*:`
+  match `Cluster\s+Members\s*:`
+  match `Key\s+version\s*:`
+  match `VPN\s+Load\s+Balancing\s*:`
+  match `Configuration\s+register\s+is`
+  match `Key\s+Version\s*:`
+  match `This\s+platform\s+has\s+a`
+  match `Running\s+Permanent\s+Activation\s+Key\s*:`
+  match `Configuration\s+has\s+not\s+been\s+modified`
+  match `\s{6,}\d+\s+CPUs`
+  match `\s*Boot\s+microcode\s*:`
+  match `\s*\S+\s+microcode\s*:`
+  match `\s*Programmable\s+device\s*:`
+  match `\s*VPN\-\d*DES.*:`
+  match `GTP\/GPRS\s*:`
+  match `.*Proxy\s+Sessions\s*:`
+  match `Intercompany\s+Media\s+Engine\s*:`
+  match `\d+GE\s+I\/O\s*:`
+  match `SSP\s+Operating\s+System\s+Version`
+  match `Start\-up\s+time`
+  match `Active\s+entitlement\s*:`
+  match `Firewall\s+throughput`
+  match `\s+ASA:\s+\d+\s+MB\s+RAM`
+  match `Baseboard\s+Management\s+Controller`
+  match `IPS\s+Module\s*:`
+  match `The\s+Running\s+Activation\s+Key\s+feature\s*:`
+  match `FPGA\s+.*\s*:`
+  match `ROMMON.*:`
+  match `VPN.*:`
+  match `WebVPN.*:`
+  match `WARNING:`
+  match `Running\s+Activation\s+Key\s*:`
+  match `\s*$`
+  match `.` then abort

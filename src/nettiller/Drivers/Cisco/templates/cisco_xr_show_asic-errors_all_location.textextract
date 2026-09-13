@@ -1,0 +1,33 @@
+# Converted from ntc_templates/templates/cisco_xr_show_asic-errors_all_location.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ASIC `\S+` carry
+field INSTANCE `\d+` required
+field NUMBER_OF_NODES `\d+`
+field SBE_ERROR_COUNT `\d+`
+field MBE_ERROR_COUNT `\d+`
+field PARITY_ERROR_COUNT `\d+`
+field CRC_ERROR_COUNT `\d+`
+field GENERIC_ERROR_COUNT `\d+`
+field RESET_ERROR_COUNT `\d+`
+
+state Start
+  match `.+ASIC\s+Error\s+Summary\s+\*` then emit, fall-through
+  match `\*\s+{{ASIC}}\s+ASIC\s+Error\s+Summary\s+\*`
+  match `Instance` then emit, fall-through
+  match `Instance\s+:\s+{{INSTANCE}}`
+  match `Number\s+of\s+nodes\s+:\s+{{NUMBER_OF_NODES}}`
+  match `SBE\s+error\s+count\s+:\s+{{SBE_ERROR_COUNT}}`
+  match `MBE\s+error\s+count\s+:\s+{{MBE_ERROR_COUNT}}`
+  match `Parity\s+error\s+count\s+:\s+{{PARITY_ERROR_COUNT}}`
+  match `CRC\s+error\s+count\s+:\s+{{CRC_ERROR_COUNT}}`
+  match `Generic\s+error\s+count\s+:\s+{{GENERIC_ERROR_COUNT}}`
+  match `Reset\s+error\s+count\s+:\s+{{RESET_ERROR_COUNT}}`
+  match `-+$`
+  match `\*+$`
+  match `\s*$`
+  match `.` then abort "LINE NOT FOUND"

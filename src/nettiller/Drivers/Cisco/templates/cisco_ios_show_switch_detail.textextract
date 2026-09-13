@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/cisco_ios_show_switch_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SWITCH `\d+` key
+field ROLE `\w+`
+field MAC_ADDRESS `\S+`
+field PRIORITY `\d+`
+field VERSION `\S+`
+field STATE `\w+`
+
+state Start
+  match `Switch/Stack`
+  match `Mac\s+persistency\s+wait\s+time`
+  match `\s+H/W\s+Current\s*$`
+  match `Switch#\s+Role\s+Mac\s+Address\s+Priority\s+Version\s+State\s*$`
+  match `\s*-+` then goto Status
+  match `\s*$`
+  match `.` then abort
+
+state Status
+  match `\*?\s*{{SWITCH}}\s+{{ROLE}}\s+{{MAC_ADDRESS}}\s+{{PRIORITY}}\s+{{STATE}}\s*$` then emit
+  match `\*?\s*{{SWITCH}}\s+{{ROLE}}\s+{{MAC_ADDRESS}}\s+{{PRIORITY}}\s+{{VERSION}}\s+{{STATE}}\s*$` then emit
+  match `\s*Stack\s+Port\s+Status` then goto Stack
+  match `\s*$`
+  match `.` then abort
+
+state Stack
+  match `.`

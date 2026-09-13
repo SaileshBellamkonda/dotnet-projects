@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/cisco_ios_show_archive.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field STATE `\w+\s\w+`
+field NEXT_FILENAME `\S+`
+field FILENAMES `\S+` collect placeholder "None"
+field CURRENT_INDEX `\d+`
+
+state Start
+  match `The\s+maximum\s+archive\s+configurations\s+allowed\s+is\s+\d+.`
+  match `There\s+(are|is)\s+currently\s+\d+\s+archive\s+configuration(s|)\s+saved.`
+  match `The\s+next\s+archive\s+file\s+will\s+be\s+named\s+{{NEXT_FILENAME}}`
+  match `\s+Archive\s+#\s+Name`
+  match `\s+{{CURRENT_INDEX}}\s+{{FILENAMES}}\s+<-\s+Most\s+Recent`
+  match `\s+\d+\s+{{FILENAMES}}`
+  match `\s+\d+` then emit
+  match `\sArchive feature {{STATE}}` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

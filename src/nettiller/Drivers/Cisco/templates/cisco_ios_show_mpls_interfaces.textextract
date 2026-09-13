@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_ios_show_mpls_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field MPLS_IP `\w+`
+field PROTOCOL `\w+`
+field TUNNEL `\w+`
+field BGP `\w+`
+field STATIC `\w+`
+field OPERATIONAL `\w+`
+
+state Start
+  match `Interface\s+IP\s+Tunnel\s+BGP\s+Static\s+Operational$`
+  match `{{INTERFACE}}\s+{{MPLS_IP}}\s+\({{PROTOCOL}}\)\s+{{TUNNEL}}\s+{{BGP}}\s+{{STATIC}}\s+{{OPERATIONAL}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

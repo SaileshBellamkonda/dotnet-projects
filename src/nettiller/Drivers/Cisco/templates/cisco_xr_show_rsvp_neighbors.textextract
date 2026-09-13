@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/cisco_xr_show_rsvp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GLOBAL_NEIGHBOR `\S+` carry
+field INTERFACE_NEIGHBOR `\S+` required
+field INTERFACE `\S+`
+
+state Start
+  match `.*Global Neighbor:\s+{{GLOBAL_NEIGHBOR}}`
+  match `.*\-+` then goto Parse
+
+state Parse
+  match `\s+{{INTERFACE_NEIGHBOR}}\s+{{INTERFACE}}` then emit

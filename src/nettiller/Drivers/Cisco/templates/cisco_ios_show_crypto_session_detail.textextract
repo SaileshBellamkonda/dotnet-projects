@@ -1,0 +1,59 @@
+# Converted from ntc_templates/templates/cisco_ios_show_crypto_session_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field SESSION_STATUS `\S+` required
+field PROFILE `\S+`
+field UPTIME `\S+`
+field PEER `\S+` required
+field PORT `\d+`
+field FVRF `\S+`
+field IVRF `\S+`
+field DESCRIPTION `\S+`
+field PHASE1_ID `\S+`
+field SESSION_ID `\d+`
+field LOCAL_IP `\S+`
+field LOCAL_PORT `\d+`
+field REMOTE_IP `\S+`
+field REMOTE_PORT `\S+`
+field IKEV1_STATUS `\S+`
+field CAPABILITIES `\S+`
+field CONN_ID `\d+`
+field LIFETIME `\S+`
+field PERMIT `\S+`
+field SRC_HOST `\S+`
+field SRC_MASK `\S+`
+field DST_HOST `\S+`
+field DST_MASK `\S+`
+field ACTIVE_SA `\d+`
+field ORIGIN `.+`
+
+state Start
+  match `Crypto\s+.*`
+  match `Code:`
+  match `K\s+-`
+  match `X\s+-`
+  match `R\s+-`
+  match `S\s+-`
+  match `Interface:` then emit, fall-through
+  match `Interface:\s+{{INTERFACE}}`
+  match `Profile:\s+{{PROFILE}}`
+  match `Session\s+status:\s+{{SESSION_STATUS}}`
+  match `Uptime:\s+{{UPTIME}}`
+  match `Peer:\s+{{PEER}}\s+port\s+{{PORT}}\s+fvrf:\s+{{FVRF}}\s+ivrf:\s+{{IVRF}}`
+  match `\s+Desc:\s+{{DESCRIPTION}}`
+  match `\s+Phase1_id:\s+{{PHASE1_ID}}`
+  match `\s+Session\s+ID:\s+{{SESSION_ID}}`
+  match `\s+IKEv[1|2]\s+SA:\s+local\s+{{LOCAL_IP}}/{{LOCAL_PORT}}\s+remote\s+{{REMOTE_IP}}/{{REMOTE_PORT}}\s+{{IKEV1_STATUS}}`
+  match `\s+Capabilities:{{CAPABILITIES}}\s+connid:{{CONN_ID}}\s+lifetime:{{LIFETIME}}`
+  match `\s+IPSEC\s+FLOW:\s+permit\s+{{PERMIT}}\s+host\s+{{SRC_HOST}}\s+host\s+{{DST_HOST}}`
+  match `\s+IPSEC\s+FLOW:\s+permit\s+{{PERMIT}}\s+{{SRC_HOST}}/{{SRC_MASK}}\s+{{DST_HOST}}/{{DST_MASK}}`
+  match `\s+Active\s+SAs:\s+{{ACTIVE_SA}},\s+origin:\s+{{ORIGIN}}`
+  match `\s+Inbound:\s+#.*`
+  match `\s+Outbound:\s+#.*`
+  match `\s*$`
+  match `.` then abort

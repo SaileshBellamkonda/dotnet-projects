@@ -1,0 +1,156 @@
+# Converted from ntc_templates/templates/cisco_xr_admin_show_controller_fabric_health.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FSDB_AGGREGATOR `\w+`
+field RACK_ID `\d+`
+field FSDB_STATUS `\S+`
+field SFE_STATUS_FC0 `\S+`
+field SFE_STATUS_FC1 `\S+`
+field SFE_STATUS_FC2 `\S+`
+field SFE_STATUS_FC3 `\S+`
+field SFE_STATUS_FC4 `\S+`
+field SFE_STATUS_FC5 `\S+`
+field ROUTER_RACK_HEALTH_TOTAL `\d+`
+field ROUTER_RACK_HEALTH_LCC `\d+`
+field ROUTER_RACK_HEALTH_FCC `\d+`
+field ROUTER_PLANES_HEALTH_UP `\d+`
+field ROUTER_PLANES_HEALTH_MCAST_DOWN `\d+`
+field ROUTER_PLANES_HEALTH_DOWN `\d+`
+field ROUTER_PLANES_HEALTH_ADMIN_DOWN `\d+`
+field ROUTER_SFE_ASICS_HEALTH_TOTAL `\d+`
+field ROUTER_SFE_ASICS_HEALTH_UP `\d+`
+field ROUTER_SFE_ASICS_HEALTH_DOWN `\d+`
+field ROUTER_FIA_ASICS_HEALTH_TOTAL `\d+`
+field ROUTER_FIA_ASICS_HEALTH_UP `\d+`
+field ROUTER_FIA_ASICS_HEALTH_DOWN `\d+`
+field PLANE_ID_0_ADMIN_STATE `\S+`
+field PLANE_ID_1_ADMIN_STATE `\S+`
+field PLANE_ID_2_ADMIN_STATE `\S+`
+field PLANE_ID_3_ADMIN_STATE `\S+`
+field PLANE_ID_4_ADMIN_STATE `\S+`
+field PLANE_ID_5_ADMIN_STATE `\S+`
+field PLANE_ID_0_PLANE_STATE `\S+`
+field PLANE_ID_1_PLANE_STATE `\S+`
+field PLANE_ID_2_PLANE_STATE `\S+`
+field PLANE_ID_3_PLANE_STATE `\S+`
+field PLANE_ID_4_PLANE_STATE `\S+`
+field PLANE_ID_5_PLANE_STATE `\S+`
+field PLANE_ID_0_RACKS_IN_ISSUE `\d+`
+field PLANE_ID_1_RACKS_IN_ISSUE `\d+`
+field PLANE_ID_2_RACKS_IN_ISSUE `\d+`
+field PLANE_ID_3_RACKS_IN_ISSUE `\d+`
+field PLANE_ID_4_RACKS_IN_ISSUE `\d+`
+field PLANE_ID_5_RACKS_IN_ISSUE `\d+`
+field PLANE_ID_0_DATA_DROP_ERR `\S+`
+field PLANE_ID_1_DATA_DROP_ERR `\S+`
+field PLANE_ID_2_DATA_DROP_ERR `\S+`
+field PLANE_ID_3_DATA_DROP_ERR `\S+`
+field PLANE_ID_4_DATA_DROP_ERR `\S+`
+field PLANE_ID_5_DATA_DROP_ERR `\S+`
+field RACK_PLANES_HEALTH_UP `\d+`
+field RACK_PLANES_HEALTH_MCAST_DOWN `\d+`
+field RACK_PLANES_HEALTH_DOWN `\d+`
+field RACK_SFE_ASICS_HEALTH_TOTAL `\d+`
+field RACK_SFE_ASICS_HEALTH_UP `\d+`
+field RACK_SFE_ASICS_HEALTH_DOWN `\d+`
+field RACK_FIA_ASICS_HEALTH_TOTAL `\d+`
+field RACK_FIA_ASICS_HEALTH_UP `\d+`
+field RACK_FIA_ASICS_HEALTH_DOWN `\d+`
+field RACK_VALID_FAB_IDS `\d+`
+field PLANE_ID_0_SFE_ASICS_TOTAL `\S+`
+field PLANE_ID_0_SFE_ASICS_UP `\S+`
+field PLANE_ID_0_SFE_ASICS_DOWN `\S+`
+field PLANE_ID_0_FAB_ID_REACHABLE `\S+`
+field PLANE_ID_1_SFE_ASICS_TOTAL `\S+`
+field PLANE_ID_1_SFE_ASICS_UP `\S+`
+field PLANE_ID_1_SFE_ASICS_DOWN `\S+`
+field PLANE_ID_1_FAB_ID_REACHABLE `\S+`
+field PLANE_ID_2_SFE_ASICS_TOTAL `\S+`
+field PLANE_ID_2_SFE_ASICS_UP `\S+`
+field PLANE_ID_2_SFE_ASICS_DOWN `\S+`
+field PLANE_ID_2_FAB_ID_REACHABLE `\S+`
+field PLANE_ID_3_SFE_ASICS_TOTAL `\S+`
+field PLANE_ID_3_SFE_ASICS_UP `\S+`
+field PLANE_ID_3_SFE_ASICS_DOWN `\S+`
+field PLANE_ID_3_FAB_ID_REACHABLE `\S+`
+field PLANE_ID_4_SFE_ASICS_TOTAL `\S+`
+field PLANE_ID_4_SFE_ASICS_UP `\S+`
+field PLANE_ID_4_SFE_ASICS_DOWN `\S+`
+field PLANE_ID_4_FAB_ID_REACHABLE `\S+`
+field PLANE_ID_5_SFE_ASICS_TOTAL `\S+`
+field PLANE_ID_5_SFE_ASICS_UP `\S+`
+field PLANE_ID_5_SFE_ASICS_DOWN `\S+`
+field PLANE_ID_5_FAB_ID_REACHABLE `\S+`
+
+
+state Start
+  match `.+UTC`
+  match `Fabric.+Health`
+  match `-.+`
+  match `Flags.+Down\s?`
+  match `\s+L.+Yes\s+?`
+  match `\s+F.+Ok`
+  match `\s+V.+Valid,\s+?` then goto Collaborator
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state Collaborator
+  match `Collaborator.+`
+  match `-.+`
+  match `\s+FSDB Aggregator:\s+{{FSDB_AGGREGATOR}}`
+  match `\s+\+.+\+?`
+  match `\s+\|Rack id\s+\|\s?{{RACK_ID}}\|`
+  match `\s+\|FSDB status\|{{FSDB_STATUS}}\|`
+  match `\s+\|FC Location.+`
+  match `\s+\|SFE status\s+\|\s+{{SFE_STATUS_FC0}}\s+\|\s+{{SFE_STATUS_FC1}}\s+\|\s+{{SFE_STATUS_FC2}}\s+\|\s+{{SFE_STATUS_FC3}}\s+\|\s+{{SFE_STATUS_FC4}}\s+\|\s+{{SFE_STATUS_FC5}}\s+\|` then goto RouterHealth
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state RouterHealth
+  match `\s+\+.+\+?`
+  match `Router\s+Health:`
+  match `-.+`
+  match `\s+Rack.+Asics\s+?`
+  match `\s+T.+\s+?`
+  match `\s+-.+`
+  match `\s+{{ROUTER_RACK_HEALTH_TOTAL}}/{{ROUTER_RACK_HEALTH_LCC}}/{{ROUTER_RACK_HEALTH_FCC}}\s+{{ROUTER_PLANES_HEALTH_UP}}/{{ROUTER_PLANES_HEALTH_MCAST_DOWN}}/{{ROUTER_PLANES_HEALTH_DOWN}}/{{ROUTER_PLANES_HEALTH_ADMIN_DOWN}}\s+{{ROUTER_SFE_ASICS_HEALTH_TOTAL}}/{{ROUTER_SFE_ASICS_HEALTH_UP}}/{{ROUTER_SFE_ASICS_HEALTH_DOWN}}\s+{{ROUTER_FIA_ASICS_HEALTH_TOTAL}}/{{ROUTER_FIA_ASICS_HEALTH_UP}}/{{ROUTER_FIA_ASICS_HEALTH_DOWN}}`
+  match `\s+Plane.+\s+?`
+  match `\s+id.+`
+  match `\s+0\s+{{PLANE_ID_0_ADMIN_STATE}}\s+{{PLANE_ID_0_PLANE_STATE}}\s+{{PLANE_ID_0_RACKS_IN_ISSUE}}\s+{{PLANE_ID_0_DATA_DROP_ERR}}\s+?`
+  match `\s+1\s+{{PLANE_ID_1_ADMIN_STATE}}\s+{{PLANE_ID_1_PLANE_STATE}}\s+{{PLANE_ID_1_RACKS_IN_ISSUE}}\s+{{PLANE_ID_1_DATA_DROP_ERR}}\s+?`
+  match `\s+2\s+{{PLANE_ID_2_ADMIN_STATE}}\s+{{PLANE_ID_2_PLANE_STATE}}\s+{{PLANE_ID_2_RACKS_IN_ISSUE}}\s+{{PLANE_ID_2_DATA_DROP_ERR}}\s+?`
+  match `\s+3\s+{{PLANE_ID_3_ADMIN_STATE}}\s+{{PLANE_ID_3_PLANE_STATE}}\s+{{PLANE_ID_3_RACKS_IN_ISSUE}}\s+{{PLANE_ID_3_DATA_DROP_ERR}}\s+?`
+  match `\s+4\s+{{PLANE_ID_4_ADMIN_STATE}}\s+{{PLANE_ID_4_PLANE_STATE}}\s+{{PLANE_ID_4_RACKS_IN_ISSUE}}\s+{{PLANE_ID_4_DATA_DROP_ERR}}\s+?`
+  match `\s+5\s+{{PLANE_ID_5_ADMIN_STATE}}\s+{{PLANE_ID_5_PLANE_STATE}}\s+{{PLANE_ID_5_RACKS_IN_ISSUE}}\s+{{PLANE_ID_5_DATA_DROP_ERR}}\s+?` then goto RackHealth
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+state RackHealth
+  match `\s+-.+`
+  match `Rack\s+Health:`
+  match `-.+`
+  match `\s+Rack.+LCC`
+  match `\s+SFE.+Valid\s+?`
+  match `\s+T.+`
+  match `\s+{{RACK_SFE_ASICS_HEALTH_TOTAL}}/{{RACK_SFE_ASICS_HEALTH_UP}}/{{RACK_SFE_ASICS_HEALTH_DOWN}}\s+{{RACK_FIA_ASICS_HEALTH_TOTAL}}/{{RACK_FIA_ASICS_HEALTH_UP}}/{{RACK_FIA_ASICS_HEALTH_DOWN}}\s+{{RACK_PLANES_HEALTH_UP}}/{{RACK_PLANES_HEALTH_MCAST_DOWN}}/{{RACK_PLANES_HEALTH_DOWN}}\s+{{RACK_VALID_FAB_IDS}}`
+  match `\s+Plane.+ids\s+?`
+  match `\s+id.+`
+  match `\s+0\s+\S+\s+{{PLANE_ID_0_SFE_ASICS_TOTAL}}/{{PLANE_ID_0_SFE_ASICS_UP}}/{{PLANE_ID_0_SFE_ASICS_DOWN}}\s+{{PLANE_ID_0_FAB_ID_REACHABLE}}\s+?`
+  match `\s+1\s+\S+\s+{{PLANE_ID_1_SFE_ASICS_TOTAL}}/{{PLANE_ID_1_SFE_ASICS_UP}}/{{PLANE_ID_1_SFE_ASICS_DOWN}}\s+{{PLANE_ID_1_FAB_ID_REACHABLE}}\s+?`
+  match `\s+2\s+\S+\s+{{PLANE_ID_2_SFE_ASICS_TOTAL}}/{{PLANE_ID_2_SFE_ASICS_UP}}/{{PLANE_ID_2_SFE_ASICS_DOWN}}\s+{{PLANE_ID_2_FAB_ID_REACHABLE}}\s+?`
+  match `\s+3\s+\S+\s+{{PLANE_ID_3_SFE_ASICS_TOTAL}}/{{PLANE_ID_3_SFE_ASICS_UP}}/{{PLANE_ID_3_SFE_ASICS_DOWN}}\s+{{PLANE_ID_3_FAB_ID_REACHABLE}}\s+?`
+  match `\s+4\s+\S+\s+{{PLANE_ID_4_SFE_ASICS_TOTAL}}/{{PLANE_ID_4_SFE_ASICS_UP}}/{{PLANE_ID_4_SFE_ASICS_DOWN}}\s+{{PLANE_ID_4_FAB_ID_REACHABLE}}\s+?`
+  match `\s+5\s+\S+\s+{{PLANE_ID_5_SFE_ASICS_TOTAL}}/{{PLANE_ID_5_SFE_ASICS_UP}}/{{PLANE_ID_5_SFE_ASICS_DOWN}}\s+{{PLANE_ID_5_FAB_ID_REACHABLE}}\s+?` then emit
+  match `\s+-.+`
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

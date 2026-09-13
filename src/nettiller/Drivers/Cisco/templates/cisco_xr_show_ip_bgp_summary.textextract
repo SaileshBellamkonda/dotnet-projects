@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/cisco_xr_show_ip_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\d+\.\d+\.\d+\.\d+` carry
+field LOCAL_AS `\d+` carry
+field BGP_NEIGH `\d+\.\d+\.\d+\.\d+`
+field NEIGH_AS `\d+`
+field MSG_RCVD `\d+`
+field MSG_SENT `\d+`
+field IN_QUEUE `\d+`
+field OUT_QUEUE `\d+`
+field UP_DOWN `\S+`
+field STATE_PFXRCD `\S+`
+
+
+state Start
+  match `.*\s+{{ROUTER_ID}}.*number\s+{{LOCAL_AS}}` then goto Begin
+
+state Begin
+  match `Neighbor\s+.*Spk` then goto Neighbors
+
+state Neighbors
+  match `{{BGP_NEIGH}}\s+\d+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+\d+\s+{{IN_QUEUE}}\s+{{OUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}` then emit
+  match `\s+$`
+  match `$`
+  match `.*` then abort "LINE NOT FOUND"
+
+at-end discard

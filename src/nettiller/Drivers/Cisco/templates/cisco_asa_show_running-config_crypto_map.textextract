@@ -1,0 +1,39 @@
+# Converted from ntc_templates/templates/cisco_asa_show_running-config_crypto_map.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MATCHED_ADDRESS `\S+`
+field MAP `\S+` key
+field SEQ `\d+` key
+field PFS `group\d|\s*`
+field PEER `\S+`
+field IKE `\S+`
+field TRANSFORM `\S+(\s\S+)*?`
+field SA `\d+`
+#Future# Value Fillup INTERFACE (\S+)
+
+state Start
+  # Value's address , start of block
+  match `crypto\smap\s{{MAP}}\s{{SEQ}}\smatch\saddress\s{{MATCHED_ADDRESS}}\s*$` then goto ReadBlockLines
+  match `.` then abort
+
+state ReadBlockLines
+  # Fake start, block "match address" to trigger recording of current block
+  match `crypto\s+map\s\S+\s\d+\s+match\s+address\s\S+\s*$` then emit, fall-through
+  # Real capture of "match address" start of new record
+  match `crypto\s+map\s+{{MAP}}\s+{{SEQ}}\s+match\s+address\s+{{MATCHED_ADDRESS}}\s*$`
+  #
+  # Read other lines
+  match `crypto\s+map\s+{{MAP}}\s+{{SEQ}}\s+set\s+pfs\s+{{PFS}}\s*$`
+  match `crypto\s+map\s+{{MAP}}\s+{{SEQ}}\s+set\s+peer\s+{{PEER}}\s*$`
+  match `crypto\s+map\s+{{MAP}}\s+{{SEQ}}\s+set\s+{{IKE}}\s+transform-set\s+{{TRANSFORM}}\s*$`
+  match `crypto\s+map\s+{{MAP}}\s+{{SEQ}}\s+set\s+security-association\s+lifetime\s+seconds\s+{{SA}}\s*$`
+  #Future# ^crypto\s+map\s+${MAP}\s+interface\s${INTERFACE}\s*
+  #
+  # Ignore rest
+  match `crypto\s+map\s+\S+\s+interface\s+\S+\s*$`
+  match `crypto\s+map\s+\S+\s+\d+\sipsec-isakmp\s+dynamic\s+SYSTEM_DEFAULT_CRYPTO_MAP\s*$`
+  match `.` then abort

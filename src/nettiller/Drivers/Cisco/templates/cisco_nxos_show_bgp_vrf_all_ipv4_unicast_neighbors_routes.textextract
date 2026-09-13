@@ -1,0 +1,45 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_bgp_vrf_all_ipv4_unicast_neighbors_routes.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field STATUS `[sxSdh*]`
+field PATH_SELECTION `[> |&|]`
+field ROUTE_SOURCE `[ieclarI]`
+field PREFIX `[A-Fa-f0-9:\.]+` carry
+field PREFIX_LENGTH `\d+` carry
+field NEXT_HOP `[A-Fa-f0-9:\.]+`
+field METRIC `\d+`
+field LOCAL_PREF `\d+`
+field WEIGHT `\d+`
+field AS_PATH `(\d+|\{\d+)(\.\d+?|\s.*?)*`
+field ORIGIN `[ie\?\|&]`
+
+state Start
+  match `Can't\s+find\s+neighbor`
+  match `Peer\s+`
+  match `BGP\s+(routing|table)\s`
+  match `Status:`
+  match `Path type:`
+  match `Origin codes:`
+  match `\s*Network\s+Next Hop\s+Metric\s+LocPrf\s+Weight\s+Path` then goto Bgp_table
+  match `.` then abort
+
+state Bgp_table
+  # Match first when there is no network, since previous line had it already (compliment and filldown below)
+  # Older table format, with blank values parsing not reliable. (cisco_nxos_show_ip_bgp.raw)
+  #             Network            Next Hop            Metric     LocPrf     Weight Path
+  # Example: *>e10.10.101.4/30     10.10.2.1                                      0 64102 i
+  # Example: *>e                   10.10.1.1                                      0 64101 64002 i
+  match `{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}{{PREFIX}}/{{PREFIX_LENGTH}}(\s{0,12}{{NEXT_HOP}}\s{4}|\s{20})(\s{2,14}{{METRIC}}|\s{8})(\s{1,18}{{LOCAL_PREF}}|\s{8})(\s{1,22}{{WEIGHT}})(\s{{AS_PATH}})?\s{{ORIGIN}}$` then emit
+  match `{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s\s\s{16}(\s{0,12}{{NEXT_HOP}}\s{4}|\s{20})(\s{2,14}{{METRIC}}|\s{8})(\s{1,18}{{LOCAL_PREF}}|\s{8})(\s{1,22}{{WEIGHT}})(\s{{AS_PATH}})?\s{{ORIGIN}}$` then emit
+  #
+  # Match newer format (cisco_nxos_show_ip_bgp1.raw)
+  # Example: * e0.0.0.0/0 1.2.3.4 4294967295 0 12345.102
+  match `{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}{{PREFIX}}/{{PREFIX_LENGTH}}\s{{NEXT_HOP}}\s{{METRIC}}\s{{LOCAL_PREF}}\s{{WEIGHT}}(\s{{AS_PATH}})?\s{{ORIGIN}}$` then emit
+  match `{{STATUS}}{{PATH_SELECTION}}{{ROUTE_SOURCE}}\s{{NEXT_HOP}}\s{{METRIC}}\s{{LOCAL_PREF}}\s{{WEIGHT}}(\s{{AS_PATH}})?\s{{ORIGIN}}$` then emit
+  match `.` then abort
+
+at-end discard

@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ipv6_route.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROTOCOL `\w{1,4}` carry
+field NETWORK `[A-Za-z0-9:]+/\d{1,3}(?:/\d{2})?` carry
+field DISTANCE `\d+` carry
+field METRIC `\d+` carry
+field NEXTHOP_IP `[A-F0-9:]+`
+field NEXTHOP_IF `[\w\d\s/]+`
+
+
+state Start
+  # Match regular ipv6 routes
+  match `IPv6[\d\w\-\s,:]\s*`
+  match `Codes:[\d\w\-\s,]\s*`
+  match `\s{7}[\d\w\-\s,]\s*`
+  match `{{PROTOCOL}}\s+{{NETWORK}}\s+(\[{{DISTANCE}}/{{METRIC}}])\s*$`
+  match `\s*via\s+{{NEXTHOP_IP}}(,\s+{{NEXTHOP_IF}}.*)?\s*$` then emit
+  match `\s*via\s+{{NEXTHOP_IF}}.*$` then emit
+  match `\s*` then reset-all
+  match `.*$` then abort
+
+at-end discard

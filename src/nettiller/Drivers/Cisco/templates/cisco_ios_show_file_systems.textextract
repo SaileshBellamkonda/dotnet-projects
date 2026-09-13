@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_ios_show_file_systems.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SIZE `\S+`
+field FREE `\S+`
+field TYPE `\S+`
+field FLAGS `\S+`
+field PREFIXES `\S+`
+
+state Start
+  match `\s*Size` then goto FILE_SYSTEM
+
+state FILE_SYSTEM
+  match `\s*{{SIZE}}\s+{{FREE}}\s+{{TYPE}}\s+{{FLAGS}}\s+{{PREFIXES}}\s*$` then emit
+  match `\s*$`
+
+at-end discard

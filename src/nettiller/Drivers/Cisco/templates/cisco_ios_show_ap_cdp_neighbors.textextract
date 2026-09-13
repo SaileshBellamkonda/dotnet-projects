@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ap_cdp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AP_NAME `\S+`
+field AP_IP `[a-fA-F0-9:\.]+`
+field NEIGHBOR_NAME `\S+`
+field NEIGHBOR_IP `[a-fA-F0-9:\.]+`
+field NEIGHBOR_PORT `[a-zA-Z0-9\/\.]+`
+
+state Start
+  match `[a-zA-Z]+\s[a-z]+\s[a-zA-z]+:\s\d+$`
+  match `AP\sName\s+AP\sIP\s+Neighbor\sName\s+Neighbor\sIP\s+Neighbor\sPort\s*$`
+  match `-+\s*$`
+  match `{{AP_NAME}}\s+{{AP_IP}}\s+{{NEIGHBOR_NAME}}\s+{{NEIGHBOR_IP}}\s+{{NEIGHBOR_PORT}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

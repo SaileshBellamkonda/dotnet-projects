@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_ios_dir.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FILE_SYSTEM `\S+` carry
+field ID `\d+`
+field PERMISSIONS `.+?`
+field SIZE `\d+`
+field TOTAL_SIZE `\d+` backfill
+field TOTAL_FREE `\d+` backfill
+field DATE_TIME `.+?`
+field NAME `\S+`
+
+state Start
+  match `\s*{{ID}}\s+{{PERMISSIONS}}\s+{{SIZE}}\s+{{DATE_TIME}}\s+{{NAME}}\s*$` then emit
+  match `Directory of\s+{{FILE_SYSTEM}}`
+  match `{{TOTAL_SIZE}}\s+\S+\s+\S+\s\({{TOTAL_FREE}} bytes free\)`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `No\s+files\s+in\s+directory` then goto EmptyFileSystem
+
+state EmptyFileSystem
+  match `{{TOTAL_SIZE}}\s+\S+\s+\S+\s\({{TOTAL_FREE}} bytes free\)` then emit
+
+at-end discard

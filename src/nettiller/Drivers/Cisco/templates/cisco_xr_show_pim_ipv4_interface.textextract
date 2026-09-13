@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_xr_show_pim_ipv4_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+` carry
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+` required
+field INTERFACE `[\w\./-]+`
+field STATE `\w+`
+field NEIGHBORS `\d+`
+field HELLO_INTERVAL `\d+`
+field DR_PRIORITY `\d+`
+field DR `\d+\.\d+\.\d+\.\d+`
+
+state Start
+  match `\s*PIM interfaces in VRF {{VRF}}\s*$`
+  match `\s*Address\s+Interface\s+PIM\s+Nbr\s+Hello\s+DR\s+DR\s*$`
+  match `\s*Count\s+Intvl\s+Prior\s*$`
+  match `\s*{{IP_ADDRESS}}(\*)?\s+{{INTERFACE}}\s+{{STATE}}\s+{{NEIGHBORS}}\s+{{HELLO_INTERVAL}}\s+{{DR_PRIORITY}}\s+{{DR}}\s*$` then emit

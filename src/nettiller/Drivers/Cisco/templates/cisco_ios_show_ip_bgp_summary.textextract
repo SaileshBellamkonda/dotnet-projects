@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/cisco_ios_show_ip_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `[0-9a-f:\.]+` carry required
+field LOCAL_AS `\d+(\.\d+)?` carry
+field ADDRESS_FAMILY `.+?` carry
+field BGP_NEIGHBOR `\d+?\.\d+?\.\d+?\.\d+?`
+field BGP_VERSION `\d+`
+field NEIGHBOR_AS `\d+(\.\d+)?`
+field MESSAGES_RECEIVED `\d+`
+field MESSAGES_SENT `\d+`
+field TABLE_VERSION `\d+`
+field INPUT_QUEUE `\d+`
+field OUTPUT_QUEUE `\d+`
+field UP_DOWN `\S+?`
+field STATE_OR_PREFIXES_RECEIVED `\S+?\s+\S+?|\S+?`
+
+state Start
+  match `For\s+address\s+family:\s+{{ADDRESS_FAMILY}}$`
+  match `BGP\s+router\s+identifier\s+{{ROUTER_ID}},\s+local\s+AS\s+number\s+{{LOCAL_AS}}\s*$`
+  match `{{BGP_NEIGHBOR}}\s+{{BGP_VERSION}}\s+{{NEIGHBOR_AS}}\s+{{MESSAGES_RECEIVED}}\s+{{MESSAGES_SENT}}\s+{{TABLE_VERSION}}\s+{{INPUT_QUEUE}}\s+{{OUTPUT_QUEUE}}\s+{{UP_DOWN}}\s+{{STATE_OR_PREFIXES_RECEIVED}}\s*$` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+
+at-end discard

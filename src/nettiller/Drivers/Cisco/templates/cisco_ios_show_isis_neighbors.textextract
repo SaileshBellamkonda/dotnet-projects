@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/cisco_ios_show_isis_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SYSTEM_ID `(\d+.\d+.\d+)|\S+`
+field TYPE `L\d`
+field INTERFACE `\S+`
+field IP_ADDRESS `\d+.\d+.\d+.\d+`
+field STATE `\S+`
+field HOLD_TIME `\d+`
+field CIRCUIT_ID `\S+`
+
+state Start
+  match `{{SYSTEM_ID}}\s+{{TYPE}}\s+{{INTERFACE}}\s+{{IP_ADDRESS}}\s+{{STATE}}\s+{{HOLD_TIME}}\s+{{CIRCUIT_ID}}` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

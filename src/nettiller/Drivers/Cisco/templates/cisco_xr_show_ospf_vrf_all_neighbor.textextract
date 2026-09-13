@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_xr_show_ospf_vrf_all_neighbor.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROCESS `\d+` carry
+field VRF `\S+` carry
+field NEIGHBOR_ID `\d+.\d+.\d+.\d+` required
+field PRIORITY `\d+`
+field STATE `\S+\/\s+\-|\S+`
+field DEAD_TIME `\d+:\d+:\d+`
+field IP_ADDRESS `\d+.\d+.\d+.\d+`
+field INTERFACE `\S+`
+field NEIGHBOR_UPTIME `\S+`
+
+state Start
+  match `\s*Neighbors for OSPF {{PROCESS}}, VRF {{VRF}}\s*$`
+  match `\s*{{NEIGHBOR_ID}}\s+{{PRIORITY}}\s+{{STATE}}\s+{{DEAD_TIME}}\s+{{IP_ADDRESS}}\s+{{INTERFACE}}\s*$`
+  match `\s*Neighbor is up for {{NEIGHBOR_UPTIME}}\s*$` then emit

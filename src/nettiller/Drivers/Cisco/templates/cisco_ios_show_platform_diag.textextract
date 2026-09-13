@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/cisco_ios_show_platform_diag.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CHASSIS_TYPE `.*?` carry
+field SLOT_NUMBER `.*?` required
+field MODULE_SKU `.+?`
+field STATE `.+`
+field RUNNING_STATE `.+`
+field INTERNAL_STATE `.+`
+field INTERNAL_OPERATIONAL_STATE `.+`
+field INSERT_TIME `.*`
+field UPTIME `.*`
+field HARDWARE_SIGNAL `.*`
+field PACKET_SIGNAL `.*`
+field CPLD_VERSION `.*`
+field FIRMWARE_VERSION `.*`
+
+state Start
+  match `Chassis type: {{CHASSIS_TYPE}}(?:\s|$)`
+  match `.*(?:Sub-slot|Slot):\s{{SLOT_NUMBER}}\,(?:\s{{MODULE_SKU}}|\s+$)(?:\s+|$)`
+  match `\s+State\s*\:\s{{STATE}}`
+  match `.*Running state\s*\:\s{{RUNNING_STATE}}`
+  match `.*Internal state\s*\:\s{{INTERNAL_STATE}}`
+  match `.*Internal operational state\s*\:\s{{INTERNAL_OPERATIONAL_STATE}}`
+  match `.*Physical insert detect time\s*\:\s{{INSERT_TIME}}`
+  match `.*Software declared up time\s*\:\s{{UPTIME}}`
+  match `.*Hardware ready signal time\s*\:\s{{HARDWARE_SIGNAL}}`
+  match `.*Packet ready signal time\s*\:\s{{PACKET_SIGNAL}}`
+  match `.*CPLD version\s*\:\s{{CPLD_VERSION}}`
+  match `.*Firmware version\s*\:\s{{FIRMWARE_VERSION}}`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `$` then emit

@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/cisco_ios_show_nve_vni.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field VNI `\d+`
+field MCAST_GROUP `\S+`
+field STATE `Up|Down`
+field MODE `L2CP|L3CP`
+field BD `\d+`
+field VRF `\S+`
+
+state Start
+  match `Interface\s+VNI\s+Multicast-group\s+VNI\s+state\s+Mode\s+BD\s+cfg\s+vrf\s*$`
+  match `{{INTERFACE}}\s+{{VNI}}\s+{{MCAST_GROUP}}\s+{{STATE}}\s+{{MODE}}\s+{{BD}}\s+CLI\s+{{VRF}}` then emit
+  match `\s*$`
+  match `.` then abort
+

@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_description.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `\S+`
+field TYPE `\S+`
+field SPEED `\d+G?`
+field DESCRIPTION `\S.*?`
+
+state Start
+  match `(Interface\s+Description|Port\s+Type\s+Speed\s+Description)\s*$` then goto Begin
+
+state Begin
+  match `-+`
+  match `Port\s+Type\s+Speed\s+Description\s*$`
+  match `Interface\s+Description\s*$`
+  match `{{PORT}}\s+{{TYPE}}\s+{{SPEED}}(?:\s+{{DESCRIPTION}})?\s*$` then emit
+  match `{{PORT}}\s+(?:\s+{{DESCRIPTION}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,109 @@
+# Converted from ntc_templates/templates/cisco_ios_show_lldp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCAL_INTERFACE `\S+`
+field CHASSIS_ID `.*`
+field NEIGHBOR_PORT_ID `.*`
+field NEIGHBOR_INTERFACE `.*`
+field NEIGHBOR_NAME `.+?`
+field NEIGHBOR_DESCRIPTION `.*`
+field CAPABILITIES `.*`
+field MGMT_ADDRESS `\S+`
+field VLAN_ID `\d+`
+field MAC_ADDRESS `[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}`
+field SERIAL `\S+`
+field MANUFACTURER `.*`
+field HW_REVISION `\S+`
+field FW_REVISION `\S+`
+field SW_REVISION `\S+`
+field PLATFORM `.*`
+field POWER_PAIR `\S+`
+field POWER_CLASS `\d+`
+field POWER_DEVICE_TYPE `\S+`
+field POWER_PRIORITY `\S+`
+field POWER_SOURCE `\S+`
+field POWER_REQUESTED `\d+`
+
+state Start
+  match `.*not advertised`
+  match `.*Invalid input detected` then finish
+  match `.*LLDP is not enabled` then finish
+  match `Local\s+Intf:\s+{{LOCAL_INTERFACE}}\s*$`
+  match `Local\s+Intf\s+service\s+instance`
+  match `Chassis\s+id:\s+{{CHASSIS_ID}}\s*$`
+  match `Port\s+id:\s+{{NEIGHBOR_PORT_ID}}\s*$`
+  match `Port\s+Description:\s+{{NEIGHBOR_INTERFACE}}\s*$`
+  match `System\s+Name(\s+-\s+not\s+advertised)\s*$`
+  match `System\s+Name:?\s*$`
+  match `System\s+Name(:\s+{{NEIGHBOR_NAME}})\s*$`
+  match `System\s+Description` then goto GetDescription
+  match `Time`
+  match `System\s+Capabilities`
+  match `Enabled\s+Capabilities:\s+{{CAPABILITIES}}\s*$`
+  match `Management\s+Addresses`
+  match `\s+OID`
+  match `\s+[\d+\.]{8,}`
+  match `.*IP:\s+{{MGMT_ADDRESS}}\s*$`
+  match `Auto\s+Negotiation`
+  match `Physical\s+media`
+  # Removed \(\s+\) from the template - The line 'Other/unknown' would not be captured
+  # Now looks for any text beginning with any space
+  match `\s+.+\s*$`
+  match `Media\s+Attachment`
+  match `\s+Inventory`
+  match `\s+Capabilities`
+  match `\s+Device\s+type`
+  match `\s+Network\s+Policies`
+  match `\s+Power\s+requirements`
+  match `\s+Location`
+  match `Time\s+remaining`
+  match `Vlan\s+ID:\s+(?:{{VLAN_ID}}|-\s+not\s+advertised)\s*$`
+  match `Peer\s+Source\s+MAC:\s+{{MAC_ADDRESS}}`
+  match `\s+\(\S+\)`
+  match `(?:PoE|\s+Power)`
+  match `\s*-+\s*$` then emit
+  match `Power\s+via\s+MDI` then goto PowerMDI
+  match `MED` then goto Med
+  match `\s*\^\s*`
+  match `\s*Total\s+entries\s+displayed` then emit
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.*$` then abort
+
+state GetDescription
+  match `{{NEIGHBOR_DESCRIPTION}}` then goto IgnoreDescription
+
+state IgnoreDescription
+  match `Time\s+remaining` then goto Start
+  match `\S*`
+  match `\s*$`
+  match `.*` then abort
+
+state PowerMDI
+  match `\s+Power\s+Pair:\s+{{POWER_PAIR}}\s*$`
+  match `\s+Power\s+Class:\s+{{POWER_CLASS}}\s*$`
+  match `\s+Power\s+Device\s+Type:\s+{{POWER_DEVICE_TYPE}}\s*$`
+  match `\s+Power\s+Source:\s+{{POWER_SOURCE}}\s*$`
+  match `\s+Power\s+Priority:\s+{{POWER_PRIORITY}}\s*$`
+  match `\s+Power\s+Requested:\s+{{POWER_REQUESTED}}\s+mW\s*$`
+  match `\s*$` then goto Start
+
+state Med
+  match `\s+Serial\s+number:\s+{{SERIAL}}\s*$`
+  match `\s+Manufacturer:\s+{{MANUFACTURER}}\s*$`
+  match `\s+Model:\s+{{PLATFORM}}\s*$`
+  match `\s+H/W revision:\s+{{HW_REVISION}}\s*$`
+  match `\s+F/W revision:\s+{{FW_REVISION}}\s*$`
+  match `\s+S/W revision:\s+{{SW_REVISION}}\s*$`
+  match `\s+\S+`
+  match `\s*$`
+  match `\s*Total\s+entries\s+displayed` then emit
+  match `\s*-+\s*$` then emit, fall-through
+  match `\s*-+\s*$` then goto Start
+  match `.*` then abort

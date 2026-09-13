@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PORT `\S+`
+field NAME `.*?`
+field STATUS `connected|notconnec|down|disabled|sfpAbsent|xcvrAbsen|channelDo|noOperMem`
+field VLAN_ID `\d+|routed|trunk|f-path|--`
+field DUPLEX `\S+`
+field SPEED `\S+`
+field TYPE `\S+(\s\S+)*`
+
+state Start
+  match `{{PORT}}\s+{{NAME}}\s+{{STATUS}}\s+{{VLAN_ID}}\s+{{DUPLEX}}\s+{{SPEED}}(?:\s+{{TYPE}})?\s*$` then emit
+  match `[Pp]ort\s+[Nn]ame\s+[Ss]tatus\s+[Vv]lan\s+[Dd]uplex\s+[Ss]peed\s+[Tt]ype\s*$`
+  match `Interface\s+Name\s+Status\s+(Reason\s+){2}description\s*$`
+  match `{{PORT}}\s+{{NAME}}\s+{{STATUS}}\s+admin\s+down\s+\S+\s+\S+\s*$` then emit
+  match `{{PORT}}\s+{{NAME}}\s+{{STATUS}}\s+\S+(\s+\S+)?\s+.*?\s*$` then emit
+  match `-+`
+  match `\s*$`
+  match `.` then abort

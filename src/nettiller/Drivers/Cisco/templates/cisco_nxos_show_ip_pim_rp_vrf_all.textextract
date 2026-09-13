@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_pim_rp_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRF `\S+`
+field BSR `\S+`
+field AUTO_RP `\S+`
+field BSR_CANDIDATE_POLICY `\S+`
+field BSR_POLICY `\S+`
+field AUTO_RP_ANNOUNCE_POLICY `\S+`
+field AUTO_RP_DISCOVERY_POLICY `\S+`
+
+state Start
+  match `\s*PIM RP Status Information for VRF "{{VRF}}"\s*$`
+  match `\s*BSR {{BSR}}\s*$`
+  match `\s*Auto-RP {{AUTO_RP}}\s*$`
+  match `\s*BSR RP Candidate policy: {{BSR_CANDIDATE_POLICY}}\s*$`
+  match `\s*BSR RP policy: {{BSR_POLICY}}\s*$`
+  match `\s*Auto-RP Announce policy: {{AUTO_RP_ANNOUNCE_POLICY}}\s*$`
+  match `\s*Auto-RP Discovery policy: {{AUTO_RP_DISCOVERY_POLICY}}\s*$` then emit
+  match `.` then abort

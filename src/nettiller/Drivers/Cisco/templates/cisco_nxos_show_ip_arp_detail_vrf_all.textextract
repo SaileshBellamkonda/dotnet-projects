@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_ip_arp_detail_vrf_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field AGE `\S+`
+field MAC_ADDRESS `\S+`
+field INTERFACE `\S+`
+field PHYSICAL_INTERFACE `\S+`
+field FLAGS `\*|\+|#|CP|PS|RO`
+field VRF `\S*`
+
+state Start
+  #Ignore junk
+  match `.+\s-\sAdjacencies\s`
+  match `.+\sCP\s-\s`
+  match `.+\sPS\s-\s`
+  match `.+\sRO\s-\s`
+  match `\s*IP\sARP\sTable\s`
+  match `\s*Total\snumber\sof\sentries:`
+  match `\s*Address\s+Age\s+MAC\s+Address\s+Interface\s+Physical\sInterface\s+Flags\s*(VRF\sName)*\s*$` then goto Data
+  match `.` then abort
+
+state Data
+  match `{{IP_ADDRESS}}\s+{{AGE}}\s+{{MAC_ADDRESS}}\s+{{INTERFACE}}\s+{{PHYSICAL_INTERFACE}}\s*{{FLAGS}}?\s*{{VRF}}\s*$` then emit
+  match `.` then abort

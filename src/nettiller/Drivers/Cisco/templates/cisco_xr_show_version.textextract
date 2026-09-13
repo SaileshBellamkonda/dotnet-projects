@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/cisco_xr_show_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VERSION `\S[^\[]+`
+field UPTIME `.+?`
+field LOCATION `\S+`
+field HARDWARE `.+`
+field BUILD_HOST `\S+`
+field LABEL `\S+`
+
+state Start
+  match `Cisco.+Software.+Version\s+{{VERSION}}`
+  match `Build\s+Information:` then goto Build_Info
+  match `.+uptime\s+is\s+{{UPTIME}}\s*$`
+  match `\s*[Cc]isco\s+{{HARDWARE}}\s\(.*\)`
+  match `\S{3}\s+\S{3}\s+\d{1,2}\s+\d+:\d+:\d+`
+  match `Copyright`
+  match `ROM:`
+  match `[Ss]ystem\s+[Ii]mage`
+  match `\d+\s+processor`
+  match `\d+\s+.*(?:[Ee]th|[Gg]ig[Ee]|[Ss][Oo][Nn][Ee][Tt]|[Ww][Aa][Nn][Pp][Hh][Yy])`
+  match `\d+\w\s+bytes`
+  match `Boot\s+device`
+  match `Package\s+active`
+  match `[Cc]isco\s+\S+\s+\d+RU.*$`
+  match `hfr-doc` then goto CRS
+  match `\s*$`
+  match `.` then abort
+
+# A VARIATION OF THE OUTPUT, EX. NCS PLATFORM
+state Build_Info
+  match `\s+Built\sBy.+`
+  match `\s+Built\sOn.+`
+  match `\s+Buil[dt]\sHost\s+:\s+{{BUILD_HOST}}`
+  match `\s+Workspace\s+:\s\S+`
+  match `\s+Version\s+:`
+  match `\s+Location\s+:\s{{LOCATION}}`
+  match `\s+Label\s+:\s{{LABEL}}`
+  match `\s*$` then goto Start
+  match `.*` then abort
+
+state CRS
+  match `.`

@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/cisco_ios_show_processes_memory_sorted.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MEMORY_TOTAL `\d+`
+field MEMORY_USED `\d+`
+field MEMORY_FREE `\d+`
+field PROCESS_ID `\d+` collect placeholder "None"
+field PROCESS_ALLOCATED `\d+` collect placeholder "None"
+field PROCESS_FREED `\d+` collect placeholder "None"
+field PROCESS_HOLDING `\d+` collect placeholder "None"
+field PROCESS `.+?` collect placeholder "None"
+
+state Start
+  match `Processor\s+Pool\s+Total:\s+{{MEMORY_TOTAL}}\s+Used:\s+{{MEMORY_USED}}\s+Free:\s+{{MEMORY_FREE}}`
+  match `\s*lsmpi_io\s+Pool`
+  match `\s*PID\s+TTY\s+Allocated\s+Freed\s+Holding\s+Getbufs\s+Retbufs\s+Process\s*$` then goto Process
+  match `\s*$`
+  match `.` then abort
+
+state Process
+  match `\s*{{PROCESS_ID}}\s+\d+\s+{{PROCESS_ALLOCATED}}\s+{{PROCESS_FREED}}\s+{{PROCESS_HOLDING}}\s+\d+\s+\d+\s+{{PROCESS}}\s*$`
+  match `\s*\d+\s+Total\s*$`
+  match `\s*$`
+  match `.` then abort

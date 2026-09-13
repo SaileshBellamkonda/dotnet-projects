@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/cisco_ios_show_sdwan_omp_peers.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TENANT `\d+`
+field PEER `\S+`
+field TYPE `\S+`
+field DOMAIN_ID `\d+`
+field OVERLAY_ID `\d+`
+field SITE_ID `\d+`
+field REGION_ID `\S+|None`
+field STATE `\S+`
+field UPTIME `\S+`
+field ROUTES_RECEIVED `\d+`
+field ROUTES_INSTALLED `\d+`
+field ROUTES_SENT `\d+`
+
+state Start
+  match `R\s+->\s+routes\s+received`
+  match `I\s+->\s+routes\s+installed`
+  match `S\s+->\s+routes\s+sent`
+  match `TENANT\s+DOMAIN\s+OVERLAY\s+SITE\s+REGION`
+  match `ID\s+PEER\s+TYPE\s+ID\s+ID\s+ID\s+ID\s+STATE\s+UPTIME\s+R/I/S`
+  match `\s*--+$`
+  match `\s*{{TENANT}}\s+{{PEER}}\s+{{TYPE}}\s+{{DOMAIN_ID}}\s+{{OVERLAY_ID}}\s+{{SITE_ID}}\s+{{REGION_ID}}\s+{{STATE}}\s+{{UPTIME}}\s+{{ROUTES_RECEIVED}}/{{ROUTES_INSTALLED}}/{{ROUTES_SENT}}` then emit
+  match `\s*$`
+  match `.` then abort

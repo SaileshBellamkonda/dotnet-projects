@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/cisco_ios_show_tacacs.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TACACS_SERVER_NAME `.+?`
+field TACACS_SERVER `.+?`
+field SERVER_PORT `\d+`
+field SOCKET_OPENS `\d+`
+field SOCKET_CLOSES `\d+`
+field SOCKET_ABORTS `\d+`
+field SOCKET_ERRORS `\d+`
+field SOCKET_TIMEOUTS `\d+`
+field FAILED_CONNECTIONS `\d+`
+field PACKETS_SENT `\d+`
+field PACKET_RECEIVED `\d+`
+
+
+state Start
+  match `Tacacs` then emit
+  match `\s+Server\s+address:\s+{{TACACS_SERVER}}\s*$`
+  match `\s+Server\s+name:\s+{{TACACS_SERVER_NAME}}\s*$`
+  match `\s+Server\s+port:\s+{{SERVER_PORT}}\s*$`
+  match `\s+Socket\s+opens:\s+ {{SOCKET_OPENS}}\s*$`
+  match `\s+Socket\s+closes:\s+{{SOCKET_CLOSES}}\s*$`
+  match `\s+Socket\s+aborts:\s+{{SOCKET_ABORTS}}\s*$`
+  match `\s+Socket\s+errors:\s+{{SOCKET_ERRORS}}\s*$`
+  match `\s+Socket\s+Timeouts:\s+{{SOCKET_TIMEOUTS}}\s*$`
+  match `\s+Failed\s+Connect\s+Attempts:\s+{{FAILED_CONNECTIONS}}\s*$`
+  match `\s+Total\s+Packets\s+Sent:\s+{{PACKETS_SENT}}\s*$`
+  match `\s+Total\s+Packets\s+Recv:\s+{{PACKET_RECEIVED}}\s*$`
+  match `\s+Server\s+Status:\s+\S+\s*$`
+  match `\s*Continous\s+Auth\w+\s+fail\s+count:\s+\d+\s*$`
+  match `\s*$`
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`
+  match `.` then abort

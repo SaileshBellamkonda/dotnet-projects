@@ -1,0 +1,94 @@
+# Converted from ntc_templates/templates/cisco_asa_show_failover.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field STATE `\S+`
+field ROLE `\S+`
+field LAN_INTF_NAME `\S+`
+field LAN_INTF `\S+`
+field LAN_INTF_STATE `\S+`
+field SW_VERSION `\S+`
+field SW_VERSION_MATE `\S+`
+field FAILOVER_GROUP `\d+` collect placeholder "None"
+field LAST_FAILOVER_TIME `\d+:\d+:\d+` collect placeholder "None"
+field LAST_FAILOVER_TIMEZONE `\S+` collect placeholder "None"
+field LAST_FAILOVER_MONTH `\w+` collect placeholder "None"
+field LAST_FAILOVER_DAY `\d+` collect placeholder "None"
+field LAST_FAILOVER_YEAR `\d+` collect placeholder "None"
+field SERVICE_STATE `.*?` collect placeholder "None"
+field SERVICE_STATE_MATE `.*?` collect placeholder "None"
+field SSP_SLOT `\d+` collect placeholder "None"
+field SSP_MODEL `\S+` collect placeholder "None"
+field SSP_STATUS `\S+` collect placeholder "None"
+field SSP_SLOT_MATE `\d+` collect placeholder "None"
+field SSP_MODEL_MATE `\S+` collect placeholder "None"
+field SSP_STATUS_MATE `\S+` collect placeholder "None"
+field INTERFACES_CONTEXT `\S+` collect placeholder "None"
+field INTERFACES `\S+` collect placeholder "None"
+field INTERFACES_STATUS `.+?` collect placeholder "None"
+field INTERFACES_STATE `\S+` collect placeholder "None"
+field INTERFACES_CONTEXT_MATE `\S+` collect placeholder "None"
+field INTERFACES_MATE `\S+` collect placeholder "None"
+field INTERFACES_STATUS_MATE `.+?` collect placeholder "None"
+field INTERFACES_STATE_MATE `\S+` collect placeholder "None"
+
+state Start
+  match `Failover\s+{{STATE}}\s*$`
+  match `Failover\s+unit\s+{{ROLE}}\s*$`
+  match `Failover\s+LAN\s+Interface:\s+{{LAN_INTF_NAME}}\s+{{LAN_INTF}}\s+\({{LAN_INTF_STATE}}\)\s*$`
+  match `Version:\s+Ours\s+{{SW_VERSION}},\s+Mate\s+{{SW_VERSION_MATE}}\s*$`
+  match `(?:Group\s+{{FAILOVER_GROUP}}\s+|)[Ll]ast\s+[Ff]ailover\s+at:\s+{{LAST_FAILOVER_TIME}}\s+{{LAST_FAILOVER_TIMEZONE}}\s+{{LAST_FAILOVER_MONTH}}\s+{{LAST_FAILOVER_DAY}}\s+{{LAST_FAILOVER_YEAR}}\s*$`
+  match `\s*This\s+host:.+?-\s+{{SERVICE_STATE}}\s*$` then goto ThisHost
+  match `\s*This\s+host:\s+\S+\s*$` then goto ThisHost
+  match `Reconnect\s+timeout`
+  match `Unit\s+Poll\s+frequency`
+  match `Interface\s+Poll\s+frequency`
+  match `Interface\s+Policy`
+  match `Monitored\s+Interfaces`
+  match `MAC\s+Address\s+Move\s+Notification\s+Interval`
+  match `Serial\s+Number`
+  match `failover\s+replication`
+  match `\s*$`
+  match `.` then abort
+
+state ThisHost
+  match `Group\s+\d+\s+State:\s*{{SERVICE_STATE}}\s*$`
+  match `\s*Active\s+time`
+  match `\s*slot\s+{{SSP_SLOT}}:\s+{{SSP_MODEL}}\s+.+?status\s+\({{SSP_STATUS}}.*?\)\s*$`
+  match `\s*({{INTERFACES_CONTEXT}}\s+|)Interface\s+{{INTERFACES}}.+?:\s+{{INTERFACES_STATUS}}(?:\s+\({{INTERFACES_STATE}}\)|)\s*$`
+  # Service module has different line
+  match `\s*\S+,\s+\S+,\s+\S+\s*$`
+  match `\s*Other\s+host:.+?-\s+{{SERVICE_STATE_MATE}}\s*$` then goto OtherHost
+  match `\s*Other\s+host:\s+\S+\s*$` then goto OtherHost
+  match `\s*slot\s+\d+:\s+empty\s*$`
+  match `\s+\<omited\s+output\>`
+  match `\s+IPS`
+  match `\s*ASA\s+FirePOWER`
+  match `\s*$`
+  match `.` then abort
+
+state OtherHost
+  match `Group\s+\d+\s+State:\s*{{SERVICE_STATE_MATE}}\s*$`
+  match `\s*Active\s+time`
+  match `\s*slot\s+{{SSP_SLOT_MATE}}:\s+{{SSP_MODEL_MATE}}\s+.+?status\s+\({{SSP_STATUS_MATE}}.*?\)\s*$`
+  match `\s*({{INTERFACES_CONTEXT_MATE}}\s+|)Interface\s+{{INTERFACES_MATE}}.+?:\s+{{INTERFACES_STATUS_MATE}}(?:\s+\({{INTERFACES_STATE_MATE}}\)|)\s*$`
+  # Service module has different line
+  match `\s*\S+,\s+\S+,\s+\S+\s*$`
+  match `\s*slot\s+\d+:\s+empty\s*$`
+  match `\s+\<omited\s+output\>`
+  match `\s+IPS`
+  match `\s*ASA\s+FirePOWER`
+  match `Stateful\s+Failover\s+Logical\s+Update\s+Statistics\s*$` then goto Stats
+  match `\s*$`
+  match `.` then abort
+
+state Stats
+  match `Link\s*:\s+`
+  match `Stateful\s+Obj\s+xmit\s+xerr\s+rcv\s+rerr\s*$`
+  match `.+?\d+\s+\d+\s+\d+\s+\d+\s*$`
+  match `Logical\s+Update\s+Queue\s+Information\s*$`
+  match `Cur\s+Max\s+Total\s*$`
+  match `.+?:\s+\d+\s+\d+\s+\d+\s*$`

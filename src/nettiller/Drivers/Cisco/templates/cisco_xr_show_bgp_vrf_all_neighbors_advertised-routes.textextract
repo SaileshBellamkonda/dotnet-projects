@@ -1,0 +1,33 @@
+# Converted from ntc_templates/templates/cisco_xr_show_bgp_vrf_all_neighbors_advertised-routes.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NETWORK `\d+\.\d+\.\d+\.\d+`
+field PREFIX_LENGTH `\d+`
+field NEXT_HOP `\d+\.\d+\.\d+\.\d+`
+field FROM `(\d+\.\d+\.\d+\.\d+)|\S+`
+field AS_PATH `.+`
+field ROUTE_DISTINGUISHER `\d+:\d+` carry
+field VRF `\S+` carry
+
+state Start
+  match `\S{3}\s+\S{3}\s+\d{1,2}\s+\d+:\d+:\d+`
+  match `VRF:\s+\S+:\d+$`
+  match `-+$`
+  match `%\s+Neighbor\s+not\s+found$`
+  match `Network\s+Next\s+Hop\s+From\s+AS\s+Path$`
+  match `Route\s+Distinguisher:\s+{{ROUTE_DISTINGUISHER}}\s+\(default\s+for\s+vrf\s+{{VRF}}\)\s*$` then goto ROUTES
+  match `.` then abort
+
+state ROUTES
+  match `{{NETWORK}}\/{{PREFIX_LENGTH}}\s+{{NEXT_HOP}}\s+{{FROM}}\s+{{AS_PATH}}$` then emit
+  match `\s*$`
+  match `s*$` then reset-all
+  match `Processed` then goto Start
+  match `.` then abort
+
+at-end discard
+

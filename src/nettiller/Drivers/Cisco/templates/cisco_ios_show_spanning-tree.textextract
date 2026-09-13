@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/cisco_ios_show_spanning-tree.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\d+` carry
+field INTERFACE `\S+` required
+field ROLE `\w+`
+field STATUS `\w+`
+field COST `\d+`
+field PORT_PRIORITY `\w+`
+field PORT_ID `\w+`
+field TYPE `.*`
+
+state Start
+  match `VLAN(0*)?{{VLAN_ID}}`
+  match `{{INTERFACE}}\s+{{ROLE}}\s+{{STATUS}}\s+{{COST}}\s+{{PORT_PRIORITY}}.{{PORT_ID}}\s+{{TYPE}}` then emit
+  # Capture time-stamp if vty line has command time-stamping turned on
+  match `Load\s+for\s+`
+  match `Time\s+source\s+is`

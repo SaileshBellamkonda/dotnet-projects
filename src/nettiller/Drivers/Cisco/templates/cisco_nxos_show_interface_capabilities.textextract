@@ -1,0 +1,78 @@
+# Converted from ntc_templates/templates/cisco_nxos_show_interface_capabilities.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field MODEL `.+?`
+field TYPE `\S+`
+field TYPE_DETAIL `.+`
+field SPEED `.+?`
+field DUPLEX `.+?`
+field TRUNK_ENCAP_TYPE `.+?`
+field FABRICPATH_CAPABLE `\S+`
+field CHANNEL `.+?`
+field BROADCAST_SUPPRESSION `.+?`
+field FLOWCONTROL `\S+`
+field RATE_MODE `\S+`
+field PORT_MODE `.+`
+field QOS_SCHEDULING `rx-\(\S+\),tx-\(\S+\)` collect placeholder "None"
+field COS_REWRITE `.+?`
+field TOS_REWRITE `.+?`
+field SPAN `.+?`
+field UDLD `.+?`
+field MDIX `\S+`
+field TDR_CAPABLE `\S+`
+field LINK_DEBOUNCE `\S+`
+field LINK_DEBOUNCE_TIME `\S+`
+field FEX_FABRIC `\S+`
+field DOT1Q_TUNNEL_MODE `\S+`
+field EFP `\S+`
+field NUM_REWRITES_ALLOWED `\d+`
+field PVLAN_TRUNK_CAPABLE `\S+`
+field PORT_GROUP_MEMBERS `\S+`
+field EEE `\S+`
+field PFC_CAPABLE `\S+`
+field BREAKOUT_CAPABLE `\S+`
+field LINK_UP_DEBOUNCE `\S+`
+field FEC_CAPABLE `\S+`
+
+state Start
+  match `{{INTERFACE}}$`
+  match `\s+Model:\s+{{MODEL}}\s*$`
+  match `\s+Type\s+\({{TYPE_DETAIL}}\):\s+{{TYPE}}\s*$`
+  match `\s+Type:\s+{{TYPE}}\s*$`
+  match `\s+Speed:\s+{{SPEED}}\s*$`
+  match `\s+Duplex:\s+{{DUPLEX}}\s*$`
+  match `\s+Trunk\s+encap\.\s+type:\s+{{TRUNK_ENCAP_TYPE}}\s*$`
+  match `\s+FabricPath\s+capable:\s+{{FABRICPATH_CAPABLE}}\s*$`
+  match `\s+Channel:\s+{{CHANNEL}}\s*$`
+  match `\s+Broadcast\s+suppression:\s+{{BROADCAST_SUPPRESSION}}\s*$`
+  match `\s+Flowcontrol:\s+{{FLOWCONTROL}}\s*$`
+  match `\s+Rate\s+mode:\s+{{RATE_MODE}}\s*$`
+  match `\s+Port\s+mode:\s+{{PORT_MODE}}\s*$`
+  match `\s*QOS\s+scheduling:\s+{{QOS_SCHEDULING}}\s*$`
+  match `\s+{{QOS_SCHEDULING}}\s*$`
+  match `\s+CoS\s+rewrite:\s+{{COS_REWRITE}}\s*$`
+  match `\s+ToS\s+rewrite:\s+{{TOS_REWRITE}}\s*$`
+  match `\s+UDLD:\s+{{UDLD}}\s*$`
+  match `\s+SPAN:\s+{{SPAN}}\s*$`
+  match `\s+MDIX:\s+{{MDIX}}\s*$`
+  match `\s+TDR\s+capable:\s+{{TDR_CAPABLE}}\s*$`
+  match `\s+Link\s+Debounce:\s+{{LINK_DEBOUNCE}}\s*$`
+  match `\s+Link\s+Debounce\s+Time:\s+{{LINK_DEBOUNCE_TIME}}\s*$`
+  match `\s+FEX\s+Fabric:\s+{{FEX_FABRIC}}\s*$`
+  match `\s+dot1Q-tunnel\s+mode:\s+{{DOT1Q_TUNNEL_MODE}}\s*$`
+  match `\s+EFP:\s+{{EFP}}\s*$`
+  match `\s+Num\s+Rewrites\s+Allowed:\s+{{NUM_REWRITES_ALLOWED}}\s*$`
+  match `\s+Pvlan\s+Trunk\s+capable:\s+{{PVLAN_TRUNK_CAPABLE}}\s*$`
+  match `\s+Port\s+Group\s+Members:\s+{{PORT_GROUP_MEMBERS}}\s*$`
+  match `\s+EEE\s+\(efficient-eth\):\s+{{EEE}}\s*$`
+  match `\s+PFC\s+capable:\s+{{PFC_CAPABLE}}\s*$`
+  match `\s+Breakout\s+capable:\s+{{BREAKOUT_CAPABLE}}\s*$`
+  match `\s+Link\s+Up\s+Debounce:\s+{{LINK_UP_DEBOUNCE}}\s*$`
+  match `\s+FEC\s+capable:\s+{{FEC_CAPABLE}}\s*$`
+  match `$` then emit
+  match `.` then abort

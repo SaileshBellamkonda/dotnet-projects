@@ -1,0 +1,121 @@
+# Converted from ntc_templates/templates/cisco_asa_show_crypto_ipsec_sa.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` carry
+field CRYPTO_MAP_TAG `\S+` carry
+field SEQUENCE_NUMBER `\d+` carry
+field LOCAL_ADDRESS `\d+\.\d+\.\d+\.\d+` carry
+field LOCAL_ADDRESS_NAME `\S+` carry
+field LOCAL_IDENTITY_ADDR `\d+\.\d+\.\d+\.\d+`
+field LOCAL_IDENTITY_MASK `\d+\.\d+\.\d+\.\d+`
+field LOCAL_IDENTITY_PROTOCOL `\d+`
+field LOCAL_IDENTITY_PORT `\d+`
+field REMOTE_IDENTITY_ADDR `\d+\.\d+\.\d+\.\d+`
+field REMOTE_IDENTITY_MASK `\d+\.\d+\.\d+\.\d+`
+field REMOTE_IDENTITY_PROTOCOL `\d+`
+field REMOTE_IDENTITY_PORT `\d+`
+field CURRENT_PEER `\d+\.\d+\.\d+\.\d+`
+field DYNAMIC_PEER `\d+\.\d+\.\d+\.\d+`
+field CURRENT_PEER_NAME `\S+`
+field DYNAMIC_PEER_NAME `\S+`
+field PACKETS_ENCAPSULATED `\d+`
+field PACKETS_ENCRYPTED `\d+`
+field PACKETS_DIGESTED `\d+`
+field PACKETS_DECAPSULATED `\d+`
+field PACKETS_DECRYPTED `\d+`
+field PACKETS_VERIFIED `\d+`
+field PACKETS_COMPRESSED `\d+`
+field PACKETS_DECOMPRESSED `\d+`
+field PACKETS_NOT_COMPRESSED `\d+`
+field PACKETS_COMPRESS_FAILED `\d+`
+field PACKETS_DECOMPRESS_FAILED `\d+`
+field PRE_FRAGMENT_SUCCESS `\d+`
+field PRE_FRAGMENT_FAILURES `\d+`
+field FRAGMENTS_CREATED `\d+`
+field PMTUS_SENT `\d+`
+field PMTUS_RECEIVED `\d+`
+field DECAP_FRAGS_NEEDING_REASSEMBLY `\d+`
+field SEND_ERRORS `\d+`
+field RECEIVE_ERRORS `\d+`
+field LOCAL_CRYPTO_ENDPOINT `\d+\.\d+\.\d+\.\d+`
+field REMOTE_CRYPTO_ENDPOINT `\d+\.\d+\.\d+\.\d+`
+field LOCAL_CRYPTO_ENDPOINT_NAME `\S+`
+field REMOTE_CRYPTO_ENDPOINT_NAME `\S+`
+field PATH_MTU `\d+`
+field IPSEC_OVERHEAD `\d+`
+field MEDIA_MTU `\d+`
+field CURRENT_INBOUND_SPI `\w+`
+field CURRENT_OUTBOUND_SPI `\w+`
+field INBOUND_SPI_HEX `\w+`
+field INBOUND_SPI_INTEGER `\d+`
+field INBOUND_ENCRYPTION `\S+`
+field INBOUND_AUTHENTICATION `\S+`
+field INBOUND_SETTINGS_IN_USE `.*`
+field INBOUND_SLOT `\d+`
+field INBOUND_CONNECTION_ID `\d+`
+field INBOUND_CRYPTO_MAP `\S+`
+field INBOUND_REMAINING_LIFETIME `\d+`
+field INBOUND_REMAINING_LIFETIME_KILOBYTES `\d+`
+field INBOUND_IV_SIZE `\d+\s+\w+`
+field INBOUND_REPLAY_DETECTION `\w+`
+field OUTBOUND_SPI_HEX `\w+`
+field OUTBOUND_SPI_INTEGER `\d+`
+field OUTBOUND_ENCRYPTION `\S+`
+field OUTBOUND_AUTHENTICATION `\S+`
+field OUTBOUND_SETTINGS_IN_USE `.*`
+field OUTBOUND_SLOT `\d+`
+field OUTBOUND_CONNECTION_ID `\d+`
+field OUTBOUND_CRYPTO_MAP `\S+`
+field OUTBOUND_REMAINING_LIFETIME `\d+`
+field OUTBOUND_REMAINING_LIFETIME_KILOBYTES `\d+`
+field OUTBOUND_IV_SIZE `\d+\s+\w+`
+field OUTBOUND_REPLAY_DETECTION `\w+`
+
+state Start
+  match `interface:\s+{{INTERFACE}}\s*`
+  match `\s+Crypto map tag:\s+{{CRYPTO_MAP_TAG}},\s+local addr:\s+(?:{{LOCAL_ADDRESS}}|{{LOCAL_ADDRESS_NAME}})\s*`
+  match `\s+Crypto map tag:\s+{{CRYPTO_MAP_TAG}}, seq num:\s+{{SEQUENCE_NUMBER}},\s+local addr:\s+(?:{{LOCAL_ADDRESS}}|{{LOCAL_ADDRESS_NAME}})\s*`
+  match `\s+local\s+ident\s+\(addr\/mask\/prot\/port\):\s+\({{LOCAL_IDENTITY_ADDR}}\/{{LOCAL_IDENTITY_MASK}}\/{{LOCAL_IDENTITY_PROTOCOL}}\/{{LOCAL_IDENTITY_PORT}}\)\s*`
+  match `\s+remote\s+ident\s+\(addr/mask/prot/port\):\s+\({{REMOTE_IDENTITY_ADDR}}\/{{REMOTE_IDENTITY_MASK}}\/{{REMOTE_IDENTITY_PROTOCOL}}\/{{REMOTE_IDENTITY_PORT}}\)\s*`
+  match `\s+current_peer:\s+(?:{{CURRENT_PEER}}|{{CURRENT_PEER_NAME}})\s*`
+  match `\s+dynamic\s+allocated\s+peer\s+ip:\s+(?:{{DYNAMIC_PEER}}|{{DYNAMIC_PEER_NAME}})\s*`
+  match `\s+#pkts\s+encaps:\s+{{PACKETS_ENCAPSULATED}},\s+#pkts\s+encrypt:\s+{{PACKETS_ENCRYPTED}},\s+#pkts\s+digest:\s+{{PACKETS_DIGESTED}}\s*`
+  match `\s+#pkts\s+decaps:\s+{{PACKETS_DECAPSULATED}},\s+#pkts\s+decrypt:\s+{{PACKETS_DECRYPTED}},\s+#pkts\s+verify:\s+{{PACKETS_VERIFIED}}\s*`
+  match `\s+#pkts\s+compressed:\s+{{PACKETS_COMPRESSED}},\s+#pkts\s+decompressed:\s+{{PACKETS_DECOMPRESSED}}\s*`
+  match `\s+#pkts\s+not\s+compressed:\s+{{PACKETS_NOT_COMPRESSED}},\s+#pkts\s+comp\s+failed:\s+{{PACKETS_COMPRESS_FAILED}},\s+#pkts\s+decomp\s+failed:\s+{{PACKETS_DECOMPRESS_FAILED}}\s*`
+  match `\s+#pre-frag\s+successes:\s+{{PRE_FRAGMENT_SUCCESS}},\s+#pre-frag\s+failures:\s+{{PRE_FRAGMENT_FAILURES}},\s+#fragments\s+created:\s+{{FRAGMENTS_CREATED}}\s*`
+  match `\s+#PMTUs\s+sent:\s+{{PMTUS_SENT}},\s+#PMTUs\s+rcvd:\s+{{PMTUS_RECEIVED}},\s+#decapsulated\s+fra?gs\s+needing\s+reassembly:\s+{{DECAP_FRAGS_NEEDING_REASSEMBLY}}\s*`
+  match `\s+#send\s+errors:\s+{{SEND_ERRORS}},\s+#recv\s+errors:\s+{{RECEIVE_ERRORS}}\s*`
+  match `\s+local\s+crypto\s+endpt\.:\s+{{LOCAL_CRYPTO_ENDPOINT}},\s+remote\s+crypto\s+endpt\.:\s+{{REMOTE_CRYPTO_ENDPOINT}}\s*`
+  match `\s+local\s+crypto\s+endpt\.:\s+(?:{{LOCAL_CRYPTO_ENDPOINT}}|{{LOCAL_CRYPTO_ENDPOINT_NAME}})(\/\d+),\s+remote\s+crypto\s+endpt\.:\s+(?:{{REMOTE_CRYPTO_ENDPOINT}}|{{REMOTE_CRYPTO_ENDPOINT_NAME}})(\/\d+)\s*`
+  match `\s+path\s+mtu\s+{{PATH_MTU}},\s+ipsec\s+overhead\s+{{IPSEC_OVERHEAD}}(\(\d+\))?,\s+media\s+mtu\s+{{MEDIA_MTU}}\s*`
+  match `\s+current\s+outbound\s+spi:\s+{{CURRENT_OUTBOUND_SPI}}\s*`
+  match `\s+current\s+inbound\s+spi\s+:\s+{{CURRENT_INBOUND_SPI}}\s*`
+  match `\s+inbound\s+esp\s+sas:\s*` then goto Inbound
+  match `\s+outbound\s+esp\s+sas:\s*` then goto Outbound
+
+state Inbound
+  match `\s+spi:\s+{{INBOUND_SPI_HEX}}\s+\({{INBOUND_SPI_INTEGER}}\)\s*`
+  match `\s+transform:\s+{{INBOUND_ENCRYPTION}}\s+{{INBOUND_AUTHENTICATION}}\s*`
+  match `\s+in\s+use\s+settings\s+=\{{{INBOUND_SETTINGS_IN_USE}},\s+\}\s*`
+  match `\s+slot:\s+{{INBOUND_SLOT}},\s+conn_id:\s+{{INBOUND_CONNECTION_ID}},\s+crypto-map:\s+{{INBOUND_CRYPTO_MAP}}\s*`
+  match `\s+sa\s+timing:\s+remaining\s+key\s+lifetime\s+\(sec\):\s+{{INBOUND_REMAINING_LIFETIME}}\s*`
+  match `\s+sa\s+timing:\s+remaining\s+key\s+lifetime\s+\(kB\/sec\):\s+\({{INBOUND_REMAINING_LIFETIME_KILOBYTES}}\/{{INBOUND_REMAINING_LIFETIME}}\)\s*`
+  match `\s+IV\s+size:\s+{{INBOUND_IV_SIZE}}\s*`
+  match `\s+replay\s+detection\s+support:\s+{{INBOUND_REPLAY_DETECTION}}\s*` then goto Start
+
+state Outbound
+  match `\s+spi:\s+{{OUTBOUND_SPI_HEX}}\s+\({{OUTBOUND_SPI_INTEGER}}\)\s*`
+  match `\s+transform:\s+{{OUTBOUND_ENCRYPTION}}\s+{{OUTBOUND_AUTHENTICATION}}\s*`
+  match `\s+in\s+use\s+settings\s+=\{{{OUTBOUND_SETTINGS_IN_USE}},\s+\}\s*`
+  match `\s+slot:\s+{{OUTBOUND_SLOT}},\s+conn_id:\s+{{OUTBOUND_CONNECTION_ID}},\s+crypto-map:\s+{{OUTBOUND_CRYPTO_MAP}}\s*`
+  match `\s+sa\s+timing:\s+remaining\s+key\s+lifetime\s+\(sec\):\s+{{OUTBOUND_REMAINING_LIFETIME}}\s*`
+  match `\s+sa\s+timing:\s+remaining\s+key\s+lifetime\s+\(kB\/sec\):\s+\({{OUTBOUND_REMAINING_LIFETIME_KILOBYTES}}\/{{OUTBOUND_REMAINING_LIFETIME}}\)\s*`
+  match `\s+IV\s+size:\s+{{OUTBOUND_IV_SIZE}}\s*`
+  match `\s+replay\s+detection\s+support:\s+{{OUTBOUND_REPLAY_DETECTION}}\s*` then emit, goto Start
+
+at-end discard

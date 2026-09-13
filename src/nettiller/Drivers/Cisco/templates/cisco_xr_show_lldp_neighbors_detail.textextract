@@ -1,0 +1,58 @@
+# Converted from ntc_templates/templates/cisco_xr_show_lldp_neighbors_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCAL_INTERFACE `\S+`
+field CHASSIS_ID `[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}`
+field NEIGHBOR_PORT_DESCRIPTION `.*`
+field NEIGHBOR_PORT_ID `.*`
+field NEIGHBOR `.+`
+field SYSTEM_DESCRIPTION `.*`
+field CAPABILITIES `.*`
+field MANAGEMENT_IP `\S+`
+field MANAGEMENT_IPV6 `\S+`
+field MAC_ADDRESS `([0-9a-fA-F]{2}[:]){5}([0-9a-fA-F]{2})`
+
+state Start
+  match `$`
+  match `\S{3}\s+\S{3}\s+\d{1,2}\s+\d+:\d+:\d+`
+  match `Capability\s+codes\:` then goto CAPABILITY_CODES
+  match `--------------` then goto NEIGHBOR
+  match `.*` then abort
+
+state NEIGHBOR
+  match `$`
+  match `Local\s+Interface\:\s+{{LOCAL_INTERFACE}}`
+  match `Chassis\s+id\:\s+{{CHASSIS_ID}}`
+  match `Port\s+id\:\s+{{NEIGHBOR_PORT_ID}}`
+  match `Port\s+Description\:\s+{{NEIGHBOR_PORT_DESCRIPTION}}`
+  match `System\s+Name\:\s+{{NEIGHBOR}}`
+  match `System\s+Description\:` then goto DESCRIPTION
+  match `Time\s+remaining\:\s+`
+  match `Hold\s+Time\:\s+`
+  match `Age\:\s+\d+`
+  match `System\s+Capabilities\:\s+`
+  match `Enabled\s+Capabilities\:\s+{{CAPABILITIES}}`
+  match `Management\s+Addresses\:`
+  match `\s*IPv4\s+address\:\s+{{MANAGEMENT_IP}}`
+  match `\s*IPv6\s+address\:\s+{{MANAGEMENT_IPV6}}`
+  match `Peer\s+MAC\s+Address\:\s+{{MAC_ADDRESS}}`
+  match `Total\s+entries\s+displayed\:\s\d+` then goto Start
+  match `--------------` then emit, goto NEIGHBOR
+  match `.*` then abort "Neighbor"
+
+state DESCRIPTION
+  match `{{SYSTEM_DESCRIPTION}}` then goto IgnoreRemainingDescription
+
+state IgnoreRemainingDescription
+  match `\S+`
+  match `$` then goto NEIGHBOR
+  match `.*` then abort
+
+state CAPABILITY_CODES
+  match `$` then goto Start
+  match `\s+\(.*\)\s+\S+\,\s+\(.*\)\s+\S+\,`
+  match `.*` then abort "CapabilityCodes"
