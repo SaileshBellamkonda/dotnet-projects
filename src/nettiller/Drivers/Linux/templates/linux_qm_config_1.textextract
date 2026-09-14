@@ -1,0 +1,84 @@
+# Converted from ntc_templates/templates/linux_qm_config_1.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field AGENT `\S+`
+field BALLOON `\S+`
+field BOOT `\S+`
+field CORES `\S+`
+field CPU `\S+`
+field CPU_LIMIT `\S+`
+field DESCRIPTION `\S+|\S.+\S`
+field AUDIO0 `\S+|\S.+\S`
+field IDE0 `\S+`
+field IDE1 `\S+`
+field IDE2 `\S+`
+field KEYBOARD `\S+`
+field LOCK `\S+`
+field MACHINE `\S+`
+field KVM `\S+`
+field MEMORY `\S+`
+field META `\S+`
+field NAME `\S+`
+field NET0 `\S+`
+field NET1 `\S+`
+field NET2 `\S+`
+field NET3 `\S+`
+field NUMA `\S+`
+field ONBOOT `\S+`
+field OSTYPE `\S+`
+field PARENT `\S+`
+field SCSI0 `\S+`
+field SCSI1 `\S+`
+field SERIAL0 `\S+`
+field SCSIHW `\S+`
+field SATA0 `\S+`
+field SATA1 `\S+`
+field SMBIOS1 `\S+`
+field SOCKETS `\S+`
+field VIRTIO0 `\S+`
+field VMGENID `\S+`
+field VGA `\S+`
+
+state Start
+  match `\s*agent:\s*{{AGENT}}\s*$`
+  match `\s*balloon:\s*{{BALLOON}}\s*$`
+  match `\s*boot(?:disk)?:\s*{{BOOT}}\s*$`
+  match `\s*cores:\s*{{CORES}}\s*$`
+  match `\s*cpu:\s*{{CPU}}\s*$`
+  match `\s*cpulimit:\s*{{CPU_LIMIT}}\s*$`
+  match `\s*description:\s*{{DESCRIPTION}}\s*$`
+  match `\s*audio0:\s*{{AUDIO0}}\s*$`
+  match `\s*ide0:\s*{{IDE0}}\s*$`
+  match `\s*ide1:\s*{{IDE1}}\s*$`
+  match `\s*ide2:\s*{{IDE2}}\s*$`
+  match `\s*keyboard:\s*{{KEYBOARD}}\s*$`
+  match `\s*lock:\s*{{LOCK}}\s*$`
+  match `\s*machine:\s*{{MACHINE}}\s*$`
+  match `\s*kvm:\s*{{KVM}}\s*$`
+  match `\s*memory:\s*{{MEMORY}}\s*$`
+  match `\s*meta:\s*{{META}}\s*$`
+  match `\s*name:\s*{{NAME}}\s*$`
+  match `\s*net0:\s*{{NET0}}\s*$`
+  match `\s*net1:\s*{{NET1}}\s*$`
+  match `\s*net2:\s*{{NET2}}\s*$`
+  match `\s*net3:\s*{{NET3}}\s*$`
+  match `\s*numa:\s*{{NUMA}}\s*$`
+  match `\s*onboot:\s*{{ONBOOT}}\s*$`
+  match `\s*ostype:\s*{{OSTYPE}}\s*$`
+  match `\s*parent:\s*{{PARENT}}\s*$`
+  match `\s*sata0:\s*{{SATA0}}\s*$`
+  match `\s*sata1:\s*{{SATA1}}\s*$`
+  match `\s*scsi0:\s*{{SCSI0}}\s*$`
+  match `\s*scsi1:\s*{{SCSI1}}\s*$`
+  match `\s*serial0:\s*{{SERIAL0}}\s*$`
+  match `\s*scsihw:\s*{{SCSIHW}}\s*$`
+  match `\s*smbios1:\s*{{SMBIOS1}}\s*$`
+  match `\s*sockets:\s*{{SOCKETS}}\s*$`
+  match `\s*vga:\s*{{VGA}}\s*$`
+  match `\s*virtio0:\s*{{VIRTIO0}}\s*$`
+  match `\s*vmgenid:\s*{{VMGENID}}\s*$`
+  match `.` then abort

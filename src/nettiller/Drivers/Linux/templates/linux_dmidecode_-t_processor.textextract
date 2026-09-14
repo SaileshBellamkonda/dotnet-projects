@@ -1,0 +1,66 @@
+# Converted from ntc_templates/templates/linux_dmidecode_-t_processor.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CPU_SOCKET_DESIGNATION `\S+`
+field CPU_TYPE `\S.+\S`
+field CPU_FAMILY `\S.+\S`
+field CPU_MANUFACTURER `\S.+\S`
+field CPU_ID `\S.+\S`
+field CPU_SIGNATURE `\S.+\S`
+field CPU_VERSION `\S.+\S`
+field CPU_VOLTAGE `\S.+\S`
+field CPU_MAX_SPEED `\S.+\S`
+field CPU_EXTERNAL_CLOCK `\S.+\S`
+field CPU_CURRENT_SPEED `\S.+\S`
+field CPU_STATUS `\S.+\S`
+field CPU_UPGRADE `\S.+\S`
+field CPU_CORE_COUNT `\S+`
+field CPU_CORE_ENABLED `\S+`
+field CPU_THREAD_COUNT `\S+`
+field CPU_CHARACTERISTICS `\S.*\S` collect placeholder "None"
+
+state Start
+  match `\s*\#\s+dmidecode\s+\S+\s*$`
+  match `\s*\#\s+SMBIOS\s+entry\s+point\s+at\s+\S+\s*$`
+  match `\s*Getting\s+SMBIOS\s+data\s+from\s+sysfs\.\s*$`
+  match `\s*SMBIOS\s+\d+\.\d+(?:.\d+)?\s+present\.\s*$`
+  match `\s*\#\s+SMBIOS\s+implementations\s+newer\s+than\s+version\s+\d+\.\d+\s+are\s+not\s*$`
+  match `\s*\#\s+fully\s+supported\s+by\s+this\s+version\s+of\s+dmidecode\.\s*$`
+  match `\s*$`
+  match `\s*Handle\s+\S+,\s+DMI\s+type\s+\d+,\s+\d+\s+bytes$` then goto processor_info
+  match `.` then abort
+
+state processor_info
+  match `\s*Processor\s+Information\s*$`
+  match `\s*Socket\s+Designation:\s+{{CPU_SOCKET_DESIGNATION}}\s*$`
+  match `\s*Type:\s+{{CPU_TYPE}}\s*$`
+  match `\s*Family:\s+{{CPU_FAMILY}}\s*$`
+  match `\s*Manufacturer:\s+{{CPU_MANUFACTURER}}\s*$`
+  match `\s*ID:\s+{{CPU_ID}}\s*$`
+  match `\s*Signature:\s+{{CPU_SIGNATURE}}\s*$`
+  match `\s*Flags:\s*$`
+  match `\s*\S+\s+\(\S.+\S\)\s*$`
+  match `\s*Version:\s+{{CPU_VERSION}}\s*$`
+  match `\s*Voltage:\s+{{CPU_VOLTAGE}}\s*$`
+  match `\s*External\s+Clock:\s+{{CPU_EXTERNAL_CLOCK}}\s*$`
+  match `\s*Max\s+Speed:\s+{{CPU_MAX_SPEED}}\s*$`
+  match `\s*Current\s+Speed:\s+{{CPU_CURRENT_SPEED}}\s*$`
+  match `\s*Status:\s+{{CPU_STATUS}}\s*$`
+  match `\s*Upgrade:\s+{{CPU_UPGRADE}}\s*$`
+  match `\s*L1\s+Cache\s+Handle:\s+\S+\s*$`
+  match `\s*L2\s+Cache\s+Handle:\s+\S+\s*$`
+  match `\s*L3\s+Cache\s+Handle:\s+\S+\s*$`
+  match `\s*Serial\s+Number:\s+\S.+\S\s*$`
+  match `\s*Asset\s+Tag:\s+\S.+\S\s*$`
+  match `\s*Part\s+Number:\s+\S.+\S\s*$`
+  match `\s*Core\s+Count:\s+{{CPU_CORE_COUNT}}\s*$`
+  match `\s*Core\s+Enabled:\s+{{CPU_CORE_ENABLED}}\s*$`
+  match `\s*Thread\s+Count:\s+{{CPU_THREAD_COUNT}}\s*$`
+  match `\s*Characteristics:\s*$`
+  match `\s*{{CPU_CHARACTERISTICS}}\s*$`
+  match `\s*$` then emit
+  match `.` then abort

@@ -1,0 +1,89 @@
+# Converted from ntc_templates/templates/linux_dmidecode_-t_memory.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field RAM_MAXIMUM_CAPACITY `\S.+\S` carry
+field RAM_TOTAL_SLOT `\d+` carry
+field RAM_TOTAL_WIDTH `\S.+\S`
+field RAM_DATA_WIDTH `\S.+\S`
+field RAM_SIZE `\S.+\S`
+field RAM_FORM_FACTOR `\S.+\S`
+field RAM_LOCATOR `\S+|\S.+\S`
+field RAM_TYPE `\S.+\S`
+field RAM_SPEED `\S.+\S`
+field RAM_MANUFACTURER `\S+|\S.+\S`
+field RAM_SERIAL_NUMBER `\S.+\S`
+field RAM_ASSET_TAG `\S.+\S`
+field RAM_PART_NUMBER `\S.+\S`
+field RAM_CONFIGURED_MEMORY_SPEED `\S.+\S`
+field RAM_CONFIGURED_CLOCK_SPEED `\S.+\S`
+field RAM_MINIMUM_VOLTAGE `\S.+\S`
+field RAM_MAXIMUM_VOLTAGE `\S.+\S`
+field RAM_CONFIGURED_VOLTAGE `\S.+\S`
+
+state Start
+  match `\s*\#\s*dmidecode\s*\S+\s*$`
+  match `\s*\#\s*SMBIOS\s*entry\s*point\s*at\s*\S+\s*$`
+  match `\s*Getting\s*SMBIOS\s*data\s*from\s*sysfs\.\s*$`
+  match `\s*SMBIOS\s*\d+\.\d+(?:.\d+)?\s*present\.\s*$`
+  match `\s*\#\s*SMBIOS\s*implementations\s*newer\s*than\s*version\s*\d+\.\d+\s*are\s*not\s*$`
+  match `\s*\#\s*fully\s*supported\s*by\s*this\s*version\s*of\s*dmidecode\.\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state decisor
+  match `\s*Physical\s*Memory\s*Array\s*$` then goto memory_array_info
+  match `\s*Memory\s*Device\s*$` then goto memory_info
+  match `.` then abort
+
+state memory_array_info
+  match `\s*Location:\s*\S.+\S\s*$`
+  match `\s*Use:\s*\S.+\S\s*$`
+  match `\s*Error\s*Correction\s*Type:\s*\S.+\S\s*$`
+  match `\s*Maximum\s*Capacity:\s*{{RAM_MAXIMUM_CAPACITY}}\s*$`
+  match `\s*Error\s*Information\s*Handle:\s*\S.+\S\s*$`
+  match `\s*Number\s*Of\s*Devices:\s*{{RAM_TOTAL_SLOT}}\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state memory_info
+  match `\s*Array\s*Handle:\s*\S+$`
+  match `\s*Error\s*Information\s*Handle:\s*\S.+\S\s*$`
+  match `\s*Total\s*Width:\s*{{RAM_TOTAL_WIDTH}}\s*$`
+  match `\s*Data\s*Width:\s*{{RAM_DATA_WIDTH}}\s*$`
+  match `\s*Size:\s*{{RAM_SIZE}}\s*$`
+  match `\s*Form\s*Factor:\s*{{RAM_FORM_FACTOR}}\s*$`
+  match `\s*Set:\s*\S+$`
+  match `\s*Locator:\s*{{RAM_LOCATOR}}\s*$`
+  match `\s*Bank\s*Locator:\s*\S.+\S\s*$`
+  match `\s*Type:\s*{{RAM_TYPE}}\s*$`
+  match `\s*Type\s*Detail:\s*\S.+\S\s*$`
+  match `\s*Speed:\s*{{RAM_SPEED}}\s*$`
+  match `\s*Manufacturer:\s*{{RAM_MANUFACTURER}}\s*$`
+  match `\s*Serial\s*Number:\s*{{RAM_SERIAL_NUMBER}}\s*$`
+  match `\s*Asset\s*Tag:\s*{{RAM_ASSET_TAG}}\s*$`
+  match `\s*Part\s*Number:\s*{{RAM_PART_NUMBER}}\s*$`
+  match `\s*Rank:\s*\S+$`
+  match `\s*Configured\s*Memory\s*Speed:\s*{{RAM_CONFIGURED_MEMORY_SPEED}}\s*$`
+  match `\s*Configured\s*Clock\s*Speed:\s*{{RAM_CONFIGURED_CLOCK_SPEED}}\s*$`
+  match `\s*Minimum\s*(V|v)oltage:\s*{{RAM_MINIMUM_VOLTAGE}}\s*$`
+  match `\s*Maximum\s*(V|v)oltage:\s*{{RAM_MAXIMUM_VOLTAGE}}\s*$`
+  match `\s*Configured\s*(V|v)oltage:\s*{{RAM_CONFIGURED_VOLTAGE}}\s*$`
+  match `\s*Memory\s*Technology:\s*\S.+\S\s*$`
+  match `\s*Memory\s*Operating\s*Mode\s*Capability:\s*\S.+\S\s*$`
+  match `\s*Firmware\s*Version:\s*\S.+\S\s*$`
+  match `\s*Module\s*Manufacturer\s*ID:\s*\S.+\S\s*$`
+  match `\s*Module\s*Product\s*ID:\s*\S.+\S\s*$`
+  match `\s*Memory\s*Subsystem\s*Controller\s*Manufacturer\s*ID:\s*\S.+\S\s*$`
+  match `\s*Memory\s*Subsystem\s*Controller\s*Product\s*ID:\s*\S.+\S\s*$`
+  match `\s*Non-Volatile\s*Size:\s*\S.+\S\s*$`
+  match `\s*Volatile\s*Size:\s*\S.+\S\s*$`
+  match `\s*Cache\s*Size:\s*\S.+\S\s*$`
+  match `\s*Logical\s*Size:\s*\S.+\S\s*$`
+  match `\s*$` then emit
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort

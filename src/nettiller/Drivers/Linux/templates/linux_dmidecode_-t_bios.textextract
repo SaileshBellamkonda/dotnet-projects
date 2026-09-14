@@ -1,0 +1,45 @@
+# Converted from ntc_templates/templates/linux_dmidecode_-t_bios.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BIOS_VENDOR `\S+|\S.+\S`
+field BIOS_VERSION `\S+`
+field BIOS_RELEASE_DATE `\S+`
+field BIOS_RUNTIME_SIZE `\S.+\S`
+field BIOS_ROM_SIZE `\S.+\S`
+
+state Start
+  match `\s*\#\s*dmidecode\s*\S+\s*$`
+  match `\s*\#\s*SMBIOS\s*entry\s*point\s*at\s*\S+\s*$`
+  match `\s*Getting\s*SMBIOS\s*data\s*from\s*sysfs\.\s*$`
+  match `\s*SMBIOS\s*\d+\.\d+(?:.\d+)?\s*present\.\s*$`
+  match `\s*\#\s*SMBIOS\s*implementations\s*newer\s*than\s*version\s*\d+\.\d+\s*are\s*not\s*$`
+  match `\s*\#\s*fully\s*supported\s*by\s*this\s*version\s*of\s*dmidecode\.\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto BIOS
+  match `.` then abort
+
+state BIOS
+  match `\s*BIOS\s*Information\s*$`
+  match `\s*Vendor:\s+{{BIOS_VENDOR}}\s*$`
+  match `\s*Version:\s+{{BIOS_VERSION}}\s*$`
+  match `\s*Release\s*Date:\s+{{BIOS_RELEASE_DATE}}\s*$`
+  match `\s*Address:\s+\S+\s*$`
+  match `\s*Runtime\s*Size:\s+{{BIOS_RUNTIME_SIZE}}\s*$`
+  match `\s*ROM\s*Size:\s+{{BIOS_ROM_SIZE}}\s*$`
+  match `\s*Characteristics:\s*` then goto Characteristics
+  match `.` then abort
+
+state Characteristics
+  match `\s*.*\s*` then goto Characteristics
+  match `\s*BIOS Revision:\s+\S+\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$`
+  match `\s*BIOS\s*Language\s*Information\s*$`
+  match `\s*Language\s*Description\s*Format:\s*\S+\s*$`
+  match `\s*Installable\s*Languages:\s*\d+\s*$`
+  match `\s*\S.+\S\s*$`
+  match `\s*Currently\s*Installed\s*Language:\s*\S.+\S\s*$` then emit
+  match `.` then abort

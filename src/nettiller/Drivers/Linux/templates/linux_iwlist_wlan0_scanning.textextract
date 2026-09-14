@@ -1,0 +1,53 @@
+# Converted from ntc_templates/templates/linux_iwlist_wlan0_scanning.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` carry
+field ADDRESS `\S+`
+field SSID `\S.+\S|\S+` required
+field PROTOCOL `\S.+\S`
+field MODE `\S+`
+field FREQUENCY `\S+\sGHz`
+field CHANNEL `\d+`
+field ENCRYPTION_KEY `\S+`
+field BIT_RATE `\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s` collect placeholder "None"
+field GROUP_CIPHER `\S.+\S`
+field PAIRWISE_CIPHER `\S.+\S`
+field AUTHENTICATION_SUITES `\S.+\S`
+field PREAUTHENTICATION `Supported`
+field QUALITY `\d+\/\d+`
+field SIGNAL_LEVEL `-?\d+\/\d+|-?\d+\sdBm`
+field EXTRA `\S.+\S` collect placeholder "None"
+field INFORMATION_ELEMENT `\S.+\S` collect placeholder "None"
+
+state Start
+  match `\s*Cell\s+\d+\s*` then emit, fall-through
+  match `\s*(?:Bit\s+Rates:\s*)?\s*{{BIT_RATE}}\;?\s*$`
+  match `\s*(?:Bit\s+Rates:\s*)?\s*{{BIT_RATE}}\;?\s*` then fall-through
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){1}\s*{{BIT_RATE}}\;?\s*$`
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){1}\s*{{BIT_RATE}}\;?\s*` then fall-through
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){2}\s*{{BIT_RATE}}\;?\s*$`
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){2}\s*{{BIT_RATE}}\;?\s*` then fall-through
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){3}\s*{{BIT_RATE}}\;?\s*$`
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){3}\s*{{BIT_RATE}}\;?\s*` then fall-through
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){4}\s*{{BIT_RATE}}\;?\s*$`
+  match `\s*(?:Bit\s+Rates:\s*)?(\s*\d+(?:\.\d+)?\s(Gb|Mb|Kb)\/s\;){4}\s*{{BIT_RATE}}\;?\s*` then fall-through
+  match `\s*Cell\s+\d+\s+-\s+Address:\s*{{ADDRESS}}\s*$`
+  match `\s*{{INTERFACE}}\s+Scan\s+completed\s+:\s*$`
+  match `\s*Channel:\s*{{CHANNEL}}\s*$`
+  match `\s*ESSID:\s*"(?:{{SSID}})?"\s*$`
+  match `\s*Protocol:\s*{{PROTOCOL}}\s*$`
+  match `\s*Mode:\s*{{MODE}}\s*$`
+  match `\s*Frequency:\s*{{FREQUENCY}}(?:\s+\(Channel\s+{{CHANNEL}}\))?\s*$`
+  match `\s*Encryption\s+key:\s*{{ENCRYPTION_KEY}}\s*$`
+  match `\s*IE:\s+{{INFORMATION_ELEMENT}}\s*$`
+  match `\s*Group\s+Cipher\s*:\s*{{GROUP_CIPHER}}\s*$`
+  match `\s*Pairwise\s+Ciphers\s*\(\d+\)\s*:\s*{{PAIRWISE_CIPHER}}\s*$`
+  match `\s*Authentication\s+Suites\s*\(\d+\)\s*:\s*{{AUTHENTICATION_SUITES}}\s*$`
+  match `\s*Preauthentication\s+{{PREAUTHENTICATION}}\s*$`
+  match `\s*Quality\s*=\s*{{QUALITY}}\s+Signal\s+level\s*=\s*{{SIGNAL_LEVEL}}\s*$`
+  match `\s*Extra:\s*{{EXTRA}}\s*$`
+  match `.` then abort

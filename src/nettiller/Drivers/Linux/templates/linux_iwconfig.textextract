@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/linux_iwconfig.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field NICKNAME `\S.+\S`
+field ESSID `\S.+\S|\S+`
+field MODE `\S+`
+field FREQUENCY `\S.+\S`
+field ACCESS_POINT `\S+`
+field SENSITIVITY `\S+`
+field BIT_RATE `\d+|-?\d+(?:\.\d+)?\s(?:Mb\/s)?`
+field TX_POWER `\S.+\S`
+field RETRY_SHORT_LIMIT `\w+`
+field RTS_THR `\S+`
+field FRAGMENT_THR `\S+`
+field ENCRYPTION_KEY `\S+`
+field POWER_MANAGEMENT `\S+`
+field LINK_QUALITY `\S+`
+field SIGNAL_LEVEL `\S+|-?\d+(?:\.\d+)?\s(?:dBm)?`
+field NOISE_LEVEL `\S+`
+field RX_INVALID_NWID `\w+`
+field RX_INVALID_CRYPT `\w+`
+field RX_INVALID_FRAG `\w+`
+field TX_EXCESSIVE_RETRIES `\w+`
+field INVALID_MISC `\w+`
+field MISSED_BEACON `\w+`
+
+
+state Start
+  match `\s*wl\w+\d+` then emit, fall-through
+  match `\s*{{INTERFACE}}\s+no\s+wireless\s+extensions\.$` then reset
+  match `\s*{{INTERFACE}}\s+(IEEE\s+802\.11\w*|unassociated)(?:\s+ESSID:off\/any)?(?:\s+Nickname:\"{{NICKNAME}}\")?\s*$`
+  match `\s*{{INTERFACE}}\s+(IEEE\s+802\.11\w*|unassociated)(?:\s+ESSID:\"{{ESSID}}\"\s+)?(?:\s*Nickname:\"{{NICKNAME}}\")?\s*$`
+  match `\s*{{INTERFACE}}\s+(IEEE\s+802\.11\w*|unassociated)(?:\s+Mode:{{MODE}}\s+)?(?:\s*Frequency:{{FREQUENCY}}\s+)?(?:\s*Tx-Power={{TX_POWER}})?\s*$`
+  match `\s*Mode:\s*{{MODE}}\s+(?:Frequency(:|=)\s*{{FREQUENCY}}\s+)?Access\s+Point:\s+{{ACCESS_POINT}}(?:\s+Tx-Power\s*=\s*{{TX_POWER}})?\s*$`
+  match `\s*(?:Bit\s+Rate(:|=){{BIT_RATE}})?(?:\s*Sensitivity:{{SENSITIVITY}})?(?:\s+Tx-Power={{TX_POWER}})?\s*$`
+  match `\s*Retry(?:\s+short\s+limit)?:{{RETRY_SHORT_LIMIT}}\s+RTS\s+thr:{{RTS_THR}}\s+Fragment\s+thr:{{FRAGMENT_THR}}\s*$`
+  match `\s*Encryption\s+key:\s*{{ENCRYPTION_KEY}}\s*$`
+  match `\s*Power\s+Management:{{POWER_MANAGEMENT}}\s*$`
+  match `\s*Link\s+Quality(:|=){{LINK_QUALITY}}\s+Signal\s+level(:|=){{SIGNAL_LEVEL}}(?:\s+Noise\s+level(:|=){{NOISE_LEVEL}})?\s*$`
+  match `\s*Rx\s+invalid\s+nwid:{{RX_INVALID_NWID}}\s+Rx\s+invalid\s+crypt:{{RX_INVALID_CRYPT}}\s+Rx\s+invalid\s+frag:{{RX_INVALID_FRAG}}\s*$`
+  match `\s*Tx\s+excessive\s+retries:{{TX_EXCESSIVE_RETRIES}}\s+Invalid\s+misc:{{INVALID_MISC}}\s+Missed\s+beacon:{{MISSED_BEACON}}\s*$`
+  match `.` then abort

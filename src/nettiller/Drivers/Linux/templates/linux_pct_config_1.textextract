@@ -1,0 +1,44 @@
+# Converted from ntc_templates/templates/linux_pct_config_1.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ARCH `\S+`
+field CORES `\S+`
+field CPULIMIT `\S+`
+field CPUUNITS `\S+`
+field DESCRIPTION `\S+|\S.+\S`
+field FEATURES `\S+`
+field HOSTNAME `\S+`
+field MEMORY `\S+`
+field NET0 `\S+`
+field ONBOOT `\S+`
+field OSTYPE `\S+`
+field ROOTFS `\S+`
+field SWAP `\S+`
+field UNPRIVILEGED `\S+`
+field LXC_APPARMOR_PROFILE `\S+`
+field LXC_CGROUP_DEVICE_ALLOW `\S+`
+field TAGS `\S+|\S.+\S`
+
+state Start
+  match `\s*arch:\s+{{ARCH}}\s*$`
+  match `\s*cores:\s+{{CORES}}\s*$`
+  match `\s*cpulimit:\s+{{CPULIMIT}}\s*$`
+  match `\s*cpuunits:\s+{{CPUUNITS}}\s*$`
+  match `\s*features:\s+{{FEATURES}}\s*$`
+  match `\s*description:\s+{{DESCRIPTION}}\s*$`
+  match `\s*hostname:\s+{{HOSTNAME}}\s*$`
+  match `\s*memory:\s+{{MEMORY}}\s*$`
+  match `\s*net0:\s+{{NET0}}\s*$`
+  match `\s*onboot:\s+{{ONBOOT}}\s*$`
+  match `\s*ostype:\s+{{OSTYPE}}\s*$`
+  match `\s*rootfs:\s+{{ROOTFS}}\s*$`
+  match `\s*swap:\s+{{SWAP}}\s*$`
+  match `\s*unprivileged:\s+{{UNPRIVILEGED}}\s*$`
+  match `\s*lxc.apparmor.profile:\s+{{LXC_APPARMOR_PROFILE}}\s*$`
+  match `\s*lxc.cgroup.devices.allow:\s+{{LXC_CGROUP_DEVICE_ALLOW}}\s*$`
+  match `\s*tags:\s+(?:{{TAGS}})?\s*$`
+  match `.` then abort

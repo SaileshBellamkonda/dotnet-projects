@@ -1,0 +1,85 @@
+# Converted from ntc_templates/templates/linux_dmidecode_-t_system.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SYSTEM_MANUFACTURER `\S+|\S.+\S`
+field SYSTEM_PRODUCT_NAME `\S+|\S.+\S`
+field SYSTEM_SERIAL_NUMBER `|S+|\S.+\S`
+field SYSTEM_UUID `\S+|\S.+\S`
+
+state Start
+  match `\s*\#\s*dmidecode\s*\S+\s*$`
+  match `\s*\#\s*SMBIOS\s*entry\s*point\s*at\s*\S+\s*$`
+  match `\s*Getting\s*SMBIOS\s*data\s*from\s*sysfs\.\s*$`
+  match `\s*SMBIOS\s*\d+\.\d+(?:.\d+)?\s*present\.\s*$`
+  match `\s*\#\s*SMBIOS\s*implementations\s*newer\s*than\s*version\s*\d+\.\d+\s*are\s*not\s*$`
+  match `\s*\#\s*fully\s*supported\s*by\s*this\s*version\s*of\s*dmidecode\.\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state decisor
+  match `\s*System\s*Configuration\s*Options\s*$` then goto system_configurations
+  match `\s*System\s*Boot\s*Information\s*$` then goto system_boot_information
+  match `\s*System\s*Information\s*$` then goto system
+  match `\s*System\s*Event\s*Log\s*$` then goto system_event_log
+  match `\s*System\s*Reset\s*$` then goto system_reset
+  match `.` then abort
+
+state system
+  match `\s*Manufacturer:\s+{{SYSTEM_MANUFACTURER}}\s*$`
+  match `\s*Product\s*Name:\s+{{SYSTEM_PRODUCT_NAME}}\s*$`
+  match `\s*Version:\s*(?:\S.+\S\s*)?$`
+  match `\s*Serial\s*Number:\s+{{SYSTEM_SERIAL_NUMBER}}\s*$`
+  match `\s*UUID:\s+{{SYSTEM_UUID}}\s*$`
+  match `\s*Wake-up\s*Type:\s+\S.+\S\s*$`
+  match `\s*SKU\s*Number:\s+\S.+\S\s*$`
+  match `\s*Family:\s+\S.+\S\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state system_configurations
+  match `\s*Option\s+\d+:\s+\S.+\S\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state system_boot_information
+  match `\s*System\s*Boot\s*Information\s*$`
+  match `\s*Status:\s+\S.+\S\s*$` then emit
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state system_event_log
+  match `\s*Area\s*Length:\s+\d+\s*bytes\s*$`
+  match `\s*Header\s*Start\s*Offset:\s+\S.+\S\s*$`
+  match `\s*Header\s*Length:\s+\d+\s*bytes\s*$`
+  match `\s*Data\s*Start\s*Offset:\s+\S.+\S\s*$`
+  match `\s*Access\s*Method:\s+\S.+\S\s*$`
+  match `\s*Access\s*Address:\s+\S.+\S\s*$`
+  match `\s*Status:\s+\S.+\S\s*$`
+  match `\s*Change\s*Token:\s+\S.+\S\s*$`
+  match `\s*Header\s*Format:\s+\S.+\S\s*$`
+  match `\s*Supported\s*Log\s*Type\s*Descriptors:\s+\d+\s*$`
+  match `\s*Descriptor\s+\d+:\s+\S.+\S\s*$`
+  match `\s*Data\s*Format\s+\d+:\s+\S.+\S\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort
+
+state system_reset
+  match `\s*Status:\s+\S.+\S\s*$`
+  match `\s*Watchdog\s*Timer:\s+\S.+\S\s*$`
+  match `\s*Boot\s*Option:\s+\S.+\S\s*$`
+  match `\s*Boot\s*Option\s*On\s*Limit:\s+\S.+\S\s*$`
+  match `\s*Reset\s*Count:\s+\S.+\S\s*$`
+  match `\s*Reset\s*Limit:\s+\S.+\S\s*$`
+  match `\s*Timer\s*Interval:\s+\S.+\S\s*$`
+  match `\s*Timeout:\s+\S.+\S\s*$`
+  match `\s*$`
+  match `\s*Handle\s*\S+,\s*DMI\s*type\s*\d+,\s*\d+\s*bytes$` then goto decisor
+  match `.` then abort

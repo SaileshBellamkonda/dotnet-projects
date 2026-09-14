@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/linux_arp_-a.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field REV_DNS `\S+`
+field IP_ADDRESS `\S+`
+field MAC_ADDRESS `\S+`
+field HW_TYPE `\S+`
+field INTERFACE `\S+`
+
+state Start
+  match `{{REV_DNS}}\s+\({{IP_ADDRESS}}\)\s+\S+\s+{{MAC_ADDRESS}}\s+\[{{HW_TYPE}}\]\s+\S+\s+{{INTERFACE}}$` then emit
+  match `{{REV_DNS}}\s+\({{IP_ADDRESS}}\)\s+\S+\s+<{{MAC_ADDRESS}}>\s+\S+\s+{{INTERFACE}}$` then emit
+  match `\s*$`
+  match `.` then abort

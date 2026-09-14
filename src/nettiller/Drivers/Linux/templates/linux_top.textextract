@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/linux_top.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PID `\d+`
+field USERNAME `\S+`
+field PROCESS_PRIORITY `\S+`
+field NICE_VALUE `\S+`
+field VIRTUAL_MEMORY `\S+`
+field RESIDENT_MEMORY `\w+`
+field SHARED_MEMORY `\w+`
+field STATUS `\w`
+field CPU_TIME `\S+`
+field MEMORY `\S+`
+field TIME `\S+`
+field COMMAND `\S.+\S|\S+`
+
+state Start
+  match `\s*top\s+-\s+\d+:\d+:\d+\s+up\s+\d+:\d+\s*,\s+\d+\s+users,\s+load\s+average:(\s+\d+\.\d+,?){3}\s*$`
+  match `\s*Tasks:\s+\d+\s+total,\s+\d+\s+running,\s+\d+\s+sleeping,\s+\d+\s+stopped,\s+\d+\s+zombie\s*$`
+  match `\s*\%Cpu\(s\):(\s+\d+\.\d+\s+\w+,?){8}\s*$`
+  match `\s*MiB\s+Mem\s+:\s+\d+\.\d+\s+total,\s+\d+\.\d+\s+free,\s+\d+\.\d+\s+used,\s+\d+\.\d+\s+buff/cache\s*$`
+  match `\s*MiB\s+Swap:\s+\d+\.\d+\s+total,\s+\d+\.\d+\s+free,\s+\d+\.\d+\s+used.\s+\d+\.\d+\s+avail\s+Mem\s*$`
+  match `\s*PID\s+USER\s+PR\s+NI\s+VIRT\s+RES\s+SHR\s+S\s+\%CPU\s+\%MEM\s+TIME\+\s+COMMAND\s*$`
+  match `\s*{{PID}}\s+{{USERNAME}}\s+{{PROCESS_PRIORITY}}\s+{{NICE_VALUE}}\s+{{VIRTUAL_MEMORY}}\s+{{RESIDENT_MEMORY}}\s+{{SHARED_MEMORY}}\s+{{STATUS}}\s+{{CPU_TIME}}\s+{{MEMORY}}\s+{{TIME}}\s+{{COMMAND}}\s*$` then emit
+  match `\s+$`
+  match `.` then abort
