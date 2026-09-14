@@ -1,0 +1,62 @@
+# Converted from ntc_templates/templates/juniper_junos_show_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field LINK_STATUS `\w+`
+field ADMIN_STATE `\S+`
+field HARDWARE_TYPE `\S+`
+field DESCRIPTION `.*`
+field DESTINATION `\S+`
+field LOCAL `\S+`
+field MTU `\d+|Unlimited`
+
+state Start
+  match `\s*\S+\s+[Ii]nterface` then emit, fall-through
+  match `Physical\s+interface:\s+{{INTERFACE}},\s+{{ADMIN_STATE}},\s+Physical\s+link\s+is\s+{{LINK_STATUS}}`
+  match `\s+Interface index:`
+  match `\s+Description:\s+{{DESCRIPTION}}$`
+  # match "Type: xx, Link-level type:" and "  Link-level type:"
+  match `.*\s+Link-level\s+type:\s+{{HARDWARE_TYPE}},\s+MTU:\s+{{MTU}}(,.+)?$`
+  match `\s+Pad to minimum frame size:`
+  match `\s+Link-mode`
+  match `\s+MAC-REWRITE`
+  match `\s+Flow control`
+  match `\s+Device [Ff]lags`
+  match `\s+Interface flags`
+  match `\s+Link flags`
+  match `\s+Physical info`
+  match `\s+CoS queues`
+  match `\s+Schedulers`
+  match `\s+Current address`
+  match `\s+Last flapped`
+  match `\s+Input rate`
+  match `\s+Output rate`
+  match `\s+Active alarms`
+  match `\s+Active defects`
+  match `\s+PCS statistics`
+  match `\s+Bit errors`
+  match `\s+Errored blocks`
+  match `\s+Interface transmit statistics`
+  #
+  match `\s+Logical\s+interface\s+{{INTERFACE}}`
+  match `\s+Flags:\s+{{LINK_STATUS}}\s+\S+\s+\w+\s+(\S+\s+)*Encapsulation:`
+  match `\s+Protocol\s+inet.*,\s+MTU:\s+{{MTU}}`
+  match `\s+Flags`
+  match `\s+Input packets`
+  match `\s+Output packets`
+  match `\s+Security`
+  match `\s+Protocol`
+  match `\s+Flags`
+  match `\s+Address`
+  match `\s+Bandwidth`
+  match `\s+Routing`
+  match `\s+Max`
+  match `\s+Destination:\s+{{DESTINATION}},\s+Local:\s+{{LOCAL}},.*`
+  match `\s+MAC:`
+  match `{master:\d+}`
+  match `\s*$`
+  match `.` then abort

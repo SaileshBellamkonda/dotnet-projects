@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/juniper_junos_show_system_processes_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MEMORY_ACTIVE `\S+`
+field MEMORY_INACTIVE `\S+`
+field MEMORY_WIRED `\S+`
+field MEMORY_BUFFER `\S+`
+field MEMORY_FREE `\S+`
+field SWAP_TOTAL `\S+`
+field SWAP_FREE `\S+`
+
+state Start
+  match `\s*last\s+pid`
+  match `\s*\d+\s+threads:`
+  match `\s*CPU:`
+  match `\s*\d+\s*processes:`
+  match `\s*Mem:\s*{{MEMORY_ACTIVE}}\s*Active,\s*{{MEMORY_INACTIVE}}\s*Inact,\s*{{MEMORY_WIRED}}\s*Wired,\s*{{MEMORY_BUFFER}}\s*Buf,\s*{{MEMORY_FREE}}\s*Free`
+  match `\s*Mem:\s*{{MEMORY_ACTIVE}}\s*Active,\s*{{MEMORY_INACTIVE}}\s*Inact,\s*{{MEMORY_WIRED}}\s*Wired,\s*\d*\D*\s*Cache,\s*{{MEMORY_BUFFER}}\s*Buf,\s*{{MEMORY_FREE}}\s*Free`
+  match `\s*Mem:\s*{{MEMORY_ACTIVE}}\s*Active,\s*{{MEMORY_INACTIVE}}\s*Inact,\s*\d*\D*\s*Laundry,\s*{{MEMORY_WIRED}}\s*Wired,\s*{{MEMORY_BUFFER}}\s*Buf,\s*{{MEMORY_FREE}}\s*Free`
+  match `\s*Swap:\s*{{SWAP_TOTAL}}\s*Total,\s*{{SWAP_FREE}}\s*Free` then emit
+  match `\s*Swap:\s*{{SWAP_TOTAL}}\s*Total,\s*\d*\D*\s*Used,\s*{{SWAP_FREE}}\s*Free` then emit
+  match `\s*Swap:\s*{{SWAP_TOTAL}}\s*Total,\s*\d*\D*\s*Used,\s*{{SWAP_FREE}}\s*Free,\s*\d*%\s*Inuse` then emit
+  match `\s*Swap:` then emit
+  match `\s*PID\s+USERNAME\s+PRI\s+NICE\s+SIZE\s+RES\s+STATE\s+C\s+TIME\s+WCPU\s+COMMAND` then finish
+  match `\s*$`
+  match `.` then abort

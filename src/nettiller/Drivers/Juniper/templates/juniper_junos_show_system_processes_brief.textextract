@@ -1,0 +1,58 @@
+# Converted from ntc_templates/templates/juniper_junos_show_system_processes_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NODE `\S+`
+field TASK_TOTAL `\S+`
+field TASK_RUNNING `\S+`
+field TASK_SLEEPING `\S+`
+field TASK_STOPPED `\S+`
+field TASK_ZOMBIE `\S+`
+field TASK_WAITING `\S+`
+field CPU_USER `\S+`
+field CPU_SYSTEM `\S+`
+field CPU_NICE `\S+`
+field CPU_IDLE `\S+`
+field CPU_WAIT `\S+`
+field CPU_HW_IRQ `\S+`
+field CPU_SW_IRQ `\S+`
+field CPU_STEAL `\S+`
+field MEMORY_FORMAT `\w`
+field SWAP_FORMAT `\w`
+field MEMORY_ACTIVE `\S+`
+field MEMORY_FREE `\S+`
+field MEMORY_USED `\S+`
+field MEMORY_BUFFER `\S+`
+field SWAP_TOTAL `\S+`
+field SWAP_FREE `\S+`
+field SWAP_USED `\S+`
+field SWAP_AVAIL `\S+`
+
+state Start
+  match `-+\s*$` then goto TYPE1
+  match `last\s*pid:` then goto TYPE2
+
+# JUNOS EVO template
+state TYPE1
+  match `-+\s*$`
+  match `node:\s+{{NODE}}`
+  match `top\s+`
+  match `Tasks:\s+{{TASK_TOTAL}}\s+total,\s+{{TASK_RUNNING}}\s+running,\s+{{TASK_SLEEPING}}\s+sleeping,\s+{{TASK_STOPPED}}\s+stopped,\s+{{TASK_ZOMBIE}}\s+zombie\s*`
+  match `%Cpu\(s\):\s+{{CPU_USER}}\s+us,\s+{{CPU_SYSTEM}}\s+sy,\s+{{CPU_NICE}}\s+ni,\s+{{CPU_IDLE}}\s+id,\s+{{CPU_WAIT}}\s+wa,\s+{{CPU_HW_IRQ}}\s+hi,\s+{{CPU_SW_IRQ}}\s+si,\s+{{CPU_STEAL}}\s+st\s*`
+  match `{{MEMORY_FORMAT}}iB\s+M(em|EMORY)\s+:\s+{{MEMORY_ACTIVE}}\s+total,\s+{{MEMORY_FREE}}\s+free,\s+{{MEMORY_USED}}\s+used,\s+{{MEMORY_BUFFER}}\s+buff/cache\s*`
+  match `{{SWAP_FORMAT}}iB\s+Swap:\s+{{SWAP_TOTAL}}\s+total,\s+{{SWAP_FREE}}\s+free,\s+{{SWAP_USED}}\s+used\.\s+{{SWAP_AVAIL}}\s+avail\s+M(em|EMORY)\s*` then emit
+  match `{(master|backup)}\s*$`
+  match `\s*$`
+  match `.` then abort
+
+# Junos Classic template
+state TYPE2
+  match `last\s+pid:`
+  match `{{TASK_TOTAL}}\s+processes:\s+{{TASK_RUNNING}}+\s+running,\s+{{TASK_SLEEPING}}\s+sleeping,\s+{{TASK_ZOMBIE}}\s+zombie,\s+{{TASK_WAITING}}\s+waiting\s*$`
+  match `CPU:\s+{{CPU_USER}}\%\s+user,\s+{{CPU_NICE}}\%\s+nice,\s+{{CPU_SYSTEM}}\%\s+system,\s+{{CPU_HW_IRQ}}\%\s+interrupt,\s+{{CPU_IDLE}}\%\s+idle\s*$`
+  match `Mem:\s+{{MEMORY_ACTIVE}}{{MEMORY_FORMAT}}\s+Active,\s+\S+\s+Inact,\s+\S+\s+Wired,\s+{{MEMORY_BUFFER}}\S+\s+Buf,\s+{{MEMORY_FREE}}\S+\s+Free\s*$`
+  match `Swap:\s+{{SWAP_TOTAL}}{{SWAP_FORMAT}}\s+Total,\s+{{SWAP_FREE}}\S+\s+Free\s*$`
+  match `.` then abort

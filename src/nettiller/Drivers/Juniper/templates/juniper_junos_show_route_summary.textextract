@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/juniper_junos_show_route_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ASN `\S+` carry
+field ROUTER_ID `\S+` carry
+field TABLE_NAME `\S+` carry
+field ROUTE_SRC `\S+`
+field ROUTES `\S+`
+field ACTIVE_ROUTES `\S+`
+
+state Start
+  match `Autonomous\s+system\s+number:\s+{{ASN}}`
+  match `Router\s+ID:\s+{{ROUTER_ID}}`
+  match `Highwater\s+Mark`
+  match `\s+RIB\s+unique\s+destination\s+routes`
+  match `\s+[RF]IB\s+routes`
+  match `\s+VRF\s+type`
+  match `{{TABLE_NAME}}:\s+\S+\s+destinations,`
+  match `\s+{{ROUTE_SRC}}:\s+{{ROUTES}}\s+routes,\s+{{ACTIVE_ROUTES}}\s+active` then emit
+  match `{(master|backup)}\s+$`
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

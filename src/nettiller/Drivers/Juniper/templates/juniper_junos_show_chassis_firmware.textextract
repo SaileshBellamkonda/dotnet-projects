@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/juniper_junos_show_chassis_firmware.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PART `\w+\s\w+\s\w+|\w+\s\d+?|\w+` carry
+field TYPE `\S+`
+field VERSION `\d+\.+.+?|\S+\s+\S+`
+
+state Start
+  match `[Pp]art`
+  match `{{PART}}\s+{{TYPE}}?\s+?(.+Version\s+|.+U-Boot\s.+|.+?){{VERSION}}(Copy\S+$|\s+.+$|$)` then emit
+  match `\s+{{TYPE}}\s+?(.+Version\s+|.+U-Boot\s.+|.+?){{VERSION}}(Copy\S+$|\s+.+$|$)` then emit
+  match `\s*$`
+  match `{master:\d+}`
+
+at-end discard

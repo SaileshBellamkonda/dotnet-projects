@@ -1,0 +1,43 @@
+# Converted from ntc_templates/templates/juniper_junos_show_system_uptime.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TIME `\d+:\d+:\d+`
+field TIMEZONE `\S+`
+field MONTH `\w+`
+field DAY `\d+`
+field YEAR `\d+`
+field TIME_SOURCE `.*`
+field BOOT_TIME `\d+:\d+:\d+`
+field BOOT_TIMEZONE `\S+`
+field BOOT_MONTH `\w+`
+field BOOT_DAY `\d+`
+field BOOT_YEAR `\d+`
+field PROTOCOLS_TIME `\d+:\d+:\d+`
+field PROTOCOLS_TIMEZONE `\S+`
+field PROTOCOLS_MONTH `\w+`
+field PROTOCOLS_DAY `\d+`
+field PROTOCOLS_YEAR `\d+`
+field LAST_CONFIG_TIME `\d+:\d+:\d+`
+field LAST_CONFIG_TIMEZONE `\S+`
+field LAST_CONFIG_MONTH `\w+`
+field LAST_CONFIG_DAY `\d+`
+field LAST_CONFIG_YEAR `\d+`
+field LAST_CONFIG_USER `\w+`
+field USERS `\d+`
+field LOAD_AVERAGE_1MIN `\d+\.\d{2}`
+field LOAD_AVERAGE_5MIN `\d+\.\d{2}`
+field LOAD_AVERAGE_15MIN `\d+\.\d{2}`
+
+state Start
+  match `Current\s+time:\s*{{YEAR}}-{{MONTH}}-{{DAY}}\s+{{TIME}}\s+{{TIMEZONE}}`
+  match `Time\s+[Ss]ource:\s*{{TIME_SOURCE}}`
+  match `System\s+booted:\s*{{BOOT_YEAR}}-{{BOOT_MONTH}}-{{BOOT_DAY}}\s+{{BOOT_TIME}}\s+{{BOOT_TIMEZONE}}\s+\([^)]+\)`
+  match `Protocols\s+started:\s*{{PROTOCOLS_YEAR}}-{{PROTOCOLS_MONTH}}-{{PROTOCOLS_DAY}}\s+{{PROTOCOLS_TIME}}\s+{{PROTOCOLS_TIMEZONE}}\s+\([^)]+\)`
+  match `Last\s+configured:\s*{{LAST_CONFIG_YEAR}}-{{LAST_CONFIG_MONTH}}-{{LAST_CONFIG_DAY}}\s+{{LAST_CONFIG_TIME}}\s+{{LAST_CONFIG_TIMEZONE}}\s+\([^)]+\)\s+by\s+{{LAST_CONFIG_USER}}`
+  match `.*,\s*{{USERS}}\s+users?,\s*load\s+averages:\s*{{LOAD_AVERAGE_1MIN}},\s*{{LOAD_AVERAGE_5MIN}},\s*{{LOAD_AVERAGE_15MIN}}`
+  match `\s*$`
+  match `.` then abort

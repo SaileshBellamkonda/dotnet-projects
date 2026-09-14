@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/juniper_junos_show_system_configuration_database_usage.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MAX_DB_SIZE `\S+`
+field CURR_DB_SIZE `\S+`
+field ACTUAL_DB_SIZE `\S+`
+field AVAIL_DB_SPACE `\S+`
+
+# If the database is being modified, a "cannot proceed" message will be displayed
+# Otherwise, the database usage will be displayed
+
+state Start
+  match `\s*Maximum\s+size\s+of\s+the\s+database:\s+{{MAX_DB_SIZE}}\s*`
+  match `\s*Current\s+database\s+size\s+on\s+disk:\s+{{CURR_DB_SIZE}}\s*`
+  match `\s*Actual\s+database\s+usage:\s+{{ACTUAL_DB_SIZE}}\s*`
+  match `\s*Available\s+database\s+space:\s+{{AVAIL_DB_SPACE}}\s*` then emit
+  match `{(master|backup)}\s*$`
+  match `\s*Cannot\s+proceed,\s+database\s+is\s+currently\s+being\s+modified`
+  match `\s*$`
+  match `.` then abort

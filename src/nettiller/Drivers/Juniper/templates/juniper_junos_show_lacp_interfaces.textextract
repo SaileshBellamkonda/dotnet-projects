@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/juniper_junos_show_lacp_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BUNDLE_NAME `\S+` required
+field MEMBER_INTERFACE `\S+` collect placeholder "None"
+field RECEIVE_STATE `\S+\s?\w+` collect placeholder "None"
+field TRANSMIT_STATE `\S+\s?periodic` collect placeholder "None"
+field MUX_STATE `\S+\s?\S*` collect placeholder "None"
+
+state Start
+  match `Aggregated` then emit, fall-through
+  match `Aggregated\sinterface:\s{{BUNDLE_NAME}}(\s|$)`
+  match `\s+LACP\s+state:`
+  match `\s+LACP\sprotocol:` then goto LACP_PROTO
+  match `\s+\S+`
+  match `\s*$`
+  match `{master:\d+}`
+  match `.` then abort
+
+state LACP_PROTO
+  match `\s+{{MEMBER_INTERFACE}}\s+{{RECEIVE_STATE}}\s+{{TRANSMIT_STATE}}\s+{{MUX_STATE}}(\s|$)`
+  match `\s*$`
+  match `Aggregated` then emit, fall-through
+  match `Aggregated\sinterface:\s{{BUNDLE_NAME}}(\s|$)` then goto Start
+  match `{master:\d+}`
+  match `.` then abort

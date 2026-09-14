@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/juniper_junos_show_ethernet-switching_table.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\S+`
+field BRIDGE_DOMAIN_ID `\S+`
+field MAC_ADDRESS `\S+`
+field MAC_FLAG `\S+`
+field AGE `\S+`
+field LOGICAL_INTERFACE `\S+`
+
+state Start
+  match `MAC\sflags`
+  match `\s*SE\s-\sstatistics\senabled`
+  match `Ethernet\sswitching\stable\s:\s\d+\sentries,\s\d+\slearned$`
+  match `Routing\sinstance\s:\sdefault-switch$`
+  match `\s*Vlan\s+MAC\s+MAC\s+Age\s+Logical\s*\S*\s*\S*\s*$`
+  match `\s*name\s+address\s+flags\s+interface\s*\S*\s*\S*\s*$`
+  match `\s*(?:Vlan{{VLAN_ID}}|BD-{{BRIDGE_DOMAIN_ID}})\s+{{MAC_ADDRESS}}\s+{{MAC_FLAG}}\s+{{AGE}}\s+{{LOGICAL_INTERFACE}}\s*\S*\s*\S*` then emit
+  match `\s*$`
+  match `{master:\d+}`
+  match `.` then abort

@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/juniper_junos_show_chassis_cluster_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CLUSTER_ID `\d+` carry
+field REDUNDANCY_GROUP_ID `\d+`
+field FAILOVER_COUNT `\d+`
+field NODE `\S+` collect placeholder "None"
+field PRIORITY `\d+` collect placeholder "None"
+field STATUS `\S+` collect placeholder "None"
+field PREEMPT `\S+` collect placeholder "None"
+field MANUAL `\S+` collect placeholder "None"
+field MONITOR_FAILURES `\S+` collect placeholder "None"
+
+state Start
+  match `[Mm]onitor\s+[Ff]ailure\s+[Cc]odes:\s*$`
+  match `\S{1,3}\s+`
+  match `\s*$`
+  match `Cluster\s+ID:\s+{{CLUSTER_ID}}\s*$`
+  match `Node\s+Priority\s+Status\s+Preempt\s+Manual\s+Monitor-failures\s*$`
+  match `Redundancy\s+group:\s+{{REDUNDANCY_GROUP_ID}}\s*,\s*Failover\s+count:\s+{{FAILOVER_COUNT}}\s*$` then goto RedGroup
+  match `.` then abort
+
+state RedGroup
+  match `{{NODE}}\s+{{PRIORITY}}\s+{{STATUS}}\s+{{PREEMPT}}\s+{{MANUAL}}\s+{{MONITOR_FAILURES}}\s*$`
+  match `Redundancy\s+group` then emit, fall-through
+  match `Redundancy\s+group:\s+{{REDUNDANCY_GROUP_ID}}\s*,\s*Failover\s+count:\s+{{FAILOVER_COUNT}}\s*$`
+  match `.` then abort

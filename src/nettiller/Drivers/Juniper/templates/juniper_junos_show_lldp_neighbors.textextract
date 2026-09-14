@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/juniper_junos_show_lldp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCAL_INTERFACE `\S+` required
+field PARENT_INTERFACE `\S+` required
+field CHASSIS_ID `\S+` required
+field NEIGHBOR_INTERFACE `\S+` required
+field NEIGHBOR_NAME `\S+` required
+
+state Start
+  match `Local\s+Interface\s+Parent\s+Interface\s+Chassis\s+Id\s+Port\s+info\s+System\s+Name`
+  match `{{LOCAL_INTERFACE}}\s*{{PARENT_INTERFACE}}\s+{{CHASSIS_ID}}\s+{{NEIGHBOR_INTERFACE}}\s+{{NEIGHBOR_NAME}}` then emit
+  match `\s*$`
+  match `.` then abort

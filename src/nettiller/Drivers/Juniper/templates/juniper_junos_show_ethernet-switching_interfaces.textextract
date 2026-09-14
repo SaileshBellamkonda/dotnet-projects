@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/juniper_junos_show_ethernet-switching_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field STATUS `up|down`
+field VLAN_MEMBER `\S+` collect placeholder "None"
+field VLAN_ID `\d+` collect placeholder "None"
+field TAGGING `(un)?tagged` collect placeholder "None"
+field PORT_ERROR `.*` collect placeholder "None"
+
+state Start
+  match `\s*Interface\s+State\s+VLAN\s+members\s+Tag\s+Tagging\s+Blocking`
+  match `\S` then emit, fall-through
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{VLAN_MEMBER}}\s+{{VLAN_ID}}\s+{{TAGGING}}\s+{{PORT_ERROR}}`
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{VLAN_MEMBER}}\s+{{TAGGING}}\s+{{PORT_ERROR}}`
+  match `{{INTERFACE}}\s+{{STATUS}}\s+{{VLAN_MEMBER}}\s+{{PORT_ERROR}}`
+  match `\s+{{VLAN_MEMBER}}\s+{{VLAN_ID}}\s+{{TAGGING}}\s+{{PORT_ERROR}}`
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/juniper_junos_show_vlans.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTING_INSTANCE `\S+`
+field VLAN_NAME `\S+`
+field TAG `\d+`
+field INTERFACES `\S+` collect placeholder "None"
+
+state Start
+  match `Routing\sinstance\s+VLAN\sname\s+Tag\s+Interfaces$` then goto VLAN
+
+state VLAN
+  match `\S` then emit, fall-through
+  match `{{ROUTING_INSTANCE}}\s+{{VLAN_NAME}}\s+{{TAG}}\s*$`
+  match `\s+{{INTERFACES}}$`
+  match `\s*$`
+  match `{master:\d+}`
+  match `.` then abort

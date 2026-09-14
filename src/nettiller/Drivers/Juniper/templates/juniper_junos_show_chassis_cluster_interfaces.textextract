@@ -1,0 +1,97 @@
+# Converted from ntc_templates/templates/juniper_junos_show_chassis_cluster_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CONTROL_LINK_STATUS `\S+` carry
+field FABRIC_LINK_STATUS `\S+` carry
+field LINK_TYPE `\S+` carry
+field INDEX `\d+`
+field INTERFACE `\S+`
+field STATUS `(\S+\s*\/\s*\S+|\S+)`
+field SECURITY `\S+`
+field CHILD_INTERFACE `\S+`
+field REDUNDANCY_GROUP `\d+|[Nn]ot\s+[Cc]onfigured`
+field WEIGHT `\d+`
+
+
+state Start
+  match `[Cc]ontrol\s+[Ll]ink\s+[Ss]tatus:\s+{{CONTROL_LINK_STATUS}}\s*$` then goto Control
+  match `[Ff]abric\s+[Ll]ink\s+[Ss]tatus:\s+{{FABRIC_LINK_STATUS}}\s*$` then goto Fabric
+  match `{{LINK_TYPE}}\s+Information:\s*$` then fall-through
+  match `[Rr]edundant-ethernet` then goto RedEth
+  match `[Rr]edundant-pseudo` then goto RedPse
+  match `[Ii]nterface\s+[Mm]onitoring` then goto IntMon
+  match `\s*$`
+  match `.` then abort
+
+state Control
+  match `{{LINK_TYPE}}\s+interfaces:\s*$`
+  match `\s*Index\s+Interface\s+Monitored-Status\s+Security\s*$`
+  match `\s*Index\s+Interface\s+Monitored-Status\s+Internal-SA\s*$`
+  match `\s*Index\s+Interface\s+Status\s+Internal-SA\s*$`
+  match `\s*{{INDEX}}\s+{{INTERFACE}}\s+{{STATUS}}\s+{{SECURITY}}\s*$` then emit
+  match `\S+` then reset-all, fall-through
+  match `[Ff]abric\s+[Ll]ink\s+[Ss]tatus:\s+{{FABRIC_LINK_STATUS}}\s*$` then goto Fabric
+  match `{{LINK_TYPE}}\s+Information:\s*$` then fall-through
+  match `[Rr]edundant-ethernet` then goto RedEth
+  match `[Rr]edundant-pseudo` then goto RedPse
+  match `Interface\s+[Mm]onitoring` then goto IntMon
+  match `\s*$`
+  match `.` then abort
+
+state Fabric
+  match `{{LINK_TYPE}}\s+interfaces:\s*$`
+  match `\s*Name\s+Child-interface\s+Status\s+Security\s*$`
+  match `\s*Name\s+Child-interface\s+Status\s*$`
+  match `\s*\(Physical\/Monitored\)\s*$`
+  match `\s*{{INTERFACE}}\s+{{CHILD_INTERFACE}}\s+{{STATUS}}\s+{{SECURITY}}\s*$` then emit
+  match `\s*{{INTERFACE}}\s+{{CHILD_INTERFACE}}\s+{{STATUS}}\s*$` then emit
+  match `\s*\S+\s*$`
+  match `\s+\w+\d+\s*$`
+  match `\S+` then reset-all, fall-through
+  match `{{LINK_TYPE}}\s+Information:\s*$` then fall-through
+  match `[Rr]edundant-ethernet` then goto RedEth
+  match `[Rr]edundant-pseudo` then goto RedPse
+  match `Interface\s+[Mm]onitoring` then goto IntMon
+  match `\s*$`
+  match `Control\s+[Ll]ink\s+[Ss]tatus:\s+{{CONTROL_LINK_STATUS}}\s*$ - Control`
+  match `.` then abort
+
+state RedEth
+  match `\s*Name\s+Status\s+Redundancy-group\s*$`
+  match `\s*{{INTERFACE}}\s+{{STATUS}}\s+{{REDUNDANCY_GROUP}}\s*$` then emit
+  match `\S+` then reset-all, fall-through
+  match `{{LINK_TYPE}}\s+Information` then fall-through
+  match `[Rr]edundant-pseudo` then goto RedPse
+  match `Interface\s+[Mm]onitoring` then goto IntMon
+  match `\s*$`
+  match `Control\s+[Ll]ink\s+[Ss]tatus:\s+{{CONTROL_LINK_STATUS}}\s*$ - Control`
+  match `[Ff]abric\s+[Ll]ink\s+[Ss]tatus:\s+{{FABRIC_LINK_STATUS}}\s*$` then goto Fabric
+  match `.` then abort
+
+state RedPse
+  match `\s*Name\s+Status\s+Redundancy-group\s*$`
+  match `\s*{{INTERFACE}}\s+{{STATUS}}\s+{{REDUNDANCY_GROUP}}\s*$` then emit
+  match `\S+` then reset-all, fall-through
+  match `{{LINK_TYPE}}\s+Information` then fall-through
+  match `[Ii]nterface\s+[Mm]onitoring` then goto IntMon
+  match `\s*$`
+  match `Control\s+[Ll]ink\s+[Ss]tatus:\s+{{CONTROL_LINK_STATUS}}\s*$ - Control`
+  match `[Ff]abric\s+[Ll]ink\s+[Ss]tatus:\s+{{FABRIC_LINK_STATUS}}\s*$` then goto Fabric
+  match `[Rr]edundant-ethernet` then goto RedEth
+  match `.` then abort
+
+state IntMon
+  match `\s*Interface\s+Weight\s+Status\s+Redundancy-group\s*$`
+  match `\s*{{INTERFACE}}\s+{{WEIGHT}}\s+{{STATUS}}(?:\s+{{REDUNDANCY_GROUP}}|)\s*$` then emit
+  match `\s*$`
+  match `\S+` then reset-all, fall-through
+  match `{{LINK_TYPE}}\s+Information:\s*$` then fall-through
+  match `Control\s+[Ll]ink\s+[Ss]tatus:\s+{{CONTROL_LINK_STATUS}}\s*$ - Control`
+  match `[Ff]abric\s+[Ll]ink\s+[Ss]tatus:\s+{{FABRIC_LINK_STATUS}}\s*$` then goto Fabric
+  match `[Rr]edundant-ethernet` then goto RedEth
+  match `[Rr]edundant-pseudo` then goto RedPse
+  match `.` then abort

@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/index of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract catalog syntax; the entries of platforms not listed in bundle-platforms.txt were removed; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+catalog 1
+
+# First line is the header fields for columns and is mandatory.
+# Regular expressions are supported in all fields except the first.
+# Last field supports variable length command completion.
+# abc[[xyz]] is expanded to abc(x(y(z)?)?)?, regexp inside [[]] is not supported
+#
+# Rules of Ordering:
+#  - OS in alphabetical order
+#  - Template name in length order (longest to shortest)
+#  - When Length is the same, use alphabetical order
+#  - Keep space between OS's
+#
+
+entry `juniper_junos` `sh(o(w)?)? sys(t(e(m)?)?)? c(o(n(f(i(g(u(r(a(t(i(o(n)?)?)?)?)?)?)?)?)?)?)?)? d(a(t(a(b(a(s(e)?)?)?)?)?)?)? u(s(a(g(e)?)?)?)?` uses juniper_junos_show_system_configuration_database_usage
+entry `juniper_junos` `sh(o(w)?)? et(h(e(r(n(e(t(-(s(w(i(t(c(h(i(n(g)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)? i(n(t(e(r(f(a(c(e(s)?)?)?)?)?)?)?)?)?` uses juniper_junos_show_ethernet-switching_interfaces
+entry `juniper_junos` `sh(o(w)?)? ch(a(s(s(i(s)?)?)?)?)? c(l(u(s(t(e(r)?)?)?)?)?)? i(n(t(e(r(f(a(c(e)?)?)?)?)?)?)?)?` uses juniper_junos_show_chassis_cluster_interfaces
+entry `juniper_junos` `sh(o(w)?)? et(h(e(r(n(e(t(-(s(w(i(t(c(h(i(n(g)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)? t(a(b(l(e)?)?)?)?` uses juniper_junos_show_ethernet-switching_table
+entry `juniper_junos` `sh(o(w)?)? sys(t(e(m)?)?)? proc(e(s(s(e(s)?)?)?)?)? sum(m(a(r(y)?)?)?)?` uses juniper_junos_show_system_processes_summary
+entry `juniper_junos` `sh(o(w)?)? ch(a(s(s(i(s)?)?)?)?)? c(l(u(s(t(e(r)?)?)?)?)?)? s(t(a(t(u(s)?)?)?)?)?` uses juniper_junos_show_chassis_cluster_status
+entry `juniper_junos` `show(o(w)?)? s(y(s(t(e(m)?)?)?)?)? p(r(o(c(e(s(s(e(s)?)?)?)?)?)?)?)? b(r(i(e(f)?)?)?)?` uses juniper_junos_show_system_processes_brief
+entry `juniper_junos` `sh(o(w)?)? ch(a(s(s(i(s)?)?)?)?)? fi(r(m(w(a(r(e)?)?)?)?)?)?` uses juniper_junos_show_chassis_firmware
+entry `juniper_junos` `sh(o(w)?)? ch(a(s(s(i(s)?)?)?)?)? ha(a(r(d(w(a(r(e)?)?)?)?)?)?)?` uses juniper_junos_show_chassis_hardware
+entry `juniper_junos` `sh(o(w)?)? la(c(p)?)? i(n(t(e(r(f(a(c(e(s)?)?)?)?)?)?)?)?)?` uses juniper_junos_show_lacp_interfaces
+entry `juniper_junos` `sh(o(w)?)? a(r(p)?)? n(o(-(r(e(s(o(l(v(e)?)?)?)?)?)?)?)?)?` uses juniper_junos_show_arp_no-resolve
+entry `juniper_junos` `sh(o(w)?)? is(i(s)?)? ad(j(a(c(e(n(c(y)?)?)?)?)?)?)?` uses juniper_junos_show_isis_adjacency
+entry `juniper_junos` `sh(o(w)?)? ll(d(p)?)? n(e(i(g(h(b(o(r(s)?)?)?)?)?)?)?)?` uses juniper_junos_show_lldp_neighbors
+entry `juniper_junos` `sh(o(w)?)? rs(v(p)?)? i(n(t(e(r(f(a(c(e)?)?)?)?)?)?)?)?` uses juniper_junos_show_rsvp_interface
+entry `juniper_junos` `sh(o(w)?)? ospf n(e(i(g(h(b(o(r)?)?)?)?)?)?)?` uses juniper_junos_show_ospf_neighbor
+entry `juniper_junos` `sh(o(w)?)? ro(u(t(e)?)?)? su(m(m(a(r(y)?)?)?)?)?` uses juniper_junos_show_route_summary
+entry `juniper_junos` `sh(o(w)?)? sys(t(e(m)?)?)? up(t(i(m(e)?)?)?)?` uses juniper_junos_show_system_uptime
+entry `juniper_junos` `sh(o(w)?)? bgp sum(m(a(r(y)?)?)?)?` uses juniper_junos_show_bgp_summary
+entry `juniper_junos` `sh(o(w)?)? inte(r(f(a(c(e(s)?)?)?)?)?)?` uses juniper_junos_show_interfaces
+entry `juniper_junos` `sh(o(w)?)? ver(s(i(o(n)?)?)?)?` uses juniper_junos_show_version
+entry `juniper_junos` `sh(o(w)?)? vl(a(n(s)?)?)?` uses juniper_junos_show_vlans

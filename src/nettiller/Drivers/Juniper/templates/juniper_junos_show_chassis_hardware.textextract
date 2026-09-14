@@ -1,0 +1,104 @@
+# Converted from ntc_templates/templates/juniper_junos_show_chassis_hardware.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CHASSIS_SERIAL_NUMBER `\w+`
+field CHASSIS_DESCRIPTION `.*`
+field MID_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field MID_PART `\S+`
+field MID_SERIAL_NUMBER `\w+`
+field MID_DESCRIPTION `.*`
+field FPM_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field FPM_PART `\S+`
+field FPM_SERIAL_NUMBER `\w+`
+field FPM_DESCRIPTION `.*`
+field PS_NUMBER `\d+|`
+field PS_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field PS_PART `\S+`
+field PS_SERIAL_NUMBER `\w+`
+field PS_DESCRIPTION `.*`
+field RE_NUMBER `\d+|`
+field RE_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field RE_PART `\S+`
+field RE_SERIAL_NUMBER `\w+`
+field RE_DESCRIPTION `.*`
+field TFEB_NUMBER `\d+|`
+field TFEB_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field TFEB_PART `\S+`
+field TFEB_SERIAL_NUMBER `\w+`
+field TFEB_DESCRIPTION `.*`
+field QXM_NUMBER `\d+|`
+field QXM_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field QXM_PART `\S+`
+field QXM_SERIAL_NUMBER `\w+`
+field QXM_DESCRIPTION `.*`
+field AFEB_NUMBER `\d+|`
+field AFEB_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field AFEB_PART `\S+`
+field AFEB_SERIAL_NUMBER `\w+`
+field AFEB_DESCRIPTION `.*`
+field CB_NUMBER `\d+|`
+field CB_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field CB_PART `\S+`
+field CB_SERIAL_NUMBER `\w+`
+field CB_DESCRIPTION `.*`
+field FPC_NUMBER `\d+|` carry
+field FPC_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|` carry
+field FPC_PART `\S+` carry
+field FPC_SERIAL_NUMBER `\w+` carry
+field FPC_DESCRIPTION `.*` carry
+field CPU_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|` carry
+field CPU_PART `\S+` carry
+field CPU_SERIAL_NUMBER `\w+` carry
+field CPU_DESCRIPTION `.*` carry
+field MIC_NUMBER `\d+|` carry
+field MIC_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|` carry
+field MIC_PART `\S+` carry
+field MIC_SERIAL_NUMBER `\w+` carry
+field MIC_DESCRIPTION `.*` carry
+field PIC_NUMBER `\d+|` carry
+field PIC_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|` carry
+field PIC_PART `\S+` carry
+field PIC_SERIAL_NUMBER `\w+` carry
+field PIC_DESCRIPTION `.*` carry
+field XCVR_NUMBER `\d+|`
+field XCVR_VERSION `[RrEeVv]+\s+\d+|]|[RrEeVv]+|`
+field XCVR_PART `\S+`
+field XCVR_SERIAL_NUMBER `\S+`
+field XCVR_DESCRIPTION `.*`
+field FAN_NUMBER `\d+|`
+field FAN_VERSION `[RrEeVv]+\s+\d+|`
+field FAN_PART `\w+-\w+|BUILTIN`
+field FAN_SERIAL_NUMBER `\w+`
+field FAN_DESCRIPTION `.*`
+
+state Start
+  match `Hardware.*`
+  match `Item\s+Version\s+Part\s+number\s+Serial\s+number\s+Description\s*$`
+  match `Chassis.*\s+{{CHASSIS_SERIAL_NUMBER}}\s+{{CHASSIS_DESCRIPTION}}$` then emit
+  match `\s*Midplane\s+{{MID_VERSION}}\s+{{MID_PART}}\s+{{MID_SERIAL_NUMBER}}\s+{{MID_DESCRIPTION}}$` then emit
+  match `\s*FPM\sBoard\s+{{FPM_VERSION}}\s+{{FPM_PART}}\s+{{FPM_SERIAL_NUMBER}}\s+{{FPM_DESCRIPTION}}$` then emit
+  match `\s*Routing\s+Engine\s+{{RE_NUMBER}}\s+{{RE_VERSION}}\s+{{RE_PART}}\s+{{RE_SERIAL_NUMBER}}\s+{{RE_DESCRIPTION}}$` then emit
+  match `\s*TFEB\s+{{TFEB_NUMBER}}\s+{{TFEB_VERSION}}\s+{{TFEB_PART}}\s+{{TFEB_SERIAL_NUMBER}}\s+{{TFEB_DESCRIPTION}}$` then fall-through
+  match `\s*QXM\s+{{QXM_NUMBER}}\s+{{QXM_VERSION}}\s+{{QXM_PART}}\s+{{QXM_SERIAL_NUMBER}}\s+{{QXM_DESCRIPTION}}$` then emit
+  match `\s*AFEB\s+{{AFEB_NUMBER}}\s+{{AFEB_VERSION}}\s+{{AFEB_PART}}\s+{{AFEB_SERIAL_NUMBER}}\s+{{AFEB_DESCRIPTION}}$` then emit
+  match `\s*CB\s+{{CB_NUMBER}}\s+{{CB_VERSION}}\s+{{CB_PART}}\s+{{CB_SERIAL_NUMBER}}\s+{{CB_DESCRIPTION}}$` then emit
+  match `\s*FPC\s+{{FPC_NUMBER}}\s+{{FPC_VERSION}}\s+{{FPC_PART}}\s+{{FPC_SERIAL_NUMBER}}\s+{{FPC_DESCRIPTION}}$`
+  match `\s*CPU\s+{{CPU_VERSION}}\s+{{CPU_PART}}\s+{{CPU_SERIAL_NUMBER}}\s+{{CPU_DESCRIPTION}}$`
+  match `\s*MIC\s+{{MIC_NUMBER}}\s+{{MIC_VERSION}}\s+{{MIC_PART}}\s+{{MIC_SERIAL_NUMBER}}\s+{{MIC_DESCRIPTION}}$`
+  match `\s*PIC\s+{{PIC_NUMBER}}\s+{{PIC_VERSION}}\s+{{PIC_PART}}\s+{{PIC_SERIAL_NUMBER}}\s+{{PIC_DESCRIPTION}}$`
+  match `\s*Xcvr\s+{{XCVR_NUMBER}}\s+(?:{{XCVR_VERSION}}\s+)?{{XCVR_PART}}\s+{{XCVR_SERIAL_NUMBER}}\s+{{XCVR_DESCRIPTION}}` then emit
+  match `\s*(PEM|Power\s+Supply)` then reset-all, fall-through
+  match `\s*(PEM|Power\s+Supply)\s+{{PS_NUMBER}}\s+{{PS_VERSION}}\s+{{PS_PART}}\s+{{PS_SERIAL_NUMBER}}\s+{{PS_DESCRIPTION}}$` then emit
+  match `\s*(Fan|Fan\sTray)` then reset-all, fall-through
+  match `\s*(Fan|Fan\sTray)\s+{{FAN_NUMBER}}\s+{{FAN_VERSION}}\s+{{FAN_PART}}\s+{{FAN_SERIAL_NUMBER}}\s+{{FAN_DESCRIPTION}}$` then emit
+  match `\s*(Fan|Fan\sTray)\s+{{FAN_NUMBER}}\s+{{FAN_DESCRIPTION}}$` then emit
+  match `\s*(Pseudo|AFEB|TFEB|CPU|QXM|Fan\s+Tray).*`
+  match `{master:\d+}`
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

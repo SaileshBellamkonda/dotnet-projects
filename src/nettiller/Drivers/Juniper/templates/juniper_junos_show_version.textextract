@@ -1,0 +1,98 @@
+# Converted from ntc_templates/templates/juniper_junos_show_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field HOSTNAME `\S+` required
+field MODEL `\S+`
+field JUNOS_VERSION `[\S\s]*`
+field BASE_OS_BOOT `\S+`
+field BASE_OS_SOFTWARE_SUITE `\S+`
+field KERNEL_SOFTWARE_SUITE `\S+`
+field CRYPTO_SOFTWARE_SUITE `\S+`
+field PACKET_FORWARDING_ENGINE_SUPPORT_M_T_EX_COMMON `\S+`
+field PACKET_FORWARDING_ENGINE_SUPPORT_MX_COMMON `\S+`
+field FIPS_MODE_UTILITIES `\S+`
+field ONLINE_DOCUMENTATION `\S+`
+field SERVICES_AACL_CONTAINER_PACKAGE `\S+`
+field SERVICES_APPLICATION_LEVEL_GATEWAYS `\S+`
+field APPID_SERVICES `\S+`
+field BORDER_GATEWAY_FUNCTION_PACKAGE `\S+`
+field SERVICES_CAPTIVE_PORTAL_CONTENT_DELIVERY_PACKAGE `\S+`
+field SERVICES_HTTP_CONTENT_MANAGEMENT_PACKAGE `\S+`
+field IDP_SERVICES `\S+`
+field SERVICES_JFLOW_CONTAINER_PACKAGE `\S+`
+field SERVICES_LL_PDF_CONTAINER_PACKAGE `\S+`
+field SERVICES_MOBILENEXT_SOFTWARE_PACKAGE `\S+`
+field SERVICES_MOBILE_SUBSCRIBER_SERVICE_PACKAGE `\S+`
+field SERVICES_NAT `\S+`
+field SERVICES_PTSP_CONTAINER_PACKAGE `\S+`
+field SERVICES_RPM `\S+`
+field SERVICES_STATEFUL_FIREWALL `\S+`
+field VOICE_SERVICES_CONTAINER_PACKAGE `\S+`
+field SERVICES_CRYPTO `\S+`
+field SERVICES_SSL `\S+`
+field SERVICES_IPSEC `\S+`
+field PLATFORM_SOFTWARE_SUITE `\S+`
+field RUNTIME_SOFTWARE_SUITE `\S+`
+field ROUTING_SOFTWARE_SUITE `\S+`
+field PY_BASE_I386 `\S+`
+field LAB_PACKAGE `\S+`
+field SERIAL_NUMBER `\S+`
+field QFABRIC_SYSTEM_ID `\S+`
+field OTHER_DEVICE_PROPERTIES `[^\[]*` collect placeholder "None"
+field OTHER_PROPERTIES_VERSIONS `\S+` collect placeholder "None"
+field REDIS_VERSION `\S+`
+
+state Start
+  match `Hostname:\s+{{HOSTNAME}}`
+  match `Model:\s+{{MODEL}}`
+  match `Junos:\s+{{JUNOS_VERSION}}`
+  match `JUNOS\s+EX\s*Software\s+Suite\s+\[{{JUNOS_VERSION}}\]`
+  match `JUNOS\s+Base\s+OS\s+boot\s+\[{{BASE_OS_BOOT}}\]`
+  match `JUNOS\s+Base\s+OS\s+Software\s+Suite\s+\[{{BASE_OS_SOFTWARE_SUITE}}\]`
+  match `JUNOS\s+Kernel\s+Software\s+Suite\s+\[{{KERNEL_SOFTWARE_SUITE}}\]`
+  match `JUNOS\s+Crypto\s+Software\s+Suite\s+\[{{CRYPTO_SOFTWARE_SUITE}}\]`
+  match `JUNOS\s+Packet\s+Forwarding\s+Engine\s+Support\s+\(M/T/EX\s+Common\)\s+\[{{PACKET_FORWARDING_ENGINE_SUPPORT_M_T_EX_COMMON}}\]`
+  match `JUNOS\s+Packet\s+Forwarding\s+Engine\s+Support\s+\(MX\s+Common\)\s+\[{{PACKET_FORWARDING_ENGINE_SUPPORT_MX_COMMON}}\]`
+  match `JUNOS\s+FIPS\s+mode\s+utilities\s+\[{{FIPS_MODE_UTILITIES}}\]`
+  match `JUNOS\s+Online\s+Documentation\s+\[{{ONLINE_DOCUMENTATION}}\]`
+  match `JUNOS\s+Services\s+AACL\s+Container\s+package\s+\[{{SERVICES_AACL_CONTAINER_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+Application\s+Level\s+Gateways\s+\[{{SERVICES_APPLICATION_LEVEL_GATEWAYS}}\]`
+  match `JUNOS\s+AppId\s+Services\s+\[{{APPID_SERVICES}}\]`
+  match `JUNOS\s+Border\s+Gateway\s+Function\s+package\s+\[{{BORDER_GATEWAY_FUNCTION_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+Captive\s+Portal\s+and\s+Content\s+Delivery\s+Container\s+package\s+\[{{SERVICES_CAPTIVE_PORTAL_CONTENT_DELIVERY_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+HTTP\s+Content\s+Management\s+package\s+\[{{SERVICES_HTTP_CONTENT_MANAGEMENT_PACKAGE}}\]`
+  match `JUNOS\s+IDP\s+Services\s+\[{{IDP_SERVICES}}\]`
+  match `JUNOS\s+Services\s+Jflow\s+Container\s+package\s+\[{{SERVICES_JFLOW_CONTAINER_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+LL-PDF\s+Container\s+package\s+\[{{SERVICES_LL_PDF_CONTAINER_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+MobileNext\s+Software\s+package\s+\[{{SERVICES_MOBILENEXT_SOFTWARE_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+Mobile\s+Subscriber\s+Service\s+Container\s+package\s+\[{{SERVICES_MOBILE_SUBSCRIBER_SERVICE_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+NAT\s+\[{{SERVICES_NAT}}\]`
+  match `JUNOS\s+Services\s+PTSP\s+Container\s+package\s+\[{{SERVICES_PTSP_CONTAINER_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+RPM\s+\[{{SERVICES_RPM}}\]`
+  match `JUNOS\s+Services\s+Stateful\s+Firewall\s+\[{{SERVICES_STATEFUL_FIREWALL}}\]`
+  match `JUNOS\s+Voice\s+Services\s+Container\s+package\s+\[{{VOICE_SERVICES_CONTAINER_PACKAGE}}\]`
+  match `JUNOS\s+Services\s+Crypto\s+\[{{SERVICES_CRYPTO}}\]`
+  match `JUNOS\s+Services\s+SSL\s+\[{{SERVICES_SSL}}\]`
+  match `JUNOS\s+Services\s+IPSec\s+\[{{SERVICES_IPSEC}}\]`
+  match `JUNOS\s+platform\s+Software\s+Suite\s+\[{{PLATFORM_SOFTWARE_SUITE}}\]`
+  match `JUNOS\s+Runtime\s+Software\s+Suite\s+\[{{RUNTIME_SOFTWARE_SUITE}}\]`
+  match `JUNOS\s+Routing\s+Software\s+Suite\s+\[{{ROUTING_SOFTWARE_SUITE}}\]`
+  match `JUNOS\s+py-base-i386\s+\[{{PY_BASE_I386}}\]`
+  match `labpkg\s+\[{{LAB_PACKAGE}}\]`
+  match `Serial\s+Number:\s+{{SERIAL_NUMBER}}`
+  match `QFabric\s+System\s+ID:\s+{{QFABRIC_SYSTEM_ID}}`
+  match `JUNOS\s+{{OTHER_DEVICE_PROPERTIES}}\[{{OTHER_PROPERTIES_VERSIONS}}\]`
+  match `Redis\s+\[{{REDIS_VERSION}}\]`
+  match `fpc\d+`
+  match `node\d+`
+  match `CHEF`
+  match `[Jj][Uu][Nn][Oo][Ss]\s+`
+  match `\-+`
+  match `{master:\d+}`
+  match `{primary:\S+}`
+  match `\s*$`
+  match `.` then abort

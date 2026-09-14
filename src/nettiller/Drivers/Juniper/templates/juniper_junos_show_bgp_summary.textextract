@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/juniper_junos_show_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PEER_IP `[0-9a-f:\.]+` required
+field PEER_AS `\d+` required
+field IN_PKT `\d+`
+field OUT_PKT `\d+`
+field OUT_Q `\d+`
+field FLAPS `\d+`
+field LAST_FLAP `\S+`
+field UP_DOWN `\S+`
+field STATE `\S+`
+field INTERFACE `\S+`
+field ACTIVE `\d+`
+field RECEIVED `\d+`
+field ACCEPTED `\d+`
+field DAMPED `\d+`
+
+state Start
+  match `Groups:` then goto BGP
+  match `\s+.` then abort
+
+state BGP
+  match `Peer\s+AS\s+InPkt\s+OutPkt\s+OutQ\s+Flaps\s+Last\s+Up\/Down\s+State\|#Active\/Received\/Accepted\/Damped...$`
+  match `{{PEER_IP}}\s+{{PEER_AS}}\s+{{IN_PKT}}\s+{{OUT_PKT}}\s+{{OUT_Q}}\s+{{FLAPS}}\s+{{LAST_FLAP}}\s+{{UP_DOWN}}\s+{{STATE}}`
+  match `\s+{{INTERFACE}}:\s+{{ACTIVE}}\/{{RECEIVED}}\/{{ACCEPTED}}\/{{DAMPED}}` then emit
+  match `\s+.` then abort
