@@ -1,0 +1,33 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_routing_resource.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ALL_ROUTES `\d+`
+field IPV4_ROUTES `\d+`
+field IPV6_ROUTES `\d+`
+field ACTIVE_ROUTES `\d+`
+field STATIC_ROUTES `\d+`
+field CONNECT_ROUTES `\d+`
+field BGP_ROUTES `\d+`
+field OSPF_ROUTES `\d+`
+field RIP_ROUTES `\d+`
+
+state Start
+  match `GLOBAL ROUTING RESOURCE USAGE:` then goto Global
+
+state Global
+  match `\s*All\s+Routes \(total\):\s+{{ALL_ROUTES}}`
+  match `\s*All IPv4 Routes \(total\):\s+{{IPV4_ROUTES}}`
+  match `\s*All IPv6 Routes \(total\):\s+{{IPV6_ROUTES}}`
+  match `\s*All\s+Routes \(active\):\s+{{ACTIVE_ROUTES}}`
+  match `\s*Static\s+Routes \(total\):\s+{{STATIC_ROUTES}}`
+  match `\s*Connect\s+Routes \(total\):\s+{{CONNECT_ROUTES}}`
+  match `\s*BGP\s+Routes \(total\):\s+{{BGP_ROUTES}}`
+  match `\s*OSPF\s+Routes \(total\):\s+{{OSPF_ROUTES}}`
+  match `\s*RIP\s+Routes \(total\):\s+{{RIP_ROUTES}}` then emit
+  match `\s*==+$`
+  match `\s*$`
+  match `.` then abort

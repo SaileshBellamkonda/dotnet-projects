@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_running_security-policy.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `.*?` carry
+field FROM `\S+` required
+field SOURCE `\S+`
+field SOURCE_REGION `\S+`
+field TO `\S+`
+field DESTINATION `[\S+\s+]+`
+field DESTINATION_REGION `\S+`
+field USER `\S+`
+field CATEGORY `\S+`
+field APPLICATION_SERVICE `[\S+\s+]+`
+field ACTION `\S+`
+field ICMP_UNREACHABLE `\S+`
+field TERMINAL `\S+`
+field TYPE `\S+`
+
+state Start
+  match `{{NAME}}\s+\{`
+  match `\s+from\s+{{FROM}};`
+  match `\s+source\s+{{SOURCE}};`
+  match `\s+source-region\s+{{SOURCE_REGION}};`
+  match `\s+to\s+{{TO}};`
+  match `\s+destination\s+{{DESTINATION}};`
+  match `\s+destination-region\s+{{DESTINATION_REGION}};`
+  match `\s+user\s+{{USER}};`
+  match `\s+category\s+{{CATEGORY}};`
+  match `\s+application/service\s+{{APPLICATION_SERVICE}};`
+  match `\s+action\s+{{ACTION}};`
+  match `\s+icmp-unreachable:\s+{{ICMP_UNREACHABLE}}`
+  match `\s+terminal\s+{{TERMINAL}};`
+  match `\s+type\s+{{TYPE}};`
+  match `}` then emit

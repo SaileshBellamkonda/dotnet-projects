@@ -1,0 +1,67 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_high-availability_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GROUP `\d+` carry
+field MODE `\S+` required
+field STATE `\S+`
+field HA1_LINK_STATE `\S+`
+field HA1_LINK_SETTING `\S+`
+field HA2_LINK_STATE `\S+`
+field HA2_LINK_SETTING `\S+`
+field PRIORITY `\d+`
+field PREEMPTIVE `\w+`
+field SW_VERSION `\S+`
+field APP_CONTENT_COMPATIBILITY `\w+`
+field ANTI_VIRUS_COMPATIBILITY `\w+`
+field THREAT_CONTENT_COMPATIBILITY `\w+`
+field VPN_CLIENT_SW_COMPATIBILITY `\w+`
+field GLOBAL_PROTECT_CLIENT_SW_COMPATIBILITY `\w+`
+field STATE_SYNC `\S+`
+field LINK_MONITORING_ENABLED `\w+`
+field PATH_MONITORING_ENABLED `\w+`
+field CONFIG_SYNC `\w+`
+field RUNNING_CONFIGURATION `\w+`
+
+state Start
+  match `Group\s+{{GROUP}}:`
+  match `\s+Mode:\s+{{MODE}}`
+  match `\s+State:\s+{{STATE}}`
+  match `\s+Peer\s+Information:` then fall-through
+  match `\s+HA1\sControl\sLinks\sJoint\sConfiguration:` then goto HA1
+  match `\s+HA2.*` then goto HA2
+  match `\s+Priority:\s+{{PRIORITY}}`
+  match `\s+Preemptive:\s+{{PREEMPTIVE}}`
+  match `\s+Software\sVersion:\s+{{SW_VERSION}}`
+  match `\s+Application\sContent\sCompatibility:\s+{{APP_CONTENT_COMPATIBILITY}}`
+  match `\s+Anti-Virus\sCompatibility:\s+{{ANTI_VIRUS_COMPATIBILITY}}`
+  match `\s+Threat\sContent\sCompatibility:\s+{{THREAT_CONTENT_COMPATIBILITY}}`
+  match `\s+VPN\sClient\sSoftware\sCompatibility:\s+{{VPN_CLIENT_SW_COMPATIBILITY}}`
+  match `\s+Global\sProtect\sClient\sSoftware\sCompatibility:\s+{{GLOBAL_PROTECT_CLIENT_SW_COMPATIBILITY}}`
+  match `\s+State\sSynchronization:\s{{STATE_SYNC}};`
+  match `\s+Peer\sInformation:` then goto Peer
+  match `\s+Link\sMonitoring\sInformation:` then goto Link
+  match `\s+Path\s+Monitoring\s+Information:` then goto Path
+  match `\s+Configuration\s+Synchronization:` then goto Sync
+
+state HA1
+  match `\s+Link\sState:\s{{HA1_LINK_STATE}};\s+Setting:\s+{{HA1_LINK_SETTING}}` then goto Start
+
+state HA2
+  match `\s+Link\s+State:\s+{{HA2_LINK_STATE}};\s+Setting:\s+{{HA2_LINK_SETTING}}` then goto Start
+
+state Peer
+  match `\s+Initial Monitor.*` then goto Start
+
+state Link
+  match `\s+Enabled:\s+{{LINK_MONITORING_ENABLED}}` then goto Start
+
+state Path
+  match `\s+Enabled:\s+{{PATH_MONITORING_ENABLED}}` then goto Start
+
+state Sync
+  match `\s+Enabled:\s+{{CONFIG_SYNC}}`
+  match `\s+Running\sConfiguration:\s+{{RUNNING_CONFIGURATION}}` then emit

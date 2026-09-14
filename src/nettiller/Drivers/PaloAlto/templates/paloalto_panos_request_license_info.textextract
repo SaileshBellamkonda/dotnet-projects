@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/paloalto_panos_request_license_info.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field FEATURE `.+`
+field DESCRIPTION `.+`
+field SERIAL `.+`
+field AUTH_CODE `.+`
+field ISSUED `.+`
+field EXPIRES `.+`
+field EXPIRED `yes|no`
+field BASE_LICENSE `.+?`
+
+state Start
+  match `License\s+entry:` then emit
+  match `Feature: {{FEATURE}}`
+  match `Description: {{DESCRIPTION}}`
+  match `Serial: {{SERIAL}}`
+  match `Authcode: {{AUTH_CODE}}`
+  match `Issued: {{ISSUED}}`
+  match `Expires: {{EXPIRES}}`
+  match `Expired\?: {{EXPIRED}}`
+  match `Base\s+[Ll]icense:\s+{{BASE_LICENSE}}\s*$`
+  match `\s*Current\s+\S+\s+[Dd]ate`
+  match `\s*$`
+  match `.` then abort

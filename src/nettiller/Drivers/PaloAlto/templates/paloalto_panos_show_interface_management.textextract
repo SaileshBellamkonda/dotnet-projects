@@ -1,0 +1,42 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_interface_management.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `.+`
+field MAC_ADDRESS `[a-fA-F0-9]{2}\:[a-fA-F0-9]{2}\:[a-fA-F0-9]{2}\:[a-fA-F0-9]{2}\:[a-fA-F0-9]{2}\:[a-fA-F0-9]{2}`
+field IPV4_ADDRESS `\S+`
+field IPV4_NETMASK `\S+`
+field IPV4_GATEWAY `\S+`
+field IPV6_ADDRESS `\S+`
+field IPV6_LINKLOCAL `\S+`
+field IPV6_GATEWAY `\S+`
+
+state Start
+  match `-+`
+  match `Name:\s+{{NAME}}$`
+  match `Link\s+status`
+  match `\s+Runtime`
+  match `\s+Configured\s+link`
+  match `MAC\s+address`
+  match `\s+Port\s+MAC\s+address\s+{{MAC_ADDRESS}}`
+  match `Ip\s+address:\s+{{IPV4_ADDRESS}}`
+  match `Netmask:\s+{{IPV4_NETMASK}}`
+  match `Default\s+gateway:\s+{{IPV4_GATEWAY}}`
+  match `Ipv6\s+address:\s+{{IPV6_ADDRESS}}`
+  match `Ipv6\s+link\s+local\s+address:\s+{{IPV6_LINKLOCAL}}`
+  match `Ipv6\s+default\s+gateway:(\s+{{IPV6_GATEWAY}})?`
+  match `Logical\s+interface\s+counters`
+  match `bytes\s+received`
+  match `bytes\s+transmitted`
+  match `packets\s+received`
+  match `packets\s+transmitted`
+  match `receive\s+errors`
+  match `transmit\s+errors`
+  match `receive\s+packets\s+dropped`
+  match `transmit\s+packets\s+dropped`
+  match `multicast\s+packets\s+received`
+  match `\s*$`
+  match `.` then abort

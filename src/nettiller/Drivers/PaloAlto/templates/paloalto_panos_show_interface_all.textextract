@@ -1,0 +1,52 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_interface_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+` required
+field ID `\d+`
+field SPEED `\[n/a\]|[^/\s]+`
+field DUPLEX `\[n/a\]|[^/\s]+`
+field STATE `\[n/a\]|[^/\s]+`
+field FEC `\[n/a\]|[^/\s]+`
+field MAC_ADDRESS `[a-fA-F0-9]{2}(?::[a-fA-F0-9]{2}){5}`
+field VSYS `\d+`
+field ZONE `\S+`
+field FORWARDING `\S+`
+field VLAN_ID `\d+`
+field IP_ADDRESS `\S+` collect placeholder "None"
+
+state Start
+  match `total\s+configured\s+hardware\s+interfaces:\s+\d+\s*$` then goto Hardware
+  match `total\s+configured\s+logical\s+interfaces:\s+\d+\s*$` then goto Logical
+  match `\s*$`
+  match `.` then abort
+
+state Hardware
+  match `name\s+id\s+speed/duplex/state(?:/fec)?\s+mac\s+address\s*$`
+  match `-+\s*$`
+  match `{{INTERFACE}}\s+{{ID}}\s+{{SPEED}}/{{DUPLEX}}/{{STATE}}/{{FEC}}\s+{{MAC_ADDRESS}}\s*$` then emit
+  match `{{INTERFACE}}\s+{{ID}}\s+{{SPEED}}/{{DUPLEX}}/{{STATE}}\s+{{MAC_ADDRESS}}\s*$` then emit
+  match `aggregation\s+groups:\s+\d+\s*$` then goto Aggregation
+  match `total\s+configured\s+logical\s+interfaces:\s+\d+\s*$` then goto Logical
+  match `\s*$`
+  match `.` then abort
+
+state Aggregation
+  match `\S+\s+members:\s*$`
+  match `\s+\S+.*$`
+  match `total\s+configured\s+logical\s+interfaces:\s+\d+\s*$` then goto Logical
+  match `\s*$`
+  match `.` then abort
+
+state Logical
+  match `name\s+id\s+vsys\s+zone\s+forwarding\s+tag\s+address\s*$`
+  match `-+(?:\s+-+)*\s*$`
+  match `\S+\s+\d+\s+\d+` then emit, fall-through
+  match `{{INTERFACE}}\s+{{ID}}\s+{{VSYS}}\s+{{ZONE}}\s+{{FORWARDING}}\s+{{VLAN_ID}}\s+{{IP_ADDRESS}}\s*$`
+  match `{{INTERFACE}}\s+{{ID}}\s+{{VSYS}}\s+{{FORWARDING}}\s+{{VLAN_ID}}\s+{{IP_ADDRESS}}\s*$`
+  match `\s+{{IP_ADDRESS}}\s*$`
+  match `\s*$`
+  match `.` then abort

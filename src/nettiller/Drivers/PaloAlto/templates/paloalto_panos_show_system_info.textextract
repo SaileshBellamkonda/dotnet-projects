@@ -1,0 +1,41 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_system_info.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field HOSTNAME `\S+`
+field IP_ADDRESS `\S+`
+field NETMASK `\S+`
+field GATEWAY `\S+`
+field MAC_ADDRESS `\S+`
+field UPTIME `[\S+\s+]+`
+field FAMILY `\S+`
+field MODEL `\S+`
+field SERIAL `\S+`
+field VM_LICENSE `\S+`
+field VM_MODE `[\S+\s+]+`
+field OS `\S+`
+field PLATFORM_FAMILY `\S+`
+field VPN_DISABLE_MODE `\S+`
+field MULTI_VSYS `\S+`
+field OPERATIONAL_MODE `\S+`
+
+state Start
+  match `hostname:\s+{{HOSTNAME}}`
+  match `ip-address:\s+{{IP_ADDRESS}}`
+  match `netmask:\s+{{NETMASK}}`
+  match `default-gateway:\s+{{GATEWAY}}`
+  match `mac-address:\s+{{MAC_ADDRESS}}`
+  match `uptime:\s+{{UPTIME}}`
+  match `family:\s+{{FAMILY}}`
+  match `model:\s+{{MODEL}}`
+  match `serial:\s+{{SERIAL}}`
+  match `vm-license:\s+{{VM_LICENSE}}`
+  match `vm-mode:\s+{{VM_MODE}}`
+  match `sw-version:\s+{{OS}}`
+  match `platform-family:\s+{{PLATFORM_FAMILY}}`
+  match `vpn-disable-mode:\s+{{VPN_DISABLE_MODE}}`
+  match `multi-vsys:\s+{{MULTI_VSYS}}`
+  match `operational-mode:\s+{{OPERATIONAL_MODE}}` then emit

@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_jobs_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ENQUEUED `\S+\s+\S+?`
+field DEQUEUED `\S+`
+field ID `\d+`
+field TYPE `\w+`
+field STATUS `\w+`
+field RESULT `\w+`
+field COMPLETED `\S+`
+
+state Start
+#  ^${ENQUEUED}\s+\S+\s+${ID}\s+${TYPE}\s+${STATUS}\s+${RESULT}\s+${COMPLETED} -> Record
+  match `{{ENQUEUED}}\s+{{ID}}\s+{{TYPE}}\s+{{STATUS}}\s+{{RESULT}}\s+{{COMPLETED}}` then emit
+  match `{{ENQUEUED}}\s+{{DEQUEUED}}\s+{{ID}}\s+{{TYPE}}\s+{{STATUS}}\s+{{RESULT}}\s+{{COMPLETED}}` then emit

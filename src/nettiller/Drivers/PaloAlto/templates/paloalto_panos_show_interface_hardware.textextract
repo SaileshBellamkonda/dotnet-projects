@@ -1,0 +1,16 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_interface_hardware.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field ID `\S+`
+field SPEED `\[n/a\]|\S+`
+field DUPLEX `\[n/a\]|\S+`
+field STATE `\S+`
+field MAC_ADDRESS `[a-fA-F0-9]{2}(\:[a-fA-F0-9]{2}){5}`
+
+state Start
+  match `{{INTERFACE}}\s+{{ID}}\s+{{SPEED}}/{{DUPLEX}}/{{STATE}}\s+{{MAC_ADDRESS}}` then emit

@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_high-availability_path-monitoring.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field GRP_NAME `\S+`
+field VR_NAME `\S+`
+field TYPE `\S+`
+field DESTINATION `\S+`
+field SUCCESS_RATE `\d+/\d+`
+field RTT_MIN `\d+\.\d+`
+field RTT_MAX `\d+\.\d+`
+field RTT_AVG `\d+\.\d+`
+field PROBE_CNT `\d+`
+field INTERVAL `\d+`
+
+state Start
+  match `--+$`
+  match `total\s+paths\s+monitored.*$`
+  match `hold\s+time.*$`
+  match `\s*\(after\s+device\s+becomes\s+active\)`
+  match `--+$`
+  match `grp/name/type\s+destination\s+suc/total\s+rtt min/max/avg.*$`
+  match `--+$`
+  # Capture table rows
+  match `{{GRP_NAME}}/{{VR_NAME}}/{{TYPE}}\s+{{DESTINATION}}\s+{{SUCCESS_RATE}}\s+{{RTT_MIN}}/{{RTT_MAX}}/{{RTT_AVG}}\s+{{PROBE_CNT}}/{{INTERVAL}}` then emit
+  # Skip any extra separator lines
+  match `--+$`
+  match `\s*$`
+  match `.` then abort

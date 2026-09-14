@@ -1,0 +1,63 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_lldp_neighbors_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCAL_INTERFACE `\S+` required
+field INDEX `\d+`
+field LOCAL_PORT_ID `\S+`
+field NEIGHBOR_CHASSIS_TYPE `\S.*\S`
+field CHASSIS_ID `\S+`
+field PORT_TYPE `\S.*\S`
+field NEIGHBOR_INTERFACE `\S+`
+field NEIGHBOR_INTERFACE_DESCRIPTION `\S.*\S`
+field TTL `\d+`
+field NEIGHBOR_NAME `\S+`
+field NEIGHBOR_DESCRIPTION `\S.*\S`
+field CAPABILITIES_SUPPORTED `\S.*\S`
+field CAPABILITIES `\S.*\S`
+field MGMT_ADDRESS_TYPE `\S+`
+field MGMT_ADDRESS `\S+`
+field INTERFACE_NUMBER `\d+`
+field INTERFACE_TYPE `\S.*\S`
+field OID `\S+`
+
+state Start
+  match `\s*Local\s+information:\s*$` then emit
+  match `\s*Index\s+{{INDEX}}\s*$`
+  match `\s*Local\s+interface:\s+{{LOCAL_INTERFACE}}\s*$`
+  match `\s*Local\s+Port\s+ID:\s+{{LOCAL_PORT_ID}}\s*$`
+  match `\s*Neighbor\s+information:\s*$`
+  match `\s*Chassis\s+type:\s+{{NEIGHBOR_CHASSIS_TYPE}}\s*$`
+  match `\s*Chassis\s+ID:\s+{{CHASSIS_ID}}\s*$`
+  match `\s*Port\s+type:\s+{{PORT_TYPE}}\s*$`
+  match `\s*Port\s+ID:\s+{{NEIGHBOR_INTERFACE}}\s*$`
+  match `\s*Port\s+description:\s+{{NEIGHBOR_INTERFACE_DESCRIPTION}}\s*$`
+  match `\s*Port\s+description:\s*$`
+  match `\s*TTL:\s+{{TTL}}\s*$`
+  match `\s*System\s+name:\s+{{NEIGHBOR_NAME}}\s*$`
+  match `\s*System\s+name:\s*$`
+  match `\s*System\s+description:\s+{{NEIGHBOR_DESCRIPTION}}\s*$` then goto SysDescr
+  match `\s*System\s+description:\s*$`
+  match `\s*System\s+capabilities:\s*$`
+  match `\s*Supported:\s+{{CAPABILITIES_SUPPORTED}}\s*$`
+  match `\s*Supported:\s*$`
+  match `\s*Enabled:\s+{{CAPABILITIES}}\s*$`
+  match `\s*Enabled:\s*$`
+  match `\s*Management\s+address\s+type:\s+{{MGMT_ADDRESS_TYPE}}\s*$`
+  match `\s*Management\s+address:\s+{{MGMT_ADDRESS}}\s*$`
+  match `\s*Interface\s+number:\s+{{INTERFACE_NUMBER}}\s*$`
+  match `\s*Interface\s+type:\s+{{INTERFACE_TYPE}}\s*$`
+  match `\s*oid:\s+{{OID}}\s*$`
+  match `\s*oid:\s*$`
+  match `\s*$`
+  match `.` then abort
+
+# multi-line System description (e.g. HPE Comware platforms emit a 3-line description)
+state SysDescr
+  match `\s*System\s+capabilities:\s*$` then goto Start
+  match `\s*\S.*$`
+  match `\s*$`
+  match `.` then abort

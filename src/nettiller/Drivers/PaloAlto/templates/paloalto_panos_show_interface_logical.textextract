@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_interface_logical.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field ID `\d+`
+field VSYS `\d+`
+field ZONE `\S+`
+field FORWARDING `\S+`
+field VLAN_ID `\d+`
+field IP_ADDRESS `\S+`
+
+state Start
+  match `{{INTERFACE}}\s+{{ID}}\s+{{VSYS}}\s+{{ZONE}}\s+{{FORWARDING}}+\s+{{VLAN_ID}}\s+{{IP_ADDRESS}}` then emit
+  match `{{INTERFACE}}\s+{{ID}}\s+{{VSYS}}\s+{{FORWARDING}}\s+{{VLAN_ID}}\s+{{IP_ADDRESS}}` then emit

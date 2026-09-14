@@ -1,0 +1,17 @@
+# Converted from ntc_templates/templates/paloalto_panos_debug_swm_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PART `\S+`
+field STATE `\S+`
+field VERSION `\S+`
+
+state Start
+  match `Partition\s+State\s+Version`
+  match `-+$`
+  match `{{PART}}\s+{{STATE}}\s+{{VERSION}}` then emit
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/index of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract catalog syntax; the entries of platforms not listed in bundle-platforms.txt were removed; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+catalog 1
+
+# First line is the header fields for columns and is mandatory.
+# Regular expressions are supported in all fields except the first.
+# Last field supports variable length command completion.
+# abc[[xyz]] is expanded to abc(x(y(z)?)?)?, regexp inside [[]] is not supported
+#
+# Rules of Ordering:
+#  - OS in alphabetical order
+#  - Template name in length order (longest to shortest)
+#  - When Length is the same, use alphabetical order
+#  - Keep space between OS's
+#
+
+entry `paloalto_panos` `sh(o(w)?)? high(-(a(v(a(i(l(a(b(i(l(i(t(y)?)?)?)?)?)?)?)?)?)?)?)?)? pa(t(h(-(m(o(n(i(t(o(r(i(n(g)?)?)?)?)?)?)?)?)?)?)?)?)?` uses paloalto_panos_show_high-availability_path-monitoring
+entry `paloalto_panos` `sh(o(w)?)? ro(u(t(i(n(g)?)?)?)?)? pr(o(t(o(c(o(l)?)?)?)?)?)? b(g(p)?)? s(u(m(m(a(r(y)?)?)?)?)?)?` uses paloalto_panos_show_routing_protocol_bgp_summary
+entry `paloalto_panos` `sh(o(w)?)? la(c(p)?)? ag(g(r(e(g(a(t(e(-(e(t(h(e(r(n(e(t)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)? all` uses paloalto_panos_show_lacp_aggregate-ethernet_all
+entry `paloalto_panos` `sh(o(w)?)? runn(i(n(g)?)?)? security(-(p(o(l(i(c(y)?)?)?)?)?)?)?` uses paloalto_panos_show_running_security-policy
+entry `paloalto_panos` `sh(o(w)?)? high(-(a(v(a(i(l(a(b(i(l(i(t(y)?)?)?)?)?)?)?)?)?)?)?)?)? all` uses paloalto_panos_show_high-availability_all
+entry `paloalto_panos` `test security-policy-match.*` uses paloalto_panos_test_security-policy-match
+entry `paloalto_panos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? man(a(g(e(m(e(n(t)?)?)?)?)?)?)?` uses paloalto_panos_show_interface_management
+entry `paloalto_panos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? hard(w(a(r(e)?)?)?)?` uses paloalto_panos_show_interface_hardware
+entry `paloalto_panos` `sh(o(w)?)? ll(d(p)?)? n(e(i(g(h(b(o(r(s)?)?)?)?)?)?)?)? all` uses paloalto_panos_show_lldp_neighbors_all
+entry `paloalto_panos` `sh(o(w)?)? runn(i(n(g)?)?)? nat(-(p(o(l(i(c(y)?)?)?)?)?)?)?` uses paloalto_panos_show_running_nat-policy
+entry `paloalto_panos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? logi(c(a(l)?)?)?` uses paloalto_panos_show_interface_logical
+entry `paloalto_panos` `sh(o(w)?)? ro(u(t(i(n(g)?)?)?)?)? res(o(u(r(c(e)?)?)?)?)?` uses paloalto_panos_show_routing_resource
+entry `paloalto_panos` `request license info` uses paloalto_panos_request_license_info
+entry `paloalto_panos` `sh(o(w)?)? coun(t(e(r)?)?)? glo(b(a(l)?)?)?` uses paloalto_panos_show_counter_global
+entry `paloalto_panos` `sh(o(w)?)? int(e(r(f(a(c(e)?)?)?)?)?)? all` uses paloalto_panos_show_interface_all
+entry `paloalto_panos` `sh(o(w)?)? ro(u(t(i(n(g)?)?)?)?)? rou(t(e)?)?` uses paloalto_panos_show_routing_route
+entry `paloalto_panos` `de(b(u(g)?)?)? s(w(m)?)? status` uses paloalto_panos_debug_swm_status
+entry `paloalto_panos` `sh(o(w)?)? sys(t(e(m)?)?)? in(f(o)?)?` uses paloalto_panos_show_system_info
+entry `paloalto_panos` `sh(o(w)?)? jo(b(s)?)? all` uses paloalto_panos_show_jobs_all
+entry `paloalto_panos` `sh(o(w)?)? ar(p)? all` uses paloalto_panos_show_arp_all
+entry `paloalto_panos` `sh(o(w)?)? mac all` uses paloalto_panos_show_mac_all

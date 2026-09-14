@@ -1,0 +1,35 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_routing_protocol_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\S+` carry
+field VIRTUAL_ROUTER `\S+` carry
+field LOCAL_AS `\d+` carry
+field NEIGHBOR_NAME `[^:]+` carry
+field NEIGHBOR_AS `\d+` carry
+field BGP_NEIGHBOR `\S+` carry
+field ADDRESS_FAMILY `\S+`
+field ACCEPTED_PFX `\d+`
+field ADVERTISED_PFX `\d+`
+
+state Start
+  match `\s*==+`
+  match `\s*router id:\s+{{ROUTER_ID}}`
+  match `\s*virtual router:\s+{{VIRTUAL_ROUTER}}`
+  match `\s*Local AS:\s+{{LOCAL_AS}}` then goto Peer
+
+state Peer
+  match `\s*peer\s+{{NEIGHBOR_NAME}}:\s+AS\s+{{NEIGHBOR_AS}},.*IP\s+{{BGP_NEIGHBOR}}` then goto PeerData
+  match `\s*$`
+
+state PeerData
+  match `\s*{{ADDRESS_FAMILY}}\s+pfx:\s+Accepted pfx:\s+{{ACCEPTED_PFX}},\s+Advertised pfx:\s+{{ADVERTISED_PFX}}` then emit
+  match `\s*{{ADDRESS_FAMILY}}\s+pfx:` then goto PeerData
+  match `\s*peer\s+{{NEIGHBOR_NAME}}:\s+AS\s+{{NEIGHBOR_AS}},.*IP\s+{{BGP_NEIGHBOR}}` then goto PeerData
+  match `\s*$` then goto Peer
+  match `.` then abort
+
+at-end discard

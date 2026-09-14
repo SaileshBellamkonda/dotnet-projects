@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_running_nat-policy.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `.*?` carry
+field NAT_TYPE `\S+` required
+field FROM `\S+|\[(\s\S+)+\s\]`
+# any  |  ip (optional mask)  |  [ multiIP ]
+field SOURCE `any|([A-Fa-f0-9:\.]+(\/\d+)?)|\[(\s[A-Fa-f0-9:\.]+(\/\d+)?)+\s\]`
+field TO `\S+|\[(\s\S+)+\s\]`
+field TO_INTERFACE `\S*`
+field DESTINATION `\S+|\[(\s\S+)+\s\]`
+field SERVICE `[\S+\s+]+`
+field TRANSLATE_TO `[\S+\s+]+`
+field TERMINAL `\S+`
+
+state Start
+  match `{{NAME}}\s+\{$`
+  match `\s+nat-type\s+{{NAT_TYPE}};$`
+  match `\s+from\s+{{FROM}};$`
+  match `\s+source\s+{{SOURCE}};$`
+  match `\s+to\s+{{TO}};$`
+  match `.+to-interface\s{{TO_INTERFACE}}\s?;$`
+  match `\s+destination\s+{{DESTINATION}};$`
+  match `\s+service\s+{{SERVICE}};$`
+  match `\s+translate-to\s+"{{TRANSLATE_TO}}";$`
+  match `\s+terminal\s+{{TERMINAL}};$`
+  match `}$` then emit
+  match `.` then abort

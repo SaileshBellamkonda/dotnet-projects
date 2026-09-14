@@ -1,0 +1,63 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_lacp_aggregate-ethernet_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BUNDLE_NAME `\S+` required
+field MEMBER_INTERFACE `\S+` collect placeholder "None"
+field BUNDLED `yes|no` collect placeholder "None"
+field RECEIVE_STATE `\S+` collect placeholder "None"
+field MUX_STATE `\S+` collect placeholder "None"
+field SELECTION_STATE `\S+` collect placeholder "None"
+field STATUS `\S+`
+field MODE `\S+`
+field RATE `\S+`
+field MAX_PORT `\d+`
+field FAST_FAILOVER `\S+`
+field PRE_NEGOTIATION `\S+`
+field LOCAL_SYSTEM_PRIORITY `\d+`
+field LOCAL_SYSTEM_MAC `\S+`
+field LOCAL_KEY `\d+`
+field PARTNER_SYSTEM_PRIORITY `\d+`
+field PARTNER_SYSTEM_MAC `\S+`
+field PARTNER_KEY `\d+`
+
+state Start
+  match `LACP\s*:\s*$`
+  match `\*+\s*$`
+  match `AE\s+group:\s+{{BUNDLE_NAME}}\s*$` then goto AeBlock
+  match `\s*$`
+  match `.` then abort
+
+state AeBlock
+  match `Members:\s+Bndl\s+Rx\s+state\s+Mux\s+state\s+Sel\s+state\s*$`
+  match `\s+{{MEMBER_INTERFACE}}\s+{{BUNDLED}}\s+{{RECEIVE_STATE}}\s+{{MUX_STATE}}\s+{{SELECTION_STATE}}\s*$`
+  match `Status:\s+{{STATUS}}\s*$`
+  match `Mode:\s+{{MODE}}\s*$`
+  match `Rate:\s+{{RATE}}\s*$`
+  match `Max-port:\s+{{MAX_PORT}}\s*$`
+  match `Fast-failover:\s+{{FAST_FAILOVER}}\s*$`
+  match `Pre-negotiation:\s+{{PRE_NEGOTIATION}}\s*$`
+  match `Local:\s+System\s+Priority:\s+{{LOCAL_SYSTEM_PRIORITY}}\s*$` then goto Local
+  match `\s*$`
+  match `.` then abort
+
+state Local
+  match `\s+System\s+MAC:\s+{{LOCAL_SYSTEM_MAC}}\s*$`
+  match `\s+Key:\s+{{LOCAL_KEY}}\s*$`
+  match `Partner:\s+System\s+Priority:\s+{{PARTNER_SYSTEM_PRIORITY}}\s*$` then goto Partner
+  match `\s*$`
+  match `.` then abort
+
+state Partner
+  match `\s+System\s+MAC:\s+{{PARTNER_SYSTEM_MAC}}\s*$`
+  match `\s+Key:\s+{{PARTNER_KEY}}\s*$` then goto PostBlock
+  match `\s*$`
+  match `.` then abort
+
+state PostBlock
+  match `\*+\s*$` then emit, goto Start
+  match `\s*$`
+  match `.`

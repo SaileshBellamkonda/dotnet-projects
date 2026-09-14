@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/paloalto_panos_show_mac_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VLAN_ID `\S+`
+field MAC_ADDRESS `[0-9a-fA-F:]+`
+field INTERFACE `\S+`
+field STATUS `\S+`
+field TTL `\d+`
+
+state Start
+  match `\s*---` then goto Start_record
+
+state Start_record
+  match `{{VLAN_ID}}\s+{{MAC_ADDRESS}}\s+{{INTERFACE}}\s+{{STATUS}}\s+{{TTL}}` then emit
+  match `\s*$`
+  match `.` then abort
