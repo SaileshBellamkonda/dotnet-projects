@@ -1,0 +1,48 @@
+# Converted from ntc_templates/templates/fortinet_get_router_info_ospf_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PROCESS_NAME `.*`
+field PROCESS_ID `\S+`
+field PROCESS_STATUS `.+`
+field ATTACHED_AREAS_NUMBER `\d+`
+field ATTACHED_AREA `.*` collect placeholder "None"
+field ATTACHED_AREA_INTERFACES `\S+` collect placeholder "None"
+field ATTACHED_AREA_FULLY_ADJACENT_NEIGHBORS `\d+` collect placeholder "None"
+
+
+state Start
+  match `\s*Routing\s+Process\s+\".*\".*` then emit, fall-through
+  match `\s*Routing\s+Process\s+\"{{PROCESS_NAME}}\"\s+with\s+ID\s+{{PROCESS_ID}}\s*$`
+  match `\s*Process\s+is\s+{{PROCESS_STATUS}}\s*$`
+  match `\s*Process\s+bound.*$`
+  match `\s*Conforms\s+to.*$`
+  match `\s*Supports\s+only.*$`
+  match `\s*Supports\s+opaque.*$`
+  match `\s*Do\s+not\s+support\s+Restarting.*$`
+  match `\s*SPF\s+schedule\s+delay\s+.*$`
+  match `\s*Refresh\s+timer.*$`
+  match `\s*Number\s+of\s+incomming\s+current\s+DD\s+exchange\s+neighbors\s+.*$`
+  match `\s*Number\s+of\s+outgoing\s+current\s+DD\s+exchange\s+neighbors\s+.*$`
+  match `\s*Number\s+of\s+external\s+LSA\s+\d+\.\s+Checksum\s+.*$`
+  match `\s*Number\s+of\s+opaque\s+AS\s+LSA\s+\d+\.\s+Checksum\s+.*$`
+  match `\s*Number\s+of\s+non\-default\s+external\s+LSA\s+.*$`
+  match `\s*External\s+LSA\s+database\s+.*$`
+  match `\s*Number\s+of\s+LSA\s+originated.*$`
+  match `\s*Number\s+of\s+LSA\s+received.*$`
+  match `\s*Number\s+of\s+areas\s+attached\s+to\s+this\s+router\:\s+{{ATTACHED_AREAS_NUMBER}}\s*$` then goto Areas
+  match `\s*$`
+  match `.` then abort
+
+state Areas
+  match `\s*Routing\s+Process\s+\".*\".*` then emit, fall-through
+  match `\s*Area\s+(?!has){{ATTACHED_AREA}}\s*$`
+  match `\s*Number\s+of\s+interfaces\s+in\s+this\s+area\s+is\s+{{ATTACHED_AREA_INTERFACES}}\s*$`
+  match `\s*Number\s+of\s+fully\s+adjacent\s+neighbors\s+in\s+this\s+area\s+is\s+{{ATTACHED_AREA_FULLY_ADJACENT_NEIGHBORS}}\s*$`
+  match `\s*Area\s+has\s+.*$`
+  match `\s*SPF\s+algorithm\s+last\s+executed\s+.*$`
+  match `\s*SPF\s+algorithm\s+executed\s+.*$`
+  match `\s*Number\s+of\s+LSA\s+.*$` then goto Areas

@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/fortinet_get_router_info_routing-table_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TYPE `(?:K|C|S|R|B|O|IA|N1|N2|E1|E2|i|L1|L2|ia|\*|\s)+?` carry
+field DESTINATION `\S+` carry
+field DISTANCE `\d+`
+field METRIC `\d+`
+field GATEWAY `\S+|is\s+directly\s+connected` required
+field INTERFACE `\S+` required
+field LAST_TIME_UPDATE `\S+`
+
+state Start
+  match `\s*Codes:\s+K\s+-\s+kernel,\s+C\s+-\s+connected,\s+S\s+-\s+static,\s+R\s+-\s+RIP,\s+B\s+-\s+BGP\s*$`
+  match `\s*O\s+-\s+OSPF,\s+IA\s+-\s+OSPF\s+inter\s+area\s*$`
+  match `\s*N1\s+-\s+OSPF\s+NSSA\s+external\s+type\s+1,\s+N2\s+-\s+OSPF\s+NSSA\s+external\s+type\s+2\s*$`
+  match `\s*E1\s+-\s+OSPF\s+external\s+type\s+1,\s+E2\s+-\s+OSPF\s+external\s+type\s+2\s*$`
+  match `\s*i\s+-\s+IS-IS,\s+L1\s+-\s+IS-IS\s+level-1,\s+L2\s+-\s+IS-IS\s+level-2,\s+ia\s+-\s+IS-IS\s+inter\s+area\s*$`
+  match `\s*\*\s+-\s+candidate\s+default\s*$`
+  match `\s*Routing\s+table\s+for\s+VRF=\d+\s*$`
+  match `\s*{{TYPE}}\s+{{DESTINATION}}(?:\s+\[{{DISTANCE}}/{{METRIC}}\]\s+via)?\s+{{GATEWAY}},\s*{{INTERFACE}}(?:\s*,\s*{{LAST_TIME_UPDATE}})?\s*$` then emit
+  match `\s*(?:\[{{DISTANCE}}/{{METRIC}}\]\s+via\s+)?{{GATEWAY}},\s*{{INTERFACE}}(?:\s*,\s*{{LAST_TIME_UPDATE}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

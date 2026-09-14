@@ -1,0 +1,111 @@
+# Converted from ntc_templates/templates/fortinet_get_system_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+#
+# Patrick Marc Preuss, Refried Jello
+#
+# 2020-01-13: Inital Version
+# 2021-01-08: Update for 6.2
+#
+# FG Version: 5.6, 6.0.7, 6.2
+# HW        : FG1500D
+# CLUSTER MODE: AP
+# VDOMS       : ENABLED
+#
+# 2023-10-25: Update for 7.4 by Sebastian
+# 2022-11-27: Update for 7.0 by Klaus
+#
+field HOSTNAME `\S+` required
+field VERSION `.*`
+field FIRST_GA_PATCH_BUILD_DATE `.*`
+field SECURITY_LEVEL `.*`
+field FIRMWARE_SIGNATURE `.*`
+field VIRUS_DB `.*`
+field EXTENDED_DB `.*`
+field EXTREME_DB `.*`
+field IPS_DB `.*`
+field IPS_ETDB `.*`
+field APP_DB `.*`
+field FMWP_DB `.*`
+field INDUSTRIAL_DB `.*`
+field SERIAL_NUMBER `\S+`
+field LICENSE_STATUS `.*`
+field EVALUATION_LICENSE_EXPIRES `.*`
+field VM_RESOURCES `.*`
+field IPS_MALICIOUS_URL_DATABASE `.*`
+field IOT_DETECT `.*`
+field OT_DETECT_DB `.*`
+field OT_PATCH_DB `.*`
+field OT_THREAT_DB `.*`
+field IPS_ENGINE `.*`
+field BOTNET_DB `.*`
+field BIOS_VERSION `\S+`
+field SYSTEM_PART_NUMBER `\S+`
+field LOG_HARD_DISK `.*`
+field PRIVATE_ENCRYPTION `\S+`
+field OPERATION_MODE `\S+`
+field CURRENT_VIRTUAL_DOMAIN `\S+`
+field MAX_NUMBER_OF_VIRTUAL_DOMAINS `\d+`
+field VIRTUAL_DOMAINS_STATUS `.*`
+field VIRTUAL_DOMAIN_CONFIGURATION `\S+`
+field FIPS_CC_MODE `\S+`
+field CURRENT_HA_MODE `.*`
+field CLUSTER_UPTIME `.*`
+field CLUSTER_STATE_CHANGE_TIME `.*`
+field BRANCH_POINT `\S+`
+field RELEASE_VERSION_INFORMATION `\S+`
+field FORTIOS_X86_64 `\S+`
+field SYSTEM_TIME `.*`
+field AV_AI_ML_MODEL `.+`
+field LAST_REBOOT_REASON `.+`
+
+state Start
+  match `Version:\s+{{VERSION}}`
+  match `First\s+GA\s+patch\s+build\s+date:\s+{{FIRST_GA_PATCH_BUILD_DATE}}`
+  match `(Current\s+)?Security\s+Level:\s+{{SECURITY_LEVEL}}`
+  match `Firmware\s+Signature:\s+{{FIRMWARE_SIGNATURE}}`
+  match `Virus-DB:\s+{{VIRUS_DB}}`
+  match `Extended\s+DB:\s+{{EXTENDED_DB}}`
+  match `AV\s+AI/ML\s+Model:\s+{{AV_AI_ML_MODEL}}`
+  match `Extreme\s+DB:\s+{{EXTREME_DB}}`
+  match `IPS-DB:\s+{{IPS_DB}}`
+  match `IPS-ETDB:\s+{{IPS_ETDB}}`
+  match `APP-DB:\s+{{APP_DB}}`
+  match `FMWP-DB:\s+{{FMWP_DB}}`
+  match `INDUSTRIAL-DB:\s+{{INDUSTRIAL_DB}}`
+  match `Serial-Number:\s+{{SERIAL_NUMBER}}`
+  match `License\s+Status:\s+{{LICENSE_STATUS}}`
+  match `Evaluation\s+License\s+Expires:\s+{{EVALUATION_LICENSE_EXPIRES}}`
+  match `VM\s+Resources:\s+{{VM_RESOURCES}}`
+  match `IPS\s+Malicious\s+URL\s+Database:\s+{{IPS_MALICIOUS_URL_DATABASE}}`
+  match `IoT-Detect:\s+{{IOT_DETECT}}`
+  match `OT-Detect-DB:\s+{{OT_DETECT_DB}}`
+  match `OT-Patch-DB:\s+{{OT_PATCH_DB}}`
+  match `OT-Threat-DB:\s+{{OT_THREAT_DB}}`
+  match `IPS-Engine:\s+{{IPS_ENGINE}}`
+  match `Botnet\s+DB:\s+{{BOTNET_DB}}`
+  match `BIOS\s+version:\s+{{BIOS_VERSION}}`
+  match `System\s+Part-Number:\s+{{SYSTEM_PART_NUMBER}}`
+  match `Log\s+hard\s+disk:\s+{{LOG_HARD_DISK}}`
+  match `Hostname:\s+{{HOSTNAME}}`
+  match `Private\s+Encryption:\s+{{PRIVATE_ENCRYPTION}}`
+  match `Operation\s+Mode:\s+{{OPERATION_MODE}}`
+  match `Current\s+virtual\s+domain:\s+{{CURRENT_VIRTUAL_DOMAIN}}`
+  match `Max\s+number\s+of\s+virtual\s+domains:\s+{{MAX_NUMBER_OF_VIRTUAL_DOMAINS}}`
+  match `Virtual\s+domains\s+status:\s+{{VIRTUAL_DOMAINS_STATUS}}`
+  match `Virtual\s+domain\s+configuration:\s+{{VIRTUAL_DOMAIN_CONFIGURATION}}`
+  match `FIPS-CC\s+mode:\s+{{FIPS_CC_MODE}}`
+  match `Current\s+HA\s+mode:\s+{{CURRENT_HA_MODE}}`
+  match `Cluster\s+uptime:\s+{{CLUSTER_UPTIME}}`
+  match `Cluster\s+state\s+change\s+time:\s+{{CLUSTER_STATE_CHANGE_TIME}}`
+  match `Branch\s+point:\s+{{BRANCH_POINT}}`
+  match `Release\s+Version\s+Information:\s+{{RELEASE_VERSION_INFORMATION}}`
+  match `FortiOS\s+x86-64:\s+{{FORTIOS_X86_64}}`
+  match `System\s+time:\s+{{SYSTEM_TIME}}`
+  match `Last\s+reboot\s+reason:\s+{{LAST_REBOOT_REASON}}`
+  match `\s*$`
+  match `.` then abort

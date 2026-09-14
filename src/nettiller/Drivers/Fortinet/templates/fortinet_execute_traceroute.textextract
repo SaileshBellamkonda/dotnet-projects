@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/fortinet_execute_traceroute.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DESTINATION_ADDRESS `\S+`
+field HOPS_MAX `\d+`
+field PACKETS_PER_HOP `\d+`
+field PACKET_SIZE `\d+`
+field HOP_NUM `\d+`
+field ADDRESS `(?!\*(?:\s+\*)*)\S+`
+field DETAILS `.*`
+
+state Start
+  match `\s*traceroute\s+to\s+{{DESTINATION_ADDRESS}}\s+\(.*?\),\s+{{HOPS_MAX}}\s+hops\s+max,\s+{{PACKETS_PER_HOP}}\s+probe\s+packets\s+per\s+hop,\s+{{PACKET_SIZE}}\s+byte\s+packets\s*$`
+  match `\s*{{HOP_NUM}}(?:\s+{{ADDRESS}})?\s+{{DETAILS}}\s*$` then emit
+  match `\s*\*\s*$`
+  match `\s*$`
+  match `.` then abort

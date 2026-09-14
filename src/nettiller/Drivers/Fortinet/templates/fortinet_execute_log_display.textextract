@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/fortinet_execute_log_display.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOGS_FOUND `\d+`
+field LOGS_RETURNED `\d+`
+field LOGS_SEARCHED `\d+(?:\.\d+)?`
+field MESSAGE_NUMBER `\d+`
+field YEAR `\d{4}`
+field MONTH `\d{2}`
+field DAY `\d{2}`
+field HOUR `\d{2}`
+field MINUTE `\d{2}`
+field SECOND `\d{2}`
+field MESSAGE `.+?`
+
+state Start
+  match `\s*{{LOGS_FOUND}}\s+logs\s+found\.\s*$`
+  match `\s*{{LOGS_RETURNED}}\s+logs\s+returned\.\s*$`
+  match `\s*{{LOGS_SEARCHED}}%\s+of\s+logs\s+has\s+been\s+searched\.\s*$`
+  match `\s*{{MESSAGE_NUMBER}}:\s+date={{YEAR}}-{{MONTH}}-{{DAY}}\s+time={{HOUR}}:{{MINUTE}}:{{SECOND}}\s+{{MESSAGE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

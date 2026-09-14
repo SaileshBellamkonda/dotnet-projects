@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/fortinet_get_router_info_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field BGP_NEIGH `\d+?\.\d+?\.\d+?\.\d+?`
+field NEIGH_AS `\d+`
+field UP_DOWN `\S+`
+field STATE_PFXRCD `\w+`
+
+state Start
+  match `BGP\s+router\s+identifier\s+\d+?\.\d+?\.\d+?\.\d+?,\s+local\s+AS\s+number\s+\d+\s*$`
+  match `BGP\s+table\s+version\s+is\s+\d+?$`
+  match `\d+\s+BGP\s+AS-PATH\s+entries\s*$`
+  match `\d+\s+BGP\s+community\s+entries\s*$`
+  match `Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+TblVer\s+InQ\s+OutQ\s+Up\/Down\s+State\/PfxRcd.*$`
+  match `{{BGP_NEIGH}}\s+\S+\s+{{NEIGH_AS}}(?:\s+\S+\s+){5}{{UP_DOWN}}\s+{{STATE_PFXRCD}}\s*$` then emit
+  match `Total number\s+of\s+neighbors\s+\d*\s*$`
+  match `\s*$`
+  match `.` then abort

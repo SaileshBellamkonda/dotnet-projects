@@ -1,0 +1,137 @@
+# Converted from ntc_templates/templates/fortinet_diagnose_lldprx_port_neighbor_details_port-name.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+#
+# Pavel Pestov
+#
+# 2024-10-09: Inital Version
+#
+# SW Version: 7.0.15
+# HW        : FortiGate-40F
+# Mode		: HA A-P
+# VDOMS     : DISABLE
+#
+# Neighbors	: Huawei CloudEngine S5735-L Series Switches, HPE Aruba 2530 Series Switches, Cisco Catalyst 3000 Series Switches, Cisco Nexus 3000 Series Switches
+#
+# The number of parameters may vary depending on the type of neighbor
+#
+field PORT `\S+`
+field PORT_TXT `\S+`
+field MAC_ADDRESS `\S+`
+field CHASSIS_TYPE `\S+`
+field CHASSIS_TYPE_TXT `\S+`
+field CHASSIS_DATA `\S+`
+field PORT_ID_TYPE `\S+`
+field PORT_ID_TYPE_TXT `\S+`
+field PORT_ID_LEN `\S+`
+field PORT_ID_DATA `\S+`
+field TTL `\S+`
+field PORT_DESC_LEN `\S+`
+field PORT_DESC_DATA `[\S\s]+`
+field SYSTEM_NAME_LEN `\S+`
+field SYSTEM_NAME_DATA `\S+`
+field SYSTEM_DESC_LEN `\S+`
+field SYSTEM_DESC_DATA `[^1][\S\s]+` collect placeholder "None"
+field SYSTEM_CAPS_AVAILABLE `\S+`
+field SYSTEM_CAPS_AVAILABLE_TXT `[\S\s]+`
+field SYSTEM_CAPS_ENABLED `\S+`
+field SYSTEM_CAPS_ENABLED_TXT `[\S\s]+`
+field ADDRESS_COUNT `\S+`
+field ADDRESS_1_TYPE `\S+`
+field ADDRESS_1_TYPE_TXT `\S+`
+field ADDRESS_1_LEN `\S+`
+field ADDRESS_1_ADDR `\S+`
+field ADDRESS_1_ADDR_INTERFACE_TYPE `\S+`
+field ADDRESS_1_ADDR_INTERFACE_TYPE_TXT `\S+`
+field ADDRESS_1_ADDR_INTERFACE_NUMBER `\S+`
+field VLAN_ID `\S+`
+field VLAN_PROTOCOL_COUNT `\S+`
+field VLAN_PROTOCOL_1_FLAG `\S+`
+field VLAN_PROTOCOL_1_FLAG_TXT `[\S\s]*`
+field VLAN_PROTOCOL_1_ID `\S+`
+field VLAN_NAME_COUNT `\S+`
+field VLAN_NAME_1_ID `\S+`
+field VLAN_NAME_1_LEN `\S+`
+field VLAN_NAME_1_DATA `[\S\s]+`
+field AGGREGATION_STATUS `\S+`
+field AGGREGATION_STATUS_TXT `\S+`
+field AGGREGATION_PORT `\S+`
+field MAC_PHY_AUTO `\S+`
+field MAC_PHY_AUTO_TXT `[\S\s]+`
+field MAC_PHY_PMD `\S+`
+field MAC_PHY_PMD_TXT `[\S\s]+`
+field MAC_PHY_MAU `\S+`
+field MAC_PHY_MAU_TXT `\S+`
+field POWER_STATUS `\S+`
+field POWER_STATUS_TXT `\S+`
+field POWER_PAIR `\S+`
+field POWER_CLASS `\S+`
+field MAX_FRAME_SIZE `\S+`
+
+state Start
+  match `1\s+port:\s+{{PORT}}`
+  match `1\s+port\.txt:\s+{{PORT_TXT}}`
+  match `1\s+mac:\s+{{MAC_ADDRESS}}`
+  match `1\s+chassis\.type:\s+{{CHASSIS_TYPE}}`
+  match `1\s+chassis\.type\.txt:\s+{{CHASSIS_TYPE_TXT}}`
+  match `1\s+chassis\.data:\s+{{CHASSIS_DATA}}`
+  match `1\s+port\.id\.type:\s+{{PORT_ID_TYPE}}`
+  match `1\s+port\.id\.type\.txt:\s+{{PORT_ID_TYPE_TXT}}`
+  match `1\s+port\.id\.len:\s+{{PORT_ID_LEN}}`
+  match `1\s+port\.id\.data:\s+{{PORT_ID_DATA}}`
+  match `1\s+ttl:\s+{{TTL}}`
+  match `1\s+port\.desc\.len:\s+{{PORT_DESC_LEN}}`
+  match `1\s+port\.desc\.data:\s+{{PORT_DESC_DATA}}`
+  match `1\s+system\.name\.len:\s+{{SYSTEM_NAME_LEN}}`
+  match `1\s+system\.name\.data:\s+{{SYSTEM_NAME_DATA}}`
+  match `1\s+system\.desc\.len:\s+{{SYSTEM_DESC_LEN}}`
+  match `1\s+system\.desc\.data:\s+{{SYSTEM_DESC_DATA}}` then goto MultipleLines
+  match `1\s+system\.caps\.available:\s+{{SYSTEM_CAPS_AVAILABLE}}`
+  match `1\s+system\.caps\.available\.txt:\s+{{SYSTEM_CAPS_AVAILABLE_TXT}}`
+  match `1\s+system\.caps\.enabled:\s+{{SYSTEM_CAPS_ENABLED}}`
+  match `1\s+system\.caps\.enabled\.txt:\s+{{SYSTEM_CAPS_ENABLED_TXT}}`
+  match `1\s+address\.count:\s+{{ADDRESS_COUNT}}`
+  match `1\s+address\.1\.type:\s+{{ADDRESS_1_TYPE}}`
+  match `1\s+address\.1\.type\.txt:\s+{{ADDRESS_1_TYPE_TXT}}`
+  match `1\s+address\.1\.len:\s+{{ADDRESS_1_LEN}}`
+  match `1\s+address\.1\.addr:\s+{{ADDRESS_1_ADDR}}`
+  match `1\s+address\.1\.addr\.interface\.type:\s+{{ADDRESS_1_ADDR_INTERFACE_TYPE}}`
+  match `1\s+address\.1\.addr\.interface\.type\.txt:\s+{{ADDRESS_1_ADDR_INTERFACE_TYPE_TXT}}`
+  match `1\s+address\.1\.addr\.interface\.number:\s+{{ADDRESS_1_ADDR_INTERFACE_NUMBER}}`
+  match `1\s+vlan\.id:\s+{{VLAN_ID}}`
+  match `1\s+vlan\.protocol\.count:\s+{{VLAN_PROTOCOL_COUNT}}`
+  match `1\s+vlan\.protocol\.1\.flag:\s+{{VLAN_PROTOCOL_1_FLAG}}`
+  match `1\s+vlan\.protocol\.1\.flag\.txt:\s*{{VLAN_PROTOCOL_1_FLAG_TXT}}`
+  match `1\s+vlan\.protocol\.1\.id:\s+{{VLAN_PROTOCOL_1_ID}}`
+  match `1\s+vlan\.name\.count:\s+{{VLAN_NAME_COUNT}}`
+  match `1\s+vlan\.name\.1\.id:\s+{{VLAN_NAME_1_ID}}`
+  match `1\s+vlan\.name\.1\.len:\s+{{VLAN_NAME_1_LEN}}`
+  match `1\s+vlan\.name\.1\.data:\s+{{VLAN_NAME_1_DATA}}`
+  match `1\s+aggregation\.status:\s+{{AGGREGATION_STATUS}}`
+  match `1\s+aggregation\.status\.txt:\s+{{AGGREGATION_STATUS_TXT}}`
+  match `1\s+aggregation\.port:\s+{{AGGREGATION_PORT}}`
+  match `1\s+mac_phy\.auto:\s+{{MAC_PHY_AUTO}}`
+  match `1\s+mac_phy\.auto\.txt:\s+{{MAC_PHY_AUTO_TXT}}`
+  match `1\s+mac_phy\.pmd:\s+{{MAC_PHY_PMD}}`
+  match `1\s+mac_phy\.pmd\.txt:\s+{{MAC_PHY_PMD_TXT}}`
+  match `1\s+mac_phy\.mau:\s+{{MAC_PHY_MAU}}`
+  match `1\s+mac_phy\.mau\.txt:\s+{{MAC_PHY_MAU_TXT}}`
+  match `1\s+power\.status:\s+{{POWER_STATUS}}`
+  match `1\s+power\.status\.txt:\s+{{POWER_STATUS_TXT}}`
+  match `1\s+power\.pair:\s+{{POWER_PAIR}}`
+  match `1\s+power\.class:\s+{{POWER_CLASS}}`
+  match `1\s+max-frame-size:\s+{{MAX_FRAME_SIZE}}`
+  # Processing possible new information to eliminate errors
+  match `1\s+[\S\s]+`
+  match `\s*$`
+  match `.` then abort
+
+state MultipleLines
+  match `{{SYSTEM_DESC_DATA}}`
+  match `1\s+system\.caps\.available:\s+{{SYSTEM_CAPS_AVAILABLE}}` then goto Start
+  match `\s*$`
+  match `.` then abort

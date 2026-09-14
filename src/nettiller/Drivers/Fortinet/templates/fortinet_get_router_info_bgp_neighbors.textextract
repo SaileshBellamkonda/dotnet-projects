@@ -1,0 +1,75 @@
+# Converted from ntc_templates/templates/fortinet_get_router_info_bgp_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR `\S+`
+field BGP_VERSION `\d+`
+field REMOTE_ASN `\d+`
+field LOCAL_ASN `\d+`
+field REMOTE_ROUTER_ID `\S+`
+field BGP_STATE `[\w\s\(\)]+`
+field UPTIME `\S+`
+field ADDR_FAMILY `\w+(?:\s+\w+)?` collect placeholder "None"
+field TABLE_VERSION `\d+` collect placeholder "None"
+field NEI_TABLE_VERSION `\d+` collect placeholder "None"
+field INBOUND_ROUTEMAP `\S+` collect placeholder "None"
+field OUTBOUND_ROUTEMAP `\S+` collect placeholder "None"
+field ACCEPTED_PREFIXES `\d+` collect placeholder "None"
+field ACCEPTED_PREFIXES_RIB `\d+` collect placeholder "None"
+field ANNOUNCED_PREFIXES `\d+` collect placeholder "None"
+field LOCALHOST_IP `\S+`
+field LOCALHOST_PORT `\d+`
+field REMOTE_IP `\S+`
+field REMOTE_PORT `\d+`
+field NEXTHOP_IP `\S+`
+field NEXTHOP_INTERFACE `\S+`
+
+state Start
+  match `VRF\s+\d+\s+neighbor\s+table:\s*$`
+  match `BGP\s+neighbor\s+is` then emit, fall-through
+  match `BGP\s+neighbor\s+is\s+{{NEIGHBOR}},\s+remote\s+AS\s+{{REMOTE_ASN}},\s+local\s+AS\s+{{LOCAL_ASN}},.*$`
+  match `\s+BGP\s+version\s+{{BGP_VERSION}},\s+remote\s+router\s+ID\s+{{REMOTE_ROUTER_ID}}\s*$`
+  match `\s+BGP\s+state\s+=\s+{{BGP_STATE}},\s+\w+\s+for\s+{{UPTIME}}\s*$`
+  match `\s+Last\s+read\s+\d{2}:\d{2}:\d{2},\s+hold\s+time\s+is\s+\d+,\s+keepalive\s+interval\s+is\s+\d+\s+seconds\s*$`
+  match `\s+Configured\s+hold\s+time\s+is\s+\d+,\s+keepalive\s+interval\s+is\s+\d+\s+seconds\s*$`
+  match `\s+Neighbor\s+capabilities:\s*$`
+  match `\s+Route\s+refresh:\s+.*$`
+  match `\s+Address\s+family\s+IPv4\s+Unicast:\s+.*$`
+  match `\s+Address\s+family\s+IPv6\s+Unicast:\s+.*$`
+  match `\s+Received\s+\d+\s+messages,\s+\d+\s+notifications,\s+\d+\s+in\s+queue\s*$`
+  match `\s+Sent\s+\d+\s+messages,\s+\d+\s+notifications,\s+\d+\s+in\s+queue\s*$`
+  match `\s+Route\s+refresh\s+request:\s+received\s+\d+,\s+sent\s+\d+\s*$`
+  match `\s+Minimum\s+time\s+between\s+advertisement\s+runs\s+is\s+\d+\s+seconds\s*$`
+  match `\s+For\s+address\s+family:\s+{{ADDR_FAMILY}}\s*$` then goto AddrFamState
+  match `\s+Connections\s+established\s+\d+;\s+dropped\s+\d+\s*$`
+  match `Local\s+host:\s+{{LOCALHOST_IP}},\s+Local port:\s+{{LOCALHOST_PORT}}\s*$`
+  match `Foreign\s+host:\s+{{REMOTE_IP}},\s+Foreign port:\s+{{REMOTE_PORT}}\s*$`
+  match `Nexthop:\s+{{NEXTHOP_IP}}\s*$`
+  match `Nexthop\s+interface:\s+{{NEXTHOP_INTERFACE}}\s*$`
+  match `Nexthop\s+global:\s+.*$`
+  match `Nexthop\s+local:\s+.*$`
+  match `BGP\s+connection:\s+.*$`
+  match `Last\s+Reset:\s+\S+,\s+.*$`
+  match `Notification\s+Error\s+Message:\s+.*$`
+  match `\s*\%\s+No\s+neighbor\s+exist\s*$`
+  match `\s*$`
+  match `.` then abort
+
+state AddrFamState
+  match `\s+BGP\s+table\s+version\s+{{TABLE_VERSION}},\s+neighbor\s+version\s+{{NEI_TABLE_VERSION}}\s*$`
+  match `\s+Index\s+\d+,\s+Offset\s+\d+,\s+Mask\s+\w+\s*$`
+  match `\s+Additional\s+Path:\s*$`
+  match `\s+Send-mode:\s+.*$`
+  match `\s+Receive-mode:\s+.*$`
+  match `\s+NEXT_HOP\s+is\s+always\s+this\s+router\s*$`
+  match `\s+Community\s+attribute\s+sent\s+to\s+this\s+neighbor.*$`
+  match `\s+Inbound\s+path\s+policy\s+configured\s*$`
+  match `\s+Route\s+map\s+for\s+incoming\s+advertisements\s+is\s+{{INBOUND_ROUTEMAP}}\s*$`
+  match `\s+Route\s+map\s+for\s+outgoing\s+advertisements\s+is\s+{{OUTBOUND_ROUTEMAP}}\s*$`
+  match `\s+{{ACCEPTED_PREFIXES}}\saccepted\sprefixes,\s{{ACCEPTED_PREFIXES_RIB}}\sprefixes\sin\srib\s*$`
+  match `\s+{{ANNOUNCED_PREFIXES}}\sannounced\sprefixes\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort

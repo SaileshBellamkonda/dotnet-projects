@@ -1,0 +1,49 @@
+# Converted from ntc_templates/templates/fortinet_fnsysctl_ifconfig.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NIC `.*?`
+field LINK_ENCAP `.*?`
+field HARDWARE_ADDRESS `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field IP_ADDRESS `\S+`
+field IPV6_ADDRESS `\S+`
+field PREFIX_LENGTH `\d+`
+field BCAST `\S+`
+field MASK `\S+`
+field LINK_LOCAL6 `\S+`
+field LINK_LOCAL6_PREFIXLEN `\d+`
+field MULTICAST `.*(?<!\s)`
+field MTU `\d+`
+field METRIC `\d+`
+field RX_PACKETS `\d+`
+field RX_ERRORS `\d+`
+field RX_DROPPED `\d+`
+field RX_OVERRUNS `\d+`
+field RX_FRAME `\d+`
+field TX_PACKETS `\d+`
+field TX_ERRORS `\d+`
+field TX_DROPPED `\d+`
+field TX_OVERRUNS `\d+`
+field TX_CARRIER `\d+`
+field COLLISIONS `\d+`
+field TX_QUEUE_LEN `\d+`
+field RX_BYTES `\d+`
+field TX_BYTES `\d+`
+
+state Start
+  match `\s*{{NIC}}\s+Link\s+encap:{{LINK_ENCAP}}(?:\s+HWaddr\s+{{HARDWARE_ADDRESS}})?\s*$`
+  match `\s*inet\s+addr:{{IP_ADDRESS}}(?:\s+Bcast:{{BCAST}})?\s+Mask:{{MASK}}\s*$`
+  match `\s*inet\s+addr6:\s+{{IPV6_ADDRESS}}\s+prefixlen\s+{{PREFIX_LENGTH}}\s*$`
+  match `\s*link-local6:\s+{{LINK_LOCAL6}}\s+prefixlen\s+{{LINK_LOCAL6_PREFIXLEN}}\s*$`
+  match `\s*{{MULTICAST}}\s+MTU:{{MTU}}\s+Metric:{{METRIC}}\s*$`
+  match `\s*RX\s+packets:{{RX_PACKETS}}\s+errors:{{RX_ERRORS}}\s+dropped:{{RX_DROPPED}}\s+overruns:{{RX_OVERRUNS}}\s+frame:{{RX_FRAME}}\s*$`
+  match `\s*TX\s+packets:{{TX_PACKETS}}\s+errors:{{TX_ERRORS}}\s+dropped:{{TX_DROPPED}}\s+overruns:{{TX_OVERRUNS}}\s+carrier:{{TX_CARRIER}}\s*$`
+  match `\s*collisions:{{COLLISIONS}}\s+txqueuelen:{{TX_QUEUE_LEN}}\s*$`
+  match `\s*RX\s+bytes:{{RX_BYTES}}\s+\(.*\)\s+TX\s+bytes:{{TX_BYTES}}\s+\(.*\)\s*$`
+  # The Interrupt value doesn't provide any useful info and in later versions it seems to have been removed
+  match `\s*Interrupt\s*:\s*\d+\s*$`
+  match `\s*$` then emit
+  match `.` then abort

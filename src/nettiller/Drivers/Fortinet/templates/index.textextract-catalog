@@ -1,0 +1,39 @@
+# Converted from ntc_templates/templates/index of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract catalog syntax; the entries of platforms not listed in bundle-platforms.txt were removed; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+catalog 1
+
+# First line is the header fields for columns and is mandatory.
+# Regular expressions are supported in all fields except the first.
+# Last field supports variable length command completion.
+# abc[[xyz]] is expanded to abc(x(y(z)?)?)?, regexp inside [[]] is not supported
+#
+# Rules of Ordering:
+#  - OS in alphabetical order
+#  - Template name in length order (longest to shortest)
+#  - When Length is the same, use alphabetical order
+#  - Keep space between OS's
+#
+
+entry `fortinet` `d(i(a(g(n(o(s(e)?)?)?)?)?)?)? lldpr(x)? p(o(r(t)?)?)? n(e(i(g(h(b(o(r)?)?)?)?)?)?)? d(e(t(a(i(l(s)?)?)?)?)?)? (\S+)` uses fortinet_diagnose_lldprx_port_neighbor_details_port-name
+entry `fortinet` `g(e(t)?)? r(o(u(t(e(r)?)?)?)?)? info ro(u(t(i(n(g(-(t(a(b(l(e)?)?)?)?)?)?)?)?)?)?)? a(l(l)?)?` uses fortinet_get_router_info_routing-table_all
+entry `fortinet` `g(e(t)?)? r(o(u(t(e(r)?)?)?)?)? info bg(p)? nei(g(h(b(o(r(s)?)?)?)?)?)?` uses fortinet_get_router_info_bgp_neighbors
+entry `fortinet` `g(e(t)?)? sy(s(t(e(m)?)?)?)? in(t(e(r(f(a(c(e)?)?)?)?)?)?)? p(h(y(s(i(c(a(l)?)?)?)?)?)?)?` uses fortinet_get_system_interface_physical
+entry `fortinet` `g(e(t)?)? r(o(u(t(e(r)?)?)?)?)? info bg(p)? su(m(m(a(r(y)?)?)?)?)?` uses fortinet_get_router_info_bgp_summary
+entry `fortinet` `g(e(t)?)? r(o(u(t(e(r)?)?)?)?)? info o(s(p(f)?)?)? s(t(a(t(u(s)?)?)?)?)?` uses fortinet_get_router_info_ospf_status
+entry `fortinet` `g(e(t)?)? hard(w(a(r(e)?)?)?)? n(i(c)?)? (\S+)` uses fortinet_get_hardware_nic_nic-name
+entry `fortinet` `exec(u(t(e)?)?)? dhcp lease-l(i(s(t)?)?)?` uses fortinet_execute_dhcp_lease-list
+entry `fortinet` `g(e(t)?)? sy(s(t(e(m)?)?)?)? ha s(t(a(t(u(s)?)?)?)?)?` uses fortinet_get_system_ha_status
+entry `fortinet` `g(e(t)?)? sy(s(t(e(m)?)?)?)? in(t(e(r(f(a(c(e)?)?)?)?)?)?)?` uses fortinet_get_system_interface
+entry `fortinet` `exec(u(t(e)?)?)? l(o(g)?)? di(s(p(l(a(y)?)?)?)?)?` uses fortinet_execute_log_display
+entry `fortinet` `exec(u(t(e)?)?)? traceroute` uses fortinet_execute_traceroute
+entry `fortinet` `fnsysctl ifconfig` uses fortinet_fnsysctl_ifconfig
+entry `fortinet` `g(e(t)?)? sy(s(t(e(m)?)?)?)? stat(u(s)?)?` uses fortinet_get_system_status
+entry `fortinet` `d(i(a(g(n(o(s(e)?)?)?)?)?)?)? sy(s)? top` uses fortinet_diagnose_sys_top
+entry `fortinet` `g(e(t)?)? hard(w(a(r(e)?)?)?)? n(i(c)?)?` uses fortinet_get_hardware_nic
+entry `fortinet` `g(e(t)?)? sy(s(t(e(m)?)?)?)? arp` uses fortinet_get_system_arp
+entry `fortinet` `exec(u(t(e)?)?)? da(t(e)?)?` uses fortinet_execute_date
+entry `fortinet` `exec(u(t(e)?)?)? ping` uses fortinet_execute_ping
+entry `fortinet` `exec(u(t(e)?)?)? ti(m(e)?)?` uses fortinet_execute_time

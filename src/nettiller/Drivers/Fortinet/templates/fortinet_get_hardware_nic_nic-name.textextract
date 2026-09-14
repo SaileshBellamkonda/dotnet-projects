@@ -1,0 +1,83 @@
+# Converted from ntc_templates/templates/fortinet_get_hardware_nic_nic-name.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DESCRIPTION `.+`
+field DRIVER_NAME `.+`
+field BOARD `\w+`
+field LIF_ID `\d+`
+field LIF_OID `\d+`
+field NETDEV_OID `\d+`
+field CURRENT_HWADDR `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field PERMANENT_HWADDR `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field ADMIN `\S+`
+field NETDEV_STATUS `\S+`
+field AUTONEGO_SETTING `\d+`
+field LINK_SETTING `\d+`
+field SPEED_SETTING `\d+`
+field DUPLEX_SETTING `\d+`
+field SPEED `\d+`
+field DUPLEX `\S+`
+field LINK_STATUS `\S+`
+field RX_PACKETS `\d+`
+field RX_BYTES `\d+`
+field TX_PACKETS `\d+`
+field TX_BYTES `\d+`
+field HOST_RX_PACKETS `\d+`
+field HOST_RX_BYTES `\d+`
+field HOST_TX_PACKETS `\d+`
+field HOST_TX_BYTES `\d+`
+field HOST_TX_DROPPED `\d+`
+field FRAGTXCREATE `\d+`
+field FRAGTXOK `\d+`
+field FRAGTXDROP `\d+`
+field MEMBER_PORTS `\[\d+\]:\s+\S+` collect placeholder "None"
+
+state Start
+  match `Description\s*:{{DESCRIPTION}}\s*$`
+  match `Driver\s+Name\s*:{{DRIVER_NAME}}\s*$`
+  match `Board\s*:{{BOARD}}\s*$`
+  match `lif\s+id\s*:{{LIF_ID}}\s*$`
+  match `lif\s+oid\s*:{{LIF_OID}}\s*$`
+  match `netdev\s+oid\s*:{{NETDEV_OID}}\s*$`
+  match `Current_HWaddr\s*{{CURRENT_HWADDR}}\s*$`
+  match `Permanent_HWaddr\s*{{PERMANENT_HWADDR}}\s*$`
+  match `=+\s+Link\s+Status\s+=+` then goto LinkStatus
+  match `=+\s+Counters\s+=+` then goto Counters
+  match `\s*$`
+  match `.` then abort
+
+state LinkStatus
+  match `Admin\s*:{{ADMIN}}\s*$`
+  match `netdev\s+status\s*:{{NETDEV_STATUS}}\s*$`
+  match `autonego_setting\s*:{{AUTONEGO_SETTING}}\s*$`
+  match `link_setting\s*:{{LINK_SETTING}}\s*$`
+  match `speed_setting\s*:{{SPEED_SETTING}}\s*$`
+  match `duplex_setting\s*:{{DUPLEX_SETTING}}\s*$`
+  match `Speed\s*:{{SPEED}}\s*$`
+  match `Duplex\s*:{{DUPLEX}}\s*$`
+  match `link_status\s*:{{LINK_STATUS}}\s*$` then goto Start
+  match `\s*$`
+  match `.` then abort
+
+state Counters
+  match `Rx\s+Pkts\s*:{{RX_PACKETS}}\s*$`
+  match `Rx\s+Bytes\s*:{{RX_BYTES}}\s*$`
+  match `Tx\s+Pkts\s*:{{TX_PACKETS}}\s*$`
+  match `Tx\s+Bytes\s*:{{TX_BYTES}}\s*$`
+  match `Host\s+Rx\s+Pkts\s*:{{HOST_RX_PACKETS}}\s*$`
+  match `Host\s+Rx\s+Bytes\s*:{{HOST_RX_BYTES}}\s*$`
+  match `Host\s+Tx\s+Pkts\s*:{{HOST_TX_PACKETS}}\s*$`
+  match `Host\s+Tx\s+Bytes\s*:{{HOST_TX_BYTES}}\s*$`
+  match `Host\s+Tx\s+dropped\s*:{{HOST_TX_DROPPED}}\s*$`
+  match `FragTxCreate\s*:{{FRAGTXCREATE}}\s*$`
+  match `FragTxOk\s*:{{FRAGTXOK}}\s*$`
+  match `FragTxDrop\s*:{{FRAGTXDROP}}\s*$`
+  # No 'Member Ports' parsing
+  match `Member\s+Ports\s*\:\s*$`
+  match `\s*{{MEMBER_PORTS}}\s*$`
+  match `\s*$`
+  match `.` then abort

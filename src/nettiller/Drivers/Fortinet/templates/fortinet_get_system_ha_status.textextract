@@ -1,0 +1,74 @@
+# Converted from ntc_templates/templates/fortinet_get_system_ha_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+#
+# FG Version: 5.6, 6.0, 6.2, 6.4, 7.0
+# HW        : varied
+#
+field HA_HEALTH `\S+(?:.*)` collect placeholder "None"
+field MODEL `\S+`
+field HA_MODE `[\S\s]+`
+field HA_GROUP `\S+`
+field CLUSTER_UPTIME `[\S\s]+`
+field CLUSTER_STATE_CHANGED_TIME `[\S\s]+`
+field HA_SESSION_PICKUP_STATUS `\S+`
+field HA_SESSION_PICKUP_DELAY `\S+`
+field HA_OVERRIDE_STATUS `\S+`
+field HA_MASTER_UNIT_NAME `\S+`
+field HA_SLAVE_UNIT_NAME `\S+`
+field HA_MASTER_UNIT_SERIAL `\S+`
+field HA_SLAVE_UNIT_SERIAL `\S+`
+field HA_MASTER_UNIT_INDEX `\S+`
+field HA_SLAVE_UNIT_INDEX `\S+`
+
+state Start
+  match `HA\s+Health\s+Status:\s+{{HA_HEALTH}}`
+  match `HA\s+Health\s+Status:` then goto UnhealthyStatus
+  match `Model:\s+{{MODEL}}`
+  match `Mode:\s+{{HA_MODE}}`
+  match `Group:\s+{{HA_GROUP}}`
+  match `Debug:\s+\d+`
+  match `Cluster\s+Uptime:\s+{{CLUSTER_UPTIME}}`
+  match `Cluster\s+state\s+change\s+time:\s+{{CLUSTER_STATE_CHANGED_TIME}}`
+  match `(Master|Primary)\s+selected\s+using:`
+  match `\s*\<\S+`
+  match `ses_pickup:\s+{{HA_SESSION_PICKUP_STATUS}},\s+ses_pickup_delay={{HA_SESSION_PICKUP_DELAY}}`
+  match `override:\s+{{HA_OVERRIDE_STATUS}}`
+  match `Configuration\s+Status:` then goto Configuration_Status
+  # Catch old 6.0_noha with no "Configuraton Status"
+  match `System\s+Usage\s+stats:` then goto System_Usage_stats
+  match `.` then abort "in-Start"
+
+state UnhealthyStatus
+  # semicolon necessary to anchor
+  match `\s+{{HA_HEALTH}};\s*$`
+  match `Model:\s+{{MODEL}}` then goto Start
+
+state Configuration_Status
+  match `System\s+Usage\s+stats:` then goto System_Usage_stats
+  match `\s*\S+\([\S\s]+\):\s\S+$`
+  match `.` then abort "in-Configuration_Status"
+
+state System_Usage_stats
+  match `HBDEV\s+stats:` then goto HBDEV_MONDEV_stats
+  match `\s*\S+\([\S\s]+\):$`
+  #^\s*\S+:\s+
+  match `\s*sessions=`
+  match `.` then abort "in-System_Usage_stats"
+
+state HBDEV_MONDEV_stats
+  # Combine stats, no MONDEV in older FW's
+  match `\s*\S+\([\S\s]+\):$`
+  match `\s*\S+:\s.+rx.+tx.+$`
+  match `MONDEV\s+stats:`
+  match `(Master|Primary)\s*:\s+{{HA_MASTER_UNIT_NAME}}\s*,\s+{{HA_MASTER_UNIT_SERIAL}},\s+(HA\s+cluster\s+index|cluster\s+index)\s+=\s+{{HA_MASTER_UNIT_INDEX}}`
+  match `(Slave|Secondary)\s*:\s+{{HA_SLAVE_UNIT_NAME}}\s*,\s+{{HA_SLAVE_UNIT_SERIAL}},\s+(|HA)\s*cluster\s+index\s+=\s+{{HA_SLAVE_UNIT_INDEX}}`
+  match `number\s+of\s+vcluster:\s+\d+`
+  match `vcluster\s+\d+:`
+  match `(Master|Slave|Primary|Secondary)\s*:\s+\S+,\s+(operating\s+cluster\s+index|HA\s+operating\s+index)\s+=\s+\d+` then emit
+  match `\s*$`
+  match `.` then abort "in-HBDEV_MONDEV_stats"

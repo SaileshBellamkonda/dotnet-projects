@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/fortinet_diagnose_sys_top.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field UPTIME_DAYS `\d+`
+field UPTIME_HOURS `\d+`
+field UPTIME_MINUTES `\d+`
+field USERSPACE_APP_CPU `\d+`
+field N_CPU `\d+`
+field SYSTEM_APP_CPU `\d+`
+field IDLE_CPU `\d+`
+field WA_CPU `\d+`
+field HI_CPU `\d+`
+field SI_CPU `\d+`
+field ST_CPU `\d+`
+field TOTAL_MEMORY `\d+`
+field FREE_MEMORY `\d+`
+field TOTAL_SHARED_MEMORY_PAGES `\d+`
+field PROCESS_NAME `\S+`
+field PROCESS_ID `\d+`
+field PROCESS_STATE `(R|S|Z|D)(\s+(<|N))?`
+field PROCESS_CPU_USAGE `\d+\.\d+`
+field PROCESS_MEMORY_USAGE `\d+\.\d+`
+field PROCESS_CPU_CORE `\d+`
+
+state Start
+  match `\s*Run\s+Time:\s+{{UPTIME_DAYS}}\s+days,\s+{{UPTIME_HOURS}}\s+hours\s+and\s+{{UPTIME_MINUTES}}\s+minutes\s*$`
+  match `\s*{{USERSPACE_APP_CPU}}U(,\s+{{N_CPU}}N)?,\s+{{SYSTEM_APP_CPU}}S,\s+{{IDLE_CPU}}I(,\s+{{WA_CPU}}WA)?(,\s+{{HI_CPU}}HI)?(,\s+{{SI_CPU}}SI)?(,\s+{{ST_CPU}}ST)?;\s+{{TOTAL_MEMORY}}T,\s+{{FREE_MEMORY}}F(,\s+{{TOTAL_SHARED_MEMORY_PAGES}}KF)?\s*$`
+  match `\s*{{PROCESS_NAME}}\s+{{PROCESS_ID}}\s+{{PROCESS_STATE}}\s+{{PROCESS_CPU_USAGE}}\s+{{PROCESS_MEMORY_USAGE}}(\s+{{PROCESS_CPU_CORE}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

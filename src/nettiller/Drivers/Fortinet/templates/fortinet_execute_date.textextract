@@ -1,0 +1,15 @@
+# Converted from ntc_templates/templates/fortinet_execute_date.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field YEAR `\d{4}`
+field MONTH `\d{2}`
+field DAY `\d{2}`
+
+state Start
+  match `\s*current\s+date\s+is:\s+{{YEAR}}-{{MONTH}}-{{DAY}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort
