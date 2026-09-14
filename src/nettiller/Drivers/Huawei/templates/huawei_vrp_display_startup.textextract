@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_startup.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field STARTUP_SYSTEM_SOFTWARE `.+`
+field NEXT_STARTUP_SYSTEM_SOFTWARE `.+`
+field BACKUP_SYSTEM_SOFTWARE_FOR_NEXT_STARTUP `.+`
+field STARTUP_SAVED_CONFIGURATION_FILE `.+`
+field NEXT_STARTUP_SAVED_CONFIGURATION_FILE `.+`
+field STARTUP_LICENSE_FILE `.+`
+field NEXT_STARTUP_LICENSE_FILE `.+`
+field STARTUP_PATCH_PACKAGE `.+`
+field NEXT_STARTUP_PATCH_PACKAGE `.+`
+field STARTUP_VOICE_FILES `.+`
+field NEXT_STARTUP_VOICE_FILES `.+`
+
+state Start
+  match `\S+.*:\s*$` then emit, fall-through
+  match `\S+.*:\s*$`
+  match `\s+Startup\ssystem\ssoftware:\s+{{STARTUP_SYSTEM_SOFTWARE}}\s*$`
+  match `\s+Next\sstartup\s+system\s+software:\s+{{NEXT_STARTUP_SYSTEM_SOFTWARE}}\s*$`
+  match `\s+Backup\s+system\s+software\s+for\s+next\sstartup:\s+{{BACKUP_SYSTEM_SOFTWARE_FOR_NEXT_STARTUP}}\s*$`
+  match `\s+Startup\s+saved-configuration\s+file:\s+{{STARTUP_SAVED_CONFIGURATION_FILE}}\s*$`
+  match `\s+Next\sstartup\s+saved-configuration\s+file:\s+{{NEXT_STARTUP_SAVED_CONFIGURATION_FILE}}\s*$`
+  match `\s+Startup\s+license\s+file:\s+{{STARTUP_LICENSE_FILE}}\s*$`
+  match `\s+Next\sstartup\s+license\s+file:\s+{{NEXT_STARTUP_LICENSE_FILE}}\s*$`
+  match `\s+Startup\s+patch\s+package:\s+{{STARTUP_PATCH_PACKAGE}}\s*$`
+  match `\s+Next\sstartup\s+patch\s+package:\s+{{NEXT_STARTUP_PATCH_PACKAGE}}\s*$`
+  match `\s+Startup\s+voice-files:\s+{{STARTUP_VOICE_FILES}}\s*$`
+  match `\s+Next\sstartup\s+voice-files:\s+{{NEXT_STARTUP_VOICE_FILES}}\s*$`
+  match `Info:\s+.*$`
+  match `\s*$`
+  match `.` then abort

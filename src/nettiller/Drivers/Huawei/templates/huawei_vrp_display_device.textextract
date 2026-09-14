@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_device.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SLOT `\w+` carry
+field CARD `\S+`
+field PID `\S+(\s+\S+)?` required
+field ONLINE_STATUS `\w+`
+field POWER_STATUS `\S+`
+field REGISTER_STATUS `\w+`
+field ALARM_STATUS `\S+`
+field HA_STATUS `\w+`
+
+state Start
+  match `\*.*$`
+  match `\-+$`
+  match `(\S+\s+)?Device\s+status\S+$` then goto DeviceStatus
+  match `Slot\/Card.+$` then goto Card
+  match `.` then abort
+
+# device card
+state Card
+  match `{{SLOT}}/{{CARD}}\s+{{PID}}\s+{{ONLINE_STATUS}}\s+{{POWER_STATUS}}\s+{{REGISTER_STATUS}}\s+{{ALARM_STATUS}}\s*$` then emit
+  match `\-+$`
+  match `.` then abort
+
+# device and device all
+state DeviceStatus
+  match `\-+$`
+  match `Slot.+$`
+  match `\s+{{CARD}}\s+{{PID}}\s+{{ONLINE_STATUS}}\s+{{POWER_STATUS}}\s+{{REGISTER_STATUS}}\s+{{ALARM_STATUS}}\s+{{HA_STATUS}}\s*$` then emit
+  match `{{SLOT}}\s+{{CARD}}\s+\*?{{PID}}\s+{{ONLINE_STATUS}}\s+{{POWER_STATUS}}\s+{{REGISTER_STATUS}}\s+{{ALARM_STATUS}}\s+{{HA_STATUS}}\s*$` then emit
+  match `.` then abort

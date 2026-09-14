@@ -1,0 +1,57 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_eth-trunk.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ETH_TRUNK `\S+` carry
+field WORKING_MODE `\S+` carry
+field HASH_ARITHMETIC `\S.+\S` carry
+field LEAST_ACTIVE_LINKNUMBER `\d+` carry
+field MAX_ACTIVE_LINKNUMBER `\d+` carry
+field MAX_BANDWIDTH_AFFECTED_LINKNUMBER `\d+` carry
+field OPERATE_STATUS `\S+` carry
+field NUMBER_OF_UP_PORT_IN_TRUNK `\d+` carry
+field LAG_ID `\d+` carry
+field PREEMPT_DELAY `\S+` carry
+field SYSTEM_PRIORITY `\d+` carry
+field SYSTEM_ID `\S+` carry
+field INTERFACE `\S+` required
+field STATUS `\S+`
+field PORT_TYPE `\S+`
+field PORT_PRIORITY `\d+`
+field PORT_NUMBER `\d+`
+field PORT_KEY `\d+`
+field PORT_STATE `\d+`
+field WEIGHT `\d+`
+field PARTNER_SYSTEM_PRIORITY `\d+`
+field PARTNER_SYSTEM_ID `\S+`
+
+state Start
+  match `\s*Info:\s+No\s+valid\s+trunk\s+in\s+the\s+system.\s*$`
+  match `\s*Eth-Trunk` then reset, fall-through
+  match `\s*{{ETH_TRUNK}}'s\s+state\s+information\s+is:\s*$`
+  match `\s*WorkingMode:\s+{{WORKING_MODE}}\s+Hash\s+arithmetic:\s+{{HASH_ARITHMETIC}}\s*$`
+  match `\s*LAG\s+ID:\s+{{LAG_ID}}\s+WorkingMode:\s+{{WORKING_MODE}}\s*$`
+  match `\s*Preempt\s+Delay:\s+{{PREEMPT_DELAY}}\s+Hash\s+arithmetic:\s+{{HASH_ARITHMETIC}}\s*$`
+  match `\s*System\s+Priority:\s+{{SYSTEM_PRIORITY}}\s+System\s+ID:\s+{{SYSTEM_ID}}\s*$`
+  match `\s*Least\s+Active-linknumber:\s+{{LEAST_ACTIVE_LINKNUMBER}}\s+Max\s+Bandwidth-affected-linknumber:\s+{{MAX_BANDWIDTH_AFFECTED_LINKNUMBER}}\s*$`
+  match `\s*Least\s+Active-linknumber:\s+{{LEAST_ACTIVE_LINKNUMBER}}\s+Max\sActive-linknumber:\s+{{MAX_ACTIVE_LINKNUMBER}}\s*$`
+  match `\s*Operate\s+status:\s+{{OPERATE_STATUS}}\s+Number\s+Of\s+Up\s+Port\s+In\s+Trunk:\s+{{NUMBER_OF_UP_PORT_IN_TRUNK}}\s*$`
+  match `\s*-+\s*$`
+  match `\s*ActorPortName\s+Status\s+PortType\s+PortPri\s+PortNo\s+PortKey\s+PortState\s+Weight\s*$`
+  match `\s*PortName\s+Status\s+Weight\s*$`
+  match `\s*Partner:\s*$` then goto Partner
+  match `\s*{{INTERFACE}}\s+{{STATUS}}\s+{{PORT_TYPE}}\s+{{PORT_PRIORITY}}\s+{{PORT_NUMBER}}\s+{{PORT_KEY}}\s+{{PORT_STATE}}\s+{{WEIGHT}}\s*$` then emit
+  match `\s*{{INTERFACE}}\s+{{STATUS}}\s+{{WEIGHT}}\s*$` then emit
+  match `\s*Local:\s*$`
+  match `\s+$`
+  match `.` then abort
+
+state Partner
+  match `\s*-+\s*$`
+  match `\s*ActorPortName\s+SysPri\s+SystemID\s+PortPri\s+PortNo\s+PortKey\s+PortState\s*$`
+  match `\s*{{INTERFACE}}\s+{{PARTNER_SYSTEM_PRIORITY}}\s+{{PARTNER_SYSTEM_ID}}\s+{{PORT_PRIORITY}}\s+{{PORT_NUMBER}}\s+{{PORT_KEY}}\s+{{PORT_STATE}}\s*$` then emit
+  match `\s*$` then goto Start
+  match `.` then abort

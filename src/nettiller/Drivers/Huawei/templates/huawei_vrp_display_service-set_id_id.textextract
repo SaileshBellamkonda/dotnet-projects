@@ -1,0 +1,37 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_service-set_id_id.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field NAME `\S+`
+field SSID `\S+`
+field HIDE_SSID `disable|enable`
+field USER_ISOLATE `disable|enable`
+field TYPE `service|ap-management`
+field MAX_NB_USER `\d+`
+field ASSOC_TIMEOUT `\d+`
+field TRAFFIC_PROFILE_NAME `\S+`
+field SECURITY_PROFILE_NAME `\S+`
+field WLAN_BSS_INTERFACE `\S+`
+field IGMP_MODE `snooping|off`
+field FORWARD_MODE `direct-forward|gre-tunnel`
+
+state Start
+  match `\s*-+`
+  match `\s*(Service-(S|s)et\s+)?ID\s+:\s{{ID}}\s*$`
+  match `\s*(Service-(S|s)et\s+)?(N|n)ame\s+:\s{{NAME}}\s*$`
+  match `\s*SSID\s+:\s{{SSID}}\s*$`
+  match `\s*Hide\sSSID\s+:\s{{HIDE_SSID}}\s*$`
+  match `\s*User\sisolate\s+:\s{{USER_ISOLATE}}\s*$`
+  match `\s*Type\s+:\s{{TYPE}}\s*$`
+  match `\s*Maximum\snumber\sof\suser\s+:\s{{MAX_NB_USER}}\s*$`
+  match `\s*Association\stimeout\(min\)\s+:\s{{ASSOC_TIMEOUT}}\s*$`
+  match `\s*Traffic\sprofile\sname\s+:\s{{TRAFFIC_PROFILE_NAME}}\s*$`
+  match `\s*Security\sprofile\sname\s+:\s{{SECURITY_PROFILE_NAME}}\s*$`
+  match `\s*Wlan-bss\sinterface\s+:\s{{WLAN_BSS_INTERFACE}}\s*$`
+  match `\s*Igmp\smode\s+:\s{{IGMP_MODE}}\s*$`
+  match `\s*Forward\smode\s+:\s{{FORWARD_MODE}}\s*$`
+  match `.*$` then abort

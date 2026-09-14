@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_version.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field VRP_VERSION `\S+`
+field PRODUCT_VERSION `.+`
+field MODEL `((?!\sRouter).)+`
+field UPTIME `.+`
+field PATCH_VERSION `\S+`
+
+
+state Start
+  match `Huawei\s+Versatile\s+Routing\s+Platform\s+Software`
+  match `Copyright.+(Huawei|HUAWEI).+`
+  match `.*software,\s+Version\s+{{VRP_VERSION}}\s+\({{PRODUCT_VERSION}}\)`
+  match `Patch\s+[Vv]ersion\s*:\s+{{PATCH_VERSION}}\s*$`
+  match `(HUAWEI|Huawei|Quidway)\s+{{MODEL}}\s+(Router\s+)?uptime\s+is\s+{{UPTIME}}$`
+  match `BKP\s+\d+\s+version\s+information` then finish
+  match `MPU\s+\d+.+` then finish
+  match `\s*$` then finish
+  match `.` then abort

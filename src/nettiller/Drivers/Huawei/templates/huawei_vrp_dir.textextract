@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/huawei_vrp_dir.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IDX `\d+`
+field ATTR `\S+`
+field SIZE `\S+`
+field DATE_TIME `\w+\s+\d+\s+\d+\s+\d+:\d+:\d+`
+field FILE_NAME `\S+` required
+field TOTAL_SIZE `\S+` backfill
+field TOTAL_FREE `\S+` backfill
+
+state Start
+  match `\s+{{IDX}}\s+{{ATTR}}\s+{{SIZE}}\s+{{DATE_TIME}}\s+{{FILE_NAME}}` then emit
+  match `{{TOTAL_SIZE}}\s+KB\s+total\s+\({{TOTAL_FREE}}\s+KB\s+free\)`
+  match `Directory\s+of\s+flash:/`
+  match `\s+Idx\s+Attr\s+Size\(Byte\)\s+Date\s+Time\s+FileName`
+  match `.` then abort

@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_arp_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+` required
+field MAC_ADDRESS `\S+` required
+field EXPIRE `\d+`
+field TYPE `\S+\s\S+|\S+` required
+field INTERFACE `\S+` required
+field VPN_INSTANCE `\S+`
+
+state Start
+  match `IP\s+ADDRESS\s+MAC\s+ADDRESS\s+EXPIRE\S+\s+TYPE\s+INTERFACE\s+VPN-INSTANCE`
+  match `\s+VLAN\/CEVLAN`
+  match `-+`
+  match `{{IP_ADDRESS}}\s+{{MAC_ADDRESS}}\s+{{EXPIRE}}?\s+{{TYPE}}\s+{{INTERFACE}}(\s+)?{{VPN_INSTANCE}}?$` then emit
+  match `\s+(\d+)\/(\S+)`
+  match `Total:(\d+)\s+Dynamic:(\d+)\s+Static:(\d+)\s+Interface:(\d+)`
+  match `Redirect:(\d+)`
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_ntp_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field CLOCK_STATUS `\w+`
+field CLOCK_STRATUM `\d+`
+field REFERENCE_CLOCK_ID `\S+`
+field NOMINAL_FREQUENCY `\S+\s+\S+`
+field ACTUAL_FREQUENCY `\S+\s+\S+`
+field CLOCK_PRECISION `\S+`
+field CLOCK_OFFSET `\S+\s+\S+`
+field CLOCK_DELAY `\S+\s+\S+`
+field ROOT_DISPERSION `\S+\s+\S+`
+field PEER_DISPERSION `\S+\s+\S+`
+field REFERENCE_TIME `.*`
+field SYNCHRONIZATION_STATE `\w+\s+\w+`
+
+state Start
+  match `\s+clock\s+status:\s+{{CLOCK_STATUS}}`
+  match `\s+clock\s+stratum:\s+{{CLOCK_STRATUM}}`
+  match `\s+reference\s+clock\s+ID:\s+{{REFERENCE_CLOCK_ID}}`
+  match `\s+nominal\s+frequency:\s+{{NOMINAL_FREQUENCY}}`
+  match `\s+actual\s+frequency:\s+{{ACTUAL_FREQUENCY}}`
+  match `\s+clock\s+precision:\s+{{CLOCK_PRECISION}}`
+  match `\s+clock\s+offset:\s+{{CLOCK_OFFSET}}`
+  match `\s+root\s+delay:\s+{{CLOCK_DELAY}}`
+  match `\s+root\s+dispersion:\s+{{ROOT_DISPERSION}}`
+  match `\s+peer\s+dispersion:\s+{{PEER_DISPERSION}}`
+  match `\s+reference\s+time:\s+{{REFERENCE_TIME}}`
+  match `\s+synchronization\s+state:\s+{{SYNCHRONIZATION_STATE}}`
+  match `.` then abort

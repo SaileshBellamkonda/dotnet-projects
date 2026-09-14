@@ -1,0 +1,58 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_ip_routing-table_verbose.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DESTINATION `\S+`
+field PREFIX_LENGTH `\d+`
+field PROTOCOL `Direct|Static|EBGP|IBGP||ISIS|OSPF|RIP|UNR|O_ASE`
+field PROCESS_ID `\d+`
+field LABEL `\S+`
+field QOS_INFO `\S+`
+field NEIGHBOUR `\S+`
+field NEXT_HOP `\S+`
+field PREFERENCE `\d+`
+field STATE `(\s*(Active|Invalid|Inactive|NoAdv|Adv|Del|Relied|Stale))+`
+field COST `\d+`
+field AGE `[\d\w]+`
+field TAG `\d+`
+field PRIORITY `low|medium|high|critical`
+field INDIRECT_ID `\S+`
+field RELAY_NEXT_HOP `\S+`
+field INTERFACE `\S+`
+field TUNNEL_ID `\S+`
+field FLAGS `(D|R)*`
+field ENTRY_ID `\S+`
+field ENTRY_FLAGS `\S+`
+field REFERENCE_CNT `\d+`
+
+state Start
+  match `\s*Route\sFlags:.*$`
+  match `\s*-*\s*$`
+  match `\s*Routing\sTable(s)?\s*:\sPublic\s*$`
+  match `\s*Destinations\s*:\s+\d+\s+Routes\s*:\s+\d+\s*$`
+  match `\s*Destination\s*:\s+.*$` then emit, fall-through
+  match `\s*Destination\s*:\s+{{DESTINATION}}(\s+PrefixLength\s*:\s+{{PREFIX_LENGTH}})?\s*$`
+  match `\s*Protocol\s*:\s+{{PROTOCOL}}\s+Process\sID\s*:\s+{{PROCESS_ID}}\s*$`
+  match `\s*Preference\s*:\s+{{PREFERENCE}}\s+Cost\s*:\s+{{COST}}\s*$`
+  match `\s*NextHop\s*:\s+{{NEXT_HOP}}\s+Neighbour\s*:\s+{{NEIGHBOUR}}\s*$`
+  match `\s*State\s*:\s+{{STATE}}\s+Age\s*:\s+{{AGE}}\s*$`
+  match `\s*Tag\s*:\s+{{TAG}}\s+Priority\s*:\s+{{PRIORITY}}\s*$`
+  match `\s*Label\s*:\s+{{LABEL}}\s+QoSInfo\s*:\s+{{QOS_INFO}}\s*$`
+  match `\s*IndirectID\s*:\s+{{INDIRECT_ID}}\s*$`
+  match `\s*RelayNextHop\s*:\s+{{RELAY_NEXT_HOP}}\s+Interface\s*:\s+{{INTERFACE}}\s*$`
+  match `\s*TunnelID\s*:\s+{{TUNNEL_ID}}\s+Flags\s*:\s+{{FLAGS}}\s*$`
+  # IPv6 only regex
+  match `\s*NextHop\s*:\s+{{NEXT_HOP}}\s+Preference\s*:\s+{{PREFERENCE}}\s*$`
+  match `\s*Neighbour\s*:\s+{{NEIGHBOUR}}\s+ProcessID\s*:\s+{{PROCESS_ID}}\s*$`
+  match `\s*Label\s*:\s+{{LABEL}}\s+Protocol\s*:\s+{{PROTOCOL}}\s*$`
+  match `\s*State\s*:\s+{{STATE}}\s+Cost\s*:\s+{{COST}}\s*$`
+  match `\s*Entry\sID\s*:\s+{{ENTRY_ID}}\s+EntryFlags\s*:\s+{{ENTRY_FLAGS}}\s*$`
+  match `\s*Reference\sCnt\s*:\s+{{REFERENCE_CNT}}\s+Tag\s*:\s+{{TAG}}\s*$`
+  match `\s*Priority\s*:\s+{{PRIORITY}}\s+Age\s*:\s+{{AGE}}\s*$`
+  match `\s*RelayNextHop\s*:\s+{{RELAY_NEXT_HOP}}\s+TunnelID\s*:\s+{{TUNNEL_ID}}\s*$`
+  match `\s*Interface\s*:\s+{{INTERFACE}}\s+Flags\s*:\s+{{FLAGS}}\s*$`
+  match `\s*$`
+  match `.` then abort

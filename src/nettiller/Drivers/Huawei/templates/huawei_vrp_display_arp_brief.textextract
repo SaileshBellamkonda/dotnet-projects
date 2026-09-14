@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_arp_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP_ADDRESS `\d+.\d+.\d+.\d+`
+field MAC_ADDRESS `(\w+-?)+`
+field EXPIRE `\d+`
+field TYPE `I\s-|[DS][F-][\d\s]`
+field INTERFACE `\S+`
+field VLAN_ID `\d+/(\d+|-)`
+field PVC `\S+`
+
+state Start
+  match `\s*IP\sADDRESS.+$`
+  match `\s+VLAN.+$`
+  match `-+`
+  match `\s*\d+.\d+.\d+.\d+` then emit, fall-through
+  match `\s*{{IP_ADDRESS}}\s+({{MAC_ADDRESS}}\s+)?({{EXPIRE}}\s+)?{{TYPE}}\s+{{INTERFACE}}(\s+{{VLAN_ID}})?(\s+{{PVC}})?\s*$`
+  match `\s*{{VLAN_ID}}(\s+{{PVC}})?\s*$`
+  match `Total:.+$`
+  match `.*$` then abort

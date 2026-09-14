@@ -1,0 +1,64 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_vlan.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+# Complement huawei_vrp_display_vlan_brief.textfsm
+field VLAN_ID `\d+` key required
+field VLAN_TYPE `\S+`
+field VLAN_STATUS `\S+`
+field VLAN_MAC_LEARNING `\S+`
+field VLAN_DESCRIPTION `\S.+\S`
+field VLAN_PROPERTY `\S+`
+field VLAN_BROADCAST `\S+`
+field VLAN_MULTICAST `\S+`
+field VLAN_UNICAST `\S+`
+field VLAN_STATISTICS `\S+`
+
+state Start
+  match `\s*\*\s+:\s+management-vlan\s*$`
+  match `\s*The\s+total\s+number\s+of\s+(VLAN|vlan)s\s+is\s*:\s+\d+\s*$`
+  match `\s*-+\s*$`
+  match `\s*U:\s*Up;\s*D:\s*Down;\s*TG:\s*Tagged;\s*UT:\s*Untagged;\s*$`
+  match `\s*MP:\s+Vlan-mapping;\s+ST:\s+Vlan-stacking;\s*$`
+  match `\s*#:\s+ProtocolTransparent-vlan;\s+\*:\s+Management-vlan;\s*$`
+  match `\s*MAC-LRN:\s+MAC-address\s+learning;\s+STAT:\s+Statistic;\s*$`
+  match `\s*BC:\s+Broadcast;\s+MC:\s+Multicast;\s+UC:\s+Unknown-unicast;\s*$`
+  match `\s*FWD:\s+Forward;\s+DSD:\s+Discard;\s*$`
+  match `\s*VID\s+(?:Type\s+)?Ports\s*$` then goto VLANS_SW
+  match `\s*VID\s+Name\s+Status\s+Ports\s*$` then goto VLANS_AP
+  match `\s*VID\s+Status\s+Property\s+MAC\-LRN\s+Statistics\s+Description\s*$` then goto STATUS_SW
+  match `\s*VID\s+Type\s+Status\s+Property\s+MAC\-LRN\s+STAT\s+BC\s+MC\s+UC\s+Description\s*$` then goto STATUS_SW_2
+  match `\s*VLAN\s+ID\s+Type\s+Status\s+MAC\s+Learning\s+Broadcast\/Multicast\/Unicast\s+Property\s*$` then goto STATUS_AP
+  match `.` then abort
+
+state VLANS_SW
+  match `\s*-+\s*$`
+  match `\s*\d+\s+`
+  match `\s+\S+`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state VLANS_AP
+  match `\s*-+\s*$`
+  match `\s*\d+\s+`
+  match `\s+\S+`
+  match `\s*$` then goto Start
+  match `.` then abort
+
+state STATUS_SW
+  match `\s*-+\s*$`
+  match `\s*{{VLAN_ID}}\s+{{VLAN_STATUS}}\s+{{VLAN_PROPERTY}}\s+{{VLAN_MAC_LEARNING}}\s+{{VLAN_STATISTICS}}\s+{{VLAN_DESCRIPTION}}\s*$` then emit
+  match `.` then abort
+
+state STATUS_SW_2
+  match `\s*-+\s*$`
+  match `\s*{{VLAN_ID}}\s+{{VLAN_TYPE}}\s+{{VLAN_STATUS}}\s+{{VLAN_PROPERTY}}\s+{{VLAN_MAC_LEARNING}}\s+{{VLAN_STATISTICS}}\s+{{VLAN_BROADCAST}}\s+{{VLAN_MULTICAST}}\s+{{VLAN_UNICAST}}\s+{{VLAN_DESCRIPTION}}\s*$` then emit
+  match `.` then abort
+
+state STATUS_AP
+  match `\s*-+\s*$`
+  match `\s*{{VLAN_ID}}\s+{{VLAN_TYPE}}\s+{{VLAN_STATUS}}\s+{{VLAN_MAC_LEARNING}}\s+{{VLAN_BROADCAST}}\s+{{VLAN_MULTICAST}}\s+{{VLAN_UNICAST}}\s+{{VLAN_PROPERTY}}\s*$` then emit
+  match `.` then abort

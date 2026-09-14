@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_ipv6_neighbors.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IPV6_ADDRESS `\S+`
+field MAC_ADDRESS `([\d\w]{4}-){2}[\d\w]{4}`
+field STATE `INCMP|REACH|STALE|DELAY|PROBE`
+field INTERFACE `\S+`
+field AGE `\S+`
+field VLAN_ID `[-\d]+`
+field CE_VLAN `[-\d]+`
+field VPN_NAME `\S+|\s{0}`
+field IS_ROUTER `TRUE|FALSE`
+field SECURE_FLAG `SECURE|UNSECURE|UN-SECURE`
+field NICKNAME `\S+`
+
+state Start
+  match `\s*$`
+  match `\s*-+\s*$`
+  match `\s*IPv6\sAddress\s*:\s*\S+\s*$` then emit, fall-through
+  match `\s*IPv6\sAddress\s*:\s*{{IPV6_ADDRESS}}\s*$`
+  match `\s*Link-layer\s*:\s*{{MAC_ADDRESS}}\s+State\s*:\s*{{STATE}}\s*$`
+  match `\s*Interface\s*:\s*{{INTERFACE}}\s+Age\s*:\s*{{AGE}}\s*$`
+  match `\s*VLAN\s*:\s*{{VLAN_ID}}\s+CEVLAN\s*:\s*{{CE_VLAN}}\s*$`
+  match `\s*(VPN\sname\s*:\s*{{VPN_NAME}}\s+)?Is\sRouter\s*:\s*{{IS_ROUTER}}\s*$`
+  match `\s*Secure FLAG\s*:\s*{{SECURE_FLAG}}\s*(Nickname\s*:\s*{{NICKNAME}}\s*)?$`
+  match `\s*Total:\s+\d+\s+Dynamic:\s+\d+\s+Static:\s+\d+\s*$`
+  match `.` then abort

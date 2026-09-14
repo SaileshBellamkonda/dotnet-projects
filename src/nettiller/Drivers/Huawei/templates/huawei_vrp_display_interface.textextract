@@ -1,0 +1,111 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_interface.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S*` required
+field LINK_STATUS `.*`
+field PROTOCOL_STATUS `\S*|\S*\s+\(\w+\)`
+field INTERFACE_DESCRIPTION `.*`
+field LINK_TYPE `\S+`
+field PORT_TYPE `\S*`
+field VLAN_ID `\d+`
+field TPID `\S+`
+field MTU `\d+`
+field HOLD_TIMER `\d+`
+field IP_ADDRESS `\S*`
+field IP_STATUS `disabled|enabled`
+field MAC_ADDRESS `\S{4}-\S{4}-\S{4}`
+field LAST_PHYSICAL_UP_TIME `\S.+\S`
+field LAST_PHYSICAL_DOWN_TIME `\S.+\S`
+field LAST_LINE_PROTOCOL_UPTIME `\S.+\S`
+field CURRENT_SYSTEM_TIME `\S.+\S`
+field PORT_MODE `[\S\s]*`
+field CURRENT_WORK_MODE `\S.+\S|\S+`
+field SPEED `\d*`
+field LOOPBACK `\S*`
+field DUPLEX `HALF|FULL`
+field NEGOTIATION `DISABLE|ENABLE`
+field AGGREGATED_INTERFACES `\S+` collect placeholder "None"
+
+state Start
+  match `\s*\S*\s+current\s+state\s+:.*$` then emit, fall-through
+  match `\s*{{INTERFACE}}\s+current\s+state\s+:\s+{{LINK_STATUS}}\s*$`
+  match `\s*Line\s+protocol\s+current\s+state\s+:\s+{{PROTOCOL_STATUS}}\s*$`
+  match `\s*Last\s+line\s+protocol\s+up\s+time\s*:\s*(-|{{LAST_LINE_PROTOCOL_UPTIME}})\s*$`
+  match `\s*Description:{{INTERFACE_DESCRIPTION}}\s*$`
+  match `\s*{{PORT_TYPE}}\s+Port,\s*Link-type\s*:\s*{{LINK_TYPE}},\s*$`
+  match `\s*{{PORT_TYPE}}\s+Port,\s*The\s+(MTU|Maximum\s+Transmit\s+Unit)\s+is\s+{{MTU}}(,\s*Hold\s+timer\s+is\s+{{HOLD_TIMER}}\(sec\))?\s*$`
+  match `\s*{{PORT_TYPE}}\s+Port,(\s*PVID\s*:\s*{{VLAN_ID}},)?\s*TPID\s*:\s*{{TPID}},\s*The\s+Maximum\s+(Frame\s+Length|Transmit\s+Unit)\s+is\s+{{MTU}}\s*$`
+  match `\s*TPID\s*:\s*{{TPID}},\s*The\s+Maximum\s+Frame\s+Length\s+is\s+{{MTU}}\s*$`
+  match `\s*PVID\s*:\s+{{VLAN_ID}},(\s*[^,]+,){0,}\s+The\s+Maximum\s+Frame\s+Length\s+is\s+{{MTU}}`
+  match `\s*Internet\s+Address\s+is\s+allocated\s+by\s+DHCP,\s+{{IP_ADDRESS}}\s*$`
+  match `\s*Internet\s+Address\s+is\s+negotiated,\s+{{IP_ADDRESS}}\s*$`
+  match `\s*Internet\s+Address\s+is\s+{{IP_ADDRESS}}\s*$`
+  match `\s*.*,\s+Hardware\s+address\s+is\s+{{MAC_ADDRESS}}\s*$`
+  match `\s*Internet\s+protocol\s+processing\s+:\s+{{IP_STATUS}}\s*$`
+  match `\s*Encapsulation\s+is\s.+\s*$`
+  match `\s*Tunnel\s+source\s+\S+\s+\(.+\),\s+destination\s+\S+\s*$`
+  match `\s*Tunnel\s+protocol\/transport\s+GRE\/IP,\s+key\s.+\s*$`
+  match `\s*keepalive\s+\S+\s*$`
+  match `\s*Checksumming\s+of\s+packets\s+\S+\s*$`
+  match `\s*Last\s+physical\s+up\s+time\s*:\s+(-|{{LAST_PHYSICAL_UP_TIME}})\s*`
+  match `\s*Last\s+physical\s+down\s+time\s+:\s+(-|{{LAST_PHYSICAL_DOWN_TIME}})\s*`
+  match `\s*IP\s+Sending\s+Frames'\s+Format\s+is\s+\S+\s*,\s+Hardware\s+address\s+is\s+\S+\s*$`
+  match `\s*Current\s+system\s+time:\s+{{CURRENT_SYSTEM_TIME}}\s*`
+  match `\s*Modem\s+State:\s+.+\s*$`
+  match `\s*Model\s+=\s+.+\s*$`
+  match `\s*Current\s+Network\s+Connection\s+=\s.+\s*$`
+  match `\s*Current\s+RSSI\s+<?=\s+(-)?\d+\s+dBm.*$`
+  match `\s*Current\s+SINR\s+([<>])?=\s+(-)?\d+\s+dB\s+\(.+\)\s*$`
+  match `\s+(In|Out)put\s+bandwidth\s+utilization(\s+threshold)?\s*:.*$`
+  match `\s*Port\s+Mode:\s+{{PORT_MODE}}\s*$`
+  match `\s*Current\s+Work\s+Mode:\s+{{CURRENT_WORK_MODE}}\s*$`
+  match `\s*Speed\s+:\s+{{SPEED}},\s*Loopback:\s+{{LOOPBACK}}\s*$`
+  match `\s*Duplex:\s+{{DUPLEX}},\s*Negotiation:\s+{{NEGOTIATION}}\s*$`
+  match `\s*Mdi\s*:\s+\S+,\s*Clock\s*:\s+\S+\s*$`
+  match `\s*Port\s+PHY\s+type\s+:\s+\S+\s*$`
+  match `\s*Last\s\d+\sseconds\s(input|output)\srate\s(\d+\sbytes\/sec(,)?\s)?\d+\sbits\/sec(,)?\s\d+\spackets\/sec\s*$`
+  match `\s*(Input|Output)\speak\srate\s\d+\sbits\/sec\s*,\s*Record\stime:\s+.*$`
+  match `\s*Link\s+layer\s+protocol\s+is.*$`
+  match `\s*LCP\s+initial\s*$`
+  match `\s*Physical\s+is.*$`
+  match `\s*Bound\s+to.*$`
+  match `\s*LCP\s\S+,\s+IPCP\s\S+(,\s+IP6CP\s\S+)?\s*$`
+  match `\s*Packets\s+statistics:\s*$`
+  match `\s+(Input|Output)\spackets\s*:\s*\d+,\s+\d+\sbytes\s*$`
+  match `\s+FCS\serror\spackets:\s*\d+\s*$`
+  match `\s+Address\serror\spackets:\s*\d+\s*$`
+  match `\s+Control\sfield\scontrol\serror\spackets:\s*\d+\s*$`
+  match `\s+Control\sfield\scontrol\serror\spackets:\s*\d+\s*$`
+  match `\s*(Input|Output)\s*:\s*\d+\spackets,\s+\d+\sbytes\s*$`
+  match `\s+Unicast:\s+(\d|-)+,\s+(Multicast:\s+\d+|Ununicast:\s+(\d|-)+)\s*$`
+  match `\s+Broadcast:\s+(\d|-)+,\s+Jumbo:\s+(\d|-)+\s*$`
+  match `\s+Discard:\s+(\d|-)+,\s+Total\sError:\s+(\d|-)+\s*$`
+  match `\s+CRC:\s+(\d|-)+,\s+Giants:\s+(\d|-)+\s*$`
+  match `\s+Jabbers:\s+(\d|-)+,\s+Throttles:\s+(\d|-)+\s*$`
+  match `\s+Runts:\s+(\d|-)+,\s+Symbols:\s+(\d|-)+\s*$`
+  match `\s+Ignoreds:\s+(\d|-)+,\s+Frames:\s+(\d|-)+\s*$`
+  match `\s+Collisions:\s+(\d|-)+,\s+ExcessiveCollisions:\s+(\d|-)+\s*$`
+  match `\s+Late\sCollisions:\s+(\d|-)+,\s+Deferreds:\s+(\d|-)+\s*$`
+  match `\s+OAM\sCells:\s+(\d|-)+,\s+ASM\sCells:\s+(\d|-)+\s*$`
+  match `\s+Packet\sErrors:\s+(\d|-)+,\s+Packet\sDiscards:\s+(\d|-)+\s*$`
+  match `\s+Cell\sErrors:\s+(\d|-)+\s*$`
+  match `\s*Last\s+\d+\s+seconds`
+  match `\s*Input:\s+\d+\s+Packets,\s+\d+\s+Bytes`
+  match `\s*Output:\s+\d+\s+Packets,\s+\d+\s+Bytes`
+  match `\s*Mdi\s+:\s+`
+  match `-{6}`
+  match `\s*PortName` then goto Trunk
+  match `\s+`
+  match `.` then abort
+
+state Trunk
+  match `\s*-{6}`
+  match `\s*{{AGGREGATED_INTERFACES}}\s+\S+\s+\d+\s*$`
+  match `\s*The\s+Number\s+of\s+Ports\s+in\s+Trunk\s*:\s*\d+\s*$`
+  match `\s*The\s+Number\s+of\s+UP\s+Ports\s+in\s+Trunk\s*:\s*\d+\s*$`
+  match `\s*$` then goto Start
+  match `.` then abort

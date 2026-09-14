@@ -1,0 +1,34 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_acl_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ACL_NAME `.*?` carry
+field ACL_NUMBER `\d+` carry required
+field SN `\d+`
+field ACTION `deny|permit`
+field PROTOCOL `\d+|icmp(v6)?|tcp|udp|gre|igmp|ip(v6)?|ipinip|ospf`
+field SOURCE `((\d+.){3}\d+|[0-9a-fA-F]{1,4}([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4})[\/\s]((\d+.){3}\d+|\d+)`
+field SOURCE_PORT_MODIFIER `eq|lt|gt|range`
+field SOURCE_PORT_RANGE `(\S+)(\s(\S+))?`
+field DESTINATION `((\d+.){3}\d+|[0-9a-fA-F]{1,4}([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4})[\/\s]((\d+.){3}\d+|\d+)`
+field DESTINATION_PORT_MODIFIER `eq|lt|gt|range`
+field DESTINATION_PORT_RANGE `(\S+)(\s(\S+))?`
+field MATCHES `\d+`
+field DESCRIPTION `.*`
+
+state Start
+  match `\s*rule\s\d+\s(deny|permit)` then emit, fall-through
+  match `\S+\sIPv6\sACL\s` then emit, fall-through
+  match `\S+\sACL\s` then emit, fall-through
+  match `\s*Total\squantity\sof\snonempty\sACL\snumber\sis\s\d+\s*$`
+  match `\s*Total\snonempty\sacl6\snumber\sis\s\d+\s*$`
+  match `\S+\sIPv6\sACL\s{{ACL_NUMBER}}(\sname\s{{ACL_NAME}})?,\s\d+\srules?.*$`
+  match `\S+\sACL\s({{ACL_NAME}}\s)?{{ACL_NUMBER}},\s\d+\srules?.*$`
+  match `\s*Acl's\sstep\sis\s\d+\s*$`
+  match `\s*rule\s{{SN}}\s{{ACTION}}(\s{{PROTOCOL}})?(\ssource\s{{SOURCE}})?(\ssource-port\s{{SOURCE_PORT_MODIFIER}}\s{{SOURCE_PORT_RANGE}})?(\sdestination\s{{DESTINATION}})?(\sdestination-port\s{{DESTINATION_PORT_MODIFIER}}\s{{DESTINATION_PORT_RANGE}})?(\s\({{MATCHES}}\smatch(es)?\))?\s*$`
+  match `\s*rule\s\d+\sdescription\s"{{DESCRIPTION}}"\s*$`
+  match `\s*$`
+  match `.` then abort

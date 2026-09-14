@@ -1,0 +1,35 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_interface_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field PHY `down|[\*\^]down|up|up\(\w+\)`
+field PROTOCOL `down|[\*\^]down|up|up\(\w+\)`
+field INUTI `\d*\.?\d*%|\-\-`
+field OUTUTI `\d*\.?\d*%|\-\-`
+field INERRORS `\d+`
+field OUTERRORS `\d+`
+
+
+state Start
+  match `\s*{{INTERFACE}}\s+{{PHY}}\s+{{PROTOCOL}}\s+{{INUTI}}\s+{{OUTUTI}}\s+{{INERRORS}}\s+{{OUTERRORS}}` then emit
+  match `\s*PHY:\s+Physical\s*$`
+  match `\s*\*down:\s+administratively\s+down\s*$`
+  match `\s*\^down:\s+standby\s*$`
+  match `\s*#down:\s+LBDT\s+down\s*$`
+  match `\s*\(l\):\s+loopback\s*$`
+  match `\s*\(s\):\s+spoofing\s*$`
+  match `\s*\(E\):\s+E-Trunk\s+down\s*$`
+  match `\s*\(b\):\s+BFD\s+down\s*$`
+  match `\s*\(B\):\s+Bit-error-detection\s+down\s*$`
+  match `\s*\(e\):\s+ETHOAM\s+down\s*$`
+  match `\s*\(dl\):\s+DLDP\s+down\s*$`
+  match `\s*\(lb\):\s+LBDT\s+block\s*$`
+  match `\s*\(d\):\s+Dampening\s+Suppressed\s*$`
+  match `\s*\(v\):\s+VirtualPort\s*$`
+  match `\s*InUti/OutUti:\s+input\s+utility/output\s+utility\s*$`
+  match `\s*Interface\s+PHY\s+Protocol\s+InUti\s+OutUti\s+inErrors\s+outErrors\s*$`
+  match `.` then abort

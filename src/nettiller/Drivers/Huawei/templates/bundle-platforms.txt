@@ -1,0 +1,6 @@
+# The template platforms of the Huawei drivers: every name that DeviceDriver.GetTemplatePlatforms returns for a device type that the drivers of this package serve. A test keeps this list equal to that set.
+# The folder holds the templates, the catalog, the licence and the version of the collection they came from, and the platform file lies inside it because the package embeds the folder.
+
+huawei_vrp
+
+huawei_vrpv8 no-templates   # falls back to huawei_vrp

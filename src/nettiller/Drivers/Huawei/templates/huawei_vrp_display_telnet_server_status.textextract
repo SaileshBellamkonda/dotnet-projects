@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_telnet_server_status.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TELNET_IPV4_SERVER `\S+`
+field TELNET_IPV6_SERVER `\S+`
+field TELNET_SERVICE_PORT `\d+`
+field TELNET_SERVER_SOURCE_ADDRESS `\S+`
+field ACL4_NUMBER `\d+`
+field ACL6_NUMBER `\d+`
+
+state Start
+  match `\s*TELNET\s*IPv4\s*server\s*:\s*{{TELNET_IPV4_SERVER}}`
+  match `\s*TELNET\s*IPv6\s*server\s*:\s*{{TELNET_IPV6_SERVER}}`
+  match `\s*TELNET\s*server\s*port\s*:\s*{{TELNET_SERVICE_PORT}}`
+  match `\s*TELNET\s*server\s*source\s*address\s*:\s*{{TELNET_SERVER_SOURCE_ADDRESS}}`
+  match `\s*ACL4\s*number\s*:\s*{{ACL4_NUMBER}}`
+  match `\s*ACL6\s*number\s*:\s*{{ACL6_NUMBER}}`
+  match `\s*$`
+  match `.` then abort

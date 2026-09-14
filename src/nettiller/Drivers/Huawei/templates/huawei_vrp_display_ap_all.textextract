@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_ap_all.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field MAC_ADDRESS `\S+`
+field NAME `\S.+\S|\S+`
+field GROUP `\S+`
+field IP_ADDRESS `\S+`
+field TYPE `\S+`
+field STATE `\S+`
+field STA `\d+`
+field UPTIME `\S+`
+field EXTRA_INFO `\S+`
+field SCENE `\S+`
+
+state Start
+  match `\s*Total\s+AP\s+information:\s*$`
+  match `\s*fault\s+:\s+fault\s+\[\d+\]\s*$`
+  match `\s*idle\s+:\s+idle\s+\[\d+\]\s*$`
+  match `\s*nor\s+:\s+normal\s+\[\d+\]\s*$`
+  match `\s*stdby\s+:\s+standby\s+\[\d+\]\s*$`
+  match `\s*ExtraInfo\s+:\s+Extra\s+information\s*$`
+  match `\s*P\s+:\s+insufficient\s+power\s+supply\s*$`
+  match `\s*-+\s*$`
+  match `\s*ID\s+MAC\s+Name\s+Group\s+IP\s+Type\s+State\s+STA\s+Uptime\s+ExtraInfo\s+Scene\s*$`
+  match `\s*{{ID}}\s+{{MAC_ADDRESS}}\s+{{NAME}}\s+{{GROUP}}\s+(-|{{IP_ADDRESS}})\s+(-|{{TYPE}})\s+{{STATE}}\s+{{STA}}\s+(-|{{UPTIME}})\s+(-|{{EXTRA_INFO}})\s+(-|{{SCENE}})\s*$` then emit
+  match `\s*Total:\s+\d+\s*$`
+  match `.` then abort

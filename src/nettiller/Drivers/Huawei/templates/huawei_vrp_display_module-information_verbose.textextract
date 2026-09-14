@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_module-information_verbose.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MODULE `\w+`
+field VERSION `\w+`
+field INSTALL_TIME `\d+-\d+-\d+\s+\d+:\d+:\d+(?:\.\d+)?`
+field PACKAGE_NAME `\S+`
+field SLOT_ID_CPU_ID `\S+`
+field PROC_NAME `\w+`
+field TYPE `\w+`
+field FILE_NAME `\S+`
+field EFFECTIVE_TIME `\d+-\d+-\d+\s+\d+:\d+:\d+(?:\.\d+)?`
+
+state Start
+  match `{{MODULE}}\s+{{VERSION}}\s+{{INSTALL_TIME}}\s+{{PACKAGE_NAME}}` then emit
+  match `{{SLOT_ID_CPU_ID}}\s+{{PROC_NAME}}\s+{{TYPE}}\s+{{FILE_NAME}}\s+{{EFFECTIVE_TIME}}\s+{{MODULE}}` then emit
+  match `\s+Module\s+Information`
+  match `-+$`
+  match `Module\s+Version\s+InstallTime\s+PackageName`
+  match `Total\s+=\s+\d+`
+  match `\*+$`
+  match `\*\s+Information\s+about\s+patch\s+errors\s+is\s+as\s+follows:`
+  match `SlotID/CpuID\s+CurrentVersion`
+  match `No\s+patch\s+error\s+occurs\s+on\s+any\s+board`
+  match `Board\s+Info\s+:`
+  match `SlotID/CpuID\s+ProcName\s+Type\s+FileName\s+EffectiveTime\s+Module`
+  match `.` then abort

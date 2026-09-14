@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_temperature.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SLOTID `\S+` carry
+field PCB `\w+` required
+field STATUS `\w+` required
+field TEMPERATURE `\d+`
+
+state Start
+  match `{{SLOTID}}\s+:`
+  match `{{PCB}}\s+\d+\s+\d+\s+\d+\s+{{STATUS}}\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+{{TEMPERATURE}}` then emit
+  match `\s*Base-Board,`
+  match `PCB\s+I2C\s+Addr\s+Chl\s+Status\s+Minor\s+Major\s+Fatal\s+Adj_speed\s+Temp\s*$`
+  match `\s+TMin\s+Tmax\s+\(\S+\)\s*$`
+  match `-+`
+  match `\s*$`
+  match `.` then abort

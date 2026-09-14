@@ -1,0 +1,64 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_license_verbose.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ACTIVE_LICENSE `\S+` carry
+field LICENSE_STATE `\w+` carry
+field REVOKE_TICKET `.*` carry
+field LICENSE_MODE `\w+` carry
+field PRODUCT_NAME `\S+` carry
+field PRODUCT_VERSION `\w+` carry
+field LICENSE_FILE_ESN `\w+` carry
+field LICENSE_SERIAL_NO `\w+` carry
+field CREATOR `.*` carry
+field CREATED_TIME `\d+-\d+-\d+\s+\d+:\d+:\d+` carry
+field COUNTRY `\w+` carry
+field CUSTOM `.*` carry
+field OFFICE `\w+` carry
+field FEATURE_NAME `\w+`
+field AUTHORIZE_TYPE `\w+`
+field EXPIRED_DATE `\S+`
+field TRIAL_DAYS `\S+`
+field SALE_NAME `\S+`
+field ITEM_NAME `\S+`
+field ITEM_TYPE `\w+`
+field CONTROL_VALUE `\d+`
+field USED_VALUE `\d+`
+field ITEM_STATE `\w+`
+field ITEM_EXPIRED_DATE `\S+`
+field ITEM_TRIAL_DAYS `\d+`
+field DESCRIPTION `\S.+\S`
+
+state Start
+  match `\s*Active\s+license\s*:\s*{{ACTIVE_LICENSE}}\s*$`
+  match `\s*License\s+state\s*:\s*{{LICENSE_STATE}}\s*$`
+  match `\s*Revoke\s+ticket\s*:\s*{{REVOKE_TICKET}}\s*$`
+  match `\s*License\s+mode\s*:\s*{{LICENSE_MODE}}\s*$`
+  match `\s*Product\s+name\s*:\s*{{PRODUCT_NAME}}\s*$`
+  match `\s*Product\s+version\s*:\s*{{PRODUCT_VERSION}}\s*$`
+  match `\s*License\s+file\s+ESN\s*:\s*{{LICENSE_FILE_ESN}}\s*$`
+  match `\s*License\s+Serial\s+No\s*:\s*{{LICENSE_SERIAL_NO}}\s*$`
+  match `\s*Creator\s*:\s*{{CREATOR}}\s*$`
+  match `\s*Created\s+Time\s*:\s*{{CREATED_TIME}}\s*$`
+  match `\s*Country\s*:\s*{{COUNTRY}}\s*$`
+  match `\s*Custom\s*:\s*{{CUSTOM}}\s*$`
+  match `\s*Office\s*:\s*{{OFFICE}}\s*$`
+  match `\s*Feature\s+name\s*:\s*{{FEATURE_NAME}}\s*$`
+  match `\s*Authorize\s+type\s*:\s*{{AUTHORIZE_TYPE}}\s*$`
+  match `\s*Expired\s+date\s*:\s*{{EXPIRED_DATE}}\s*$`
+  match `\s*Trial\s+days\s*:\s*{{TRIAL_DAYS}}\s*$`
+  match `\s*Sale\s+name\s*:\s*{{SALE_NAME}}\s*$`
+  match `\s*Item\s+name\s*:\s*{{ITEM_NAME}}\s*$`
+  match `\s*Item\s+type\s*:\s*{{ITEM_TYPE}}\s*$`
+  match `\s*Control\s+value\s*:\s*{{CONTROL_VALUE}}\s*$`
+  match `\s*Used\s+value\s*:\s*{{USED_VALUE}}\s*$`
+  match `\s*Item\s+state\s*:\s*{{ITEM_STATE}}\s*$`
+  match `\s*Item\s+expired\s+date\s*:\s*{{ITEM_EXPIRED_DATE}}\s*$`
+  match `\s*Item\s+trial\s+days\s*:\s*{{ITEM_TRIAL_DAYS}}\s*$`
+  match `\s*Description\s*:\s*{{DESCRIPTION}}\s*$` then emit
+  match `.` then abort
+
+at-end discard

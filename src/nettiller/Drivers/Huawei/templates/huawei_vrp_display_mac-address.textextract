@@ -1,0 +1,19 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_mac-address.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field DESTINATION_ADDRESS `[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}`
+field DESTINATION_PORT `[^,\s]+`
+field TYPE `\S+`
+field VLAN_ID `\d+`
+
+state Start
+  match `\s*-+$`
+  match `\s+$`
+  match `\s*MAC\s+Address\s*VLAN\/VSI(?:\/BD)?\s*Learned-From\s*Type\s*$`
+  match `\s*{{DESTINATION_ADDRESS}}\s+{{VLAN_ID}}/([^/]+)(?:/([^/]+))?\s+{{DESTINATION_PORT}}\s+{{TYPE}}\s*$` then emit
+  match `\s*Total\s+items\s*displayed\s*=\s*\d+\s*$`
+  match `.` then abort

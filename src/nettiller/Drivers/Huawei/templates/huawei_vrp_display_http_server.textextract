@@ -1,0 +1,36 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_http_server.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field HTTP_SERVER_STATUS `\S+`
+field HTTP_SERVER_PORT `disabled|\d+\(\d+\)`
+field HTTP_TIMEOUT_INTERVAL `\d+`
+field CURRENT_ONLINE_USERS `\d+`
+field MAXIMUM_USERS_ALLOWED `\d+`
+field HTTPS_SERVER_STATUS `\S+`
+field HTTPS_SERVER_PORT `disabled|\d+\(\d+\)`
+field HTTP_SSL_POLICY `\S+`
+field HTTP_IPV6_SERVER_STATUS `\S+`
+field HTTP_IPV6_SERVER_PORT `disabled|\d+\(\d+\)`
+field HTTPS_IPV6_STATUS `disabled|\d+\(\d+\)`
+field HTTP_SERVER_SOURCE_ADDRESS `\S+`
+
+state Start
+  match `\s*HTTP\s*Server\s*Status\s*:\s*{{HTTP_SERVER_STATUS}}`
+  match `\s*HTTP\s*Server\s*Port\s*:\s*{{HTTP_SERVER_PORT}}`
+  match `\s*HTTP\s*Timeout\s*Interval\s*:\s*{{HTTP_TIMEOUT_INTERVAL}}`
+  match `\s*Current\s*Online\s*Users\s*:\s*{{CURRENT_ONLINE_USERS}}`
+  match `\s*Maximum\s*Users\s*Allowed\s*:\s*{{MAXIMUM_USERS_ALLOWED}}`
+  match `\s*HTTP\s*Secure-server\s*Status\s*:\s*{{HTTPS_SERVER_STATUS}}`
+  match `\s*HTTP\s*Secure-server\s*Port\s*:\s*{{HTTPS_SERVER_PORT}}`
+  match `\s*HTTP\s*SSL\s*Policy\s*:\s*{{HTTP_SSL_POLICY}}`
+  match `\s*HTTP\s*IPv6\s*Server\s*Status\s*:\s*{{HTTP_IPV6_SERVER_STATUS}}`
+  match `\s*HTTP\s*IPv6\s*Server\s*Port\s*:\s*{{HTTP_IPV6_SERVER_PORT}}`
+  match `\s*HTTP\s*IPv6\s*Secure-server\s*Status\s*:\s*{{HTTP_IPV6_SERVER_PORT}}`
+  match `\s*HTTP\s*IPv6\s*Secure-server\s*Port\s*:\s*{{HTTPS_IPV6_STATUS}}`
+  match `\s*HTTP\s*server\s*source\s*address\s*:\s*{{HTTP_SERVER_SOURCE_ADDRESS}}`
+  match `\s*$`
+  match `.` then abort

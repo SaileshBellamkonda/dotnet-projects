@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_traffic-filter_applied-record.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INSTANCE_TYPE `Interface|Traffic profile` carry
+field INSTANCE `\S+` required
+field DIRECTION `inbound|outbound` required
+field IP_VERSION `(ip|IP)v(4|6)`
+field ACL_NB `\d+`
+field ACL_NAME `\S+`
+
+state Start
+  match `-+`
+  match `\s*{{INSTANCE_TYPE}}\s+Direction\s+AppliedRecord\s*$`
+  match `\s*{{INSTANCE}}\s+{{DIRECTION}}\s+({{IP_VERSION}}\s+)?(ACL|acl)\s+name\s+{{ACL_NAME}}` then emit
+  match `\s*{{INSTANCE}}\s+{{DIRECTION}}\s+({{IP_VERSION}}\s+)?(ACL|acl)\s+{{ACL_NB}}` then emit
+  match `\s*Total:\d+\s*$`
+  match `.*$` then abort

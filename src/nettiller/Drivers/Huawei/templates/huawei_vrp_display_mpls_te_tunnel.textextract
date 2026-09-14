@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_mpls_te_tunnel.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field SOURCE `\d+\.\d+\.\d+\.\d+`
+field DESTINATION `\d+\.\d+\.\d+\.\d+`
+field ID `\d+`
+field IN_LABEL `\S+`
+field OUT_LABEL `\S+`
+field ROLE `\S+`
+field NAME `\S+`
+
+state Start
+  match `-+`
+  match `Ingress\s+LsrId\s+Destination\s+LSPID\s+In/OutLabel\s+R\s+Tunnel-name\s*$`
+  match `-+`
+  match `{{SOURCE}}\s+{{DESTINATION}}\s+{{ID}}?\s+{{IN_LABEL}}/{{OUT_LABEL}}\s+{{ROLE}}\s+{{NAME}}\s*$` then emit
+  match `-+`
+  match `\s*\*\s+means`
+  match `\s*\S:\s+\S+,\s+\S+:\s+\S+,`
+  match `\s*$`
+  match `.` then abort

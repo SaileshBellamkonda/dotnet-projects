@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_patch-information.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NAME `\S+`
+field VERSION `\w+`
+field STATE `\w+`
+field RUN_TIME `\S+\s+\S+`
+
+state Start
+  match `Patch\s+Package\s+Name\s*:\s*{{NAME}}`
+  match `Patch\s+Package\s+Version\s*:\s*{{VERSION}}`
+  match `Patch\s+Package\s+State\s*:\s*{{STATE}}`
+  match `Patch\s+Package\s+Run\s+Time\s*:\s*{{RUN_TIME}}`
+  match `.` then abort

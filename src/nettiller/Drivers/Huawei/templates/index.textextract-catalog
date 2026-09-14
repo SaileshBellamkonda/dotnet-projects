@@ -1,0 +1,58 @@
+# Converted from ntc_templates/templates/index of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract catalog syntax; the entries of platforms not listed in bundle-platforms.txt were removed; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+catalog 1
+
+# First line is the header fields for columns and is mandatory.
+# Regular expressions are supported in all fields except the first.
+# Last field supports variable length command completion.
+# abc[[xyz]] is expanded to abc(x(y(z)?)?)?, regexp inside [[]] is not supported
+#
+# Rules of Ordering:
+#  - OS in alphabetical order
+#  - Template name in length order (longest to shortest)
+#  - When Length is the same, use alphabetical order
+#  - Keep space between OS's
+#
+
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? v(l(a(n)?)?)?$` uses huawei_vrp_display_vlan, huawei_vrp_display_vlan_brief
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? traffic-filter applied-record` uses huawei_vrp_display_traffic-filter_applied-record
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? mod(u(l(e(-(i(n(f(o(r(m(a(t(i(o(n)?)?)?)?)?)?)?)?)?)?)?)?)?)?)? v(e(r(b(o(s(e)?)?)?)?)?)?` uses huawei_vrp_display_module-information_verbose
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? ip vpn(-(i(n(s(t(a(n(c(e)?)?)?)?)?)?)?)?)? interface` uses huawei_vrp_display_ip_vpn-instance_interface
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? snm(p(-(a(g(e(n(t)?)?)?)?)?)?)? c(o(m(m(u(n(i(t(y)?)?)?)?)?)?)?)? (r(e(a(d)?)?)?|w(r(i(t(e)?)?)?)?)` uses huawei_vrp_display_snmp-agent_community_read
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? ip(v6)? routi(n(g(-(t(a(b(l(e)?)?)?)?)?)?)?)? ve(r(b(o(s(e)?)?)?)?)?` uses huawei_vrp_display_ip_routing-table_verbose
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? inter(f(a(c(e)?)?)?)? des(c(r(i(p(t(i(o(n)?)?)?)?)?)?)?)?` uses huawei_vrp_display_interface_description
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? t(e(l(n(e(t)?)?)?)?)? s(e(r(v(e(r)?)?)?)?)? s(t(a(t(u(s)?)?)?)?)?` uses huawei_vrp_display_telnet_server_status
+entry `huawei_vrp` `d(i(s(p(l(a(y)?)?)?)?)?)? pa(t(c(h(-(i(n(f(o(r(m(a(t(i(o(n)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?` uses huawei_vrp_display_patch-information
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? service-set (id|name) \S+` uses huawei_vrp_display_service-set_id_id
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? inter(f(a(c(e)?)?)?)? br(i(e(f)?)?)?` uses huawei_vrp_display_interface_brief
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? ip vpn(-(i(n(s(t(a(n(c(e)?)?)?)?)?)?)?)?)?` uses huawei_vrp_display_ip_vpn-instance
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? lic(e(n(s(e)?)?)?)? ver(b(o(s(e)?)?)?)?` uses huawei_vrp_display_license_verbose
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? service-set all` uses huawei_vrp_display_service-set_all
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? ipv6 n(e(i(g(h(b(o(r(s)?)?)?)?)?)?)?)?` uses huawei_vrp_display_ipv6_neighbors
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? mpls te tunnel` uses huawei_vrp_display_mpls_te_tunnel
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? lldp nei(g(h(b(o(r)?)?)?)?)?` uses huawei_vrp_display_lldp_neighbor
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? h(t(t(p)?)?)? s(e(r(v(e(r)?)?)?)?)? *$` uses huawei_vrp_display_http_server
+entry `huawei_vrp` `disp(l(a(y)?)?)? mac(-(a(d(d(r(e(s(s)?)?)?)?)?)?)?)?` uses huawei_vrp_display_mac-address
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? tem(p(e(r(a(t(u(r(e)?)?)?)?)?)?)?)?` uses huawei_vrp_display_temperature
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? na(t)? ser(v(e(r)?)?)?` uses huawei_vrp_display_nat_server
+entry `huawei_vrp` `d(i(s(p(l(a(y)?)?)?)?)?)? nt(p)? st(a(t(u(s)?)?)?)?` uses huawei_vrp_display_ntp_status
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? sn l(i(c(e(n(c(e)?)?)?)?)?)?` uses huawei_vrp_display_sn_license
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? v(l(a(n)?)?)? b(r(i(e(f)?)?)?)?` uses huawei_vrp_display_vlan_brief
+entry `huawei_vrp` `vi(r(t(u(a(l(-(c(a(b(l(e(-(t(e(s(t)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?` uses huawei_vrp_virtual-cable-test
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? arp br(i(e(f)?)?)?` uses huawei_vrp_display_arp_brief
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? eth-t(r(u(n(k)?)?)?)?` uses huawei_vrp_display_eth-trunk
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? inter(f(a(c(e)?)?)?)?\s*((?!brief|counters|description).)*$` uses huawei_vrp_display_interface
+entry `huawei_vrp` `disp(l(a(y)?)?)? isis p(e(e(r)?)?)?` uses huawei_vrp_display_isis_peer
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? port vl(a(n)?)?` uses huawei_vrp_display_port_vlan
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? bgp peer` uses huawei_vrp_display_bgp_peer
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? acl(\si(p(v(6)?)?)?)? a(l(l)?)?` uses huawei_vrp_display_acl_all
+entry `huawei_vrp` `disp(l(a(y)?)?)? ar(p)? all` uses huawei_vrp_display_arp_all
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? star(t(u(p)?)?)?` uses huawei_vrp_display_startup
+entry `huawei_vrp` `dis(p(l(a(y)?)?)?)? ver(s(i(o(n)?)?)?)?` uses huawei_vrp_display_version
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? ap a(l(l)?)?` uses huawei_vrp_display_ap_all
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? de(v(i(c(e)?)?)?)?( a(l(l)?)?|c(a(r(d)?)?)?)?` uses huawei_vrp_display_device
+entry `huawei_vrp` `di(s(p(l(a(y)?)?)?)?)? v(l(a(n)?)?)?` uses huawei_vrp_display_vlan
+entry `huawei_vrp` `d(i(r)?)?` uses huawei_vrp_dir

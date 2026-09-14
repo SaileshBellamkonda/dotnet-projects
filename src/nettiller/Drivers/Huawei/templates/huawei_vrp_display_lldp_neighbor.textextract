@@ -1,0 +1,214 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_lldp_neighbor.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field LOCAL_INTERFACE `\S.+\S`
+field CHASSIS_TYPE `\S.+\S`
+field CHASSIS_ID `\S.+\S`
+field PORT_ID_TYPE `\S.+\S`
+field PORT_ID_SUBTYPE `\S.+\S`
+field MANUFACTURER `\S.+\S`
+field NEIGHBOR_PORT_ID `.*?`
+field NEIGHBOR_INTERFACE `\S.+\S`
+field NEIGHBOR_NAME `\S.+\S`
+field NEIGHBOR_DESCRIPTION `\S.+\S` collect placeholder "None"
+field SYSTEM_CAPABILITIES_SUPPORTED `\S.+\S`
+field CAPABILITIES `.*?`
+field MGMT_ADDRESS_TYPE `\S+`
+field MGMT_ADDRESS `\S+`
+field EXPIRED_TIME `\d+`
+field VLAN_ID `\d+`
+field VLAN_ID_AND_PROTOCOL `\S+|\S.+\S`
+field VLAN_NAME `\S.+\S`
+field SERIAL `\S.+\S`
+field OID `\S+`
+field AUTONEGOTIATION_SUPPORTED `\S+`
+field AUTONEGOTIATION_ENABLED `\S+`
+field OPERATION_MODE `\S.+\S`
+field POWER_PORT_CLASS `\S+`
+field PSE_POWER_PAIRSX `\S+|\S.+\S`
+field PSE_POWER_SUPPORTED `\S+`
+field PSE_POWER_ENABLED `\S+`
+field PSE_PAIRS_CONTROL_ABILITY `\S+`
+field POWER_PAIRS `\S+`
+field POWER_CLASS `\S+|\S.+\S`
+field POWER_CLASS_EXT `\S+|\S.+\S`
+field POWER_EXT_TYPE `\S+|\S.+\S`
+field PSE_ALLOCATED_MODE_POWER_A `\S+|\S.+\S`
+field PSE_ALLOCATED_MODE_POWER_B `\S+|\S.+\S`
+field PSE_POWERING_STATUS `\S+|\S.+\S`
+field PSE_AUTOCLASS_SUPPORT `\S+|\S.+\S`
+field PD_4PID `\S+|\S.+\S`
+field PD_LOAD `\S+|\S.+\S`
+field PD_POWERED_STATUS `\S+|\S.+\S`
+field DUAL_SIGNATURE_POWER_CLASSX_MODE_A `\S+|\S.+\S`
+field DUAL_SIGNATURE_POWER_CLASSX_MODE_B `\S+|\S.+\S`
+field AUTOCLASS_COMPLETED `\S+|\S.+\S`
+field AUTOCLASS_REQUEST `\S+|\S.+\S`
+field POWER_DOWN_REQUEST `\S+|\S.+\S`
+field POWER_DOWN_TIME `\S+|\S.+\S`
+field POWER_DOWN `\S+|\S.+\S`
+field POWER_CAPABILITY `\S+|\S.+\S`
+field POWER_UP_MODE `\S+|\S.+\S`
+field PORT_POWER_CLASSIFICATION `\S+`
+field LINK_AGGREGATION_SUPPORTED `\S+`
+field LINK_AGGREGATION_ENABLED `\S+`
+field AGGREGATION_PORT_ID `\d+`
+field PORT_IDENTITY `\S+|\S.+\S`
+field DISCOVERED_TIME `\S+|\S.+\S`
+field ENERGY_EFFICIENT_ETHERNET_SUPPORT `\S+|\S.+\S`
+field TRANSMIT_TW `\S+|\S.+\S`
+field RECEIVE_TW `\S+|\S.+\S`
+field FALLBACK_RECEIVE_TW `\S+|\S.+\S`
+field ECHO_TRANSMIT_TW `\S+|\S.+\S`
+field ECHO_RECEIVE_TW `\S+|\S.+\S`
+field NETWORK_CARD_ID `\S+|\S.+\S`
+field MAXIMUM_FRAME_SIZE `\d+`
+field MED_CAPABILITY `\S+|\S.+\S`
+field MED_DEVICE_TYPE `\S+|\S.+\S`
+field MED_DEVICE_CLASS `\S.+\S`
+field FIRMWARE_REVISION `\S.+\S`
+field HARDWARE_REVISION `\S.+\S`
+field SOFTWARE_REVISION `\S.+\S`
+field MODEL_NAME `\S.+\S`
+field ASSET_TRACKING_IDENTIFIER `\S.+\S`
+field MEDIA_POLICY_TYPE `\S.+\S`
+field UNKNOWN_POLICY `\S.+\S`
+field VLAN_TAGGED `\S+`
+field MEDIA_POLICY_VLAN_ID `\d+`
+field MEDIA_POLICY_L2_PRIORITY `\d+`
+field MEDIA_POLICY_DSCP `\d+`
+field POWER_TYPE `\S+|\S.+\S`
+field POWER_SOURCE `\S+|\S.+\S`
+field POWER_PRIORITY `\S+|\S.+\S`
+field PD_REQUESTED_POWER `\S+|\S.+\S`
+field PSE_ALLOCATED_POWER `\S+|\S.+\S`
+field PD_REQUESTED_POWER_MODE_A `\S+|\S.+\S`
+field PD_REQUESTED_POWER_MODE_B `\S+|\S.+\S`
+field PSE_MAXIMUM_AVAILABLE_POWER `\S+|\S.+\S`
+field PSE_POWER_PAIRS_EXT `\S+|\S.+\S`
+field POE_PSE_POWER_SOURCE `\S.+\S`
+field PORT_PSE_PRIORITY `\S.+\S`
+field PORT_AVAILABLE_POWER_VALUE `\d+`
+field LOCATION_FORMAT `\S.+\S`
+field LOCATION_INFORMATION `\S.+\S`
+
+
+state Start
+  match `\s*\w*(GigabitEthernet|GE)` then emit, fall-through
+  match `\s*{{LOCAL_INTERFACE}}\s+has\s+\d+\s+neighbor(s|\(s\)):\s*$`
+  match `\s*\S.+\S\s+has\s+\d+\s+neighbor(s|\(s\))\s*$`
+  match `\s*Neighbor\s+index\s*:\s*\d+\s*$`
+  match `\s*Chassis\s+type\s*:\s*{{CHASSIS_TYPE}}\s*$`
+  match `\s*Chassis\s+ID\s*:\s*{{CHASSIS_ID}}\s*$`
+  match `\s*Port\s+ID\s+type\s*:\s*{{PORT_ID_TYPE}}\s*$`
+  match `\s*Port\s+ID\s+subtype\s*:\s*{{PORT_ID_SUBTYPE}}\s*$`
+  match `\s*Port\s+ID\s*:\s*{{NEIGHBOR_PORT_ID}}\s*$`
+  match `\s*Port\s+description\s*:\s*{{NEIGHBOR_INTERFACE}}?\s*$`
+  match `\s*System\s+name\s*:\s*{{NEIGHBOR_NAME}}?\s*$`
+  match `\s*System\s+description\s*:\s*{{NEIGHBOR_DESCRIPTION}}\s*$` then goto SystemDescription
+  match `\s*System\s+capabilities\s+supported\s*:\s*{{SYSTEM_CAPABILITIES_SUPPORTED}}\s*$`
+  match `\s*System\s+capabilities\s+enabled\s*:\s*{{CAPABILITIES}}\s*$`
+  match `\s*Management\s+address\s+type\s*:\s*{{MGMT_ADDRESS_TYPE}}\s*$`
+  match `\s*Management\s+address\s*(value\s*)?:\s*{{MGMT_ADDRESS}}\s*$`
+  match `\s*OID\s*:\s*{{OID}}?\s*$`
+  match `\s*Expired\s+time\s*:\s*{{EXPIRED_TIME}}s\s*$`
+  match `\s*Port\s+VLAN\s+ID\(PVID\)\s*:\s*(--|{{VLAN_ID}})\s*$`
+  match `\s*Port\s+and\s+Protocol\s+VLAN\s+(supported|enabled|ID\(PPVID\))\s*:\s*(--|{{VLAN_ID_AND_PROTOCOL}})\s*$`
+  match `\s*VLAN\s+name\s+of\s+VLAN\s*(?:\d+\s*)?:\s*(--|{{VLAN_NAME}})\s*$`
+  match `\s*Protocol\s+identity`
+  match `\s*Auto-negotiation\s+supported\s*:\s*{{AUTONEGOTIATION_SUPPORTED}}\s*$`
+  match `\s*Auto-negotiation\s+enabled\s*:\s*{{AUTONEGOTIATION_ENABLED}}\s*$`
+  match `\s*OperMau\s*:\s*{{OPERATION_MODE}}\s*$`
+  match `\s*Power\s+port\s+class\s*:\s*{{POWER_PORT_CLASS}}\s*$`
+  match `\s*PSE\s+power\s+pairsx\s*:\s*{{PSE_POWER_PAIRSX}}\s*$`
+  match `\s*PSE\s+power\s+supported\s*:\s*{{PSE_POWER_SUPPORTED}}\s*$`
+  match `\s*PSE\s+power\s+enabled\s*:\s*{{PSE_POWER_ENABLED}}\s*$`
+  match `\s*PSE\s+pairs\s+control\s+ability\s*:\s*{{PSE_PAIRS_CONTROL_ABILITY}}\s*$`
+  match `\s*Power\s+pairs\s*:\s*{{POWER_PAIRS}}\s*$`
+  match `\s*Power\s+class\s*:\s*{{POWER_CLASS}}\s*$`
+  match `\s*Power\s+class\s+ext\s*:\s*{{POWER_CLASS_EXT}}\s*$`
+  match `\s*Power\s+(type|typex)(?:\s+ext)?\s*:\s*{{POWER_EXT_TYPE}}\s*$`
+  match `\s*PSE\s+allocated\s+power\s+mode\s+A\s+value\s*:\s*{{PSE_ALLOCATED_MODE_POWER_A}}\s*$`
+  match `\s*PSE\s+allocated\s+power\s+mode\s+B\s+value\s*:\s*{{PSE_ALLOCATED_MODE_POWER_B}}\s*$`
+  match `\s*PSE\s+powering\s+status\s*:\s*{{PSE_POWERING_STATUS}}\s*$`
+  match `\s*PSE\s+Autoclass\s+support\s*:\s*{{PSE_AUTOCLASS_SUPPORT}}\s*$`
+  match `\s*PD\s+4PID\s*:\s*{{PD_4PID}}\s*$`
+  match `\s*PD\s+Load\s*:\s*{{PD_LOAD}}\s*$`
+  match `\s*PD\s+powered\s+status\s*:\s*{{PD_POWERED_STATUS}}\s*$`
+  match `\s*Dual-signature\s+power\s+Classx\s+mode\s+A\s*:\s*{{DUAL_SIGNATURE_POWER_CLASSX_MODE_A}}\s*$`
+  match `\s*Dual-signature\s+power\s+Classx\s+mode\s+B\s*:\s*{{DUAL_SIGNATURE_POWER_CLASSX_MODE_B}}\s*$`
+  match `\s*Autoclass\s+completed\s*:\s*{{AUTOCLASS_COMPLETED}}\s*$`
+  match `\s*Autoclass\s+request\s*:\s*{{AUTOCLASS_REQUEST}}\s*$`
+  match `\s*Power\s+down\s+request\s*:\s*{{POWER_DOWN_REQUEST}}\s*$`
+  match `\s*Power\s+down\s+time\s*:\s*{{POWER_DOWN_TIME}}\s*$`
+  match `\s*Power\s+down\s*:\s*{{POWER_DOWN}}\s*$`
+  match `\s*Power\s+capability\s*:\s*{{POWER_CAPABILITY}}\s*$`
+  match `\s*Power-up\s+mode\s*:\s*{{POWER_UP_MODE}}\s*$`
+  match `\s*Port\s+power\s+classification\s*:\s*{{PORT_POWER_CLASSIFICATION}}\s*$`
+  match `\s*Link\s+aggregation\s+supported\s*:\s*{{LINK_AGGREGATION_SUPPORTED}}\s*$`
+  match `\s*Link\s+aggregation\s+enabled\s*:\s*{{LINK_AGGREGATION_ENABLED}}\s*$`
+  match `\s*Aggregation\s+port\s+ID\s*:\s*(--|{{AGGREGATION_PORT_ID}})\s*$`
+  match `\s*Port\s+Identity\s*:\s*(--|{{PORT_IDENTITY}})\s*$`
+  match `\s*Discovered\s+time\s*:\s*(--|{{DISCOVERED_TIME}})\s*$`
+  match `\s*EEE\s+support\s*:\s*(--|{{ENERGY_EFFICIENT_ETHERNET_SUPPORT}})\s*$`
+  match `\s*Transmit\s+Tw\s*:\s*(--|{{TRANSMIT_TW}})\s*$`
+  match `\s*Receive\s+Tw\s*:\s*(--|{{RECEIVE_TW}})\s*$`
+  match `\s*Fallback\s+Receive\s*Tw\s*:\s*(--|{{FALLBACK_RECEIVE_TW}})\s*$`
+  match `\s*Echo\s+Transmit\s+Tw\s*:\s*(--|{{ECHO_TRANSMIT_TW}})\s*$`
+  match `\s*Echo\s+Receive\s+Tw\s*:\s*(--|{{ECHO_RECEIVE_TW}})\s*$`
+  match `\s*Network\s+Card\s+ID\s*:\s*(--|{{NETWORK_CARD_ID}})\s*$`
+  match `\s*Maximum\s+frame\s+Size\s*:\s*(--|{{MAXIMUM_FRAME_SIZE}})\s*$`
+  match `\s*Med\s+capability\s*:\s*(--|{{MED_CAPABILITY}})\s*$`
+  match `\s*Med\s+device\s+type\s*:\s*(--|{{MED_DEVICE_TYPE}})\s*$`
+  match `\s*MED\s+Device\s+information\s*$`
+  match `\s*Device\s+class\s*:\s*{{MED_DEVICE_CLASS}}\s*$`
+  match `\s*HardwareRev\s*:\s*{{HARDWARE_REVISION}}\s*$`
+  match `\s*FirmwareRev\s*:\s*(NA|{{FIRMWARE_REVISION}})\s*$`
+  match `\s*SoftwareRev\s*:\s*{{SOFTWARE_REVISION}}\s*$`
+  match `\s*SerialNum\s*:\s*(NA|{{SERIAL}})\s*$`
+  match `\s*Manufacturer\s+name\s*:\s*{{MANUFACTURER}}\s*$`
+  match `\s*Model\s+name\s*:\s*{{MODEL_NAME}}\s*$`
+  match `\s*Asset\s+tracking\s+identifier\s*:\s*(NA|{{ASSET_TRACKING_IDENTIFIER}})\s*$`
+  match `\s*Media\s+policy\s+type\s*:\s*{{MEDIA_POLICY_TYPE}}\s*$`
+  match `\s*Unknown\s+Policy\s*:\s*{{UNKNOWN_POLICY}}\s*$`
+  match `\s*VLAN\s+tagged\s*:\s*{{VLAN_TAGGED}}\s*$`
+  match `\s*Media\s+policy\s+VlanID\s*:\s*{{MEDIA_POLICY_VLAN_ID}}\s*$`
+  match `\s*Media\s+policy\s+L2\s+priority\s*:\s*{{MEDIA_POLICY_L2_PRIORITY}}\s*$`
+  match `\s*Media\s+policy\s+Dscp\s*:\s*{{MEDIA_POLICY_DSCP}}\s*$`
+  match `\s*Power\s+(T|t)ype\s*:\s*{{POWER_TYPE}}\s*$`
+  match `\s*Power\s+source\s*:\s*{{POWER_SOURCE}}\s*$`
+  match `\s*Power\s+priority\s*:\s*{{POWER_PRIORITY}}\s*$`
+  match `\s*PD\s+requested\s+power\s+value\s*:\s*{{PD_REQUESTED_POWER}}\s*$`
+  match `\s*PSE\s+allocated\s+power\s+value\s*:\s*{{PSE_ALLOCATED_POWER}}\s*$`
+  match `\s*PD\s+requested\s+power\s+mode\s+A\s+value\s*:\s*{{PD_REQUESTED_POWER_MODE_A}}\s*$`
+  match `\s*PD\s+requested\s+power\s+mode\s+B\s+value\s*:\s*{{PD_REQUESTED_POWER_MODE_B}}\s*$`
+  match `\s*PSE\s+maximum\s+available\s+power\s*:\s*{{PSE_MAXIMUM_AVAILABLE_POWER}}\s*$`
+  match `\s*PSE\s+power\s+pairs\s+ext\s*:\s*{{PSE_POWER_PAIRS_EXT}}\s*$`
+  match `\s*PoE\s+PSE\s+power\s+source\s*:\s*{{POE_PSE_POWER_SOURCE}}\s*$`
+  match `\s*Port\s+PSE\s+Priority\s*:\s*{{PORT_PSE_PRIORITY}}s*$`
+  match `\s*Port\s+Available\s+power\s+value\s*:\s*{{PORT_AVAILABLE_POWER_VALUE}}\s*$`
+  match `\s*Location\s+format\s*:\s*{{LOCATION_FORMAT}}\s*$`
+  match `\s*Location\s+information\s*:\s*{{LOCATION_INFORMATION}}\s*$`
+  match `\s*Ca\s+type\s+Ca\s+value\s*$`
+  match `\s*Unrecognized\s+organizationally\s+defined\s+TLV\s*$`
+  match `\s*TLV\s+OUI\s*:\s*(\S+|\S.+\S)\s*$`
+  match `\s*TLV\s+subtype\s*:\s*(\S+|\S.+\S)\s*$`
+  match `\s*Index\s*:\s*(\S+|\S.+\S)\s*$`
+  match `\s*TLV\s+information\s*:\s*(\S+|\S.+\S)\s*$`
+  match `\s*Device\s+\d+\s+infor?mation:\s*$`
+  match `\s+Device\s+(serial\s+number|model\s+name)\s*:`
+  match `\s+$`
+  match `.` then abort
+
+state SystemDescription
+  match `\s*System\s+capabilities\s+supported\s*:\s*{{SYSTEM_CAPABILITIES_SUPPORTED}}\s*$` then goto Start
+  match `\s*System\s+capabilities\s+enabled\s*:\s*{{CAPABILITIES}}\s*$` then goto Start
+  match `\s*Management\s+address\s+type\s*:\s*{{MGMT_ADDRESS_TYPE}}\s*$` then goto Start
+  match `\s*Management\s+address\s*(value\s*)?:\s*{{MGMT_ADDRESS}}\s*$` then goto Start
+  match `\s*Expired\s+time\s*:\s*{{EXPIRED_TIME}}s\s*$` then goto Start
+  match `\s*{{NEIGHBOR_DESCRIPTION}}\s*$`
+  match `.` then abort

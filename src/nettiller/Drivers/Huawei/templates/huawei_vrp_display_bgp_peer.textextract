@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/huawei_vrp_display_bgp_peer.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field PEER `\S+`
+field ASN `\d+(\.\d+)?`
+field MSG_RCVD `\d+`
+field MSG_SENT `\d+`
+field OUT_Q `\d+`
+field UP_DOWN `\S+`
+field STATE `\w+`
+field PREF_RCVD `\d+`
+
+state Start
+  match `\s+{{PEER}}\s+\d+\s+{{ASN}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}\s+{{OUT_Q}}\s+{{UP_DOWN}}\s+{{STATE}}\s+{{PREF_RCVD}}` then emit
+  match `\s+Status\s+codes`
+  match `\s+BGP\s+[Ll]ocal\s+router\s+ID`
+  match `\s+[Ll]ocal\s+AS\s+number`
+  match `\s+Peers\s+in\s+established\s+state`
+  match `\s+Total\s+number\s+of(\s+dynamic)?\s+peers`
+  match `\s+Peer\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+OutQ\s+Up/Down\s+State\s+PrefRcv`
+  match `.` then abort
