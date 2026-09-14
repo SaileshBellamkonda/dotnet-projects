@@ -1,0 +1,32 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_dhcp-server_lease_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field FLAG `[XRDB]+`
+field COMMENT `.*`
+field ADDRESS `\S+`
+field MAC_ADDRESS `(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}`
+field CLIENT_ID `\S+`
+field ADDRESS_LISTS `\S+`
+field SERVER `\S+`
+field DHCP_OPTION `\S+`
+field STATUS `\S+`
+field EXPIRES_AFTER `\S+`
+field LAST_SEEN `\S+`
+field AGE `\S+`
+field ACTIVE_ADDRESS `\S+`
+field ACTIVE_MAC_ADDRESS `(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}`
+field ACTIVE_CLIENT_ID `\S+`
+field ACTIVE_SERVER `\S+`
+field HOST_NAME `\S+`
+field SRC_MAC_ADDRESS `(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}`
+field CLASS_ID `\S+|\S.+\S`
+
+state Start
+  match `\s*{{INDEX}}(?:\s+{{FLAG}})?(?:\s+comment={{COMMENT}})?\s+address={{ADDRESS}}(?:\s+mac-address={{MAC_ADDRESS}})?(?:\s+client-id=(?:\"?(\b{{CLIENT_ID}}\b)?\"?))?(?:\s+address-lists=(?:\"?(\b{{ADDRESS_LISTS}}\b)?\"?))?(?:\s+server={{SERVER}})?(?:\s+dhcp-option=(?:\"?(\b{{DHCP_OPTION}}\b)?\"?))?(?:\s+status={{STATUS}})?(?:\s+expires-after={{EXPIRES_AFTER}})?(?:\s+last-seen={{LAST_SEEN}})?(?:\s+age={{AGE}})?(?:\s+active-address={{ACTIVE_ADDRESS}})?(?:\s+active-mac-address={{ACTIVE_MAC_ADDRESS}})?(?:\s+active-client-id=(?:\"?(\b{{ACTIVE_CLIENT_ID}}\b)?\"?))?(?:\s+active-server={{ACTIVE_SERVER}})?(?:\s+host-name=(?:\"?(\b{{HOST_NAME}}\b)?\"?))?(?:\s+src-mac-address={{SRC_MAC_ADDRESS}})?(\s+class-id={{CLASS_ID}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

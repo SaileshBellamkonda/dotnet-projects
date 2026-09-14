@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field DYNAMIC `D`
+field STATUS `X|R`
+field SLAVE `S`
+field COMMENT `.*`
+field NAME `.*?`
+field DEFAULT_NAME `\S+`
+field TYPE `\S+`
+field MTU `\d+|auto`
+field ACTUAL_MTU `\d+`
+field L2MTU `\d+|auto`
+field MAX_L2MTU `\d+`
+field VRF `.*?`
+field MAC_ADDRESS `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field FAST_PATH `\S+`
+field LAST_LINK_DOWN_TIME `\S+\s\S+`
+field LAST_LINK_UP_TIME `\S+\s\S+`
+field LINK_DOWNS `\d+`
+
+state Start
+  match `\s*{{ID}}\s+(?:{{DYNAMIC}})?(?:{{STATUS}}|\s)?(?:{{SLAVE}})?\s+(comment={{COMMENT}}\s+)?name={{NAME}}(\s+default-name={{DEFAULT_NAME}})?\s+type={{TYPE}}(\s+mtu={{MTU}})?(\s+actual-mtu={{ACTUAL_MTU}})?(\s+l2mtu={{L2MTU}})?(\s+max-l2mtu={{MAX_L2MTU}})?(\s+vrf={{VRF}})?(\s+mac-address={{MAC_ADDRESS}})?(\s+fast-path={{FAST_PATH}})?(\s+last-link-down-time={{LAST_LINK_DOWN_TIME}})?(\s+last-link-up-time={{LAST_LINK_UP_TIME}})?(\s+link-downs={{LINK_DOWNS}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

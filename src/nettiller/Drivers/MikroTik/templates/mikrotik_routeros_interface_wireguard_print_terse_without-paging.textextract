@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_wireguard_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field RUNNING `R`
+field NAME `\S.+\S|\S+`
+field MTU `\d+`
+field LISTEN_PORT `\d+`
+field PRIVATE_KEY `\S+`
+field PUBLIC_KEY `\S+`
+
+state Start
+  match `\s*{{INDEX}}\s+{{RUNNING}}\s+name={{NAME}}\s+mtu={{MTU}}\s+listen-port={{LISTEN_PORT}}\s+private-key={{PRIVATE_KEY}}\s+public-key={{PUBLIC_KEY}}` then emit
+  match `.*` then abort

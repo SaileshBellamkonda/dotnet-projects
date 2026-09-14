@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_lte_apn_print_terse.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field FLAGS `[X\*]+`
+field NAME `\S+`
+field APN `\S+`
+field IP_TYPE `\S+`
+field USE_PEER_DNS `yes|no`
+field USE_NETWORK_APN `yes|no`
+field ADD_DEFAULT_ROUTE `yes|no`
+field DEFAULT_ROUTE_DISTANCE `\d+`
+field AUTHENTICATION `\S+`
+
+state Start
+  match `{{INDEX}}\s+({{FLAGS}}\s+)?name={{NAME}}\s+apn={{APN}}\s+use-peer-dns={{USE_PEER_DNS}}\s+use-network-apn={{USE_NETWORK_APN}}\s+add-default-route={{ADD_DEFAULT_ROUTE}}\s+default-route-distance={{DEFAULT_ROUTE_DISTANCE}}\s+ip-type={{IP_TYPE}}\s+authentication={{AUTHENTICATION}}\s*$`
+  match `\s*$`
+  match `.` then abort

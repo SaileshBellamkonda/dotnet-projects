@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_address_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NUM `\d+`
+field FLAGS `(?:X|I|D)+`
+field COMMENT `.*`
+field IP `\S+`
+field SUBNET `\d+`
+field NETWORK `\S+`
+field INTERFACE `.*?`
+
+state Start
+  match `\s*Flags:`
+  match `\s*Columns:\s*ADDRESS,\s*NETWORK,\s*INTERFACE\s*$`
+  match `\s*#\s+ADDRESS\s+NETWORK\s+INTERFACE\s*$` then goto IPsTable
+  match `\s*$`
+  match `.` then abort
+
+state IPsTable
+  match `\s*{{NUM}}\s+(?:{{FLAGS}}\s+)?{{IP}}/{{SUBNET}}\s+{{NETWORK}}\s+{{INTERFACE}}\s*$` then emit
+  match `\s*;{3}\s*{{COMMENT}}\s*$`
+  match `\s*{{NUM}}\s+(?:{{FLAGS}}\s+)?;;;\s+{{COMMENT}}\s*$`
+  match `\s*{{IP}}/{{SUBNET}}\s+{{NETWORK}}\s+{{INTERFACE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

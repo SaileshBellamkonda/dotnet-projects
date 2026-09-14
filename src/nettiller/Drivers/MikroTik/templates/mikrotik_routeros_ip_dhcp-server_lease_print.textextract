@@ -1,0 +1,29 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_dhcp-server_lease_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NUMBER `\d+`
+field FLAGS `[XRDB]+`
+field ADDRESS `\S+`
+field MAC_ADDRESS `(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}`
+field HOST_NAME `\S+`
+field SERVER `\S+`
+field RATE_LIMIT `\S+`
+field STATUS `\S+`
+field LAST_SEEN `\S+`
+
+state Start
+  match `\s*Flags:\s+\w\s+-\s+\S+`
+  match `\s*Columns:\s+ADDRESS,\s+MAC-ADDRESS,\s+HOST-NAME,\s+SERVER,\s+STATUS,\s+LAST-SEEN\s*$`
+  match `\s*(#|Columns:)\s+ADDRESS,?\s+MAC-ADDRESS,?\s+HOST-NAME,?\s+SERVER,?\s+(?:RATE-LIMIT,?\s+)?STATUS,?\s+LAST-SEEN,?\s*$` then goto EntriesTable
+  match `.` then abort
+
+state EntriesTable
+  # Impossible to separate HOST-NAME and SERVER? Have the same regex, can be empty,
+  # are next to each other -> use '...print terse...' version of the command
+  match `\s*{{NUMBER}}(?:\s+{{FLAGS}})?\s+{{ADDRESS}}(?:\s+{{MAC_ADDRESS}})?(?:\s+{{HOST_NAME}})?\s+{{SERVER}}(?:\s+{{RATE_LIMIT}})?\s+{{STATUS}}\s+{{LAST_SEEN}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

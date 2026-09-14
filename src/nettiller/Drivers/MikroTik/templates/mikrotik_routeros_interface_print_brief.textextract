@@ -1,0 +1,28 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_print_brief.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field DYNAMIC `D`
+field STATUS `X|R`
+field SLAVE `S`
+field NAME `\S+`
+field TYPE `\S+`
+field ACTUAL_MTU `\d+`
+field L2MTU `\d+`
+field MAX_L2MTU `\d+`
+field MAC_ADDRESS `[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}`
+
+state Start
+  match `\s*Flags:\s+D\s+-\s+dynamic,\s+X\s+-\s+disabled,\s+R\s+-\s+running,\s+S\s+-\s+slave\s*$`
+  match `\s*#\s+NAME\s+TYPE\s+ACTUAL-MTU\s+L2MTU\s+MAX-L2MTU\s+MAC-ADDRESS\s*$` then goto IfaceTable
+  match `\s*$`
+  match `.` then abort
+
+state IfaceTable
+  match `\s*{{ID}}(?:\s+{{DYNAMIC}})?(?:\s*{{STATUS}})?(?:\s*{{SLAVE}})?\s+{{NAME}}\s+{{TYPE}}\s+{{ACTUAL_MTU}}(?:\s+{{L2MTU}})?(?:\s+{{MAX_L2MTU}})?(?:\s+{{MAC_ADDRESS}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

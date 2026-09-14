@@ -1,0 +1,45 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_tool_speed-test_address.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ADDRESS `\S+`
+field STATUS `.*`
+field TIME_REMAINING `\d+\w+`
+field PING_MIN `\S+`
+field PING_AVG `\S+`
+field PING_MAX `\S+`
+field JITTER_MIN `\S+`
+field JITTER_AVG `\S+`
+field JITTER_MAX `\S+`
+field LOSS `\d+%\s*\(\d+/\d+\)`
+field TCP_DOWNLOAD_BW `\S+`
+field TCP_DOWNLOAD_LOCAL_CPU `\d+`
+field TCP_DOWNLOAD_REMOTE_CPU `\d+`
+field TCP_UPLOAD_BW `\S+`
+field TCP_UPLOAD_LOCAL_CPU `\d+`
+field TCP_UPLOAD_REMOTE_CPU `\d+`
+field UDP_DOWNLOAD_BW `\S+`
+field UDP_DOWNLOAD_LOCAL_CPU `\d+`
+field UDP_DOWNLOAD_REMOTE_CPU `\d+`
+field UDP_UPLOAD_BW `\S+`
+field UDP_UPLOAD_LOCAL_CPU `\d+`
+field UDP_UPLOAD_REMOTE_CPU `\d+`
+
+state Start
+  match `\s*address:\s*{{ADDRESS}}\s*$`
+  match `\s*status:\s*{{STATUS}}\s*$`
+  match `\s*time-remaining:\s*{{TIME_REMAINING}}\s*$`
+  match `\s*ping-min-avg-max:\s*{{PING_MIN}}\s+/\s+{{PING_AVG}}\s+/\s+{{PING_MAX}}\s*$`
+  match `\s*jitter-min-avg-max:\s*{{JITTER_MIN}}\s+/\s+{{JITTER_AVG}}\s+/\s+{{JITTER_MAX}}\s*$`
+  match `\s*loss:\s*{{LOSS}}\s*$`
+  match `\s*tcp-download:\s*{{TCP_DOWNLOAD_BW}}(\s+local-cpu-load:\s*{{TCP_DOWNLOAD_LOCAL_CPU}}%)?(\s+remote-cpu-load:\s*{{TCP_DOWNLOAD_REMOTE_CPU}}%)?\s*$`
+  match `\s*tcp-upload:\s*{{TCP_UPLOAD_BW}}(\s+local-cpu-load:\s*{{TCP_UPLOAD_LOCAL_CPU}}%)?(\s+remote-cpu-load:\s*{{TCP_UPLOAD_REMOTE_CPU}}%)?\s*$`
+  match `\s*udp-download:\s*{{UDP_DOWNLOAD_BW}}(\s+local-cpu-load:\s*{{UDP_DOWNLOAD_LOCAL_CPU}}%)?(\s+remote-cpu-load:\s*{{UDP_DOWNLOAD_REMOTE_CPU}}%)?\s*$`
+  match `\s*udp-upload:\s*{{UDP_UPLOAD_BW}}(\s+local-cpu-load:\s*{{UDP_UPLOAD_LOCAL_CPU}}%)?(\s+remote-cpu-load:\s*{{UDP_UPLOAD_REMOTE_CPU}}%)?\s*$`
+  match `\s*--\s+\[Q\s+quit\|D\s+dump\|C-z\s+pause\]\s*$`
+  match `\s*--\s+\[Q\s+quit\|C-z\s+pause\]\s*$`
+  match `\s*$`
+  match `.` then abort

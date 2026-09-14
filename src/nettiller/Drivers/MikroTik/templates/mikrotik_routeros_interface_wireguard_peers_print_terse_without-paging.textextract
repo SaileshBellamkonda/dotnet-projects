@@ -1,0 +1,27 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_wireguard_peers_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field INTERFACE `\S.+\S|\S+`
+field NAME `\S.+\S|\S+`
+field PUBLIC_KEY `\S+`
+field PRIVATE_KEY `\S+`
+field ENDPOINT_ADDRESS `\S+`
+field ENDPOINT_PORT `\d+`
+field CURRENT_ENDPOINT_ADDRESS `\S+`
+field CURRENT_ENDPOINT_PORT `\d+`
+field ALLOWED_ADDRESS `\S+`
+field PRESHARED_KEY `\S+`
+field CLIENT_ADDRESS `\S+`
+field CLIENT_ENDPOINT `\S+`
+field RX_BYTES `\S+`
+field TX_BYTES `\S+`
+field LAST_HANDSHAKE `\S+`
+
+state Start
+  match `\s*{{INDEX}}\s+interface={{INTERFACE}}\s+name={{NAME}}\s+public-key={{PUBLIC_KEY}}?\s+private-key={{PRIVATE_KEY}}?\s+endpoint-address={{ENDPOINT_ADDRESS}}?\s+endpoint-port={{ENDPOINT_PORT}}?\s+current-endpoint-address={{CURRENT_ENDPOINT_ADDRESS}}?\s+current-endpoint-port={{CURRENT_ENDPOINT_PORT}}?\s+allowed-address={{ALLOWED_ADDRESS}}?\s+preshared-key={{PRESHARED_KEY}}?\s+client-address={{CLIENT_ADDRESS}}?\s+client-endpoint={{CLIENT_ENDPOINT}}?\s+rx={{RX_BYTES}}?\s+tx={{TX_BYTES}}?\s+last-handshake={{LAST_HANDSHAKE}}?\s*$` then emit
+  match `.` then abort

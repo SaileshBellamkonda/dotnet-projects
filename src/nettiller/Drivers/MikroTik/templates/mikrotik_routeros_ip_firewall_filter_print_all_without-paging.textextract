@@ -1,0 +1,40 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_firewall_filter_print_all_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+` key
+field FLAGS `[XID]+`
+field COMMENT `\S+[\S ]*\S`
+field CHAIN `input|forward|output`
+field ACTION `accept|add-dst-to-address-list|add-src-to-address-list|drop|fasttrack-connection|jump|log|passthrough|reject|return|tarpit`
+field HW_OFFLOAD `yes|no`
+field CONNECTION_STATE `\S+`
+field CONNECTION_NAT_STATE `\S+`
+field PROTOCOL `!?(dccp|egp|etherip|gre|icmp|idpr-cmtp|ipencap|ipsec-ah|ipv6-encap|ipv6-nonxt|ipv6-route|l2tp|pim|rdp|rsvp|st|udp|vmtp|xns-idp|ddp|encap|ggp|hmp|icmpv6|igmp|ipip|ipsec-esp|ipv6-frag|ipv6-opts|iso-tp4|ospf|pup|rspf|sctp|tcp|udp-lite|vrrp|xtp)`
+field SRC_ADDRESS `[\w!.:/\d]+`
+field SRC_ADDRESS_LIST `\S+`
+field SRC_PORT `\S+`
+field IN_INTERFACE_LIST `\S+`
+field OUT_INTERFACE_LIST `\S+`
+field IN_INTERFACE `\S+`
+field OUT_INTERFACE `\S+`
+field IPSEC_POLICY `\S+`
+field DST_ADDRESS `[\w!.:/\d]+`
+field DST_ADDRESS_LIST `\S+`
+field DST_PORT `\S+`
+field SRC_MAC_ADDRESS `\S+`
+field LOG `yes|no`
+field LOG_PREFIX `(\S+[\S ]+)?`
+
+state Start
+  match `Flags:.*$` then goto FirewallTable
+
+state FirewallTable
+  match `\s?{{INDEX}}\s+({{FLAGS}})?\s+;;;\s{{COMMENT}}`
+  match `\s+chain={{CHAIN}}(\saction={{ACTION}})?(\shw-offload={{HW_OFFLOAD}})?(\sconnection-state={{CONNECTION_STATE}})?(\sconnection-nat-state={{CONNECTION_NAT_STATE}})?\s*(\sprotocol={{PROTOCOL}})?(\ssrc-address={{SRC_ADDRESS}})?(\sdst-address={{DST_ADDRESS}})?(\ssrc-address-list={{SRC_ADDRESS_LIST}})?(\sdst-address-list={{DST_ADDRESS_LIST}})?(\sin-interface-list={{IN_INTERFACE_LIST}})?(\sout-interface-list={{OUT_INTERFACE_LIST}})?(\ssrc-port={{SRC_PORT}})?(\sdst-port={{DST_PORT}})?(\ssrc-mac-address={{SRC_MAC_ADDRESS}})?(\sin-interface={{IN_INTERFACE}})?(\sout-interface={{OUT_INTERFACE}})?(\sipsec-policy={{IPSEC_POLICY}})?(\slog={{LOG}})?(\slog-prefix="{{LOG_PREFIX}}")?\s*$` then emit
+  match `\s?{{INDEX}}\s+({{FLAGS}})?\s+chain={{CHAIN}}(\saction={{ACTION}})?(\shw-offload={{HW_OFFLOAD}})?(\sconnection-state={{CONNECTION_STATE}})?(\sconnection-nat-state={{CONNECTION_NAT_STATE}})?(\sprotocol={{PROTOCOL}})?(\ssrc-address={{SRC_ADDRESS}})?(\sdst-address={{DST_ADDRESS}})?(\ssrc-address-list={{SRC_ADDRESS_LIST}})?(\sdst-address-list={{DST_ADDRESS_LIST}})?(\sin-interface-list={{IN_INTERFACE_LIST}})?(\sout-interface-list={{OUT_INTERFACE_LIST}})?(\ssrc-port={{SRC_PORT}})?(\sdst-port={{DST_PORT}})?(\ssrc-mac-address={{SRC_MAC_ADDRESS}})?(\sin-interface={{IN_INTERFACE}})?(\sout-interface={{OUT_INTERFACE}})?(\sipsec-policy={{IPSEC_POLICY}})?(\slog={{LOG}})?(\slog-prefix="{{LOG_PREFIX}}")?\s*$` then emit
+  match `\s*(?:\d{2}:){2}\d{2}\s+echo:\s*.*$`
+  match `.` then abort

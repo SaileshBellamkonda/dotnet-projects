@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_log_print_detail_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field MONTH `\w{3}`
+field DAY `\d{2}`
+field YEAR `\d{4}`
+field HOUR `\d{2}`
+field MINUTE `\d{2}`
+field SECOND `\d{2}`
+field TOPIC `\S+`
+field MESSAGE `.+`
+# Aggregating values
+field DATETIME `(\w{3}/\d{2}(/\d{4})?\s+)?\d{2}:\d{2}:\d{2}`
+field WHOLE_MESSAGE `.+?`
+
+state Start
+  # Check the general structure to skip all the data that are not log messages
+  match `\s*time={{DATETIME}}\s+{{WHOLE_MESSAGE}}\s*$` then goto LogMessages
+
+state LogMessages
+  # Here we do more general parsing to get the log messages' time and text as a whole
+  match `\s*time={{DATETIME}}\s+{{WHOLE_MESSAGE}}\s*$` then fall-through
+  # and then extract specific values
+  match `\s*time=({{MONTH}}/{{DAY}}(/{{YEAR}})?\s+)?{{HOUR}}:{{MINUTE}}:{{SECOND}}\s+topics={{TOPIC}}\s+message=\"{{MESSAGE}}\"\s*$` then emit
+  match `\s*$`
+  match `.` then abort

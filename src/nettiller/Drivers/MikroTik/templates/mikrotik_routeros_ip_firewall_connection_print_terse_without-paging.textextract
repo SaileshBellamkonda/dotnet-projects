@@ -1,0 +1,47 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_firewall_connection_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field EXPECTED `E`
+field SEEN_REPLY `S`
+field ASSURED `A`
+field CONFIRMED `C`
+field DYING `D`
+field FASTTRACK `F`
+field HARDWARE_OFFLOAD `H`
+field SOURCE_NAT `s`
+field DESTINATION_NAT `d`
+field PROTOCOL `\w+`
+field SOURCE_ADDRESS `\S+`
+field SOURCE_PORT `\S+`
+field DESTINATION_ADDRESS `\S+`
+field DESTINATION_PORT `\S+`
+field REPLY_SOURCE_ADDRESS `\S+`
+field REPLY_SOURCE_PORT `\S+`
+field REPLY_DESTINATION_ADDRESS `\S+`
+field REPLY_DESTINATION_PORT `\S+`
+field TCP_STATE `\S+`
+field ICMP_TYPE `\d+`
+field ICMP_CODE `\d+`
+field ICMP_ID `\d+`
+field TIMEOUT `\S+`
+field ORIGIN_PACKETS `\d.+\d|\d+`
+field ORIGIN_BYTES `\d.+\d|\d+`
+field ORIGIN_FASTTRACK_PACKETS `\d.+\d|\d+`
+field ORIGIN_FASTTRACK_BYTES `\d.+\d|\d+`
+field REPLY_PACKETS `\d.+\d|\d+`
+field REPLY_BYTES `\d.+\d|\d+`
+field REPLY_FASTTRACK_PACKETS `\d.+\d|\d+`
+field REPLY_FASTTRACK_BYTES `\d.+\d|\d+`
+field ORIGIN_RATE `\S+`
+field REPLY_RATE `\S+`
+
+state Start
+  # Copy flags for new lines: ${EXPECTED}\s*${SEEN_REPLY}\s*${ASSURED}\s*${CONFIRMED}\s*${DYING}\s*${FASTTRACK}\s*${HARDWARE_OFFLOAD}\s*${SOURCE_NAT}\s*${DESTINATION_NAT}
+  match `\s*{{INDEX}}\s*{{EXPECTED}}?\s*{{SEEN_REPLY}}?\s*{{ASSURED}}?\s*{{CONFIRMED}}?\s*{{DYING}}?\s*{{FASTTRACK}}?\s*{{HARDWARE_OFFLOAD}}?\s*{{SOURCE_NAT}}?\s*{{DESTINATION_NAT}}?\s*protocol={{PROTOCOL}}\s*src-address={{SOURCE_ADDRESS}}\s*src-port={{SOURCE_PORT}}\s*dst-address={{DESTINATION_ADDRESS}}\s*dst-port={{DESTINATION_PORT}}\s*reply-src-address={{REPLY_SOURCE_ADDRESS}}\s*reply-src-port={{REPLY_SOURCE_PORT}}\s*reply-dst-address={{REPLY_DESTINATION_ADDRESS}}\s*reply-dst-port={{REPLY_DESTINATION_PORT}}\s*tcp-state={{TCP_STATE}}\s*timeout={{TIMEOUT}}\s*orig-packets={{ORIGIN_PACKETS}}\s*orig-bytes={{ORIGIN_BYTES}}\s*orig-fasttrack-packets={{ORIGIN_FASTTRACK_PACKETS}}\s*orig-fasttrack-bytes={{ORIGIN_FASTTRACK_BYTES}}\s*repl-packets={{REPLY_PACKETS}}\s*repl-bytes={{REPLY_BYTES}}\s*repl-fasttrack-packets={{REPLY_FASTTRACK_PACKETS}}\s*repl-fasttrack-bytes={{REPLY_FASTTRACK_BYTES}}\s*orig-rate={{ORIGIN_RATE}}\s*repl-rate={{REPLY_RATE}}\s*$` then emit
+  match `\s*{{INDEX}}\s*{{EXPECTED}}?\s*{{SEEN_REPLY}}?\s*{{ASSURED}}?\s*{{CONFIRMED}}?\s*{{DYING}}?\s*{{FASTTRACK}}?\s*{{HARDWARE_OFFLOAD}}?\s*{{SOURCE_NAT}}?\s*{{DESTINATION_NAT}}?\s*protocol={{PROTOCOL}}\s*src-address={{SOURCE_ADDRESS}}\s*dst-address={{DESTINATION_ADDRESS}}\s*reply-src-address={{REPLY_SOURCE_ADDRESS}}\s*reply-dst-address={{REPLY_DESTINATION_ADDRESS}}\s*icmp-type={{ICMP_TYPE}}\s*icmp-code={{ICMP_CODE}}\s*icmp-id={{ICMP_ID}}\s*timeout={{TIMEOUT}}\s*orig-packets={{ORIGIN_PACKETS}}\s*orig-bytes={{ORIGIN_BYTES}}\s*orig-fasttrack-packets={{ORIGIN_FASTTRACK_PACKETS}}\s*orig-fasttrack-bytes={{ORIGIN_FASTTRACK_BYTES}}\s*repl-packets={{REPLY_PACKETS}}\s*repl-bytes={{REPLY_BYTES}}\s*repl-fasttrack-packets={{REPLY_FASTTRACK_PACKETS}}\s*repl-fasttrack-bytes={{REPLY_FASTTRACK_BYTES}}\s*orig-rate={{ORIGIN_RATE}}\s*repl-rate={{REPLY_RATE}}\s*$` then emit
+  match `.` then abort

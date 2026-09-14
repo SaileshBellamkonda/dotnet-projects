@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_user_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field COMMENT `.*`
+field NAME `[a-zA-Z0-9*_.@]+`
+field GROUP `\S+`
+field ADDRESS `\S+`
+field LAST_LOGGED_IN `[a-z]{3}/\d{1,2}/\d{4} \d{1,2}:\d{1,2}:\d{1,2}`
+
+state Start
+  match `\s*Flags:\s+X\s+-\s+disabled\s*$`
+  match `\s*#\s+NAME\s+GROUP\s+ADDRESS\s+LAST-LOGGED-IN\s*$` then goto UsersTable
+  match `\s*$`
+  match `.` then abort
+
+state UsersTable
+  match `\s*{{ID}}\s+{{NAME}}\s+{{GROUP}}\s+(?:{{ADDRESS}})?\s+{{LAST_LOGGED_IN}}\s*$` then emit
+  match `\s*{{ID}}\s+;;;\s+{{COMMENT}}\s*$`
+  match `\s*{{NAME}}\s+{{GROUP}}\s+(?:{{ADDRESS}})?\s+{{LAST_LOGGED_IN}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

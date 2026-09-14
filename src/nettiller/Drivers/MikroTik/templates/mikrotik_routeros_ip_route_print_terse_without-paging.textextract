@@ -1,0 +1,31 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_route_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field FLAGS `[XADCSrbomBUP ]{4}`
+field COMMENT `.*?(?=(?:[^=]\S+=)|\s*$)`
+field DESTINATION_ADDRESS `\S+`
+field DESTINATION_ADDRESS_SUBNET `\d+`
+field TYPE `.+?(?=(?:[^=]\S+=)|\s*$)`
+field ROUTING_TABLE `.+?(?=(?:[^=]\S+=)|\s*$)`
+field PREF_SRC `\S+?`
+field GATEWAY `.+?(?=(?:[^=]\S+=)|\s*$)`
+field GATEWAY_STATUS `.+?(?=(?:[^=]\S+=)|\s*$)`
+field IMMEDIATE_GW `.+?(?=(?:[^=]\S+=)|\s*$)`
+field CHECK_GATEWAY `.+?(?=(?:[^=]\S+=)|\s*$)`
+field DISTANCE `\d+`
+field SCOPE `\d+`
+field TARGET_SCOPE `\d+`
+field VRF_INTERFACE `.+?(?=(?:[^=]\S+=)|\s*$)`
+field SUPPRESS_HW_OFFLOAD `yes|no`
+field LOCAL_ADDRESS `.+?(?=(?:[^=]\S+=)|\s*$)`
+field ROUTING_MARK `.*?(?=(?:[^=]\S+=)|\s*$)`
+
+state Start
+  match `\s*{{INDEX}}\s+{{FLAGS}}(?:\s+comment={{COMMENT}})?\s+dst-address={{DESTINATION_ADDRESS}}/{{DESTINATION_ADDRESS_SUBNET}}(?:\s+type={{TYPE}})?(?:\s+routing-table={{ROUTING_TABLE}})?(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway={{GATEWAY}})?(?:\s+gateway-status={{GATEWAY_STATUS}})?(?:\s+immediate-gw={{IMMEDIATE_GW}})?(?:\s+check-gateway={{CHECK_GATEWAY}})?(?:\s+distance={{DISTANCE}})?(?:\s+scope={{SCOPE}})?(?:\s+target-scope={{TARGET_SCOPE}})?(?:\s+vrf-interface={{VRF_INTERFACE}})?(?:\s+suppress-hw-offload={{SUPPRESS_HW_OFFLOAD}})?(?:\s+local-address={{LOCAL_ADDRESS}})?(?:\s+routing-mark={{ROUTING_MARK}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

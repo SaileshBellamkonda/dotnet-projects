@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_ethernet_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field STATUS `X|R`
+field SLAVE `S`
+field NAME `\S+`
+field MTU `\d+`
+field MAC_ADDRESS `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field ARP `\S+`
+field SWITCH `\S+`
+
+state Start
+  match `\s*Flags:\s+X\s+-\s+disabled,\s+R\s+-\s+running,\s+S\s+-\s+slave\s*$`
+  match `\s*#\s+NAME\s+MTU\s+MAC-ADDRESS\s+ARP\s+SWITCH\s*$` then goto IfacesTable
+
+state IfacesTable
+  match `\s*{{ID}}\s+(?:{{STATUS}})?(?:{{SLAVE}})?\s+{{NAME}}\s+{{MTU}}\s+{{MAC_ADDRESS}}\s+{{ARP}}\s+{{SWITCH}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

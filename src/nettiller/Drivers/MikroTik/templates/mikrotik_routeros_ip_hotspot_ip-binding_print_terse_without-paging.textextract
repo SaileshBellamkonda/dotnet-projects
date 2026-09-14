@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_hotspot_ip-binding_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field COMMENT `\S+`
+field MAC_ADDRESS `\S+`
+field ADDRESS `\S+`
+field TO_ADDRESS `\S+`
+field SERVER `\S+`
+field TYPE `\S+`
+
+state Start
+  match `\s*{{INDEX}}\s+(?:\S\s+)?(?:comment={{COMMENT}}\s+)?(?:mac-address={{MAC_ADDRESS}}\s+)?(?:address={{ADDRESS}}\s+)?(?:to-address={{TO_ADDRESS}}\s*)?(?:server={{SERVER}}\s*)?(?:type={{TYPE}}\s*)?\s*$` then emit
+  match `.` then abort

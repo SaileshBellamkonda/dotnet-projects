@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_system_routerboard_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTERBOARD `\S+`
+field BOARD_NAME `.+`
+field HARDWARE_MODEL `.+`
+field REVISION `.+`
+field SERIAL_NUMBER `\S+`
+field FIRMWARE_TYPE `\S+`
+field FACTORY_FIRMWARE `[\d.]+`
+field CURRENT_FIRMWARE `[\d.]+`
+field UPGRADE_FIRMWARE `[\d.]+`
+
+state Start
+  match `\s*;;;.*`
+  match `\s*routerboard:\s{{ROUTERBOARD}}`
+  match `\s*board-name:\s{{BOARD_NAME}}`
+  match `\s*model:\s{{HARDWARE_MODEL}}`
+  match `\s*revision:\s{{REVISION}}`
+  match `\s*serial-number:\s{{SERIAL_NUMBER}}`
+  match `\s*firmware-type:\s{{FIRMWARE_TYPE}}`
+  match `\s*factory-firmware:\s{{FACTORY_FIRMWARE}}`
+  match `\s*current-firmware:\s{{CURRENT_FIRMWARE}}`
+  match `\s*upgrade-firmware:\s{{UPGRADE_FIRMWARE}}`
+  match `\s*(?:\d{2}:){2}\d{2}\s+echo:\s*.*$`
+  match `.` then abort

@@ -1,0 +1,18 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_routing_ospf_neighbor_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NEIGHBOR_ID `\S+`
+field PRIORITY `\d+`
+field STATE `\S+`
+field UP_TIME `\S+`
+field ADDRESS `\S+`
+field INTERFACE `\S+`
+
+state Start
+  match `.*router-id={{NEIGHBOR_ID}}.*address={{ADDRESS}}.*interface={{INTERFACE}}.*priority={{PRIORITY}}.*state=\"{{STATE}}\".*adjacency={{UP_TIME}}.*$` then emit
+  match `\s*$`
+  match `.` then abort

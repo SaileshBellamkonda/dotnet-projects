@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_arp_print_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+` key
+field FLAGS `[XIHDPC]+`
+field IP_ADDRESS `\S+`
+field MAC_ADDRESS `([0-9a-fA-F]{2}[:]){5}([0-9a-fA-F]{2})`
+field INTERFACE `\S+`
+field STATUS `\S+`
+
+state Start
+  match `\s*#\s*ADDRESS\s*MAC-ADDRESS\s*INTERFACE\s*(STATUS)?\s*$` then goto EntriesTable
+
+state EntriesTable
+  match `\s*{{INDEX}}\s*({{FLAGS}})?\s*{{IP_ADDRESS}}\s*({{MAC_ADDRESS}})?\s+({{INTERFACE}})?\s*({{STATUS}})?\s*$` then emit
+  match `\s*(?:\d{2}:){2}\d{2}\s+echo:\s*.*$`
+  match `.` then abort

@@ -1,0 +1,23 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_system_clock_print.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field TIME `\d{2}\:\d{2}\:\d{2}`
+field DATE `[a-z]{3}\/\d{2}\/\d{4}`
+field TIME_ZONE_AUTODETECT `yes|no`
+field TIME_ZONE_NAME `\S+`
+field GMT_OFFSET `\+\d{2}\:\d{2}`
+field DST_ACTIVE `yes|no`
+
+state Start
+  match `\s*time:\s+{{TIME}}\s*$`
+  match `\s*date:\s+{{DATE}}\s*$`
+  match `\s*time-zone-autodetect:\s+{{TIME_ZONE_AUTODETECT}}\s*$`
+  match `\s*time-zone-name:\s+{{TIME_ZONE_NAME}}\s*$`
+  match `\s*gmt-offset:\s+{{GMT_OFFSET}}\s*$`
+  match `\s*dst-active:\s+{{DST_ACTIVE}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,24 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_interface_bridge_host_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ID `\d+`
+field DISABLED `X`
+field INVALID `I`
+field DYNAMIC `D`
+field LOCAL `L`
+field EXTERNAL `E`
+field COMMENT `.*`
+field MAC_ADDRESS `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field VLAN_ID `\d+`
+field INTERFACE `\S+`
+field BRIDGE `\S+`
+field ON_INTERFACE `\S+`
+
+state Start
+  match `\s*{{ID}}\s+(?:{{DISABLED}})?(?:{{INVALID}})?(?:{{DYNAMIC}})?(?:{{LOCAL}}|\s)?(?:{{EXTERNAL}}|\s)?\s+(comment={{COMMENT}}\s+)?mac-address={{MAC_ADDRESS}}\s+(vid={{VLAN_ID}}\s+)?interface={{INTERFACE}}\s+bridge={{BRIDGE}}(\s+on-interface={{ON_INTERFACE}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

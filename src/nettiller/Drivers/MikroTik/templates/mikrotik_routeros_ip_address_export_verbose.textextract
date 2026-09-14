@@ -1,0 +1,20 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_address_export_verbose.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field IP `\S+`
+field MASK `\d+`
+field COMMENT `.*?`
+field DISABLED `yes|no`
+field INTERFACE `\S+`
+field NETWORK `\S+`
+
+state Start
+  match `\s*#.*$`
+  match `/ip\s+address\s*$`
+  match `\s*add\s+address={{IP}}/{{MASK}}(?:\s+comment="{{COMMENT}}")?\s+disabled={{DISABLED}}\s+interface={{INTERFACE}}\s+network={{NETWORK}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort

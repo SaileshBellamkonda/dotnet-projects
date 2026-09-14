@@ -1,0 +1,60 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_routing_bgp_peer_print_status_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field FLAG `X|E`
+field NAME `.*`
+field INSTANCE `\S+`
+field REMOTE_ADDRESS `\S+`
+field REMOTE_AS `\d+`
+field TCP_MD5_KEY `.*`
+field NEXTHOP_CHOICE `\S+`
+field MULTIHOP `yes|no`
+field ROUTE_REFLECT `yes|no`
+field HOLD_TIME `\S+`
+field KEEPALIVE_TIME `\S+`
+field TTL `\S+`
+field IN_FILTER `\S+`
+field OUT_FILTER `\S+`
+field ADDRESS_FAMILIES `\S+`
+field UPDATE_SOURCE `\S+`
+field DEFAULT_ORIGINATE `\S+`
+field REMOVE_PRIVATE_AS `yes|no`
+field AS_OVERRIDE `yes|no`
+field PASSIVE `yes|no`
+field USE_BFD `yes|no`
+field REMOTE_ID `\S+`
+field LOCAL_ADDRESS `\S+`
+field UPTIME `\S+`
+field PREFIX_COUNT `\d+`
+field UPDATES_SENT `\d+`
+field UPDATES_RECEIVED `\d+`
+field WITHDRAWN_SENT `\d+`
+field WITHDRAWN_RECEIVED `\d+`
+field REMOTE_HOLD_TIME `\S+`
+field USED_HOLD_TIME `\S+`
+field USED_KEEPALIVE_TIME `\S+`
+field REFRESH_CAPABILITY `yes|no`
+field AS4_CAPABILITY `yes|no`
+field STATE `\S+`
+
+state Start
+  match `\s*Flags:\s+X\s+-\s+disabled,\s+E\s+-\s+established\s*$`
+  match `\s*\d+\s+(X|E\s+)?name=` then emit, fall-through
+  match `\s*{{INDEX}}\s+({{FLAG}}\s+)?name="{{NAME}}"\s+instance={{INSTANCE}}\s+remote-address={{REMOTE_ADDRESS}}\s+remote-as={{REMOTE_AS}}(\s+tcp-md5-key=(?:\"?(\b{{TCP_MD5_KEY}}\b)?\"?))?(\s+nexthop-choice={{NEXTHOP_CHOICE}})?(\s+multihop={{MULTIHOP}})?(\s+route-reflect={{ROUTE_REFLECT}})?(\s+hold-time={{HOLD_TIME}})?(\s+keepalive-time={{KEEPALIVE_TIME}})?(\s+ttl={{TTL}})?(\s+in-filter=(?:\"?(\b{{IN_FILTER}}\b)?\"?))?(\s+out-filter=(?:\"?(\b{{OUT_FILTER}}\b)?\"?))?(\s+address-families={{ADDRESS_FAMILIES}})?(\s+update-source={{UPDATE_SOURCE}})?(\s+default-originate={{DEFAULT_ORIGINATE}})?(\s+remove-private-as={{REMOVE_PRIVATE_AS}})?(\s+as-override={{AS_OVERRIDE}})?(\s+passive={{PASSIVE}})?(\s+use-bfd={{USE_BFD}})?(\s+remote-id={{REMOTE_ID}})?(\s+local-address={{LOCAL_ADDRESS}})?(\s+uptime={{UPTIME}})?(\s+prefix-count={{PREFIX_COUNT}})?(\s+updates-sent={{UPDATES_SENT}})?(\s+updates-received={{UPDATES_RECEIVED}})?(\s+withdrawn-sent={{WITHDRAWN_SENT}})?(\s+withdrawn-received={{WITHDRAWN_RECEIVED}})?(\s+remote-hold-time={{REMOTE_HOLD_TIME}})?(\s+used-hold-time={{USED_HOLD_TIME}})?(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+updates-sent={{UPDATES_SENT}}(\s+updates-received={{UPDATES_RECEIVED}})?(\s+withdrawn-sent={{WITHDRAWN_SENT}})?(\s+withdrawn-received={{WITHDRAWN_RECEIVED}})?(\s+remote-hold-time={{REMOTE_HOLD_TIME}})?(\s+used-hold-time={{USED_HOLD_TIME}})?(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+updates-received={{UPDATES_RECEIVED}}(\s+withdrawn-sent={{WITHDRAWN_SENT}})?(\s+withdrawn-received={{WITHDRAWN_RECEIVED}})?(\s+remote-hold-time={{REMOTE_HOLD_TIME}})?(\s+used-hold-time={{USED_HOLD_TIME}})?(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+withdrawn-sent={{WITHDRAWN_SENT}}(\s+withdrawn-received={{WITHDRAWN_RECEIVED}})?(\s+remote-hold-time={{REMOTE_HOLD_TIME}})?(\s+used-hold-time={{USED_HOLD_TIME}})?(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+withdrawn-received={{WITHDRAWN_RECEIVED}}(\s+remote-hold-time={{REMOTE_HOLD_TIME}})?(\s+used-hold-time={{USED_HOLD_TIME}})?(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+remote-hold-time={{REMOTE_HOLD_TIME}}(\s+used-hold-time={{USED_HOLD_TIME}})?(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+used-hold-time={{USED_HOLD_TIME}}(\s+used-keepalive-time={{USED_KEEPALIVE_TIME}})?(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+used-keepalive-time={{USED_KEEPALIVE_TIME}}(\s+refresh-capability={{REFRESH_CAPABILITY}})?(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+refresh-capability={{REFRESH_CAPABILITY}}(\s+as4-capability={{AS4_CAPABILITY}})?(\s+state={{STATE}})?\s*$`
+  match `\s+as4-capability={{AS4_CAPABILITY}}(\s+state={{STATE}})?\s*$`
+  match `\s+state={{STATE}}\s*$`
+  match `\s*$`
+  match `.` then abort

@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_firewall_address-list_print_terse.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+` key
+field FLAGS `[XD]`
+field LIST `\S+`
+field IP_ADDRESS `\d+\.\d+\.\d+\.\d+`
+field IPV6_ADDRESS `[a-fA-F0-9:]+`
+field PREFIX_LENGTH `\d+`
+field CREATION_TIME `\S+\s\S+`
+field TIMEOUT `\S+`
+field DYNAMIC `yes|no`
+
+state Start
+  match `\s*{{INDEX}}\s+({{FLAGS}}\s)?list={{LIST}}\saddress={{IP_ADDRESS}}(\/{{PREFIX_LENGTH}})?(\screation-time={{CREATION_TIME}})?(\stimeout={{TIMEOUT}})?(\sdynamic={{DYNAMIC}})?.*$` then emit
+  match `\s*{{INDEX}}\s+({{FLAGS}}\s)?list={{LIST}}\saddress={{IPV6_ADDRESS}}(\/{{PREFIX_LENGTH}})?(\screation-time={{CREATION_TIME}})?(\stimeout={{TIMEOUT}})?(\sdynamic={{DYNAMIC}})?.*$` then emit
+  match `.` then abort

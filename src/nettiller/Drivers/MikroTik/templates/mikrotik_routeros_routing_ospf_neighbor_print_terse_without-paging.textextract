@@ -1,0 +1,26 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_routing_ospf_neighbor_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+`
+field INSTANCE `\S+`
+field ROUTER_ID `\S+`
+field ADDRESS `\S+`
+field INTERFACE `\S+`
+field PRIORITY `\d+`
+field DR_ADDRESS `\S+`
+field BACKUP_DR_ADDRESS `\S+`
+field STATE `\S+`
+field STATE_CHANGES `\d+`
+field LS_RETRANSMITS `\d+`
+field LS_REQUESTS `\d+`
+field DB_SUMMARIES `\d+`
+field ADJACENCY `\S+`
+
+state Start
+  match `\s*{{INDEX}}\s+instance={{INSTANCE}}\s+router-id={{ROUTER_ID}}\s+address={{ADDRESS}}\s+interface={{INTERFACE}}\s+priority={{PRIORITY}}(\s+dr-address={{DR_ADDRESS}})?(\s+backup-dr-address={{BACKUP_DR_ADDRESS}})?(\s+state={{STATE}})?(\s+state-changes={{STATE_CHANGES}})?(\s+ls-retransmits={{LS_RETRANSMITS}})?(\s+ls-requests={{LS_REQUESTS}})?(\s+db-summaries={{DB_SUMMARIES}})?(\s+adjacency={{ADJACENCY}})?\s*$` then emit
+  match `\s*$`
+  match `.` then abort

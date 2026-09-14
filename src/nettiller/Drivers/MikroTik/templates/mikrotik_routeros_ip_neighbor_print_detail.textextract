@@ -1,0 +1,51 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_neighbor_print_detail.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field NUMBER `\d+`
+field INTERFACE `\S+`
+field IP_ADDRESS `\S+`
+field IPV4_ADDRESS `\S+`
+field IPV6_ADDRESS `\S+`
+field MAC_ADDRESS `[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}`
+field IDENTITY `.*?`
+field PLATFORM `.*?`
+field VERSION `.*?`
+field UNPACK `none|simple|uncompressed-headers|uncompressed-all`
+field AGE `[0-9a-z]+`
+field UPTIME `[0-9a-z]+`
+field SOFTWARE_ID `\S+`
+field BOARD `\S+`
+field IPV6 `yes|no`
+field INTERFACE_NAME `.*?(?=")`
+field SYSTEM_DESCRIPTION `.*?(?=")`
+field SYSTEM_CAPS `[a-zA-Z0-9,-]*`
+field SYSTEM_CAPS_ENABLED `[a-zA-Z0-9,-]*`
+
+state Start
+  match `\s*\d+` then emit, fall-through
+  match `\s*{{NUMBER}}` then fall-through
+  match `.*\s+interface={{INTERFACE}}` then fall-through
+  match `.*\s+address={{IP_ADDRESS}}` then fall-through
+  match `.*\s+address4={{IPV4_ADDRESS}}` then fall-through
+  match `.*\s+address6={{IPV6_ADDRESS}}` then fall-through
+  match `.*\s+mac-address={{MAC_ADDRESS}}` then fall-through
+  match `.*\s+identity="{{IDENTITY}}"` then fall-through
+  match `.*\s+platform="{{PLATFORM}}"` then fall-through
+  match `.*\s+version="{{VERSION}}"` then fall-through
+  match `.*\s+unpack={{UNPACK}}` then fall-through
+  match `.*\s+age={{AGE}}` then fall-through
+  match `.*\s+uptime={{UPTIME}}` then fall-through
+  match `.*\s+software-id="{{SOFTWARE_ID}}"` then fall-through
+  match `.*\s+board="{{BOARD}}"` then fall-through
+  match `.*\s+ipv6={{IPV6}}` then fall-through
+  match `.*\s+interface-name="{{INTERFACE_NAME}}"` then fall-through
+  match `.*\s+system-description="{{SYSTEM_DESCRIPTION}}"` then fall-through
+  match `.*\s+system-caps="?{{SYSTEM_CAPS}}"?\s*$`
+  match `.*\s+system-caps="?{{SYSTEM_CAPS}}"?` then fall-through
+  match `.*\s+system-caps-enabled="?{{SYSTEM_CAPS_ENABLED}}"?`
+  match `\s*$`
+  match `.` then abort

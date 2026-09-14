@@ -1,0 +1,21 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ipv6_neighbor_print_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+` key
+field FLAGS `[R]+`
+field IPV6_ADDRESS `\S+`
+field INTERFACE `\S+`
+field MAC_ADDRESS `[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}`
+field STATUS `noarp|incomplete|stale|reachable|delay|probe|failed`
+
+state Start
+  match `Flags:.*$` then goto NeighborsTable
+
+state NeighborsTable
+  match `\s*{{INDEX}}\s*({{FLAGS}}\s+)?address={{IPV6_ADDRESS}}\s+interface={{INTERFACE}}\s+(mac-address={{MAC_ADDRESS}}\s+)?status="{{STATUS}}"\s*$` then emit
+  match `\s*$`
+  match `.` then abort

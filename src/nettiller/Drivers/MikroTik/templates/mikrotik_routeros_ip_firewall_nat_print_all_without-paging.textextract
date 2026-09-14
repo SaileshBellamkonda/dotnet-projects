@@ -1,0 +1,38 @@
+# Converted from ntc_templates/templates/mikrotik_routeros_ip_firewall_nat_print_all_without-paging.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INDEX `\d+` key
+field FLAGS `[XID]+`
+field COMMENT `\S+[\S ]*\S`
+field CHAIN `dstnat|srcnat`
+field ACTION `accept|add-dst-to-address-list|add-src-to-address-list|dst-nat|jump|log|masquerade|netmap|passthrough|redirect|return|same|src-nat`
+field TO_ADDRESSES `[\w!,./:\d]+`
+field TO_PORTS `[\d,-]+`
+field PROTOCOL `!?(dccp|egp|etherip|gre|icmp|idpr-cmtp|ipencap|ipsec-ah|ipv6-encap|ipv6-nonxt|ipv6-route|l2tp|pim|rdp|rsvp|st|udp|vmtp|xns-idp|ddp|encap|ggp|hmp|icmpv6|igmp|ipip|ipsec-esp|ipv6-frag|ipv6-opts|iso-tp4|ospf|pup|rspf|sctp|tcp|udp-lite|vrrp|xtp)`
+field SRC_ADDRESS `[\w!.:/\d]+`
+field SRC_ADDRESS_LIST `\S+`
+field SRC_PORT `\S+`
+field IN_INTERFACE `\S+`
+field OUT_INTERFACE `\S+`
+field IN_INTERFACE_LIST `\S+`
+field OUT_INTERFACE_LIST `\S+`
+field IPSEC_POLICY `\S+`
+field DST_ADDRESS `[\w!.:/\d]+`
+field DST_ADDRESS_LIST `\S+`
+field DST_PORT `\S+`
+field LOG `yes|no`
+field LOG_PREFIX `\S+[\S ]*\S`
+
+state Start
+  match `Flags:.*$` then goto NATTable
+
+state NATTable
+  match `\s?{{INDEX}}\s+({{FLAGS}})?\s+;;;\s{{COMMENT}}`
+  match `\s+chain={{CHAIN}}\saction={{ACTION}}(\sto-addresses={{TO_ADDRESSES}})?(\sto-ports={{TO_PORTS}})?(\sprotocol={{PROTOCOL}})?(\ssrc-address={{SRC_ADDRESS}})?(\sdst-address={{DST_ADDRESS}})?(\ssrc-address-list={{SRC_ADDRESS_LIST}})?(\sdst-address-list={{DST_ADDRESS_LIST}})?(\sin-interface={{IN_INTERFACE}})?(\sin-interface-list={{IN_INTERFACE_LIST}})?(\sout-interface={{OUT_INTERFACE}})?(\sout-interface-list={{OUT_INTERFACE_LIST}})?(\ssrc-port={{SRC_PORT}})?(\sdst-port={{DST_PORT}})?(\slog={{LOG}})?(\slog-prefix="({{LOG_PREFIX}})?")?(\sipsec-policy={{IPSEC_POLICY}})?\s*$` then emit
+  match `\s?{{INDEX}}\s+({{FLAGS}})?\s+chain={{CHAIN}}\saction={{ACTION}}(\sto-addresses={{TO_ADDRESSES}})?(\sto-ports={{TO_PORTS}})?(\sprotocol={{PROTOCOL}})?(\ssrc-address={{SRC_ADDRESS}})?(\sdst-address={{DST_ADDRESS}})?(\ssrc-address-list={{SRC_ADDRESS_LIST}})?(\sdst-address-list={{DST_ADDRESS_LIST}})?(\sin-interface={{IN_INTERFACE}})?(\sin-interface-list={{IN_INTERFACE_LIST}})?(\sout-interface={{OUT_INTERFACE}})?(\sout-interface-list={{OUT_INTERFACE_LIST}})?(\ssrc-port={{SRC_PORT}})?(\sdst-port={{DST_PORT}})?(\slog={{LOG}})?(\slog-prefix="({{LOG_PREFIX}})?")?(\sipsec-policy={{IPSEC_POLICY}})?\s*$` then emit
+  match `\s*(?:\d{2}:){2}\d{2}\s+echo:\s*.*$`
+  match `.` then abort
