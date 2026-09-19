@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Drivers for NetTiller: the umbrella package of the device drivers, with the verbs that add the default drivers, remove them, and add the Linux drivers to the drivers scope of the NetTiller builder, and the verbs that add and remove the default templates on the templates scope of a template engine. The default verbs leave out the experimental Huawei package, which the package references: a host adds it with its own verbs.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<!--
+		Each vendor project is nested inside this project's own directory: remove its folder from every default item glob, as the other projects that hold nested projects do. The list grows by one folder
+		with each vendor project that moves in, and VendorFolderExcludesTests holds it to the vendor folders on disk.
+	-->
+	<ItemGroup>
+		<Compile Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<Content Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<EmbeddedResource Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<None Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<Resource Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="MikroTik\NetTiller.Drivers.MikroTik.csproj" />
+		<ProjectReference Include="Nokia\NetTiller.Drivers.Nokia.csproj" />
+		<ProjectReference Include="PaloAlto\NetTiller.Drivers.PaloAlto.csproj" />
+		<ProjectReference Include="Juniper\NetTiller.Drivers.Juniper.csproj" />
+		<ProjectReference Include="Fortinet\NetTiller.Drivers.Fortinet.csproj" />
+		<ProjectReference Include="Huawei\NetTiller.Drivers.Huawei.csproj" />
+		<ProjectReference Include="Linux\NetTiller.Drivers.Linux.csproj" />
+		<ProjectReference Include="Frr\NetTiller.Drivers.Frr.csproj" />
+		<ProjectReference Include="Vyos\NetTiller.Drivers.Vyos.csproj" />
+		<ProjectReference Include="Arista\NetTiller.Drivers.Arista.csproj" />
+		<ProjectReference Include="Cisco\NetTiller.Drivers.Cisco.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Drivers" />
+	</ItemGroup>
+</Project>
