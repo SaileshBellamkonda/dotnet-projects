@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Hash-chained audit for NetTiller governance: the verbs that add a hash-chained audit sink to the governance of a container and remove it, the sink that appends each audit event as one SHA-256 chained NDJSON record to a destination the host supplies, the verifier that reports the first record that was edited, deleted, moved or repeated, and the options, read from configuration, of the limit for the records that wait for the chain.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Governance.AuditChain.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Governance.AuditChain" />
+	</ItemGroup>
+</Project>
