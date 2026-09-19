@@ -1,0 +1,4 @@
+# Vendored third-party content (ntc-templates, Apache-2.0): keep it byte-identical to upstream.
+# Without this the repository-wide "* text=auto eol=crlf" rewrites line endings on checkout, which
+# changes the bytes embedded into the assembly and makes the vendored files diverge from upstream.
+* -text

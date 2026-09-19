@@ -1,0 +1,30 @@
+# Converted from ntc_templates/templates/vyatta_vyos_show_ip_bgp_summary.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field ROUTER_ID `\S+` carry
+field LOCAL_AS `\d+` carry
+field BGP_NEIGH `\d+?\.\d+?\.\d+?\.\d+?`
+field NEIGH_AS `\d+`
+field MSG_RCVD `\d+`
+field MSG_SENT `\d+`
+field UP_DOWN `\S+?`
+field STATE_PFXRCD `\S+?\s+\S+?|\S+?`
+
+state Start
+  match `IPv4\s+Unicast\s+Summary:$`
+  match `BGP\s+router\s+identifier\s+{{ROUTER_ID}},\s+[Ll]ocal\s+[Aa][Ss]\s+number\s+{{LOCAL_AS}}\s+vrf-id\s+\d+$`
+  match `BGP\s+table\s+version\s+\d+$`
+  match `RIB\s+entries\s+\d+,\s+using\s+\d+\s+MiB\s+of\s+memory$`
+  match `Peers\s+\d+,\s+using\s+\d+\s+KiB\s+of\s+memory$`
+  match `Peer\s+groups\s+\d+,\s+using\s+\d+\s+bytes\s+of\s+memory$`
+  match `Neighbor\s+V\s+AS\s+MsgRcvd\s+MsgSent\s+TblVer\s+InQ\s+OutQ\s+Up/Down\s+State/PfxRcd$`
+  match `{{BGP_NEIGH}}\s+\S+\s+{{NEIGH_AS}}\s+{{MSG_RCVD}}\s+{{MSG_SENT}}(\s+\d+?){3}\s+{{UP_DOWN}}\s+{{STATE_PFXRCD}}\s*$` then emit
+  match `Total\s+number\s+of\s+neighbors\s+\d+$`
+  match `\s*$`
+  match `.` then abort
+
+at-end discard

@@ -1,0 +1,22 @@
+# Converted from ntc_templates/templates/index of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract catalog syntax; the entries of platforms not listed in bundle-platforms.txt were removed; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+catalog 1
+
+# First line is the header fields for columns and is mandatory.
+# Regular expressions are supported in all fields except the first.
+# Last field supports variable length command completion.
+# abc[[xyz]] is expanded to abc(x(y(z)?)?)?, regexp inside [[]] is not supported
+#
+# Rules of Ordering:
+#  - OS in alphabetical order
+#  - Template name in length order (longest to shortest)
+#  - When Length is the same, use alphabetical order
+#  - Keep space between OS's
+#
+
+entry `.*vyos.*` `sh(o(w)?)? ip bgp sum(m(a(r(y)?)?)?)?` uses vyatta_vyos_show_ip_bgp_summary
+entry `.*vyos.*` `sh(o(w)?)? int(e(r(f(a(c(e(s)?)?)?)?)?)?)?` uses vyatta_vyos_show_interfaces
+entry `.*vyos.*` `sh(o(w)?)? a(r(p)?)?` uses vyatta_vyos_show_arp

@@ -1,0 +1,25 @@
+# Converted from ntc_templates/templates/vyatta_vyos_show_interfaces.textfsm of the ntc-templates project, release v9.3.0.
+# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
+# The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
+
+textextract 1
+
+field INTERFACE `\S+`
+field IP_ADDRESS `\S+` collect placeholder "None"
+field STATUS `\S+`
+field DESCRIPTION `.+?`
+
+state Start
+  match `Codes:`
+  match `Interface\s+IP\s+Address\s+S/L\s+Description`
+  match `-+\s+-+\s+-+\s+-+$` then goto Interface
+  match `\s*$`
+  match `.` then abort
+
+state Interface
+  match `\S+\s+` then emit, fall-through
+  match `{{INTERFACE}}\s+{{IP_ADDRESS}}\s+{{STATUS}}\s+({{DESCRIPTION}}|)\s*$`
+  match `\s+{{IP_ADDRESS}}\s*$`
+  match `\s*$`
+  match `.` then abort
