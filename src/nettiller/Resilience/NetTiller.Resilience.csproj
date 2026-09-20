@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Resilience for NetTiller: the connect retry policy that repeats a connect that failed with a transient failure of the connection, with a delay that doubles up to a maximum and is shortened by a random share, and three connection guards (a token bucket that limits how often connects are made, a circuit breaker that stops connects to a device that keeps failing to connect, and a lockout guard that stops attempts that a device keeps refusing), with their counters, log messages and the verbs that add, tune and remove them.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Resilience.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Resilience" />
+	</ItemGroup>
+</Project>
