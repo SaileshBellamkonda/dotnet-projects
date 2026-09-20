@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>SSH transport for NetTiller: the interactive shell of a network device over SSH with password, private key and keyboard-interactive authentication, host key pinning, a jump host, bounded teardown, and the channel provider (exec and port forwarding) that file transfer builds on.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="SSH.NET" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Ssh.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Protocol.Ssh" />
+	</ItemGroup>
+</Project>
