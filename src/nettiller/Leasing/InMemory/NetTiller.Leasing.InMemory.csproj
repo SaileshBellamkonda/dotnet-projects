@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>In-memory lease store for NetTiller: a lease store that keeps its grants in the memory of the process, honours the time-to-live and the fencing token like a store that lives elsewhere, and the verb that selects it. The reference every other lease store is checked against, and the way to test code that handles a lost lease.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Leasing.InMemory.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Leasing.InMemory" />
+	</ItemGroup>
+</Project>
