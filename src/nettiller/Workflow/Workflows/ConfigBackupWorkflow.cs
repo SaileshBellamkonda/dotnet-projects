@@ -1,0 +1,70 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.NetTiller.Workflow.Planning;
+
+namespace GoldBull.NetTiller.Workflow.Workflows;
+
+/// <summary>
+/// Implements <see cref="NetTillerWorkflowConstants.WORKFLOW_CONFIG_BACKUP_NAME"/>: reads a device's configuration, hashes it,
+/// and reports whether it differs from the previous backup.
+/// </summary>
+/// <remarks>
+/// Every source is read with the read-only <c>NetTiller/Config/Get</c> step, retried with durable timers on transient
+/// failures. The returned hash is computed by the step over the normalized text before redaction, so it is stable
+/// across runs and can be stored as the next <see cref="ConfigBackupInputV2.PreviousSha256"/>. A device-level failure is
+/// returned as <see cref="DeviceOutcome.Failed"/> with an error code, never thrown.
+/// </remarks>
+/// <seealso cref="ConfigBackupInputV2"/>
+[Workflow(Name = NetTillerWorkflowConstants.WORKFLOW_CONFIG_BACKUP_NAME, Version = NetTillerWorkflowConstants.WORKFLOW_CONFIG_BACKUP_VERSION)]
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "This class is instantiated via reflection by the workflow engine, so it is not actually unused.")]
+internal sealed class ConfigBackupWorkflow : WorkflowBase<ConfigBackupInputV2, ConfigBackupResultV2>
+{
+	/// <inheritdoc/>
+	protected override async Task<ConfigBackupResultV2> ExecuteAsync(WorkflowRunContext context, ConfigBackupInputV2 input)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		ArgumentNullException.ThrowIfNull(input);
+		NetTillerWorkflowSupport.Require(WorkflowInputValidation.ValidateBackup(input), nameof(input));
+
+		INetTillerConfigSteps steps = NetTillerWorkflowSupport.CreateConfigReader(context, input.Target, input.Retry);
+		DeviceConnectionOverrideV2 connection = NetTillerWorkflowSupport.ToConnection(input.Target);
+		List<ConfigBackupSnapshotV2> snapshots = [];
+
+		foreach (DeviceConfigSource source in input.Sources)
+		{
+			try
+			{
+				DeviceConfigSnapshotV2 snapshot = await steps.GetConfigV2Async(new DeviceGetConfigRequestV2(connection) { Source = source }).ConfigureAwait(true);
+				snapshots.Add(new ConfigBackupSnapshotV2(source, snapshot.Sha256)
+				{
+					Length = snapshot.Length,
+					Truncated = snapshot.Truncated,
+					Text = input.IncludeText ? snapshot.Text : null,
+				});
+			}
+			catch (StepFailedException exception)
+			{
+				(string code, string message) = NetTillerWorkflowSupport.Describe(exception);
+				return new ConfigBackupResultV2(input.Target.Name, DeviceOutcome.Failed)
+				{
+					ErrorCode = code,
+					Error = message,
+					PreviousSha256 = input.PreviousSha256,
+					Snapshots = snapshots,
+				};
+			}
+		}
+
+		string sha256 = snapshots[0].Sha256;
+		return new ConfigBackupResultV2(input.Target.Name, DeviceOutcome.Succeeded)
+		{
+			Sha256 = sha256,
+			PreviousSha256 = input.PreviousSha256,
+			Changed = !string.Equals(sha256, input.PreviousSha256, StringComparison.OrdinalIgnoreCase),
+			Snapshots = snapshots,
+		};
+	}
+}

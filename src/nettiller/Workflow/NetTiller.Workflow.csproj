@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflows for network device automation: command runs and fleet fan-out, reachability waits, configuration backup (single device, fleet and scheduled), guarded single-device and rolling fleet configuration pushes, and port-down diagnosis and remediation.</Description>
+	</PropertyGroup>
+	<!--
+		The NetTiller workflow implementations, layered over the NetTiller.Workflow.Abstractions step contracts. Lives in
+		nettiller/ rather than workflow/ because the NetTiller-specific knowledge belongs to the NetTiller product, not to
+		the engine; the engine reference is the engine edge, a cross-product edge that
+		ProductArchitectureRuleTests.SanctionedEngineTarget sanctions.
+
+		Workflow.csproj is referenced directly, not just inherited through the Abstractions sibling: this project
+		names WorkflowBase, WorkflowRunContext, IWorkflowWorkerBuilder and AddAnnotatedWorkflowsFrom itself.
+	-->
+	<!--
+		Abstractions/ and Steps/ are separate projects nested inside this one's own directory - remove both from
+		every default item glob, the same exclusion Workflow.Api.csproj applies to Client\ and ServiceNow.Workflow.csproj
+		applies to its own Abstractions\.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*;Steps\**\*" />
+		<Content Remove="Abstractions\**\*;Steps\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Steps\**\*" />
+		<None Remove="Abstractions\**\*;Steps\**\*" />
+		<Resource Remove="Abstractions\**\*;Steps\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+	<!--
+		The usings of this project's own compilation beyond those of build/Project.props, which carries only the namespaces that hold public types for the projects that reference the package.
+	-->
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Workflow.Planning" />
+		<Using Include="GoldBull.NetTiller.Workflow.Workflows" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Workflow.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
