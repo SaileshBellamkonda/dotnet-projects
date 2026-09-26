@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts for the NetTiller workflow steps (commands, probe and detection, port profiles, configuration, file transfer) and the inputs and results of the device, fleet, configuration backup and push, and port-down workflows.</Description>
+	</PropertyGroup>
+	<!--
+		The NetTiller workflow-step contracts (INetTillerCommandSteps, INetTillerConfigSteps, INetTillerFileSteps), the
+		request/result DTOs those and the NetTiller workflows share (V2, additive-only, credential-free by
+		construction), the [NT:Code] failure taxonomy (DeviceErrorCodes, NetTillerFailure), and the workflow
+		input/output DTOs + NetTillerWorkflowConstants - kept here, not in NetTiller.Workflow, so a client can start a
+		workflow without referencing the implementation project.
+
+		The Workflow edge crosses a product boundary; it is the engine edge that
+		ProductArchitectureRuleTests.SanctionedEngineTarget sanctions. Namespace is GoldBull.NetTiller.Workflow, identical
+		to the sibling implementation project.
+	-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\workflow\Workflow\Workflow.csproj" />
+	</ItemGroup>
+</Project>
