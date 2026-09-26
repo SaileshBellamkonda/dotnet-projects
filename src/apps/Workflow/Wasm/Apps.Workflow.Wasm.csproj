@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Workflow.Wasm
+	The browser half of Apps.Workflow.Server for the WebAssembly render mode: it registers the shell and the workflow
+	screens in the browser. Served and signed in by the server host, not run on its own.
+-->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<PropertyGroup>
+		<!--
+			No claim of NativeAOT compatibility: nothing is compiled ahead of time here, and not all Lumeo packages are
+			annotated for trimming. The publish trims with the defaults of the WebAssembly SDK: the assemblies marked as
+			trimmable are cut, while this one stays whole. Trim analysis warnings are suppressed by that SDK; those left
+			when they are switched on come from Lumeo, Lumeo.Charts and the framework.
+		-->
+		<IsAotCompatible>false</IsAotCompatible>
+		<!-- The assets are part of the host's, instead of making this project a stand-alone site. -->
+		<StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+		<NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Referenced directly: the SDK writes the browser's boot files only then. -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\workflow\Ui\Workflow.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Components.WebAssembly.Hosting" />
+	</ItemGroup>
+</Project>
