@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- The one application that ships as a package (see Directory.Build.props of this folder): it installs as the .NET tool textextract. -->
+	<PropertyGroup>
+		<PackAsTool>true</PackAsTool>
+		<ToolCommandName>textextract</ToolCommandName>
+		<Description>The textextract command line tool for TextExtract templates: converts a collection of legacy templates into a bundle, imports one legacy template, lints, runs and tests templates, prints record schemas, suggests a template from samples and serves editor diagnostics over the language server protocol.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\TextExtract\TextExtract.csproj" />
+		<ProjectReference Include="..\..\..\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The tests of the importer call its internal types directly; the tests of the command line start the program as a process. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.Cli.TextExtract.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
