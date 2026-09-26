@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<AssemblyName>MemoryCleaner</AssemblyName>
+		<TargetFrameworkSuffix>-windows</TargetFrameworkSuffix>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\WinNative\WinNative.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Cli\Cli.csproj" />
+	</ItemGroup>
+</Project>
