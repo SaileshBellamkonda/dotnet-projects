@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample.DTFx.Activities
+	The Durable Task satellite of the sample pack, written the way a third party writes one: the implementation of the activity of NetTiller.Sample.DTFx.Abstractions over the pack core (NetTiller.Sample) and the facade of NetTiller.DTFx.Activities, and the
+	one verb that registers it (AddNetTillerSampleActivities). A host that wants the activity adds this project and calls the verb on its Durable Task worker builder; a host that does not want a Durable Task engine references the pack core alone, which has no
+	engine in its closure.
+	The references are the ones the satellite layout names: the pack core, its own contracts, the activity facade and the Durable Task contracts, and the two projects whose types the facade signatures use (DTFx.Core and NetTiller.Core).
+	No protocol package, no workflow project and no built-in activity implementation other than the facade is referenced. The project grants no InternalsVisibleTo: its tests see what a host sees.
+	IsAotCompatible: false, set by samples/Directory.Build.props. It must stay so: the activities are registered through DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch), so this project cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Durable Task satellite of the sample NetTiller pack: the Sample/Echo activity over the sample pack core and the contribution facade of NetTiller.DTFx.Activities, and the verb that registers it.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library whose verb a host calls on the Durable Task worker builder. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Sample.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Sample\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+</Project>
