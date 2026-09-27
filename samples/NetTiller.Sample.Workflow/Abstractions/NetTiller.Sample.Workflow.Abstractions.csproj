@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample.Workflow.Abstractions
+	The contract layer of the workflow satellite of the sample pack: the step interface, the name constants and the request and result of its one step, written the way a third party writes them. It references the workflow contracts of NetTiller
+	(which bring the workflow engine) and nothing else: no NetTiller.Core, no pack core, no step implementation, so a client can start a workflow that calls the step without the implementation.
+	The names of its types differ from those of the Durable Task satellite of the sample, so a host that references both layers imports the namespaces of both without a clash.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the workflow satellite of the sample NetTiller pack: the Sample/Echo step interface, its name constants, and its request and result.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library that a host and the implementation reference. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
