@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<UseSerilog>true</UseSerilog>
+		<UserSecretsId>d62831d4-073c-43de-988e-45868d99844f</UserSecretsId>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Grpc.AspNetCore" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Logging\Abstractions\Logging.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Grpc\LogMgmt.Grpc.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Serilog\LogMgmt.Serilog.csproj" />
+	</ItemGroup>
+</Project>
