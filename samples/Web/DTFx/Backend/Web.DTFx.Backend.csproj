@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.DTFx.Backend
+	The Durable Task backend sample: a gRPC server for the Durable Task storage API over in-memory EF Core storage, with a health
+	endpoint. Workers and clients (Web.DTFx.Frontend, Web.NetTillerDTFxWorker) connect to it as their orchestration store.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc" />
+	</ItemGroup>
+</Project>
