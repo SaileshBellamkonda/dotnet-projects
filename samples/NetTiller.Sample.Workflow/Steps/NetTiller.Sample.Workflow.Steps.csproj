@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample.Workflow.Steps
+	The workflow satellite of the sample pack, written the way a third party writes one: the implementation of the step of NetTiller.Sample.Workflow.Abstractions over the pack core (NetTiller.Sample) and the facade of NetTiller.Workflow.Steps, and the one verb
+	that registers it (AddNetTillerSampleSteps). A host that wants the step adds this project and calls the verb on its workflow worker builder; a host that does not want a workflow engine references the pack core alone, which has no engine in its closure.
+	The references are the ones the satellite layout names: the pack core, its own contracts, the step facade and the workflow contracts, and the two projects whose types the facade signatures use (the workflow engine and NetTiller.Core).
+	No protocol package, no Durable Task project and no built-in step implementation other than the facade is referenced. The project grants no InternalsVisibleTo: its tests see what a host sees.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflow satellite of the sample NetTiller pack: the Sample/Echo step over the sample pack core and the contribution facade of NetTiller.Workflow.Steps, and the verb that registers it.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library whose verb a host calls on the workflow worker builder. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Sample.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Sample\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+</Project>
