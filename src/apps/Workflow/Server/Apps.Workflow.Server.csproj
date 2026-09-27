@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Workflow.Server
+	The workflow screens in the UI shell: sign-in, layout and theme come from the shell, the pages from Workflow.Ui. The
+	render mode is Ui:RenderMode; Apps.Workflow.Wasm is the browser half for the WebAssembly one.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<!-- ASP.NET Core Razor Components hosting is not trimming/NativeAOT-safe today (Microsoft's own warning). -->
+		<IsAotCompatible>false</IsAotCompatible>
+		<!--
+			The web SDK takes the Blazor script (_framework/blazor.web.js) only for a project with .razor files of its own.
+			This host has none: its pages are in Workflow.Ui and the document comes from the shell.
+		-->
+		<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\..\workflow\Ui\Workflow.Ui.csproj" />
+		<ProjectReference Include="..\Wasm\Apps.Workflow.Wasm.csproj" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,21 @@
+{
+	"profiles": {
+		"Apps.Workflow.Server (Server)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development"
+			},
+			"applicationUrl": "https://localhost:52891"
+		},
+		"Apps.Workflow.Server (WebAssembly)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"Ui__RenderMode": "WebAssembly"
+			},
+			"applicationUrl": "https://localhost:52891"
+		}
+	}
+}
