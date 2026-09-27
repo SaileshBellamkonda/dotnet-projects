@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.ShellApp
+	A new application built on the UI shell: sign-in, the shell's layout, one page of its own and the workflow screens
+	with the opt-in approval inbox, in the render mode of Ui:RenderMode (Server or WebAssembly). Its own pages live in
+	Ui.ShellApp.Client, which a browser can run. To see an approval to decide, run the samples Web.WorkflowApi and
+	Web.WorkflowWorker beside it (docs/guide/ui/workflow-screens.md).
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<!--
+			The web SDK takes the Blazor script (_framework/blazor.web.js) only for a project with .razor files of its own.
+			This host has none: its pages are in the browser project and the document comes from the shell.
+		-->
+		<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Approvals\Workflow.Ui.Approvals.csproj" />
+		<ProjectReference Include="..\ShellApp.Client\Ui.ShellApp.Client.csproj" />
+	</ItemGroup>
+</Project>

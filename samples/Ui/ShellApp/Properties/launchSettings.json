@@ -1,0 +1,31 @@
+{
+	"profiles": {
+		"Ui.ShellApp (Server)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development"
+			},
+			"applicationUrl": "https://localhost:52890"
+		},
+		"Ui.ShellApp (WebAssembly)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"Ui__RenderMode": "WebAssembly"
+			},
+			"applicationUrl": "https://localhost:52890"
+		},
+		"Ui.ShellApp (approvals demo)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"Authentication__Mode": "Oidc",
+				"WorkflowApi__Scopes": "workflow.discovery.read workflow.hubs.list workflow.workflows.list workflow.workflows.read workflow.logs.read workflow.workflows.create workflow.approvals.read workflow.approvals.decide"
+			},
+			"applicationUrl": "https://localhost:52890"
+		}
+	}
+}
