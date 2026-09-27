@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample.DTFx.Abstractions
+	The contract layer of the Durable Task satellite of the sample pack: the activity interface, the name constants and the request and result of its one activity, written the way a third party writes them. It references the Durable Task
+	contracts of NetTiller and DTFx.Core (which those contracts bring as well) and nothing else: no NetTiller.Core, no pack core, no activity implementation, so a client can start an orchestration that calls the activity without the implementation.
+	The names of its types differ from those of the workflow satellite of the sample, so a host that references both layers imports the namespaces of both without a clash.
+	IsAotCompatible: false, set by samples/Directory.Build.props. It must stay so: the contract is an activity interface of DTFx.Core, which proxies it with Castle DynamicProxy and cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the Durable Task satellite of the sample NetTiller pack: the Sample/Echo activity interface, its name constants, and its request and result.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library that a host and the implementation reference. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
