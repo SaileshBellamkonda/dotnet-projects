@@ -1,0 +1,151 @@
+/*
+ * The look of this host: teal on a pale background, a serif font and large corners. The workflow screens and the
+ * component kit take every colour and font from the variables of Lumeo and from the --ui-* custom properties below, so
+ * nothing besides this file has to know about the look. The html element of HostDocument chooses the scheme.
+ */
+
+:root {
+	font-family: Georgia, Cambria, "Times New Roman", serif;
+	--font-sans: Georgia, Cambria, "Times New Roman", serif;
+	--ui-font-mono: "Courier New", Courier, monospace;
+	--ui-radius-surface: 16px;
+	--ui-color-serious: #c2410c;
+	--ui-chart-axis: #0d9488;
+	--ui-chart-gridline: #99d5cc;
+	--ui-chart-lane-0: #b45309;
+	--ui-chart-lane-1: #7e22ce;
+	--ui-chart-lane-2: #be123c;
+	--ui-chart-lane-3: #1d4ed8;
+	--ui-chart-lane-4: #4d7c0f;
+	--ui-chart-lane-5: #a21caf;
+	--ui-chart-lane-6: #0e7490;
+	--ui-chart-lane-7: #854d0e;
+}
+
+/*
+ * The role colours, the same in both modes, each with white text. Lumeo shows a filled button that is hovered with its
+ * colour thinned over the page, to 90% and to 80% for the secondary one, so each is dark enough for white text then too.
+ * HostThemeTests computes both pairs. A role as text on the page and on its tinted fill is not computed there.
+ */
+[data-theme="northwind"] {
+	--radius: 0.75rem;
+	--color-primary: #0f766e;
+	--color-primary-foreground: #ffffff;
+	--color-secondary: #115e59;
+	--color-secondary-foreground: #ffffff;
+	--color-info: #0369a1;
+	--color-info-foreground: #ffffff;
+	--color-success: #166534;
+	--color-success-foreground: #ffffff;
+	--color-warning: #92400e;
+	--color-warning-foreground: #ffffff;
+	--color-destructive: #b91c1c;
+	--color-destructive-foreground: #ffffff;
+	--color-ring: #0f766e;
+}
+
+/*
+ * The light page. The host has no switch between colour modes, so this is what is shown; a host that adds the dark class
+ * gets the dark neutrals of Lumeo around the same role colours.
+ */
+[data-theme="northwind"]:not(.dark) {
+	--color-background: #f5fbfa;
+	--color-foreground: #042f2e;
+	--color-card: #ffffff;
+	--color-card-foreground: #042f2e;
+	--color-popover: #ffffff;
+	--color-popover-foreground: #042f2e;
+	--color-muted: #e6f4f2;
+	--color-muted-foreground: #3f5f5c;
+	--color-accent: #e6f4f2;
+	--color-accent-foreground: #042f2e;
+	--color-border: #cfe6e3;
+	--color-input: #5b807c;
+	--color-info-text: #0369a1;
+	--color-success-text: #166534;
+	--color-warning-text: #92400e;
+	--color-destructive-text: #b91c1c;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-background);
+	color: var(--color-foreground);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+/* Header */
+
+.host-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.5rem;
+	padding: 0.75rem 1rem;
+	background-color: var(--color-card);
+	border-bottom: 3px solid var(--color-primary);
+}
+
+.host-brand {
+	font-weight: 700;
+	color: var(--color-primary);
+	text-decoration: none;
+}
+
+.host-nav {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.host-nav a {
+	color: var(--color-foreground);
+}
+
+.host-nav a.active {
+	font-weight: 700;
+	color: var(--color-primary);
+}
+
+.host-button {
+	min-height: 2rem;
+	padding: 0.25rem 0.75rem;
+	font: inherit;
+	color: var(--color-foreground);
+	cursor: pointer;
+	background: transparent;
+	border: 1px solid var(--color-input);
+	border-radius: var(--radius);
+}
+
+/* Page */
+
+.host-main {
+	max-width: 90rem;
+	margin: 0 auto;
+	padding: 1.5rem 1rem;
+}
+
+/* Hidden until Blazor shows it. */
+
+#blazor-error-ui {
+	display: none;
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	z-index: 100;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.75rem 3rem 0.75rem 1rem;
+	background-color: var(--color-card);
+	border-top: 2px solid var(--color-destructive);
+}
+
+#blazor-error-ui .dismiss {
+	position: absolute;
+	top: 0.75rem;
+	right: 1rem;
+	cursor: pointer;
+}

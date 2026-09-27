@@ -1,0 +1,26 @@
+@inject IEnumerable<UiModule> Modules
+
+@*
+	The router of this host and its interactive root. It searches the host's own pages and, as additional assemblies,
+	those of every registered module: that is how the workflow pages are found.
+*@
+
+<Router AppAssembly="typeof(HostRoutes).Assembly" AdditionalAssemblies="_moduleAssemblies" NotFoundPage="typeof(NotFoundPage)">
+	<Found Context="routeData">
+		<AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(HostLayout)">
+			<NotAuthorized>
+				<PageHeader Title="Sign in required" />
+				<StateView Kind="ViewStateKind.SignInRequired" Title="Sign in to continue" />
+			</NotAuthorized>
+		</AuthorizeRouteView>
+		<FocusOnNavigate RouteData="routeData" Selector="h1" />
+	</Found>
+</Router>
+
+@code {
+	private IReadOnlyList<Assembly> _moduleAssemblies = [];
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+		=> _moduleAssemblies = UiModuleAssemblies.GetAdditional(Modules, typeof(HostRoutes).Assembly);
+}

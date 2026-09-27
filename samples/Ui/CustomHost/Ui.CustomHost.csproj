@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.CustomHost
+	The workflow screens in a host that is not the GoldBull shell: a document, a router, a layout with its own Lumeo
+	providers, a colour scheme and chart colours of its own. Only sign-in comes from Ui.Shell.Server, which brings no look. It
+	reaches the assembly of the shell neither itself nor through another project. Server render mode only: it has no
+	browser project.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
+	</ItemGroup>
+</Project>

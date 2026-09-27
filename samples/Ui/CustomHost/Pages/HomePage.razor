@@ -1,0 +1,11 @@
+@page "/"
+@attribute [Authorize]
+@inject WorkflowUiUrls Urls
+@inject NavigationManager Navigation
+
+@* The host's own root address: it leads to the dashboard of the workflow screens. *@
+
+@code {
+	/// <inheritdoc/>
+	protected override void OnInitialized() => Navigation.NavigateTo(Urls.Dashboard, replace: true);
+}

@@ -1,0 +1,8 @@
+@page "/error"
+@layout HostLayout
+
+@* Where the server sends a request that failed. It shows no detail of the failure, which the host logs. *@
+
+<PageTitle>Something went wrong</PageTitle>
+<PageHeader Title="Something went wrong" />
+<StateView Kind="ViewStateKind.Error" Title="The request could not be completed" Message="Go back and try again." />

@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+@using GoldBull.Workflow.Ui.Components
+@using GoldBull.Workflow.Ui.Options
+@using Microsoft.Extensions.Options
+@inject WorkflowUiUrls Urls
+@inject IOptions<WorkflowUiOptions> Options
+@inject IUiSignInActions SignInActions
+
+@*
+	The frame of every page, written by hand: the providers of Lumeo's overlays and toasts, which the screens need, a
+	header with links to the screens and the signed-in user. BrowserTimeZone and UiSignInRequiredNotice are optional parts of
+	the component kit; nothing here comes from a shell.
+*@
+
+<BrowserTimeZone>
+	@* Inside, so that the times a dialog or a message shows are in the browser's time zone too. *@
+	<OverlayProvider />
+	<ToastProvider />
+	<div class="host-frame" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+		<header class="host-header">
+			<a class="host-brand" href=".">Northwind Console</a>
+			<nav class="host-nav" aria-label="Main">
+				<NavLink href="@Hub.Dashboard" Match="NavLinkMatch.All">Dashboard</NavLink>
+				<NavLink href="@Hub.Instances">Instances</NavLink>
+				<NavLink href="@Hub.Start">Start</NavLink>
+				<NavLink href="@Hub.Entities">Entities</NavLink>
+			</nav>
+			<WorkflowHubSwitcher />
+			<AuthorizeView>
+				<span class="host-user">@context.User.Identity?.Name</span>
+				<button type="button" class="host-button" @onclick="SignOutAsync">Sign out</button>
+			</AuthorizeView>
+		</header>
+		<main class="host-main">
+			<UiSignInRequiredNotice />
+			<UiErrorBoundary>@Body</UiErrorBoundary>
+		</main>
+	</div>
+</BrowserTimeZone>
+
+@code {
+	// The header links lead to the hub the host is configured to start with.
+	private WorkflowHubUrls Hub => Urls.ForHub(Options.Value.DefaultTaskHub);
+
+	// Not cancelled with the component: signing out leaves the page, which is what removes the component.
+	private Task SignOutAsync() => SignInActions.SignOutAsync(CancellationToken.None);
+}

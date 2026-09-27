@@ -1,0 +1,66 @@
+@inject NavigationManager Navigation
+@inject IEnumerable<UiModule> Modules
+
+@*
+	The HTML document of this host, written by hand. It links what the screens need: the style sheets of Lumeo, of the
+	component kit and of every registered module, then the host's own, which holds the look: a colour scheme and the --ui-*
+	custom properties. The data-theme attribute of the html element chooses that scheme; the host has one look and no
+	switch, so it does not load the theme script of Lumeo, which keeps a choice of the user. Lumeo and the screens load
+	their other scripts when needed.
+
+	A link followed before the circuit has taken the page over loads the next page anew, so the body opts out of enhanced
+	navigation: a circuit is told the address of the page it starts on, and only that, so a page patched in by an enhanced
+	navigation would sit under an address that the circuit does not render.
+*@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="northwind">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<base href="@(new Uri(Navigation.BaseUri).AbsolutePath)" />
+	@* An empty icon, so that the browser asks the server for none. *@
+	<link rel="icon" href="data:," />
+	<link rel="stylesheet" href="@Assets["_content/Lumeo/css/lumeo.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/Lumeo/css/lumeo-utilities.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/GoldBull.Ui/ui.css"]" />
+	@foreach (string styleSheet in Modules.SelectMany(static module => module.StyleSheets).Distinct(StringComparer.Ordinal))
+	{
+		<link rel="stylesheet" href="@Assets[styleSheet]" />
+	}
+	<link rel="stylesheet" href="@Assets["host.css"]" />
+	@* The code editor and the charts load from the copies of the component kit, and from no other host. Before anything
+	   imports their scripts, which read this once. *@
+	<script>
+		window.lumeoCdn = {
+			codeMirrorBase: new URL("_content/GoldBull.Ui/vendor/codemirror", document.baseURI).href,
+			echarts: new URL("_content/GoldBull.Ui/vendor/echarts/echarts.min.js", document.baseURI).href
+		};
+	</script>
+	<HeadOutlet @rendermode="PageRenderMode" />
+</head>
+<body data-enhance-nav="false">
+	<HostRoutes @rendermode="PageRenderMode" />
+	<div id="blazor-error-ui" data-nosnippet>
+		Something went wrong.
+		<a href="." class="reload">Reload</a>
+		<span class="dismiss">&#x2715;</span>
+	</div>
+	<script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>
+
+@code {
+	// The error and not-found pages stay static: becoming interactive would render the address that failed again.
+	private IComponentRenderMode? PageRenderMode
+	{
+		get
+		{
+			string path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+
+			return string.Equals(path, "error", StringComparison.OrdinalIgnoreCase) || string.Equals(path, "not-found", StringComparison.OrdinalIgnoreCase)
+				? null
+				: RenderMode.InteractiveServer;
+		}
+	}
+}
