@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.DTFx.Frontend
+	The Durable Task management sample: a web host that serves the Durable Task REST API and the Durable Task UI, and reaches the
+	orchestration store of Web.DTFx.Backend over gRPC.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.Api" />
+		<PackageReference Include="LLL.DurableTask.Client" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc.Client" />
+		<PackageReference Include="LLL.DurableTask.Ui" />
+	</ItemGroup>
+</Project>
