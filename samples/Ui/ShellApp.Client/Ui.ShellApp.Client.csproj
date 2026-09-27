@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.ShellApp.Client
+	The browser project of Ui.ShellApp: the application's pages and, for the WebAssembly render mode, their start in the
+	browser. Served by Ui.ShellApp, not run on its own.
+-->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<PropertyGroup>
+		<!-- The assets are part of the host's, instead of making this project a stand-alone site. -->
+		<StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+		<NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Referenced directly: the SDK writes the browser's boot files only then. -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Approvals\Workflow.Ui.Approvals.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Components.WebAssembly.Hosting" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,43 @@
+@page "/reports"
+@attribute [Authorize]
+
+@*
+	A page of the application itself, unrelated to anything the shell brings: only a signed-in user sees it, and it shows
+	who that is and where the page runs.
+*@
+
+<PageTitle>Reports</PageTitle>
+<PageHeader Title="Reports" Description="The reports of Contoso Ops." />
+
+<KeyValueGrid Items="_items" />
+
+<p class="ui-text-muted">
+	Rendered by <span id="reports-renderer" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">@RendererInfo.Name</span>.
+</p>
+
+@code {
+	private IReadOnlyList<KeyValueItem> _items = [];
+
+	[CascadingParameter]
+	private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+	/// <inheritdoc/>
+	protected override async Task OnParametersSetAsync()
+	{
+		if (AuthenticationStateTask is null)
+		{
+			return;
+		}
+
+		ClaimsPrincipal user = (await AuthenticationStateTask.ConfigureAwait(true)).User;
+		string roles = user.Identity is ClaimsIdentity identity
+			? string.Join(", ", identity.FindAll(identity.RoleClaimType).Select(static claim => claim.Value).Distinct(StringComparer.Ordinal))
+			: string.Empty;
+
+		_items =
+		[
+			new KeyValueItem("Signed in as", user.Identity?.Name),
+			new KeyValueItem("Roles", roles),
+		];
+	}
+}
