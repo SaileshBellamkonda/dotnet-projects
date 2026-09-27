@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample
+	A set of verbs written the way a third party writes them: it references NetTiller.Core and the two packages whose seams it uses (NetTiller.Profiles and NetTiller.Templates.TextExtract), and nothing else; every type it uses is public.
+	Its verbs add a transport named "sample" that connects to an in-memory loopback device (no network), a platform that is reached over it, and one registration for each of the seams it shows: the port-state profile, the file-transfer
+	command set, a template provider, line rules for configuration snapshots, transcript and audit sinks, an approval hook, a command policy, a session write gate, a connection guard, an inventory source and secret decoders
+	(environment variables and files). A host calls the verbs one by one, or calls AddSample, which only calls them; every verb records itself in the feature log with the full name of this assembly as its owner, except the verbs that
+	call a verb of the core (the secret decoders, the session write gate and the connection guard), whose records the core writes under its own owner.
+	It is not a package: it shows the shape, and the test project beside it runs the feature-verb, transport, transcript-sink, session write gate and connection guard contract suites of NetTiller.TestKit against it and checks the
+	effect of every seam through the real client.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample third-party NetTiller verbs: a loopback transport and platform, and one registration for each of the seams it shows (governance and secret decoders among them), built on the public surface of NetTiller.Core, NetTiller.Profiles and NetTiller.Templates.TextExtract.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library whose verbs a host calls on the NetTiller builder. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<ProjectReference Include="..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Sample" />
+	</ItemGroup>
+</Project>
