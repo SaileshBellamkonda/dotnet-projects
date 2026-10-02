@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.NetTillerWorker
+	A workflow worker sample for NetTiller: registers the network-device steps and the nine workflows with a
+	Workflow worker, plus a small hosted driver that starts workflows through the workflow client for demonstration.
+	It is the workflow-engine counterpart of samples/Web/NetTiller, which uses the same NetTiller library without
+	the workflow engine.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<UserSecretsId>3d0f6c1a-7b0e-4c7d-9a55-6e2b1f4d8c31</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\NetTiller.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\Http\Workflow.Store.Http.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.Extensions.Configuration" />
+		<Using Include="Microsoft.Extensions.Hosting" />
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="appsettings*.json;inventory.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

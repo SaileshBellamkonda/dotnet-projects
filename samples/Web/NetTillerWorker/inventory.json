@@ -1,0 +1,32 @@
+{
+	"Devices": [
+		{
+			"Name": "edge-linux-1",
+			"Host": "192.0.2.10",
+			"Port": 22,
+			"DeviceType": "linux",
+			"Site": "lab-a",
+			"Role": "edge",
+			"Tags": { "environment": "lab", "owner": "netops" }
+		},
+		{
+			"Name": "lab-linux-1",
+			"Host": "192.0.2.20",
+			"Port": 22,
+			"DeviceType": "linux",
+			"ServiceKey": "lab",
+			"Site": "lab-b",
+			"Role": "test",
+			"Tags": { "environment": "lab" }
+		},
+		{
+			"Name": "core-sw-1",
+			"Host": "192.0.2.30",
+			"Port": 22,
+			"DeviceType": "cisco_ios",
+			"Site": "lab-a",
+			"Role": "core",
+			"Tags": { "environment": "lab" }
+		}
+	]
+}
