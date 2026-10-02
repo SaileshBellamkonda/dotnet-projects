@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.WorkflowApi
+	The reference host for Workflow.Api: selects PostgreSQL as the storage provider, one store per configured
+	task hub, and calls AddWorkflowApi + MapWorkflowApi. The composition root the library itself cannot be, since a
+	packagable library must not force a storage provider on every consumer. Its launch profile "approvals demo" serves
+	the approval demo of the shell sample (docs/guide/ui/workflow-screens.md). It checks every token, so the identity provider and an
+	API key are given outside the repository; it also lets every signed-in caller decide, so it is for a developer's own
+	machine only.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+
+		<!--
+			The AddNpgsql() tracing instrumentation Workflow.Api's AddWorkflowObservability deliberately does not
+			take a dependency on itself (see that method's own remarks); this host chose PostgreSQL, so it wires
+			the matching instrumentation directly.
+		-->
+		<PackageReference Include="Npgsql.OpenTelemetry" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+	</ItemGroup>
+</Project>

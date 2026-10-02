@@ -1,0 +1,20 @@
+{
+	"profiles": {
+		"Web.WorkflowApi": {
+			"commandName": "Project",
+			"launchBrowser": false
+		},
+		"Web.WorkflowApi (approvals demo)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"WorkflowApi__EnableStore": "true",
+				"WorkflowApi__EnableAdmin": "true",
+				"WorkflowApi__EnableApprovals": "true",
+				"Approvals__DemoGroup": "demo-approvers"
+			},
+			"applicationUrl": "https://localhost:5443"
+		}
+	}
+}
