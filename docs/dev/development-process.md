@@ -1,0 +1,538 @@
+# Development process
+
+> **Scope**: The developer process and best practices for working with the GoldBull .NET solution.
+
+## Table of Contents
+1. [Before Writing Code](#before-writing-code)
+2. [While Writing Code](#while-writing-code)
+3. [After Writing Code](#after-writing-code)
+4. [Build Commands](#build-commands)
+5. [Committed-content boundaries](#committed-content-boundaries)
+6. [Quick Reference by Task](#quick-reference-by-task)
+
+---
+
+## Before Writing Code
+
+### 1. Read Architectural Context
+
+- Review [Architecture Guidelines](architecture.md) to understand product and tier responsibilities.
+- Identify which product (`foundation`, `workflow`, `dtfx`, `opsrotaplus`, `logmgmt`, `servicenow`, `nettiller`, or
+  `apps`) and tier your code belongs in.
+
+### 2. Identify the Correct Product and Tier
+
+Tier is derived from a project's path and name — never hand-declared per project:
+
+| Tier | Rule | Responsibility |
+|------|------|---------------|
+| Foundation | Project sits under `src/foundation/` | Cross-cutting utilities with no product knowledge — referenceable from every product |
+| Contract | Project name ends `.Abstractions` | Interfaces the product's implementation satisfies |
+| Library | Everything else | Concrete implementation within one product, including that product's presentation projects |
+| App | Project sits under `src/apps/` | Composition root: DI configuration, infrastructure selection |
+
+### 3. Verify Dependencies
+
+**CRITICAL** — Check product/tier dependency rules before adding any `using` statements or project references:
+
+```
+foundation/     → foundation/ only                    ✅  the dependency sink; never reaches back into a product
+any project     → foundation/                         ✅  always allowed, from every product and tier
+within product  → any tier ↔ any tier                 ✅  e.g. Workflow → Workflow.Abstractions
+across products → ❌ forbidden, except foundation/ and the sanctioned exceptions
+Apps.* (App)    → anything                            ✅  exempt — composition roots wire DI across products
+```
+
+See [Architecture Guidelines > Dependency Rules](architecture.md#dependency--layering-conventions) and
+[the sanctioned cross-product exceptions](architecture.md#the-sanctioned-cross-product-exceptions).
+
+### 4. Find Existing Patterns
+
+Before implementing new functionality, locate similar implementations in the codebase:
+
+- Search the `src/` directory for related class names, patterns, or interfaces.
+- Review [Code Standards > Implementation Patterns](code-standards.md#implementation-patterns) for the relevant domain.
+- Follow existing patterns exactly — do not introduce new conventions without discussion.
+
+### 5. Review Code Standards
+
+Before writing any code, be familiar with:
+
+- [Naming conventions](code-standards.md#naming-conventions) for your tier and element type.
+- [Implementation patterns](code-standards.md#implementation-patterns) specific to your domain (Workflow, HTTP clients, repositories, etc.).
+- [Code quality standards](code-standards.md#code-quality-standards).
+
+---
+
+## While Writing Code
+
+General C# conventions (naming, guard clauses, cancellation, visibility) and the XML documentation profile follow the
+`dotnet:csharp` skill; what this repository adds is in [Code Standards](code-standards.md).
+
+### 1. Document as You Code
+
+**Do NOT** write code first and add documentation later.
+
+### 2. Use Established Patterns
+
+Follow existing patterns for consistency:
+
+- **Workflows**: Inherit from `WorkflowBase<TInput, TResult>`
+- **Steps**: Annotate interface methods with `[Step]` and implement the interface
+- **HTTP Clients**: Use Refit generated clients
+- **Repositories**: Use primary constructors with DI
+- **Extension Methods**: Use `static partial class` with proper naming
+
+See [Code Standards > Implementation Patterns](code-standards.md#implementation-patterns).
+
+---
+
+## After Writing Code
+
+### 1. Validate Layering Dependencies
+
+**CRITICAL** — Review all added `using` statements and project references:
+
+- No cross-product reference except to `foundation/` or one of
+  [the sanctioned cross-product exceptions](architecture.md#the-sanctioned-cross-product-exceptions).
+- `foundation/` projects remain standalone — never reaching back into a product.
+
+### 2. Run `dotnet build` from Solution Root
+
+**ALWAYS** build from the solution root to catch all errors:
+
+```bash
+# Run from solution root
+dotnet build
+```
+
+Address any:
+- Compilation errors
+- Analyzer warnings
+- Nullable reference warnings
+- Missing XML documentation warnings
+
+---
+
+## Build Commands
+
+**ALWAYS run from solution root**:
+
+A command without a project builds the whole solution, `Sap.NCo` included, which fails without the SAP NCo binaries
+([`build/ref/`](../../build/ref/README.md)). Without them, name the CI solution filter, `dotnet-projects.ci.slnf`.
+
+### Skills for these commands
+
+An agent with the `dotnet` plugin runs the commands below under its skills: `dotnet:msbuild` through its build gate
+(`dotnet package list` takes `--class build`, see [Other Useful Commands](#other-useful-commands)), `dotnet format`
+under `dotnet:csharp`. CI and developers run them directly.
+
+An agent never runs tests through [`Invoke-Tests.ps1`](#running-a-tier-with-invoke-testsps1); it uses
+`dotnet test [options] --project <csproj>` (or `--solution <solution>`).
+
+### Standard Commands
+
+```bash
+# Build all projects and run analyzers
+dotnet build
+
+# Restore NuGet packages
+dotnet restore
+
+# Clean build artifacts
+dotnet clean
+
+# Local optimized build: Release compile settings, packages not copied, nothing packed
+dotnet build -c ReleaseLocal
+
+# Build for release (creates NuGet packages)
+dotnet build -c Release
+```
+
+### Configurations
+
+Build and test locally in `Debug` or `ReleaseLocal`. `Release` is for publishing, packing and CI.
+
+| Configuration | Compile settings | NuGet package assets | Packs on build |
+|---|---|---|---|
+| `Debug` | not optimized, `DEBUG` | resolved from the global packages folder | no |
+| `ReleaseLocal` | optimized, `RELEASE` | resolved from the global packages folder | no |
+| `Release` | optimized, `RELEASE` | copied to the output folder of applications and test projects (SDK default) | packable projects |
+
+- **Package copies.** `Debug` and `ReleaseLocal` set `CopyLocalLockFileAssemblies` to `false` and write
+  `<name>.runtimeconfig.dev.json` (`build/AfterMicrosoftNetSdkProps.props`); the `dotnet:msbuild` skill describes the
+  mechanism and what the output then depends on.
+- **File version.** Only `Release` stamps the build time into `FileVersion`. The other configurations use
+  `<major>.<minor>.<patch>.0`, so that an unchanged project is not compiled again.
+- **Packing on build** applies to the packable projects of a `Release` build, publish or run. `dotnet pack` keeps its
+  usual behaviour (it builds first, unless given `--no-build`): packing on build is off while it runs.
+
+**Packing prerequisite: PowerShell 7 (`pwsh`) on `PATH`.** A package that carries a third-party notice extracts it from
+`THIRD-PARTY-NOTICES.md` with `pwsh -File scripts/pwsh/New-PackageThirdPartyNotices.ps1`, run by a target of
+`build/PackageThirdPartyNotices.targets`:
+
+| Packages | Section | File in the package |
+|---|---|---|
+| The nine NetTiller vendor driver packages that embed converted templates (`NetTiller.Drivers.{Arista,Cisco,Fortinet,Huawei,Juniper,Linux,MikroTik,PaloAlto,Vyos}`; a project joins by holding `templates/NTC_TEMPLATES_VERSION`) | `ntc-templates` | `THIRD-PARTY-NOTICES.md` |
+| `NetTiller.Drivers.Huawei`, in addition | `Oxidized` | `THIRD-PARTY-NOTICES.Oxidized.md` |
+| `Ui.Shell`, for its fonts (Inter and JetBrains Mono) | `Fonts` | `THIRD-PARTY-NOTICES.Fonts.md` |
+| The SAP project `Sap.NCo` | SAP NCo | `THIRD-PARTY-NOTICES.md` |
+
+The targets run when one of those packages is produced: by `dotnet pack` (the CI `pack` job) or by any build with
+`GeneratePackageOnBuild` turned on, which `Release` sets ([Configurations](#configurations)). A `Release` build, publish
+or run that includes one of those projects, directly or through a reference, therefore needs `pwsh`; without it the step
+fails with `error MSB3073: The command "pwsh ..."`. The tool is not probed first. `Debug` and `ReleaseLocal` never run
+it.
+
+### Testing Commands
+
+```bash
+# Run all tests (the CI filter: it leaves out the SAP projects that need proprietary binaries)
+dotnet test --solution dotnet-projects.ci.slnf
+
+# Run with detailed output
+dotnet test --solution dotnet-projects.ci.slnf --output Detailed
+
+# Run tests for a specific project
+dotnet test --project test/foundation/Utils/Utils.Tests.csproj
+
+# Run only the Docker-backed tests of one project, or everything except them
+# (see "Docker-backed test tiers" below; they detect the Docker engine themselves)
+dotnet test --project test/nettiller/Core/NetTiller.Core.Tests.csproj --filter-trait "Category=Docker"
+dotnet test --project test/nettiller/Core/NetTiller.Core.Tests.csproj --filter-not-trait "Category=Docker"
+
+# Run only the rule that keeps NetTiller.Core vendor- and protocol-neutral, for example after merging changes to Core
+dotnet test --project test/architecture/Architecture.Tests.csproj --filter-class "*CorePurity*"
+
+# Report mode of that rule: also write the allow-list entries that the current tree needs to the named file
+mkdir -p artifacts
+CORE_PURITY_REPORT="$PWD/artifacts/core-purity.txt" \
+  dotnet test --project test/architecture/Architecture.Tests.csproj --filter-class "*CorePurity*"
+```
+
+`CORE_PURITY_REPORT` takes a file path; the report test writes the entries, the totals and the budgets there and asserts
+nothing about them, so the allow-list (`test/architecture/CorePurityAllowList.cs`) can be regenerated while the enforcing
+tests are red.
+
+#### Running a tier with `Invoke-Tests.ps1`
+
+For a developer running all the tests by hand. Agents do not run it: they use `dotnet test` as described in
+[Skills for these commands](#skills-for-these-commands).
+
+[`scripts/pwsh/Invoke-Tests.ps1`](../../scripts/pwsh/Invoke-Tests.ps1) (PowerShell 7) builds `dotnet-projects.ci.slnf` once, runs the test
+projects of a tier with the filters of the CI steps (`dotnet test --project <project> --no-build`) and prints a summary. Exit code: 0 all
+runs passed, 1 the build or a run failed, 2 the environment is missing something (no container engine for an Integration run, `dotnet`).
+
+```bash
+pwsh scripts/pwsh/Invoke-Tests.ps1                                    # Unit, Debug
+pwsh scripts/pwsh/Invoke-Tests.ps1 -Configuration ReleaseLocal        # Unit, optimized local build
+pwsh scripts/pwsh/Invoke-Tests.ps1 -Configuration Release             # Unit, Release
+pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier Integration                  # Integration, Debug (needs a container engine)
+pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -Configuration Release   # Unit, then Integration, one build
+pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print the exact commands, run nothing
+```
+
+- **Tiers.** Unit runs every test project except the container-bound and the browser projects, with
+  `--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab`. Integration runs each project that has
+  `Category=Docker` tests with `--filter-trait Category=Docker --filter-not-trait Category=ContainerLab` and each container-bound
+  project whole with `--filter-not-trait Category=ContainerLab` (repeated `--filter-trait` options are alternatives, each
+  `--filter-not-trait` excludes: [CI pipeline](#ci-pipeline)).
+- **Container-bound projects** are left out of Unit and run whole in Integration:
+  `NetTiller.Integration.Workflow.Tests`, `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`,
+  `OpsRotaPlus.PostgreSQL.Tests` and the three sample agents' integration projects (`Agent.General.Tests`, `Agent.Test.Tests`,
+  `Agent.DTFx.Test.Tests`). The script lists them by name at its top.
+- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-apps`), the
+  ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
+  see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the solution filter (the SAP projects, the
+  native-AOT smoke host). The script ends with this list.
+- **Container engine.** An Integration run first runs `docker info` and stops with exit code 2, before it builds, when no engine
+  answers, because a missing engine would otherwise show as skipped (green) tests. On WSL with `TESTCONTAINERS_HOST_OVERRIDE` unset it
+  prints a warning ([Testcontainers and Docker](#testcontainers-and-docker)) and never sets the variable.
+
+### Docker-backed test tiers
+
+Tests that need containers (Testcontainers: OpenSSH, PostgreSQL, a telnet server; containerlab labs) carry
+`[Trait("Category", "Docker")]`. The live classes that deploy real labs carry `[Trait("Category", "ContainerLab")]` and
+one `[Trait("Lab", ...)]` naming their lab family instead: the `ContainerLab/` folders of
+`NetTiller.Integration.Workflow.Tests` and `NetTiller.Integration.DTFx.Tests`, and the router classes of the `Live/`
+folder of `NetTiller.Integration.Standalone.Tests` (which carry `Docker` as well). Each fixture asks the Docker engine
+itself (`DockerEngineProbe` in the test library `ContainerLab.Testing`, `test/foundation/ContainerLab/Testing/`, which
+the Docker-backed test projects reference, directly, through `NetTiller.TestKit` or through the fixture of
+`Workflow.Store.PostgreSQL.Tests`) and follows the container skip-or-fail rule of the `dotnet:csharp` testing recipe: no engine answers, the tests skip with a reason; an engine
+answers but a container or lab cannot be started, or a published port stays unreachable, they fail. The optional
+prerequisites that skip although an engine answers are images that are optional on purpose and unavailable: the VyOS and
+RouterOS images that the registry denies or does not know, and the image of a **Gated** class (`Lab=Gated`) that is
+absent from the local image store. The skip carries the reason (for a Gated class: the tag, the instructions to import
+or build the image, and the variable that names another tag).
+
+| Project | What its Docker-backed tests start |
+|---|---|
+| `NetTiller.Core.Tests` (`test/nettiller/Core`) | An OpenSSH container for the `Docker` classes of its `Integration/` folder |
+| `NetTiller.Protocol.Ssh.Tests` (`test/nettiller/Protocol/Ssh`) | An OpenSSH container for the classes of its `Docker/` folder (authentication, channels, host keys, jump host, probe, server limits, the channel-provider contract) |
+| `NetTiller.Integration.Standalone.Tests` (`test/nettiller/Integration/Standalone`) | OpenSSH and telnet containers (`Docker/` folder, the governance rows included: denied commands, the `linux` deny list, the lockout row of the authentication matrix), and in its `Live/` folder a real Linux sshd and, one lab per router class, a real FRRouting, Nokia SR Linux, VyOS or RouterOS node that ContainerLab deploys, and, in the opt-in Gated tier, an Arista cEOS or Cisco IOL node from an image the user supplies |
+| `NetTiller.Integration.Workflow.Tests` (`test/nettiller/Integration/Workflow`) | One PostgreSQL container for the whole assembly (`NetTillerPostgreSqlFixture`), OpenSSH containers (the governance denial workflows included), the containerlab lab of the kernel-backed Port/Down tier (with its deny-gate rows), and the labs of the `ContainerLab/` folder (deny-list checks on real routers included) |
+| `NetTiller.Integration.DTFx.Tests` (`test/nettiller/Integration/DTFx`) | A PostgreSQL container for `PostgresOrchestrationTests` (`PostgresFixture`, started on first use), OpenSSH containers (the governance denial orchestrations included), the containerlab lab of the kernel-backed Port/Down tier (with its deny-gate rows), and the labs of the `ContainerLab/` folder |
+| `ContainerLab.Tests` (`test/foundation/ContainerLab`) | The privileged `clab` helper container and throwaway topologies |
+| `PostgreSQL.Tests` (`test/foundation/PostgreSQL`) | A PostgreSQL container without a schema script (`PostgreSqlContainerFixture`) |
+| `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
+| `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
+| `Workflow.Store.Http.Tests` (`test/workflow/Store/Http`) | A PostgreSQL container (`PostgreSqlContainerFixture`) behind an in-process workflow API |
+| `Workflow.Api.Tests` (`test/workflow/Api`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the round-trip classes of its `Integration/` folder |
+| `OpsRotaPlus.PostgreSQL.Tests` (`test/opsrotaplus/PostgreSQL`) | A PostgreSQL container with the OpsRotaPlus schema (`OpsRotaPlusPostgreSqlContainerFixture`) |
+| `LogMgmt.PostgreSQL.Tests` (`test/logmgmt/PostgreSQL`) | A PostgreSQL container with the logging schema (`LogMgmtPostgreSqlContainerFixture`) |
+| `Agent.General.Tests` (`test/samples/Agents/General`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the sample agent's integration tests |
+| `Agent.Test.Tests` (`test/samples/Agents/Test`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the sample agent's integration tests |
+| `Agent.DTFx.Test.Tests` (`test/samples/DTFx/Agents/Test`) | A PostgreSQL container for the sample agent's database tests (`PostgreSqlFixture`) |
+| `Web.WorkflowDemo.Tests` (`test/samples/Web/WorkflowDemo`) | The PostgreSQL container the workflow demo starts for itself, with the demo's two web apps run in the test process (`DemoFixture`) |
+
+**Recording the session fixtures.** The live classes of the standalone project for Linux, FRRouting, Nokia SR Linux, VyOS
+and MikroTik RouterOS also record the committed session fixtures, only when `NETTILLER_IT_RECORD` names a folder
+([`nettiller/integration-tiers.md` section 13.6](nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)).
+Record one live class per `dotnet test` call, then commit the two files of the platform (`<platform>.session.ndjson` and
+`<platform>.results.ndjson`) and mark the platform committed in `RecordedPlatforms`:
+
+```bash
+NETTILLER_IT_RECORD="$PWD/test/nettiller/Integration/Standalone/Fixtures/Transcripts" \
+  dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj \
+  --filter-class "*LinuxLiveTests"
+```
+
+`NetTiller.Integration.Workflow.Tests` has no in-memory workflow store, so every test of it that runs a workflow needs the
+PostgreSQL container and follows the same rule, trait or not: `--filter-not-trait "Category=Docker"` does not make that
+project Docker-free. A bring-your-own SSH host (`NETTILLER_IT_HOST` and its siblings, see
+[`nettiller/testing.md` section 13.5](nettiller/testing.md#135-integration-tests-against-a-real-ssh-server)) replaces the OpenSSH
+container where a fixture supports it; it is a target, not a switch.
+
+**The Gated tier** (`Lab=Gated`: `AristaEosLiveTests` on cEOS and `CiscoIosLiveTests` on IOL) is the one tier that CI never
+runs: its images come from a vendor account and are imported or built by the user into the local image store under a tag of this
+repository's naming (`NETTILLER_IT_CEOS_IMAGE`, default `nt-it-ceos:local`; `NETTILLER_IT_IOL_IMAGE`, default `nt-it-iol:local`),
+and are never pulled. An absent tag skips the class with the instructions; a present image whose lab fails fails it. Run it by hand
+with `dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj --filter-trait "Lab=Gated"`.
+The classes were written from the drivers and the vendor documentation and have not been run against a real image; how to
+prepare the images and what is unverified: [`containerlab/labs.md` section 10.10](containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol).
+
+On Rancher Desktop for WSL2 set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment first
+([Testcontainers and Docker](#testcontainers-and-docker)). Without it the engine answers but the tests **fail** with a
+reason that names the setting, by design; it is never a skip. `dotnet test --filter-trait "Category=Docker"` from the
+repository root matches every Docker-tier class of the solution at once; scope it with `--project` to run one project's
+tier, as in the commands above.
+
+### Testcontainers and Docker
+
+The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, OpsRotaPlus, LogMgmt and sample agent projects) start a
+real `postgres:16-alpine` container via `Testcontainers.PostgreSql`, and need a working Docker daemon to do it. They
+follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their container classes carry `Category=Docker`
+and their fixtures ask the engine first, so without a Docker engine those tests **skip** with the reason, and with an
+engine that cannot start the container they **fail**. (`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL
+container in `NetTillerPostgreSqlFixture`, which follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs
+them.
+
+**On Rancher Desktop on WSL2**, these tests fail even though Docker itself works fine:
+
+```
+Xunit.MicrosoftTestingPlatform.XunitException: Collection fixture type '...PostgreSqlContainerFixture' threw in InitializeAsync
+DotNet.Testcontainers.Containers.ResourceReaperException: Initialization has been cancelled.
+```
+
+The Docker daemon runs inside a separate VM/network namespace from the WSL2 caller, and Testcontainers auto-detects
+the wrong host address for reaching a container's published port — its internal Docker bridge gateway (e.g.
+`172.17.0.1`), which is unreachable from the WSL2 side. The first published port it needs is the one of **Ryuk**, its
+resource-reaper sidecar (a best-effort cleanup safety net that removes leftover containers if the test process crashes
+ungracefully), so Ryuk's registration handshake times out first and takes the whole fixture down with it.
+
+Set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment so that Testcontainers uses an
+address that is reachable from this side of the VM boundary:
+
+```bash
+TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1 dotnet test --project test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
+```
+
+Verified on Rancher Desktop (WSL2 backend): this one setting is enough, with Ryuk enabled. It is the same setting the
+[Docker-backed test tiers](#docker-backed-test-tiers) name in their failure reasons.
+
+Disabling Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`) is not a fix; the `dotnet:csharp` Testcontainers recipe says why,
+and how to find the containers it leaves behind. Here the fixture then fails one step later, opening the database
+connection:
+
+```
+Npgsql.NpgsqlException: Failed to connect to 172.17.0.1:xxxxx
+System.TimeoutException: Timeout during connection attempt
+```
+
+**Suites that start many in-process hosts** (for example `NetTiller.Integration.Workflow.Tests` and `Workflow.Api.Tests`) also
+start many file watchers. On a Linux host where `fs.inotify.max_user_instances` is at its default of 128, hosts then fail
+to start with "The configured user limit (128) on the number of inotify instances has been reached". Set
+`DOTNET_USE_POLLING_FILE_WATCHER=1` in the environment for those runs, or raise the limit of the host; the tests set neither.
+
+### ContainerLab tiers
+
+`test/foundation/ContainerLab` (`ContainerLab.Tests`) has its own Docker-backed tier (`[Trait("Category", "Docker")]`,
+the same trait name NetTiller's own Docker tests use). It starts a privileged `ghcr.io/srl-labs/clab` helper container
+and deploys throwaway topologies. The `ContainerLab/` folder of `test/nettiller/Integration/Workflow`
+(`NetTiller.Integration.Workflow.Tests`, `[Trait("Category", "ContainerLab")]`) runs real NetTiller workflows against real
+containerlab-deployed nodes (Linux hosts and real FRRouting, Nokia SR Linux, VyOS and MikroTik RouterOS routers) in labs shared per test
+class, with deploys across test processes serialized by a machine-wide lock (`ContainerLabDeployLock`, in the test
+library `ContainerLab.Testing` next to `DockerEngineProbe`); the router images dominate its run time. The same lab
+families exist as Durable Task orchestrations in the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`, and the
+router classes of the `Live/` folder of `NetTiller.Integration.Standalone.Tests` deploy one router per class through the
+public API alone. Its Gated classes (cEOS, IOL) deploy only when the user has put the image in the local image store, and CI never selects them. All follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule — no environment variable
+gates any of them, so an unfiltered `dotnet test` runs them whenever a Docker engine answers. CI runs the
+`ContainerLab` tier of the workflow project as parallel `test-clab` legs, one lab family per runner (`test-clab-dtfx` for
+the DTFx project, `test-live` for the standalone router classes; [CI pipeline](#ci-pipeline)). See
+[`containerlab/testing.md` section 11](containerlab/testing.md#11-testing) for the skip-vs-fail discipline and how to run each tier,
+and [`containerlab/integration-tier.md` section 10](containerlab/integration-tier.md#10-the-nettiller-integration-tier) for the lab classes.
+
+### Other Useful Commands
+
+```bash
+# Format code per .editorconfig
+dotnet format
+
+# List outdated packages (an agent runs it through the gate with `--class build`: the .NET 10 SDK restores first)
+dotnet package list --outdated
+
+# Add package to a project
+dotnet package add <package-name> --project <project>
+```
+
+### CI Build Scope
+
+Moved to [ci.md](ci.md#ci-build-scope).
+
+### CI pipeline
+
+Moved to [ci.md](ci.md#ci-pipeline).
+
+### Native-AOT smoke host
+
+Moved to [ci.md](ci.md#native-aot-smoke-host).
+
+### Coverage gate
+
+Moved to [ci.md](ci.md#coverage-gate).
+
+## Committed-content boundaries
+
+Everything that is committed (source, tests, docs, scripts, build files, commit messages) follows the committed-content
+rule of the `workflow` skills: it stands alone. This section lists what this repository's scan treats as out of bounds,
+its exemptions and how it is enforced.
+
+### What is out of bounds
+
+| Kind | Examples |
+|------|----------|
+| Git-ignored or local paths | a `plans/`, `memory/` or `worktrees/` folder inside a hidden tool folder, `TestResults/`, local notes and scratch files |
+| Paths outside the repository | absolute paths and home directories (`/home/<user>/...`, `C:\Users\<user>\...`), sibling clones (for example an older clone of this repository) |
+| Paths that no longer exist | the pre-product-first layout (`src/core/...`, `src/dom/...`, `src/ifx/...`, `test/integration/...`) |
+| Identifiers from local plans | decision, ledger, mandate, milestone, work-package, phase and task identifiers of a plan that is not committed, and the forms that name its folders and groups: plan-folder paths, dotted group keys and group-folder names |
+| Documentation pages that are not there | a path under `docs/` ending in `.md` that names no tracked file, for example the old path of a page that moved, also inside a `blob/main` or `tree/main` URL of this repository |
+
+Plan identifiers are never cited as identifiers: restate the idea they named ("the state/transport split", "the standalone
+guarantee: NetTiller never needs the workflow engine"), or drop the clause if it only pointed at history.
+
+### Exemptions
+
+These are allowed because they are not a dependency on local content:
+
+1. `.gitignore` itself (it names the ignored paths).
+2. Tool configuration that points at local tooling, such as `.claude/settings.json`.
+3. Documented local-install directories, for example `build/ref/` for the proprietary SAP binaries.
+4. CI and user cache paths, for example `~/.nuget/packages`.
+5. Example command-line arguments that show how to call a tool (`~/src/ntc-templates` as a placeholder).
+6. Opt-in environment variables that point at an external checkout (for example `NTC_TEMPLATES_TESTS_DIR`) — the
+   variable is named, the path is never baked in, and the test skips when it is unset.
+7. Device output captured in test fixtures (the `*Captures.cs` files under `test/nettiller` and
+   `test/nettiller/Templates/TextExtract/Fixtures/`) and vendored third-party data (the `templates` folders of the NetTiller
+   vendor driver packages, listed in `ThirdPartyNoticeRules.VendoredTemplateFolders`), which are verbatim by design and may
+   contain paths from the device they were captured on.
+
+The files that document this rule (`CLAUDE.md`, this document) and the scan's own sources name the forbidden paths in
+order to forbid them.
+
+### Commit messages
+
+A commit message follows the same boundary, as the commit rules of `workflow:plan-execute` state: it describes the
+change itself and never names an uncommitted plan, its path or its identifiers.
+
+### Enforcement
+
+`CommittedReferenceRuleTests` (in `test/architecture`) scans the files that git tracks — the file list comes from
+`git ls-files`, never from a disk walk, so local ignored files and nested worktrees neither trigger nor mask a violation.
+It reports a citation of an ignored local path, an absolute or sibling-clone path, a path of the pre-product-first layout,
+an identifier of a local plan, a relative Markdown link whose target is not a tracked file or folder or whose `#anchor` names no
+heading of the target page, and a documentation page path that names no tracked file. The exemptions
+above are an explicit table in the scan's source, each with a reason, and an exemption that matches no tracked file is
+itself reported. Commit messages cannot be scanned from the tree; they are checked by review and by whatever local commit
+hook a contributor has installed.
+
+---
+
+## Quick Reference by Task
+
+### Creating New Code
+
+1. Check the product & tier → [Architecture > Tiers](architecture.md#tiers)
+2. Verify dependencies → [Architecture > Dependency Rules](architecture.md#dependency--layering-conventions)
+3. Follow naming → [Code Standards > Naming Conventions](code-standards.md#naming-conventions)
+4. Implement pattern → [Code Standards > Implementation Patterns](code-standards.md#implementation-patterns)
+5. Document code → the XML documentation profile of the `dotnet:csharp` skill
+6. Run `dotnet build`
+
+### Reviewing Code
+
+1. Validate architecture → [Architecture > Dependency Rules](architecture.md#dependency--layering-conventions)
+2. Check quality → [Code Standards > Code Quality Standards](code-standards.md#code-quality-standards)
+3. Verify documentation → the XML documentation profile of the `dotnet:csharp` skill
+
+### Implementing Workflow Steps
+
+1. Declare the operations on an interface, each annotated `[Step(Name, Version)]`
+2. Implement the interface in an `internal` class
+3. Register using extension method pattern (`AddAnnotatedStepsFromInterface<T>`)
+4. Guard any non-idempotent effect — steps run at least once
+
+See [Code Standards > Workflow Patterns](code-standards.md#workflow-patterns).
+
+### Implementing HTTP Clients
+
+1. Use a Refit generated client; support both strongly-typed and `JsonNode` overloads
+2. Register using the keyed services extension method
+
+See [Code Standards > HTTP Client Patterns](code-standards.md#http-client-patterns-refit).
+
+### Implementing Repositories
+
+1. Define the interface in the product's Contract (`.Abstractions`) project
+2. Implement in the product's Library project, as an `internal` class
+
+See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-implementation-patterns).
+
+### Adding a New Project
+
+1. Choose the correct product folder under `src/<product>/` — there is no prefix to pick; tier
+   (Foundation/Contract/Library/App) is derived from the project's path and name, not declared
+2. Follow `dotnet:msbuild` for package versions, `build/Project.props` and namespace overrides. This repository makes a
+   `<Using>` per public folder mandatory (`NamespaceExportRuleTests`; [Architecture > Rule
+   3](architecture.md#rule-3-global-usings-for-public-folders))
+3. Add the project to `dotnet-projects.slnx` and `dotnet-projects.ci.slnf` (`BuildSystemInvariantTests`; [CI Build
+   Scope](#ci-build-scope))
+4. A Durable Task project (`DTFx.*`, or a `*.DTFx*` project of another product) needs no `IsAotCompatible` setting:
+   `Directory.Build.props` forces it to `false` by name segment (see
+   [`dtfx/index.md`](../guide/dtfx/index.md#known-constraints))
+5. A new NetTiller vendor driver project (`NetTiller.Drivers.<Vendor>`) follows
+   [`nettiller/adding-a-driver.md` section 14.2](nettiller/adding-a-driver.md#142-steps-in-the-library) and also updates the pins that count the vendors: the
+   vendor count in `NetTillerAotSmokeRuleTests`, `BannedApiScanTests` and `ReflectionScanTests`, the project list of
+   `NetTillerStandaloneRuleTests.NetTillerProjects_ShouldHoldTheUmbrellaAndEveryVendorDriverProject`, and the vendor names
+   in `VendorFolderExcludesTests` (`NetTiller.Drivers.Tests`). In CI
+   ([CI Build Scope](#ci-build-scope)) its test project joins the unit list and gets a step with coverage and a
+   `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
+   `ThirdPartyNoticeRules.VendoredTemplateFolders` and to the folder items of `TextExtract.Tests` and
+   `Apps.Cli.TextExtract.Tests` (`ThirdPartyNoticeRules.ConformanceProjects`)
+
+See [Code Standards > Namespace Configuration Rules](code-standards.md#namespace-configuration-rules) and [Architecture
+> Namespace Conventions](architecture.md#namespace-conventions).
+
+---
+
+*For architecture details, see [`architecture.md`](architecture.md)*  
+*For code patterns, see [`code-standards.md`](code-standards.md)*

@@ -1,0 +1,242 @@
+﻿# SQL Database Standards
+
+> **Scope**: This repository's additions to, and differences from, the `database:postgresql` skill, for the `.pgsql`
+> schema scripts in [`database/postgresql/`](../../database/postgresql/) and the C# that calls them.
+
+General PostgreSQL conventions (casing, naming, header blocks, dependency checks, data types, constraints, indexes,
+audit columns, routines, comments and security) come from the `database:postgresql` skill of the `database` plugin
+([`SaileshBellamkonda/claude-skills`](https://github.com/SaileshBellamkonda/claude-skills)). This page holds only what
+this repository adds to or changes in them; where the two differ, this page wins.
+
+## Table of Contents
+
+- [Schema Organization](#schema-organization)
+- [Differences from the skill's defaults](#differences-from-the-skills-defaults)
+- [Parameters in C# Statements](#parameters-in-c-statements)
+- [Cross-Schema References](#cross-schema-references)
+- [Append-Only (Immutable) Tables](#append-only-immutable-tables)
+- [Hot-Path Runtime Tables](#hot-path-runtime-tables)
+- [Row-Lock Order](#row-lock-order)
+- [Partitioned Tables](#partitioned-tables)
+- [Script Execution Order](#script-execution-order)
+- [Security](#security)
+- [Extensions Used](#extensions-used)
+
+## Schema Organization
+
+| Schema | Holds |
+|--------|-------|
+| `core` | Shared objects: extensions, the audit functions and the row-access table, `users`, `groups`, `group_members`, `applications` |
+| `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
+| `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
+| `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers |
+
+## Differences from the skill's defaults
+
+**Audit objects live in `core`.** There is no `audit` schema. The shared objects are `core.update_audit_columns()` (the
+audit trigger function), `core.get_actor()` (the actor chain behind `created_by` and `updated_by`),
+`core.sp_record_row_access_set(...)` (row-access auditing) and its table `core.audit_table_row_last_accessed`, which
+keeps the last access of a row.
+
+**Existing names are kept.** Routine, table and column names are only written in lower case, never renamed, because C#
+calls them. That includes columns the skill would advise against, such as `timestamp`, `level` and `action`. The one
+exception: a name that is a reserved word and had to be quoted may be renamed.
+
+**Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
+`uuidv7()` is not used while 16 is the minimum.
+
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. `core.pgsql` creates it
+behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
+neither create it nor grant it anything.
+
+**Ownership and privileges are set from the catalog.** A script does not follow each routine with its own
+`ALTER ... OWNER TO` and `REVOKE`: it ends with a block that loops over `pg_proc`, gives every routine of its schema to
+the owner role and revokes `EXECUTE` from `PUBLIC` on every `SECURITY DEFINER` one, so a routine added later is covered.
+
+**Lint configuration.** `database/postgresql/.pgsql-lint.json` sets the target version and disables two rules.
+`definer-revoke` and `definer-owner` look for a static `REVOKE ... FROM PUBLIC` and `ALTER ... OWNER TO` statement per
+routine, which the linter cannot see in a catalog loop. `SecurityDefinerPrivilegeTests` checks both on a live database
+instead.
+
+**Audit triggers and generated columns.** The skill puts `WHEN (OLD.* IS DISTINCT FROM NEW.*)` on every audit trigger.
+PostgreSQL rejects that clause in a `BEFORE` trigger on a table with a stored generated column, so the triggers of
+`core.users`, `core.groups` and `core.applications` (each has `search_vector`) have none. Use the clause only on tables
+without generated columns.
+
+**The rota store records no row access.** `OpsRotaPlus.PostgreSQL` reads its tables with direct statements, the name,
+e-mail address and phone number of `core.users` included, so none of those reads reaches
+`core.sp_record_row_access_set`. Nor can a caller name an end user in the audit columns: the store sets no `app.user`
+and takes its own connection for each call, so `created_by` and `updated_by` hold the actor of the connection.
+
+## Parameters in C# Statements
+
+Under `src/`, a bound parameter that a C# statement passes to a routine is named after the routine parameter, with an
+`@` in front, in upper case as the code writes it:
+
+```csharp
+const string sql = "CALL WORKFLOW.SP_REVOKE_API_KEY(@P_HUB_NAME, @P_ID)";
+```
+
+## Cross-Schema References
+
+No foreign key crosses a schema boundary: a column that points into another schema is a logical reference with a check
+that rejects the nil UUID (the skill's "Cross-schema references").
+
+**Exception**: `opsrotaplus.escalation_matrix.target_group_id` points at `opsrotaplus.assignment_groups` for the
+`reassign` action and at `core.groups` for the `notify` action, which one foreign key cannot express. The trigger function
+`opsrotaplus.check_escalation_target_group_fk` checks the target when a matrix row is inserted or its action or target
+group changes. It does not guard the other direction: deleting a group does not look at the matrix rows that name it, and the lookup takes no row lock. A new
+cross-schema check needs the same written exception here and in the script header.
+
+## Append-Only (Immutable) Tables
+
+These tables are never updated; they have no `updated_*` columns and no audit trigger:
+
+| Table | Notes |
+|-------|-------|
+| `logging.logs` | A trigger rejects `UPDATE` and `DELETE`, for the owner too; the application role needs `INSERT` and `SELECT` only. Retention removes whole partitions |
+| `workflow.log_entries` | Rows are removed with their `workflow.log_streams` row |
+| `workflow.history` | Also [hot-path](#hot-path-runtime-tables) |
+| `core.group_members` | Rows are inserted and deleted, never updated; it has `created_at` and `created_by` |
+
+## Hot-Path Runtime Tables
+
+The exemption, its criteria and where it must be declared are the skill's "Hot-path tables".
+
+**Currently classified hot-path**: `workflow.instances`, `workflow.executions`, `workflow.history`, `workflow.messages`,
+`workflow.step_messages`. `workflow.hubs` is explicitly **not** hot-path and keeps full conformance. This list is
+exhaustive: adding a table to it requires the same review as changing this document. `SqlStandardsConformanceTests` holds
+a copy of this list, of the audited tables and of the append-only tables, so they change together.
+
+**How `workflow.pgsql` applies row-access auditing** (its schema header says the same):
+
+- The hot-path tables are exempt on their own runtime-dispatch read and write path only. Every field of theirs that a
+  person or an API can read is also reachable through an audited `fn_*` function.
+- `workflow.log_entries` is append-only and `workflow.log_streams` fully audited, neither hot-path; `fn_get_logs` records
+  the access, one entry per execution read.
+- `workflow.workers` is not hot-path; it has the audit trigger, and `fn_list_workers` records the access.
+- `workflow.hubs`, `workflow.api_keys`, `workflow.approvals` and `workflow.approval_notices` are not hot-path and have the
+  audit trigger. `fn_list_api_keys` records the keys it returns and `fn_validate_api_key` records a key only when it
+  matches. `fn_get_approval`, `fn_query_approvals` and `fn_claim_approval_notice` record the approvals they return; a
+  notice holds only delivery bookkeeping.
+- Every dashboard and query function records the access: `fn_get_workflow_state`, `fn_get_all_execution_states`,
+  `fn_get_history`, `fn_get_history_page`, `fn_query_workflows`, `fn_get_recent_runs`, `fn_get_child_workflows`,
+  `fn_get_entity`, `fn_list_entity_backlog`, `fn_query_entities`, `fn_list_entities_for_cleanup`, `fn_get_step_queue`.
+- Aggregates do not: `fn_count_workflows`, `fn_count_entities` and `fn_get_workflow_trend` return no row a caller can
+  see, and one audit entry per counted row on each dashboard refresh would be a denial-of-service risk for the audit
+  table.
+
+**Claim routines** follow the skill's "Claim functions". The lease columns here are `lock_token`, `locked_by`,
+`locked_until` and `dequeue_count`; `fn_claim_step` also calls `pg_notify` on the hub's change-feed channel
+(`fn_change_channel`) after its lease write.
+
+## Row-Lock Order
+
+**Rule**: routines that lock more than one row of a table that other routines lock too take those rows in ONE order, the
+same in every routine, or two of them can each hold a row the other waits for. PostgreSQL aborts one of the two with
+`40P01`, which costs a retry and, under load, a stream of them. For `workflow.instances`, which every write routine of
+the schema touches, the order is:
+
+- **One pass, before anything else.** Take every `instances` row the call needs in one pass over the distinct keys, in
+  ascending `(hub, instance_id)` order, before touching a row an instance owns (its messages, steps, history,
+  executions, approvals, logs). A routine's own row is one key of the pass, not a lock taken ahead of it (a checkpoint
+  checks its fence there), and a routine that takes a step row takes its instance's row first. Two calls over overlapping
+  instances then meet at the smallest key they share, and the one behind waits holding only smaller ones, so they cannot
+  wait for each other. One case skips the pass: a send to one plain instance that no message of the call starts.
+- **The cursor is the order.** Drive the pass with `FOR ... IN SELECT DISTINCT ... ORDER BY ... LOOP` and lock one row
+  per iteration. A multi-row `UPDATE ... FROM` locks in plan order and a multi-row `INSERT ... SELECT` inserts in no
+  documented order, so neither may be the pass.
+- **One comparator.** The database's default collation, in every statement that orders keys. No `COLLATE` clause in
+  some of them.
+- **Every key ends in one of three states.** Locked, because the row exists; inserted at its place in the order
+  (`ON CONFLICT DO NOTHING`, and when that lost the race, lock the row the other transaction left at the same place),
+  because the key is absent and the call creates it; or left alone, because it is absent and not the call's to create.
+  Never silently skipped.
+- **Modes.** `FOR NO KEY UPDATE` for a row the call updates without changing its key (the lock the visibility update
+  takes), `FOR UPDATE` only where another routine's `FOR UPDATE` must be excluded; an entity target of a send and a
+  checkpoint's own row take `FOR UPDATE`. Both modes conflict with the entity cleanup's `FOR UPDATE`, so the cleanup
+  cannot delete an entity under a message queued for it. Never a stronger lock than the routine took on that row before.
+- **Never wait out of order.** A key that appears after the pass (a concurrent create committed it before the call
+  recomputed visibility) is taken `NOWAIT`. When another transaction holds it,
+  do not wait for it while holding larger keys: the attempt fails with SQLSTATE `40001` and a fixed message that begins
+  `late key`, and the routine repeats itself inside, so that the repeat waits for that key first, holding nothing. The
+  pass and everything it protects run in a loop over a `BEGIN ... EXCEPTION WHEN SQLSTATE '40001'` block, which is a
+  subtransaction: its failure releases every lock and every write of the attempt. The handler repeats only a message
+  that begins `late key` and re-raises any other error, another `40001` and a deadlock included, with a bare `RAISE`.
+  PL/pgSQL variables are not rolled back, so the top of the block resets every variable the attempt assigns.
+  Notifications are sent after the loop, and arguments that no attempt changes are computed before it. At most five
+  attempts are made; the fifth failure re-raises the `late key` error, which applies nothing and which the caller
+  repeats.
+- **The price is the hold time.** A row taken at the start of the call is held until the commit, so one row that many
+  concurrent callers address queues them for the length of a call. Keep the work between the pass and the commit short;
+  the measured cost is under "Cost on a hot row" in
+  [Workflow engine and storage](workflow/engine-and-storage.md).
+- **After the pass, touch only rows the pass holds.**
+- **The hub row comes first.** A routine that creates rows of a hub (`sp_create_workflow`, `sp_send_messages`,
+  `sp_append_logs`, `sp_register_worker`, `sp_create_api_key`) takes the `workflow.hubs` row `FOR KEY SHARE` before any
+  instance row, and `sp_delete_hub` takes it `FOR UPDATE`, so that a deletion waits for the writers in flight. The
+  writers take it through `sp_lock_hub`, which raises `DT003` when the row was there and is gone after the wait.
+
+Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LOCKED`), are outside the rule. A new
+routine does not reach for an advisory lock or a table lock to avoid thinking about the order: they serialize calls that
+have nothing in common.
+
+The rule governs the engine's per-call write routines (checkpoint, send, step completion, create, decision, log
+append), `sp_delete_hub`, which locks the hub row and then passes over the
+hub's instance rows in this order, and `sp_purge_instances` when it is given instance ids, which takes them with one
+`ORDER BY instance_id ... FOR UPDATE OF` statement. The maintenance routines never wait for an instance row, so no order
+protects them from each other or from anybody: `sp_apply_entity_cleanup`, `sp_purge_instances` over a time range,
+`sp_purge_partition_instances` and `sp_delete_headless_instances` all take their candidates `FOR UPDATE SKIP LOCKED` and
+leave a row in use for a later call. It does not govern `sp_ensure_partitions`, whose `CREATE TABLE ... PARTITION OF`
+takes table locks on `executions` and then on `history` while a checkpoint writes `history` and then `executions`. That
+is a known limit: partition creation does its work only when a month is missing, it is one atomic call, and a deadlock
+aborts it and loses nothing, so its caller repeats it. A new routine that runs often, or that holds rows while it waits
+for others, follows the rule; it does not claim the exception.
+
+```sql
+FOR v_instance_id IN SELECT DISTINCT u.instance_id FROM unnest(p_instance_ids) AS u(instance_id) ORDER BY u.instance_id LOOP
+	PERFORM 1 FROM workflow.instances AS i WHERE i.hub = p_hub AND i.instance_id = v_instance_id FOR NO KEY UPDATE;
+	-- Found: keep it. Absent and created by this call: insert it here. Otherwise: leave it.
+END LOOP;
+```
+
+## Partitioned Tables
+
+The rules are the skill's partitioning reference. These tables are partitioned by `RANGE`, one partition per month:
+
+| Table | Partition key | Primary key | Partitions are pre-created by |
+|-------|---------------|-------------|-------------------------------|
+| `workflow.executions` | `execution_created_at` | `pk_executions`, partition key last | `workflow.sp_ensure_partitions` |
+| `workflow.history` | `execution_created_at` | `pk_history`, partition key last | `workflow.sp_ensure_partitions` |
+| `logging.logs` | `timestamp` | `id`, `timestamp` | `logging.sp_ensure_partitions(p_months_back, p_months_ahead)` |
+
+- The partition key comes last in the key, so that each partition's index leads with the columns a lookup filters on.
+- No `DEFAULT` partition: it blocks `DETACH PARTITION ... CONCURRENTLY`.
+- Bounds are explicit UTC literals with a `+00` offset: a bound without one resolves in the session time zone.
+- Retention is `DETACH PARTITION ... CONCURRENTLY` and then `DROP TABLE`, issued by client code as top-level
+  statements: PostgreSQL does not allow the detach inside a transaction block or a routine. A routine may list the
+  partitions that can be dropped.
+- A script asserts the PostgreSQL 16 minimum in its dependency block.
+
+## Script Execution Order
+
+Moved to [database-setup.md](../guide/database-setup.md#script-execution-order).
+
+## Security
+
+- A script grants `EXECUTE` to no one; the deployer grants it to the application role
+  (see [database-setup.md](../guide/database-setup.md#routine-privileges)).
+- `workflow.sp_revoke_api_key` is kept from the application role: it belongs to the
+  [key admin role](../guide/database-setup.md#workflow-api-key-admin-role).
+- A routine that receives a secret as a parameter exposes it to statement and parameter logging, so none receives an
+  API key: `workflow.sp_create_api_key` and `workflow.fn_validate_api_key` take an HMAC of the key computed in the
+  application, never the key, and the pepper is not in the database
+  ([why](workflow/rest-api-and-clients.md#how-issued-api-keys-are-verified)).
+
+## Extensions Used
+
+Moved to [database-setup.md](../guide/database-setup.md#extensions-used).
+
+---
+
+*For application-layer repository patterns that use these tables, see [`docs/dev/code-standards.md`](code-standards.md#infrastructure-implementation-patterns)*

@@ -1,0 +1,89 @@
+# Documentation
+
+How the documentation of this repository is organized, linked and published.
+
+## Layout
+
+| Path | Audience | Published |
+|---|---|---|
+| `docs/guide/` | people who use the libraries and tools | yes: GitHub Pages |
+| `docs/dev/` | contributors and maintainers | no, read in the repository |
+| `docs/README.md` | the landing page of the folder in the repository | no |
+| `docs/docfx.json` | the site configuration | n/a |
+
+No other Markdown file belongs under `docs/`. Put a page in `docs/guide/` when somebody who only uses the packages needs
+it; put it in `docs/dev/` when it is about working on this repository: internals, design reasons, tests, CI and
+standards. A contributor page that receives sections from a guide page takes the guide page's name
+(`guide/ui/shell.md` and `dev/ui/shell.md`).
+
+## Links
+
+| From | To | Write |
+|---|---|---|
+| a guide page | another guide page | a relative link |
+| a guide page | anything else: contributor docs, source, samples, tests | an absolute URL: `https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/` and the repository path (`tree/` for a folder) |
+| a contributor page or any other file | a guide or contributor page | a relative link |
+
+The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there. In code
+comments, scripts and build files name a page by its repository path (`docs/dev/ci.md`).
+
+## Headings and moved sections
+
+Large documents are split by chapter, and every chapter keeps its number: `## 7.` stays `## 7.` on its own page. Prose
+references ("section 7.1"), anchors and the code comments that cite section numbers and test-vector ids stay valid that
+way. Do not renumber headings, and treat a heading text as a public anchor: rename it only together with every link to it.
+
+When a section moves from one page to another, the old page keeps a pointer: the identical heading line and one line
+with the link, for example:
+
+```markdown
+### 13.6 The standalone integration project (`test/nettiller/Integration/Standalone`)
+
+Contributor material, moved to [docs/dev/nettiller/integration-tiers.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone).
+```
+
+From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor).`
+
+## Adding a page
+
+1. Create the page with one `#` title.
+2. A guide page: add it to the `toc.yml` of its folder. The site navigation is built from those
+   files.
+3. A contributor page: add it to the [contributor index](README.md).
+4. Add a new product or entry page to the index in `CLAUDE.md`.
+
+## Changelog
+
+No changelog is kept until the 3.0.0 packages are published: until then the pages describe only how things behave. For
+the releases after that, the guide gets its `changelog.md` page again.
+
+## Building the site
+
+DocFX is a local tool of the repository:
+
+```bash
+dotnet tool restore
+dotnet tool run docfx build docs/docfx.json --warningsAsErrors
+dotnet tool run docfx serve docs/obj/_site
+```
+
+The warnings-as-errors build fails on a broken file link or heading anchor between guide pages.
+
+## Publishing
+
+`.github/workflows/docs.yml` builds the site on every pull request that touches the docs. On `main` it also deploys
+the site to GitHub Pages.
+
+## Checks
+
+The architecture tests (`test/architecture`, `CommittedReferenceRuleTests`) check every tracked file: a relative Markdown
+link has to resolve, its `#anchor` included, and any `docs/` page path in any text file has to name a tracked page. Neither
+check follows the anchor of an absolute URL, so check those by hand when a heading changes. See
+[Committed-content boundaries](development-process.md#committed-content-boundaries).
+
+## Pages that code depends on
+
+- **`docs/guide/logging.md`**: the help link of every `GBLOG` analyzer diagnostic is the published URL of its
+  `## 14. Diagnostics` section, compiled into released packages. Keep the page at that path and the heading as it is. Its
+  diagnostics table is also read by tests, which compare each row with the analyzer's descriptions.
+- **`docs/guide/ui/design-tokens.md`**: `ShellThemeTests` reads its token tables and compares them with the shell theme.
