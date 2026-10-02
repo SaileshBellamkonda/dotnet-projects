@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.WorkflowWorker
+	A worker-process sample: AddWorkflowWorker + AddHttpWorkflowStore, demonstrating a process that dispatches real
+	workflows entirely over a remote Workflow.Api deployment's store plane - no direct database access at all,
+	unlike Web.WorkflowApi, which owns the PostgreSQL connection this worker never touches. It runs an echo workflow
+	and the purchase approval of the approval demo (docs/guide/ui/workflow-screens.md).
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\Http\Workflow.Store.Http.csproj" />
+	</ItemGroup>
+
+	<!-- The approval test of the shell sample runs this worker and reads what its demo workflow answers. -->
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.ShellApp.Selenium.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

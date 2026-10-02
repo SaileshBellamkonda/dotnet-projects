@@ -1,0 +1,15 @@
+{
+	"profiles": {
+		"Web.WorkflowWorker": {
+			"commandName": "Project"
+		},
+		"Web.WorkflowWorker (approvals demo)": {
+			"commandName": "Project",
+			"environmentVariables": {
+				"DOTNET_ENVIRONMENT": "Development",
+				"WorkflowWorker__BaseAddress": "https://localhost:5443",
+				"WorkflowWorker__HubName": "default"
+			}
+		}
+	}
+}
