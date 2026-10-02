@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.NetTillerDTFxWorker
+	DTFx worker sample for NetTiller: registers the network-device activities and the Tier-1 orchestrations with a Durable Task
+	worker, plus a small hosted driver that starts orchestrations through the DTFx client for demonstration.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<UserSecretsId>95462f0a-0942-440a-bc24-430b559fa7b9</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.Server.Grpc.Client" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\NetTiller.DTFx.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.Extensions.Configuration" />
+		<Using Include="Microsoft.Extensions.Hosting" />
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="appsettings*.json;inventory.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>
