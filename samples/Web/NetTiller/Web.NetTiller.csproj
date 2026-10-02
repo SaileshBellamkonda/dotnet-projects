@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.NetTiller
+	A demonstration of the standalone guarantee (NetTiller never needs the workflow engine): an ASP.NET Core minimal API that uses NetTiller with plain dependency injection and
+	NEVER a workflow engine. It deliberately references only the five NetTiller libraries below (the core, the umbrella of the device drivers, the health checks, the SSH transport package and the templates). No architecture rule checks this
+	sample's references (nothing under src/ or test/ may depend on it; removing it means dropping it from dotnet-projects.slnx
+	and the solution filters); the guarantee itself is enforced on the NetTiller projects by test/architecture
+	(NetTillerStandaloneRuleTests) and proven at run time by test/nettiller/Integration/Standalone, which hosts a real ASP.NET
+	Core application and a Generic Host worker.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<UserSecretsId>e2845333-432a-4deb-bc53-dbbafa658701</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Health\NetTiller.Health.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+	</ItemGroup>
+</Project>
