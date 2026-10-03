@@ -1,0 +1,139 @@
+# NetTiller — architecture
+
+### Why the device library is `NetTiller.Core*`
+
+NetTiller follows the product-first layout of the repository: one folder, `src/nettiller/`, owns the contracts,
+implementations and extension packages of the product, and a small set of dependency rules, not a layer stack, keeps it
+apart from the other products ([`architecture.md`](../architecture.md#product-first-architecture--solution-structure)).
+`NetTiller.Core` and the extension packages around it (profiles, protocols, templates, drivers, governance, resilience,
+health, leasing, testing and ContainerLab) are the engine-agnostic Library tier of the product. Beyond the product itself
+they reach only foundation projects and never the workflow product, so they run in any host, exactly as
+`ServiceNow.Api.Client` runs without the workflow engine. `NetTiller.Core` also names no vendor and no protocol, with one
+lasting exception, the built-in redaction rules; the architecture tests pin its folders, its four package references and
+its one `InternalsVisibleTo` grant
+([the standalone guarantee](#the-standalone-guarantee-and-the-rule-that-enforces-it)).
+
+The workflow layer is split Contract/Library the same way `src/servicenow/Workflow/` is: contracts in the Contract-tier
+project `NetTiller.Workflow.Abstractions`, implementations in the Library-tier projects `NetTiller.Workflow` and
+`NetTiller.Workflow.Steps`. All three need the workflow engine's `[Step]` and `[Workflow]` attributes, `StepResponse<T>`
+and worker-builder types, which live in another product (`workflow/`); their three edges into it are among the
+sanctioned cross-product exceptions ([`architecture.md`](../architecture.md#the-sanctioned-cross-product-exceptions)). The
+Durable Task layer is built the same way on the Durable Task base library.
+
+Namespaces follow the project names (`GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, ...). The
+sub-namespaces of `NetTiller.Core` come from its top-level folders; the folders that hold only internal types (`Engine`,
+and `Drivers/Platforms` with the generic and terminal-server platforms) export no namespace. The vendor platforms and
+drivers are in the `NetTiller.Drivers.<Vendor>` packages. The Abstractions and the implementation project of the workflow
+layer share `GoldBull.NetTiller.Workflow` (by [Rule 1](../architecture.md#rule-1-abstractions-project-namespace-trimming) and
+by the `MSBuildProjectNameForNamespace` override in `src/nettiller/Workflow/Directory.Build.props`), and the steps use
+`GoldBull.NetTiller.Workflow.Steps`.
+
+### The standalone guarantee and the rule that enforces it
+
+Guarantee: no standalone NetTiller project references the workflow engine (`Workflow` or a `Workflow.*` project), a
+Durable Task project (`DTFx`, `DTFx.*` or any project with a `.DTFx` segment), a package of the workflow engine or the
+Durable Task stack (`GoldBull.Workflow*`, `GoldBull.DTFx*`, `DurableTask`, `LLL.`), ASP.NET Core, or the concrete
+`Microsoft.Extensions.Hosting` packages, directly or transitively. The standalone projects are all projects under
+`src/nettiller` outside the `Workflow` and `DTFx` layers (26 today: the core, profiles, both protocols, the template
+engine, the 11 vendor packages and the umbrella, health, resilience, in-memory leasing, the four governance packages,
+testing and ContainerLab). The list is derived from the project files, so a new package is held to the rules without
+anyone editing a list, and a rule requires that a project's folder and name agree on whether it belongs to an engine
+layer (`Workflow` or `DTFx`).
+
+The product rules ([`architecture.md`](../architecture.md#dependency--layering-conventions)) forbid cross-product
+references except to `foundation/` and the sanctioned edges. The standalone guarantee is narrower and is checked by
+name: it covers the product's own workflow and Durable Task layers, which belong to the same product as `NetTiller.Core`,
+and it covers ASP.NET Core and the concrete host. It is enforced by `test/architecture/NetTillerStandaloneRuleTests`
+(with `NetTillerStandaloneRules` and `MSBuildConditionEvaluator`), which fail the build when:
+
+- the transitive `ProjectReference` closure of any standalone project holds a workflow or Durable Task project (the
+  closure also follows the references that the shared build files inject centrally; the product's own
+  `NetTiller.Workflow*` projects are caught through the engine project they reference);
+- any project in that closure, or any shared build file, declares a package whose id contains `GoldBull.Workflow`,
+  `GoldBull.DTFx`, `DurableTask` or `LLL.`, ignoring case;
+- the foundation engine `TextExtract` behind the template package declares a package, or its closure reaches a
+  standalone NetTiller project (the engine knows nothing of `NetTiller.Core`);
+- any project in the closure references `Microsoft.AspNetCore.*`, the ASP.NET shared framework, a web, Razor, Blazor
+  WebAssembly or worker SDK, or a concrete `Microsoft.Extensions.Hosting*` package (the `.Abstractions` packages are
+  allowed);
+- a protocol package (`NetTiller.Protocol.*`) references anything but `NetTiller.Core`, or a standalone project reaches a
+  protocol package other than itself, so the dependency between a package and the core points one way and the packages do
+  not depend on one another; under `src/`, a protocol package `NetTiller.Protocol.<X>` is referenced only by the `Apps.*`
+  composition roots and by the step layer and the activity layer of its own pack
+  (`NetTiller.Protocol.<X>.Workflow.Steps`, `NetTiller.Protocol.<X>.DTFx.Activities`,
+  [section 18](../../guide/nettiller/18-satellite-authoring.md#18-satellite-authoring-guide)); `NetTiller.Workflow.Steps` and `NetTiller.DTFx.Activities` reference no
+  protocol package;
+- a standalone project other than `NetTiller.Protocol.Ssh`, or a project it reaches, declares `SSH.NET`, or
+  `NetTiller.Protocol.Telnet` declares a package;
+- the test project of a protocol package references anything but that package and the shared test library
+  `NetTiller.TestKit`, or its closure holds a workflow or Durable Task project or package;
+- a package breaks its [weight budget](../../guide/nettiller/02-projects-and-packages.md#package-weights);
+- a body of the workflow or Durable Task layers, built in or of a pack, reaches `NetTiller.Core`, the profiles package, a
+  protocol package, the core of a pack, a template package or a step or activity layer, directly or through any chain of
+  projects. A body is any `NetTiller` project with a `Workflow` or `DTFx` name segment that is not a step layer (`.Steps`)
+  or an activity layer (`.Activities`); inside a protocol pack only its `.Workflow.Steps` and `.DTFx.Activities`
+  projects are not bodies. Bodies work from plain data that the step and activity layers serve;
+- the sample package `samples/NetTiller.Sample` references anything but `NetTiller.Core`, `NetTiller.Profiles` and
+  `NetTiller.Templates.TextExtract`, leaves one of the three out, or declares a package, or its closure holds another
+  NetTiller project, a workflow or Durable Task project, or such a package; its test project references anything but the
+  sample and the shared test library, and the `NetTiller.Acme.Tests` project anything but `NetTiller.Core` and the test
+  library. The sample is not one of the standalone projects and sits outside the graph of `src/`, so these rules are
+  written for it, with a negative control that flags an extra reference, a missing one and a package;
+- the standalone integration project `test/nettiller/Integration/Standalone` (which hosts a real ASP.NET Core
+  application and a Generic Host worker to prove the guarantee,
+  [section 13.6](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) references anything other
+  than `NetTiller.Core`, the four governance packages, `NetTiller.Resilience`, the template package, the foundation lab
+  library `ContainerLab` and the shared test library, or reaches the forbidden set (through the test library too). It
+  legitimately references the ASP.NET Core shared framework and the test-only FxSsh and Testcontainers packages, so the
+  web-host rule does not apply to it;
+- the test library `NetTiller.TestKit` references anything but `NetTiller.Core`, the two protocol packages,
+  `NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`, or reaches the forbidden set or ASP.NET Core, or
+  declares a package that would turn it into a test host (`xunit.v3.mtp-v2`, `Microsoft.Testing.*`);
+- the SSH server library FxSsh is pinned anywhere but in the test dependencies of `Directory.Packages.props`, or is
+  declared by a shipped project.
+
+A second rule set pins the native-AOT smoke host (`NetTillerAotSmokeRuleTests`): it references exactly `NetTiller.Core`,
+`NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.Ssh`,
+`NetTiller.Protocol.Telnet`, `NetTiller.Resilience` and the four governance packages; it reaches the vendor packages only
+through the umbrella and calls no vendor verb; nothing it reaches is a workflow, Durable Task or template-parsing
+project; and it is published native with warnings fatal ([section 13.8](integration-tiers.md#138-the-native-aot-smoke-host)). Two
+repository-wide rules complete the picture: nothing under `src/` may reference a project under `samples/`
+(`ProductArchitectureRuleTests`), and a project file under `test/` compiles no source file by link (shared test code is
+shared through the test library instead; `BuildSystemInvariantTests`).
+
+The rules read what project files declare; the restore graph half of the promise is proven by
+`dotnet list test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj package --include-transitive | grep -i -E 'GoldBull\.Workflow|GoldBull\.DTFx|durabletask|LLL\.'`
+(which prints nothing), by inspecting the packed nuspecs, and at run time by the integration project, which asserts
+that no assembly of the workflow engine or of the Durable Task stack is loaded into a process that served requests. Each
+rule has a negative control that feeds a synthetic violation, so a rule that stopped matching turns the suite red instead
+of passing vacuously.
+
+#### Core boundary
+
+`NetTiller.Core` holds the engine and the contracts: capability contexts, configuration utilities, connections, device
+type detection, the driver kernel with the one built-in platform `generic` (which also serves terminal servers), the read
+engine, exceptions, the feature model, file-transfer contracts, governance seams, health counters, parsing seams,
+sessions, state and inventory sources, structured data, telemetry and the transport contracts and primitives. Wire
+protocols, vendor drivers and their data, the template engine, use-case profiles, health checks, resilience, lease
+stores, governance features and test support are in packages of their own.
+
+Tests check the boundary, most of them in `test/architecture`:
+
+- `CorePurityRuleTests` fails when a declared identifier or a string literal of the core holds the name of a vendor or of
+  a protocol. The only exceptions are two files that keep the built-in redaction rules of vendor configuration
+  (`Configuration/BuiltInRedactionRules.cs` and `Configuration/ConfigRedactor.cs`), each with a fixed budget of hits.
+- The same allow list (`CorePurityAllowList`) pins the folders of the core, its four package references and its one
+  `InternalsVisibleTo` grant.
+- `CorePortRuleTests` fails on a literal `22` or `23` used as a port: a default port belongs to a protocol descriptor.
+- `UseCaseFreeSurfaceTests` and `TransportPrimitivesSurfaceTests` (`NetTiller.Core.Tests`) pin that no public type or
+  member of the core is named for the port-state profile and that the transport primitives are public, with no grant to a
+  protocol package or its tests.
+
+#### InternalsVisibleTo grants
+
+A NetTiller project that grants access to its internals grants it to its own `.Tests` project. Two projects grant a second
+test project: `NetTiller.DTFx.Activities` also grants `NetTiller.DTFx.Tests`, and `NetTiller.Workflow.Steps` also grants
+`NetTiller.Workflow.Tests`. `NetTiller.Drivers`, `NetTiller.Testing`, the two `.Abstractions` projects and the samples grant
+nothing. No project grants anything to another source project, so a package, a third party's included, builds on the
+public surface. Two sets of grants are pinned by `test/architecture`: the core has exactly one (`NetTiller.Core.Tests`),
+and each vendor project exactly one, to its own tests.
