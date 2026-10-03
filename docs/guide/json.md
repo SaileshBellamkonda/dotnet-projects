@@ -1,0 +1,278 @@
+# JSON: JMESPath queries and JSON Logic rules
+
+`GoldBull.Json` (`src/foundation/Json/`) holds two engines written on System.Text.Json: a [JMESPath](https://jmespath.org/)
+engine that queries and reshapes a JSON document, and a [JSON Logic](https://jsonlogic.com/) engine that evaluates a rule
+written as JSON against data. Both are immutable and thread-safe, take custom functions or operators through dependency
+injection or a constructor, enforce limits on hostile input, and are compatible with native AOT. The package references
+only `Microsoft.Extensions.DependencyInjection.Abstractions`.
+
+```bash
+dotnet add package GoldBull.Json
+```
+
+| Namespace | Holds |
+|---|---|
+| `GoldBull.Json` | `JsonEvaluate`, the one-call JMESPath extension on `string` |
+| `GoldBull.Json.JmesPath` | `IJmesPathEngine`, `JmesPathEngine`, `JmesPathExpression`, `IJmesPathFunction`, `JmesPathArguments`, `JmesPathOptions`, `JmesPathException`, `JmesPathErrorType`, `AddJmesPath` |
+| `GoldBull.Json.Logic` | `JsonLogic`, `IJsonLogicEngine`, `JsonLogicEngine`, `JsonLogicRule`, `JsonLogicVariable`, `IJsonLogicOperator`, `JsonLogicArguments`, `JsonLogicEngineOptions`, `JsonLogicException`, `AddJsonLogic` |
+
+The registration examples below use `ServiceCollection` and `GetRequiredService`, which are in `Microsoft.Extensions.DependencyInjection`.
+
+## 1. JMESPath
+
+### 1.1 Querying
+
+```csharp
+using GoldBull.Json;
+using GoldBull.Json.JmesPath;
+
+string json = """{ "users": [ { "name": "ann", "active": true }, { "name": "bob", "active": false } ] }""";
+
+// One call: JSON text in, JSON text out
+string names = json.JsonEvaluate("users[?active].name");               // ["ann"]
+
+// A parsed expression is immutable and can be evaluated many times, on text, a JsonNode or a JsonElement
+JmesPathExpression expression = JmesPathExpression.Parse("users[?active].name");
+JsonNode? result = expression.Evaluate(JsonNode.Parse(json));
+string text = expression.EvaluateJson(json);
+```
+
+`JsonEvaluate` and `JmesPathExpression.Parse` use `JmesPathEngine.Default`: the built-in functions and the default limits.
+An invalid document throws `JsonException`. An expression that cannot be parsed or evaluated throws `JmesPathException`,
+whose `ErrorType` says why (`Syntax`, `InvalidType`, `InvalidArity`, `UnknownFunction`, `InvalidValue`, `UndefinedVariable`,
+`NotANumber`, `LimitExceeded`) and whose `Position` is the offset of a syntax error, which includes a surrogate without its pair in
+the expression. `IJmesPathEngine.TryParse` returns the
+exception instead of throwing it.
+
+### 1.2 What it follows
+
+The engine follows the jmespath.org specification wherever the specification states a behaviour: the grammar, the type
+rules of every function, `null` and projection semantics, and the error cases. Where the specification is silent (for
+example how `group_by` treats an item that is not an object), the behaviour is the one of the established .NET JMESPath library, and the
+engine's case files pin it. On top of the specification it accepts the community extensions:
+
+- **Arithmetic**: `+`, `-`, `*`, `/`, `%` and the integer division `//` on numbers, with the usual precedence.
+- **The root reference** `$`: the whole document, also inside a projection or filter (`list[?id == $.k].g`).
+- **`let` expressions**: `let $x = k, $y = a.b in [$x, $y]`; a binding sees the bindings before it.
+- **Strings** can be sliced like arrays, and `<`, `<=`, `>`, `>=` also order two strings, by code point.
+- **15 more functions**, listed below.
+
+### 1.3 Functions
+
+| Group | Functions |
+|---|---|
+| Specification: numbers | `abs`, `avg`, `ceil`, `floor`, `max`, `min`, `sum`, `to_number` |
+| Specification: text and values | `contains`, `ends_with`, `starts_with`, `join`, `length`, `reverse`, `to_string`, `to_array`, `type`, `not_null` |
+| Specification: objects and arrays | `keys`, `values`, `merge`, `map`, `sort`, `sort_by`, `max_by`, `min_by` |
+| Extensions: text | `lower`, `upper`, `trim`, `trim_left`, `trim_right`, `pad_left`, `pad_right`, `replace`, `split`, `find_first`, `find_last` |
+| Extensions: objects and arrays | `items`, `from_items`, `group_by`, `zip` |
+
+### 1.4 Numbers
+
+A number keeps its JSON text, and two numbers are compared by their exact value: `` `1` == `1.0` ``, `` `1e2` == `100` ``
+and `` `-0` == `0` `` are all true, and no integer loses digits however large it is. Arithmetic, `sum` and `avg` compute in
+`double`; a result that is not a finite number is a `NotANumber` error. A computed number that is whole and within 2^53 is
+written without a decimal point, any other in the shortest form that reads back as the same value. The result text is
+written with relaxed escaping, so `+`, `<`, `>`, `&`, `'` and non-ASCII characters appear as they are.
+
+### 1.5 Limits
+
+A hostile expression or document cannot exhaust the process: every limit fails with a `JmesPathException` of type
+`LimitExceeded`, with one exception. A document given as JSON text that is nested deeper than `MaxDocumentDepth` is refused
+while it is read, with a `JsonException`; a document given as a `JsonNode` or `JsonElement` fails with `LimitExceeded`. Set
+the limits with `JmesPathOptions`; a value below one is rejected when the engine is built.
+
+| Option | Default | Limits |
+|---|---|---|
+| `MaxExpressionLength` | 8,192 | characters of the expression |
+| `MaxDepth` | 64 | nesting of the expression, when parsed and when run |
+| `MaxDocumentDepth` | 64 | nesting of the document |
+| `MaxWork` | 1,000,000 | work of one evaluation: each node run, item read and value written counts one unit, a lookup by index or name in a document also counts the items or properties it passes (one unit for eight), and a shared structure is counted as often as it is used |
+
+### 1.6 Your own functions
+
+Implement `IJmesPathFunction` and register it. A function has a unique name that is not a built-in one (a built-in cannot be
+replaced), a minimum and maximum argument count, and an `Evaluate` over `JmesPathArguments`. Value arguments are read by
+index as fresh `JsonNode` values; an expression argument (`&expression`) is run with `Apply`.
+
+```csharp
+internal sealed class ShoutFunction : IJmesPathFunction
+{
+    public string Name => "shout";
+    public int MinArguments => 1;
+    public int MaxArguments => 1;
+
+    public JsonNode? Evaluate(JmesPathArguments arguments)
+        => JsonValue.Create(arguments[0]?.GetValue<string>()?.ToUpperInvariant());
+}
+
+using Microsoft.Extensions.DependencyInjection;
+
+services.AddJmesPathFunction<ShoutFunction>();       // constructed by the container
+services.AddJmesPathFunction(new ShoutFunction());   // or an instance
+```
+
+```csharp
+IJmesPathEngine engine = provider.GetRequiredService<IJmesPathEngine>();
+string shouted = engine.Parse("shout(name)").EvaluateJson("""{"name":"ada"}""");   // "ADA"
+```
+
+A function is a singleton: keep it thread-safe, synchronous and free of I/O. An exception it throws, other than a
+`JmesPathException` or a cancellation, reaches the caller as a `JmesPathException` of type `InvalidValue` with the cause
+attached. The limits apply to custom functions as to any other part of the expression.
+
+### 1.7 Where it differs from jmespath.org
+
+| Point | Behaviour |
+|---|---|
+| Numbers | Compared exactly by value, as text; `` `1` == `1.0` `` is true |
+| Quoted identifier | `""` (no character) is a syntax error, as the grammar requires |
+| Community extensions | Arithmetic, `$`, `let`, string slices, string ordering and 15 functions (section 1.3) |
+| Limits | Expression length, depth, document depth and work (section 1.5); the specification has none |
+| Errors | One `JmesPathException` with a typed `ErrorType` for every failure |
+
+## 2. JSON Logic
+
+### 2.1 Applying a rule
+
+```csharp
+using GoldBull.Json.Logic;
+
+JsonNode? rule = JsonNode.Parse("""{ "and": [ { ">": [ { "var": "age" }, 18 ] }, { "==": [ { "var": "country" }, "NL" ] } ] }""");
+JsonNode? data = JsonNode.Parse("""{ "age": 30, "country": "NL" }""");
+
+JsonNode? value = JsonLogic.Apply(rule, data);     // true
+
+// Parse once, evaluate many times
+JsonLogicRule parsed = JsonLogic.Parse(rule);
+bool match = parsed.IsMatch(data);                 // the truthiness of the result
+JsonNode? again = parsed.Evaluate(data);
+```
+
+`JsonLogic` uses `JsonLogicEngine.Default`: the built-in operators and the default limits. A rule that cannot be parsed or
+evaluated throws `JsonLogicException`, whose `Operator` and `Path` say where; `JsonLogicEngine.TryParse` returns it instead.
+A parsed `JsonLogicRule` reports what it uses, without evaluating anything: `Operators` (the operator names),
+`Variables` (each `var` path and whether it reads the current element of `map`, `filter` or `reduce`) and
+`ReadsDataDynamically` (whether some operator reads data in a way the rule cannot list in advance).
+
+### 2.2 What it follows
+
+The engine behaves as the jsonlogic.com reference wherever that defines a behaviour, including the places where other
+packages differ:
+
+- Only an object with exactly one key is an operation; any other object is plain data and nothing inside it is evaluated.
+- Falsy values are `false`, `0`, NaN, `""`, `null` and the empty array; `"0"`, `"false"`, `{}` and a non-empty array are truthy.
+- `==` and `!=` are JavaScript loose equality (a boolean counts as 0 or 1, text beside a number is read as a number,
+  `null` equals only `null`); `===` and `!==` convert nothing.
+- `max` and `min` evaluate every item, an unknown operator is an error, and a name that is missing inside `map`, `filter`,
+  `reduce`, `all`, `some` or `none` does not fall back to the data outside.
+- `and`, `or` and `if` evaluate lazily; `and` and `or` return the deciding value itself.
+- `<` and `<=` accept a third argument (`between`); `var` reads dotted paths, array indexes and `length`.
+
+The repository adds operators of its own and aliases: the text operators `~=` (alias `regex`), `toUpperCase`,
+`includeLines`, `excludeLines`, `extract`, `extractAll` and `replace`, described with their arguments in the
+[ITSM ticket dedup guide](itsm-ticket-dedup.md#73-operator-reference), and the alias names `eq`, `ne`, `gt`, `ge`, `lt`,
+`le`, `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `add`, `subtract`, `multiply`, `divide`, `mod`,
+`not`, `&&`, `||` and `?:`. An alias behaves exactly as the operator it names.
+
+### 2.3 Limits
+
+A rule or an evaluation that exceeds a limit fails with a `JsonLogicException`. Set the limits with `JsonLogicEngineOptions`.
+
+| Option | Default | Limits |
+|---|---|---|
+| `MaxDepth` | 64 | nesting of the rule |
+| `MaxNodes` | 10,000 | nodes of the rule |
+| `MaxWork` | 1,000,000 | work of one evaluation |
+| `Log` | none | the delegate the `log` operator writes to; `log` returns its first argument unchanged either way |
+
+The text operators also refuse a text longer than 1,000,000 characters, and every regular expression has a one-second match
+timeout. `includeLines`, `excludeLines`, `extract`, `extractAll` and `replace` build non-backtracking expressions, so a pattern
+cannot cause catastrophic backtracking, but it cannot use look-ahead or look-behind, back-references or atomic groups
+([Regular-expression limits](itsm-ticket-dedup.md#76-regular-expression-limits)); `~=` keeps the backtracking engine.
+
+### 2.4 Your own operators
+
+Implement `IJsonLogicOperator` and register it. Only `Name` and `Evaluate` are required; `Aliases`, `MinArguments`,
+`MaxArguments` and `ReadsData` have defaults. The argument counts are checked when the rule is parsed. Arguments are lazy:
+each is evaluated when `arguments[index]` is read, so an operator can skip one, and it should read each argument once.
+
+```csharp
+internal sealed class ShoutOperator : IJsonLogicOperator
+{
+    public string Name => "shout";
+    public int MinArguments => 1;
+    public int MaxArguments => 1;
+
+    public JsonNode? Evaluate(JsonLogicArguments arguments)
+        => JsonValue.Create(arguments[0]?.GetValue<string>()?.ToUpperInvariant());
+}
+
+using Microsoft.Extensions.DependencyInjection;
+
+services.AddJsonLogicOperator<ShoutOperator>();       // constructed by the container
+services.AddJsonLogicOperator(new ShoutOperator());   // or an instance
+```
+
+An operator that must see the current data returns `true` from `ReadsData`; it may then use `arguments.Data` and
+`arguments.Evaluate(index, otherData)`. Rules that use it report `ReadsDataDynamically`, because the fields it reads are not
+visible in the rule. The name and aliases of an operator must differ from every built-in one and from each other.
+
+An operator is a singleton: keep it thread-safe, synchronous and free of I/O. An exception it throws other than a
+`JsonLogicException` or a cancellation reaches the caller as a `JsonLogicException` with that exception as its cause.
+
+### 2.5 Where it differs from jsonlogic.com
+
+| Point | Behaviour |
+|---|---|
+| Numbers | Arithmetic is `decimal`, not a floating-point `double`, so `0.1 + 0.2` is `0.3`; a computed result is written with its own digits (`1/3` has 28), where JavaScript would shorten it |
+| Number range | A number in a rule, or one read from text or data, outside the range of `decimal` fails (`JsonLogicException`); so does an overflow while computing |
+| NaN and infinity | They exist inside an evaluation as in JavaScript (NaN compares false and is falsy); a NaN or infinite final result, also inside a returned array, is `null` |
+| Content equality | Two arrays or two objects are equal by content in `==`, `===` and `in`, where JavaScript compares identity |
+| Extra operators | The text operators and aliases of section 2.2 |
+| Limits | Depth, nodes and work (section 2.3); the reference has none |
+| Errors | Unknown operator, invalid regular expression and wrong argument count of an operator that checks it are `JsonLogicException`s |
+
+Two behaviours of the reference are worth knowing because they surprise: `in` with an empty text as the needle finds it in
+any text (`{"in":["", "abc"]}` is `true`), and hexadecimal, octal and binary text and `"Infinity"` convert as numbers
+in `-`, `/`, `%`, `max`, `min`, the orderings and `==` (`{"-":["0x10", 0]}` is `16`), while `+` and `*` read only the leading
+decimal number of a text (`{"+":["0x10", 0]}` is `0`). A rule that compares fields which can be empty should test the field
+first, for example with `{"!!":[{"var":"field"}]}`.
+
+## 3. Registration and engines without DI
+
+`AddJmesPath` and `AddJsonLogic` register the engine as a singleton (`IJmesPathEngine`, `IJsonLogicEngine`) together with
+every registered function or operator, and accept the options (the first registration of the options wins). Registering a
+function or operator calls the matching `Add…` for you, in any order. The same type registered twice with the generic overload is
+registered once; an instance registered twice, or two with one name, fails when the engine is first resolved. The engine is built
+when it is first resolved, so a host registers every function and operator before it builds the provider.
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+
+services.AddJmesPath(new JmesPathOptions { MaxWork = 200_000 });
+services.AddJsonLogic(new JsonLogicEngineOptions { MaxNodes = 2_000 });
+```
+
+Without a container, build an engine yourself; it is immutable and safe to share:
+
+```csharp
+JmesPathEngine jmes = new([new ShoutFunction()], new JmesPathOptions { MaxDepth = 32 });
+JsonLogicEngine logic = new([new ShoutOperator()], new JsonLogicEngineOptions { Log = Console.WriteLine });
+```
+
+The constructors reject a null, unnamed or duplicate entry, and a limit below one.
+
+The workflow HTTP steps and the Durable Task HTTP activities register `AddJmesPath` themselves and evaluate the
+`PathExpression` of a request with the registered engine, so a function you add with `AddJmesPathFunction` applies there too
+(see [Workflow step libraries](workflow/step-libraries.md)). The ITSM ticket dedup registrations do the same with the JSON
+Logic engine and its operators ([ITSM ticket dedup](itsm-ticket-dedup.md#62-custom-operators)).
+
+## 4. Trimming and native AOT
+
+`GoldBull.Json` claims native AOT and trimming compatibility: neither engine uses reflection, `System.Linq.Expressions` or
+runtime code generation, and the built-in operators and functions are plain code. The only reflection-flavoured API is the
+generic `AddJmesPathFunction<T>()` and `AddJsonLogicOperator<T>()`, which keep the public constructors of `T`. A published
+program that runs both engines, a custom operator and a custom function with and without dependency injection is built
+and compared with its expected output in CI as the
+[JSON AOT smoke host](https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/test/foundation/JsonAotSmoke).

@@ -1,0 +1,49 @@
+# Getting started
+
+## Getting the packages
+
+Every library is a NuGet package whose id equals its assembly name and root namespace
+(`GoldBull.<Product>[.<Component>]`). Build the packages from a clone of the repository with the .NET SDK that
+`global.json` pins, and push them to your own feed:
+
+```bash
+dotnet pack dotnet-projects.ci.slnf -c Release -o artifacts/nupkg
+```
+
+CI uploads the packages as a build artifact and does not push them to a feed. Packing needs PowerShell 7 (`pwsh`) on the
+`PATH`. Take every `GoldBull.*` package at the same version. The `Sap.NCo` and `Sap.GuiScripting` projects are left out
+of that solution filter because they need SAP's own binaries.
+
+## Which package do I need?
+
+| Product | Main packages | Read |
+|---|---|---|
+| Workflow | `GoldBull.Workflow`, a store (`GoldBull.Workflow.Store.PostgreSQL` or `GoldBull.Workflow.Store.Http`), `GoldBull.Workflow.Api`, `GoldBull.Workflow.Api.Client` | [Workflow overview](workflow/index.md) |
+| Workflow step libraries | `GoldBull.Workflow.Steps.Data`, `GoldBull.Workflow.Steps.Http`, `GoldBull.Workflow.Steps.Mail`, `GoldBull.Workflow.Steps.Ssh`, `GoldBull.ServiceNow.Workflow` | [Step libraries](workflow/step-libraries.md) |
+| DTFx | `GoldBull.DTFx.Core`, `GoldBull.DTFx.Activities.Data`, `GoldBull.DTFx.Activities.Http`, `GoldBull.DTFx.Activities.Mail`, `GoldBull.DTFx.Activities.Ssh` | [DTFx overview](dtfx/index.md) |
+| NetTiller | `GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Drivers.<Vendor>` (or `GoldBull.NetTiller.Drivers`), `GoldBull.NetTiller.Templates.TextExtract` | [NetTiller overview](nettiller/index.md) |
+| NetTiller workflows | `GoldBull.NetTiller.Workflow.Steps`, `GoldBull.NetTiller.Workflow` | [Workflow steps](nettiller/11-workflow-steps.md) |
+| NetTiller on Durable Task | `GoldBull.NetTiller.DTFx.Activities`, `GoldBull.NetTiller.DTFx` | [Activities](nettiller/durable-task/activities.md) |
+| TextExtract | `GoldBull.TextExtract`; the command-line tool is `GoldBull.Apps.Cli.TextExtract` | [TextExtract overview](textextract/index.md) |
+| ContainerLab | `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab` | [ContainerLab overview](containerlab/index.md) |
+| UI shell | `GoldBull.Ui.Shell`, `GoldBull.Ui.Shell.Server` (see [Publishing the packages](ui/shell.md#11-publishing-the-packages)) | [UI shell](ui/shell.md) |
+| Workflow screens | `GoldBull.Workflow.Ui`, `GoldBull.Workflow.Ui.Approvals` | [Workflow screens](ui/workflow-screens.md) |
+| ITSM ticket dedup | `GoldBull.ServiceNow.Workflow`, `GoldBull.ServiceNow.DTFx` | [ITSM ticket dedup](itsm-ticket-dedup.md) |
+| Logging | `GoldBull.CodeTools` and `GoldBull.Logging.Abstractions` | [Logging](logging.md#outside-this-repository) |
+| LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt.md) |
+| OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store) and `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus.md) |
+| Compliance | `GoldBull.Compliance.Abstractions` | [Compliance](compliance.md) |
+| JSON | `GoldBull.Json` | [JSON](json.md) |
+
+The database-backed packages need their schema scripts first: see [Database setup](database-setup.md).
+
+## Trimming and native AOT
+
+Every library package claims to be trimmable and AOT-compatible except these:
+
+- every `GoldBull.Workflow*` and `GoldBull.DTFx.*` package
+- the NetTiller and ServiceNow packages with `Workflow` or `DTFx` in their name
+- `GoldBull.Cli`, `GoldBull.CodeTools`, `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab`, `GoldBull.Json`,
+  `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
+- the `GoldBull.OpsRotaPlus.Notifications` adapters `AzureNotificationHubs`, `Gmail`, `Plivo`, `Sinch`, `Telnyx`,
+  `Twilio` and `Vonage`

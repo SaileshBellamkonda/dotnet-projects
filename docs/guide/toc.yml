@@ -1,0 +1,30 @@
+- name: Home
+  href: index.md
+- name: Getting started
+  href: getting-started.md
+- name: Database setup
+  href: database-setup.md
+- name: Workflow
+  href: workflow/
+- name: DTFx
+  href: dtfx/
+- name: NetTiller
+  href: nettiller/
+- name: TextExtract
+  href: textextract/
+- name: ContainerLab
+  href: containerlab/
+- name: UI shell
+  href: ui/
+- name: JSON
+  href: json.md
+- name: ITSM ticket dedup
+  href: itsm-ticket-dedup.md
+- name: Logging
+  href: logging.md
+- name: LogMgmt
+  href: logmgmt.md
+- name: OpsRotaPlus
+  href: opsrotaplus.md
+- name: Compliance
+  href: compliance.md
