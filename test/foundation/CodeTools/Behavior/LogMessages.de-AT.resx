@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<data name="BehaviorLog.OrderPlaced" xml:space="preserve">
+		<value>Bestellung {OrderId} kostet {Amount:N2} am {Date:d} (Österreich).</value>
+	</data>
+</root>

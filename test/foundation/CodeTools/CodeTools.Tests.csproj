@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!--
+			The generator runs twice here: as an analyzer on this project's own sources (the Behavior tests exercise the real
+			compiler pipeline) and in-process through CSharpGeneratorDriver (the unit tests). The second needs the assembly.
+		-->
+		<CodeToolsReferenceOutputAssembly>true</CodeToolsReferenceOutputAssembly>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+		<PackageReference Include="Microsoft.Extensions.Compliance.Redaction" />
+		<PackageReference Include="Serilog.Extensions.Logging" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Compliance\Abstractions\Compliance.Abstractions.csproj" />
+		<!-- CultureScope and CapturingLogger, shared with Logging.Abstractions.Tests. -->
+		<ProjectReference Include="..\Logging\Testing\Logging.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Baselines">
+		<None Include="Baselines\*.txt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.CodeAnalysis" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Logging.Testing" />
+	</ItemGroup>
+</Project>

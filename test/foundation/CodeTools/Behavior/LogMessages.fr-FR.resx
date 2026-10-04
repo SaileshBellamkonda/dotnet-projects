@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<data name="BehaviorLog.OrderPlaced" xml:space="preserve">
+		<value>Commande {OrderId} coûte {Amount:N2} le {Date:d}.</value>
+	</data>
+	<data name="BehaviorLog.AmbientPrice" xml:space="preserve">
+		<value>Prix {Price:C} (ambiant).</value>
+	</data>
+</root>

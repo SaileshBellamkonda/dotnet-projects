@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+	<data name="BehaviorLog.OrderPlaced" xml:space="preserve">
+		<value>Bestellung {orderid} kostet {Amount:N2} am {Date:d}.</value>
+	</data>
+	<data name="BehaviorLog.DiskFull" xml:space="preserve">
+		<value>{Count} Schreibvorgänge: Datenträger {Disk} ist zu {Percent:P0} voll.</value>
+	</data>
+	<data name="BehaviorLog.OperationFailed" xml:space="preserve">
+		<value>Vorgang {Operation} ist fehlgeschlagen.</value>
+	</data>
+	<data name="BehaviorLog.AmbientPrice" xml:space="preserve">
+		<value>Preis {Price:C} (Umgebung).</value>
+	</data>
+	<data name="BehaviorLog.Greeting" xml:space="preserve">
+		<value>Hallo {Name}.</value>
+	</data>
+	<data name="BehaviorLog.Classified" xml:space="preserve">
+		<value>Anruf {Phone} Post {Email}.</value>
+	</data>
+</root>
