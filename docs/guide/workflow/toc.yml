@@ -1,0 +1,12 @@
+- name: Overview
+  href: index.md
+- name: Demo
+  href: demo.md
+- name: Authoring guide
+  href: authoring-guide.md
+- name: REST API and clients
+  href: rest-api-and-clients.md
+- name: Step libraries
+  href: step-libraries.md
+- name: Store and observability
+  href: store-and-observability.md
