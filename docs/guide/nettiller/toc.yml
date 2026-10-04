@@ -1,0 +1,46 @@
+- name: Overview
+  href: index.md
+- name: 1. Standalone use
+  href: 01-standalone-use.md
+- name: 2. Projects and packages
+  href: 02-projects-and-packages.md
+- name: 3. Options
+  href: 03-options.md
+- name: 4. Client API and sessions
+  href: 04a-client-and-sessions.md
+- name: 4. Parsing and detection
+  href: 04b-parsing.md
+- name: 4. Sessions and governance
+  href: 04c-sessions-and-governance.md
+- name: 4. Governance packages
+  href: 04d-governance-packages.md
+- name: 5. Configuration utilities
+  href: 05-configuration-utilities.md
+- name: 6. File transfer
+  href: 06-file-transfer.md
+- name: 7. Driver catalogue
+  href: 07-driver-catalogue.md
+- name: 8. Commit-model safety
+  href: 08-commit-model-safety.md
+- name: 9. Security model
+  href: 09-security-model.md
+- name: 10. Telemetry and logging
+  href: 10-telemetry-and-logging.md
+- name: 11. Workflow steps
+  href: 11-workflow-steps.md
+- name: 12. Workflows
+  href: 12-workflows.md
+- name: 13. Testing your application
+  href: 13-testing-your-app.md
+- name: 14. Adding a platform
+  href: 14-adding-a-platform.md
+- name: 15. Known limitations
+  href: 15-known-limitations.md
+- name: 16. Troubleshooting
+  href: 16-troubleshooting.md
+- name: 17. Design guarantees
+  href: 17-design-guarantees.md
+- name: 18. Satellite authoring
+  href: 18-satellite-authoring.md
+- name: Durable Task
+  href: durable-task/toc.yml
