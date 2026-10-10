@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\ContainerLab\ContainerLab.csproj" />
+		<!--
+			The Docker engine probe and the machine-wide deploy lock come from the shared test library ContainerLab.Testing, which keeps the namespace GoldBull.ContainerLab.Testing and grants this
+			assembly access to its internals. NetTiller.TestKit and the NetTiller test projects use the same library, so every Docker-backed fixture asks the same question the same way.
+		-->
+		<ProjectReference Include="Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<!-- The library lives in a folder of this project; its sources are not part of this assembly. -->
+	<ItemGroup>
+		<Compile Remove="Testing\**\*" />
+		<Content Remove="Testing\**\*" />
+		<EmbeddedResource Remove="Testing\**\*" />
+		<None Remove="Testing\**\*" />
+		<Resource Remove="Testing\**\*" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>
