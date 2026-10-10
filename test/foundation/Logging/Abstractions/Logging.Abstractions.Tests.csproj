@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- Opt in to the Logging.Abstractions reference and the CodeTools generator wiring (LogMessages.<culture>.resx) the sample log classes rely on. -->
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Logging\Abstractions\Logging.Abstractions.csproj" />
+		<!-- CultureScope and CapturingLogger, shared with CodeTools.Tests. -->
+		<ProjectReference Include="..\Testing\Logging.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Logging.Testing" />
+	</ItemGroup>
+</Project>
