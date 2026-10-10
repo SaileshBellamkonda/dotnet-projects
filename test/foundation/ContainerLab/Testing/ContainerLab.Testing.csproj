@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	ContainerLab.Testing
+	The helpers that more than one test project needs, shared as a library instead of as source files linked into each project:
+	- DockerEngineProbe: the cached answer to "is a Docker engine reachable", so a Docker-backed test skips with a reason instead of failing.
+	- ContainerLabDeployLock: the machine-wide lock that serializes ContainerLab deployments across test processes.
+	- ClosedPorts: loopback ports that stay closed (refuse a connection, and no other socket can take them) for as long as the test process runs.
+	It is a plain library, not a test project: its name does not end in .Tests, so the shared build files do not turn it into an executable test host. The types stay internal; each consuming
+	test assembly is named in an InternalsVisibleTo item below. Foundation tests own it because a foundation project may not link source files from a product.
+	NetTiller.Testing.Tests is not named below on purpose: its source guard fails when a package it references grants it internals, so it reaches the closed ports through the public
+	LoopbackPorts of NetTiller.TestKit.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The client DockerEngineProbe pings the engine with; it is the one Testcontainers drives the engine with. -->
+		<PackageReference Include="Docker.DotNet.Enhanced" />
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<!-- The test assemblies that use the probe, the lock and the closed ports. A new consumer is added here and nowhere else. -->
+	<ItemGroup Label="Consuming test assemblies">
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Agent.DTFx.Test.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerLab.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Core.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.DTFx.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.Standalone.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.Workflow.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Ssh.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.TestKit$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)PostgreSQL.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.ShellApp.Selenium.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Web.WorkflowDemo.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Store.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
