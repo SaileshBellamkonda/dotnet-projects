@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Abstractions.Tests
+	Tests of the contracts shared by UI modules and shells, and a guard on what a consumer of them takes along.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
