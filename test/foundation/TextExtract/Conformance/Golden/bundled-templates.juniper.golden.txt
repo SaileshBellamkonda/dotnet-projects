@@ -1,0 +1,1501 @@
+# Golden dump of how the engine reads the templates of one vendor of the converted bundle, as format version 1 files.
+# One section per template, in ordinal order of the name. The vendor is the part of the template name before the first underscore.
+# A section is rendered by the dump helper of the conformance tests and lists the end-of-input policy, the counts, the fields with their options,
+# the states with their rules in order (template line, pattern, captured fields, record and flow action) and the diagnostics with code, severity and position.
+# The file is data: a change to the engine or to a template that changes a line below fails the golden test.
+# Regenerate it deliberately by running that test with the environment variable TEXTEXTRACT_GOLDEN_UPDATE=1, then review the diff.
+
+template juniper_junos_show_arp_no-resolve
+  result: succeeded
+  at-end: emit
+  rules: 6
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "MAC_ADDRESS" pattern "[A-Fa-f0-9\\:]{17}" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "IP_ADDRESS" pattern "[A-Fa-f0-9:\\.]+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 3 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 4 "FLAGS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=6
+      rule 1 line 14 screen=yes record=none flow=none
+        pattern "\\A(?:MAC\\s+Address\\s+Address\\s+Interface\\s+Flags\\s*$)"
+        captures none
+      rule 2 line 15 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<MAC_ADDRESS>[A-Fa-f0-9\\:]{17})\\s+(?<IP_ADDRESS>[A-Fa-f0-9:\\.]+)\\s+(?<INTERFACE>\\S+)\\s+(?<FLAGS>\\S+))"
+        captures "MAC_ADDRESS"=1, "IP_ADDRESS"=2, "INTERFACE"=3, "FLAGS"=4
+      rule 3 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:Total.*)"
+        captures none
+      rule 4 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 6 line 19 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_bgp_summary
+  result: succeeded
+  at-end: emit
+  rules: 6
+  backtracking-rules: 0
+  keys: none
+  fields: 14
+    field 1 "PEER_IP" pattern "[0-9a-f:\\.]+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "PEER_AS" pattern "\\d+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 3 "IN_PKT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "OUT_PKT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "OUT_Q" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "FLAPS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "LAST_FLAP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "UP_DOWN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "STATE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "ACTIVE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "RECEIVED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "ACCEPTED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "DAMPED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 2
+    state 1 "Start" rules=2
+      rule 1 line 24 screen=yes record=none flow=goto "BGP"
+        pattern "\\A(?:Groups:)"
+        captures none
+      rule 2 line 25 screen=yes record=none flow=abort
+        pattern "\\A(?:\\s+.)"
+        captures none
+    state 2 "BGP" rules=4
+      rule 1 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:Peer\\s+AS\\s+InPkt\\s+OutPkt\\s+OutQ\\s+Flaps\\s+Last\\s+Up\\/Down\\s+State\\|#Active\\/Received\\/Accepted\\/Damped...$)"
+        captures none
+      rule 2 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:(?<PEER_IP>[0-9a-f:\\.]+)\\s+(?<PEER_AS>\\d+)\\s+(?<IN_PKT>\\d+)\\s+(?<OUT_PKT>\\d+)\\s+(?<OUT_Q>\\d+)\\s+(?<FLAPS>\\d+)\\s+(?<LAST_FLAP>\\S+)\\s+(?<UP_DOWN>\\S+)\\s+(?<STATE>\\S+))"
+        captures "PEER_IP"=1, "PEER_AS"=2, "IN_PKT"=3, "OUT_PKT"=4, "OUT_Q"=5, "FLAPS"=6, "LAST_FLAP"=7, "UP_DOWN"=8, "STATE"=9
+      rule 3 line 30 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s+(?<INTERFACE>\\S+):\\s+(?<ACTIVE>\\d+)\\/(?<RECEIVED>\\d+)\\/(?<ACCEPTED>\\d+)\\/(?<DAMPED>\\d+))"
+        captures "INTERFACE"=1, "ACTIVE"=2, "RECEIVED"=3, "ACCEPTED"=4, "DAMPED"=5
+      rule 4 line 31 screen=yes record=none flow=abort
+        pattern "\\A(?:\\s+.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_chassis_cluster_interfaces
+  result: succeeded
+  at-end: emit
+  rules: 67
+  backtracking-rules: 0
+  keys: none
+  fields: 10
+    field 1 "CONTROL_LINK_STATUS" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "FABRIC_LINK_STATUS" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 3 "LINK_TYPE" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 4 "INDEX" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "STATUS" pattern "(\\S+\\s*\\/\\s*\\S+|\\S+)" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "SECURITY" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "CHILD_INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "REDUNDANCY_GROUP" pattern "\\d+|[Nn]ot\\s+[Cc]onfigured" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "WEIGHT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 6
+    state 1 "Start" rules=8
+      rule 1 line 21 screen=yes record=none flow=goto "Control"
+        pattern "\\A(?:[Cc]ontrol\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<CONTROL_LINK_STATUS>\\S+)\\s*$)"
+        captures "CONTROL_LINK_STATUS"=1
+      rule 2 line 22 screen=yes record=none flow=goto "Fabric"
+        pattern "\\A(?:[Ff]abric\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<FABRIC_LINK_STATUS>\\S+)\\s*$)"
+        captures "FABRIC_LINK_STATUS"=1
+      rule 3 line 23 screen=yes record=none flow=fall-through
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+Information:\\s*$)"
+        captures "LINK_TYPE"=1
+      rule 4 line 24 screen=yes record=none flow=goto "RedEth"
+        pattern "\\A(?:[Rr]edundant-ethernet)"
+        captures none
+      rule 5 line 25 screen=yes record=none flow=goto "RedPse"
+        pattern "\\A(?:[Rr]edundant-pseudo)"
+        captures none
+      rule 6 line 26 screen=yes record=none flow=goto "IntMon"
+        pattern "\\A(?:[Ii]nterface\\s+[Mm]onitoring)"
+        captures none
+      rule 7 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 28 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "Control" rules=13
+      rule 1 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+interfaces:\\s*$)"
+        captures "LINK_TYPE"=1
+      rule 2 line 32 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Index\\s+Interface\\s+Monitored-Status\\s+Security\\s*$)"
+        captures none
+      rule 3 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Index\\s+Interface\\s+Monitored-Status\\s+Internal-SA\\s*$)"
+        captures none
+      rule 4 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Index\\s+Interface\\s+Status\\s+Internal-SA\\s*$)"
+        captures none
+      rule 5 line 35 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INDEX>\\d+)\\s+(?<INTERFACE>\\S+)\\s+(?<STATUS>(\\S+\\s*\\/\\s*\\S+|\\S+))\\s+(?<SECURITY>\\S+)\\s*$)"
+        captures "INDEX"=1, "INTERFACE"=2, "STATUS"=3, "SECURITY"=4
+      rule 6 line 36 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\S+)"
+        captures none
+      rule 7 line 37 screen=yes record=none flow=goto "Fabric"
+        pattern "\\A(?:[Ff]abric\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<FABRIC_LINK_STATUS>\\S+)\\s*$)"
+        captures "FABRIC_LINK_STATUS"=1
+      rule 8 line 38 screen=yes record=none flow=fall-through
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+Information:\\s*$)"
+        captures "LINK_TYPE"=1
+      rule 9 line 39 screen=yes record=none flow=goto "RedEth"
+        pattern "\\A(?:[Rr]edundant-ethernet)"
+        captures none
+      rule 10 line 40 screen=yes record=none flow=goto "RedPse"
+        pattern "\\A(?:[Rr]edundant-pseudo)"
+        captures none
+      rule 11 line 41 screen=yes record=none flow=goto "IntMon"
+        pattern "\\A(?:Interface\\s+[Mm]onitoring)"
+        captures none
+      rule 12 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 13 line 43 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "Fabric" rules=16
+      rule 1 line 46 screen=yes record=none flow=none
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+interfaces:\\s*$)"
+        captures "LINK_TYPE"=1
+      rule 2 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Name\\s+Child-interface\\s+Status\\s+Security\\s*$)"
+        captures none
+      rule 3 line 48 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Name\\s+Child-interface\\s+Status\\s*$)"
+        captures none
+      rule 4 line 49 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\(Physical\\/Monitored\\)\\s*$)"
+        captures none
+      rule 5 line 50 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s+(?<CHILD_INTERFACE>\\S+)\\s+(?<STATUS>(\\S+\\s*\\/\\s*\\S+|\\S+))\\s+(?<SECURITY>\\S+)\\s*$)"
+        captures "INTERFACE"=1, "CHILD_INTERFACE"=2, "STATUS"=3, "SECURITY"=4
+      rule 6 line 51 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s+(?<CHILD_INTERFACE>\\S+)\\s+(?<STATUS>(\\S+\\s*\\/\\s*\\S+|\\S+))\\s*$)"
+        captures "INTERFACE"=1, "CHILD_INTERFACE"=2, "STATUS"=3
+      rule 7 line 52 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\S+\\s*$)"
+        captures none
+      rule 8 line 53 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+\\w+\\d+\\s*$)"
+        captures none
+      rule 9 line 54 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\S+)"
+        captures none
+      rule 10 line 55 screen=yes record=none flow=fall-through
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+Information:\\s*$)"
+        captures "LINK_TYPE"=1
+      rule 11 line 56 screen=yes record=none flow=goto "RedEth"
+        pattern "\\A(?:[Rr]edundant-ethernet)"
+        captures none
+      rule 12 line 57 screen=yes record=none flow=goto "RedPse"
+        pattern "\\A(?:[Rr]edundant-pseudo)"
+        captures none
+      rule 13 line 58 screen=yes record=none flow=goto "IntMon"
+        pattern "\\A(?:Interface\\s+[Mm]onitoring)"
+        captures none
+      rule 14 line 59 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 15 line 60 screen=yes record=none flow=none
+        pattern "\\A(?:Control\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<CONTROL_LINK_STATUS>\\S+)\\s*$ - Control)"
+        captures "CONTROL_LINK_STATUS"=1
+      rule 16 line 61 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 4 "RedEth" rules=10
+      rule 1 line 64 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Name\\s+Status\\s+Redundancy-group\\s*$)"
+        captures none
+      rule 2 line 65 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s+(?<STATUS>(\\S+\\s*\\/\\s*\\S+|\\S+))\\s+(?<REDUNDANCY_GROUP>\\d+|[Nn]ot\\s+[Cc]onfigured)\\s*$)"
+        captures "INTERFACE"=1, "STATUS"=2, "REDUNDANCY_GROUP"=3
+      rule 3 line 66 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\S+)"
+        captures none
+      rule 4 line 67 screen=yes record=none flow=fall-through
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+Information)"
+        captures "LINK_TYPE"=1
+      rule 5 line 68 screen=yes record=none flow=goto "RedPse"
+        pattern "\\A(?:[Rr]edundant-pseudo)"
+        captures none
+      rule 6 line 69 screen=yes record=none flow=goto "IntMon"
+        pattern "\\A(?:Interface\\s+[Mm]onitoring)"
+        captures none
+      rule 7 line 70 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 71 screen=yes record=none flow=none
+        pattern "\\A(?:Control\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<CONTROL_LINK_STATUS>\\S+)\\s*$ - Control)"
+        captures "CONTROL_LINK_STATUS"=1
+      rule 9 line 72 screen=yes record=none flow=goto "Fabric"
+        pattern "\\A(?:[Ff]abric\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<FABRIC_LINK_STATUS>\\S+)\\s*$)"
+        captures "FABRIC_LINK_STATUS"=1
+      rule 10 line 73 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 5 "RedPse" rules=10
+      rule 1 line 76 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Name\\s+Status\\s+Redundancy-group\\s*$)"
+        captures none
+      rule 2 line 77 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s+(?<STATUS>(\\S+\\s*\\/\\s*\\S+|\\S+))\\s+(?<REDUNDANCY_GROUP>\\d+|[Nn]ot\\s+[Cc]onfigured)\\s*$)"
+        captures "INTERFACE"=1, "STATUS"=2, "REDUNDANCY_GROUP"=3
+      rule 3 line 78 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\S+)"
+        captures none
+      rule 4 line 79 screen=yes record=none flow=fall-through
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+Information)"
+        captures "LINK_TYPE"=1
+      rule 5 line 80 screen=yes record=none flow=goto "IntMon"
+        pattern "\\A(?:[Ii]nterface\\s+[Mm]onitoring)"
+        captures none
+      rule 6 line 81 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 7 line 82 screen=yes record=none flow=none
+        pattern "\\A(?:Control\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<CONTROL_LINK_STATUS>\\S+)\\s*$ - Control)"
+        captures "CONTROL_LINK_STATUS"=1
+      rule 8 line 83 screen=yes record=none flow=goto "Fabric"
+        pattern "\\A(?:[Ff]abric\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<FABRIC_LINK_STATUS>\\S+)\\s*$)"
+        captures "FABRIC_LINK_STATUS"=1
+      rule 9 line 84 screen=yes record=none flow=goto "RedEth"
+        pattern "\\A(?:[Rr]edundant-ethernet)"
+        captures none
+      rule 10 line 85 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 6 "IntMon" rules=10
+      rule 1 line 88 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Interface\\s+Weight\\s+Status\\s+Redundancy-group\\s*$)"
+        captures none
+      rule 2 line 89 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s+(?<WEIGHT>\\d+)\\s+(?<STATUS>(\\S+\\s*\\/\\s*\\S+|\\S+))(?:\\s+(?<REDUNDANCY_GROUP>\\d+|[Nn]ot\\s+[Cc]onfigured)|)\\s*$)"
+        captures "INTERFACE"=1, "WEIGHT"=2, "STATUS"=3, "REDUNDANCY_GROUP"=4
+      rule 3 line 90 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 91 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\S+)"
+        captures none
+      rule 5 line 92 screen=yes record=none flow=fall-through
+        pattern "\\A(?:(?<LINK_TYPE>\\S+)\\s+Information:\\s*$)"
+        captures "LINK_TYPE"=1
+      rule 6 line 93 screen=yes record=none flow=none
+        pattern "\\A(?:Control\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<CONTROL_LINK_STATUS>\\S+)\\s*$ - Control)"
+        captures "CONTROL_LINK_STATUS"=1
+      rule 7 line 94 screen=yes record=none flow=goto "Fabric"
+        pattern "\\A(?:[Ff]abric\\s+[Ll]ink\\s+[Ss]tatus:\\s+(?<FABRIC_LINK_STATUS>\\S+)\\s*$)"
+        captures "FABRIC_LINK_STATUS"=1
+      rule 8 line 95 screen=yes record=none flow=goto "RedEth"
+        pattern "\\A(?:[Rr]edundant-ethernet)"
+        captures none
+      rule 9 line 96 screen=yes record=none flow=goto "RedPse"
+        pattern "\\A(?:[Rr]edundant-pseudo)"
+        captures none
+      rule 10 line 97 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_chassis_cluster_status
+  result: succeeded
+  at-end: emit
+  rules: 11
+  backtracking-rules: 0
+  keys: none
+  fields: 9
+    field 1 "CLUSTER_ID" pattern "\\d+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "REDUNDANCY_GROUP_ID" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "FAILOVER_COUNT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "NODE" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 5 "PRIORITY" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 6 "STATUS" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 7 "PREEMPT" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 8 "MANUAL" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 9 "MONITOR_FAILURES" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+  states: 2
+    state 1 "Start" rules=7
+      rule 1 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:[Mm]onitor\\s+[Ff]ailure\\s+[Cc]odes:\\s*$)"
+        captures none
+      rule 2 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\S{1,3}\\s+)"
+        captures none
+      rule 3 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:Cluster\\s+ID:\\s+(?<CLUSTER_ID>\\d+)\\s*$)"
+        captures "CLUSTER_ID"=1
+      rule 5 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:Node\\s+Priority\\s+Status\\s+Preempt\\s+Manual\\s+Monitor-failures\\s*$)"
+        captures none
+      rule 6 line 24 screen=yes record=none flow=goto "RedGroup"
+        pattern "\\A(?:Redundancy\\s+group:\\s+(?<REDUNDANCY_GROUP_ID>\\d+)\\s*,\\s*Failover\\s+count:\\s+(?<FAILOVER_COUNT>\\d+)\\s*$)"
+        captures "REDUNDANCY_GROUP_ID"=1, "FAILOVER_COUNT"=2
+      rule 7 line 25 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "RedGroup" rules=4
+      rule 1 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:(?<NODE>\\S+)\\s+(?<PRIORITY>\\d+)\\s+(?<STATUS>\\S+)\\s+(?<PREEMPT>\\S+)\\s+(?<MANUAL>\\S+)\\s+(?<MONITOR_FAILURES>\\S+)\\s*$)"
+        captures "NODE"=1, "PRIORITY"=2, "STATUS"=3, "PREEMPT"=4, "MANUAL"=5, "MONITOR_FAILURES"=6
+      rule 2 line 29 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:Redundancy\\s+group)"
+        captures none
+      rule 3 line 30 screen=yes record=none flow=none
+        pattern "\\A(?:Redundancy\\s+group:\\s+(?<REDUNDANCY_GROUP_ID>\\d+)\\s*,\\s*Failover\\s+count:\\s+(?<FAILOVER_COUNT>\\d+)\\s*$)"
+        captures "REDUNDANCY_GROUP_ID"=1, "FAILOVER_COUNT"=2
+      rule 4 line 31 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_chassis_firmware
+  result: succeeded
+  at-end: discard
+  rules: 5
+  backtracking-rules: 0
+  keys: none
+  fields: 3
+    field 1 "PART" pattern "\\w+\\s\\w+\\s\\w+|\\w+\\s\\d+?|\\w+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "VERSION" pattern "\\d+\\.+.+?|\\S+\\s+\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=5
+      rule 1 line 13 screen=yes record=none flow=none
+        pattern "\\A(?:[Pp]art)"
+        captures none
+      rule 2 line 14 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<PART>\\w+\\s\\w+\\s\\w+|\\w+\\s\\d+?|\\w+)\\s+(?<TYPE>\\S+)?\\s+?(.+Version\\s+|.+U-Boot\\s.+|.+?)(?<VERSION>\\d+\\.+.+?|\\S+\\s+\\S+)(Copy\\S+$|\\s+.+$|$))"
+        captures "PART"=1, "TYPE"=2, "VERSION"=3
+      rule 3 line 15 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s+(?<TYPE>\\S+)\\s+?(.+Version\\s+|.+U-Boot\\s.+|.+?)(?<VERSION>\\d+\\.+.+?|\\S+\\s+\\S+)(Copy\\S+$|\\s+.+$|$))"
+        captures "TYPE"=1, "VERSION"=2
+      rule 4 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_chassis_hardware
+  result: succeeded
+  at-end: discard
+  rules: 24
+  backtracking-rules: 0
+  keys: none
+  fields: 69
+    field 1 "CHASSIS_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "CHASSIS_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MID_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "MID_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "MID_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "MID_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "FPM_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "FPM_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "FPM_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "FPM_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "PS_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "PS_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "PS_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "PS_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "PS_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "RE_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "RE_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "RE_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "RE_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "RE_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "TFEB_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "TFEB_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "TFEB_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "TFEB_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "TFEB_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "QXM_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 27 "QXM_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 28 "QXM_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 29 "QXM_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 30 "QXM_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 31 "AFEB_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 32 "AFEB_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 33 "AFEB_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 34 "AFEB_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 35 "AFEB_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 36 "CB_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 37 "CB_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 38 "CB_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 39 "CB_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 40 "CB_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 41 "FPC_NUMBER" pattern "\\d+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 42 "FPC_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 43 "FPC_PART" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 44 "FPC_SERIAL_NUMBER" pattern "\\w+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 45 "FPC_DESCRIPTION" pattern ".*" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 46 "CPU_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 47 "CPU_PART" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 48 "CPU_SERIAL_NUMBER" pattern "\\w+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 49 "CPU_DESCRIPTION" pattern ".*" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 50 "MIC_NUMBER" pattern "\\d+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 51 "MIC_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 52 "MIC_PART" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 53 "MIC_SERIAL_NUMBER" pattern "\\w+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 54 "MIC_DESCRIPTION" pattern ".*" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 55 "PIC_NUMBER" pattern "\\d+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 56 "PIC_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 57 "PIC_PART" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 58 "PIC_SERIAL_NUMBER" pattern "\\w+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 59 "PIC_DESCRIPTION" pattern ".*" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 60 "XCVR_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 61 "XCVR_VERSION" pattern "[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 62 "XCVR_PART" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 63 "XCVR_SERIAL_NUMBER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 64 "XCVR_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 65 "FAN_NUMBER" pattern "\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 66 "FAN_VERSION" pattern "[RrEeVv]+\\s+\\d+|" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 67 "FAN_PART" pattern "\\w+-\\w+|BUILTIN" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 68 "FAN_SERIAL_NUMBER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 69 "FAN_DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=24
+      rule 1 line 79 screen=yes record=none flow=none
+        pattern "\\A(?:Hardware.*)"
+        captures none
+      rule 2 line 80 screen=yes record=none flow=none
+        pattern "\\A(?:Item\\s+Version\\s+Part\\s+number\\s+Serial\\s+number\\s+Description\\s*$)"
+        captures none
+      rule 3 line 81 screen=yes record=emit flow=none
+        pattern "\\A(?:Chassis.*\\s+(?<CHASSIS_SERIAL_NUMBER>\\w+)\\s+(?<CHASSIS_DESCRIPTION>.*)$)"
+        captures "CHASSIS_SERIAL_NUMBER"=1, "CHASSIS_DESCRIPTION"=2
+      rule 4 line 82 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Midplane\\s+(?<MID_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<MID_PART>\\S+)\\s+(?<MID_SERIAL_NUMBER>\\w+)\\s+(?<MID_DESCRIPTION>.*)$)"
+        captures "MID_VERSION"=1, "MID_PART"=2, "MID_SERIAL_NUMBER"=3, "MID_DESCRIPTION"=4
+      rule 5 line 83 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*FPM\\sBoard\\s+(?<FPM_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<FPM_PART>\\S+)\\s+(?<FPM_SERIAL_NUMBER>\\w+)\\s+(?<FPM_DESCRIPTION>.*)$)"
+        captures "FPM_VERSION"=1, "FPM_PART"=2, "FPM_SERIAL_NUMBER"=3, "FPM_DESCRIPTION"=4
+      rule 6 line 84 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Routing\\s+Engine\\s+(?<RE_NUMBER>\\d+|)\\s+(?<RE_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<RE_PART>\\S+)\\s+(?<RE_SERIAL_NUMBER>\\w+)\\s+(?<RE_DESCRIPTION>.*)$)"
+        captures "RE_NUMBER"=1, "RE_VERSION"=2, "RE_PART"=3, "RE_SERIAL_NUMBER"=4, "RE_DESCRIPTION"=5
+      rule 7 line 85 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s*TFEB\\s+(?<TFEB_NUMBER>\\d+|)\\s+(?<TFEB_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<TFEB_PART>\\S+)\\s+(?<TFEB_SERIAL_NUMBER>\\w+)\\s+(?<TFEB_DESCRIPTION>.*)$)"
+        captures "TFEB_NUMBER"=1, "TFEB_VERSION"=2, "TFEB_PART"=3, "TFEB_SERIAL_NUMBER"=4, "TFEB_DESCRIPTION"=5
+      rule 8 line 86 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*QXM\\s+(?<QXM_NUMBER>\\d+|)\\s+(?<QXM_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<QXM_PART>\\S+)\\s+(?<QXM_SERIAL_NUMBER>\\w+)\\s+(?<QXM_DESCRIPTION>.*)$)"
+        captures "QXM_NUMBER"=1, "QXM_VERSION"=2, "QXM_PART"=3, "QXM_SERIAL_NUMBER"=4, "QXM_DESCRIPTION"=5
+      rule 9 line 87 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*AFEB\\s+(?<AFEB_NUMBER>\\d+|)\\s+(?<AFEB_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<AFEB_PART>\\S+)\\s+(?<AFEB_SERIAL_NUMBER>\\w+)\\s+(?<AFEB_DESCRIPTION>.*)$)"
+        captures "AFEB_NUMBER"=1, "AFEB_VERSION"=2, "AFEB_PART"=3, "AFEB_SERIAL_NUMBER"=4, "AFEB_DESCRIPTION"=5
+      rule 10 line 88 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*CB\\s+(?<CB_NUMBER>\\d+|)\\s+(?<CB_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<CB_PART>\\S+)\\s+(?<CB_SERIAL_NUMBER>\\w+)\\s+(?<CB_DESCRIPTION>.*)$)"
+        captures "CB_NUMBER"=1, "CB_VERSION"=2, "CB_PART"=3, "CB_SERIAL_NUMBER"=4, "CB_DESCRIPTION"=5
+      rule 11 line 89 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*FPC\\s+(?<FPC_NUMBER>\\d+|)\\s+(?<FPC_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<FPC_PART>\\S+)\\s+(?<FPC_SERIAL_NUMBER>\\w+)\\s+(?<FPC_DESCRIPTION>.*)$)"
+        captures "FPC_NUMBER"=1, "FPC_VERSION"=2, "FPC_PART"=3, "FPC_SERIAL_NUMBER"=4, "FPC_DESCRIPTION"=5
+      rule 12 line 90 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*CPU\\s+(?<CPU_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<CPU_PART>\\S+)\\s+(?<CPU_SERIAL_NUMBER>\\w+)\\s+(?<CPU_DESCRIPTION>.*)$)"
+        captures "CPU_VERSION"=1, "CPU_PART"=2, "CPU_SERIAL_NUMBER"=3, "CPU_DESCRIPTION"=4
+      rule 13 line 91 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*MIC\\s+(?<MIC_NUMBER>\\d+|)\\s+(?<MIC_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<MIC_PART>\\S+)\\s+(?<MIC_SERIAL_NUMBER>\\w+)\\s+(?<MIC_DESCRIPTION>.*)$)"
+        captures "MIC_NUMBER"=1, "MIC_VERSION"=2, "MIC_PART"=3, "MIC_SERIAL_NUMBER"=4, "MIC_DESCRIPTION"=5
+      rule 14 line 92 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*PIC\\s+(?<PIC_NUMBER>\\d+|)\\s+(?<PIC_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<PIC_PART>\\S+)\\s+(?<PIC_SERIAL_NUMBER>\\w+)\\s+(?<PIC_DESCRIPTION>.*)$)"
+        captures "PIC_NUMBER"=1, "PIC_VERSION"=2, "PIC_PART"=3, "PIC_SERIAL_NUMBER"=4, "PIC_DESCRIPTION"=5
+      rule 15 line 93 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Xcvr\\s+(?<XCVR_NUMBER>\\d+|)\\s+(?:(?<XCVR_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+)?(?<XCVR_PART>\\S+)\\s+(?<XCVR_SERIAL_NUMBER>\\S+)\\s+(?<XCVR_DESCRIPTION>.*))"
+        captures "XCVR_NUMBER"=1, "XCVR_VERSION"=2, "XCVR_PART"=3, "XCVR_SERIAL_NUMBER"=4, "XCVR_DESCRIPTION"=5
+      rule 16 line 94 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\s*(PEM|Power\\s+Supply))"
+        captures none
+      rule 17 line 95 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(PEM|Power\\s+Supply)\\s+(?<PS_NUMBER>\\d+|)\\s+(?<PS_VERSION>[RrEeVv]+\\s+\\d+|]|[RrEeVv]+|)\\s+(?<PS_PART>\\S+)\\s+(?<PS_SERIAL_NUMBER>\\w+)\\s+(?<PS_DESCRIPTION>.*)$)"
+        captures "PS_NUMBER"=1, "PS_VERSION"=2, "PS_PART"=3, "PS_SERIAL_NUMBER"=4, "PS_DESCRIPTION"=5
+      rule 18 line 96 screen=yes record=reset-all flow=fall-through
+        pattern "\\A(?:\\s*(Fan|Fan\\sTray))"
+        captures none
+      rule 19 line 97 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(Fan|Fan\\sTray)\\s+(?<FAN_NUMBER>\\d+|)\\s+(?<FAN_VERSION>[RrEeVv]+\\s+\\d+|)\\s+(?<FAN_PART>\\w+-\\w+|BUILTIN)\\s+(?<FAN_SERIAL_NUMBER>\\w+)\\s+(?<FAN_DESCRIPTION>.*)$)"
+        captures "FAN_NUMBER"=1, "FAN_VERSION"=2, "FAN_PART"=3, "FAN_SERIAL_NUMBER"=4, "FAN_DESCRIPTION"=5
+      rule 20 line 98 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(Fan|Fan\\sTray)\\s+(?<FAN_NUMBER>\\d+|)\\s+(?<FAN_DESCRIPTION>.*)$)"
+        captures "FAN_NUMBER"=1, "FAN_DESCRIPTION"=2
+      rule 21 line 99 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(Pseudo|AFEB|TFEB|CPU|QXM|Fan\\s+Tray).*)"
+        captures none
+      rule 22 line 100 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 23 line 101 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 24 line 102 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_ethernet-switching_interfaces
+  result: succeeded
+  at-end: emit
+  rules: 8
+  backtracking-rules: 0
+  keys: none
+  fields: 6
+    field 1 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "STATUS" pattern "up|down" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "VLAN_MEMBER" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 4 "VLAN_ID" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 5 "TAGGING" pattern "(un)?tagged" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 6 "PORT_ERROR" pattern ".*" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+  states: 1
+    state 1 "Start" rules=8
+      rule 1 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Interface\\s+State\\s+VLAN\\s+members\\s+Tag\\s+Tagging\\s+Blocking)"
+        captures none
+      rule 2 line 17 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\S)"
+        captures none
+      rule 3 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:(?<INTERFACE>\\S+)\\s+(?<STATUS>up|down)\\s+(?<VLAN_MEMBER>\\S+)\\s+(?<VLAN_ID>\\d+)\\s+(?<TAGGING>(un)?tagged)\\s+(?<PORT_ERROR>.*))"
+        captures "INTERFACE"=1, "STATUS"=2, "VLAN_MEMBER"=3, "VLAN_ID"=4, "TAGGING"=5, "PORT_ERROR"=6
+      rule 4 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:(?<INTERFACE>\\S+)\\s+(?<STATUS>up|down)\\s+(?<VLAN_MEMBER>\\S+)\\s+(?<TAGGING>(un)?tagged)\\s+(?<PORT_ERROR>.*))"
+        captures "INTERFACE"=1, "STATUS"=2, "VLAN_MEMBER"=3, "TAGGING"=4, "PORT_ERROR"=5
+      rule 5 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:(?<INTERFACE>\\S+)\\s+(?<STATUS>up|down)\\s+(?<VLAN_MEMBER>\\S+)\\s+(?<PORT_ERROR>.*))"
+        captures "INTERFACE"=1, "STATUS"=2, "VLAN_MEMBER"=3, "PORT_ERROR"=4
+      rule 6 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+(?<VLAN_MEMBER>\\S+)\\s+(?<VLAN_ID>\\d+)\\s+(?<TAGGING>(un)?tagged)\\s+(?<PORT_ERROR>.*))"
+        captures "VLAN_MEMBER"=1, "VLAN_ID"=2, "TAGGING"=3, "PORT_ERROR"=4
+      rule 7 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 23 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_ethernet-switching_table
+  result: succeeded
+  at-end: emit
+  rules: 10
+  backtracking-rules: 0
+  keys: none
+  fields: 6
+    field 1 "VLAN_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "BRIDGE_DOMAIN_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MAC_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "MAC_FLAG" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "AGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "LOGICAL_INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=10
+      rule 1 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:MAC\\sflags)"
+        captures none
+      rule 2 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*SE\\s-\\sstatistics\\senabled)"
+        captures none
+      rule 3 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:Ethernet\\sswitching\\stable\\s:\\s\\d+\\sentries,\\s\\d+\\slearned$)"
+        captures none
+      rule 4 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:Routing\\sinstance\\s:\\sdefault-switch$)"
+        captures none
+      rule 5 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Vlan\\s+MAC\\s+MAC\\s+Age\\s+Logical\\s*\\S*\\s*\\S*\\s*$)"
+        captures none
+      rule 6 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*name\\s+address\\s+flags\\s+interface\\s*\\S*\\s*\\S*\\s*$)"
+        captures none
+      rule 7 line 22 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?:Vlan(?<VLAN_ID>\\S+)|BD-(?<BRIDGE_DOMAIN_ID>\\S+))\\s+(?<MAC_ADDRESS>\\S+)\\s+(?<MAC_FLAG>\\S+)\\s+(?<AGE>\\S+)\\s+(?<LOGICAL_INTERFACE>\\S+)\\s*\\S*\\s*\\S*)"
+        captures "VLAN_ID"=1, "BRIDGE_DOMAIN_ID"=2, "MAC_ADDRESS"=3, "MAC_FLAG"=4, "AGE"=5, "LOGICAL_INTERFACE"=6
+      rule 8 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 9 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 10 line 25 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_interfaces
+  result: succeeded
+  at-end: emit
+  rules: 43
+  backtracking-rules: 0
+  keys: none
+  fields: 8
+    field 1 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "LINK_STATUS" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "ADMIN_STATE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "HARDWARE_TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "DESCRIPTION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "DESTINATION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "LOCAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "MTU" pattern "\\d+|Unlimited" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=43
+      rule 1 line 18 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*\\S+\\s+[Ii]nterface)"
+        captures none
+      rule 2 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:Physical\\s+interface:\\s+(?<INTERFACE>\\S+),\\s+(?<ADMIN_STATE>\\S+),\\s+Physical\\s+link\\s+is\\s+(?<LINK_STATUS>\\w+))"
+        captures "INTERFACE"=1, "ADMIN_STATE"=2, "LINK_STATUS"=3
+      rule 3 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Interface index:)"
+        captures none
+      rule 4 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Description:\\s+(?<DESCRIPTION>.*)$)"
+        captures "DESCRIPTION"=1
+      rule 5 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:.*\\s+Link-level\\s+type:\\s+(?<HARDWARE_TYPE>\\S+),\\s+MTU:\\s+(?<MTU>\\d+|Unlimited)(,.+)?$)"
+        captures "HARDWARE_TYPE"=1, "MTU"=2
+      rule 6 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Pad to minimum frame size:)"
+        captures none
+      rule 7 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Link-mode)"
+        captures none
+      rule 8 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+MAC-REWRITE)"
+        captures none
+      rule 9 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Flow control)"
+        captures none
+      rule 10 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Device [Ff]lags)"
+        captures none
+      rule 11 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Interface flags)"
+        captures none
+      rule 12 line 30 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Link flags)"
+        captures none
+      rule 13 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Physical info)"
+        captures none
+      rule 14 line 32 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+CoS queues)"
+        captures none
+      rule 15 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Schedulers)"
+        captures none
+      rule 16 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Current address)"
+        captures none
+      rule 17 line 35 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Last flapped)"
+        captures none
+      rule 18 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Input rate)"
+        captures none
+      rule 19 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Output rate)"
+        captures none
+      rule 20 line 38 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Active alarms)"
+        captures none
+      rule 21 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Active defects)"
+        captures none
+      rule 22 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+PCS statistics)"
+        captures none
+      rule 23 line 41 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Bit errors)"
+        captures none
+      rule 24 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Errored blocks)"
+        captures none
+      rule 25 line 43 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Interface transmit statistics)"
+        captures none
+      rule 26 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Logical\\s+interface\\s+(?<INTERFACE>\\S+))"
+        captures "INTERFACE"=1
+      rule 27 line 46 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Flags:\\s+(?<LINK_STATUS>\\w+)\\s+\\S+\\s+\\w+\\s+(\\S+\\s+)*Encapsulation:)"
+        captures "LINK_STATUS"=1
+      rule 28 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Protocol\\s+inet.*,\\s+MTU:\\s+(?<MTU>\\d+|Unlimited))"
+        captures "MTU"=1
+      rule 29 line 48 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Flags)"
+        captures none
+      rule 30 line 49 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Input packets)"
+        captures none
+      rule 31 line 50 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Output packets)"
+        captures none
+      rule 32 line 51 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Security)"
+        captures none
+      rule 33 line 52 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Protocol)"
+        captures none
+      rule 34 line 53 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Flags)"
+        captures none
+      rule 35 line 54 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Address)"
+        captures none
+      rule 36 line 55 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Bandwidth)"
+        captures none
+      rule 37 line 56 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Routing)"
+        captures none
+      rule 38 line 57 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Max)"
+        captures none
+      rule 39 line 58 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Destination:\\s+(?<DESTINATION>\\S+),\\s+Local:\\s+(?<LOCAL>\\S+),.*)"
+        captures "DESTINATION"=1, "LOCAL"=2
+      rule 40 line 59 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+MAC:)"
+        captures none
+      rule 41 line 60 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 42 line 61 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 43 line 62 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_isis_adjacency
+  result: succeeded
+  at-end: emit
+  rules: 3
+  backtracking-rules: 0
+  keys: none
+  fields: 6
+    field 1 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "SYSTEM_ID" pattern "(\\d+.\\d+.\\d+)|\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "TYPE" pattern "\\d" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "STATE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "HOLD_TIME" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "SNPA" pattern "(\\S+)?" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=3
+      rule 1 line 16 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<INTERFACE>\\S+)\\s+(?<SYSTEM_ID>(\\d+.\\d+.\\d+)|\\S+)\\s+(?<TYPE>\\d)\\s+(?<STATE>\\S+)\\s+(?<HOLD_TIME>\\d+)(\\s+)?(?<SNPA>(\\S+)?))"
+        captures "INTERFACE"=1, "SYSTEM_ID"=2, "TYPE"=3, "STATE"=4, "HOLD_TIME"=5, "SNPA"=6
+      rule 2 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 3 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_lacp_interfaces
+  result: succeeded
+  at-end: emit
+  rules: 14
+  backtracking-rules: 0
+  keys: none
+  fields: 5
+    field 1 "BUNDLE_NAME" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "MEMBER_INTERFACE" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 3 "RECEIVE_STATE" pattern "\\S+\\s?\\w+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 4 "TRANSMIT_STATE" pattern "\\S+\\s?periodic" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 5 "MUX_STATE" pattern "\\S+\\s?\\S*" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+  states: 2
+    state 1 "Start" rules=8
+      rule 1 line 15 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:Aggregated)"
+        captures none
+      rule 2 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:Aggregated\\sinterface:\\s(?<BUNDLE_NAME>\\S+)(\\s|$))"
+        captures "BUNDLE_NAME"=1
+      rule 3 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+LACP\\s+state:)"
+        captures none
+      rule 4 line 18 screen=yes record=none flow=goto "LACP_PROTO"
+        pattern "\\A(?:\\s+LACP\\sprotocol:)"
+        captures none
+      rule 5 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+\\S+)"
+        captures none
+      rule 6 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 7 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 8 line 22 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "LACP_PROTO" rules=6
+      rule 1 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+(?<MEMBER_INTERFACE>\\S+)\\s+(?<RECEIVE_STATE>\\S+\\s?\\w+)\\s+(?<TRANSMIT_STATE>\\S+\\s?periodic)\\s+(?<MUX_STATE>\\S+\\s?\\S*)(\\s|$))"
+        captures "MEMBER_INTERFACE"=1, "RECEIVE_STATE"=2, "TRANSMIT_STATE"=3, "MUX_STATE"=4
+      rule 2 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 3 line 27 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:Aggregated)"
+        captures none
+      rule 4 line 28 screen=yes record=none flow=goto "Start"
+        pattern "\\A(?:Aggregated\\sinterface:\\s(?<BUNDLE_NAME>\\S+)(\\s|$))"
+        captures "BUNDLE_NAME"=1
+      rule 5 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 6 line 30 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_lldp_neighbors
+  result: succeeded
+  at-end: emit
+  rules: 4
+  backtracking-rules: 0
+  keys: none
+  fields: 5
+    field 1 "LOCAL_INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "PARENT_INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 3 "CHASSIS_ID" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 4 "NEIGHBOR_INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 5 "NEIGHBOR_NAME" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=4
+      rule 1 line 15 screen=yes record=none flow=none
+        pattern "\\A(?:Local\\s+Interface\\s+Parent\\s+Interface\\s+Chassis\\s+Id\\s+Port\\s+info\\s+System\\s+Name)"
+        captures none
+      rule 2 line 16 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<LOCAL_INTERFACE>\\S+)\\s*(?<PARENT_INTERFACE>\\S+)\\s+(?<CHASSIS_ID>\\S+)\\s+(?<NEIGHBOR_INTERFACE>\\S+)\\s+(?<NEIGHBOR_NAME>\\S+))"
+        captures "LOCAL_INTERFACE"=1, "PARENT_INTERFACE"=2, "CHASSIS_ID"=3, "NEIGHBOR_INTERFACE"=4, "NEIGHBOR_NAME"=5
+      rule 3 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 18 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_ospf_neighbor
+  result: succeeded
+  at-end: emit
+  rules: 3
+  backtracking-rules: 0
+  keys: none
+  fields: 6
+    field 1 "IP_ADDRESS" pattern "\\d+.\\d+.\\d+.\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "STATE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "NEIGHBOR_ID" pattern "\\d+.\\d+.\\d+.\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "PRIORITY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "DEAD_TIME" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=3
+      rule 1 line 17 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<IP_ADDRESS>\\d+.\\d+.\\d+.\\d+)\\s+(?<INTERFACE>\\S+)\\s+(?<STATE>\\S+)\\s+(?<NEIGHBOR_ID>\\d+.\\d+.\\d+.\\d+)\\s+(?<PRIORITY>\\d+)\\s+(?<DEAD_TIME>\\d+))"
+        captures "IP_ADDRESS"=1, "INTERFACE"=2, "STATE"=3, "NEIGHBOR_ID"=4, "PRIORITY"=5, "DEAD_TIME"=6
+      rule 2 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_route_summary
+  result: succeeded
+  at-end: discard
+  rules: 11
+  backtracking-rules: 0
+  keys: none
+  fields: 6
+    field 1 "ASN" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "ROUTER_ID" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 3 "TABLE_NAME" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 4 "ROUTE_SRC" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "ROUTES" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "ACTIVE_ROUTES" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=11
+      rule 1 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:Autonomous\\s+system\\s+number:\\s+(?<ASN>\\S+))"
+        captures "ASN"=1
+      rule 2 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:Router\\s+ID:\\s+(?<ROUTER_ID>\\S+))"
+        captures "ROUTER_ID"=1
+      rule 3 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:Highwater\\s+Mark)"
+        captures none
+      rule 4 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+RIB\\s+unique\\s+destination\\s+routes)"
+        captures none
+      rule 5 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+[RF]IB\\s+routes)"
+        captures none
+      rule 6 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+VRF\\s+type)"
+        captures none
+      rule 7 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:(?<TABLE_NAME>\\S+):\\s+\\S+\\s+destinations,)"
+        captures "TABLE_NAME"=1
+      rule 8 line 23 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s+(?<ROUTE_SRC>\\S+):\\s+(?<ROUTES>\\S+)\\s+routes,\\s+(?<ACTIVE_ROUTES>\\S+)\\s+active)"
+        captures "ROUTE_SRC"=1, "ROUTES"=2, "ACTIVE_ROUTES"=3
+      rule 9 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:{(master|backup)}\\s+$)"
+        captures none
+      rule 10 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 11 line 26 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_rsvp_interface
+  result: succeeded
+  at-end: emit
+  rules: 8
+  backtracking-rules: 0
+  keys: none
+  fields: 9
+    field 1 "TOTAL_INTERFACE" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 3 "OPER_STATE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "ACTIVE_RESV" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "SUBSCRIPTION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "TOTAL_BW" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "AVAIL_BW" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "RESV_BW" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "HIGHWATER_MARK" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=8
+      rule 1 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:Warning:\\s+License\\s+key\\s+missing;\\s+requires\\s+'rsvp'\\s+license)"
+        captures none
+      rule 2 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:RSVP\\s+interface:\\s+(?<TOTAL_INTERFACE>\\S+))"
+        captures "TOTAL_INTERFACE"=1
+      rule 3 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Active\\s+)"
+        captures none
+      rule 4 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Interface\\s+)"
+        captures none
+      rule 5 line 25 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s+(?<OPER_STATE>\\S+)\\s+(?<ACTIVE_RESV>\\S+)\\s+(?<SUBSCRIPTION>\\S+)%\\s+(?<TOTAL_BW>\\S+)\\s+(?<AVAIL_BW>\\S+)\\s+(?<RESV_BW>\\S+)\\s+(?<HIGHWATER_MARK>\\S+)\\s*)"
+        captures "INTERFACE"=1, "OPER_STATE"=2, "ACTIVE_RESV"=3, "SUBSCRIPTION"=4, "TOTAL_BW"=5, "AVAIL_BW"=6, "RESV_BW"=7, "HIGHWATER_MARK"=8
+      rule 6 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:{(master|backup)}\\s+$)"
+        captures none
+      rule 7 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 28 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_system_configuration_database_usage
+  result: succeeded
+  at-end: emit
+  rules: 8
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "MAX_DB_SIZE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "CURR_DB_SIZE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "ACTUAL_DB_SIZE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "AVAIL_DB_SPACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=8
+      rule 1 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Maximum\\s+size\\s+of\\s+the\\s+database:\\s+(?<MAX_DB_SIZE>\\S+)\\s*)"
+        captures "MAX_DB_SIZE"=1
+      rule 2 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Current\\s+database\\s+size\\s+on\\s+disk:\\s+(?<CURR_DB_SIZE>\\S+)\\s*)"
+        captures "CURR_DB_SIZE"=1
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Actual\\s+database\\s+usage:\\s+(?<ACTUAL_DB_SIZE>\\S+)\\s*)"
+        captures "ACTUAL_DB_SIZE"=1
+      rule 4 line 20 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Available\\s+database\\s+space:\\s+(?<AVAIL_DB_SPACE>\\S+)\\s*)"
+        captures "AVAIL_DB_SPACE"=1
+      rule 5 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:{(master|backup)}\\s*$)"
+        captures none
+      rule 6 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Cannot\\s+proceed,\\s+database\\s+is\\s+currently\\s+being\\s+modified)"
+        captures none
+      rule 7 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 24 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_system_processes_brief
+  result: succeeded
+  at-end: emit
+  rules: 18
+  backtracking-rules: 0
+  keys: none
+  fields: 25
+    field 1 "NODE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "TASK_TOTAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "TASK_RUNNING" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "TASK_SLEEPING" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "TASK_STOPPED" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "TASK_ZOMBIE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "TASK_WAITING" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "CPU_USER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "CPU_SYSTEM" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "CPU_NICE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "CPU_IDLE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "CPU_WAIT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "CPU_HW_IRQ" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "CPU_SW_IRQ" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "CPU_STEAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "MEMORY_FORMAT" pattern "\\w" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "SWAP_FORMAT" pattern "\\w" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "MEMORY_ACTIVE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "MEMORY_FREE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "MEMORY_USED" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "MEMORY_BUFFER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "SWAP_TOTAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "SWAP_FREE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "SWAP_USED" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "SWAP_AVAIL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 3
+    state 1 "Start" rules=2
+      rule 1 line 35 screen=yes record=none flow=goto "TYPE1"
+        pattern "\\A(?:-+\\s*$)"
+        captures none
+      rule 2 line 36 screen=yes record=none flow=goto "TYPE2"
+        pattern "\\A(?:last\\s*pid:)"
+        captures none
+    state 2 "TYPE1" rules=10
+      rule 1 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:-+\\s*$)"
+        captures none
+      rule 2 line 41 screen=yes record=none flow=none
+        pattern "\\A(?:node:\\s+(?<NODE>\\S+))"
+        captures "NODE"=1
+      rule 3 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:top\\s+)"
+        captures none
+      rule 4 line 43 screen=yes record=none flow=none
+        pattern "\\A(?:Tasks:\\s+(?<TASK_TOTAL>\\S+)\\s+total,\\s+(?<TASK_RUNNING>\\S+)\\s+running,\\s+(?<TASK_SLEEPING>\\S+)\\s+sleeping,\\s+(?<TASK_STOPPED>\\S+)\\s+stopped,\\s+(?<TASK_ZOMBIE>\\S+)\\s+zombie\\s*)"
+        captures "TASK_TOTAL"=1, "TASK_RUNNING"=2, "TASK_SLEEPING"=3, "TASK_STOPPED"=4, "TASK_ZOMBIE"=5
+      rule 5 line 44 screen=yes record=none flow=none
+        pattern "\\A(?:%Cpu\\(s\\):\\s+(?<CPU_USER>\\S+)\\s+us,\\s+(?<CPU_SYSTEM>\\S+)\\s+sy,\\s+(?<CPU_NICE>\\S+)\\s+ni,\\s+(?<CPU_IDLE>\\S+)\\s+id,\\s+(?<CPU_WAIT>\\S+)\\s+wa,\\s+(?<CPU_HW_IRQ>\\S+)\\s+hi,\\s+(?<CPU_SW_IRQ>\\S+)\\s+si,\\s+(?<CPU_STEAL>\\S+)\\s+st\\s*)"
+        captures "CPU_USER"=1, "CPU_SYSTEM"=2, "CPU_NICE"=3, "CPU_IDLE"=4, "CPU_WAIT"=5, "CPU_HW_IRQ"=6, "CPU_SW_IRQ"=7, "CPU_STEAL"=8
+      rule 6 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:(?<MEMORY_FORMAT>\\w)iB\\s+M(em|EMORY)\\s+:\\s+(?<MEMORY_ACTIVE>\\S+)\\s+total,\\s+(?<MEMORY_FREE>\\S+)\\s+free,\\s+(?<MEMORY_USED>\\S+)\\s+used,\\s+(?<MEMORY_BUFFER>\\S+)\\s+buff/cache\\s*)"
+        captures "MEMORY_FORMAT"=1, "MEMORY_ACTIVE"=2, "MEMORY_FREE"=3, "MEMORY_USED"=4, "MEMORY_BUFFER"=5
+      rule 7 line 46 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<SWAP_FORMAT>\\w)iB\\s+Swap:\\s+(?<SWAP_TOTAL>\\S+)\\s+total,\\s+(?<SWAP_FREE>\\S+)\\s+free,\\s+(?<SWAP_USED>\\S+)\\s+used\\.\\s+(?<SWAP_AVAIL>\\S+)\\s+avail\\s+M(em|EMORY)\\s*)"
+        captures "SWAP_FORMAT"=1, "SWAP_TOTAL"=2, "SWAP_FREE"=3, "SWAP_USED"=4, "SWAP_AVAIL"=5
+      rule 8 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:{(master|backup)}\\s*$)"
+        captures none
+      rule 9 line 48 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 10 line 49 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "TYPE2" rules=6
+      rule 1 line 53 screen=yes record=none flow=none
+        pattern "\\A(?:last\\s+pid:)"
+        captures none
+      rule 2 line 54 screen=yes record=none flow=none
+        pattern "\\A(?:(?<TASK_TOTAL>\\S+)\\s+processes:\\s+(?<TASK_RUNNING>\\S+)+\\s+running,\\s+(?<TASK_SLEEPING>\\S+)\\s+sleeping,\\s+(?<TASK_ZOMBIE>\\S+)\\s+zombie,\\s+(?<TASK_WAITING>\\S+)\\s+waiting\\s*$)"
+        captures "TASK_TOTAL"=1, "TASK_RUNNING"=2, "TASK_SLEEPING"=3, "TASK_ZOMBIE"=4, "TASK_WAITING"=5
+      rule 3 line 55 screen=yes record=none flow=none
+        pattern "\\A(?:CPU:\\s+(?<CPU_USER>\\S+)\\%\\s+user,\\s+(?<CPU_NICE>\\S+)\\%\\s+nice,\\s+(?<CPU_SYSTEM>\\S+)\\%\\s+system,\\s+(?<CPU_HW_IRQ>\\S+)\\%\\s+interrupt,\\s+(?<CPU_IDLE>\\S+)\\%\\s+idle\\s*$)"
+        captures "CPU_USER"=1, "CPU_NICE"=2, "CPU_SYSTEM"=3, "CPU_HW_IRQ"=4, "CPU_IDLE"=5
+      rule 4 line 56 screen=yes record=none flow=none
+        pattern "\\A(?:Mem:\\s+(?<MEMORY_ACTIVE>\\S+)(?<MEMORY_FORMAT>\\w)\\s+Active,\\s+\\S+\\s+Inact,\\s+\\S+\\s+Wired,\\s+(?<MEMORY_BUFFER>\\S+)\\S+\\s+Buf,\\s+(?<MEMORY_FREE>\\S+)\\S+\\s+Free\\s*$)"
+        captures "MEMORY_ACTIVE"=1, "MEMORY_FORMAT"=2, "MEMORY_BUFFER"=3, "MEMORY_FREE"=4
+      rule 5 line 57 screen=yes record=none flow=none
+        pattern "\\A(?:Swap:\\s+(?<SWAP_TOTAL>\\S+)(?<SWAP_FORMAT>\\w)\\s+Total,\\s+(?<SWAP_FREE>\\S+)\\S+\\s+Free\\s*$)"
+        captures "SWAP_TOTAL"=1, "SWAP_FORMAT"=2, "SWAP_FREE"=3
+      rule 6 line 58 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_system_processes_summary
+  result: succeeded
+  at-end: emit
+  rules: 14
+  backtracking-rules: 0
+  keys: none
+  fields: 7
+    field 1 "MEMORY_ACTIVE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "MEMORY_INACTIVE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MEMORY_WIRED" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "MEMORY_BUFFER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "MEMORY_FREE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "SWAP_TOTAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "SWAP_FREE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=14
+      rule 1 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*last\\s+pid)"
+        captures none
+      rule 2 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\d+\\s+threads:)"
+        captures none
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*CPU:)"
+        captures none
+      rule 4 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\d+\\s*processes:)"
+        captures none
+      rule 5 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Mem:\\s*(?<MEMORY_ACTIVE>\\S+)\\s*Active,\\s*(?<MEMORY_INACTIVE>\\S+)\\s*Inact,\\s*(?<MEMORY_WIRED>\\S+)\\s*Wired,\\s*(?<MEMORY_BUFFER>\\S+)\\s*Buf,\\s*(?<MEMORY_FREE>\\S+)\\s*Free)"
+        captures "MEMORY_ACTIVE"=1, "MEMORY_INACTIVE"=2, "MEMORY_WIRED"=3, "MEMORY_BUFFER"=4, "MEMORY_FREE"=5
+      rule 6 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Mem:\\s*(?<MEMORY_ACTIVE>\\S+)\\s*Active,\\s*(?<MEMORY_INACTIVE>\\S+)\\s*Inact,\\s*(?<MEMORY_WIRED>\\S+)\\s*Wired,\\s*\\d*\\D*\\s*Cache,\\s*(?<MEMORY_BUFFER>\\S+)\\s*Buf,\\s*(?<MEMORY_FREE>\\S+)\\s*Free)"
+        captures "MEMORY_ACTIVE"=1, "MEMORY_INACTIVE"=2, "MEMORY_WIRED"=3, "MEMORY_BUFFER"=4, "MEMORY_FREE"=5
+      rule 7 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Mem:\\s*(?<MEMORY_ACTIVE>\\S+)\\s*Active,\\s*(?<MEMORY_INACTIVE>\\S+)\\s*Inact,\\s*\\d*\\D*\\s*Laundry,\\s*(?<MEMORY_WIRED>\\S+)\\s*Wired,\\s*(?<MEMORY_BUFFER>\\S+)\\s*Buf,\\s*(?<MEMORY_FREE>\\S+)\\s*Free)"
+        captures "MEMORY_ACTIVE"=1, "MEMORY_INACTIVE"=2, "MEMORY_WIRED"=3, "MEMORY_BUFFER"=4, "MEMORY_FREE"=5
+      rule 8 line 24 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Swap:\\s*(?<SWAP_TOTAL>\\S+)\\s*Total,\\s*(?<SWAP_FREE>\\S+)\\s*Free)"
+        captures "SWAP_TOTAL"=1, "SWAP_FREE"=2
+      rule 9 line 25 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Swap:\\s*(?<SWAP_TOTAL>\\S+)\\s*Total,\\s*\\d*\\D*\\s*Used,\\s*(?<SWAP_FREE>\\S+)\\s*Free)"
+        captures "SWAP_TOTAL"=1, "SWAP_FREE"=2
+      rule 10 line 26 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Swap:\\s*(?<SWAP_TOTAL>\\S+)\\s*Total,\\s*\\d*\\D*\\s*Used,\\s*(?<SWAP_FREE>\\S+)\\s*Free,\\s*\\d*%\\s*Inuse)"
+        captures "SWAP_TOTAL"=1, "SWAP_FREE"=2
+      rule 11 line 27 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*Swap:)"
+        captures none
+      rule 12 line 28 screen=yes record=none flow=finish
+        pattern "\\A(?:\\s*PID\\s+USERNAME\\s+PRI\\s+NICE\\s+SIZE\\s+RES\\s+STATE\\s+C\\s+TIME\\s+WCPU\\s+COMMAND)"
+        captures none
+      rule 13 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 14 line 30 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_system_uptime
+  result: succeeded
+  at-end: emit
+  rules: 8
+  backtracking-rules: 0
+  keys: none
+  fields: 26
+    field 1 "TIME" pattern "\\d+:\\d+:\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "TIMEZONE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MONTH" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "DAY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "YEAR" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "TIME_SOURCE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "BOOT_TIME" pattern "\\d+:\\d+:\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "BOOT_TIMEZONE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "BOOT_MONTH" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "BOOT_DAY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "BOOT_YEAR" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "PROTOCOLS_TIME" pattern "\\d+:\\d+:\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "PROTOCOLS_TIMEZONE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "PROTOCOLS_MONTH" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "PROTOCOLS_DAY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "PROTOCOLS_YEAR" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "LAST_CONFIG_TIME" pattern "\\d+:\\d+:\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "LAST_CONFIG_TIMEZONE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "LAST_CONFIG_MONTH" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "LAST_CONFIG_DAY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "LAST_CONFIG_YEAR" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "LAST_CONFIG_USER" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "USERS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "LOAD_AVERAGE_1MIN" pattern "\\d+\\.\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "LOAD_AVERAGE_5MIN" pattern "\\d+\\.\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "LOAD_AVERAGE_15MIN" pattern "\\d+\\.\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=8
+      rule 1 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:Current\\s+time:\\s*(?<YEAR>\\d+)-(?<MONTH>\\w+)-(?<DAY>\\d+)\\s+(?<TIME>\\d+:\\d+:\\d+)\\s+(?<TIMEZONE>\\S+))"
+        captures "YEAR"=1, "MONTH"=2, "DAY"=3, "TIME"=4, "TIMEZONE"=5
+      rule 2 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:Time\\s+[Ss]ource:\\s*(?<TIME_SOURCE>.*))"
+        captures "TIME_SOURCE"=1
+      rule 3 line 38 screen=yes record=none flow=none
+        pattern "\\A(?:System\\s+booted:\\s*(?<BOOT_YEAR>\\d+)-(?<BOOT_MONTH>\\w+)-(?<BOOT_DAY>\\d+)\\s+(?<BOOT_TIME>\\d+:\\d+:\\d+)\\s+(?<BOOT_TIMEZONE>\\S+)\\s+\\([^)]+\\))"
+        captures "BOOT_YEAR"=1, "BOOT_MONTH"=2, "BOOT_DAY"=3, "BOOT_TIME"=4, "BOOT_TIMEZONE"=5
+      rule 4 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:Protocols\\s+started:\\s*(?<PROTOCOLS_YEAR>\\d+)-(?<PROTOCOLS_MONTH>\\w+)-(?<PROTOCOLS_DAY>\\d+)\\s+(?<PROTOCOLS_TIME>\\d+:\\d+:\\d+)\\s+(?<PROTOCOLS_TIMEZONE>\\S+)\\s+\\([^)]+\\))"
+        captures "PROTOCOLS_YEAR"=1, "PROTOCOLS_MONTH"=2, "PROTOCOLS_DAY"=3, "PROTOCOLS_TIME"=4, "PROTOCOLS_TIMEZONE"=5
+      rule 5 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:Last\\s+configured:\\s*(?<LAST_CONFIG_YEAR>\\d+)-(?<LAST_CONFIG_MONTH>\\w+)-(?<LAST_CONFIG_DAY>\\d+)\\s+(?<LAST_CONFIG_TIME>\\d+:\\d+:\\d+)\\s+(?<LAST_CONFIG_TIMEZONE>\\S+)\\s+\\([^)]+\\)\\s+by\\s+(?<LAST_CONFIG_USER>\\w+))"
+        captures "LAST_CONFIG_YEAR"=1, "LAST_CONFIG_MONTH"=2, "LAST_CONFIG_DAY"=3, "LAST_CONFIG_TIME"=4, "LAST_CONFIG_TIMEZONE"=5, "LAST_CONFIG_USER"=6
+      rule 6 line 41 screen=yes record=none flow=none
+        pattern "\\A(?:.*,\\s*(?<USERS>\\d+)\\s+users?,\\s*load\\s+averages:\\s*(?<LOAD_AVERAGE_1MIN>\\d+\\.\\d{2}),\\s*(?<LOAD_AVERAGE_5MIN>\\d+\\.\\d{2}),\\s*(?<LOAD_AVERAGE_15MIN>\\d+\\.\\d{2}))"
+        captures "USERS"=1, "LOAD_AVERAGE_1MIN"=2, "LOAD_AVERAGE_5MIN"=3, "LOAD_AVERAGE_15MIN"=4
+      rule 7 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 43 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_version
+  result: succeeded
+  at-end: emit
+  rules: 49
+  backtracking-rules: 0
+  keys: none
+  fields: 40
+    field 1 "HOSTNAME" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "MODEL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "JUNOS_VERSION" pattern "[\\S\\s]*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "BASE_OS_BOOT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "BASE_OS_SOFTWARE_SUITE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "KERNEL_SOFTWARE_SUITE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "CRYPTO_SOFTWARE_SUITE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "PACKET_FORWARDING_ENGINE_SUPPORT_M_T_EX_COMMON" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "PACKET_FORWARDING_ENGINE_SUPPORT_MX_COMMON" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "FIPS_MODE_UTILITIES" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "ONLINE_DOCUMENTATION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "SERVICES_AACL_CONTAINER_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "SERVICES_APPLICATION_LEVEL_GATEWAYS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "APPID_SERVICES" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "BORDER_GATEWAY_FUNCTION_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "SERVICES_CAPTIVE_PORTAL_CONTENT_DELIVERY_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "SERVICES_HTTP_CONTENT_MANAGEMENT_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "IDP_SERVICES" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "SERVICES_JFLOW_CONTAINER_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "SERVICES_LL_PDF_CONTAINER_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "SERVICES_MOBILENEXT_SOFTWARE_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "SERVICES_MOBILE_SUBSCRIBER_SERVICE_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "SERVICES_NAT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "SERVICES_PTSP_CONTAINER_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "SERVICES_RPM" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "SERVICES_STATEFUL_FIREWALL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 27 "VOICE_SERVICES_CONTAINER_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 28 "SERVICES_CRYPTO" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 29 "SERVICES_SSL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 30 "SERVICES_IPSEC" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 31 "PLATFORM_SOFTWARE_SUITE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 32 "RUNTIME_SOFTWARE_SUITE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 33 "ROUTING_SOFTWARE_SUITE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 34 "PY_BASE_I386" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 35 "LAB_PACKAGE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 36 "SERIAL_NUMBER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 37 "QFABRIC_SYSTEM_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 38 "OTHER_DEVICE_PROPERTIES" pattern "[^\\[]*" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 39 "OTHER_PROPERTIES_VERSIONS" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 40 "REDIS_VERSION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=49
+      rule 1 line 50 screen=yes record=none flow=none
+        pattern "\\A(?:Hostname:\\s+(?<HOSTNAME>\\S+))"
+        captures "HOSTNAME"=1
+      rule 2 line 51 screen=yes record=none flow=none
+        pattern "\\A(?:Model:\\s+(?<MODEL>\\S+))"
+        captures "MODEL"=1
+      rule 3 line 52 screen=yes record=none flow=none
+        pattern "\\A(?:Junos:\\s+(?<JUNOS_VERSION>[\\S\\s]*))"
+        captures "JUNOS_VERSION"=1
+      rule 4 line 53 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+EX\\s*Software\\s+Suite\\s+\\[(?<JUNOS_VERSION>[\\S\\s]*)\\])"
+        captures "JUNOS_VERSION"=1
+      rule 5 line 54 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Base\\s+OS\\s+boot\\s+\\[(?<BASE_OS_BOOT>\\S+)\\])"
+        captures "BASE_OS_BOOT"=1
+      rule 6 line 55 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Base\\s+OS\\s+Software\\s+Suite\\s+\\[(?<BASE_OS_SOFTWARE_SUITE>\\S+)\\])"
+        captures "BASE_OS_SOFTWARE_SUITE"=1
+      rule 7 line 56 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Kernel\\s+Software\\s+Suite\\s+\\[(?<KERNEL_SOFTWARE_SUITE>\\S+)\\])"
+        captures "KERNEL_SOFTWARE_SUITE"=1
+      rule 8 line 57 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Crypto\\s+Software\\s+Suite\\s+\\[(?<CRYPTO_SOFTWARE_SUITE>\\S+)\\])"
+        captures "CRYPTO_SOFTWARE_SUITE"=1
+      rule 9 line 58 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Packet\\s+Forwarding\\s+Engine\\s+Support\\s+\\(M/T/EX\\s+Common\\)\\s+\\[(?<PACKET_FORWARDING_ENGINE_SUPPORT_M_T_EX_COMMON>\\S+)\\])"
+        captures "PACKET_FORWARDING_ENGINE_SUPPORT_M_T_EX_COMMON"=1
+      rule 10 line 59 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Packet\\s+Forwarding\\s+Engine\\s+Support\\s+\\(MX\\s+Common\\)\\s+\\[(?<PACKET_FORWARDING_ENGINE_SUPPORT_MX_COMMON>\\S+)\\])"
+        captures "PACKET_FORWARDING_ENGINE_SUPPORT_MX_COMMON"=1
+      rule 11 line 60 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+FIPS\\s+mode\\s+utilities\\s+\\[(?<FIPS_MODE_UTILITIES>\\S+)\\])"
+        captures "FIPS_MODE_UTILITIES"=1
+      rule 12 line 61 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Online\\s+Documentation\\s+\\[(?<ONLINE_DOCUMENTATION>\\S+)\\])"
+        captures "ONLINE_DOCUMENTATION"=1
+      rule 13 line 62 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+AACL\\s+Container\\s+package\\s+\\[(?<SERVICES_AACL_CONTAINER_PACKAGE>\\S+)\\])"
+        captures "SERVICES_AACL_CONTAINER_PACKAGE"=1
+      rule 14 line 63 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+Application\\s+Level\\s+Gateways\\s+\\[(?<SERVICES_APPLICATION_LEVEL_GATEWAYS>\\S+)\\])"
+        captures "SERVICES_APPLICATION_LEVEL_GATEWAYS"=1
+      rule 15 line 64 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+AppId\\s+Services\\s+\\[(?<APPID_SERVICES>\\S+)\\])"
+        captures "APPID_SERVICES"=1
+      rule 16 line 65 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Border\\s+Gateway\\s+Function\\s+package\\s+\\[(?<BORDER_GATEWAY_FUNCTION_PACKAGE>\\S+)\\])"
+        captures "BORDER_GATEWAY_FUNCTION_PACKAGE"=1
+      rule 17 line 66 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+Captive\\s+Portal\\s+and\\s+Content\\s+Delivery\\s+Container\\s+package\\s+\\[(?<SERVICES_CAPTIVE_PORTAL_CONTENT_DELIVERY_PACKAGE>\\S+)\\])"
+        captures "SERVICES_CAPTIVE_PORTAL_CONTENT_DELIVERY_PACKAGE"=1
+      rule 18 line 67 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+HTTP\\s+Content\\s+Management\\s+package\\s+\\[(?<SERVICES_HTTP_CONTENT_MANAGEMENT_PACKAGE>\\S+)\\])"
+        captures "SERVICES_HTTP_CONTENT_MANAGEMENT_PACKAGE"=1
+      rule 19 line 68 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+IDP\\s+Services\\s+\\[(?<IDP_SERVICES>\\S+)\\])"
+        captures "IDP_SERVICES"=1
+      rule 20 line 69 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+Jflow\\s+Container\\s+package\\s+\\[(?<SERVICES_JFLOW_CONTAINER_PACKAGE>\\S+)\\])"
+        captures "SERVICES_JFLOW_CONTAINER_PACKAGE"=1
+      rule 21 line 70 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+LL-PDF\\s+Container\\s+package\\s+\\[(?<SERVICES_LL_PDF_CONTAINER_PACKAGE>\\S+)\\])"
+        captures "SERVICES_LL_PDF_CONTAINER_PACKAGE"=1
+      rule 22 line 71 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+MobileNext\\s+Software\\s+package\\s+\\[(?<SERVICES_MOBILENEXT_SOFTWARE_PACKAGE>\\S+)\\])"
+        captures "SERVICES_MOBILENEXT_SOFTWARE_PACKAGE"=1
+      rule 23 line 72 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+Mobile\\s+Subscriber\\s+Service\\s+Container\\s+package\\s+\\[(?<SERVICES_MOBILE_SUBSCRIBER_SERVICE_PACKAGE>\\S+)\\])"
+        captures "SERVICES_MOBILE_SUBSCRIBER_SERVICE_PACKAGE"=1
+      rule 24 line 73 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+NAT\\s+\\[(?<SERVICES_NAT>\\S+)\\])"
+        captures "SERVICES_NAT"=1
+      rule 25 line 74 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+PTSP\\s+Container\\s+package\\s+\\[(?<SERVICES_PTSP_CONTAINER_PACKAGE>\\S+)\\])"
+        captures "SERVICES_PTSP_CONTAINER_PACKAGE"=1
+      rule 26 line 75 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+RPM\\s+\\[(?<SERVICES_RPM>\\S+)\\])"
+        captures "SERVICES_RPM"=1
+      rule 27 line 76 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+Stateful\\s+Firewall\\s+\\[(?<SERVICES_STATEFUL_FIREWALL>\\S+)\\])"
+        captures "SERVICES_STATEFUL_FIREWALL"=1
+      rule 28 line 77 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Voice\\s+Services\\s+Container\\s+package\\s+\\[(?<VOICE_SERVICES_CONTAINER_PACKAGE>\\S+)\\])"
+        captures "VOICE_SERVICES_CONTAINER_PACKAGE"=1
+      rule 29 line 78 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+Crypto\\s+\\[(?<SERVICES_CRYPTO>\\S+)\\])"
+        captures "SERVICES_CRYPTO"=1
+      rule 30 line 79 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+SSL\\s+\\[(?<SERVICES_SSL>\\S+)\\])"
+        captures "SERVICES_SSL"=1
+      rule 31 line 80 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Services\\s+IPSec\\s+\\[(?<SERVICES_IPSEC>\\S+)\\])"
+        captures "SERVICES_IPSEC"=1
+      rule 32 line 81 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+platform\\s+Software\\s+Suite\\s+\\[(?<PLATFORM_SOFTWARE_SUITE>\\S+)\\])"
+        captures "PLATFORM_SOFTWARE_SUITE"=1
+      rule 33 line 82 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Runtime\\s+Software\\s+Suite\\s+\\[(?<RUNTIME_SOFTWARE_SUITE>\\S+)\\])"
+        captures "RUNTIME_SOFTWARE_SUITE"=1
+      rule 34 line 83 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+Routing\\s+Software\\s+Suite\\s+\\[(?<ROUTING_SOFTWARE_SUITE>\\S+)\\])"
+        captures "ROUTING_SOFTWARE_SUITE"=1
+      rule 35 line 84 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+py-base-i386\\s+\\[(?<PY_BASE_I386>\\S+)\\])"
+        captures "PY_BASE_I386"=1
+      rule 36 line 85 screen=yes record=none flow=none
+        pattern "\\A(?:labpkg\\s+\\[(?<LAB_PACKAGE>\\S+)\\])"
+        captures "LAB_PACKAGE"=1
+      rule 37 line 86 screen=yes record=none flow=none
+        pattern "\\A(?:Serial\\s+Number:\\s+(?<SERIAL_NUMBER>\\S+))"
+        captures "SERIAL_NUMBER"=1
+      rule 38 line 87 screen=yes record=none flow=none
+        pattern "\\A(?:QFabric\\s+System\\s+ID:\\s+(?<QFABRIC_SYSTEM_ID>\\S+))"
+        captures "QFABRIC_SYSTEM_ID"=1
+      rule 39 line 88 screen=yes record=none flow=none
+        pattern "\\A(?:JUNOS\\s+(?<OTHER_DEVICE_PROPERTIES>[^\\[]*)\\[(?<OTHER_PROPERTIES_VERSIONS>\\S+)\\])"
+        captures "OTHER_DEVICE_PROPERTIES"=1, "OTHER_PROPERTIES_VERSIONS"=2
+      rule 40 line 89 screen=yes record=none flow=none
+        pattern "\\A(?:Redis\\s+\\[(?<REDIS_VERSION>\\S+)\\])"
+        captures "REDIS_VERSION"=1
+      rule 41 line 90 screen=yes record=none flow=none
+        pattern "\\A(?:fpc\\d+)"
+        captures none
+      rule 42 line 91 screen=yes record=none flow=none
+        pattern "\\A(?:node\\d+)"
+        captures none
+      rule 43 line 92 screen=yes record=none flow=none
+        pattern "\\A(?:CHEF)"
+        captures none
+      rule 44 line 93 screen=yes record=none flow=none
+        pattern "\\A(?:[Jj][Uu][Nn][Oo][Ss]\\s+)"
+        captures none
+      rule 45 line 94 screen=yes record=none flow=none
+        pattern "\\A(?:\\-+)"
+        captures none
+      rule 46 line 95 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 47 line 96 screen=yes record=none flow=none
+        pattern "\\A(?:{primary:\\S+})"
+        captures none
+      rule 48 line 97 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 49 line 98 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template juniper_junos_show_vlans
+  result: succeeded
+  at-end: emit
+  rules: 7
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "ROUTING_INSTANCE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "VLAN_NAME" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "TAG" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "INTERFACES" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+  states: 2
+    state 1 "Start" rules=1
+      rule 1 line 14 screen=yes record=none flow=goto "VLAN"
+        pattern "\\A(?:Routing\\sinstance\\s+VLAN\\sname\\s+Tag\\s+Interfaces$)"
+        captures none
+    state 2 "VLAN" rules=6
+      rule 1 line 17 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\S)"
+        captures none
+      rule 2 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:(?<ROUTING_INSTANCE>\\S+)\\s+(?<VLAN_NAME>\\S+)\\s+(?<TAG>\\d+)\\s*$)"
+        captures "ROUTING_INSTANCE"=1, "VLAN_NAME"=2, "TAG"=3
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+(?<INTERFACES>\\S+)$)"
+        captures "INTERFACES"=1
+      rule 4 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:{master:\\d+})"
+        captures none
+      rule 6 line 22 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0

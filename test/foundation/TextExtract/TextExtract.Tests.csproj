@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Test-only: reads the YAML reference files of the conformance fixtures. -->
+		<PackageReference Include="YamlDotNet" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\TextExtract\TextExtract.csproj" />
+	</ItemGroup>
+
+	<!--
+		The folders of vendored templates that the conformance suite reads, one item per folder. An architecture test requires every
+		vendored template folder to be listed here and the list to be baked below, so that a folder added to the repository cannot be
+		left out of the suite.
+	-->
+	<ItemGroup>
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\MikroTik\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\PaloAlto\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Juniper\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Fortinet\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Huawei\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Linux\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Vyos\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Arista\templates" />
+		<VendoredTemplateFolder Include="..\..\..\src\nettiller\Drivers\Cisco\templates" />
+	</ItemGroup>
+
+	<!--
+		The conformance suite runs the converted bundle and the curated fixtures through the engine. The absolute directories are
+		baked into the assembly at build time instead of copying the files into every test output: the bundle directories as one
+		value, the full path of each folder joined with semicolons (with one folder, that path). The platform file that decides
+		which templates the bundle keeps is baked in the same way, one platform file for the engine (it lists only names without templates) and one for the folder of each vendor, joined with semicolons: the upstream fixtures of the platforms they list are the ones that run.
+	-->
+	<ItemGroup>
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Templates\TextExtract\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\MikroTik\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\PaloAlto\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Juniper\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Fortinet\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Huawei\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Linux\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Vyos\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Arista\templates\bundle-platforms.txt" />
+		<BundlePlatformFile Include="..\..\..\src\nettiller\Drivers\Cisco\templates\bundle-platforms.txt" />
+	</ItemGroup>
+
+	<!--
+		The grammar of the editors that a test compares with the keywords of the reader. Its absolute path is baked into the assembly
+		in the same way.
+	-->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>TextMateGrammarFile</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\misc\editors\textextract\textextract.tmLanguage.json'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>TextExtractBundleDirectory</_Parameter1>
+			<_Parameter2>@(VendoredTemplateFolder->'%(FullPath)', ';')</_Parameter2>
+		</AssemblyAttribute>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>CuratedFixturesDirectory</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\nettiller\Templates\TextExtract\Fixtures\tests'))</_Parameter2>
+		</AssemblyAttribute>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>BundlePlatformsFile</_Parameter1>
+			<_Parameter2>@(BundlePlatformFile->'%(FullPath)', ';')</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+</Project>

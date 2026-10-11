@@ -1,0 +1,1636 @@
+# Golden dump of how the engine reads the templates of one vendor of the converted bundle, as format version 1 files.
+# One section per template, in ordinal order of the name. The vendor is the part of the template name before the first underscore.
+# A section is rendered by the dump helper of the conformance tests and lists the end-of-input policy, the counts, the fields with their options,
+# the states with their rules in order (template line, pattern, captured fields, record and flow action) and the diagnostics with code, severity and position.
+# The file is data: a change to the engine or to a template that changes a line below fails the golden test.
+# Regenerate it deliberately by running that test with the environment variable TEXTEXTRACT_GOLDEN_UPDATE=1, then review the diff.
+
+template fortinet_diagnose_lldprx_port_neighbor_details_port-name
+  result: succeeded
+  at-end: emit
+  rules: 59
+  backtracking-rules: 0
+  keys: none
+  fields: 52
+    field 1 "PORT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "PORT_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MAC_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "CHASSIS_TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "CHASSIS_TYPE_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "CHASSIS_DATA" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "PORT_ID_TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "PORT_ID_TYPE_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "PORT_ID_LEN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "PORT_ID_DATA" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "TTL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "PORT_DESC_LEN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "PORT_DESC_DATA" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "SYSTEM_NAME_LEN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "SYSTEM_NAME_DATA" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "SYSTEM_DESC_LEN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "SYSTEM_DESC_DATA" pattern "[^1][\\S\\s]+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 18 "SYSTEM_CAPS_AVAILABLE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "SYSTEM_CAPS_AVAILABLE_TXT" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "SYSTEM_CAPS_ENABLED" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "SYSTEM_CAPS_ENABLED_TXT" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "ADDRESS_COUNT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "ADDRESS_1_TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "ADDRESS_1_TYPE_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "ADDRESS_1_LEN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "ADDRESS_1_ADDR" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 27 "ADDRESS_1_ADDR_INTERFACE_TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 28 "ADDRESS_1_ADDR_INTERFACE_TYPE_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 29 "ADDRESS_1_ADDR_INTERFACE_NUMBER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 30 "VLAN_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 31 "VLAN_PROTOCOL_COUNT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 32 "VLAN_PROTOCOL_1_FLAG" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 33 "VLAN_PROTOCOL_1_FLAG_TXT" pattern "[\\S\\s]*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 34 "VLAN_PROTOCOL_1_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 35 "VLAN_NAME_COUNT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 36 "VLAN_NAME_1_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 37 "VLAN_NAME_1_LEN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 38 "VLAN_NAME_1_DATA" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 39 "AGGREGATION_STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 40 "AGGREGATION_STATUS_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 41 "AGGREGATION_PORT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 42 "MAC_PHY_AUTO" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 43 "MAC_PHY_AUTO_TXT" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 44 "MAC_PHY_PMD" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 45 "MAC_PHY_PMD_TXT" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 46 "MAC_PHY_MAU" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 47 "MAC_PHY_MAU_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 48 "POWER_STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 49 "POWER_STATUS_TXT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 50 "POWER_PAIR" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 51 "POWER_CLASS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 52 "MAX_FRAME_SIZE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 2
+    state 1 "Start" rules=55
+      rule 1 line 76 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port:\\s+(?<PORT>\\S+))"
+        captures "PORT"=1
+      rule 2 line 77 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.txt:\\s+(?<PORT_TXT>\\S+))"
+        captures "PORT_TXT"=1
+      rule 3 line 78 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac:\\s+(?<MAC_ADDRESS>\\S+))"
+        captures "MAC_ADDRESS"=1
+      rule 4 line 79 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+chassis\\.type:\\s+(?<CHASSIS_TYPE>\\S+))"
+        captures "CHASSIS_TYPE"=1
+      rule 5 line 80 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+chassis\\.type\\.txt:\\s+(?<CHASSIS_TYPE_TXT>\\S+))"
+        captures "CHASSIS_TYPE_TXT"=1
+      rule 6 line 81 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+chassis\\.data:\\s+(?<CHASSIS_DATA>\\S+))"
+        captures "CHASSIS_DATA"=1
+      rule 7 line 82 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.id\\.type:\\s+(?<PORT_ID_TYPE>\\S+))"
+        captures "PORT_ID_TYPE"=1
+      rule 8 line 83 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.id\\.type\\.txt:\\s+(?<PORT_ID_TYPE_TXT>\\S+))"
+        captures "PORT_ID_TYPE_TXT"=1
+      rule 9 line 84 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.id\\.len:\\s+(?<PORT_ID_LEN>\\S+))"
+        captures "PORT_ID_LEN"=1
+      rule 10 line 85 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.id\\.data:\\s+(?<PORT_ID_DATA>\\S+))"
+        captures "PORT_ID_DATA"=1
+      rule 11 line 86 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+ttl:\\s+(?<TTL>\\S+))"
+        captures "TTL"=1
+      rule 12 line 87 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.desc\\.len:\\s+(?<PORT_DESC_LEN>\\S+))"
+        captures "PORT_DESC_LEN"=1
+      rule 13 line 88 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+port\\.desc\\.data:\\s+(?<PORT_DESC_DATA>[\\S\\s]+))"
+        captures "PORT_DESC_DATA"=1
+      rule 14 line 89 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.name\\.len:\\s+(?<SYSTEM_NAME_LEN>\\S+))"
+        captures "SYSTEM_NAME_LEN"=1
+      rule 15 line 90 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.name\\.data:\\s+(?<SYSTEM_NAME_DATA>\\S+))"
+        captures "SYSTEM_NAME_DATA"=1
+      rule 16 line 91 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.desc\\.len:\\s+(?<SYSTEM_DESC_LEN>\\S+))"
+        captures "SYSTEM_DESC_LEN"=1
+      rule 17 line 92 screen=yes record=none flow=goto "MultipleLines"
+        pattern "\\A(?:1\\s+system\\.desc\\.data:\\s+(?<SYSTEM_DESC_DATA>[^1][\\S\\s]+))"
+        captures "SYSTEM_DESC_DATA"=1
+      rule 18 line 93 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.caps\\.available:\\s+(?<SYSTEM_CAPS_AVAILABLE>\\S+))"
+        captures "SYSTEM_CAPS_AVAILABLE"=1
+      rule 19 line 94 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.caps\\.available\\.txt:\\s+(?<SYSTEM_CAPS_AVAILABLE_TXT>[\\S\\s]+))"
+        captures "SYSTEM_CAPS_AVAILABLE_TXT"=1
+      rule 20 line 95 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.caps\\.enabled:\\s+(?<SYSTEM_CAPS_ENABLED>\\S+))"
+        captures "SYSTEM_CAPS_ENABLED"=1
+      rule 21 line 96 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+system\\.caps\\.enabled\\.txt:\\s+(?<SYSTEM_CAPS_ENABLED_TXT>[\\S\\s]+))"
+        captures "SYSTEM_CAPS_ENABLED_TXT"=1
+      rule 22 line 97 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.count:\\s+(?<ADDRESS_COUNT>\\S+))"
+        captures "ADDRESS_COUNT"=1
+      rule 23 line 98 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.type:\\s+(?<ADDRESS_1_TYPE>\\S+))"
+        captures "ADDRESS_1_TYPE"=1
+      rule 24 line 99 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.type\\.txt:\\s+(?<ADDRESS_1_TYPE_TXT>\\S+))"
+        captures "ADDRESS_1_TYPE_TXT"=1
+      rule 25 line 100 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.len:\\s+(?<ADDRESS_1_LEN>\\S+))"
+        captures "ADDRESS_1_LEN"=1
+      rule 26 line 101 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.addr:\\s+(?<ADDRESS_1_ADDR>\\S+))"
+        captures "ADDRESS_1_ADDR"=1
+      rule 27 line 102 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.addr\\.interface\\.type:\\s+(?<ADDRESS_1_ADDR_INTERFACE_TYPE>\\S+))"
+        captures "ADDRESS_1_ADDR_INTERFACE_TYPE"=1
+      rule 28 line 103 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.addr\\.interface\\.type\\.txt:\\s+(?<ADDRESS_1_ADDR_INTERFACE_TYPE_TXT>\\S+))"
+        captures "ADDRESS_1_ADDR_INTERFACE_TYPE_TXT"=1
+      rule 29 line 104 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+address\\.1\\.addr\\.interface\\.number:\\s+(?<ADDRESS_1_ADDR_INTERFACE_NUMBER>\\S+))"
+        captures "ADDRESS_1_ADDR_INTERFACE_NUMBER"=1
+      rule 30 line 105 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.id:\\s+(?<VLAN_ID>\\S+))"
+        captures "VLAN_ID"=1
+      rule 31 line 106 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.protocol\\.count:\\s+(?<VLAN_PROTOCOL_COUNT>\\S+))"
+        captures "VLAN_PROTOCOL_COUNT"=1
+      rule 32 line 107 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.protocol\\.1\\.flag:\\s+(?<VLAN_PROTOCOL_1_FLAG>\\S+))"
+        captures "VLAN_PROTOCOL_1_FLAG"=1
+      rule 33 line 108 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.protocol\\.1\\.flag\\.txt:\\s*(?<VLAN_PROTOCOL_1_FLAG_TXT>[\\S\\s]*))"
+        captures "VLAN_PROTOCOL_1_FLAG_TXT"=1
+      rule 34 line 109 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.protocol\\.1\\.id:\\s+(?<VLAN_PROTOCOL_1_ID>\\S+))"
+        captures "VLAN_PROTOCOL_1_ID"=1
+      rule 35 line 110 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.name\\.count:\\s+(?<VLAN_NAME_COUNT>\\S+))"
+        captures "VLAN_NAME_COUNT"=1
+      rule 36 line 111 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.name\\.1\\.id:\\s+(?<VLAN_NAME_1_ID>\\S+))"
+        captures "VLAN_NAME_1_ID"=1
+      rule 37 line 112 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.name\\.1\\.len:\\s+(?<VLAN_NAME_1_LEN>\\S+))"
+        captures "VLAN_NAME_1_LEN"=1
+      rule 38 line 113 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+vlan\\.name\\.1\\.data:\\s+(?<VLAN_NAME_1_DATA>[\\S\\s]+))"
+        captures "VLAN_NAME_1_DATA"=1
+      rule 39 line 114 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+aggregation\\.status:\\s+(?<AGGREGATION_STATUS>\\S+))"
+        captures "AGGREGATION_STATUS"=1
+      rule 40 line 115 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+aggregation\\.status\\.txt:\\s+(?<AGGREGATION_STATUS_TXT>\\S+))"
+        captures "AGGREGATION_STATUS_TXT"=1
+      rule 41 line 116 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+aggregation\\.port:\\s+(?<AGGREGATION_PORT>\\S+))"
+        captures "AGGREGATION_PORT"=1
+      rule 42 line 117 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac_phy\\.auto:\\s+(?<MAC_PHY_AUTO>\\S+))"
+        captures "MAC_PHY_AUTO"=1
+      rule 43 line 118 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac_phy\\.auto\\.txt:\\s+(?<MAC_PHY_AUTO_TXT>[\\S\\s]+))"
+        captures "MAC_PHY_AUTO_TXT"=1
+      rule 44 line 119 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac_phy\\.pmd:\\s+(?<MAC_PHY_PMD>\\S+))"
+        captures "MAC_PHY_PMD"=1
+      rule 45 line 120 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac_phy\\.pmd\\.txt:\\s+(?<MAC_PHY_PMD_TXT>[\\S\\s]+))"
+        captures "MAC_PHY_PMD_TXT"=1
+      rule 46 line 121 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac_phy\\.mau:\\s+(?<MAC_PHY_MAU>\\S+))"
+        captures "MAC_PHY_MAU"=1
+      rule 47 line 122 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+mac_phy\\.mau\\.txt:\\s+(?<MAC_PHY_MAU_TXT>\\S+))"
+        captures "MAC_PHY_MAU_TXT"=1
+      rule 48 line 123 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+power\\.status:\\s+(?<POWER_STATUS>\\S+))"
+        captures "POWER_STATUS"=1
+      rule 49 line 124 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+power\\.status\\.txt:\\s+(?<POWER_STATUS_TXT>\\S+))"
+        captures "POWER_STATUS_TXT"=1
+      rule 50 line 125 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+power\\.pair:\\s+(?<POWER_PAIR>\\S+))"
+        captures "POWER_PAIR"=1
+      rule 51 line 126 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+power\\.class:\\s+(?<POWER_CLASS>\\S+))"
+        captures "POWER_CLASS"=1
+      rule 52 line 127 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+max-frame-size:\\s+(?<MAX_FRAME_SIZE>\\S+))"
+        captures "MAX_FRAME_SIZE"=1
+      rule 53 line 129 screen=yes record=none flow=none
+        pattern "\\A(?:1\\s+[\\S\\s]+)"
+        captures none
+      rule 54 line 130 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 55 line 131 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "MultipleLines" rules=4
+      rule 1 line 134 screen=yes record=none flow=none
+        pattern "\\A(?:(?<SYSTEM_DESC_DATA>[^1][\\S\\s]+))"
+        captures "SYSTEM_DESC_DATA"=1
+      rule 2 line 135 screen=yes record=none flow=goto "Start"
+        pattern "\\A(?:1\\s+system\\.caps\\.available:\\s+(?<SYSTEM_CAPS_AVAILABLE>\\S+))"
+        captures "SYSTEM_CAPS_AVAILABLE"=1
+      rule 3 line 136 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 137 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_diagnose_sys_top
+  result: succeeded
+  at-end: emit
+  rules: 5
+  backtracking-rules: 0
+  keys: none
+  fields: 20
+    field 1 "UPTIME_DAYS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "UPTIME_HOURS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "UPTIME_MINUTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "USERSPACE_APP_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "N_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "SYSTEM_APP_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "IDLE_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "WA_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "HI_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "SI_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "ST_CPU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "TOTAL_MEMORY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "FREE_MEMORY" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "TOTAL_SHARED_MEMORY_PAGES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "PROCESS_NAME" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "PROCESS_ID" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "PROCESS_STATE" pattern "(R|S|Z|D)(\\s+(<|N))?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "PROCESS_CPU_USAGE" pattern "\\d+\\.\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "PROCESS_MEMORY_USAGE" pattern "\\d+\\.\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "PROCESS_CPU_CORE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=5
+      rule 1 line 30 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Run\\s+Time:\\s+(?<UPTIME_DAYS>\\d+)\\s+days,\\s+(?<UPTIME_HOURS>\\d+)\\s+hours\\s+and\\s+(?<UPTIME_MINUTES>\\d+)\\s+minutes\\s*$)"
+        captures "UPTIME_DAYS"=1, "UPTIME_HOURS"=2, "UPTIME_MINUTES"=3
+      rule 2 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<USERSPACE_APP_CPU>\\d+)U(,\\s+(?<N_CPU>\\d+)N)?,\\s+(?<SYSTEM_APP_CPU>\\d+)S,\\s+(?<IDLE_CPU>\\d+)I(,\\s+(?<WA_CPU>\\d+)WA)?(,\\s+(?<HI_CPU>\\d+)HI)?(,\\s+(?<SI_CPU>\\d+)SI)?(,\\s+(?<ST_CPU>\\d+)ST)?;\\s+(?<TOTAL_MEMORY>\\d+)T,\\s+(?<FREE_MEMORY>\\d+)F(,\\s+(?<TOTAL_SHARED_MEMORY_PAGES>\\d+)KF)?\\s*$)"
+        captures "USERSPACE_APP_CPU"=1, "N_CPU"=2, "SYSTEM_APP_CPU"=3, "IDLE_CPU"=4, "WA_CPU"=5, "HI_CPU"=6, "SI_CPU"=7, "ST_CPU"=8, "TOTAL_MEMORY"=9, "FREE_MEMORY"=10, "TOTAL_SHARED_MEMORY_PAGES"=11
+      rule 3 line 32 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<PROCESS_NAME>\\S+)\\s+(?<PROCESS_ID>\\d+)\\s+(?<PROCESS_STATE>(R|S|Z|D)(\\s+(<|N))?)\\s+(?<PROCESS_CPU_USAGE>\\d+\\.\\d+)\\s+(?<PROCESS_MEMORY_USAGE>\\d+\\.\\d+)(\\s+(?<PROCESS_CPU_CORE>\\d+))?\\s*$)"
+        captures "PROCESS_NAME"=1, "PROCESS_ID"=2, "PROCESS_STATE"=3, "PROCESS_CPU_USAGE"=4, "PROCESS_MEMORY_USAGE"=5, "PROCESS_CPU_CORE"=6
+      rule 4 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 34 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_execute_date
+  result: succeeded
+  at-end: emit
+  rules: 3
+  backtracking-rules: 0
+  keys: none
+  fields: 3
+    field 1 "YEAR" pattern "\\d{4}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "MONTH" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "DAY" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=3
+      rule 1 line 13 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*current\\s+date\\s+is:\\s+(?<YEAR>\\d{4})-(?<MONTH>\\d{2})-(?<DAY>\\d{2})\\s*$)"
+        captures "YEAR"=1, "MONTH"=2, "DAY"=3
+      rule 2 line 14 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 3 line 15 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_execute_dhcp_lease-list
+  result: succeeded
+  at-end: emit
+  rules: 15
+  backtracking-rules: 2
+  keys: none
+  fields: 8
+    field 1 "INTERFACE" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "IP" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 3 "MAC_ADDRESS" pattern "([a-f0-9]{2}:){5}[a-f0-9]{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "HOSTNAME" pattern "[^ ].+?(?=\\s{2})" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "VCI" pattern "[^ ].+?(?=\\s{2})" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "SSID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "AP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "EXPIRY" pattern "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+\\d+\\s+\\d+\\:\\d+\\:\\d+\\s+\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 3
+    state 1 "Start" rules=5
+      rule 1 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s*$)"
+        captures "INTERFACE"=1
+      rule 2 line 19 screen=yes record=none flow=goto "SevenColumns"
+        pattern "\\A(?:\\s*IP\\s+MAC-Address\\s+Hostname\\s+VCI\\s+SSID\\s+AP\\s+Expiry\\s*$)"
+        captures none
+      rule 3 line 20 screen=yes record=none flow=goto "FiveColumns"
+        pattern "\\A(?:\\s*IP\\s+MAC-Address\\s+Hostname\\s+VCI\\s+Expiry\\s*$)"
+        captures none
+      rule 4 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 22 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "SevenColumns" rules=5
+      rule 1 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*IP\\s+MAC-Address\\s+Hostname\\s+VCI\\s+SSID\\s+AP\\s+Expiry\\s*$)"
+        captures none
+      rule 2 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s*$)"
+        captures "INTERFACE"=1
+      rule 3 line 27 screen=no record=emit flow=none
+        pattern "\\A(?:\\s*(?<IP>\\S+)\\s+(?<MAC_ADDRESS>([a-f0-9]{2}:){5}[a-f0-9]{2})\\s+(?<HOSTNAME>[^ ].+?(?=\\s{2}))(\\s+(?<VCI>[^ ].+?(?=\\s{2})))?(\\s+(?<SSID>\\S+))?(\\s+(?<AP>\\S+))?\\s+(?<EXPIRY>(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+\\d+\\s+\\d+\\:\\d+\\:\\d+\\s+\\d+)\\s*$)"
+        captures "IP"=1, "MAC_ADDRESS"=2, "HOSTNAME"=3, "VCI"=4, "SSID"=5, "AP"=6, "EXPIRY"=7
+      rule 4 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 29 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "FiveColumns" rules=5
+      rule 1 line 32 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*IP\\s+MAC-Address\\s+Hostname\\s+VCI\\s+Expiry\\s*$)"
+        captures none
+      rule 2 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<INTERFACE>\\S+)\\s*$)"
+        captures "INTERFACE"=1
+      rule 3 line 34 screen=no record=emit flow=none
+        pattern "\\A(?:\\s*(?<IP>\\S+)\\s+(?<MAC_ADDRESS>([a-f0-9]{2}:){5}[a-f0-9]{2})\\s+(?<HOSTNAME>[^ ].+?(?=\\s{2}))(\\s+(?<VCI>[^ ].+?(?=\\s{2})))?\\s+(?<EXPIRY>(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+\\d+\\s+\\d+\\:\\d+\\:\\d+\\s+\\d+)\\s*$)"
+        captures "IP"=1, "MAC_ADDRESS"=2, "HOSTNAME"=3, "VCI"=4, "EXPIRY"=5
+      rule 4 line 35 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 36 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 2
+    TX0310 Info 27:9
+    TX0310 Info 34:9
+
+template fortinet_execute_log_display
+  result: succeeded
+  at-end: emit
+  rules: 6
+  backtracking-rules: 0
+  keys: none
+  fields: 11
+    field 1 "LOGS_FOUND" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "LOGS_RETURNED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "LOGS_SEARCHED" pattern "\\d+(?:\\.\\d+)?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "MESSAGE_NUMBER" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "YEAR" pattern "\\d{4}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "MONTH" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "DAY" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "HOUR" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "MINUTE" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "SECOND" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "MESSAGE" pattern ".+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=6
+      rule 1 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<LOGS_FOUND>\\d+)\\s+logs\\s+found\\.\\s*$)"
+        captures "LOGS_FOUND"=1
+      rule 2 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<LOGS_RETURNED>\\d+)\\s+logs\\s+returned\\.\\s*$)"
+        captures "LOGS_RETURNED"=1
+      rule 3 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<LOGS_SEARCHED>\\d+(?:\\.\\d+)?)%\\s+of\\s+logs\\s+has\\s+been\\s+searched\\.\\s*$)"
+        captures "LOGS_SEARCHED"=1
+      rule 4 line 24 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<MESSAGE_NUMBER>\\d+):\\s+date=(?<YEAR>\\d{4})-(?<MONTH>\\d{2})-(?<DAY>\\d{2})\\s+time=(?<HOUR>\\d{2}):(?<MINUTE>\\d{2}):(?<SECOND>\\d{2})\\s+(?<MESSAGE>.+?)\\s*$)"
+        captures "MESSAGE_NUMBER"=1, "YEAR"=2, "MONTH"=3, "DAY"=4, "HOUR"=5, "MINUTE"=6, "SECOND"=7, "MESSAGE"=8
+      rule 5 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 6 line 26 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_execute_ping
+  result: succeeded
+  at-end: emit
+  rules: 8
+  backtracking-rules: 0
+  keys: none
+  fields: 12
+    field 1 "SENT_PACKET_SIZE" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 2 "SENT_PACKET_ADDRESS" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 3 "SENT_PACKET_ICMP_SEQ" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 4 "SENT_PACKET_TTL" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 5 "SENT_PACKET_TIME" pattern "\\d+(?:\\.\\d+)?" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 6 "ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "TRANSMITTED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "RECEIVED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "PACKET_LOSS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "MIN_RTT" pattern "\\d+(?:\\.\\d+)?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "AVG_RTT" pattern "\\d+(?:\\.\\d+)?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "MAX_RTT" pattern "\\d+(?:\\.\\d+)?" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=8
+      rule 1 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*PING.*\\s*$)"
+        captures none
+      rule 2 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<SENT_PACKET_SIZE>\\d+)\\s+bytes\\s+from\\s+(?<SENT_PACKET_ADDRESS>\\S+):\\s+icmp_seq=(?<SENT_PACKET_ICMP_SEQ>\\d+)\\s+ttl=(?<SENT_PACKET_TTL>\\d+)\\s+time=(?<SENT_PACKET_TIME>\\d+(?:\\.\\d+)?)\\s+.*$)"
+        captures "SENT_PACKET_SIZE"=1, "SENT_PACKET_ADDRESS"=2, "SENT_PACKET_ICMP_SEQ"=3, "SENT_PACKET_TTL"=4, "SENT_PACKET_TIME"=5
+      rule 3 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*sendto\\s+failed\\s*$)"
+        captures none
+      rule 4 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*---\\s+(?<ADDRESS>\\S+)\\s+ping\\s+statistics\\s+---\\s*$)"
+        captures "ADDRESS"=1
+      rule 5 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<TRANSMITTED>\\d+)\\s+packets\\s+transmitted\\,\\s+(?<RECEIVED>\\d+)\\s+packets\\s+received\\,\\s+(?<PACKET_LOSS>\\d+)\\%\\s+packet\\s+loss\\s*$)"
+        captures "TRANSMITTED"=1, "RECEIVED"=2, "PACKET_LOSS"=3
+      rule 6 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*round-trip\\s+min/avg/max\\s+=\\s+(?<MIN_RTT>\\d+(?:\\.\\d+)?)/(?<AVG_RTT>\\d+(?:\\.\\d+)?)/(?<MAX_RTT>\\d+(?:\\.\\d+)?)\\s+ms\\s*$)"
+        captures "MIN_RTT"=1, "AVG_RTT"=2, "MAX_RTT"=3
+      rule 7 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 29 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_execute_time
+  result: succeeded
+  at-end: emit
+  rules: 4
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "HOUR" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "MINUTE" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "SECOND" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "LAST_NTP_SYNC" pattern ".*?" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=4
+      rule 1 line 14 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*current\\s+time\\s+is:\\s+(?<HOUR>\\d{2}):(?<MINUTE>\\d{2}):(?<SECOND>\\d{2})\\s*$)"
+        captures "HOUR"=1, "MINUTE"=2, "SECOND"=3
+      rule 2 line 15 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*last\\s+ntp\\s+sync:\\s+(?<LAST_NTP_SYNC>.*?)\\s*$)"
+        captures "LAST_NTP_SYNC"=1
+      rule 3 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 17 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_execute_traceroute
+  result: succeeded
+  at-end: emit
+  rules: 5
+  backtracking-rules: 1
+  keys: none
+  fields: 7
+    field 1 "DESTINATION_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "HOPS_MAX" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "PACKETS_PER_HOP" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "PACKET_SIZE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "HOP_NUM" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "ADDRESS" pattern "(?!\\*(?:\\s+\\*)*)\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "DETAILS" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=5
+      rule 1 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*traceroute\\s+to\\s+(?<DESTINATION_ADDRESS>\\S+)\\s+\\(.*?\\),\\s+(?<HOPS_MAX>\\d+)\\s+hops\\s+max,\\s+(?<PACKETS_PER_HOP>\\d+)\\s+probe\\s+packets\\s+per\\s+hop,\\s+(?<PACKET_SIZE>\\d+)\\s+byte\\s+packets\\s*$)"
+        captures "DESTINATION_ADDRESS"=1, "HOPS_MAX"=2, "PACKETS_PER_HOP"=3, "PACKET_SIZE"=4
+      rule 2 line 18 screen=no record=emit flow=none
+        pattern "\\A(?:\\s*(?<HOP_NUM>\\d+)(?:\\s+(?<ADDRESS>(?!\\*(?:\\s+\\*)*)\\S+))?\\s+(?<DETAILS>.*)\\s*$)"
+        captures "HOP_NUM"=1, "ADDRESS"=2, "DETAILS"=3
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\*\\s*$)"
+        captures none
+      rule 4 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 21 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 1
+    TX0310 Info 18:9
+
+template fortinet_fnsysctl_ifconfig
+  result: succeeded
+  at-end: emit
+  rules: 12
+  backtracking-rules: 1
+  keys: none
+  fields: 27
+    field 1 "NIC" pattern ".*?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "LINK_ENCAP" pattern ".*?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "HARDWARE_ADDRESS" pattern "[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "IP_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "IPV6_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "PREFIX_LENGTH" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "BCAST" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "MASK" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "LINK_LOCAL6" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "LINK_LOCAL6_PREFIXLEN" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "MULTICAST" pattern ".*(?<!\\s)" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "MTU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "METRIC" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "RX_PACKETS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "RX_ERRORS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "RX_DROPPED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "RX_OVERRUNS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "RX_FRAME" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "TX_PACKETS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "TX_ERRORS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "TX_DROPPED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "TX_OVERRUNS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "TX_CARRIER" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "COLLISIONS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "TX_QUEUE_LEN" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "RX_BYTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 27 "TX_BYTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=12
+      rule 1 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<NIC>.*?)\\s+Link\\s+encap:(?<LINK_ENCAP>.*?)(?:\\s+HWaddr\\s+(?<HARDWARE_ADDRESS>[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}))?\\s*$)"
+        captures "NIC"=1, "LINK_ENCAP"=2, "HARDWARE_ADDRESS"=3
+      rule 2 line 38 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*inet\\s+addr:(?<IP_ADDRESS>\\S+)(?:\\s+Bcast:(?<BCAST>\\S+))?\\s+Mask:(?<MASK>\\S+)\\s*$)"
+        captures "IP_ADDRESS"=1, "BCAST"=2, "MASK"=3
+      rule 3 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*inet\\s+addr6:\\s+(?<IPV6_ADDRESS>\\S+)\\s+prefixlen\\s+(?<PREFIX_LENGTH>\\d+)\\s*$)"
+        captures "IPV6_ADDRESS"=1, "PREFIX_LENGTH"=2
+      rule 4 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*link-local6:\\s+(?<LINK_LOCAL6>\\S+)\\s+prefixlen\\s+(?<LINK_LOCAL6_PREFIXLEN>\\d+)\\s*$)"
+        captures "LINK_LOCAL6"=1, "LINK_LOCAL6_PREFIXLEN"=2
+      rule 5 line 41 screen=no record=none flow=none
+        pattern "\\A(?:\\s*(?<MULTICAST>.*(?<!\\s))\\s+MTU:(?<MTU>\\d+)\\s+Metric:(?<METRIC>\\d+)\\s*$)"
+        captures "MULTICAST"=1, "MTU"=2, "METRIC"=3
+      rule 6 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*RX\\s+packets:(?<RX_PACKETS>\\d+)\\s+errors:(?<RX_ERRORS>\\d+)\\s+dropped:(?<RX_DROPPED>\\d+)\\s+overruns:(?<RX_OVERRUNS>\\d+)\\s+frame:(?<RX_FRAME>\\d+)\\s*$)"
+        captures "RX_PACKETS"=1, "RX_ERRORS"=2, "RX_DROPPED"=3, "RX_OVERRUNS"=4, "RX_FRAME"=5
+      rule 7 line 43 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*TX\\s+packets:(?<TX_PACKETS>\\d+)\\s+errors:(?<TX_ERRORS>\\d+)\\s+dropped:(?<TX_DROPPED>\\d+)\\s+overruns:(?<TX_OVERRUNS>\\d+)\\s+carrier:(?<TX_CARRIER>\\d+)\\s*$)"
+        captures "TX_PACKETS"=1, "TX_ERRORS"=2, "TX_DROPPED"=3, "TX_OVERRUNS"=4, "TX_CARRIER"=5
+      rule 8 line 44 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*collisions:(?<COLLISIONS>\\d+)\\s+txqueuelen:(?<TX_QUEUE_LEN>\\d+)\\s*$)"
+        captures "COLLISIONS"=1, "TX_QUEUE_LEN"=2
+      rule 9 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*RX\\s+bytes:(?<RX_BYTES>\\d+)\\s+\\(.*\\)\\s+TX\\s+bytes:(?<TX_BYTES>\\d+)\\s+\\(.*\\)\\s*$)"
+        captures "RX_BYTES"=1, "TX_BYTES"=2
+      rule 10 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Interrupt\\s*:\\s*\\d+\\s*$)"
+        captures none
+      rule 11 line 48 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 12 line 49 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 1
+    TX0310 Info 41:9
+
+template fortinet_get_hardware_nic
+  result: succeeded
+  at-end: emit
+  rules: 4
+  backtracking-rules: 0
+  keys: none
+  fields: 1
+    field 1 "NIC" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=4
+      rule 1 line 11 screen=yes record=none flow=none
+        pattern "\\A(?:The\\s+following\\s+NICs\\s+are\\s+available:\\s*$)"
+        captures none
+      rule 2 line 12 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<NIC>\\S+)\\s*$)"
+        captures "NIC"=1
+      rule 3 line 13 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 14 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_hardware_nic_nic-name
+  result: succeeded
+  at-end: emit
+  rules: 39
+  backtracking-rules: 0
+  keys: none
+  fields: 30
+    field 1 "DESCRIPTION" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "DRIVER_NAME" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "BOARD" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "LIF_ID" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "LIF_OID" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "NETDEV_OID" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "CURRENT_HWADDR" pattern "[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "PERMANENT_HWADDR" pattern "[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "ADMIN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "NETDEV_STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "AUTONEGO_SETTING" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "LINK_SETTING" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "SPEED_SETTING" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "DUPLEX_SETTING" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "SPEED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "DUPLEX" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "LINK_STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "RX_PACKETS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "RX_BYTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "TX_PACKETS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "TX_BYTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "HOST_RX_PACKETS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "HOST_RX_BYTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "HOST_TX_PACKETS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "HOST_TX_BYTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "HOST_TX_DROPPED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 27 "FRAGTXCREATE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 28 "FRAGTXOK" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 29 "FRAGTXDROP" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 30 "MEMBER_PORTS" pattern "\\[\\d+\\]:\\s+\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+  states: 3
+    state 1 "Start" rules=12
+      rule 1 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:Description\\s*:(?<DESCRIPTION>.+)\\s*$)"
+        captures "DESCRIPTION"=1
+      rule 2 line 41 screen=yes record=none flow=none
+        pattern "\\A(?:Driver\\s+Name\\s*:(?<DRIVER_NAME>.+)\\s*$)"
+        captures "DRIVER_NAME"=1
+      rule 3 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:Board\\s*:(?<BOARD>\\w+)\\s*$)"
+        captures "BOARD"=1
+      rule 4 line 43 screen=yes record=none flow=none
+        pattern "\\A(?:lif\\s+id\\s*:(?<LIF_ID>\\d+)\\s*$)"
+        captures "LIF_ID"=1
+      rule 5 line 44 screen=yes record=none flow=none
+        pattern "\\A(?:lif\\s+oid\\s*:(?<LIF_OID>\\d+)\\s*$)"
+        captures "LIF_OID"=1
+      rule 6 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:netdev\\s+oid\\s*:(?<NETDEV_OID>\\d+)\\s*$)"
+        captures "NETDEV_OID"=1
+      rule 7 line 46 screen=yes record=none flow=none
+        pattern "\\A(?:Current_HWaddr\\s*(?<CURRENT_HWADDR>[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5})\\s*$)"
+        captures "CURRENT_HWADDR"=1
+      rule 8 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:Permanent_HWaddr\\s*(?<PERMANENT_HWADDR>[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5})\\s*$)"
+        captures "PERMANENT_HWADDR"=1
+      rule 9 line 48 screen=yes record=none flow=goto "LinkStatus"
+        pattern "\\A(?:=+\\s+Link\\s+Status\\s+=+)"
+        captures none
+      rule 10 line 49 screen=yes record=none flow=goto "Counters"
+        pattern "\\A(?:=+\\s+Counters\\s+=+)"
+        captures none
+      rule 11 line 50 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 12 line 51 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "LinkStatus" rules=11
+      rule 1 line 54 screen=yes record=none flow=none
+        pattern "\\A(?:Admin\\s*:(?<ADMIN>\\S+)\\s*$)"
+        captures "ADMIN"=1
+      rule 2 line 55 screen=yes record=none flow=none
+        pattern "\\A(?:netdev\\s+status\\s*:(?<NETDEV_STATUS>\\S+)\\s*$)"
+        captures "NETDEV_STATUS"=1
+      rule 3 line 56 screen=yes record=none flow=none
+        pattern "\\A(?:autonego_setting\\s*:(?<AUTONEGO_SETTING>\\d+)\\s*$)"
+        captures "AUTONEGO_SETTING"=1
+      rule 4 line 57 screen=yes record=none flow=none
+        pattern "\\A(?:link_setting\\s*:(?<LINK_SETTING>\\d+)\\s*$)"
+        captures "LINK_SETTING"=1
+      rule 5 line 58 screen=yes record=none flow=none
+        pattern "\\A(?:speed_setting\\s*:(?<SPEED_SETTING>\\d+)\\s*$)"
+        captures "SPEED_SETTING"=1
+      rule 6 line 59 screen=yes record=none flow=none
+        pattern "\\A(?:duplex_setting\\s*:(?<DUPLEX_SETTING>\\d+)\\s*$)"
+        captures "DUPLEX_SETTING"=1
+      rule 7 line 60 screen=yes record=none flow=none
+        pattern "\\A(?:Speed\\s*:(?<SPEED>\\d+)\\s*$)"
+        captures "SPEED"=1
+      rule 8 line 61 screen=yes record=none flow=none
+        pattern "\\A(?:Duplex\\s*:(?<DUPLEX>\\S+)\\s*$)"
+        captures "DUPLEX"=1
+      rule 9 line 62 screen=yes record=none flow=goto "Start"
+        pattern "\\A(?:link_status\\s*:(?<LINK_STATUS>\\S+)\\s*$)"
+        captures "LINK_STATUS"=1
+      rule 10 line 63 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 11 line 64 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "Counters" rules=16
+      rule 1 line 67 screen=yes record=none flow=none
+        pattern "\\A(?:Rx\\s+Pkts\\s*:(?<RX_PACKETS>\\d+)\\s*$)"
+        captures "RX_PACKETS"=1
+      rule 2 line 68 screen=yes record=none flow=none
+        pattern "\\A(?:Rx\\s+Bytes\\s*:(?<RX_BYTES>\\d+)\\s*$)"
+        captures "RX_BYTES"=1
+      rule 3 line 69 screen=yes record=none flow=none
+        pattern "\\A(?:Tx\\s+Pkts\\s*:(?<TX_PACKETS>\\d+)\\s*$)"
+        captures "TX_PACKETS"=1
+      rule 4 line 70 screen=yes record=none flow=none
+        pattern "\\A(?:Tx\\s+Bytes\\s*:(?<TX_BYTES>\\d+)\\s*$)"
+        captures "TX_BYTES"=1
+      rule 5 line 71 screen=yes record=none flow=none
+        pattern "\\A(?:Host\\s+Rx\\s+Pkts\\s*:(?<HOST_RX_PACKETS>\\d+)\\s*$)"
+        captures "HOST_RX_PACKETS"=1
+      rule 6 line 72 screen=yes record=none flow=none
+        pattern "\\A(?:Host\\s+Rx\\s+Bytes\\s*:(?<HOST_RX_BYTES>\\d+)\\s*$)"
+        captures "HOST_RX_BYTES"=1
+      rule 7 line 73 screen=yes record=none flow=none
+        pattern "\\A(?:Host\\s+Tx\\s+Pkts\\s*:(?<HOST_TX_PACKETS>\\d+)\\s*$)"
+        captures "HOST_TX_PACKETS"=1
+      rule 8 line 74 screen=yes record=none flow=none
+        pattern "\\A(?:Host\\s+Tx\\s+Bytes\\s*:(?<HOST_TX_BYTES>\\d+)\\s*$)"
+        captures "HOST_TX_BYTES"=1
+      rule 9 line 75 screen=yes record=none flow=none
+        pattern "\\A(?:Host\\s+Tx\\s+dropped\\s*:(?<HOST_TX_DROPPED>\\d+)\\s*$)"
+        captures "HOST_TX_DROPPED"=1
+      rule 10 line 76 screen=yes record=none flow=none
+        pattern "\\A(?:FragTxCreate\\s*:(?<FRAGTXCREATE>\\d+)\\s*$)"
+        captures "FRAGTXCREATE"=1
+      rule 11 line 77 screen=yes record=none flow=none
+        pattern "\\A(?:FragTxOk\\s*:(?<FRAGTXOK>\\d+)\\s*$)"
+        captures "FRAGTXOK"=1
+      rule 12 line 78 screen=yes record=none flow=none
+        pattern "\\A(?:FragTxDrop\\s*:(?<FRAGTXDROP>\\d+)\\s*$)"
+        captures "FRAGTXDROP"=1
+      rule 13 line 80 screen=yes record=none flow=none
+        pattern "\\A(?:Member\\s+Ports\\s*\\:\\s*$)"
+        captures none
+      rule 14 line 81 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<MEMBER_PORTS>\\[\\d+\\]:\\s+\\S+)\\s*$)"
+        captures "MEMBER_PORTS"=1
+      rule 15 line 82 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 16 line 83 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_router_info_bgp_neighbors
+  result: succeeded
+  at-end: emit
+  rules: 43
+  backtracking-rules: 0
+  keys: none
+  fields: 21
+    field 1 "NEIGHBOR" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "BGP_VERSION" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "REMOTE_ASN" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "LOCAL_ASN" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "REMOTE_ROUTER_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "BGP_STATE" pattern "[\\w\\s\\(\\)]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "UPTIME" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "ADDR_FAMILY" pattern "\\w+(?:\\s+\\w+)?" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 9 "TABLE_VERSION" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 10 "NEI_TABLE_VERSION" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 11 "INBOUND_ROUTEMAP" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 12 "OUTBOUND_ROUTEMAP" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 13 "ACCEPTED_PREFIXES" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 14 "ACCEPTED_PREFIXES_RIB" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 15 "ANNOUNCED_PREFIXES" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 16 "LOCALHOST_IP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "LOCALHOST_PORT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "REMOTE_IP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "REMOTE_PORT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "NEXTHOP_IP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "NEXTHOP_INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 2
+    state 1 "Start" rules=29
+      rule 1 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:VRF\\s+\\d+\\s+neighbor\\s+table:\\s*$)"
+        captures none
+      rule 2 line 32 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:BGP\\s+neighbor\\s+is)"
+        captures none
+      rule 3 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:BGP\\s+neighbor\\s+is\\s+(?<NEIGHBOR>\\S+),\\s+remote\\s+AS\\s+(?<REMOTE_ASN>\\d+),\\s+local\\s+AS\\s+(?<LOCAL_ASN>\\d+),.*$)"
+        captures "NEIGHBOR"=1, "REMOTE_ASN"=2, "LOCAL_ASN"=3
+      rule 4 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+BGP\\s+version\\s+(?<BGP_VERSION>\\d+),\\s+remote\\s+router\\s+ID\\s+(?<REMOTE_ROUTER_ID>\\S+)\\s*$)"
+        captures "BGP_VERSION"=1, "REMOTE_ROUTER_ID"=2
+      rule 5 line 35 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+BGP\\s+state\\s+=\\s+(?<BGP_STATE>[\\w\\s\\(\\)]+),\\s+\\w+\\s+for\\s+(?<UPTIME>\\S+)\\s*$)"
+        captures "BGP_STATE"=1, "UPTIME"=2
+      rule 6 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Last\\s+read\\s+\\d{2}:\\d{2}:\\d{2},\\s+hold\\s+time\\s+is\\s+\\d+,\\s+keepalive\\s+interval\\s+is\\s+\\d+\\s+seconds\\s*$)"
+        captures none
+      rule 7 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Configured\\s+hold\\s+time\\s+is\\s+\\d+,\\s+keepalive\\s+interval\\s+is\\s+\\d+\\s+seconds\\s*$)"
+        captures none
+      rule 8 line 38 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Neighbor\\s+capabilities:\\s*$)"
+        captures none
+      rule 9 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Route\\s+refresh:\\s+.*$)"
+        captures none
+      rule 10 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Address\\s+family\\s+IPv4\\s+Unicast:\\s+.*$)"
+        captures none
+      rule 11 line 41 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Address\\s+family\\s+IPv6\\s+Unicast:\\s+.*$)"
+        captures none
+      rule 12 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Received\\s+\\d+\\s+messages,\\s+\\d+\\s+notifications,\\s+\\d+\\s+in\\s+queue\\s*$)"
+        captures none
+      rule 13 line 43 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Sent\\s+\\d+\\s+messages,\\s+\\d+\\s+notifications,\\s+\\d+\\s+in\\s+queue\\s*$)"
+        captures none
+      rule 14 line 44 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Route\\s+refresh\\s+request:\\s+received\\s+\\d+,\\s+sent\\s+\\d+\\s*$)"
+        captures none
+      rule 15 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Minimum\\s+time\\s+between\\s+advertisement\\s+runs\\s+is\\s+\\d+\\s+seconds\\s*$)"
+        captures none
+      rule 16 line 46 screen=yes record=none flow=goto "AddrFamState"
+        pattern "\\A(?:\\s+For\\s+address\\s+family:\\s+(?<ADDR_FAMILY>\\w+(?:\\s+\\w+)?)\\s*$)"
+        captures "ADDR_FAMILY"=1
+      rule 17 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Connections\\s+established\\s+\\d+;\\s+dropped\\s+\\d+\\s*$)"
+        captures none
+      rule 18 line 48 screen=yes record=none flow=none
+        pattern "\\A(?:Local\\s+host:\\s+(?<LOCALHOST_IP>\\S+),\\s+Local port:\\s+(?<LOCALHOST_PORT>\\d+)\\s*$)"
+        captures "LOCALHOST_IP"=1, "LOCALHOST_PORT"=2
+      rule 19 line 49 screen=yes record=none flow=none
+        pattern "\\A(?:Foreign\\s+host:\\s+(?<REMOTE_IP>\\S+),\\s+Foreign port:\\s+(?<REMOTE_PORT>\\d+)\\s*$)"
+        captures "REMOTE_IP"=1, "REMOTE_PORT"=2
+      rule 20 line 50 screen=yes record=none flow=none
+        pattern "\\A(?:Nexthop:\\s+(?<NEXTHOP_IP>\\S+)\\s*$)"
+        captures "NEXTHOP_IP"=1
+      rule 21 line 51 screen=yes record=none flow=none
+        pattern "\\A(?:Nexthop\\s+interface:\\s+(?<NEXTHOP_INTERFACE>\\S+)\\s*$)"
+        captures "NEXTHOP_INTERFACE"=1
+      rule 22 line 52 screen=yes record=none flow=none
+        pattern "\\A(?:Nexthop\\s+global:\\s+.*$)"
+        captures none
+      rule 23 line 53 screen=yes record=none flow=none
+        pattern "\\A(?:Nexthop\\s+local:\\s+.*$)"
+        captures none
+      rule 24 line 54 screen=yes record=none flow=none
+        pattern "\\A(?:BGP\\s+connection:\\s+.*$)"
+        captures none
+      rule 25 line 55 screen=yes record=none flow=none
+        pattern "\\A(?:Last\\s+Reset:\\s+\\S+,\\s+.*$)"
+        captures none
+      rule 26 line 56 screen=yes record=none flow=none
+        pattern "\\A(?:Notification\\s+Error\\s+Message:\\s+.*$)"
+        captures none
+      rule 27 line 57 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\%\\s+No\\s+neighbor\\s+exist\\s*$)"
+        captures none
+      rule 28 line 58 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 29 line 59 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "AddrFamState" rules=14
+      rule 1 line 62 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+BGP\\s+table\\s+version\\s+(?<TABLE_VERSION>\\d+),\\s+neighbor\\s+version\\s+(?<NEI_TABLE_VERSION>\\d+)\\s*$)"
+        captures "TABLE_VERSION"=1, "NEI_TABLE_VERSION"=2
+      rule 2 line 63 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Index\\s+\\d+,\\s+Offset\\s+\\d+,\\s+Mask\\s+\\w+\\s*$)"
+        captures none
+      rule 3 line 64 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Additional\\s+Path:\\s*$)"
+        captures none
+      rule 4 line 65 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Send-mode:\\s+.*$)"
+        captures none
+      rule 5 line 66 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Receive-mode:\\s+.*$)"
+        captures none
+      rule 6 line 67 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+NEXT_HOP\\s+is\\s+always\\s+this\\s+router\\s*$)"
+        captures none
+      rule 7 line 68 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Community\\s+attribute\\s+sent\\s+to\\s+this\\s+neighbor.*$)"
+        captures none
+      rule 8 line 69 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Inbound\\s+path\\s+policy\\s+configured\\s*$)"
+        captures none
+      rule 9 line 70 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Route\\s+map\\s+for\\s+incoming\\s+advertisements\\s+is\\s+(?<INBOUND_ROUTEMAP>\\S+)\\s*$)"
+        captures "INBOUND_ROUTEMAP"=1
+      rule 10 line 71 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+Route\\s+map\\s+for\\s+outgoing\\s+advertisements\\s+is\\s+(?<OUTBOUND_ROUTEMAP>\\S+)\\s*$)"
+        captures "OUTBOUND_ROUTEMAP"=1
+      rule 11 line 72 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+(?<ACCEPTED_PREFIXES>\\d+)\\saccepted\\sprefixes,\\s(?<ACCEPTED_PREFIXES_RIB>\\d+)\\sprefixes\\sin\\srib\\s*$)"
+        captures "ACCEPTED_PREFIXES"=1, "ACCEPTED_PREFIXES_RIB"=2
+      rule 12 line 73 screen=yes record=none flow=goto "Start"
+        pattern "\\A(?:\\s+(?<ANNOUNCED_PREFIXES>\\d+)\\sannounced\\sprefixes\\s*$)"
+        captures "ANNOUNCED_PREFIXES"=1
+      rule 13 line 74 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 14 line 75 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_router_info_bgp_summary
+  result: succeeded
+  at-end: emit
+  rules: 9
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "BGP_NEIGH" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "NEIGH_AS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "UP_DOWN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "STATE_PFXRCD" pattern "\\w+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=9
+      rule 1 line 14 screen=yes record=none flow=none
+        pattern "\\A(?:BGP\\s+router\\s+identifier\\s+\\d+?\\.\\d+?\\.\\d+?\\.\\d+?,\\s+local\\s+AS\\s+number\\s+\\d+\\s*$)"
+        captures none
+      rule 2 line 15 screen=yes record=none flow=none
+        pattern "\\A(?:BGP\\s+table\\s+version\\s+is\\s+\\d+?$)"
+        captures none
+      rule 3 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:\\d+\\s+BGP\\s+AS-PATH\\s+entries\\s*$)"
+        captures none
+      rule 4 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\d+\\s+BGP\\s+community\\s+entries\\s*$)"
+        captures none
+      rule 5 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:Neighbor\\s+V\\s+AS\\s+MsgRcvd\\s+MsgSent\\s+TblVer\\s+InQ\\s+OutQ\\s+Up\\/Down\\s+State\\/PfxRcd.*$)"
+        captures none
+      rule 6 line 19 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<BGP_NEIGH>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+\\S+\\s+(?<NEIGH_AS>\\d+)(?:\\s+\\S+\\s+){5}(?<UP_DOWN>\\S+)\\s+(?<STATE_PFXRCD>\\w+)\\s*$)"
+        captures "BGP_NEIGH"=1, "NEIGH_AS"=2, "UP_DOWN"=3, "STATE_PFXRCD"=4
+      rule 7 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:Total number\\s+of\\s+neighbors\\s+\\d*\\s*$)"
+        captures none
+      rule 8 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 9 line 22 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_router_info_ospf_status
+  result: succeeded
+  at-end: emit
+  rules: 29
+  backtracking-rules: 1
+  keys: none
+  fields: 7
+    field 1 "PROCESS_NAME" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "PROCESS_ID" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "PROCESS_STATUS" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "ATTACHED_AREAS_NUMBER" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "ATTACHED_AREA" pattern ".*" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 6 "ATTACHED_AREA_INTERFACES" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 7 "ATTACHED_AREA_FULLY_ADJACENT_NEIGHBORS" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+  states: 2
+    state 1 "Start" rules=21
+      rule 1 line 18 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*Routing\\s+Process\\s+\\\".*\\\".*)"
+        captures none
+      rule 2 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Routing\\s+Process\\s+\\\"(?<PROCESS_NAME>.*)\\\"\\s+with\\s+ID\\s+(?<PROCESS_ID>\\S+)\\s*$)"
+        captures "PROCESS_NAME"=1, "PROCESS_ID"=2
+      rule 3 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Process\\s+is\\s+(?<PROCESS_STATUS>.+)\\s*$)"
+        captures "PROCESS_STATUS"=1
+      rule 4 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Process\\s+bound.*$)"
+        captures none
+      rule 5 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Conforms\\s+to.*$)"
+        captures none
+      rule 6 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Supports\\s+only.*$)"
+        captures none
+      rule 7 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Supports\\s+opaque.*$)"
+        captures none
+      rule 8 line 25 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Do\\s+not\\s+support\\s+Restarting.*$)"
+        captures none
+      rule 9 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*SPF\\s+schedule\\s+delay\\s+.*$)"
+        captures none
+      rule 10 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Refresh\\s+timer.*$)"
+        captures none
+      rule 11 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+incomming\\s+current\\s+DD\\s+exchange\\s+neighbors\\s+.*$)"
+        captures none
+      rule 12 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+outgoing\\s+current\\s+DD\\s+exchange\\s+neighbors\\s+.*$)"
+        captures none
+      rule 13 line 30 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+external\\s+LSA\\s+\\d+\\.\\s+Checksum\\s+.*$)"
+        captures none
+      rule 14 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+opaque\\s+AS\\s+LSA\\s+\\d+\\.\\s+Checksum\\s+.*$)"
+        captures none
+      rule 15 line 32 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+non\\-default\\s+external\\s+LSA\\s+.*$)"
+        captures none
+      rule 16 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*External\\s+LSA\\s+database\\s+.*$)"
+        captures none
+      rule 17 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+LSA\\s+originated.*$)"
+        captures none
+      rule 18 line 35 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+LSA\\s+received.*$)"
+        captures none
+      rule 19 line 36 screen=yes record=none flow=goto "Areas"
+        pattern "\\A(?:\\s*Number\\s+of\\s+areas\\s+attached\\s+to\\s+this\\s+router\\:\\s+(?<ATTACHED_AREAS_NUMBER>\\d+)\\s*$)"
+        captures "ATTACHED_AREAS_NUMBER"=1
+      rule 20 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 21 line 38 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "Areas" rules=8
+      rule 1 line 41 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*Routing\\s+Process\\s+\\\".*\\\".*)"
+        captures none
+      rule 2 line 42 screen=no record=none flow=none
+        pattern "\\A(?:\\s*Area\\s+(?!has)(?<ATTACHED_AREA>.*)\\s*$)"
+        captures "ATTACHED_AREA"=1
+      rule 3 line 43 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+interfaces\\s+in\\s+this\\s+area\\s+is\\s+(?<ATTACHED_AREA_INTERFACES>\\S+)\\s*$)"
+        captures "ATTACHED_AREA_INTERFACES"=1
+      rule 4 line 44 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Number\\s+of\\s+fully\\s+adjacent\\s+neighbors\\s+in\\s+this\\s+area\\s+is\\s+(?<ATTACHED_AREA_FULLY_ADJACENT_NEIGHBORS>\\d+)\\s*$)"
+        captures "ATTACHED_AREA_FULLY_ADJACENT_NEIGHBORS"=1
+      rule 5 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Area\\s+has\\s+.*$)"
+        captures none
+      rule 6 line 46 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*SPF\\s+algorithm\\s+last\\s+executed\\s+.*$)"
+        captures none
+      rule 7 line 47 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*SPF\\s+algorithm\\s+executed\\s+.*$)"
+        captures none
+      rule 8 line 48 screen=yes record=none flow=goto "Areas"
+        pattern "\\A(?:\\s*Number\\s+of\\s+LSA\\s+.*$)"
+        captures none
+  diagnostics: 1
+    TX0310 Info 42:9
+
+template fortinet_get_router_info_routing-table_all
+  result: succeeded
+  at-end: emit
+  rules: 11
+  backtracking-rules: 0
+  keys: none
+  fields: 7
+    field 1 "TYPE" pattern "(?:K|C|S|R|B|O|IA|N1|N2|E1|E2|i|L1|L2|ia|\\*|\\s)+?" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "DESTINATION" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 3 "DISTANCE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "METRIC" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "GATEWAY" pattern "\\S+|is\\s+directly\\s+connected" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 6 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 7 "LAST_TIME_UPDATE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=11
+      rule 1 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Codes:\\s+K\\s+-\\s+kernel,\\s+C\\s+-\\s+connected,\\s+S\\s+-\\s+static,\\s+R\\s+-\\s+RIP,\\s+B\\s+-\\s+BGP\\s*$)"
+        captures none
+      rule 2 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*O\\s+-\\s+OSPF,\\s+IA\\s+-\\s+OSPF\\s+inter\\s+area\\s*$)"
+        captures none
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*N1\\s+-\\s+OSPF\\s+NSSA\\s+external\\s+type\\s+1,\\s+N2\\s+-\\s+OSPF\\s+NSSA\\s+external\\s+type\\s+2\\s*$)"
+        captures none
+      rule 4 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*E1\\s+-\\s+OSPF\\s+external\\s+type\\s+1,\\s+E2\\s+-\\s+OSPF\\s+external\\s+type\\s+2\\s*$)"
+        captures none
+      rule 5 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*i\\s+-\\s+IS-IS,\\s+L1\\s+-\\s+IS-IS\\s+level-1,\\s+L2\\s+-\\s+IS-IS\\s+level-2,\\s+ia\\s+-\\s+IS-IS\\s+inter\\s+area\\s*$)"
+        captures none
+      rule 6 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\*\\s+-\\s+candidate\\s+default\\s*$)"
+        captures none
+      rule 7 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Routing\\s+table\\s+for\\s+VRF=\\d+\\s*$)"
+        captures none
+      rule 8 line 24 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<TYPE>(?:K|C|S|R|B|O|IA|N1|N2|E1|E2|i|L1|L2|ia|\\*|\\s)+?)\\s+(?<DESTINATION>\\S+)(?:\\s+\\[(?<DISTANCE>\\d+)/(?<METRIC>\\d+)\\]\\s+via)?\\s+(?<GATEWAY>\\S+|is\\s+directly\\s+connected),\\s*(?<INTERFACE>\\S+)(?:\\s*,\\s*(?<LAST_TIME_UPDATE>\\S+))?\\s*$)"
+        captures "TYPE"=1, "DESTINATION"=2, "DISTANCE"=3, "METRIC"=4, "GATEWAY"=5, "INTERFACE"=6, "LAST_TIME_UPDATE"=7
+      rule 9 line 25 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?:\\[(?<DISTANCE>\\d+)/(?<METRIC>\\d+)\\]\\s+via\\s+)?(?<GATEWAY>\\S+|is\\s+directly\\s+connected),\\s*(?<INTERFACE>\\S+)(?:\\s*,\\s*(?<LAST_TIME_UPDATE>\\S+))?\\s*$)"
+        captures "DISTANCE"=1, "METRIC"=2, "GATEWAY"=3, "INTERFACE"=4, "LAST_TIME_UPDATE"=5
+      rule 10 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 11 line 27 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_system_arp
+  result: succeeded
+  at-end: emit
+  rules: 4
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "IP_ADDRESS" pattern "\\d+\\.\\d+\\.\\d+\\.\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "AGE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MAC_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "INTERFACE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=4
+      rule 1 line 14 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<IP_ADDRESS>\\d+\\.\\d+\\.\\d+\\.\\d+)\\s+(?<AGE>\\d+)\\s+(?<MAC_ADDRESS>\\S+)\\s+(?<INTERFACE>.*))"
+        captures "IP_ADDRESS"=1, "AGE"=2, "MAC_ADDRESS"=3, "INTERFACE"=4
+      rule 2 line 15 screen=yes record=none flow=none
+        pattern "\\A(?:Address\\s+Age\\(min\\)\\s+Hardware\\s+Addr\\s+Interface\\s*$)"
+        captures none
+      rule 3 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 17 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_system_ha_status
+  result: succeeded
+  at-end: emit
+  rules: 34
+  backtracking-rules: 0
+  keys: none
+  fields: 15
+    field 1 "HA_HEALTH" pattern "\\S+(?:.*)" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 2 "MODEL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "HA_MODE" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "HA_GROUP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "CLUSTER_UPTIME" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "CLUSTER_STATE_CHANGED_TIME" pattern "[\\S\\s]+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "HA_SESSION_PICKUP_STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "HA_SESSION_PICKUP_DELAY" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "HA_OVERRIDE_STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "HA_MASTER_UNIT_NAME" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "HA_SLAVE_UNIT_NAME" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "HA_MASTER_UNIT_SERIAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "HA_SLAVE_UNIT_SERIAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "HA_MASTER_UNIT_INDEX" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "HA_SLAVE_UNIT_INDEX" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 5
+    state 1 "Start" rules=15
+      rule 1 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:HA\\s+Health\\s+Status:\\s+(?<HA_HEALTH>\\S+(?:.*)))"
+        captures "HA_HEALTH"=1
+      rule 2 line 30 screen=yes record=none flow=goto "UnhealthyStatus"
+        pattern "\\A(?:HA\\s+Health\\s+Status:)"
+        captures none
+      rule 3 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:Model:\\s+(?<MODEL>\\S+))"
+        captures "MODEL"=1
+      rule 4 line 32 screen=yes record=none flow=none
+        pattern "\\A(?:Mode:\\s+(?<HA_MODE>[\\S\\s]+))"
+        captures "HA_MODE"=1
+      rule 5 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:Group:\\s+(?<HA_GROUP>\\S+))"
+        captures "HA_GROUP"=1
+      rule 6 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:Debug:\\s+\\d+)"
+        captures none
+      rule 7 line 35 screen=yes record=none flow=none
+        pattern "\\A(?:Cluster\\s+Uptime:\\s+(?<CLUSTER_UPTIME>[\\S\\s]+))"
+        captures "CLUSTER_UPTIME"=1
+      rule 8 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:Cluster\\s+state\\s+change\\s+time:\\s+(?<CLUSTER_STATE_CHANGED_TIME>[\\S\\s]+))"
+        captures "CLUSTER_STATE_CHANGED_TIME"=1
+      rule 9 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:(Master|Primary)\\s+selected\\s+using:)"
+        captures none
+      rule 10 line 38 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\<\\S+)"
+        captures none
+      rule 11 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:ses_pickup:\\s+(?<HA_SESSION_PICKUP_STATUS>\\S+),\\s+ses_pickup_delay=(?<HA_SESSION_PICKUP_DELAY>\\S+))"
+        captures "HA_SESSION_PICKUP_STATUS"=1, "HA_SESSION_PICKUP_DELAY"=2
+      rule 12 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:override:\\s+(?<HA_OVERRIDE_STATUS>\\S+))"
+        captures "HA_OVERRIDE_STATUS"=1
+      rule 13 line 41 screen=yes record=none flow=goto "Configuration_Status"
+        pattern "\\A(?:Configuration\\s+Status:)"
+        captures none
+      rule 14 line 43 screen=yes record=none flow=goto "System_Usage_stats"
+        pattern "\\A(?:System\\s+Usage\\s+stats:)"
+        captures none
+      rule 15 line 44 screen=yes record=none flow=abort "in-Start"
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "UnhealthyStatus" rules=2
+      rule 1 line 48 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+(?<HA_HEALTH>\\S+(?:.*));\\s*$)"
+        captures "HA_HEALTH"=1
+      rule 2 line 49 screen=yes record=none flow=goto "Start"
+        pattern "\\A(?:Model:\\s+(?<MODEL>\\S+))"
+        captures "MODEL"=1
+    state 3 "Configuration_Status" rules=3
+      rule 1 line 52 screen=yes record=none flow=goto "System_Usage_stats"
+        pattern "\\A(?:System\\s+Usage\\s+stats:)"
+        captures none
+      rule 2 line 53 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\S+\\([\\S\\s]+\\):\\s\\S+$)"
+        captures none
+      rule 3 line 54 screen=yes record=none flow=abort "in-Configuration_Status"
+        pattern "\\A(?:.)"
+        captures none
+    state 4 "System_Usage_stats" rules=4
+      rule 1 line 57 screen=yes record=none flow=goto "HBDEV_MONDEV_stats"
+        pattern "\\A(?:HBDEV\\s+stats:)"
+        captures none
+      rule 2 line 58 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\S+\\([\\S\\s]+\\):$)"
+        captures none
+      rule 3 line 60 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*sessions=)"
+        captures none
+      rule 4 line 61 screen=yes record=none flow=abort "in-System_Usage_stats"
+        pattern "\\A(?:.)"
+        captures none
+    state 5 "HBDEV_MONDEV_stats" rules=10
+      rule 1 line 65 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\S+\\([\\S\\s]+\\):$)"
+        captures none
+      rule 2 line 66 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*\\S+:\\s.+rx.+tx.+$)"
+        captures none
+      rule 3 line 67 screen=yes record=none flow=none
+        pattern "\\A(?:MONDEV\\s+stats:)"
+        captures none
+      rule 4 line 68 screen=yes record=none flow=none
+        pattern "\\A(?:(Master|Primary)\\s*:\\s+(?<HA_MASTER_UNIT_NAME>\\S+)\\s*,\\s+(?<HA_MASTER_UNIT_SERIAL>\\S+),\\s+(HA\\s+cluster\\s+index|cluster\\s+index)\\s+=\\s+(?<HA_MASTER_UNIT_INDEX>\\S+))"
+        captures "HA_MASTER_UNIT_NAME"=1, "HA_MASTER_UNIT_SERIAL"=2, "HA_MASTER_UNIT_INDEX"=3
+      rule 5 line 69 screen=yes record=none flow=none
+        pattern "\\A(?:(Slave|Secondary)\\s*:\\s+(?<HA_SLAVE_UNIT_NAME>\\S+)\\s*,\\s+(?<HA_SLAVE_UNIT_SERIAL>\\S+),\\s+(|HA)\\s*cluster\\s+index\\s+=\\s+(?<HA_SLAVE_UNIT_INDEX>\\S+))"
+        captures "HA_SLAVE_UNIT_NAME"=1, "HA_SLAVE_UNIT_SERIAL"=2, "HA_SLAVE_UNIT_INDEX"=3
+      rule 6 line 70 screen=yes record=none flow=none
+        pattern "\\A(?:number\\s+of\\s+vcluster:\\s+\\d+)"
+        captures none
+      rule 7 line 71 screen=yes record=none flow=none
+        pattern "\\A(?:vcluster\\s+\\d+:)"
+        captures none
+      rule 8 line 72 screen=yes record=emit flow=none
+        pattern "\\A(?:(Master|Slave|Primary|Secondary)\\s*:\\s+\\S+,\\s+(operating\\s+cluster\\s+index|HA\\s+operating\\s+index)\\s+=\\s+\\d+)"
+        captures none
+      rule 9 line 73 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 10 line 74 screen=yes record=none flow=abort "in-HBDEV_MONDEV_stats"
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_system_interface
+  result: succeeded
+  at-end: emit
+  rules: 11
+  backtracking-rules: 0
+  keys: none
+  fields: 23
+    field 1 "NAME" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "MODE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MANAGEMENT_IP" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "MANAGEMENT_NETMASK" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "IP_ADDRESS" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "NETMASK" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "NETBIOS_FORWARD" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "RING_RX" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "RING_TX" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "NETFLOW_SAMPLER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "SFLOW_SAMPLER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "SCAN_BOTNET_CONNECTIONS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "SRC_CHECK" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "EXPLICIT_WEB_PROXY" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "EXPLICIT_FTP_PROXY" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "PROXY_CAPTIVE_PORTAL" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "SWITCH_CONTROLLER_FEATURE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "MTU_OVERRIDE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "WCCP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "DROP_OVERLAPPED_FRAGMENT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "DROP_FRAGMENT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=11
+      rule 1 line 44 screen=yes record=none flow=none
+        pattern "\\A(?:==\\s+\\[\\s+\\S+\\s\\]$)"
+        captures none
+      rule 2 line 47 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+status:\\s+(?<STATUS>\\S+)\\s+netbios-forward:\\s+(?<NETBIOS_FORWARD>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s+netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+scan-botnet-connections:\\s+(?<SCAN_BOTNET_CONNECTIONS>\\S+)\\s+src-check:\\s+(?<SRC_CHECK>\\S+)\\s+explicit-web-proxy:\\s+(?<EXPLICIT_WEB_PROXY>\\S+)\\s+explicit-ftp-proxy:\\s+(?<EXPLICIT_FTP_PROXY>\\S+)\\s+proxy-captive-portal:\\s+(?<PROXY_CAPTIVE_PORTAL>\\S+)\\s+mtu-override:\\s+(?<MTU_OVERRIDE>\\S+)\\s+wccp:\\s+(?<WCCP>\\S+)\\s+drop-overlapped-fragment:\\s+(?<DROP_OVERLAPPED_FRAGMENT>\\S+)\\s+drop-fragment:\\s+(?<DROP_FRAGMENT>\\S+)\\s*$)"
+        captures "NAME"=1, "IP_ADDRESS"=2, "NETMASK"=3, "STATUS"=4, "NETBIOS_FORWARD"=5, "TYPE"=6, "NETFLOW_SAMPLER"=7, "SFLOW_SAMPLER"=8, "SCAN_BOTNET_CONNECTIONS"=9, "SRC_CHECK"=10, "EXPLICIT_WEB_PROXY"=11, "EXPLICIT_FTP_PROXY"=12, "PROXY_CAPTIVE_PORTAL"=13, "MTU_OVERRIDE"=14, "WCCP"=15, "DROP_OVERLAPPED_FRAGMENT"=16, "DROP_FRAGMENT"=17
+      rule 3 line 50 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+mode:\\s+(?<MODE>\\S+)\\s+management-ip:\\s+(?<MANAGEMENT_IP>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<MANAGEMENT_NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+netbios-forward:\\s+(?<NETBIOS_FORWARD>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s+netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+(scan-botnet-connections:\\s+(?<SCAN_BOTNET_CONNECTIONS>\\S+)\\s+)?src-check:\\s+(?<SRC_CHECK>\\S+)\\s+proxy-captive-portal:\\s+(?<PROXY_CAPTIVE_PORTAL>\\S+)\\s+(switch-controller-feature:\\s+(?<SWITCH_CONTROLLER_FEATURE>\\S+)\\s+)?mtu-override:\\s+(?<MTU_OVERRIDE>\\S+)\\s+wccp:\\s+(?<WCCP>\\S+)\\s+drop-overlapped-fragment:\\s+(?<DROP_OVERLAPPED_FRAGMENT>\\S+)\\s+drop-fragment:\\s+(?<DROP_FRAGMENT>\\S+)\\s*$)"
+        captures "NAME"=1, "MODE"=2, "MANAGEMENT_IP"=3, "MANAGEMENT_NETMASK"=4, "IP_ADDRESS"=5, "NETMASK"=6, "NETBIOS_FORWARD"=7, "TYPE"=8, "NETFLOW_SAMPLER"=9, "SFLOW_SAMPLER"=10, "SCAN_BOTNET_CONNECTIONS"=11, "SRC_CHECK"=12, "PROXY_CAPTIVE_PORTAL"=13, "SWITCH_CONTROLLER_FEATURE"=14, "MTU_OVERRIDE"=15, "WCCP"=16, "DROP_OVERLAPPED_FRAGMENT"=17, "DROP_FRAGMENT"=18
+      rule 4 line 53 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+mode:\\s+(?<MODE>\\S+)\\s+management-ip:\\s+(?<MANAGEMENT_IP>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<MANAGEMENT_NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+status:\\s+(?<STATUS>\\S+)\\s+netbios-forward:\\s+(?<NETBIOS_FORWARD>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s+netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+(scan-botnet-connections:\\s+(?<SCAN_BOTNET_CONNECTIONS>\\S+)\\s+)?src-check:\\s+(?<SRC_CHECK>\\S+)\\s+explicit-web-proxy:\\s+(?<EXPLICIT_WEB_PROXY>\\S+)\\s+explicit-ftp-proxy:\\s+(?<EXPLICIT_FTP_PROXY>\\S+)\\s+proxy-captive-portal:\\s+(?<PROXY_CAPTIVE_PORTAL>\\S+)\\s+(switch-controller-feature:\\s+(?<SWITCH_CONTROLLER_FEATURE>\\S+)\\s+)?mtu-override:\\s+(?<MTU_OVERRIDE>\\S+)\\s+wccp:\\s+(?<WCCP>\\S+)\\s+drop-overlapped-fragment:\\s+(?<DROP_OVERLAPPED_FRAGMENT>\\S+)\\s+drop-fragment:\\s+(?<DROP_FRAGMENT>\\S+)\\s*$)"
+        captures "NAME"=1, "MODE"=2, "MANAGEMENT_IP"=3, "MANAGEMENT_NETMASK"=4, "IP_ADDRESS"=5, "NETMASK"=6, "STATUS"=7, "NETBIOS_FORWARD"=8, "TYPE"=9, "NETFLOW_SAMPLER"=10, "SFLOW_SAMPLER"=11, "SCAN_BOTNET_CONNECTIONS"=12, "SRC_CHECK"=13, "EXPLICIT_WEB_PROXY"=14, "EXPLICIT_FTP_PROXY"=15, "PROXY_CAPTIVE_PORTAL"=16, "SWITCH_CONTROLLER_FEATURE"=17, "MTU_OVERRIDE"=18, "WCCP"=19, "DROP_OVERLAPPED_FRAGMENT"=20, "DROP_FRAGMENT"=21
+      rule 5 line 56 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+(mode:\\s+(?<MODE>\\S+)\\s+)?(management-ip:\\s+(?<MANAGEMENT_IP>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<MANAGEMENT_NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+)?ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(status:\\s+(?<STATUS>\\S+)\\s+)?(netbios-forward:\\s+(?<NETBIOS_FORWARD>\\S+)\\s+)?type:\\s+(?<TYPE>\\S+)\\s+(ring-rx:\\s+(?<RING_RX>\\d+)\\s+ring-tx:\\s+(?<RING_TX>\\d+)\\s+)?netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+src-check:\\s+(?<SRC_CHECK>\\S+)\\s+(explicit-web-proxy:\\s+(?<EXPLICIT_WEB_PROXY>\\S+)\\s+explicit-ftp-proxy:\\s+(?<EXPLICIT_FTP_PROXY>\\S+)\\s+)?proxy-captive-portal:\\s+(?<PROXY_CAPTIVE_PORTAL>\\S+)\\s+(switch-controller-feature:\\s+(?<SWITCH_CONTROLLER_FEATURE>\\S+)\\s+)?(mtu-override:\\s+(?<MTU_OVERRIDE>\\S+)\\s+)?(wccp:\\s+(?<WCCP>\\S+)\\s*)?(drop-overlapped-fragment:\\s+(?<DROP_OVERLAPPED_FRAGMENT>\\S+)\\s+drop-fragment:\\s+(?<DROP_FRAGMENT>\\S+))?\\s*$)"
+        captures "NAME"=1, "MODE"=2, "MANAGEMENT_IP"=3, "MANAGEMENT_NETMASK"=4, "IP_ADDRESS"=5, "NETMASK"=6, "STATUS"=7, "NETBIOS_FORWARD"=8, "TYPE"=9, "RING_RX"=10, "RING_TX"=11, "NETFLOW_SAMPLER"=12, "SFLOW_SAMPLER"=13, "SRC_CHECK"=14, "EXPLICIT_WEB_PROXY"=15, "EXPLICIT_FTP_PROXY"=16, "PROXY_CAPTIVE_PORTAL"=17, "SWITCH_CONTROLLER_FEATURE"=18, "MTU_OVERRIDE"=19, "WCCP"=20, "DROP_OVERLAPPED_FRAGMENT"=21, "DROP_FRAGMENT"=22
+      rule 6 line 59 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+status:\\s+(?<STATUS>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s+netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+src-check:\\s+(?<SRC_CHECK>\\S+)\\s+mtu-override:\\s+(?<MTU_OVERRIDE>\\S+)\\s+wccp:\\s+(?<WCCP>\\S+)\\s+drop-overlapped-fragment:\\s+(?<DROP_OVERLAPPED_FRAGMENT>\\S+)\\s+drop-fragment:\\s+(?<DROP_FRAGMENT>\\S+)\\s*$)"
+        captures "NAME"=1, "STATUS"=2, "TYPE"=3, "NETFLOW_SAMPLER"=4, "SFLOW_SAMPLER"=5, "SRC_CHECK"=6, "MTU_OVERRIDE"=7, "WCCP"=8, "DROP_OVERLAPPED_FRAGMENT"=9, "DROP_FRAGMENT"=10
+      rule 7 line 62 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+status:\\s+(?<STATUS>\\S+)\\s+netbios-forward:\\s+(?<NETBIOS_FORWARD>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s+netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+(scan-botnet-connections:\\s+(?<SCAN_BOTNET_CONNECTIONS>\\S+)\\s+)?src-check:\\s+(?<SRC_CHECK>\\S+)\\s+(explicit-web-proxy:\\s+(?<EXPLICIT_WEB_PROXY>\\S+)\\s+explicit-ftp-proxy:\\s+(?<EXPLICIT_FTP_PROXY>\\S+)\\s+proxy-captive-portal:\\s+(?<PROXY_CAPTIVE_PORTAL>\\S+)\\s+)?wccp:\\s+(?<WCCP>\\S+)\\s*$)"
+        captures "NAME"=1, "IP_ADDRESS"=2, "NETMASK"=3, "STATUS"=4, "NETBIOS_FORWARD"=5, "TYPE"=6, "NETFLOW_SAMPLER"=7, "SFLOW_SAMPLER"=8, "SCAN_BOTNET_CONNECTIONS"=9, "SRC_CHECK"=10, "EXPLICIT_WEB_PROXY"=11, "EXPLICIT_FTP_PROXY"=12, "PROXY_CAPTIVE_PORTAL"=13, "WCCP"=14
+      rule 8 line 65 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+(management-ip:\\s+(?<MANAGEMENT_IP>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<MANAGEMENT_NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+)?ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+status:\\s+(?<STATUS>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s+netflow-sampler:\\s+(?<NETFLOW_SAMPLER>\\S+)\\s+sflow-sampler:\\s+(?<SFLOW_SAMPLER>\\S+)\\s+(scan-botnet-connections:\\s+(?<SCAN_BOTNET_CONNECTIONS>\\S+)\\s+)?src-check:\\s+(?<SRC_CHECK>\\S+)\\s+explicit-web-proxy:\\s+(?<EXPLICIT_WEB_PROXY>\\S+)\\s+explicit-ftp-proxy:\\s+(?<EXPLICIT_FTP_PROXY>\\S+)\\s+proxy-captive-portal:\\s+(?<PROXY_CAPTIVE_PORTAL>\\S+)\\s*$)"
+        captures "NAME"=1, "MANAGEMENT_IP"=2, "MANAGEMENT_NETMASK"=3, "IP_ADDRESS"=4, "NETMASK"=5, "STATUS"=6, "TYPE"=7, "NETFLOW_SAMPLER"=8, "SFLOW_SAMPLER"=9, "SCAN_BOTNET_CONNECTIONS"=10, "SRC_CHECK"=11, "EXPLICIT_WEB_PROXY"=12, "EXPLICIT_FTP_PROXY"=13, "PROXY_CAPTIVE_PORTAL"=14
+      rule 9 line 67 screen=yes record=emit flow=none
+        pattern "\\A(?:name:\\s+(?<NAME>\\S+)\\s+status:\\s+(?<STATUS>\\S+)\\s+type:\\s+(?<TYPE>\\S+)\\s*$)"
+        captures "NAME"=1, "STATUS"=2, "TYPE"=3
+      rule 10 line 68 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 11 line 69 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_system_interface_physical
+  result: succeeded
+  at-end: emit
+  rules: 15
+  backtracking-rules: 0
+  keys: none
+  fields: 11
+    field 1 "NAME" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "MODE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "IP_ADDRESS" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "NETMASK" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "IPV6_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "IPV6NETMASK" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "SPEED" pattern "\\d+|n\\/a" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "DUPLEX" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "FEC" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "FEC_CAP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 2
+    state 1 "Start" rules=4
+      rule 1 line 30 screen=yes record=none flow=none
+        pattern "\\A(?:==\\s+\\[onboard\\]$)"
+        captures none
+      rule 2 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+==\\[(?<NAME>\\S+)\\]$)"
+        captures "NAME"=1
+      rule 3 line 32 screen=yes record=none flow=goto "PhysicalStatus"
+        pattern "\\A(?:\\s+mode:\\s+(?<MODE>\\S+)$)"
+        captures "MODE"=1
+      rule 4 line 33 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "PhysicalStatus" rules=11
+      rule 1 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+ip:\\s+(?<IP_ADDRESS>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+(?<NETMASK>\\S+)$)"
+        captures "IP_ADDRESS"=1, "NETMASK"=2
+      rule 2 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+ipv6:\\s+(?<IPV6_ADDRESS>\\S+)/(?<IPV6NETMASK>\\S+)$)"
+        captures "IPV6_ADDRESS"=1, "IPV6NETMASK"=2
+      rule 3 line 38 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+status:\\s+(?<STATUS>\\S+)$)"
+        captures "STATUS"=1
+      rule 4 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+speed:\\s+(?<SPEED>\\d+|n\\/a)(Mbps)?\\s+\\(Duplex:\\s+(?<DUPLEX>\\S+)\\)$)"
+        captures "SPEED"=1, "DUPLEX"=2
+      rule 5 line 40 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+speed:\\s+(?<SPEED>\\d+|n\\/a)$)"
+        captures "SPEED"=1
+      rule 6 line 41 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+FEC:\\s+(?<FEC>\\S+)$)"
+        captures "FEC"=1
+      rule 7 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+FEC_cap:\\s+(?<FEC_CAP>\\S+)$)"
+        captures "FEC_CAP"=1
+      rule 8 line 43 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s+==\\[)"
+        captures none
+      rule 9 line 44 screen=yes record=none flow=goto "Start"
+        pattern "\\A(?:\\s+==\\[(?<NAME>\\S+)\\]$)"
+        captures "NAME"=1
+      rule 10 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 11 line 46 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template fortinet_get_system_status
+  result: succeeded
+  at-end: emit
+  rules: 45
+  backtracking-rules: 0
+  keys: none
+  fields: 43
+    field 1 "HOSTNAME" pattern "\\S+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "VERSION" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "FIRST_GA_PATCH_BUILD_DATE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "SECURITY_LEVEL" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "FIRMWARE_SIGNATURE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "VIRUS_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "EXTENDED_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "EXTREME_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "IPS_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "IPS_ETDB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "APP_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "FMWP_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 13 "INDUSTRIAL_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 14 "SERIAL_NUMBER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 15 "LICENSE_STATUS" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 16 "EVALUATION_LICENSE_EXPIRES" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 17 "VM_RESOURCES" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 18 "IPS_MALICIOUS_URL_DATABASE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 19 "IOT_DETECT" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 20 "OT_DETECT_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 21 "OT_PATCH_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 22 "OT_THREAT_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 23 "IPS_ENGINE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 24 "BOTNET_DB" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 25 "BIOS_VERSION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 26 "SYSTEM_PART_NUMBER" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 27 "LOG_HARD_DISK" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 28 "PRIVATE_ENCRYPTION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 29 "OPERATION_MODE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 30 "CURRENT_VIRTUAL_DOMAIN" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 31 "MAX_NUMBER_OF_VIRTUAL_DOMAINS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 32 "VIRTUAL_DOMAINS_STATUS" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 33 "VIRTUAL_DOMAIN_CONFIGURATION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 34 "FIPS_CC_MODE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 35 "CURRENT_HA_MODE" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 36 "CLUSTER_UPTIME" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 37 "CLUSTER_STATE_CHANGE_TIME" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 38 "BRANCH_POINT" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 39 "RELEASE_VERSION_INFORMATION" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 40 "FORTIOS_X86_64" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 41 "SYSTEM_TIME" pattern ".*" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 42 "AV_AI_ML_MODEL" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 43 "LAST_REBOOT_REASON" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=45
+      rule 1 line 67 screen=yes record=none flow=none
+        pattern "\\A(?:Version:\\s+(?<VERSION>.*))"
+        captures "VERSION"=1
+      rule 2 line 68 screen=yes record=none flow=none
+        pattern "\\A(?:First\\s+GA\\s+patch\\s+build\\s+date:\\s+(?<FIRST_GA_PATCH_BUILD_DATE>.*))"
+        captures "FIRST_GA_PATCH_BUILD_DATE"=1
+      rule 3 line 69 screen=yes record=none flow=none
+        pattern "\\A(?:(Current\\s+)?Security\\s+Level:\\s+(?<SECURITY_LEVEL>.*))"
+        captures "SECURITY_LEVEL"=1
+      rule 4 line 70 screen=yes record=none flow=none
+        pattern "\\A(?:Firmware\\s+Signature:\\s+(?<FIRMWARE_SIGNATURE>.*))"
+        captures "FIRMWARE_SIGNATURE"=1
+      rule 5 line 71 screen=yes record=none flow=none
+        pattern "\\A(?:Virus-DB:\\s+(?<VIRUS_DB>.*))"
+        captures "VIRUS_DB"=1
+      rule 6 line 72 screen=yes record=none flow=none
+        pattern "\\A(?:Extended\\s+DB:\\s+(?<EXTENDED_DB>.*))"
+        captures "EXTENDED_DB"=1
+      rule 7 line 73 screen=yes record=none flow=none
+        pattern "\\A(?:AV\\s+AI/ML\\s+Model:\\s+(?<AV_AI_ML_MODEL>.+))"
+        captures "AV_AI_ML_MODEL"=1
+      rule 8 line 74 screen=yes record=none flow=none
+        pattern "\\A(?:Extreme\\s+DB:\\s+(?<EXTREME_DB>.*))"
+        captures "EXTREME_DB"=1
+      rule 9 line 75 screen=yes record=none flow=none
+        pattern "\\A(?:IPS-DB:\\s+(?<IPS_DB>.*))"
+        captures "IPS_DB"=1
+      rule 10 line 76 screen=yes record=none flow=none
+        pattern "\\A(?:IPS-ETDB:\\s+(?<IPS_ETDB>.*))"
+        captures "IPS_ETDB"=1
+      rule 11 line 77 screen=yes record=none flow=none
+        pattern "\\A(?:APP-DB:\\s+(?<APP_DB>.*))"
+        captures "APP_DB"=1
+      rule 12 line 78 screen=yes record=none flow=none
+        pattern "\\A(?:FMWP-DB:\\s+(?<FMWP_DB>.*))"
+        captures "FMWP_DB"=1
+      rule 13 line 79 screen=yes record=none flow=none
+        pattern "\\A(?:INDUSTRIAL-DB:\\s+(?<INDUSTRIAL_DB>.*))"
+        captures "INDUSTRIAL_DB"=1
+      rule 14 line 80 screen=yes record=none flow=none
+        pattern "\\A(?:Serial-Number:\\s+(?<SERIAL_NUMBER>\\S+))"
+        captures "SERIAL_NUMBER"=1
+      rule 15 line 81 screen=yes record=none flow=none
+        pattern "\\A(?:License\\s+Status:\\s+(?<LICENSE_STATUS>.*))"
+        captures "LICENSE_STATUS"=1
+      rule 16 line 82 screen=yes record=none flow=none
+        pattern "\\A(?:Evaluation\\s+License\\s+Expires:\\s+(?<EVALUATION_LICENSE_EXPIRES>.*))"
+        captures "EVALUATION_LICENSE_EXPIRES"=1
+      rule 17 line 83 screen=yes record=none flow=none
+        pattern "\\A(?:VM\\s+Resources:\\s+(?<VM_RESOURCES>.*))"
+        captures "VM_RESOURCES"=1
+      rule 18 line 84 screen=yes record=none flow=none
+        pattern "\\A(?:IPS\\s+Malicious\\s+URL\\s+Database:\\s+(?<IPS_MALICIOUS_URL_DATABASE>.*))"
+        captures "IPS_MALICIOUS_URL_DATABASE"=1
+      rule 19 line 85 screen=yes record=none flow=none
+        pattern "\\A(?:IoT-Detect:\\s+(?<IOT_DETECT>.*))"
+        captures "IOT_DETECT"=1
+      rule 20 line 86 screen=yes record=none flow=none
+        pattern "\\A(?:OT-Detect-DB:\\s+(?<OT_DETECT_DB>.*))"
+        captures "OT_DETECT_DB"=1
+      rule 21 line 87 screen=yes record=none flow=none
+        pattern "\\A(?:OT-Patch-DB:\\s+(?<OT_PATCH_DB>.*))"
+        captures "OT_PATCH_DB"=1
+      rule 22 line 88 screen=yes record=none flow=none
+        pattern "\\A(?:OT-Threat-DB:\\s+(?<OT_THREAT_DB>.*))"
+        captures "OT_THREAT_DB"=1
+      rule 23 line 89 screen=yes record=none flow=none
+        pattern "\\A(?:IPS-Engine:\\s+(?<IPS_ENGINE>.*))"
+        captures "IPS_ENGINE"=1
+      rule 24 line 90 screen=yes record=none flow=none
+        pattern "\\A(?:Botnet\\s+DB:\\s+(?<BOTNET_DB>.*))"
+        captures "BOTNET_DB"=1
+      rule 25 line 91 screen=yes record=none flow=none
+        pattern "\\A(?:BIOS\\s+version:\\s+(?<BIOS_VERSION>\\S+))"
+        captures "BIOS_VERSION"=1
+      rule 26 line 92 screen=yes record=none flow=none
+        pattern "\\A(?:System\\s+Part-Number:\\s+(?<SYSTEM_PART_NUMBER>\\S+))"
+        captures "SYSTEM_PART_NUMBER"=1
+      rule 27 line 93 screen=yes record=none flow=none
+        pattern "\\A(?:Log\\s+hard\\s+disk:\\s+(?<LOG_HARD_DISK>.*))"
+        captures "LOG_HARD_DISK"=1
+      rule 28 line 94 screen=yes record=none flow=none
+        pattern "\\A(?:Hostname:\\s+(?<HOSTNAME>\\S+))"
+        captures "HOSTNAME"=1
+      rule 29 line 95 screen=yes record=none flow=none
+        pattern "\\A(?:Private\\s+Encryption:\\s+(?<PRIVATE_ENCRYPTION>\\S+))"
+        captures "PRIVATE_ENCRYPTION"=1
+      rule 30 line 96 screen=yes record=none flow=none
+        pattern "\\A(?:Operation\\s+Mode:\\s+(?<OPERATION_MODE>\\S+))"
+        captures "OPERATION_MODE"=1
+      rule 31 line 97 screen=yes record=none flow=none
+        pattern "\\A(?:Current\\s+virtual\\s+domain:\\s+(?<CURRENT_VIRTUAL_DOMAIN>\\S+))"
+        captures "CURRENT_VIRTUAL_DOMAIN"=1
+      rule 32 line 98 screen=yes record=none flow=none
+        pattern "\\A(?:Max\\s+number\\s+of\\s+virtual\\s+domains:\\s+(?<MAX_NUMBER_OF_VIRTUAL_DOMAINS>\\d+))"
+        captures "MAX_NUMBER_OF_VIRTUAL_DOMAINS"=1
+      rule 33 line 99 screen=yes record=none flow=none
+        pattern "\\A(?:Virtual\\s+domains\\s+status:\\s+(?<VIRTUAL_DOMAINS_STATUS>.*))"
+        captures "VIRTUAL_DOMAINS_STATUS"=1
+      rule 34 line 100 screen=yes record=none flow=none
+        pattern "\\A(?:Virtual\\s+domain\\s+configuration:\\s+(?<VIRTUAL_DOMAIN_CONFIGURATION>\\S+))"
+        captures "VIRTUAL_DOMAIN_CONFIGURATION"=1
+      rule 35 line 101 screen=yes record=none flow=none
+        pattern "\\A(?:FIPS-CC\\s+mode:\\s+(?<FIPS_CC_MODE>\\S+))"
+        captures "FIPS_CC_MODE"=1
+      rule 36 line 102 screen=yes record=none flow=none
+        pattern "\\A(?:Current\\s+HA\\s+mode:\\s+(?<CURRENT_HA_MODE>.*))"
+        captures "CURRENT_HA_MODE"=1
+      rule 37 line 103 screen=yes record=none flow=none
+        pattern "\\A(?:Cluster\\s+uptime:\\s+(?<CLUSTER_UPTIME>.*))"
+        captures "CLUSTER_UPTIME"=1
+      rule 38 line 104 screen=yes record=none flow=none
+        pattern "\\A(?:Cluster\\s+state\\s+change\\s+time:\\s+(?<CLUSTER_STATE_CHANGE_TIME>.*))"
+        captures "CLUSTER_STATE_CHANGE_TIME"=1
+      rule 39 line 105 screen=yes record=none flow=none
+        pattern "\\A(?:Branch\\s+point:\\s+(?<BRANCH_POINT>\\S+))"
+        captures "BRANCH_POINT"=1
+      rule 40 line 106 screen=yes record=none flow=none
+        pattern "\\A(?:Release\\s+Version\\s+Information:\\s+(?<RELEASE_VERSION_INFORMATION>\\S+))"
+        captures "RELEASE_VERSION_INFORMATION"=1
+      rule 41 line 107 screen=yes record=none flow=none
+        pattern "\\A(?:FortiOS\\s+x86-64:\\s+(?<FORTIOS_X86_64>\\S+))"
+        captures "FORTIOS_X86_64"=1
+      rule 42 line 108 screen=yes record=none flow=none
+        pattern "\\A(?:System\\s+time:\\s+(?<SYSTEM_TIME>.*))"
+        captures "SYSTEM_TIME"=1
+      rule 43 line 109 screen=yes record=none flow=none
+        pattern "\\A(?:Last\\s+reboot\\s+reason:\\s+(?<LAST_REBOOT_REASON>.+))"
+        captures "LAST_REBOOT_REASON"=1
+      rule 44 line 110 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 45 line 111 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0

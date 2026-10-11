@@ -1,0 +1,132 @@
+# Golden dump of how the engine reads the templates of one vendor of the converted bundle, as format version 1 files.
+# One section per template, in ordinal order of the name. The vendor is the part of the template name before the first underscore.
+# A section is rendered by the dump helper of the conformance tests and lists the end-of-input policy, the counts, the fields with their options,
+# the states with their rules in order (template line, pattern, captured fields, record and flow action) and the diagnostics with code, severity and position.
+# The file is data: a change to the engine or to a template that changes a line below fails the golden test.
+# Regenerate it deliberately by running that test with the environment variable TEXTEXTRACT_GOLDEN_UPDATE=1, then review the diff.
+
+template vyatta_vyos_show_arp
+  result: succeeded
+  at-end: emit
+  rules: 4
+  backtracking-rules: 0
+  keys: none
+  fields: 5
+    field 1 "IP_ADDRESS" pattern "[A-Fa-f0-9:\\.]+" carry=no backfill=no collect=no required=yes key=no placeholder=none
+    field 2 "TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 3 "MAC_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "FLAGS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=4
+      rule 1 line 15 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<IP_ADDRESS>[A-Fa-f0-9:\\.]+)\\s+((?<TYPE>\\S+)|)\\s+(?<MAC_ADDRESS>\\S+)\\s+((?<FLAGS>\\S+)|)\\s+(?<INTERFACE>\\S+)$)"
+        captures "IP_ADDRESS"=1, "TYPE"=2, "MAC_ADDRESS"=3, "FLAGS"=4, "INTERFACE"=5
+      rule 2 line 16 screen=yes record=none flow=none
+        pattern "\\A(?:Address\\s+HWtype\\s+HWaddress\\s+Flags\\s+Mask\\s+Iface\\s*$)"
+        captures none
+      rule 3 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 18 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template vyatta_vyos_show_interfaces
+  result: succeeded
+  at-end: emit
+  rules: 10
+  backtracking-rules: 0
+  keys: none
+  fields: 4
+    field 1 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "IP_ADDRESS" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 3 "STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "DESCRIPTION" pattern ".+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 2
+    state 1 "Start" rules=5
+      rule 1 line 14 screen=yes record=none flow=none
+        pattern "\\A(?:Codes:)"
+        captures none
+      rule 2 line 15 screen=yes record=none flow=none
+        pattern "\\A(?:Interface\\s+IP\\s+Address\\s+S/L\\s+Description)"
+        captures none
+      rule 3 line 16 screen=yes record=none flow=goto "Interface"
+        pattern "\\A(?:-+\\s+-+\\s+-+\\s+-+$)"
+        captures none
+      rule 4 line 17 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 18 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 2 "Interface" rules=5
+      rule 1 line 21 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\S+\\s+)"
+        captures none
+      rule 2 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:(?<INTERFACE>\\S+)\\s+(?<IP_ADDRESS>\\S+)\\s+(?<STATUS>\\S+)\\s+((?<DESCRIPTION>.+?)|)\\s*$)"
+        captures "INTERFACE"=1, "IP_ADDRESS"=2, "STATUS"=3, "DESCRIPTION"=4
+      rule 3 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+(?<IP_ADDRESS>\\S+)\\s*$)"
+        captures "IP_ADDRESS"=1
+      rule 4 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 25 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
+
+template vyatta_vyos_show_ip_bgp_summary
+  result: succeeded
+  at-end: discard
+  rules: 11
+  backtracking-rules: 0
+  keys: none
+  fields: 8
+    field 1 "ROUTER_ID" pattern "\\S+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 2 "LOCAL_AS" pattern "\\d+" carry=yes backfill=no collect=no required=no key=no placeholder=none
+    field 3 "BGP_NEIGH" pattern "\\d+?\\.\\d+?\\.\\d+?\\.\\d+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 4 "NEIGH_AS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 5 "MSG_RCVD" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 6 "MSG_SENT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 7 "UP_DOWN" pattern "\\S+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "STATE_PFXRCD" pattern "\\S+?\\s+\\S+?|\\S+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 1
+    state 1 "Start" rules=11
+      rule 1 line 18 screen=yes record=none flow=none
+        pattern "\\A(?:IPv4\\s+Unicast\\s+Summary:$)"
+        captures none
+      rule 2 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:BGP\\s+router\\s+identifier\\s+(?<ROUTER_ID>\\S+),\\s+[Ll]ocal\\s+[Aa][Ss]\\s+number\\s+(?<LOCAL_AS>\\d+)\\s+vrf-id\\s+\\d+$)"
+        captures "ROUTER_ID"=1, "LOCAL_AS"=2
+      rule 3 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:BGP\\s+table\\s+version\\s+\\d+$)"
+        captures none
+      rule 4 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:RIB\\s+entries\\s+\\d+,\\s+using\\s+\\d+\\s+MiB\\s+of\\s+memory$)"
+        captures none
+      rule 5 line 22 screen=yes record=none flow=none
+        pattern "\\A(?:Peers\\s+\\d+,\\s+using\\s+\\d+\\s+KiB\\s+of\\s+memory$)"
+        captures none
+      rule 6 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:Peer\\s+groups\\s+\\d+,\\s+using\\s+\\d+\\s+bytes\\s+of\\s+memory$)"
+        captures none
+      rule 7 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:Neighbor\\s+V\\s+AS\\s+MsgRcvd\\s+MsgSent\\s+TblVer\\s+InQ\\s+OutQ\\s+Up/Down\\s+State/PfxRcd$)"
+        captures none
+      rule 8 line 25 screen=yes record=emit flow=none
+        pattern "\\A(?:(?<BGP_NEIGH>\\d+?\\.\\d+?\\.\\d+?\\.\\d+?)\\s+\\S+\\s+(?<NEIGH_AS>\\d+)\\s+(?<MSG_RCVD>\\d+)\\s+(?<MSG_SENT>\\d+)(\\s+\\d+?){3}\\s+(?<UP_DOWN>\\S+?)\\s+(?<STATE_PFXRCD>\\S+?\\s+\\S+?|\\S+?)\\s*$)"
+        captures "BGP_NEIGH"=1, "NEIGH_AS"=2, "MSG_RCVD"=3, "MSG_SENT"=4, "UP_DOWN"=5, "STATE_PFXRCD"=6
+      rule 9 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:Total\\s+number\\s+of\\s+neighbors\\s+\\d+$)"
+        captures none
+      rule 10 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 11 line 28 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 0
