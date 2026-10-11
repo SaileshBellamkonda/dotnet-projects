@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.TestIdentityProvider
+	An in-process OpenID Connect identity provider with refresh-token rotation, short token lifetimes and end-session,
+	shared as a library by the test projects that sign a user in. It is a plain library, not a test project: its name does
+	not end in .Tests, so the shared build files do not turn it into an executable test host. It belongs to the foundation
+	tests and references no product.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Brings the JWT and OpenID Connect model types the provider signs and describes its tokens with. -->
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+		<!-- The front proxy of the tests: a real reverse proxy that keeps or strips a path prefix in front of an upstream. -->
+		<PackageReference Include="Yarp.ReverseProxy" />
+	</ItemGroup>
+</Project>

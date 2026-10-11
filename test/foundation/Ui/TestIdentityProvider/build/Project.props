@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<!--
+		One Using per folder that holds public types, so that a consumer names the provider without a using directive.
+	-->
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ui.TestIdentityProvider" />
+	</ItemGroup>
+</Project>
