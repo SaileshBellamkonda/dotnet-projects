@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Tests
+	bUnit tests of the component kit, and a guard that the kit stays usable from the browser.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Abstractions/ and Shell/ hold separate test projects (Ui.Abstractions.Tests, Ui.Shell.Tests and, below it,
+		Ui.Shell.Server.Tests) nested under this one, mirroring src/foundation/Ui, and TestIdentityProvider/ holds the
+		library of the in-process identity provider, so all of them are removed from every default item glob.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+
+		<Compile Remove="Shell\**\*" />
+		<Content Remove="Shell\**\*" />
+		<EmbeddedResource Remove="Shell\**\*" />
+		<None Remove="Shell\**\*" />
+		<Resource Remove="Shell\**\*" />
+
+		<Compile Remove="TestIdentityProvider\**\*" />
+		<Content Remove="TestIdentityProvider\**\*" />
+		<EmbeddedResource Remove="TestIdentityProvider\**\*" />
+		<None Remove="TestIdentityProvider\**\*" />
+		<Resource Remove="TestIdentityProvider\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Components\schema-form-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+		<!-- The third-party scripts of the kit, copied beside the tests. -->
+		<None Include="..\..\..\src\foundation\Ui\wwwroot\vendor\**\*" Link="ui-vendor\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+		<PackageReference Include="Lumeo" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+	</ItemGroup>
+</Project>

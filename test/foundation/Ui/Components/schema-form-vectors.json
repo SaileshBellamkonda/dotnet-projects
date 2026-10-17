@@ -1,0 +1,148 @@
+[
+	{
+		"name": "text, whole and decimal numbers",
+		"schema": { "type": "object", "properties": { "name": { "type": "string" }, "count": { "type": "integer" }, "ratio": { "type": "number" } }, "required": [ "name" ] },
+		"input": { "name": "alpha", "count": "3", "ratio": "0.5" },
+		"valid": true,
+		"expected": { "name": "alpha", "count": 3, "ratio": 0.5 }
+	},
+	{
+		"name": "missing required value",
+		"schema": { "type": "object", "properties": { "name": { "type": "string" } }, "required": [ "name" ] },
+		"valid": false
+	},
+	{
+		"name": "optional values left empty are left out",
+		"schema": { "type": "object", "properties": { "name": { "type": "string" }, "count": { "type": "integer" } } },
+		"input": { "name": "alpha" },
+		"valid": true,
+		"expected": { "name": "alpha" }
+	},
+	{
+		"name": "nullable types and numbers readable from text",
+		"schema": { "type": [ "object", "null" ], "properties": { "id": { "type": [ "string", "integer" ], "pattern": "^-?(?:0|[1-9]\\d*)$" }, "note": { "type": [ "string", "null" ] } }, "required": [ "id", "note" ] },
+		"input": { "id": "42" },
+		"valid": true,
+		"expected": { "id": 42, "note": null }
+	},
+	{
+		"name": "choice",
+		"schema": { "type": "object", "properties": { "mode": { "enum": [ "Fast", "Slow" ] } }, "required": [ "mode" ] },
+		"input": { "mode": 1 },
+		"valid": true,
+		"expected": { "mode": "Slow" }
+	},
+	{
+		"name": "required and optional yes or no",
+		"schema": { "type": "object", "properties": { "force": { "type": "boolean" }, "notify": { "type": "boolean" }, "quiet": { "type": "boolean" } }, "required": [ "force" ] },
+		"input": { "force": true, "notify": 0 },
+		"valid": true,
+		"expected": { "force": true, "notify": false }
+	},
+	{
+		"name": "nested object",
+		"schema": { "type": "object", "properties": { "address": { "type": "object", "properties": { "city": { "type": "string" }, "zip": { "type": "string" } }, "required": [ "city" ] } } },
+		"input": { "address.city": "Pune" },
+		"valid": true,
+		"expected": { "address": { "city": "Pune" } }
+	},
+	{
+		"name": "optional nested object left alone",
+		"schema": { "type": "object", "properties": { "address": { "type": "object", "properties": { "city": { "type": "string" } }, "required": [ "city" ] } } },
+		"valid": true,
+		"expected": {}
+	},
+	{
+		"name": "optional nested object with a required yes or no left alone",
+		"schema": { "type": "object", "properties": { "options": { "type": "object", "properties": { "force": { "type": "boolean" }, "note": { "type": "string" } }, "required": [ "force", "note" ] } } },
+		"valid": true,
+		"expected": {}
+	},
+	{
+		"name": "optional nested object entered keeps its required yes or no",
+		"schema": { "type": "object", "properties": { "options": { "type": "object", "properties": { "force": { "type": "boolean" }, "note": { "type": "string" } }, "required": [ "force" ] } } },
+		"input": { "options.note": "x" },
+		"valid": true,
+		"expected": { "options": { "force": false, "note": "x" } }
+	},
+	{
+		"name": "optional nested object with only its required yes or no answered",
+		"schema": { "type": "object", "properties": { "options": { "type": "object", "properties": { "force": { "type": "boolean" }, "note": { "type": "string" } }, "required": [ "force", "note" ] } } },
+		"input": { "options.force": false },
+		"valid": false
+	},
+	{
+		"name": "document with a nested no is kept",
+		"schema": { "type": "object", "properties": { "options": { "type": "object", "properties": { "force": { "type": "boolean" } }, "required": [ "force" ] } } },
+		"value": { "options": { "force": false } },
+		"valid": true,
+		"expected": { "options": { "force": false } }
+	},
+	{
+		"name": "optional nested object partly entered",
+		"schema": { "type": "object", "properties": { "address": { "type": "object", "properties": { "city": { "type": "string" }, "zip": { "type": "string" } }, "required": [ "city" ] } } },
+		"input": { "address.zip": "411001" },
+		"valid": false
+	},
+	{
+		"name": "suggested values",
+		"schema": { "type": "object", "properties": { "retries": { "type": "integer", "default": 3 }, "mode": { "enum": [ "A", "B" ], "default": "B" } } },
+		"valid": true,
+		"expected": { "retries": 3, "mode": "B" }
+	},
+	{
+		"name": "existing document is kept",
+		"schema": { "type": "object", "properties": { "name": { "type": "string" }, "count": { "type": "integer" }, "note": { "type": [ "string", "null" ] }, "empty": { "type": "string" } } },
+		"value": { "name": "x", "count": 12345678901234567890, "note": null, "empty": "" },
+		"valid": true,
+		"expected": { "name": "x", "count": 12345678901234567890, "note": null, "empty": "" }
+	},
+	{
+		"name": "text too short",
+		"schema": { "type": "object", "properties": { "code": { "type": "string", "minLength": 3 } } },
+		"input": { "code": "ab" },
+		"valid": false
+	},
+	{
+		"name": "text against its pattern",
+		"schema": { "type": "object", "properties": { "code": { "type": "string", "pattern": "^[A-Z]+$" } } },
+		"input": { "code": "abc" },
+		"valid": false
+	},
+	{
+		"name": "number above its maximum",
+		"schema": { "type": "object", "properties": { "n": { "type": "integer", "maximum": 10 } } },
+		"input": { "n": "11" },
+		"valid": false
+	},
+	{
+		"name": "fraction in a whole number",
+		"schema": { "type": "object", "properties": { "n": { "type": "integer" } } },
+		"input": { "n": "1.5" },
+		"valid": false
+	},
+	{ "name": "unsupported: array", "supported": false, "schema": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } } } } },
+	{ "name": "unsupported: oneOf", "supported": false, "schema": { "type": "object", "properties": { "x": { "oneOf": [ { "type": "string" } ] } } } },
+	{ "name": "unsupported: reference", "supported": false, "schema": { "type": "object", "properties": { "x": { "$ref": "#/$defs/x" } } } },
+	{ "name": "unsupported: root that is no object", "supported": false, "schema": { "type": "string" } },
+	{ "name": "unsupported: object without properties", "supported": false, "schema": { "type": "object" } },
+	{ "name": "unsupported: dictionary", "supported": false, "schema": { "type": "object", "properties": {}, "additionalProperties": { "type": "string" } } },
+	{ "name": "unsupported: union of types", "supported": false, "schema": { "type": "object", "properties": { "x": { "type": [ "string", "boolean" ] } } } },
+	{ "name": "unsupported: required name without a schema", "supported": false, "schema": { "type": "object", "properties": {}, "required": [ "ghost" ] } },
+	{ "name": "unsupported: pattern on an integer", "supported": false, "schema": { "type": "object", "properties": { "n": { "type": "integer", "pattern": "^[0-9]{3}$" } } } },
+	{ "name": "unsupported: pattern on a number", "supported": false, "schema": { "type": "object", "properties": { "n": { "type": [ "number", "null" ], "pattern": "^[0-9]+$" } } } },
+	{ "name": "unsupported: unknown keyword", "supported": false, "schema": { "type": "object", "properties": { "n": { "type": "integer", "multipleOf": 2 } } } },
+	{ "name": "unsupported: nested too deeply", "supported": false, "schema": { "type": "object", "properties": { "a": { "type": "object", "properties": { "b": { "type": "object", "properties": { "c": { "type": "object", "properties": { "d": { "type": "object", "properties": { "e": { "type": "string" } } } } } } } } } } } },
+	{
+		"name": "unsupported: document with a member the schema does not name",
+		"supported": false,
+		"schema": { "type": "object", "properties": { "name": { "type": "string" } } },
+		"value": { "name": "x", "extra": 1 }
+	},
+	{
+		"name": "unsupported: document with a value of another type",
+		"supported": false,
+		"schema": { "type": "object", "properties": { "name": { "type": "string" } } },
+		"value": { "name": 5 }
+	}
+]
