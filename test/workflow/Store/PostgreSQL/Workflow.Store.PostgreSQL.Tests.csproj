@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace — see test/workflow/Store/Directory.Build.props. -->
+
+	<ItemGroup>
+		<!-- The registration tests build a container, and start a host to see what its start refuses. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<!-- The Options using is declared here: no family default ItemGroup provides it. The package itself flows
+		transitively via Workflow.Store.PostgreSQL.csproj's own UseOptions=true. -->
+	<ItemGroup Label="Framework Usings">
+		<Using Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+</Project>
