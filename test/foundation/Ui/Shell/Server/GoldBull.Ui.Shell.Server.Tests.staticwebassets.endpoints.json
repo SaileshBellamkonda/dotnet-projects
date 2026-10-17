@@ -1,0 +1,1 @@
+{"Version":1,"ManifestType":"Build","Endpoints":[{"Route":"prefix-probe.js","AssetFile":"prefix-probe.js","Selectors":[],"ResponseHeaders":[{"Name":"Content-Length","Value":"21"},{"Name":"Content-Type","Value":"text/javascript"},{"Name":"ETag","Value":"\"prefix-probe\""},{"Name":"Last-Modified","Value":"Wed, 01 Jan 2025 00:00:00 GMT"}],"EndpointProperties":[]}]}

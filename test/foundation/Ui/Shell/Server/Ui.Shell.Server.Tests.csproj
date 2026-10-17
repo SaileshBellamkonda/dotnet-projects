@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Shell.Server.Tests
+	Tests of the server half of the shell: signing in against a local identity provider and forwarding calls to a local
+	API; also a guard that the server half stays reusable by another shell. Microsoft.NET.Sdk, so the shared framework
+	this test host needs comes from the projects and packages it references.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.TestHost" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
+	</ItemGroup>
+
+	<!-- MapStaticAssets needs the manifest of the application, which the web SDK writes for a real host; this one lists no asset. -->
+	<ItemGroup>
+		<None Update="GoldBull.Ui.Shell.Server.Tests.staticwebassets.endpoints.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>
