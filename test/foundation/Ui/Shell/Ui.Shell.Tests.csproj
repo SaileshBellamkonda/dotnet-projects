@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.Shell.Tests
+	bUnit tests of the default application shell, a comparison of its theme with the documented tokens, and a guard that
+	it stays usable from the browser.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Server/ holds a separate test project (Ui.Shell.Server.Tests) nested under this one, mirroring
+		src/foundation/Ui/Shell, so it is removed from every default item glob.
+	-->
+	<ItemGroup>
+		<Compile Remove="Server\**\*" />
+		<Content Remove="Server\**\*" />
+		<EmbeddedResource Remove="Server\**\*" />
+		<None Remove="Server\**\*" />
+		<Resource Remove="Server\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\..\..\..\docs\guide\ui\design-tokens.md" Link="design-tokens.md" CopyToOutputDirectory="PreserveNewest" />
+		<!-- The static web assets of the shell: the style sheet and the font and licence files beside it. -->
+		<None Include="..\..\..\..\src\foundation\Ui\Shell\wwwroot\**\*" Link="shell-wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<!-- The style sheet of the component kit, which the style sheet tests of the shell read too. -->
+		<None Include="..\..\..\..\src\foundation\Ui\wwwroot\ui.css" Link="ui-wwwroot\ui.css" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+	</ItemGroup>
+</Project>
