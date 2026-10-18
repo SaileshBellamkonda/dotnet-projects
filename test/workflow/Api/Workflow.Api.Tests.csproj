@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Api.Tests
+	Hosts the API in-process via WebApplicationFactory<Program>, entered through the samples/Web/WorkflowApi
+	reference host, since Workflow.Api is a library with no entry point of its own, and asserts the contract
+	the three generated clients depend on: the OpenAPI document's shape, and the authorization surface
+	behind it.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The acknowledged public contract, copied beside the test so it can be read at run time. -->
+		<Content Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
+		<!-- The test host: WebApplicationFactory<Program> resolves GoldBull.Web.WorkflowApi.Program, brought into
+			scope by the global using below (Program.cs has its own namespace, not top-level statements). -->
+		<ProjectReference Include="..\..\..\samples\Web\WorkflowApi\Web.WorkflowApi.csproj" />
+		<!-- Referenced so the hand-written Refit client can be checked against this API's own contract snapshot. -->
+		<ProjectReference Include="..\..\..\src\workflow\Api\Client\Workflow.Api.Client.csproj" />
+		<!-- PostgreSqlContainerFixture, reused rather than duplicated, for RealStoreWorkerRoundTripTests - the only
+			tests here that point the hosted API at a real database instead of a fake store. -->
+		<ProjectReference Include="..\Store\PostgreSQL\Workflow.Store.PostgreSQL.Tests.csproj" />
+		<!-- The in-process identity provider; the browser test projects that reference this one see it too. -->
+		<ProjectReference Include="..\..\foundation\Ui\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
+		<!-- InMemoryWorkflowApprovalStore, which the approval tests' fake store keeps its approvals in. -->
+		<ProjectReference Include="..\..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<!-- Every WebApplicationFactory<Program> in this project means GoldBull.Web.WorkflowApi.Program. -->
+		<Using Include="GoldBull.Web.WorkflowApi" />
+	</ItemGroup>
+</Project>
