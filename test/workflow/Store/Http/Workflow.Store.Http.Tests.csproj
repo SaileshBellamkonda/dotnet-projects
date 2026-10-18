@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Store.Http.Tests
+	Proves HttpWorkflowStore end to end: against a real, in-process Workflow.Api host (via WebApplicationFactory<Program>,
+	entered through the samples/Web/WorkflowApi reference host, the same door Workflow.Api.Tests uses) backed by a real
+	PostgreSQL testcontainer and a genuine admin-issued API key, and against a hand-written fake IWorkflowStoreApiClient
+	for the parts (HTTP status -> exception translation, the HttpClient.Timeout guard) that don't need a live server.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<PackageReference Include="Refit.HttpClientFactory" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The system under test. -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\Http\Workflow.Store.Http.csproj" />
+		<!-- WorkflowApiFactory/JwtTestTokenFactory, reused rather than duplicated - the in-process host and the
+			admin-JWT minting this project needs already exist there. -->
+		<ProjectReference Include="..\..\Api\Workflow.Api.Tests.csproj" />
+		<!-- The test host: WebApplicationFactory<Program> resolves GoldBull.Web.WorkflowApi.Program, brought into
+			scope by the global using below. -->
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowApi\Web.WorkflowApi.csproj" />
+		<!-- PostgreSqlContainerFixture, reused rather than duplicated - see Workflow.Api.Tests.csproj's own comment
+			for the same reasoning. -->
+		<ProjectReference Include="..\PostgreSQL\Workflow.Store.PostgreSQL.Tests.csproj" />
+		<!-- WorkflowStoreConformanceTests/IWorkflowStoreFactory. -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<!-- Every WebApplicationFactory<Program> in this project means GoldBull.Web.WorkflowApi.Program. -->
+		<Using Include="GoldBull.Web.WorkflowApi" />
+		<Using Include="GoldBull.Workflow.ApiKeys" />
+		<Using Include="GoldBull.Workflow.Store.Conformance" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
