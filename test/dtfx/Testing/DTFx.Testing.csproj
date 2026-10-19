@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	DTFx.Testing
+	Test helpers that more than one DTFx test project needs, shared as a library instead of as source files linked into each project:
+	- WireGolden: the wire-format golden check, which serializes a DTO with the converter that writes the orchestration history and compares the JSON with a committed golden file.
+	- RecordingWorkerBuilder, CapturingLogger, TestMeterFactory and MeasurementCollector: the doubles that record what an activity registers, logs and measures.
+	It is a plain library, not a test project: its name does not end in .Tests, so the shared build files do not turn it into an executable test host.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="xunit.v3.assert" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+	</ItemGroup>
+</Project>
