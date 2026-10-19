@@ -1,0 +1,16 @@
+[
+  "SELECT * FROM jobs WHERE status = @status AND created >= @since AND id = ANY(@ids)",
+  {
+    "status": "Active",
+    "since": "2026-01-01T10:00:00+05:30",
+    "ids": [
+      1,
+      2,
+      3
+    ],
+    "limit": 100,
+    "archived": false,
+    "note": null
+  },
+  "Text"
+]

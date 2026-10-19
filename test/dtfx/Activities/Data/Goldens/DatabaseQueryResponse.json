@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "alpha",
+      "active": true,
+      "created": "2026-01-01T04:30:00Z",
+      "score": 9.5,
+      "note": null
+    },
+    {
+      "id": 2,
+      "name": "beta",
+      "active": false,
+      "created": "2026-02-03T00:00:00Z",
+      "score": null,
+      "note": "second row"
+    }
+  ],
+  "code": "Success",
+  "additionalData": {}
+}
