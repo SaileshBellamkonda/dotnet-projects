@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Ui.Approvals.Tests
+	bUnit tests of the opt-in approval inbox: its registration, its screens against a hand-written fake of the approval
+	client, and a guard that it stays usable from the browser.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Ui\Approvals\Workflow.Ui.Approvals.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
