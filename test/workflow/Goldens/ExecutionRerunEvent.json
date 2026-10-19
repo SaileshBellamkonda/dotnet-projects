@@ -1,0 +1,9 @@
+{
+  "eventType": "ExecutionRerun",
+  "fromSequenceNumber": 7,
+  "expectedExecutionId": "golden-execution",
+  "reason": "golden reason",
+  "eventId": 33,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

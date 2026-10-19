@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		One test project covers all three source projects deliberately. A separate Model test assembly would
+		enforce a boundary the src/ project graph already makes unshippable, and splitting would break the golden-
+		parity tests that reach the goldens directory through WireFormatGoldenTests' AppContext.BaseDirectory
+		resolver, which depends on the goldens shipping next to this project's own test binary (see the
+		CopyToOutputDirectory item below).
+	-->
+
+	<!-- A classified log parameter, to prove a captured entry holds the redacted value. -->
+	<PropertyGroup>
+		<UseCompliance>true</UseCompliance>
+	</PropertyGroup>
+
+	<!--
+		Goldens/*.json ship next to the test binary rather than being resolved via [CallerFilePath]: under
+		ContinuousIntegrationBuild=true (CI's own build flag), SourceLink's deterministic path mapping rewrites
+		embedded source paths to a placeholder root that does not exist at runtime, which broke that resolver.
+	-->
+	<ItemGroup>
+		<None Update="Goldens\*.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!--
+		Api/, Store/, Steps/, and Ui/ are separate projects nested under this one now that test/ mirrors src/'s
+		product-first layout, so each must be removed from every default item glob. Without this, this assembly
+		would compile their sources into itself as well, and its xUnit theories would run twice under two
+		identities. Their tests belong to Workflow.Api.Tests, Workflow.Store.PostgreSQL.Tests and
+		Workflow.Store.Http.Tests, Workflow.Steps.{Data,Http,Mail,Ssh}.Tests, and Workflow.Ui.Tests and
+		Workflow.Ui.Approvals.Tests respectively.
+	-->
+	<ItemGroup>
+		<Compile Remove="Api\**\*" />
+		<Content Remove="Api\**\*" />
+		<EmbeddedResource Remove="Api\**\*" />
+		<None Remove="Api\**\*" />
+		<Resource Remove="Api\**\*" />
+
+		<Compile Remove="Store\**\*" />
+		<Content Remove="Store\**\*" />
+		<EmbeddedResource Remove="Store\**\*" />
+		<None Remove="Store\**\*" />
+		<Resource Remove="Store\**\*" />
+
+		<Compile Remove="Steps\**\*" />
+		<Content Remove="Steps\**\*" />
+		<EmbeddedResource Remove="Steps\**\*" />
+		<None Remove="Steps\**\*" />
+		<Resource Remove="Steps\**\*" />
+
+		<Compile Remove="Ui\**\*" />
+		<Content Remove="Ui\**\*" />
+		<EmbeddedResource Remove="Ui\**\*" />
+		<None Remove="Ui\**\*" />
+		<Resource Remove="Ui\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\workflow\Workflow\Workflow.csproj" />
+		<!-- The in-memory approval store and gate, and the gate conformance suite the in-memory gate is held to. -->
+		<ProjectReference Include="..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+	</ItemGroup>
+
+	<!--
+		The Microsoft.Extensions.Options package flows transitively via Workflow.csproj's own PackageReference, but
+		a <Using> item does not cross a ProjectReference — so OptionsValidationException/IOptionsMonitor<> need this
+		declared here too, for WorkflowServiceCollectionExtensionsTests' AddWorkflowWorker options coverage.
+	-->
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.Options" />
+
+		<!--
+			Microsoft.Extensions.Diagnostics.HealthChecks flows transitively via Workflow.csproj's own
+			PackageReference, but a <Using> item does not cross a ProjectReference — see the Options comment above.
+		-->
+		<Using Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+	</ItemGroup>
+</Project>

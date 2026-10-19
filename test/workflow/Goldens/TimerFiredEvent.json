@@ -1,0 +1,8 @@
+{
+  "eventType": "TimerFired",
+  "timerId": 10,
+  "fireAt": "2026-01-02T03:04:05.123Z",
+  "eventId": 11,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

@@ -1,0 +1,10 @@
+﻿{
+  "eventType": "StepScheduled",
+  "name": "SomeActivity",
+  "version": "1.0",
+  "input": "{\"input\":1}",
+  "attempt": 2,
+  "eventId": 4,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

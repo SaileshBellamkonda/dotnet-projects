@@ -1,0 +1,17 @@
+{
+  "event": {
+    "eventType": "ExecutionStarted",
+    "name": "GoldenTestOrchestration",
+    "version": "1.0",
+    "input": "{\"input\":true}",
+    "generateNewTrace": false,
+    "eventId": 1,
+    "isPlayed": false,
+    "timestamp": "2026-01-02T03:04:05Z"
+  },
+  "sequenceNumber": 42,
+  "orchestrationInstance": {
+    "instanceId": "golden-instance",
+    "executionId": "golden-execution"
+  }
+}

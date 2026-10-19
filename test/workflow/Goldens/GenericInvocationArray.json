@@ -1,0 +1,9 @@
+[
+  [
+    "System.String, System.Private.CoreLib"
+  ],
+  [
+    "plain-arg",
+    {"embedded":"raw-json-payload","nested":{"n":1}}
+  ]
+]

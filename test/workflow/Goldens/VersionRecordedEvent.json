@@ -1,0 +1,8 @@
+{
+  "eventType": "VersionRecorded",
+  "versionKey": "golden-key",
+  "value": "v2",
+  "eventId": 29,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

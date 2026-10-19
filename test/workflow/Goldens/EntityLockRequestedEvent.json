@@ -1,0 +1,13 @@
+{
+  "eventType": "EntityLockRequested",
+  "lockSet": [
+    "@golden-entity@a",
+    "@golden-entity@b"
+  ],
+  "replyToInstanceId": "golden-instance",
+  "replyToExecutionId": "golden-execution",
+  "taskScheduledId": 25,
+  "eventId": 25,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

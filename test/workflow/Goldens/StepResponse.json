@@ -1,0 +1,8 @@
+{
+  "code": "PartialSuccess",
+  "error": "one of three operations failed",
+  "additionalData": {
+    "attempted": 3,
+    "succeeded": 2
+  }
+}

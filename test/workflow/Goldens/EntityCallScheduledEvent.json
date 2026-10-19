@@ -1,0 +1,11 @@
+{
+  "eventType": "EntityCallScheduled",
+  "instanceId": "@golden-entity@golden-key",
+  "name": "add",
+  "input": "golden input",
+  "replyToInstanceId": "golden-instance",
+  "replyToExecutionId": "golden-execution",
+  "eventId": 22,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

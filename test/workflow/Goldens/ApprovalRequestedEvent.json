@@ -1,0 +1,11 @@
+{
+  "eventType": "ApprovalRequested",
+  "approvalId": "golden-approval",
+  "groupName": "golden-group",
+  "description": "golden description",
+  "timeout": "01:00:00",
+  "expiresAt": "2026-01-02T03:04:05.1234567Z",
+  "eventId": 30,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

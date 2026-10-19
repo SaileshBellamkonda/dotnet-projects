@@ -1,0 +1,8 @@
+{
+  "eventType": "EntityLockForceReleased",
+  "lockedBy": "golden-instance",
+  "reason": "golden reason",
+  "eventId": 28,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

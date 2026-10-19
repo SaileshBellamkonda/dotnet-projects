@@ -1,0 +1,14 @@
+﻿{
+  "eventType": "TurnStarted",
+  "globalResults": [
+    {
+      "taskId": 3,
+      "step": "$global/Hash",
+      "name": "order-fingerprint",
+      "result": "golden hash"
+    }
+  ],
+  "eventId": 34,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

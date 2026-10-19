@@ -1,0 +1,14 @@
+﻿{
+  "eventType": "StepFailed",
+  "taskScheduledId": 4,
+  "reason": "reason",
+  "details": "details",
+  "failureDetails": {
+    "errorType": "System.InvalidOperationException",
+    "errorMessage": "test failure",
+    "isNonRetriable": false
+  },
+  "eventId": 6,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

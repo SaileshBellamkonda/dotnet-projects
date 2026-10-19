@@ -1,0 +1,8 @@
+{
+  "eventType": "ApprovalCanceled",
+  "taskScheduledId": 30,
+  "approvalId": "golden-approval",
+  "eventId": 32,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

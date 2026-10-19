@@ -1,0 +1,13 @@
+{
+  "eventType": "EntityCallFailed",
+  "taskScheduledId": 22,
+  "reason": "entity failure",
+  "failureDetails": {
+    "errorType": "System.InvalidOperationException",
+    "errorMessage": "test failure",
+    "isNonRetriable": false
+  },
+  "eventId": 24,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

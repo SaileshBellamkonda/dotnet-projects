@@ -1,0 +1,14 @@
+﻿{
+  "eventType": "SubWorkflowFailed",
+  "taskScheduledId": 7,
+  "reason": "reason",
+  "details": "details",
+  "failureDetails": {
+    "errorType": "System.InvalidOperationException",
+    "errorMessage": "test failure",
+    "isNonRetriable": false
+  },
+  "eventId": 9,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}

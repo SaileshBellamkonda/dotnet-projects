@@ -1,0 +1,33 @@
+{
+  "completedTime": "2026-01-02T03:04:05.1234567Z",
+  "compressedSize": 0,
+  "createdTime": "2026-01-02T03:04:05Z",
+  "input": "{\"in\":1}",
+  "lastUpdatedTime": "2026-01-02T03:04:05.123Z",
+  "name": "GoldenTestOrchestration",
+  "orchestrationInstance": {
+    "instanceId": "golden-instance",
+    "executionId": "golden-execution"
+  },
+  "orchestrationStatus": "Completed",
+  "output": "{\"ok\":true}",
+  "pendingEvents": [
+    "approve",
+    "reject"
+  ],
+  "parentInstance": {
+    "name": "ParentOrchestration",
+    "orchestrationInstance": {
+      "instanceId": "golden-parent-instance",
+      "executionId": "golden-parent-execution"
+    },
+    "taskScheduleId": 3,
+    "version": "1.0"
+  },
+  "size": 0,
+  "tags": {
+    "env": "golden",
+    "owner": "phase-2a"
+  },
+  "version": "1.0"
+}

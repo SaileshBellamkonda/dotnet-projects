@@ -1,0 +1,8 @@
+{
+  "eventType": "EventRaised",
+  "name": "SomeEvent",
+  "input": "{\"x\":1}",
+  "eventId": 15,
+  "isPlayed": false,
+  "timestamp": "2026-01-02T03:04:05Z"
+}
