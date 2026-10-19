@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Ui.Tests
+	bUnit component tests for the workflow screens and the workflow module (registration, permissions, addresses),
+	against a hand-written FakeWorkflowApiClient rather than a real HTTP server - this repo's
+	fakes-over-mocking-framework convention, matching Workflow.Api.Tests' FakeWorkflowStore/FakeWorkflowClient.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Approvals/ holds a separate test project (Workflow.Ui.Approvals.Tests), mirroring src/workflow/Ui, so it is removed
+		from every default item glob.
+	-->
+	<ItemGroup>
+		<Compile Remove="Approvals\**\*" />
+		<Content Remove="Approvals\**\*" />
+		<EmbeddedResource Remove="Approvals\**\*" />
+		<None Remove="Approvals\**\*" />
+		<Resource Remove="Approvals\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The style sheet of the screens, where the colours of the dashboard charts are declared. -->
+		<None Include="..\..\..\src\workflow\Ui\wwwroot\workflow-ui.css" Link="workflow-wwwroot\workflow-ui.css" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+		<Using Include="Microsoft.Extensions.Options" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
