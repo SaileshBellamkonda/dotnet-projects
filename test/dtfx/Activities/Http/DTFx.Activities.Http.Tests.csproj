@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Hermetic unit tests for DTFx.Activities.Http: no network, no Docker, no traits.
+		The activities run over a hand-written IJsonHttpClient and over an in-process HttpMessageHandler behind the real Refit client.
+		The wire-format golden files in Goldens ship next to the test binary and are compared by DTFx.Testing.
+	-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\dtfx\Activities\Http\DTFx.Activities.Http.csproj" />
+		<ProjectReference Include="..\..\Testing\DTFx.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.DTFx.Testing" />
+	</ItemGroup>
+</Project>

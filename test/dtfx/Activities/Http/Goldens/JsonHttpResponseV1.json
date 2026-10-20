@@ -1,0 +1,25 @@
+{
+  "statusCode": "Created",
+  "content": {
+    "id": 42,
+    "lines": [
+      {
+        "sku": "A-1",
+        "quantity": 2
+      }
+    ]
+  },
+  "headers": {
+    "ETag": [
+      "\"v7\""
+    ],
+    "X-Trace": [
+      "abc",
+      "def"
+    ]
+  },
+  "rawContent": "{\"id\":42}",
+  "additionalData": {
+    "batch": "b-7"
+  }
+}

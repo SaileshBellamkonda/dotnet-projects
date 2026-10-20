@@ -1,0 +1,27 @@
+{
+  "path": "orders/42/lines",
+  "pathExpression": "items[0].id",
+  "body": {
+    "name": "widget",
+    "tags": [
+      "a",
+      "b"
+    ],
+    "nested": {
+      "count": 3,
+      "ratio": 1.5,
+      "active": true,
+      "note": null
+    }
+  },
+  "query": {
+    "expand": "lines"
+  },
+  "headers": {
+    "X-Request-Source": "nightly-sync"
+  },
+  "options": "SkipContent, OnErrorReturnContent",
+  "additionalData": {
+    "tenant": "contoso"
+  }
+}
