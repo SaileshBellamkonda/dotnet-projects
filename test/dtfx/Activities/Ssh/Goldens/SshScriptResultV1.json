@@ -1,0 +1,28 @@
+{
+  "results": [
+    {
+      "command": "systemctl is-active nginx",
+      "exitStatus": 0,
+      "output": "active\n",
+      "outputTruncated": false,
+      "errorTruncated": false,
+      "duration": "00:00:00.1200000",
+      "additionalData": {}
+    },
+    {
+      "command": "systemctl is-active postgresql",
+      "exitStatus": 3,
+      "output": "inactive\n",
+      "error": "failed\n",
+      "exitSignal": "TERM",
+      "outputTruncated": true,
+      "errorTruncated": true,
+      "duration": "00:00:00.3400000",
+      "additionalData": {}
+    }
+  ],
+  "lastExitStatus": 3,
+  "completed": false,
+  "duration": "00:00:03",
+  "additionalData": {}
+}

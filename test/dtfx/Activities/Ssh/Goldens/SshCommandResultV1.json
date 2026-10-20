@@ -1,0 +1,11 @@
+{
+  "command": "systemctl is-active nginx",
+  "exitStatus": 3,
+  "output": "inactive\n",
+  "error": "Unit nginx.service could not be found.\n",
+  "exitSignal": "TERM",
+  "outputTruncated": true,
+  "errorTruncated": true,
+  "duration": "00:00:01.5000000",
+  "additionalData": {}
+}

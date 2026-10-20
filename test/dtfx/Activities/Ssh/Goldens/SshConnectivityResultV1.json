@@ -1,0 +1,11 @@
+{
+  "connected": false,
+  "host": "ssh.example.com",
+  "port": 2222,
+  "serverVersion": "SSH-2.0-OpenSSH_9.6",
+  "hostKeyName": "ssh-ed25519",
+  "hostKeyFingerprintSha256": "dGhpcyBpcyBub3QgYSByZWFsIGZpbmdlcnByaW50",
+  "error": "Permission denied (publickey).",
+  "duration": "00:00:00.0800000",
+  "additionalData": {}
+}

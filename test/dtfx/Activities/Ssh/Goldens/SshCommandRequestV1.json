@@ -1,0 +1,10 @@
+{
+  "command": "systemctl restart nginx",
+  "connection": {
+    "host": "ssh.example.com",
+    "port": 2222
+  },
+  "options": "SkipOutput, OnErrorReturnOutput, OnNonZeroExitRaiseException",
+  "commandTimeout": "00:02:00",
+  "additionalData": {}
+}

@@ -1,0 +1,14 @@
+{
+  "commands": [
+    "systemctl is-active nginx",
+    "systemctl is-active postgresql"
+  ],
+  "connection": {
+    "host": "ssh.example.com",
+    "port": 2222
+  },
+  "options": "SkipOutput, OnErrorReturnOutput, OnNonZeroExitRaiseException",
+  "commandTimeout": "00:00:30",
+  "continueOnError": true,
+  "additionalData": {}
+}

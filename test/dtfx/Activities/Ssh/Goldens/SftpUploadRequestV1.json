@@ -1,0 +1,13 @@
+{
+  "remotePath": "/opt/app/config.json",
+  "localPath": "/var/lib/deploy/config.json",
+  "inlineContentBase64": "eyJlbmFibGVkIjp0cnVlfQ==",
+  "overwrite": false,
+  "connection": {
+    "host": "ssh.example.com",
+    "port": 2222
+  },
+  "createRemoteDirectory": true,
+  "computeSha256": true,
+  "additionalData": {}
+}

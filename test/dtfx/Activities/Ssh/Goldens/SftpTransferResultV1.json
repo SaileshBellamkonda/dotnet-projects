@@ -1,0 +1,9 @@
+{
+  "remotePath": "/opt/app/config.json",
+  "localPath": "/var/lib/deploy/config.json",
+  "byteCount": 4096,
+  "sha256": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+  "contentBase64": "eyJlbmFibGVkIjp0cnVlfQ==",
+  "duration": "00:00:01",
+  "additionalData": {}
+}
