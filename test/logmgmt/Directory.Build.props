@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	test/logmgmt/Directory.Build.props
+	Project-level MSBuild configuration for the LogMgmt test projects.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name every LogMgmt test project's root namespace is derived from, mirroring
+		src/logmgmt/Directory.Build.props, so a test shares GoldBull.LogMgmt with the production project it tests
+		instead of carrying the technology name (Grpc, PostgreSQL, Serilog) in its namespace.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>LogMgmt</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace - see test/logmgmt/Directory.Build.props. -->
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\logmgmt\Grpc\LogMgmt.Grpc.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Core.Logging" />
+	</ItemGroup>
+</Project>
