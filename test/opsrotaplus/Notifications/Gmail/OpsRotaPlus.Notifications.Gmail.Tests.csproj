@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace - see test/opsrotaplus/Notifications/Directory.Build.props. -->
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Notifications\Gmail\OpsRotaPlus.Notifications.Gmail.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup Label="Framework Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.Options" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Microsoft.Extensions.Logging.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Google.Apis.Auth.OAuth2" />
+		<Using Include="Google.Apis.Gmail.v1" />
+		<Using Include="Google.Apis.Services" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Buffers.Text" />
+		<Using Include="System.Security.Cryptography" />
+	</ItemGroup>
+</Project>
