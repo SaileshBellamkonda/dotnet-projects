@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Hermetic unit tests for DTFx.Activities.Mail: no external network, no Docker, no traits.
+		The SMTP delivery runs against a listener the tests start on the loopback interface, which speaks just enough SMTP to accept a message and records what it receives.
+		The wire-format golden files in Goldens ship next to the test binary and are compared by DTFx.Testing.
+	-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\dtfx\Activities\Mail\DTFx.Activities.Mail.csproj" />
+		<ProjectReference Include="..\..\Testing\DTFx.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Net.Mail" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.DTFx.Testing" />
+	</ItemGroup>
+</Project>

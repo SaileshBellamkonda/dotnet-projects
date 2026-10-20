@@ -1,0 +1,19 @@
+{
+  "from": "sender@example.test",
+  "to": [
+    "ada@example.test",
+    "grace@example.test"
+  ],
+  "subject": "Weekly report",
+  "body": "<p>Hello <b>team</b></p>",
+  "isBodyHtml": true,
+  "cc": [
+    "ops@example.test"
+  ],
+  "replyTo": [
+    "noreply@example.test"
+  ],
+  "additionalData": {
+    "tenant": "contoso"
+  }
+}
