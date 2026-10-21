@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace - see test/opsrotaplus/Notifications/Directory.Build.props. -->
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Notifications\Sinch\OpsRotaPlus.Notifications.Sinch.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Sinch" />
+		<Using Include="Sinch.SMS" />
+		<Using Include="Sinch.SMS.Batches" />
+		<Using Include="Sinch.Voice" />
+		<Using Include="Sinch.Voice.Callouts.Callout" />
+		<Using Include="Sinch.Voice.Calls" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup Label="Framework Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.Options" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Microsoft.Extensions.Logging.Abstractions" />
+	</ItemGroup>
+</Project>
