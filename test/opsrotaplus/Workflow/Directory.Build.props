@@ -1,0 +1,24 @@
+<!--
+	test/opsrotaplus/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the OpsRotaPlus workflow test projects.
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name the test's root namespace is derived from, mirroring src/opsrotaplus/Workflow/Directory.Build.props
+		for the production projects it tests, so both sides share GoldBull.OpsRotaPlus.Workflow.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+	- Ensures the workflow test projects inherit global versioning, naming, and build settings.
+
+	For more info, see:
+	https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-build
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Workflow</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Workflow.Abstractions.Tests
+	Tests of the OpsRotaPlus workflow-step contracts: the shape every step interface must keep.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace - see test/opsrotaplus/Workflow/Directory.Build.props. -->
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\Abstractions\OpsRotaPlus.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
