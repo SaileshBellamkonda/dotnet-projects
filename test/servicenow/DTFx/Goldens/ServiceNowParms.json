@@ -1,0 +1,12 @@
+{
+  "displayValuePreference": "all",
+  "inputUsesDisplayValue": true,
+  "excludeReferenceLink": true,
+  "fields": [
+    "number",
+    "short_description",
+    "state"
+  ],
+  "queryNoDomain": true,
+  "view": "list"
+}

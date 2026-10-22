@@ -1,0 +1,33 @@
+{
+  "outcomes": [
+    {
+      "id": "INC0010007",
+      "group": "Storage",
+      "primaryId": "INC0010001",
+      "status": "Resolved"
+    },
+    {
+      "id": "INC0010008",
+      "group": "Storage",
+      "primaryId": "INC0010001",
+      "status": "NotFound"
+    },
+    {
+      "id": "INC0010007",
+      "group": "Storage",
+      "primaryId": "INC0010001",
+      "status": "Failed",
+      "errorCode": "ResolveFailed",
+      "error": "The update was rejected."
+    },
+    {
+      "id": "INC0010010",
+      "group": "Storage",
+      "primaryId": "INC0010001",
+      "status": "Skipped"
+    }
+  ],
+  "additionalData": {
+    "source": "nightly-sync"
+  }
+}

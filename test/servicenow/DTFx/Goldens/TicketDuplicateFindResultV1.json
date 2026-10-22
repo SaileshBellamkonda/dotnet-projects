@@ -1,0 +1,79 @@
+{
+  "duplicates": {
+    "Network": {
+      "INC0010001": {
+        "Network": [
+          {
+            "id": "INC0010007",
+            "recordId": "sys-INC0010007",
+            "group": "Network",
+            "fields": {
+              "short_description": "Disk full on INC0010007",
+              "priority": "2",
+              "assigned_to": null
+            }
+          }
+        ],
+        "Storage": [
+          {
+            "id": "INC0010012",
+            "recordId": "sys-INC0010012",
+            "group": "Storage",
+            "fields": {
+              "short_description": "Disk full on INC0010012",
+              "priority": "2",
+              "assigned_to": null
+            }
+          },
+          {
+            "id": "INC0010013",
+            "recordId": "sys-INC0010013",
+            "group": "Storage",
+            "fields": {
+              "short_description": "Disk full on INC0010013",
+              "priority": "2",
+              "assigned_to": null
+            }
+          }
+        ]
+      }
+    }
+  },
+  "primaries": {
+    "INC0010001": {
+      "id": "INC0010001",
+      "recordId": "sys-INC0010001",
+      "group": "Network",
+      "fields": {
+        "short_description": "Disk full on INC0010001",
+        "priority": "2",
+        "assigned_to": null
+      }
+    }
+  },
+  "groups": [
+    {
+      "group": "Network",
+      "order": 1,
+      "fetched": 120,
+      "truncated": true,
+      "primaries": 2,
+      "duplicates": 3,
+      "skipped": 4
+    },
+    {
+      "group": "Storage",
+      "order": 0,
+      "fetched": 501,
+      "truncated": false,
+      "primaries": 0,
+      "duplicates": 2,
+      "skipped": 0
+    }
+  ],
+  "comparisons": 4200,
+  "comparisonsTruncated": true,
+  "additionalData": {
+    "source": "nightly-sync"
+  }
+}

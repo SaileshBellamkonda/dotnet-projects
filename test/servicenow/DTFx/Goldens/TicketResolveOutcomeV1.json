@@ -1,0 +1,8 @@
+{
+  "id": "INC0010007",
+  "group": "Storage",
+  "primaryId": "INC0010001",
+  "status": "Failed",
+  "errorCode": "ResolveFailed",
+  "error": "The update was rejected."
+}

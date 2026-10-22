@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Hermetic unit tests for the ServiceNow DTFx product: the ticket-dedup contracts, planning and validation (ServiceNow.DTFx.Abstractions), the dedup orchestrations and their
+		replay harness (Harness/, Orchestrations/), and the ServiceNow Table API, Import API and ticket-dedup activities (ServiceNow.DTFx). One project covers both src projects:
+		internals are reached through the InternalsVisibleTo entries the src projects declare for this assembly. No Docker, no network, no traits - HTTP is answered in process by
+		StubServiceNowHandler.
+		LLL.DurableTask.EFCore.InMemory is the real in-process Durable Task engine that the orchestration harness runs the orchestrations on; its version is centralized in
+		Directory.Packages.props. The wire-format golden files live in the Goldens folder, are copied to the output directory and are compared by DTFx.Testing.WireGolden.
+	-->
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\servicenow\DTFx\ServiceNow.DTFx.csproj" />
+		<ProjectReference Include="..\..\..\src\servicenow\DTFx\Abstractions\ServiceNow.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\dtfx\Testing\DTFx.Testing.csproj" />
+		<ProjectReference Include="..\Testing\ServiceNow.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="DurableTask.Core.Exceptions" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<!-- Only the golden check is taken from DTFx.Testing: its CapturingLogger and TestMeterFactory record differently and would clash with the ServiceNow ones. -->
+		<Using Include="GoldBull.DTFx.Testing.WireGolden" Alias="WireGolden" />
+		<Using Include="GoldBull.ServiceNow.Testing" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+{
+  "transformMap": "Incident import map",
+  "table": "incident",
+  "displayName": "number",
+  "displayValue": "INC0010001",
+  "recordLink": "https://example.service-now.com/api/now/table/incident/0123456789abcdef0123456789abcdef",
+  "status": "inserted",
+  "sysId": "0123456789abcdef0123456789abcdef",
+  "errorMessage": "Field 'caller_id' is mandatory."
+}

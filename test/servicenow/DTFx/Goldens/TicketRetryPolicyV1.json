@@ -1,0 +1,6 @@
+{
+  "maxAttempts": 5,
+  "firstInterval": "00:00:01",
+  "backoffCoefficient": 1.5,
+  "maxInterval": "00:00:30"
+}

@@ -1,0 +1,9 @@
+{
+  "group": "Network",
+  "order": 1,
+  "fetched": 120,
+  "truncated": true,
+  "primaries": 2,
+  "duplicates": 3,
+  "skipped": 4
+}

@@ -1,0 +1,18 @@
+{
+  "queryString": "active=true^priority<3",
+  "limit": 50,
+  "offset": 100,
+  "noCount": true,
+  "queryCategory": "reports",
+  "suppressPaginationHeader": true,
+  "displayValuePreference": "all",
+  "inputUsesDisplayValue": true,
+  "excludeReferenceLink": true,
+  "fields": [
+    "number",
+    "short_description",
+    "state"
+  ],
+  "queryNoDomain": true,
+  "view": "list"
+}

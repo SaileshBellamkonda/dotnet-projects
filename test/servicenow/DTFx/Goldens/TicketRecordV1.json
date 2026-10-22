@@ -1,0 +1,10 @@
+{
+  "id": "INC0010001",
+  "recordId": "sys-INC0010001",
+  "group": "Network",
+  "fields": {
+    "short_description": "Disk full on INC0010001",
+    "priority": "2",
+    "assigned_to": null
+  }
+}

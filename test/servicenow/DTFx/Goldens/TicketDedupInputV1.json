@@ -1,0 +1,86 @@
+{
+  "ticketType": "incident",
+  "assignmentGroups": [
+    "Network",
+    "Storage"
+  ],
+  "comparisonRule": {
+    "and": [
+      {
+        "==": [
+          {
+            "var": "primary.short_description"
+          },
+          {
+            "var": "candidate.short_description"
+          }
+        ]
+      },
+      {
+        "==": [
+          {
+            "var": "primary.priority"
+          },
+          2
+        ]
+      }
+    ]
+  },
+  "ticketFilter": "active=true^priority<3",
+  "fields": [
+    "number",
+    "short_description"
+  ],
+  "comparisonFields": [
+    "description"
+  ],
+  "exactMatchFields": [
+    "cmdb_ci"
+  ],
+  "derivedFields": [
+    {
+      "name": "body",
+      "source": "description",
+      "steps": [
+        {
+          "op": "Replace",
+          "mode": "Contains",
+          "pattern": "\\d+",
+          "replacement": "#",
+          "group": 1,
+          "options": "IgnoreCase",
+          "separator": ";"
+        },
+        {
+          "op": "Normalize",
+          "options": "Trim",
+          "separator": "\n"
+        }
+      ],
+      "skipIfEmpty": false
+    }
+  ],
+  "scope": "All",
+  "orderBy": "opened_at",
+  "orderDescending": true,
+  "maxTicketsPerGroup": 250,
+  "useDisplayValues": true,
+  "dryRun": true,
+  "resolution": {
+    "fields": {
+      "state": "7",
+      "close_notes": "Duplicate of {primary.id}"
+    }
+  },
+  "resolveBatchSize": 25,
+  "serviceKey": "prod-snow",
+  "retry": {
+    "maxAttempts": 5,
+    "firstInterval": "00:00:01",
+    "backoffCoefficient": 1.5,
+    "maxInterval": "00:00:30"
+  },
+  "additionalData": {
+    "source": "nightly-sync"
+  }
+}

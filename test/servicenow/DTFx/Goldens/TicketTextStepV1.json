@@ -1,0 +1,9 @@
+{
+  "op": "Replace",
+  "mode": "Contains",
+  "pattern": "\\d+",
+  "replacement": "#",
+  "group": 1,
+  "options": "IgnoreCase",
+  "separator": ";"
+}

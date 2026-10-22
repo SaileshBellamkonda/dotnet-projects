@@ -1,0 +1,21 @@
+{
+  "name": "body",
+  "source": "description",
+  "steps": [
+    {
+      "op": "Replace",
+      "mode": "Contains",
+      "pattern": "\\d+",
+      "replacement": "#",
+      "group": 1,
+      "options": "IgnoreCase",
+      "separator": ";"
+    },
+    {
+      "op": "Normalize",
+      "options": "Trim",
+      "separator": "\n"
+    }
+  ],
+  "skipIfEmpty": false
+}
