@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Tests for the ServiceNow workflow product: the ticket-dedup contracts, planning and validation
+		(ServiceNow.Workflow.Abstractions), the dedup workflow and its replay harness (Harness/, Workflows/), and the
+		ServiceNow step implementations (Steps/). One project covers both src projects, the way NetTiller.Workflow.Tests
+		covers NetTiller.Workflow and its Abstractions: internals are reached through the InternalsVisibleTo entries the
+		src projects declare for this assembly.
+	-->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\servicenow\Workflow\ServiceNow.Workflow.csproj" />
+		<!-- Listed although the implementation already brings it: the tests name its contracts, planning and validation types themselves. -->
+		<ProjectReference Include="..\..\..\src\servicenow\Workflow\Abstractions\ServiceNow.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\Testing\ServiceNow.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ServiceNow.Testing" />
+	</ItemGroup>
+</Project>
