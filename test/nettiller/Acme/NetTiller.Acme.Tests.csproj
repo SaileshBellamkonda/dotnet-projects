@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Acme.Tests
+	The acceptance tests of the extension surface of NetTiller.Core, written the way a package outside NetTiller writes its verbs: Acme is a stand-in for a third-party package, and its verbs claim what they register with the public feature operations
+	(Select, Add, Remove, Update, FeatureRecording.Effective) under an owner constant that is the full name of this assembly, the way every package does.
+	Each scenario builds a service collection with AddNetTiller and reads the feature catalog of the provider, or the features in force at registration time, as a host or a verb does: the exclusive seam of the container (two builders, one builder, another owner),
+	an item of a collection that another owner added, the removal of an item that is not there, the update of an item that is not there, and the read at registration.
+	The project references NetTiller.Core and the shared test library NetTiller.TestKit (the contract scenarios of the feature verbs run on the verbs of Acme), and the core grants it no InternalsVisibleTo: it sees what a package sees, and a test of the project checks that the core grants it nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the scenarios build a ServiceProvider to read the feature catalog and the validation of the options. NetTiller.Core references the abstractions package only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
