@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.TestKit
+	The test code that more than one NetTiller test project needs, shared as a library instead of as source files linked into each project:
+	- TestDoubles/: the transcript simulators (ScriptedDeviceTransport and one stateful script per platform), the captures of real devices and the shared fakes that package tests use (a fake driver context, a descriptor driver, candidate-configuration and
+	setup-latency devices, a wall-clock transport, test sessions); the fake clock of the simulators (ManualTimeProvider) is a type of the test-support package NetTiller.Testing, which the kit references and every project that references the kit therefore sees,
+	- Fixtures/: the helpers of the tests that scan sources (the folders and the comment stripping), the in-process FxSsh server and its device catalogue, the OpenSSH target and lab fixtures (Testcontainers, with the Docker engine probe from ContainerLab.Testing),
+	- Live/: the helpers of the live tier (a Linux node, its client and the measurements) and of the RouterOS labs of the live, workflow and Durable Task integration projects (the first-login preparation of a fresh router, the listing reader, the retry of a login the router refuses), together with the fixtures of the workflow and Durable Task integration projects that need neither engine nor the lab library (the image resolution of the labs, the SSH settings of a lab domain, the held command and the best-effort cleanup, the interface-state seam with its name map, the kernel captures and parser, the device log and faults of the simulated ports),
+	- Drivers/: the registry and normalizer helpers that run the drivers of the umbrella package in the tests (AllDrivers, ProbeDevices, TestNormalizers, TestRegistries),
+	- Contracts/: the framework-neutral scenario sets (no test framework, no reflection) that are built on the doubles of this library or on the SSH package (the SSH channel provider, the session write gate and the connection guard) and the harness interfaces an implementation supplies; every other scenario set (transport, structured output parser, driver, transcript sink, lease coordinator and store, capability provider, feature verb and the governance seams) is a public part of the test-support package NetTiller.Testing,
+	- Adapters/: the xunit entry points of all those scenario sets, those of NetTiller.Testing as well as the ones in Contracts/, abstract test classes that a test project derives from and gives its harness (one [Fact] per scenario, named like the scenario).
+	It is a plain library, not a test project: its name does not end in .Tests, so the shared build files do not turn it into an executable test host or add xunit.v3.mtp-v2 to it. It declares the two
+	xunit packages its fixtures need (xunit.v3.extensibility.core for IAsyncLifetime and the fixture contracts, xunit.v3.assert for the lab helpers) at the version the test projects get from xunit.v3.mtp-v2,
+	so that a test process loads one xunit.
+	The types stay internal unless xunit or the tests of a package need them public (the contract suites that remain here and the shared fakes of TestDoubles/): a consuming test assembly that uses an internal type is named in an InternalsVisibleTo item below,
+	and one that uses only the public types needs no entry. The assembly fixture registrations ([assembly: AssemblyFixture])
+	and the xunit collection definitions stay in the consuming projects, which decide what their test process shares.
+	It references NetTiller.Core, the test-support package NetTiller.Testing (the fake clock, the fake device and the contract scenario sets), the umbrella package of the device drivers and the two protocol packages (the doubles use only the public IDeviceTransport), and it must never reach the workflow engine, the DTFx product or ASP.NET Core:
+	the standalone integration project reaches it, and test/architecture asserts that closure.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="FxSsh" />
+		<!-- The live tier builds a real service provider (AddNetTiller); the ASP.NET Core and Generic Host packages stay out of the library. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Testcontainers" />
+		<PackageReference Include="xunit.v3.assert" />
+		<PackageReference Include="xunit.v3.extensibility.core" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<!-- The test-support package: the fake clock that the doubles and every consuming test project use, and the fake device. It never references this library. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<!-- The umbrella package of the device drivers, so that the test hosts built from the kit can add its driver verbs. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<!-- The live tier and the probes build a real client, which reaches a device over the SSH transport package; the scripted Telnet client adds the Telnet transport package. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Telnet\NetTiller.Protocol.Telnet.csproj" />
+		<!-- The Docker engine probe and the machine-wide deploy lock, shared with the foundation ContainerLab tests. -->
+		<ProjectReference Include="..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<!-- The test assemblies that use internal doubles and fixtures. A new consumer of an internal type is added here and nowhere else. -->
+	<ItemGroup Label="Consuming test assemblies">
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Ssh.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Core.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Workflow.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Workflow.Steps.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.DTFx.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.DTFx.Activities.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.Workflow.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.Standalone.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.DTFx.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Health.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Resilience.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Profiles.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Governance.PolicyEngine.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Governance.DenyLists.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.MikroTik.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Nokia.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.PaloAlto.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Juniper.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Fortinet.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Huawei.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Linux.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Frr.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Vyos.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Arista.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Drivers.Cisco.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Governance.Approval.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Governance.AuditChain.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<!-- Only the .Tests projects get this using from test/Directory.Build.targets. -->
+	<ItemGroup Label="Package Usings">
+		<Using Include="Xunit" />
+	</ItemGroup>
+
+	<!--
+		The usings of this project's own compilation. build/Project.props carries the same list, without GoldBull.ContainerLab.Testing,
+		for the projects that reference the kit: a consuming project that wants that namespace reaches it through its own reference.
+	-->
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+		<Using Include="GoldBull.NetTiller.TestKit.Adapters" />
+		<Using Include="GoldBull.NetTiller.TestKit.Contracts" />
+		<Using Include="GoldBull.NetTiller.TestKit.Drivers" />
+		<Using Include="GoldBull.NetTiller.TestKit.Fixtures" />
+		<Using Include="GoldBull.NetTiller.TestKit.Live" />
+		<Using Include="GoldBull.NetTiller.TestKit.TestDoubles" />
+	</ItemGroup>
+</Project>

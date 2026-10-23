@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.NetTiller.TestKit.Adapters" />
+		<Using Include="GoldBull.NetTiller.TestKit.Contracts" />
+		<Using Include="GoldBull.NetTiller.TestKit.Drivers" />
+		<Using Include="GoldBull.NetTiller.TestKit.Fixtures" />
+		<Using Include="GoldBull.NetTiller.TestKit.Live" />
+		<Using Include="GoldBull.NetTiller.TestKit.TestDoubles" />
+	</ItemGroup>
+</Project>
