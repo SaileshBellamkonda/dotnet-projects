@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the DI tests run a Generic Host to prove ValidateOnStart fails host start. NetTiller itself references no hosting package. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<!-- Test-only: the Docker-tier tests in Integration/ start a throwaway OpenSSH container through the shared SSH target fixture (NetTiller.TestKit). -->
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<!-- The directory of these test sources, baked into the assembly at build time: the source-scanning contract tests find the product and test folders without depending on the runner's working directory. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>NetTillerCoreTestsDirectory</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Core.Drivers.Platforms" />
+	</ItemGroup>
+
+	<!-- NetTiller.TestKit holds doubles of the same names for the governance and driver tests; in this project the names mean the captures of its own telemetry tests. -->
+	<ItemGroup Label="Aliases">
+		<Using Include="GoldBull.NetTiller.Core.Telemetry.LoggedEvent" Alias="LoggedEvent" />
+		<Using Include="GoldBull.NetTiller.Core.Telemetry.ThrowingLogger" Alias="ThrowingLogger" />
+	</ItemGroup>
+</Project>
