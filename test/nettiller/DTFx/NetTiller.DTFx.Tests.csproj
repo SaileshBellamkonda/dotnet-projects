@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		LLL.DurableTask.EFCore.InMemory is the real in-process Durable Task engine that the orchestration harness
+		(Harness/) runs the orchestrations on. Its version is already centralized in Directory.Packages.props.
+	-->
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+	</ItemGroup>
+
+	<!-- Activities/ is a separate test project nested inside this one's directory - remove it from every default item glob. -->
+	<ItemGroup>
+		<Compile Remove="Activities\**\*" />
+		<Content Remove="Activities\**\*" />
+		<EmbeddedResource Remove="Activities\**\*" />
+		<None Remove="Activities\**\*" />
+		<Resource Remove="Activities\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\NetTiller.DTFx.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<!-- The port profile activity and its mapper: the tests of the planners and the fake activities of the replay harness serve the data of the built-in profiles the way the activity returns it. -->
+		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<!-- The port-state profile of a platform and the reader of the driver registry: the profile of a built-in platform is read through it, as the port profile activity reads it. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<!-- FrrVtyshCaptures, the text a real FRR vtysh printed, which the port-down classifier tests use and the DTFx integration project renders too. -->
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="DurableTask.Core.Exceptions" />
+	</ItemGroup>
+</Project>

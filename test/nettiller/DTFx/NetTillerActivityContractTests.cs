@@ -1,0 +1,156 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Reflection;
+
+namespace GoldBull.NetTiller.DTFx;
+
+/// <summary>
+/// Unit tests for the activity interfaces' shape: names, versions, and the DTFx conventions every activity contract follows.
+/// </summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class NetTillerActivityContractTests
+{
+	private static readonly Type[] _interfaces =
+	[
+		typeof(INetTillerCommandActivities),
+		typeof(INetTillerConfigActivities),
+		typeof(INetTillerFileActivities),
+	];
+
+	private static IEnumerable<(MethodInfo Method, ActivityAttribute Attribute)> Activities()
+		=> _interfaces
+			.SelectMany(static type => type.GetMethods())
+			.Select(static method => (method, method.GetCustomAttribute<ActivityAttribute>()!));
+
+	#region Activity names
+
+	/// <summary>
+	/// Verifies the exact set of activity names and versions.
+	/// </summary>
+	[Fact]
+	public void Activities_HaveExpectedNamesAndVersions()
+	{
+		// Act
+		string[] names = [.. Activities().Select(static a => $"{a.Attribute.Name}@{a.Attribute.Version}").Order(StringComparer.Ordinal)];
+
+		// Assert
+		Assert.Equal(
+			[
+				"NetTiller/Command/Send@V2",
+				"NetTiller/Command/SendBatch@V2",
+				"NetTiller/Config/Commit@V2",
+				"NetTiller/Config/Get@V2",
+				"NetTiller/Config/Save@V2",
+				"NetTiller/Config/Send@V2",
+				"NetTiller/Connection/Test@V2",
+				"NetTiller/Device/Detect@V2",
+				"NetTiller/File/Download@V2",
+				"NetTiller/File/Upload@V2",
+				"NetTiller/Port/Profile@V2",
+			],
+			names);
+	}
+
+	/// <summary>
+	/// Verifies that the <c>ACT_*</c> constants of <see cref="NetTillerDTFxConstants"/> are exactly the names and versions of the <c>[Activity]</c> attributes: every attribute is a constant pair, every constant pair is used by
+	/// one attribute, and each name has a version constant of its own (so an attribute written with a literal, or a constant nobody uses, fails here).
+	/// </summary>
+	[Fact]
+	public void Activities_UseTheNamedConstantsAndEveryConstantIsUsed()
+	{
+		// Arrange
+		FieldInfo[] fields = [.. typeof(NetTillerDTFxConstants).GetFields(BindingFlags.Public | BindingFlags.Static)];
+		string[] constantNames = [.. fields.Where(static field => field.Name.StartsWith("ACT_", StringComparison.Ordinal) && field.Name.EndsWith("_NAME", StringComparison.Ordinal)).Select(static field => field.Name)];
+		(string Name, string Version)[] constants = [.. constantNames.Select(name =>
+		(
+			Name: (string)fields.Single(field => field.Name == name).GetRawConstantValue()!,
+			Version: (string)fields.Single(field => field.Name == $"{name[..^"_NAME".Length]}_VERSION").GetRawConstantValue()!
+		)).Order()];
+
+		// Act
+		(string Name, string Version)[] attributes = [.. Activities().Select(static a => (a.Attribute.Name, a.Attribute.Version)).Order()];
+
+		// Assert
+		Assert.NotEmpty(constants);
+		Assert.Equal(constants, attributes);
+		Assert.Equal(constants.Length, constants.Distinct().Count());
+	}
+
+	/// <summary>
+	/// Verifies the method names that pair with each activity name.
+	/// </summary>
+	[Fact]
+	public void Activities_HaveExpectedMethodNames()
+	{
+		// Act
+		string[] methods = [.. Activities().Select(static a => a.Method.Name).Order(StringComparer.Ordinal)];
+
+		// Assert
+		Assert.Equal(
+			[
+				"CommitConfigV2Async",
+				"DetectDeviceTypeV2Async",
+				"DownloadFileV2Async",
+				"GetConfigV2Async",
+				"GetPortProfileV2Async",
+				"SaveConfigV2Async",
+				"SendCommandV2Async",
+				"SendCommandsV2Async",
+				"SendConfigV2Async",
+				"TestConnectionV2Async",
+				"UploadFileV2Async",
+			],
+			methods);
+	}
+
+	#endregion
+
+	#region Conventions
+
+	/// <summary>
+	/// Verifies that every activity method has a single request parameter, no cancellation token, and returns a task of a V2 result.
+	/// </summary>
+	[Fact]
+	public void Activities_FollowDtfxConventions()
+	{
+		foreach ((MethodInfo method, _) in Activities())
+		{
+			// Act
+			ParameterInfo[] parameters = method.GetParameters();
+			Type returnType = method.ReturnType;
+
+			// Assert
+			ParameterInfo request = Assert.Single(parameters);
+			Assert.EndsWith("RequestV2", request.ParameterType.Name, StringComparison.Ordinal);
+			Assert.DoesNotContain(parameters, static p => p.ParameterType == typeof(CancellationToken));
+			Assert.True(returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Task<>), $"{method.Name} must return Task<T>.");
+			Assert.EndsWith("V2", returnType.GetGenericArguments()[0].Name, StringComparison.Ordinal);
+			Assert.EndsWith("V2Async", method.Name, StringComparison.Ordinal);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that all request and result DTOs derive from the DTFx base types.
+	/// </summary>
+	[Fact]
+	public void RequestAndResultDtos_DeriveFromBaseTypes()
+	{
+		// Act
+		Type[] dtos = [.. typeof(DeviceCommandRequestV2).Assembly.GetExportedTypes()
+			.Where(static type => type.Name.EndsWith("RequestV2", StringComparison.Ordinal) || type.Name.EndsWith("ResultV2", StringComparison.Ordinal) || type == typeof(DeviceConfigSnapshotV2))];
+
+		// Assert
+		Assert.NotEmpty(dtos);
+		Assert.All(dtos, static type =>
+		{
+			bool isRequest = type.Name.EndsWith("RequestV2", StringComparison.Ordinal);
+			Assert.True(isRequest ? type.IsSubclassOf(typeof(BaseInput)) : type.IsSubclassOf(typeof(BaseResult)), $"{type.Name} must derive from the matching DTFx base type.");
+			Assert.False(type.IsSealed, $"{type.Name} must be non-sealed like every V2 DTO.");
+		});
+	}
+
+	#endregion
+}
