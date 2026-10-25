@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Arista.Tests
+	Tests of the Arista driver package: the driver of Arista EOS played against scripted devices, its platform description, its detection fingerprint, config family and configuration rules and port-state profile, the verbs that add and remove it on the drivers scope, and the verbs that add, remove and replace its embedded templates on the templates scope of a template engine. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Arista\NetTiller.Drivers.Arista.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
