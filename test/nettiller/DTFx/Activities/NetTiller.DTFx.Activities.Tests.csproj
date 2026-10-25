@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		LLL.DurableTask.EFCore.InMemory is the in-process Durable Task engine that the registration tests resolve the worker on: the worker is built from the creators of the whole collection when its hosted service is
+		resolved, which is where a name and version registered twice is refused. Its version is centralized in Directory.Packages.props.
+	-->
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<!-- The port-state profile that the port profile activity serves, and the builder methods that attach one to a platform (AddPortStateProfile, UpdatePortStateProfile). -->
+		<ProjectReference Include="..\..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<!-- The fake clock (ManualTimeProvider, a type of NetTiller.Testing that the shared test library NetTiller.TestKit references) is the one double that these tests use; NetTiller.Testing.Tests pins its semantics (ManualTimeProviderTests, ManualTimeProviderTimerTests). -->
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+</Project>
