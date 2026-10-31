@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Huawei.Tests
+	Tests of the Huawei driver package: the drivers of Huawei VRP and VRPv8 played against scripted devices, its platform description, its detection fingerprint, config family and configuration rules and port-state profile, the verbs that add and remove it on the drivers scope, and the verbs that add, remove and replace its embedded templates on the templates scope of a template engine. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- GBNP0001: the project tests the experimental Huawei package. -->
+		<NoWarn>$(NoWarn);GBNP0001</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Huawei\NetTiller.Drivers.Huawei.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
