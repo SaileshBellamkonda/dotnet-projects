@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Frr.Tests
+	Tests of the Frr driver package: the driver of FRRouting (the vtysh shell) played against scripted devices (the replies are captures of a real FRR 10.7.1), its platform description, its detection fingerprints and port-state profile, and the verbs that add and remove it on the drivers scope. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Frr\NetTiller.Drivers.Frr.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
