@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Cisco.Tests
+	Tests of the Cisco driver package: the drivers of Cisco IOS, IOS XR, NX-OS and the ASA played against scripted devices, their platform descriptions, detection fingerprints, config families and configuration rules, the port-state profiles, the command set of the IOS file transfer, the verbs that add and remove them on the drivers scope, and the verbs that add, remove and replace its embedded templates on the templates scope of a template engine, read through a real container that uses the TextExtract engine. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Cisco\NetTiller.Drivers.Cisco.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<!-- Test-only: the TextExtract template engine (UseTextExtractTemplates), so that the packs of the package are read the way a host reads them; the Cisco package does not reference it. -->
+		<ProjectReference Include="..\..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+		<!-- Test-only: reads the catalog of the template folder (TemplateCatalog.Parse); the Cisco package does not reference it. -->
+		<ProjectReference Include="..\..\..\..\src\foundation\TextExtract\TextExtract.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
