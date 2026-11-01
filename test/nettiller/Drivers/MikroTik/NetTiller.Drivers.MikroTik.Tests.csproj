@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.MikroTik.Tests
+	Tests of the MikroTik driver package: the driver of MikroTik RouterOS 7 played against scripted devices (the replies are captures of a real RouterOS 7.23.8 Cloud Hosted Router), its platform description, its detection fingerprint and port-state profile,
+	its configuration rules, and the verbs that add and remove it on the drivers scope. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\MikroTik\NetTiller.Drivers.MikroTik.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
