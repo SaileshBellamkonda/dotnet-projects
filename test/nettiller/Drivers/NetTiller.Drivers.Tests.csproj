@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Tests
+	Tests of the umbrella package that supplies the device drivers: the verbs it adds to the drivers scope of the NetTiller builder and to the templates scope of a template engine. The tests observe the verbs through public surfaces only, a recording builder that the verbs are called on and
+	the driver registry and the feature log of a container that a host builds with AddNetTiller, because the model that the drivers scope keeps is internal to NetTiller.Core, which grants this project nothing. No container beyond the one a
+	test builds in memory, and no external server.
+
+	The Templates folder holds the aggregate tests of the template folders of all vendors: they read the template folders, the platform files and the project files of the repository from the disk (the repository root is found above the test binaries),
+	and the project closure of this project names the vendor projects. The tests name the eleven vendors and the nine template folders and their totals themselves, so a new vendor needs an edit to them as well. The reference to the TextExtract project reads the catalogs of those folders.
+
+	The Detection folder holds the tests of the detection of a device across the vendor drivers: a host adds a subset of the vendor drivers, and the signature detector of its registry recognizes devices that a scripted shell plays through the public session API.
+	The scripted shell and its clock are in the folder, so the project needs no reference to the test kit. The tests pin that the specific fingerprints of the router platforms outrank the shared kernel-line fingerprint of Linux, whichever subset the host adds.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		The test project of each vendor is nested inside this project's own directory: remove its folder from every default item glob. The names are explicit and not a blanket pattern, because the folders of this project that are
+		not a vendor's (Templates, Detection) are its own. The list grows by one folder with each vendor project that moves in, and VendorFolderExcludesTests holds it to the vendor folders on disk.
+	-->
+	<ItemGroup>
+		<Compile Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<Content Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<EmbeddedResource Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<None Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+		<Resource Remove="MikroTik\**\*;Nokia\**\*;PaloAlto\**\*;Juniper\**\*;Fortinet\**\*;Huawei\**\*;Linux\**\*;Frr\**\*;Vyos\**\*;Arista\**\*;Cisco\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<!-- Test-only: reads the catalogs of the template folders of the vendors (TemplateCatalog.Parse); the umbrella package does not reference it. -->
+		<ProjectReference Include="..\..\..\src\foundation\TextExtract\TextExtract.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
