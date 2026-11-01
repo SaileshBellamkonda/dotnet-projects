@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Linux.Tests
+	Tests of the Linux driver package: the driver of a Linux shell played against scripted devices, its platform description, its detection fingerprint and port-state profile, the command set of the file transfer to a Linux host (played against scripted shells, and its scripts run by a real shell), the verbs that add, remove and update the driver on the drivers scope, and the verbs that add, remove and replace its embedded templates on the templates scope of a template engine. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Linux\NetTiller.Drivers.Linux.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
