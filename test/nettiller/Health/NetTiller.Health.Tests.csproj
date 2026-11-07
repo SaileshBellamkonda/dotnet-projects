@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Health.Tests
+	Tests of the health package: the checks of the engine, the session pool, the device slots, the session closes and each credential domain, the checks that a package contributes, and the verbs that add and remove them.
+	The checks are tested against snapshots that a test writes out in full, so no counter of the engine is needed: the numbers of the snapshot are the whole input of a check. The registrations are tested in a container that reads a snapshot
+	taken from a test source, and the end-to-end tests drive a real client against a scripted device and read the public snapshot. No external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Health\NetTiller.Health.csproj" />
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the registration tests build a ServiceProvider and a health check service, with logging. NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+</Project>
