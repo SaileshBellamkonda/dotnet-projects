@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Drivers.Vyos.Tests
+	Tests of the Vyos package: the driver of VyOS played against scripted devices (the replies are captures of a real VyOS 2026.03), its platform description with the two aliases, its detection fingerprints, port-state profile and config family switches, the verbs that add and remove it on the drivers scope, and the verbs that add, remove and replace its embedded templates on the templates scope of a template engine. The package is reached through its public verbs and the internals it grants to this project; NetTiller.Core grants this project nothing.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Vyos\NetTiller.Drivers.Vyos.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
