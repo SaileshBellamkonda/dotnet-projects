@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Governance.AuditChain.Tests
+	Tests of the audit chain package: its options and their validation, the verbs that add a hash-chained audit to the governance of a container and remove it (what they record in the feature log, what they register, what a removal takes out and what it leaves
+	alone), the record and the sink that write the chain (the exact lines and hashes, the destination, the limit of pending records, the failures), the verifier and its tamper cases, the audit through the real client with scripted devices (the chain holds the
+	records of the operations, the dry-run marker and no command text), the binding of the options to their configuration section and the validation at host start, and what the package is made of. The verbs are tested through the container and the generic host; the
+	internals the package grants to this project are used for the sink, the record and the registrations. No external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\AuditChain\NetTiller.Governance.AuditChain.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider) and the generic host, whose start runs the validation at start of the options; NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+</Project>
