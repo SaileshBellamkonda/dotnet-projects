@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Governance.PolicyEngine.Tests
+	Tests of the policy engine package: its options and their validation, the verb that adds the engine to the governance of a container (what it records in the feature log, what it registers, what it leaves alone), the binding of the
+	configuration section and the validation at host start, and what the package is made of. The verb is tested through the container and the generic host; the validator is reached through the internals the package grants to this project.
+	No external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\PolicyEngine\NetTiller.Governance.PolicyEngine.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider) and the generic host, whose start runs the validation at start of the options; NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+</Project>
