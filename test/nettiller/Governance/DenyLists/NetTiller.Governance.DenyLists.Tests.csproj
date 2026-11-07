@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Governance.DenyLists.Tests
+	Tests of the deny lists package: its options and their validation, the verbs that add the lists of dangerous commands to the drivers of a container and remove one (what they record in the feature log, what they register, what they leave
+	alone), the binding of the configuration section and the validation at host start, and what the package is made of. The verbs are tested through the container and the generic host; the validator is reached through the internals the
+	package grants to this project; the lists are also checked against the lines that the port-state profiles and the descriptors of the platforms hold. No external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\DenyLists\NetTiller.Governance.DenyLists.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<!-- Test-only: the reader of the port-state profile of a platform, so that a test can name the lines the product sends to a platform and check that no list of dangerous commands denies one of them. -->
+		<ProjectReference Include="..\..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider) and the generic host, whose start runs the validation at start of the options; NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+</Project>
