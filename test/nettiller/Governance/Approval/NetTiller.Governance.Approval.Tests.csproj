@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Governance.Approval.Tests
+	Tests of the approval package: the verbs that add a callback approval to the governance of a container and remove it (what they record in the feature log, what they register, what a removal leaves alone), the approval hook that wraps the callback (the codes it approves),
+	the callback approval through the real client with a command policy double and a session write gate double, and what the package is made of. The verbs are tested through the container and the generic host; the hook is reached through the internals the package grants to this project.
+	No external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\Approval\NetTiller.Governance.Approval.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider) and the generic host, whose start runs the check that fails the start while the feature log holds a problem; NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+</Project>
