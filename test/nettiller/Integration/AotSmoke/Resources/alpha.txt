@@ -1,0 +1,2 @@
+alpha: the first embedded resource
+it has a second line

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Integration.AotSmoke
+	The native-AOT smoke host of the NetTiller libraries: a console program that is published native (PublishAot) and then RUN. It is not a test project (its name does not end in .Tests,
+	so there is no test runner and no xunit); the exit code of the published program is the verdict, and CI diffs its standard output with expected-output.txt.
+	What it covers: the real code paths of NetTiller.Core, NetTiller.Health, NetTiller.Leasing.InMemory, NetTiller.Resilience, the four NetTiller.Governance projects (registered through their individual verbs), the drivers of the vendor projects (registered through the verbs of the umbrella package NetTiller.Drivers, the only way the host reaches them), NetTiller.Protocol.Telnet and NetTiller.Protocol.Ssh that are risky under trimming and ahead-of-time compilation (dependency injection of the
+	client and the protocol verbs, options bound by the source-generated binder and validated by the source-generated validators, the driver registry, regular expressions, the transcript sink, health checks, the
+	structured parser chain with typed values, the template source over the resources that an assembly embeds, the comparison and the snapshot of structured documents, telemetry, JSON, the verbs of a package of the host and its capability providers and state sources, the session lease, the pool probe path) against a scripted Telnet device that the host itself serves on the loopback interface (no external process, no Docker). The SSH package is exercised on its
+	non-network paths and up to the start of the handshake; the carrier against a real sshd is NOT part of the host.
+	Out of the host by design: the workflow engine and its step libraries, the Durable Task product and the template-parsing projects (NetTiller.Templates.TextExtract and the TextExtract engine behind it). test/architecture
+	asserts the exact set of NetTiller projects that the host references: NetTiller.Core, NetTiller.Drivers, NetTiller.Governance.Approval, NetTiller.Governance.AuditChain, NetTiller.Governance.DenyLists, NetTiller.Governance.PolicyEngine, NetTiller.Health, NetTiller.Leasing.InMemory, NetTiller.Protocol.Ssh, NetTiller.Protocol.Telnet and NetTiller.Resilience.
+	Run it (from the repository root; the second command needs clang and the zlib headers):
+		dotnet publish test/nettiller/Integration/AotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/aot-smoke
+		artifacts/aot-smoke/GoldBull.NetTiller.Integration.AotSmoke expect-native > actual.txt ; diff test/nettiller/Integration/AotSmoke/expected-output.txt actual.txt
+	(diff must ignore the carriage returns of the expected file, which is stored with CRLF line endings; the program itself writes LF)
+	The same program built without PublishAot (MSBuild property PublishAot=false) must print the same lines: the output may not depend on the mode.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+
+		<!-- Native AOT. A warning of the trimming or AOT analysis of this host, of a NetTiller library or of a package they use fails the publish (IlcTreatWarningsAsErrors), and every distinct warning is
+			listed (TrimmerSingleWarn=false), so each package's warnings can be counted from the publish log. IsAotCompatible also switches on the trim and AOT analyzers for this project; the test
+			projects' default (off) is overridden here. -->
+		<IsAotCompatible>true</IsAotCompatible>
+		<PublishAot>true</PublishAot>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<!-- Exactly the package set of a client-only deployment. test/architecture asserts this list. -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\Approval\NetTiller.Governance.Approval.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\AuditChain\NetTiller.Governance.AuditChain.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\DenyLists\NetTiller.Governance.DenyLists.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\PolicyEngine\NetTiller.Governance.PolicyEngine.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Health\NetTiller.Health.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Leasing\InMemory\NetTiller.Leasing.InMemory.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Telnet\NetTiller.Protocol.Telnet.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Resilience\NetTiller.Resilience.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="expected-output.txt" />
+	</ItemGroup>
+
+	<!-- The resources that the embedded step reads through the template source over this assembly: flat names under one prefix, so the listed names do not depend on the directory separator of the build machine. -->
+	<ItemGroup>
+		<EmbeddedResource Include="Resources\*.txt" LogicalName="smoke-resources/%(Filename)%(Extension)" WithCulture="false" />
+	</ItemGroup>
+
+	<!-- Raises the native-AOT compiler pack (and with it the NativeAOT runtime pack) to the version of NuGet_AotSmoke_ILCompilerPack_Version in
+		Directory.Packages.props when the SDK bundles an older one, which carries a NuGet advisory. A newer SDK keeps its own pack: its runtime pack has the same version, and
+		the compiler refuses a runtime newer than itself. The SDK adds the pack as an implicit package reference, which a PackageVersion item cannot override (restore fails with
+		NU1009), so the pack metadata the SDK reads is overridden here before the framework references are processed. -->
+	<Target Name="PinIlCompilerPack" BeforeTargets="ProcessFrameworkReferences">
+		<ItemGroup>
+			<KnownILCompilerPack Condition="'%(KnownILCompilerPack.TargetFramework)' == '$(TargetFramework)' And $([MSBuild]::VersionLessThan('%(KnownILCompilerPack.ILCompilerPackVersion)', '$(NuGet_AotSmoke_ILCompilerPack_Version)'))">
+				<ILCompilerPackVersion>$(NuGet_AotSmoke_ILCompilerPack_Version)</ILCompilerPackVersion>
+			</KnownILCompilerPack>
+		</ItemGroup>
+	</Target>
+</Project>

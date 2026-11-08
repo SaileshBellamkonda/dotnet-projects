@@ -1,0 +1,471 @@
+== drivers
+device types: 21
+resolved: 21
+over ssh: 21
+over telnet: 12
+ok every default device type resolves to a driver
+ok the container hands out the default registry
+ok a device type with a protocol suffix is not supported
+ok a made-up device type is not supported
+unknown device type: Unsupported device type 'smoke_unknown'. See DeviceDriverRegistry.DeviceTypes for the supported device types. Drivers beyond the generic one are registered with ConfigureDrivers, with the Add...Driver verbs or with AddDefaultDrivers. AddDefaultDrivers does not add the experimental drivers, which have Add verbs of their own.
+linux protocols: ssh
+cisco_ios protocols: ssh,telnet
+ok the default templates add the pack of each vendor package that holds templates
+mikrotik template files: 47
+ok the pack of the MikroTik templates reads a template and its catalog from the assembly of the package
+paloalto template files: 21
+ok the pack of the PaloAlto templates reads a template and its catalog from the assembly of the package
+juniper template files: 21
+ok the pack of the Juniper templates reads a template and its catalog from the assembly of the package
+fortinet template files: 20
+ok the pack of the Fortinet templates reads a template and its catalog from the assembly of the package
+linux template files: 20
+ok the pack of the Linux templates reads a template and its catalog from the assembly of the package
+vyos template files: 3
+ok the pack of the Vyos templates reads a template and its catalog from the assembly of the package
+arista template files: 47
+ok the pack of the Arista templates reads a template and its catalog from the assembly of the package
+cisco ios template files: 332
+ok the pack of the Cisco IOS templates reads a template and its catalog from the assembly of the package
+cisco xr template files: 332
+ok the pack of the Cisco IOS XR templates reads a template and its catalog from the assembly of the package
+cisco nxos template files: 332
+ok the pack of the Cisco NX-OS templates reads a template and its catalog from the assembly of the package
+cisco asa template files: 332
+ok the pack of the Cisco ASA templates reads a template and its catalog from the assembly of the package
+ok the experimental package adds its device types
+ok the experimental package adds one template pack
+huawei template files: 38
+ok the pack of the Huawei templates reads a template and its catalog from the assembly of the package
+== options
+default user: admin
+default connection timeout: 00:00:20
+default read timeout: 00:00:15
+default extra secret patterns: 1
+default pool: no
+lab pool: yes
+lab pool size: 2
+lab connect attempts: 2
+lab retry delay: 00:00:00.0500000
+ok the lab domain has no user name of its own in the options
+telnet allowed: yes
+ssh host key mode: Strict
+ssh keep-alive: 00:00:05
+ssh channels: 2
+ssh keyboard-interactive: no
+ok the options of both domains pass the validation at start
+nettiller options refused: 2
+  SessionLogDirectory must be an absolute directory path.
+  SessionPoolIdleTimeout must be from one second to 24 hours.
+ok nettiller options are refused when invalid
+resilience options refused: 1
+  MaxAttempts must be from 1 to 8.
+ok resilience options are refused when invalid
+ssh options refused: 2
+  KeepAliveInterval must be zero (disabled) or a positive interval of at most int.MaxValue milliseconds.
+  MaxConcurrentChannels must be from 1 to 100.
+ok ssh options are refused when invalid
+== commands
+command: show version
+prompt: lab-r1#
+output lines: 3
+first line: Cisco IOS Software, Smoke Edition Software (SMOKE-UNIVERSALK9-M), Version 15.9(3)M, RELEASE SOFTWARE (fc1)
+ok the output carries the version and neither the echo nor the prompt
+parsed records: 1
+parsed lines: 3
+commands in one session: 2
+probe connected: yes
+probe prompt: lab-r1#
+probe device type: cisco_ios
+refused login connected: no
+refused login kind: DeviceAuthenticationException
+refused login error: Dialog login failed: the device refused the credentials.
+ok the refused password does not appear in the result
+unsupported device type: Unsupported
+lab outputs equal: yes
+lab logins: lab2
+ok the pooled session of the lab domain served both calls with one login
+default logins: admin
+operations seen by the filter: SendCommand=4,SendCommands=1,TestConnection=2
+ok the filter saw commands and probes
+== config
+snapshot device type: cisco_ios
+snapshot source: Running
+snapshot redacted: yes
+snapshot keyed: no
+snapshot hash: B3F8C0242E5995AB042836994A93565EB01DE68E2823480E0A1CDE4950BFF568
+| Building configuration...
+| 
+| Current configuration : 612 bytes
+| !
+| version 15.9
+| hostname lab-r1
+| !
+| enable secret 5 <redacted>
+| username admin privilege 15 secret 9 <redacted>
+| !
+| interface Loopback0
+|  description management loopback
+|  ip address 192.0.2.1 255.255.255.255
+| !
+| snmp-server community <redacted> RO
+| <redacted>
+| !
+| line vty 0 4
+|  password 7 <redacted>
+|  login local
+| !
+| end
+ok no secret survives the redaction
+ok the plain hash covers the unredacted text
+keyed hash: E90722873567308C57D2D5C78571869237B3986F24DD32F59B32D56D744AA360
+ok the keyed hash is a keyed hash of the same text
+config error detected: no
+config saved: no
+ok the device received the configuration commands inside the configuration mode
+diff equal: no
+diff added: 1
+diff removed: 1
+> --- running
+> +++ candidate
+> @@ -12,3 +12,3 @@
+>   description management loopback
+> - ip address 192.0.2.1 255.255.255.255
+> + ip address 192.0.2.9 255.255.255.255
+>  !
+> 
+== detect
+best match: cisco_ios
+best accuracy: 90
+candidates: cisco_ios:90
+tie: no
+ok the hinted detection finds the platform
+unhinted best match: cisco_ios
+ok the unhinted detection finds the same platform
+ok the detector sent read-only commands
+== text
+| ! Last configuration change at 10:11:12 UTC Mon Jan 1 2024
+| username ops password <redacted>
+| snmp-server community <redacted> RW
+| tacacs-server key 7 <redacted>
+| set system root-authentication encrypted-password <redacted>
+| url https://deploy:<redacted>@repo.example.net/path
+| -----BEGIN RSA PRIVATE KEY-----
+| <redacted>
+| -----END RSA PRIVATE KEY-----
+| interface GigabitEthernet0/1
+|  <redacted>
+| 
+ok the secrets of every shape are masked
+ok redacting twice changes nothing
+normalized lines: 10
+ok the volatile line is dropped
+ok the volatile line is recognised
+normalized hash: B5D6A17CACAA8722F33067FCF2DC9881A180F7A8FC0F040EBE0F6F9B493228DC
+ok equal text has an equal hash
+== parsers
+parsers: smoke-show-version:10,cli-output-parser:1000
+show version: Parsed {"platform":"cisco_ios","version":"15.9(3)M","hostname":"lab-r1"}
+ok the registered parser parsed the version
+show clock: Parsed [{"lines":"1"}]
+oversized output: Failed InputTooLarge
+ok oversized output is refused
+lab parsers: smoke-show-version,cli-output-parser
+== structured
+typed table: Parsed [{"name":"Gi0/0","mtu":1500,"crc":18446744073709551615,"delta":-42,"up":true,"ip":"192.0.2.1","note":"uplink","vlans":["10","20"]},{"name":"Gi0/1","up":false,"note":"n/a"}]
+ok a typed column is a number, a flag or a text, and an untyped column stays a text
+ok an absent typed cell has no property
+ok a counter above 2^63 keeps every digit
+plain table: Parsed [{"name":"Gi0/2","mtu":"1500"}]
+ok a record without typed values gives texts only
+typed diff equal: no
+typed diff added: 0
+typed diff removed: 0
+typed diff changed: 1
+typed diff truncated: no
+  Changed /0/mtu > /0/mtu [/name="Gi0/0"] 1500 > 9000
+typed diff patch: [{"op":"replace","path":"/0/mtu","value":9000}]
+keyed diff equal: no
+keyed diff added: 2
+keyed diff removed: 0
+keyed diff changed: 1
+keyed diff truncated: no
+  Changed /interfaces/1/mtu > /interfaces/0/mtu [/name="Gi0/1"] 1500 > 9000
+  Added - > /interfaces/2 [/name="Gi0/2"] - > {"name":"Gi0/2","mtu":1500,"up":false}
+  Added - > /ntp [-] - > "192.0.2.10"
+keyed diff patch: [{"op":"replace","path":"/interfaces/1/mtu","value":9000},{"op":"add","path":"/interfaces/-","value":{"name":"Gi0/2","mtu":1500,"up":false}},{"op":"add","path":"/ntp","value":"192.0.2.10"}]
+ok the patch has one operation for each change
+ok a keyed row that moved is no change
+positional diff: added 2, removed 0, changed 5
+ok the same documents in another order are equal under the keyed options
+ok 1.0 and 1 are one number
+ok a counter above 2^53 is not rounded
+ok an excluded path hides what it names
+unordered list equal: yes
+positional list changed: 3
+truncated diff: changes 1, truncated yes, equal no
+truncated patch refused: InvalidOperationException: The comparison result is truncated, so a patch built from it would be incomplete.
+snapshot version: 1
+snapshot keyed: no
+snapshot canonical: {"counters":{"in":18446744073709551615,"out":1},"hostname":"lab-r1","interfaces":[{"mtu":1500,"name":"Gi0/0","up":true},{"mtu":1500,"name":"Gi0/1","up":false}],"motd":"caf\u00E9"}
+snapshot sha256: 757A7E38BA6E1BA81FB4B90AA1CDB937EF095646C272252B5BC5671D127FB2CA
+ok the plain hash is the SHA-256 of the canonical text
+ok the stored form compares equal to the document
+ok documents that compare equal have equal snapshots
+ok documents that differ have different snapshots
+keyed snapshot keyed: yes
+keyed snapshot sha256: 41F938AB68B82B8121500F1E0276C495438AC75D84942E739DE6F1E1F5F8D2EB
+ok the keyed hash is the HMAC-SHA256 of the same canonical text
+ok the keyed hash is deterministic and depends on the key
+short key refused: ArgumentException: The hash key is missing or shorter than ConfigHash.MINIMUM_KEY_LENGTH bytes. (Parameter 'key')
+== embedded
+resources: alpha.txt,bravo.txt
+alpha.txt: alpha: the first embedded resource
+bravo.txt: bravo: the second embedded resource
+ok every call opens a new stream
+ok a stream starts at its beginning
+ok a name that is not listed is refused
+== health
+registrations: 6
+nettiller-engine [nettiller-live,nettiller-ready]: Healthy
+nettiller-pool [nettiller-ready]: Healthy
+nettiller-leases [nettiller-ready]: Healthy
+nettiller-closes [nettiller-ready]: Healthy
+nettiller-domain-default [nettiller-ready]: Healthy
+nettiller-domain-lab [nettiller-ready]: Healthy
+ok every check is healthy after the traffic of the steps
+ok the snapshot counts the traffic of the steps
+ok the snapshot knows the default domain
+== telemetry
+ok span nettiller.connect was recorded
+ok span nettiller.command was recorded
+ok span nettiller.config.get was recorded
+ok span nettiller.config.send was recorded
+ok span nettiller.detect was recorded
+ok instrument nettiller.session.connect.attempts measured
+ok instrument nettiller.command.runs measured
+ok instrument nettiller.session.connect.duration measured
+ok instrument nettiller.command.duration measured
+ok instrument nettiller.session.pool.hits measured
+ok instrument nettiller.session.pool.misses measured
+ok the generated log methods wrote entries
+ok no log entry carries a secret
+ok no log entry carries the text of the device
+== features
+effective features: 90
+seam capability-provider [Multi]: 5
+  IFileTransferProvider.ScpCapabilityProvider | Container | ssh | GoldBull.NetTiller.Core
+  ISmokeBrokenFacility.SmokeBrokenProvider | Container | slot | GoldBull.NetTiller.Core
+  ISmokeCircularFacility.SmokeCircularProvider | Container | slot | GoldBull.NetTiller.Core
+  ISmokeFacility.SmokeFacilityProvider | Container | slot | GoldBull.NetTiller.Core
+  ISshChannelProvider.SshChannelCapabilityProvider | Container | ssh | GoldBull.NetTiller.Core
+seam config-rule [Multi]: 32
+  built-in.redaction | Container | - | GoldBull.NetTiller.Core
+  built-in.volatile-line | Container | - | GoldBull.NetTiller.Core
+  family-name.a3429a9466e3a003 | Container | - | GoldBull.NetTiller.Core
+  family-name.a9d5bfb01bac1675 | Container | - | GoldBull.NetTiller.Core
+  family-name.e512543b52e354de | Container | - | GoldBull.NetTiller.Core
+  family-prefix.25a707dae1342007 | Container | - | GoldBull.NetTiller.Core
+  family-prefix.31322b1f278185e3 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.06783cc0038ae7ec | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.0d7b96b577d5c11f | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.0ef39196ee9b3bba | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.16745d6c63d89f3d | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.16984ac1a173d867 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.2e7a57a227a95ea6 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.4bcaef9063f5a366 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.55832e1511f9258a | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.578ce1b5cfcb5476 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.5f94fe5bb770c7ab | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.6788c6c583b30a1b | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.81d9ea2c674311fc | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.850edcac19576541 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.98b404d2428335af | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.9ac2f500a0fd19e0 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.9eff26c86e9fe40e | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.a46289a3b715feef | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.aa78ec43088a2c39 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.ac154a515a1316ab | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.c53aad31a8330a6a | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.c5aa014fa4b475e9 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.cbe3aec8de066db1 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.e4522a66570bf82d | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.f26cafc34e3a23d3 | Container | - | GoldBull.NetTiller.Core
+  family-volatile-line.f2b569fd4f835277 | Container | - | GoldBull.NetTiller.Core
+seam connect-retry-policy [Exclusive]: 1
+  ConnectRetryPolicy | Domain | lab | GoldBull.NetTiller.Resilience
+seam credential-provider [Exclusive]: 1
+  LabCredentialProvider | Domain | lab | GoldBull.NetTiller.Core
+seam device-type-detector [Exclusive]: 1
+  SignatureDeviceTypeDetector | Domain | - | GoldBull.NetTiller.Core
+seam driver [Keyed]: 13
+  arista_eos | Container | - | GoldBull.NetTiller.Drivers.Arista
+  cisco_asa | Container | - | GoldBull.NetTiller.Drivers.Cisco
+  cisco_ios | Container | - | GoldBull.NetTiller.Drivers.Cisco
+  cisco_nxos | Container | - | GoldBull.NetTiller.Drivers.Cisco
+  cisco_xr | Container | - | GoldBull.NetTiller.Drivers.Cisco
+  fortinet | Container | - | GoldBull.NetTiller.Drivers.Fortinet
+  frr | Container | - | GoldBull.NetTiller.Drivers.Frr
+  juniper_junos | Container | - | GoldBull.NetTiller.Drivers.Juniper
+  linux | Container | - | GoldBull.NetTiller.Drivers.Linux
+  mikrotik_routeros | Container | - | GoldBull.NetTiller.Drivers.MikroTik
+  nokia_srl | Container | - | GoldBull.NetTiller.Drivers.Nokia
+  paloalto_panos | Container | - | GoldBull.NetTiller.Drivers.PaloAlto
+  vyos | Container | - | GoldBull.NetTiller.Drivers.Vyos
+seam governance [Multi]: 4
+  callback-approval | Container | - | GoldBull.NetTiller.Governance.Approval
+  hash-chained-audit | Container | - | GoldBull.NetTiller.Governance.AuditChain
+  operation-filter.CountingFilter | Container | - | GoldBull.NetTiller.Core
+  policy-engine | Container | - | GoldBull.NetTiller.Governance.PolicyEngine
+seam health-check [Multi]: 2
+  nettiller | Domain | - | GoldBull.NetTiller.Health
+  nettiller | Domain | lab | GoldBull.NetTiller.Health
+seam lease-coordinator [Exclusive]: 1
+  InMemoryLeaseStore | Container | - | GoldBull.NetTiller.Leasing.InMemory
+seam management-capability [Multi]: 1
+  smoke-facilities | Container | slot | GoldBull.NetTiller.Integration.AotSmoke
+seam platform-data [Keyed]: 16
+  command-set.cisco_ios | Container | - | GoldBull.NetTiller.Core
+  command-set.linux | Container | - | GoldBull.NetTiller.Core
+  extension.arista_eos.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.cisco_asa.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.cisco_ios.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.cisco_nxos.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.cisco_xr.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.fortinet.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.huawei.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.huawei_vrpv8.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.juniper_junos.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.linux.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.mikrotik_routeros.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.nokia_srl.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.paloalto_panos.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+  extension.vyos.dangerous-commands | Container | - | GoldBull.NetTiller.Governance.DenyLists
+seam session-protocol [ExclusivePerKey]: 4
+  ssh | Domain | ssh | GoldBull.NetTiller.Protocol.Ssh
+  telnet | Domain | - | GoldBull.NetTiller.Protocol.Telnet
+  telnet | Domain | lab | GoldBull.NetTiller.Protocol.Telnet
+  telnet | Domain | slot | GoldBull.NetTiller.Protocol.Telnet
+seam state-source [Ordered]: 4
+  SmokeCacheSource | Container | slot | GoldBull.NetTiller.Core
+  SmokeRegistrySource | Container | slot | GoldBull.NetTiller.Core
+  smoke-cache | Container | slot | GoldBull.NetTiller.Integration.AotSmoke
+  smoke-registry | Container | slot | GoldBull.NetTiller.Integration.AotSmoke
+seam structured-parser [Ordered]: 1
+  ShowVersionParser | Domain | - | GoldBull.NetTiller.Core
+seam transcript-sink [Multi]: 4
+  file-transcript-sink | Domain | - | GoldBull.NetTiller.Core
+  file-transcript-sink | Domain | lab | GoldBull.NetTiller.Core
+  file-transcript-sink | Domain | slot | GoldBull.NetTiller.Core
+  file-transcript-sink | Domain | ssh | GoldBull.NetTiller.Core
+information findings: 11
+problem findings: 0
+ok the default domain selected Telnet
+ok the domain lab selected Telnet
+ok the domain slot selected Telnet
+ok the domain ssh selected SSH
+ok the facilities of the host are in force for every domain
+ok the recording made no problem
+== seams
+providers of ISmokeFacility: 1
+providers of ISmokeBrokenFacility: 1
+providers of ISmokeCircularFacility: 1
+providers of ISshChannelProvider: 1
+providers of IFileTransferProvider: 1
+providers of ISmokeUnofferedFacility: 0
+transport factories of the slot domain: telnet
+ok a credential domain has the one transport factory of its protocol
+state sources in registration order: smoke-registry,smoke-cache
+ok the state sources are singletons
+facility events: cache source created
+a state source preference without a name is refused: ArgumentException: A state source name has 1 to 64 letters, digits, dots, hyphens or underscores. (Parameter 'sourceNames')
+ok a state source preference without a name is refused with a message
+a state source preference without sources is refused: ArgumentException: An order list names at least one state source. (Parameter 'sourceNames')
+ok a state source preference without sources is refused with a message
+== lease
+ok the client that opens leases is the client of the domain
+ok the unkeyed device client is the client of the default domain
+logins after a pooled command: 1
+idle pooled sessions closed for the open: 1
+logins after the open: 2
+leases held: 1
+ok the identity of the lease names the device
+fence token is positive: yes
+lease lost: no
+command on the leased session: Cisco IOS Software, Smoke Edition Software (SMOKE-UNIVERSALK9-M), Version 15.9(3)M, RELEASE SOFTWARE (fc1)
+prompt of the leased session: lab-r1#
+second open while the lease is held: DeviceBusyException, DeviceBusy, retriable: yes
+leases held after the refused open: 1
+logins after the refused open: 2
+facility of the package: cisco_ios over Telnet, ssh channel offered: no
+ok the same facility comes back for the life of the lease
+facility disposed while the lease is held: no
+ssh channel on a telnet lease: (declined)
+file transfer on a telnet lease: (declined)
+facility no package offers: (none)
+failing provider: NetTillerException, Unknown, retriable: no
+  message: A capability provider failed while it was asked for a facility of the device lease.
+  inner: SanitizedFailureException
+ok the failure of the failing provider carries nothing the provider wrote
+circular provider: NetTillerException, Unknown, retriable: no
+  message: A capability provider failed while it was asked for a facility of the device lease.
+  inner: SanitizedFailureException
+ok the failure of the circular provider carries nothing the provider wrote
+capability failures counted: 2
+capability failures logged: 2
+ok no log entry of a provider failure carries what the provider wrote
+lease facility events: facility provided,facility disposed
+leases held after the dispose: 0
+session of a disposed lease: ObjectDisposedException
+ok the identity of a disposed lease is still readable
+ok a second dispose does nothing
+second lease runs a command: terminal length 0
+logins after the second lease: 3
+a lease time of zero: ArgumentOutOfRangeException for LeaseTtl
+probe with an idle pooled session connected: yes
+probe prompt: lab-r1#
+idle pooled sessions closed for the probe: 1
+logins of the probe: 1
+probe without an idle pooled session connected: yes
+idle pooled sessions closed for the second probe: 0
+nettiller-pool: Healthy
+  data: evictions=2,healthCheckFailures=0
+nettiller-leases: Degraded
+  data: busyRejections=1,lostLeases=0,waiters=0
+leases held at the end: 0
+leases lost: 0
+ok no log entry carries a secret
+== files
+write over telnet: DeviceUnsupportedException, Unsupported, retriable: no
+  message: File transfer is not supported over the session protocol of this credential domain, which has no file channel. Select a protocol that carries one with the matching Use...Protocol verb.
+ok the refusal of a write does not quote the remote path
+read over telnet: DeviceUnsupportedException, Unsupported, retriable: no
+  message: File transfer is not supported over the session protocol of this credential domain, which has no file channel. Select a protocol that carries one with the matching Use...Protocol verb.
+ok the refusal of a read does not quote the remote path
+ok the refusals opened no connection
+== transcripts
+ok the sessions of the default domain left transcripts
+ok every transcript starts with its header
+ok the transcripts hold what the device sent
+ok the transcripts record the close
+ok the password the device echoed is masked in the transcripts
+== ssh
+rsa key, handshake stopped by the server: connected: no
+rsa key, error kind: DeviceConnectionException
+ok rsa private key was parsed and the connection info was built
+ok rsa key does not appear in the result
+ecdsa key, handshake stopped by the server: connected: no
+ecdsa key, error kind: DeviceConnectionException
+ok ecdsa private key was parsed and the connection info was built
+ok ecdsa key does not appear in the result
+ed25519 key, handshake stopped by the server: connected: no
+ed25519 key, error kind: DeviceConnectionException
+ok ed25519 private key was parsed and the connection info was built
+ok ed25519 key does not appear in the result
+not an ssh server: connected: no
+not an ssh server: error kind: DeviceConnectionException
+unreadable key: connected: no
+unreadable key: error kind: DeviceAuthenticationException
+unreadable key: error: Failed to load the configured private key. Verify the private key, its path, and its passphrase.
+== result
+failed checks: 0

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Json.AotSmoke
+	The native-AOT smoke host of the JSON engines: a console program that is published native (PublishAot) and then RUN. It is not a test project (its name does not end in .Tests, so there is no
+	test runner and no xunit); the exit code of the published program is the verdict, and CI diffs its standard output with expected-output.txt.
+	What it covers: the JsonLogic engine and the JMESPath engine of the Json project, with the built-in operators and functions, the text operators and their regular expressions, and the extension
+	points: a custom operator and a custom function, each used without dependency injection (an engine built by hand) and registered through the container by type and as an instance.
+	Run it (from the repository root; the first command needs clang and the zlib headers):
+		dotnet publish test/foundation/JsonAotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/json-aot-smoke
+		artifacts/json-aot-smoke/GoldBull.Json.AotSmoke expect-native > actual.txt ; diff, ignoring the carriage returns of the expected file, test/foundation/JsonAotSmoke/expected-output.txt actual.txt
+	The same program built without PublishAot (MSBuild property PublishAot set to false) must print the same lines: the output may not depend on the mode.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+
+		<!-- Native AOT. A warning of the trimming or AOT analysis of this host or of the Json project fails the publish (IlcTreatWarningsAsErrors), and every distinct warning is listed
+			(TrimmerSingleWarn=false). IsAotCompatible also switches on the trim and AOT analyzers for this project; the test projects' default (off) is overridden here. -->
+		<IsAotCompatible>true</IsAotCompatible>
+		<PublishAot>true</PublishAot>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Json\Json.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="expected-output.txt" />
+	</ItemGroup>
+
+	<!-- Raises the native-AOT compiler pack (and with it the NativeAOT runtime pack) to the version of NuGet_AotSmoke_ILCompilerPack_Version in
+		Directory.Packages.props when the SDK bundles an older one, which carries a NuGet advisory. A newer SDK keeps its own pack: its runtime pack has the same version, and
+		the compiler refuses a runtime newer than itself. The SDK adds the pack as an implicit package reference, which a PackageVersion item cannot override (restore fails with
+		NU1009), so the pack metadata the SDK reads is overridden here before the framework references are processed. -->
+	<Target Name="PinIlCompilerPack" BeforeTargets="ProcessFrameworkReferences">
+		<ItemGroup>
+			<KnownILCompilerPack Condition="'%(KnownILCompilerPack.TargetFramework)' == '$(TargetFramework)' And $([MSBuild]::VersionLessThan('%(KnownILCompilerPack.ILCompilerPackVersion)', '$(NuGet_AotSmoke_ILCompilerPack_Version)'))">
+				<ILCompilerPackVersion>$(NuGet_AotSmoke_ILCompilerPack_Version)</ILCompilerPackVersion>
+			</KnownILCompilerPack>
+		</ItemGroup>
+	</Target>
+</Project>

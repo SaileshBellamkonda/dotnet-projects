@@ -1,0 +1,60 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GoldBull.Json.AotSmoke;
+
+/// <summary>
+/// Exercises the JMESPath engine: built-in expressions and functions, and a custom function with and without dependency injection.
+/// </summary>
+internal static class JmesPathSteps
+{
+	private const string PEOPLE = """{"people":[{"name":"ann","age":30},{"name":"bob","age":15},{"name":"cy","age":41}]}""";
+
+	private const string NAME = """{"name":"abc"}""";
+
+	/// <summary>Runs the step.</summary>
+	internal static void Run()
+	{
+		SmokeOutput.Section("jmespath");
+
+		IJmesPathEngine engine = JmesPathEngine.Default;
+		SmokeOutput.Fact("filter", Evaluate(engine, "people[?age > `20`].name", PEOPLE), "[\"ann\",\"cy\"]");
+		SmokeOutput.Fact("sort_by", Evaluate(engine, "sort_by(people, &age)[0].name", PEOPLE), "\"bob\"");
+		SmokeOutput.Fact("length", Evaluate(engine, "length(people)", PEOPLE), "3");
+		SmokeOutput.Fact("sum", Evaluate(engine, "sum(people[].age)", PEOPLE), "86");
+
+		IJmesPathEngine byHand = new JmesPathEngine([new ExclaimFunction(), new TotalByFunction()]);
+		SmokeOutput.Fact("custom function without DI", Evaluate(byHand, "exclaim(name)", NAME), "\"abc!\"");
+		SmokeOutput.Fact("custom function with an expression argument without DI", Evaluate(byHand, "total_by(people, &age)", PEOPLE), "86");
+
+		using ServiceProvider byInstance = new ServiceCollection().AddJmesPathFunction(new ExclaimFunction()).BuildServiceProvider();
+		SmokeOutput.Fact("custom function by instance", Evaluate(byInstance.GetRequiredService<IJmesPathEngine>(), "exclaim(name)", NAME), "\"abc!\"");
+
+		using ServiceProvider byType = new ServiceCollection().AddJmesPathFunction<TotalByFunction>().BuildServiceProvider();
+		SmokeOutput.Fact("custom function by type", Evaluate(byType.GetRequiredService<IJmesPathEngine>(), "total_by(people, &age)", PEOPLE), "86");
+
+		SmokeOutput.Check("the default engine does not know the custom function", Rejects(engine, "exclaim(name)", NAME));
+		SmokeOutput.Check("an invalid expression is rejected", Rejects(byHand, "people[?", PEOPLE));
+		SmokeOutput.Check("the container hands out one engine", ReferenceEquals(byType.GetRequiredService<IJmesPathEngine>(), byType.GetRequiredService<IJmesPathEngine>()));
+	}
+
+	private static JsonNode? Evaluate(IJmesPathEngine engine, string expression, string document)
+		=> engine.Parse(expression).Evaluate(JsonNode.Parse(document));
+
+	private static bool Rejects(IJmesPathEngine engine, string expression, string document)
+	{
+		try
+		{
+			_ = Evaluate(engine, expression, document);
+			return false;
+		}
+		catch (JmesPathException)
+		{
+			return true;
+		}
+	}
+}

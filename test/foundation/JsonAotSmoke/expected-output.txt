@@ -1,0 +1,31 @@
+== jsonlogic
+sum: 6
+if: "big"
+map: [2,4,6]
+cat: "ab"
+in: true
+regex: true
+extract: "E42"
+replace: "item #"
+text transform exclude lines: "a|c"
+custom operator without DI: "ababab"
+custom operator alias without DI: "HELLO"
+custom operator by type: "ababab"
+custom operator by instance: "HELLO"
+ok the default engine does not know the custom operator
+ok an unknown operator is rejected
+ok the container hands out one engine
+== jmespath
+filter: ["ann","cy"]
+sort_by: "bob"
+length: 3
+sum: 86
+custom function without DI: "abc!"
+custom function with an expression argument without DI: 86
+custom function by instance: "abc!"
+custom function by type: 86
+ok the default engine does not know the custom function
+ok an invalid expression is rejected
+ok the container hands out one engine
+== result
+failed checks: 0
