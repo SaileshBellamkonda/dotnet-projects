@@ -1,0 +1,28 @@
+{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"67dc3daf62e91745d4ba6d97522ac8f4","segment":1}
+{"t":3.615,"d":"write","x":"\n"}
+{"t":11.369,"d":"read","x":"Welcome to OpenSSH Server\r\n\u001B[?2004hlab-host:~$ \r\n\u001B[?2004l\r\u001B[?2004hlab-host:~$ "}
+{"t":215.255,"d":"write","x":"\n"}
+{"t":217.127,"d":"read","x":"\r\n\u001B[?2004l\r\u001B[?2004hlab-host:~$ "}
+{"t":425.507,"d":"write","x":"\n"}
+{"t":427.465,"d":"read","x":"\r\n\u001B[?2004l\r\u001B[?2004hlab-host:~$ "}
+{"t":429.428,"d":"write","x":"hostname\n"}
+{"t":431.58,"d":"read","x":"hostname\r\n\u001B[?2004l\r"}
+{"t":433.279,"d":"read","x":"lab-host\r\n\u001B[?2004hlab-host:~$ "}
+{"t":450.975,"d":"write","x":"\n"}
+{"t":452.616,"d":"read","x":"\r\n\u001B[?2004l\r\u001B[?2004hlab-host:~$ "}
+{"t":452.888,"d":"write","x":"uname\n"}
+{"t":454.095,"d":"read","x":"uname\r\n\u001B[?2004l\r"}
+{"t":456.608,"d":"read","x":"Linux\r\n"}
+{"t":456.808,"d":"read","x":"\u001B[?2004hlab-host:~$ "}
+{"t":457.024,"d":"write","x":"\n"}
+{"t":458.336,"d":"read","x":"\r\n\u001B[?2004l\r\u001B[?2004hlab-host:~$ "}
+{"t":458.534,"d":"write","x":"echo live-tier\n"}
+{"t":460.18,"d":"read","x":"echo live-tier\r\n\u001B[?2004l\rlive-tier\r\n\u001B[?2004hlab-host:~$ "}
+{"t":460.695,"d":"write","x":"\n"}
+{"t":462.408,"d":"read","x":"\r\n\u001B[?2004l\r\u001B[?2004hlab-host:~$ "}
+{"t":462.669,"d":"write","x":"ip address show lo\n"}
+{"t":464.947,"d":"read","x":"ip address show lo\r\n\u001B[?2004l\r"}
+{"t":466.659,"d":"read","x":"1: lo: \u003CLOOPBACK,UP,LOWER_UP\u003E mtu 65536 qdisc noqueue state UNKNOWN qlen 1000\r\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\r\n    inet 127.0.0.1/8 scope host lo\r\n       valid_lft forever preferred_lft forever\r\n    inet6 ::1/128 scope host \r\n       valid_lft forever preferred_lft forever\r\n"}
+{"t":466.916,"d":"read","x":"\u001B[?2004hlab-host:~$ "}
+{"t":530.069,"d":"write","x":"exit\n"}
+{"t":531.857,"d":"close"}

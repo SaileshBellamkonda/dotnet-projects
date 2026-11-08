@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Integration.Standalone.Tests
+	Integration tests of the standalone NetTiller product (no Workflow) through its PUBLIC API only, over real SSH:
+	- T1: an in-process FxSsh server whose shell is one of the transcript simulators of NetTiller.TestKit, for every SSH driver.
+	- T2: a real OpenSSH server (Testcontainers, or a bring-your-own host); skips with a reason when no Docker engine answers.
+	- Standalone guarantee (NetTiller never needs the workflow engine): a real ASP.NET Core WebApplication (Kestrel) and a Generic Host worker started by fixtures.
+	- Live tier (Live/): a real Linux sshd and real router nodes (VyOS, FRRouting, Nokia SR Linux, MikroTik RouterOS) that ContainerLab deploys, through the public client and session API.
+	The project references only NetTiller.Core, the four NetTiller.Governance projects and NetTiller.Resilience (the denial and lockout rows register them), NetTiller.Templates.TextExtract, the lab library ContainerLab (the router labs of the live tier) and the shared NetTiller.TestKit (which brings the SSH and Telnet
+	transport packages and ContainerLab.Testing); test/architecture asserts that this list stays exactly these projects and that no Workflow project is reachable.
+	It deliberately has no InternalsVisibleTo access to any product project.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The standalone-guarantee proof hosts a real WebApplication (Kestrel on a random loopback port); no Microsoft.AspNetCore.Mvc.Testing needed. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="FxSsh" />
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<ItemGroup Label="Recorded session fixtures">
+		<!-- The scrubbed transcripts and results of the live sessions of the Linux, FRR, SR Linux, VyOS and MikroTik platforms: test data that the hermetic replay and scan read from the output folder (a platform that has not been recorded has no file). -->
+		<None Include="Fixtures\Transcripts\*.ndjson" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\ContainerLab\ContainerLab.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<!-- The governance projects and the resilience guards, which the denial rows and the lockout rows of the Docker tier register through their own verbs. -->
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\Approval\NetTiller.Governance.Approval.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\AuditChain\NetTiller.Governance.AuditChain.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\DenyLists\NetTiller.Governance.DenyLists.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\PolicyEngine\NetTiller.Governance.PolicyEngine.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Resilience\NetTiller.Resilience.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+		<!-- The transcript simulators, the scripted FxSsh server and its device catalogue, the OpenSSH target fixture and the Docker engine probe. It brings the SSH and Telnet transport packages and ContainerLab.Testing with it. -->
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

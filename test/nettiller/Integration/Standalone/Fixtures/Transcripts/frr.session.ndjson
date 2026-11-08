@@ -1,0 +1,17 @@
+{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"frr","sessionId":"a10b82c29abcd86925262048836522d9","segment":1}
+{"t":12.704,"d":"write","x":"\n"}
+{"t":70.616,"d":"read","x":"\r\n  FRRouting -- containerlab image\r\n\r\n  ssh root@\u003Cnode\u003E       a Linux shell\r\n  ssh admin@\u003Cnode\u003E      vtysh, the routing CLI\r\n  docker logs \u003Cnode\u003E    FRR\u0027s log, when frr.conf\r\n                        has \u0022log stdout\u0022\r\n\r\n\r\n% Can\u0027t open configuration file /etc/frr/vtysh.conf due to \u0027No such file or directory\u0027.\r\nConfiguration file[/etc/frr/frr.conf] processing failure: 11\r\n\r\nHello, this is FRRouting (version 10.7.1_git).\r\nCopyright 1996-2005 Kunihiro Ishiguro, et al.\r\n\r\nr1# \r\nr1# "}
+{"t":295.615,"d":"write","x":"terminal length 0\n"}
+{"t":328.617,"d":"read","x":"terminal length 0\r\nr1# "}
+{"t":531.964,"d":"write","x":"\n"}
+{"t":533.981,"d":"read","x":"\r\nr1# "}
+{"t":748.072,"d":"write","x":"\n"}
+{"t":749.881,"d":"read","x":"\r\nr1# "}
+{"t":752.268,"d":"write","x":"show running-config\n"}
+{"t":755.633,"d":"read","x":"show running-config\r\nBuilding configuration...\r\n\r\nCurrent configuration:\r\n!\r\nfrr version 10.7.1_git\r\nfrr defaults traditional\r\nhostname r1\r\ndomainname localdomain\r\n!\r\nend\r\nr1# "}
+{"t":759.595,"d":"write","x":"\n"}
+{"t":761.076,"d":"read","x":"\r\nr1# "}
+{"t":761.341,"d":"write","x":"show ip forwarding\n"}
+{"t":763.488,"d":"read","x":"show ip forwarding\r\nIP forwarding is off\r\nr1# "}
+{"t":767.443,"d":"write","x":"exit\n"}
+{"t":770.869,"d":"close"}

@@ -1,0 +1,2 @@
+{"command":"/system identity print","output":"\n  name: CHR\n\n\n","prompt":"[admin@CHR] \u003E","failed":false,"failureMatch":null,"parsed":[{"values":{"name":"CHR"},"lists":{}}],"parseError":null}
+{"command":"/system license print","output":"\n  system-id: XXXXXXXXXXX\n      level: free       \n\n\n","prompt":"[admin@CHR] \u003E","failed":false,"failureMatch":null,"parsed":null,"parseError":null}

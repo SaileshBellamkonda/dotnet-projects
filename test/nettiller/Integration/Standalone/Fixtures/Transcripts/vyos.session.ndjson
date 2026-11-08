@@ -1,0 +1,49 @@
+{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"vyos","sessionId":"f860da6b27f2dc0de2191fd0278ce494","segment":1}
+{"t":14.738,"d":"write","x":"\n"}
+{"t":126.701,"d":"read","x":"Welcome to VyOS!\r\n\r\n   \u250C\u2500\u2500 \u2510\r\n   . VyOS 2026.03\r\n   \u2514 \u2500\u2500\u2518  circinus\r\n\r\n * Documentation:  https://docs.vyos.io/en/latest\r\n * Project news:   https://blog.vyos.io\r\n * Bug reports:    https://vyos.dev\r\n\r\nYou can change this banner using \u0022set system login banner post-login\u0022 command.\r\n\r\nVyOS is a free software distribution that includes multiple components,\r\nyou can check individual component licenses under /usr/share/doc/*/copyright\r\n\r\n---\r\nWARNING: This is a technology preview for future LTS release and may contain\r\n         unaddressed issues. Consider carefully before using it in production.\r\n\r\n\r\n\r\n"}
+{"t":195.01,"d":"read","x":"********@r1:~$ \r\n********@r1:~$ "}
+{"t":405.401,"d":"write","x":"\n"}
+{"t":408.286,"d":"read","x":"\r\n"}
+{"t":408.823,"d":"read","x":"********@r1:~$ "}
+{"t":615.583,"d":"write","x":"set terminal width 512\n"}
+{"t":618.961,"d":"read","x":"set term"}
+{"t":619.731,"d":"read","x":"inal wid"}
+{"t":620.205,"d":"read","x":"th 512\r\n"}
+{"t":648.168,"d":"read","x":"********@r1:~$ "}
+{"t":849.455,"d":"write","x":"set terminal length 0\n"}
+{"t":852.336,"d":"read","x":"set term"}
+{"t":853.055,"d":"read","x":"inal length"}
+{"t":853.113,"d":"read","x":" 0\r\n"}
+{"t":882.942,"d":"read","x":"********@r1:~$ "}
+{"t":1197.882,"d":"write","x":"\n"}
+{"t":1200.53,"d":"read","x":"\r\n********@r1:~$ "}
+{"t":1202.862,"d":"write","x":"show host name\n"}
+{"t":1237.2,"d":"read","x":"show host name"}
+{"t":1237.953,"d":"read","x":"\r\nr1\r\n********@r1:~$ "}
+{"t":1241.002,"d":"write","x":"\n"}
+{"t":1243.386,"d":"read","x":"\r\n********@r1:~$ "}
+{"t":1243.72,"d":"write","x":"show configuration commands | match offload\n"}
+{"t":1245.94,"d":"read","x":"show confi"}
+{"t":1246.273,"d":"read","x":"gurati"}
+{"t":1246.523,"d":"read","x":"on command"}
+{"t":1246.985,"d":"read","x":"s | m"}
+{"t":1248.963,"d":"read","x":"atch offload\r\n"}
+{"t":1303.65,"d":"read","x":"set interfaces ethernet eth0 offload gso\r\nset interfaces ethernet eth0 offload sg\r\nset interfaces ethernet eth0 offload tso\r\n"}
+{"t":1311.082,"d":"read","x":"********@r1:~$ "}
+{"t":1311.414,"d":"write","x":"\n"}
+{"t":1313.33,"d":"read","x":"\r\n"}
+{"t":1313.398,"d":"read","x":"********@r1:~$ "}
+{"t":1313.61,"d":"write","x":"show configuration commands | match syslog\n"}
+{"t":1315.718,"d":"read","x":"show c"}
+{"t":1315.785,"d":"read","x":"onfi"}
+{"t":1316.444,"d":"read","x":"gu"}
+{"t":1317.121,"d":"read","x":"rati"}
+{"t":1317.172,"d":"read","x":"on comman"}
+{"t":1317.254,"d":"read","x":"ds | m"}
+{"t":1317.328,"d":"read","x":"atch s"}
+{"t":1317.378,"d":"read","x":"yslo"}
+{"t":1317.392,"d":"read","x":"g\r\n"}
+{"t":1373.622,"d":"read","x":"set system syslog local facility all level \u0027info\u0027\r\nset system syslog local facility local7 level \u0027debug\u0027\r\n"}
+{"t":1380.425,"d":"read","x":"********@r1:~$ "}
+{"t":1384.42,"d":"write","x":"exit\n"}
+{"t":1387.664,"d":"close"}

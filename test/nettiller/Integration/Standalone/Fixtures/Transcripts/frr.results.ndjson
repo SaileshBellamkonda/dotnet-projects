@@ -1,0 +1,2 @@
+{"command":"show running-config","output":"Building configuration...\n\nCurrent configuration:\n!\nfrr version 10.7.1_git\nfrr defaults traditional\nhostname r1\ndomainname localdomain\n!\nend","prompt":"r1#","failed":false,"failureMatch":null,"parsed":null,"parseError":null}
+{"command":"show ip forwarding","output":"IP forwarding is off","prompt":"r1#","failed":false,"failureMatch":null,"parsed":null,"parseError":null}

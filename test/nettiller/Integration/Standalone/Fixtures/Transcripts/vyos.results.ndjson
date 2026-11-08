@@ -1,0 +1,3 @@
+{"command":"show host name","output":"r1","prompt":"********@r1:~$","failed":false,"failureMatch":null,"parsed":null,"parseError":null}
+{"command":"show configuration commands | match offload","output":"set interfaces ethernet eth0 offload gso\nset interfaces ethernet eth0 offload sg\nset interfaces ethernet eth0 offload tso","prompt":"********@r1:~$","failed":false,"failureMatch":null,"parsed":null,"parseError":null}
+{"command":"show configuration commands | match syslog","output":"set system syslog local facility all level \u0027info\u0027\nset system syslog local facility local7 level \u0027debug\u0027","prompt":"********@r1:~$","failed":false,"failureMatch":null,"parsed":null,"parseError":null}

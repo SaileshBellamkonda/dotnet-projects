@@ -1,0 +1,54 @@
+{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"nokia_srl","sessionId":"ad64944fe4dfa52e95e5643225df156d","segment":1}
+{"t":12.43,"d":"write","x":"\n"}
+{"t":73.986,"d":"read","x":"\r\n"}
+{"t":718.552,"d":"read","x":"Loading environment configuration file(s): [\u0027/etc/opt/srlinux/srlinux.rc\u0027, \u0027~/.srlinuxrc\u0027]\r\n"}
+{"t":732.604,"d":"read","x":"Welcome to the Nokia SR Linux CLI.\r\n"}
+{"t":744.024,"d":"read","x":"\u001B[?12l\u001B[?25h"}
+{"t":747.915,"d":"read","x":"\u001B[6n"}
+{"t":751.647,"d":"read","x":"\u001B[?2004h\u001B[?1l\u001B[?25l\u001B[0m\u001B[?7l\u001B[0m\u001B[J\u001B[0m\r\r\n\r\r\n\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1#\u001B[11D\u001B[12C\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h"}
+{"t":755.587,"d":"read","x":"\u001B[?25l\u001B[?7l\u001B[3A\u001B[12D\u001B[0m\u001B[J\u001B[0m\r\r\n\r\r\n\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1#\u001B[11D\u001B[0m\r\r\n\u001B[J\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h\u001B[?2004l"}
+{"t":984.483,"d":"write","x":"environment complete-on-space false\n"}
+{"t":1788.471,"d":"read","x":"\u001B[?2004h\u001B[?25l\u001B[0m\u001B[?7l\u001B[0m\u001B[J\u001B[0m\r\r\n\r\r\n\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1# environment complete-on-space false\u001B[47D\u001B[47C\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h"}
+{"t":1792.31,"d":"read","x":"\u001B[?25l\u001B[?7l\u001B[3A\u001B[47D\u001B[0m\u001B[J\u001B[0m\r\r\n\r\r\n\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1# environment complete-on-space false\u001B[47D\u001B[0m\r\r\n\u001B[J\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h\u001B[?2004l"}
+{"t":1796.128,"d":"read","x":"\u001B[6n\u001B[?2004h\u001B[?25l\u001B[0m\u001B[?7l\u001B[0m\u001B[J\u001B[0m\r\r\n\r\r\n\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1#\u001B[11D\u001B[12C\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h"}
+{"t":1997.108,"d":"write","x":"environment cli-engine type basic\n"}
+{"t":2016.371,"d":"read","x":"\u001B[?25l\u001B[?7l\u001B[A\u001B[12D\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1# environment cli-engine type basic\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h"}
+{"t":2020.065,"d":"read","x":"\u001B[?25l\u001B[?7l\u001B[3A\u001B[45D\u001B[0m\u001B[J\u001B[0m\r\r\n\r\r\n\u001B[0m--{ running }--[  ]--\u001B[0m\r\r\n\u001B[0mA:admin@r1# environment cli-engine type basic\u001B[45D\u001B[0m\r\r\n\u001B[J\u001B[?7h\u001B[0m\u001B[?12l\u001B[?25h\u001B[?2004l"}
+{"t":3032.064,"d":"read","x":"\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3233.96,"d":"write","x":"\n"}
+{"t":3239.882,"d":"read","x":"\r\n\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3452.692,"d":"write","x":"\n"}
+{"t":3456.549,"d":"read","x":"\r\n"}
+{"t":3460.339,"d":"read","x":"\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3462.857,"d":"write","x":"info from state / system name\n"}
+{"t":3467.63,"d":"read","x":"info from state / system name\r\n"}
+{"t":3584.174,"d":"read","x":"    host-name r1\r\n"}
+{"t":3587.826,"d":"read","x":"\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3591.178,"d":"write","x":"\n"}
+{"t":3595.706,"d":"read","x":"\r\n\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3596.054,"d":"write","x":"info from running / system logging\n"}
+{"t":3599.548,"d":"read","x":"info from running / system logging\r\n"}
+{"t":3699.559,"d":"read","x":"    buffer messages {\r\n"}
+{"t":3703.488,"d":"read","x":"        rotate 3\r\n        size 10000000\r\n        facility local6 {\r\n"}
+{"t":3711.901,"d":"read","x":"            priority {\r\n                match-above informational\r\n"}
+{"t":3720.325,"d":"read","x":"            }\r\n        }\r\n    }\r\n    buffer system {\r\n        facility auth {\r\n            priority {\r\n                match-above warning\r\n"}
+{"t":3720.404,"d":"read","x":"            }\r\n        }\r\n"}
+{"t":3724.357,"d":"read","x":"        facility cron {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility daemon {\r\n            priority {\r\n                match-above warning\r\n"}
+{"t":3724.454,"d":"read","x":"            }\r\n        }\r\n        facility ftp {\r\n"}
+{"t":3728.365,"d":"read","x":"            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility kern {\r\n"}
+{"t":3728.656,"d":"read","x":"            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility lpr {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility mail {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility news {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility syslog {\r\n            priority {\r\n"}
+{"t":3732.419,"d":"read","x":"                match-above warning\r\n            }\r\n        }\r\n        facility user {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility uucp {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility local0 {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n"}
+{"t":3732.527,"d":"read","x":"        facility local1 {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility local2 {\r\n"}
+{"t":3732.751,"d":"read","x":"            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility local3 {\r\n            priority {\r\n                match-above warning\r\n            }\r\n"}
+{"t":3736.667,"d":"read","x":"        }\r\n"}
+{"t":3736.838,"d":"read","x":"        facility local4 {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n        facility local5 {\r\n            priority {\r\n                match-above warning\r\n            }\r\n"}
+{"t":3737.01,"d":"read","x":"        }\r\n        facility local7 {\r\n            priority {\r\n                match-above warning\r\n            }\r\n        }\r\n    }\r\n    file messages {\r\n        rotate 3\r\n        size 10000000\r\n"}
+{"t":3737.048,"d":"read","x":"        facility local6 {\r\n"}
+{"t":3737.168,"d":"read","x":"            priority {\r\n"}
+{"t":3737.197,"d":"read","x":"                match-above warning\r\n            }\r\n        }\r\n    }\r\n"}
+{"t":3739.987,"d":"read","x":"\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3745.146,"d":"write","x":"\n"}
+{"t":3752.153,"d":"read","x":"\r\n"}
+{"t":3752.219,"d":"read","x":"\r\n--{ running }--[  ]--\r\nA:admin@r1# "}
+{"t":3953.121,"d":"write","x":"quit\n"}
+{"t":3955.978,"d":"close"}
