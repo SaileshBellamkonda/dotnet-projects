@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Integration.DTFx.Tests
+	Integration tests of the Durable Task layer of NetTiller (the real NetTiller.DTFx orchestrations and NetTiller.DTFx.Activities activities) through its
+	PUBLIC surface, composed end to end in one test process:
+	- an in-process Kestrel (h2c) Durable Task gRPC server with EF Core storage, a worker and a task-hub client over real gRPC,
+	- the real NetTiller.Core client and SSH.NET transport, talking to scripted FxSsh devices on loopback (tier T1) or a real OpenSSH container (tier T2),
+	- for the Postgres tier, a real PostgreSQL container (Testcontainers) behind the same server; skipped with a reason when no Docker engine answers,
+	- for the ContainerLab folder (namespace GoldBull.Integration.NetTiller.ContainerLab, trait Category=ContainerLab), real nodes of a ContainerLab-deployed
+		containerlab topology (OpenSSH, FRRouting, Nokia SR Linux, VyOS and MikroTik RouterOS, reached over real published ports), where a test can bring a real link down from a real
+		peer node and have the orchestration diagnose/remediate the resulting real port-down condition. These classes share one non-parallel xUnit collection
+		(ContainerLab/Fixtures/ContainerLabCollectionDefinition.cs); the lab fixtures probe the Docker engine, so the tests run when one answers and skip with a reason
+		when none does, and a lab that cannot be deployed on an engine that answers fails them.
+	The project follows NetTiller.Integration.Standalone.Tests: it has no InternalsVisibleTo access to any product project, and it shares test code through the NetTiller.TestKit library
+	(a project reference): the scripted-server fixtures, the transcript simulators, the captured device text, the helpers of the live labs and the fixtures that it has in common with
+	NetTiller.Integration.Workflow.Tests and that need neither engine nor the lab library. The files that both integration projects still have under one name are intentional copies: they use
+	the plumbing of their own engine, or types that the kit cannot reference (the ContainerLab library, the governance packages, the engine contracts), their documentation names their engine,
+	they are tests of this project, or they depend on such a file.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Kestrel hosts the Durable Task gRPC server (h2c on a random loopback port); no Microsoft.AspNetCore.Mvc.Testing needed. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="FxSsh" />
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+		<PackageReference Include="LLL.DurableTask.EFCore.PostgreSQL" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc.Client" />
+		<PackageReference Include="Testcontainers" />
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\ContainerLab\ContainerLab.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\ContainerLab\NetTiller.ContainerLab.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\DenyLists\NetTiller.Governance.DenyLists.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\DTFx\NetTiller.DTFx.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="DurableTask.Core" />
+		<Using Include="DurableTask.Core.Serializing" />
+		<Using Include="LLL.DurableTask.Core.Serializing.TypelessJsonDataConverter" Alias="TypelessJsonDataConverter" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+		<!-- The ContainerLab folder has namespaces of its own (GoldBull.Integration.NetTiller.ContainerLab[.Fixtures]) and uses the host, the history and the fixtures of the rest of the project. -->
+		<Using Include="GoldBull.Integration.NetTiller.DTFx" />
+	</ItemGroup>
+</Project>

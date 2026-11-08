@@ -1,0 +1,201 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.NetTiller.DTFx;
+
+namespace GoldBull.Integration.NetTiller.DTFx;
+
+/// <summary>
+/// The retry semantics of the read-only activities on the real wire, read from the history (the count of <c>TaskScheduled</c> events of the operation): failures the
+/// taxonomy calls transient are retried by the durable retry policy, permanent ones are not.
+/// </summary>
+/// <param name="fixture">The host of this class.</param>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class RetrySemanticsTests(DtfxFixture fixture) : IClassFixture<DtfxFixture>
+{
+	private const int TIMEOUT_MILLISECONDS = 180_000;
+
+	private const string HANG_COMMAND = "show hang";
+
+	private DtfxHost Host => fixture.Host;
+
+	private static ScriptedServerOptions OnlyAccount(string user, string password) => new() { Accounts = new Dictionary<string, string>(StringComparer.Ordinal) { [user] = password } };
+
+	private static ScriptedServerOptions HangOn(string command) => new() { Stall = line => string.Equals(line.TrimEnd('\r', '\n'), command, StringComparison.Ordinal) };
+
+	/// <summary>Runs a command against a target, allowing the given number of attempts, and returns the run.</summary>
+	private Task<DtfxRun<DeviceRunResultV2>> RunAsync(DeviceTargetV2 target, int attempts, CancellationToken testToken, TimeSpan? readTimeout = null, DeviceCommandOptions options = DeviceCommandOptions.None, string? errorPattern = null, string command = "show version", DeviceCommandIntent intent = DeviceCommandIntent.MayChange) =>
+		Host.RunDeviceAsync(
+			new DeviceRunInputV2(target, new CommandRunSpecV2([command]) { ReadTimeout = readTimeout, Options = options, ErrorPattern = errorPattern, Intent = intent }) { Retry = DtfxOperations.Retry(attempts) },
+			testToken);
+
+	#region Retried
+
+	/// <summary>
+	/// Verifies that a refused connection (<c>ConnectFailed</c>) is run twice when the policy allows two attempts, with a durable timer between the attempts, and that a device that never finishes a command of the caller is not run again
+	/// (<c>TimeoutAfterChange</c>): the command was sent and was not declared as reading, so it may have changed the device. The orchestration reports the failure.
+	/// </summary>
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task Retry_OnConnectFailed_RunsTheActivityAgainAndATimeoutAfterACommandDoesNot()
+	{
+		// Arrange
+		using ScriptedSshServer hanging = DeviceScenarios.For("cisco_ios").StartServer(HangOn(HANG_COMMAND));
+		DeviceTargetV2 refused = DtfxOperations.Target(ClosedPorts.Reserve(), "cisco_ios", "refused");
+		DeviceTargetV2 timesOut = DtfxOperations.Target(hanging, "cisco_ios", "times-out");
+
+		CancellationToken testToken = TestContext.Current.CancellationToken;
+
+		// Act
+		DtfxRun<DeviceRunResultV2>[] runs = await Task.WhenAll(
+			RunAsync(refused, attempts: 2, testToken),
+			RunAsync(timesOut, attempts: 2, testToken, readTimeout: TimeSpan.FromSeconds(2), command: HANG_COMMAND));
+
+		// Assert
+		DtfxRun<DeviceRunResultV2> connectRun = runs[0];
+		Assert.Equal(DeviceErrorCodes.CONNECT_FAILED, connectRun.Completed.ErrorCode);
+		Assert.Equal(2, connectRun.History.Scheduled(DtfxOperations.SEND_BATCH));
+		Assert.Equal(2, connectRun.History.Count(DtfxHistory.TASK_FAILED));
+		Assert.True(connectRun.History.Count(DtfxHistory.TIMER_CREATED) >= 1, "The wait between attempts is a durable timer.");
+
+		DtfxRun<DeviceRunResultV2> timeoutRun = runs[1];
+		Assert.Equal(DeviceErrorCodes.TIMEOUT_AFTER_CHANGE, timeoutRun.Completed.ErrorCode);
+		Assert.Equal(1, timeoutRun.History.Scheduled(DtfxOperations.SEND_BATCH));
+		Assert.Equal(1, timeoutRun.History.Count(DtfxHistory.TASK_FAILED));
+		Assert.Equal(1, hanging.AcceptedSessions);
+	}
+
+	/// <summary>
+	/// Verifies the other side of the same failure: a command that never finishes and that the run declares as only reading keeps the retriable code (<c>Timeout</c>), so the retry policy runs the activity again
+	/// and the device gets the command again, on a session of its own. The orchestration reports the failure when no attempt succeeds.
+	/// </summary>
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task Retry_OnATimeoutAfterADeclaredRead_RunsTheActivityAgain()
+	{
+		// Arrange
+		using ScriptedSshServer hanging = DeviceScenarios.For("cisco_ios").StartServer(HangOn(HANG_COMMAND));
+		DeviceTargetV2 timesOut = DtfxOperations.Target(hanging, "cisco_ios", "times-out-reading");
+
+		// Act
+		DtfxRun<DeviceRunResultV2> run = await RunAsync(timesOut, attempts: 2, TestContext.Current.CancellationToken, readTimeout: TimeSpan.FromSeconds(2), command: HANG_COMMAND, intent: DeviceCommandIntent.ReadOnly);
+
+		// Assert
+		Assert.Equal(DeviceErrorCodes.TIMEOUT, run.Completed.ErrorCode);
+		Assert.Equal(2, run.History.Scheduled(DtfxOperations.SEND_BATCH));
+		Assert.Equal(2, run.History.Count(DtfxHistory.TASK_FAILED));
+		Assert.Equal(2, hanging.AcceptedSessions);
+		Assert.Equal(["show hang", "show hang"], hanging.StalledLines);
+	}
+
+	#endregion
+
+	#region Not retried
+
+	/// <summary>
+	/// Verifies that the permanent failures are not retried although the policy allows three attempts, because retrying them cannot help and some (a wrong password) would
+	/// lock the account: a refused login (<c>AuthFailed</c>), a host key that does not match the pin (<c>HostKeyRejected</c>), a source the driver does not have
+	/// (<c>Unsupported</c>), a command output that matches the error pattern (<c>CommandRejected</c>) and a command with no template (<c>TemplateNotFound</c>). Each is scheduled exactly once.
+	/// </summary>
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task Retry_OnPermanentFailures_RunsTheActivityExactlyOnce()
+	{
+		// Arrange
+		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
+		using ScriptedSshServer refusesLogin = ios.StartServer(OnlyAccount("somebody-else", "another-password"));
+		using ScriptedSshServer wrongPin = ios.StartServer();
+		using ScriptedSshServer rejects = ios.StartServer(customize: device => device.Outputs["show bogus"] = ["% Invalid input detected at '^' marker."]);
+		using ScriptedSshServer noTemplate = ios.StartServer(customize: device => device.Outputs["show something-no-template-has"] = ["some output"]);
+		using ScriptedSshServer xr = new(SimulatedDevices.CommitModel("cisco_xr", new ConfigStore()));
+		CancellationToken testToken = TestContext.Current.CancellationToken;
+
+		// Act
+		Task<DtfxRun<DeviceRunResultV2>> authFailedTask = RunAsync(DtfxOperations.Target(refusesLogin, "cisco_ios"), attempts: 3, testToken);
+		Task<DtfxRun<DeviceRunResultV2>> hostKeyRejectedTask = RunAsync(DtfxOperations.Target(wrongPin, "cisco_ios", serviceKey: DtfxDomain.BAD_PIN), attempts: 3, testToken);
+		Task<DtfxRun<DeviceRunResultV2>> commandRejectedTask = RunAsync(DtfxOperations.Target(rejects, "cisco_ios"), attempts: 3, testToken, options: DeviceCommandOptions.OnErrorRaiseException, errorPattern: "Invalid input", command: "show bogus");
+		Task<DtfxRun<DeviceRunResultV2>> templateNotFoundTask = RunAsync(DtfxOperations.Target(noTemplate, "cisco_ios"), attempts: 3, testToken, options: DeviceCommandOptions.ParseOutput | DeviceCommandOptions.OnErrorRaiseException, command: "show something-no-template-has");
+		Task<DtfxRun<ConfigBackupResultV2>> unsupportedTask = Host.RunBackupAsync(new ConfigBackupInputV2(DtfxOperations.Target(xr, "cisco_xr")) { Sources = [DeviceConfigSource.Startup], Retry = DtfxOperations.Retry(3) }, testToken);
+		await Task.WhenAll(authFailedTask, hostKeyRejectedTask, commandRejectedTask, templateNotFoundTask, unsupportedTask);
+		DtfxRun<DeviceRunResultV2> authFailed = await authFailedTask;
+		DtfxRun<DeviceRunResultV2> hostKeyRejected = await hostKeyRejectedTask;
+		DtfxRun<DeviceRunResultV2> commandRejected = await commandRejectedTask;
+		DtfxRun<DeviceRunResultV2> templateNotFound = await templateNotFoundTask;
+		DtfxRun<ConfigBackupResultV2> unsupported = await unsupportedTask;
+
+		// Assert
+		Assert.Equal(DeviceErrorCodes.AUTH_FAILED, authFailed.Completed.ErrorCode);
+		Assert.Equal(1, authFailed.History.Scheduled(DtfxOperations.SEND_BATCH));
+
+		Assert.Equal(DeviceErrorCodes.HOST_KEY_REJECTED, hostKeyRejected.Completed.ErrorCode);
+		Assert.Equal(1, hostKeyRejected.History.Scheduled(DtfxOperations.SEND_BATCH));
+
+		Assert.Equal(DeviceErrorCodes.COMMAND_REJECTED, commandRejected.Completed.ErrorCode);
+		Assert.Equal(1, commandRejected.History.Scheduled(DtfxOperations.SEND_BATCH));
+
+		Assert.Equal(DeviceErrorCodes.TEMPLATE_NOT_FOUND, templateNotFound.Completed.ErrorCode);
+		Assert.Equal(1, templateNotFound.History.Scheduled(DtfxOperations.SEND_BATCH));
+
+		Assert.Equal(DeviceErrorCodes.UNSUPPORTED, unsupported.Completed.ErrorCode);
+		Assert.Equal(1, unsupported.History.Scheduled(DtfxOperations.GET_CONFIG));
+
+		// Every failed activity is in the history once, and one login attempt reached the device that refuses it (the lockout risk of a retry).
+		Assert.Equal(1, authFailed.History.Count(DtfxHistory.TASK_FAILED));
+		Assert.Equal(1, refusesLogin.AcceptedSessions);
+	}
+
+	/// <summary>
+	/// Verifies the retry class of a parse that fails once the command ran, by the same count, with a policy that allows three attempts: a command that was not declared as reading ends as <c>ParseFailedAfterChange</c> and the device gets it once, because it may have
+	/// changed the device; a declared read ends as <c>ParseFailed</c> and the activity is run again until the attempts are used up. The orchestration reports the failure.
+	/// </summary>
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task Retry_OnAParseFailureAfterTheCommandRan_RunsOnlyADeclaredReadAgain()
+	{
+		// Arrange: a command that has a template, answered with a line that no rule of the template takes.
+		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
+		using ScriptedSshServer changes = ios.StartServer(customize: static device => device.Outputs["show clock"] = ["nothing that a clock template reads"]);
+		using ScriptedSshServer reads = ios.StartServer(customize: static device => device.Outputs["show clock"] = ["nothing that a clock template reads"]);
+		const DeviceCommandOptions PARSE_AND_RAISE = DeviceCommandOptions.ParseOutput | DeviceCommandOptions.OnErrorRaiseException;
+		CancellationToken testToken = TestContext.Current.CancellationToken;
+
+		// Act
+		Task<DtfxRun<DeviceRunResultV2>> changeTask = RunAsync(DtfxOperations.Target(changes, "cisco_ios", "unreadable-change"), attempts: 3, testToken, options: PARSE_AND_RAISE, command: "show clock");
+		Task<DtfxRun<DeviceRunResultV2>> readTask = RunAsync(DtfxOperations.Target(reads, "cisco_ios", "unreadable-read"), attempts: 3, testToken, options: PARSE_AND_RAISE, command: "show clock", intent: DeviceCommandIntent.ReadOnly);
+		await Task.WhenAll(changeTask, readTask);
+		DtfxRun<DeviceRunResultV2> change = await changeTask;
+		DtfxRun<DeviceRunResultV2> read = await readTask;
+
+		// Assert
+		Assert.Equal("ParseFailedAfterChange", change.Completed.ErrorCode);
+		Assert.Equal(1, change.History.Scheduled(DtfxOperations.SEND_BATCH));
+		Assert.Equal(1, changes.AcceptedSessions);
+
+		Assert.Equal(DeviceErrorCodes.PARSE_FAILED, read.Completed.ErrorCode);
+		Assert.Equal(3, read.History.Scheduled(DtfxOperations.SEND_BATCH));
+		Assert.Equal(3, reads.AcceptedSessions);
+	}
+
+	/// <summary>
+	/// Verifies, by the same count on the change path, that a configuration the guard refuses (<c>ConfigRejected</c>) is one activity and no more: a push is not retried at all,
+	/// because sending a change twice is not safe, and the refusal is reported as the outcome.
+	/// </summary>
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task Retry_OnAConfigurationTheGuardRefuses_SendsTheChangeAtMostOnce()
+	{
+		// Arrange
+		ConfigStore store = new();
+		using ScriptedSshServer junos = new(SimulatedDevices.CommitModel("juniper_junos", store));
+		ConfigChangeV2 change = new(SimulatedDevices.ChangeLines("juniper_junos", "nt-it-guard")) { CommitAfter = false, BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None };
+
+		// Act
+		DtfxRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(DtfxOperations.Target(junos, "juniper_junos"), change) { Retry = DtfxOperations.Retry(3) }, TestContext.Current.CancellationToken);
+
+		// Assert
+		ConfigPushResultV2 result = run.Completed;
+		Assert.Equal(ConfigPushOutcome.Failed, result.Outcome);
+		Assert.Equal(DeviceErrorCodes.CONFIG_REJECTED, result.ErrorCode);
+		Assert.Equal(1, run.History.Scheduled(DtfxOperations.SEND_CONFIG));
+		Assert.Equal(0, junos.AcceptedSessions);
+	}
+
+	#endregion
+}
