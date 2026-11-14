@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); the source project references the abstractions only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<!-- The registries the tests read the profiles from are built with the verbs of the drivers scope, as a host builds them (TestRegistries). -->
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<!-- The directory of these test sources, baked into the assembly at build time: the regenerator of the golden file finds it without depending on the working directory of the runner. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>NetTillerProfilesTestsDirectory</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<!-- The frozen port-state vectors of the built-in platforms (PortStateGoldenTests): embedded, so the comparison does not depend on the working directory of the runner. -->
+	<ItemGroup>
+		<EmbeddedResource Include="Port\PortStateGolden.txt" LogicalName="PortStateGolden.txt" />
+	</ItemGroup>
+</Project>

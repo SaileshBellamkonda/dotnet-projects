@@ -1,0 +1,1263 @@
+# The frozen port-state vectors of the built-in platforms: what each device type key of the default registry answers for the port-down flow.
+# Compared with the answer of the reader by PortStateGoldenTests (NetTiller.Profiles.Tests); it does not follow the code, the code follows it. Change a line only with the profile it freezes.
+# Layout: a block per key, indented with tabs; a tab separates the kind of a line from its value, which is kept as it is to the end of the line.
+# Commands are rendered for five interface names (Cisco, Junos, Linux, SR Linux and Nexus style); every pattern list is the text of its patterns, in order.
+# Rewritten from the answer of the reader by the test Regenerate_WithTheOptInSet_RewritesTheGoldenFromTheReader, which runs only when NETTILLER_UPDATE_PORT_GOLDEN=1.
+
+profile	cisco_ios
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) is 
+	except	cisco_ioswlc
+	admin-down	is administratively down
+	oper-up	line protocol is up
+	oper-down	line protocol is down
+	err-disabled	err-disabled
+	not-found	Invalid interface
+	not-found	%\s*Invalid input detected
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	interface	GigabitEthernet0/1
+		status	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1 description
+		diagnostic	show interfaces GigabitEthernet0/1 counters errors
+		diagnostic	show interfaces GigabitEthernet0/1 status
+		diagnostic	show interfaces GigabitEthernet0/1 transceiver detail
+		diagnostic	show power inline GigabitEthernet0/1 detail
+		diagnostic	show lldp neighbors GigabitEthernet0/1 detail
+		diagnostic	show cdp neighbors GigabitEthernet0/1 detail
+		diagnostic	show logging | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1 description
+		diagnostic	show interfaces ge-0/0/1 counters errors
+		diagnostic	show interfaces ge-0/0/1 status
+		diagnostic	show interfaces ge-0/0/1 transceiver detail
+		diagnostic	show power inline ge-0/0/1 detail
+		diagnostic	show lldp neighbors ge-0/0/1 detail
+		diagnostic	show cdp neighbors ge-0/0/1 detail
+		diagnostic	show logging | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interfaces eth1
+		diagnostic	show interfaces eth1
+		diagnostic	show interfaces eth1 description
+		diagnostic	show interfaces eth1 counters errors
+		diagnostic	show interfaces eth1 status
+		diagnostic	show interfaces eth1 transceiver detail
+		diagnostic	show power inline eth1 detail
+		diagnostic	show lldp neighbors eth1 detail
+		diagnostic	show cdp neighbors eth1 detail
+		diagnostic	show logging | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1 description
+		diagnostic	show interfaces ethernet-1/1 counters errors
+		diagnostic	show interfaces ethernet-1/1 status
+		diagnostic	show interfaces ethernet-1/1 transceiver detail
+		diagnostic	show power inline ethernet-1/1 detail
+		diagnostic	show lldp neighbors ethernet-1/1 detail
+		diagnostic	show cdp neighbors ethernet-1/1 detail
+		diagnostic	show logging | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1 description
+		diagnostic	show interfaces Eth1/1 counters errors
+		diagnostic	show interfaces Eth1/1 status
+		diagnostic	show interfaces Eth1/1 transceiver detail
+		diagnostic	show power inline Eth1/1 detail
+		diagnostic	show lldp neighbors Eth1/1 detail
+		diagnostic	show cdp neighbors Eth1/1 detail
+		diagnostic	show logging | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	cisco_xe
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) is 
+	except	cisco_ioswlc
+	admin-down	is administratively down
+	oper-up	line protocol is up
+	oper-down	line protocol is down
+	err-disabled	err-disabled
+	not-found	Invalid interface
+	not-found	%\s*Invalid input detected
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	interface	GigabitEthernet0/1
+		status	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1 description
+		diagnostic	show interfaces GigabitEthernet0/1 counters errors
+		diagnostic	show interfaces GigabitEthernet0/1 status
+		diagnostic	show interfaces GigabitEthernet0/1 transceiver detail
+		diagnostic	show power inline GigabitEthernet0/1 detail
+		diagnostic	show lldp neighbors GigabitEthernet0/1 detail
+		diagnostic	show cdp neighbors GigabitEthernet0/1 detail
+		diagnostic	show logging | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1 description
+		diagnostic	show interfaces ge-0/0/1 counters errors
+		diagnostic	show interfaces ge-0/0/1 status
+		diagnostic	show interfaces ge-0/0/1 transceiver detail
+		diagnostic	show power inline ge-0/0/1 detail
+		diagnostic	show lldp neighbors ge-0/0/1 detail
+		diagnostic	show cdp neighbors ge-0/0/1 detail
+		diagnostic	show logging | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interfaces eth1
+		diagnostic	show interfaces eth1
+		diagnostic	show interfaces eth1 description
+		diagnostic	show interfaces eth1 counters errors
+		diagnostic	show interfaces eth1 status
+		diagnostic	show interfaces eth1 transceiver detail
+		diagnostic	show power inline eth1 detail
+		diagnostic	show lldp neighbors eth1 detail
+		diagnostic	show cdp neighbors eth1 detail
+		diagnostic	show logging | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1 description
+		diagnostic	show interfaces ethernet-1/1 counters errors
+		diagnostic	show interfaces ethernet-1/1 status
+		diagnostic	show interfaces ethernet-1/1 transceiver detail
+		diagnostic	show power inline ethernet-1/1 detail
+		diagnostic	show lldp neighbors ethernet-1/1 detail
+		diagnostic	show cdp neighbors ethernet-1/1 detail
+		diagnostic	show logging | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1 description
+		diagnostic	show interfaces Eth1/1 counters errors
+		diagnostic	show interfaces Eth1/1 status
+		diagnostic	show interfaces Eth1/1 transceiver detail
+		diagnostic	show power inline Eth1/1 detail
+		diagnostic	show lldp neighbors Eth1/1 detail
+		diagnostic	show cdp neighbors Eth1/1 detail
+		diagnostic	show logging | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	cisco_nxos
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) is (?:up|down)\b
+	admin-down	[Aa]dministratively down
+	oper-up	^\S+ is up\b
+	oper-down	^\S+ is down\b
+	err-disabled	err-disabled
+	not-found	Invalid interface
+	not-found	Invalid range
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	interface	GigabitEthernet0/1
+		status	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1 description
+		diagnostic	show interface GigabitEthernet0/1 counters errors
+		diagnostic	show interface GigabitEthernet0/1 status
+		diagnostic	show interface GigabitEthernet0/1 transceiver details
+		diagnostic	show lldp neighbors interface GigabitEthernet0/1 detail
+		diagnostic	show cdp neighbors interface GigabitEthernet0/1 detail
+		diagnostic	show logging logfile | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1 description
+		diagnostic	show interface ge-0/0/1 counters errors
+		diagnostic	show interface ge-0/0/1 status
+		diagnostic	show interface ge-0/0/1 transceiver details
+		diagnostic	show lldp neighbors interface ge-0/0/1 detail
+		diagnostic	show cdp neighbors interface ge-0/0/1 detail
+		diagnostic	show logging logfile | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interface eth1
+		diagnostic	show interface eth1
+		diagnostic	show interface eth1 description
+		diagnostic	show interface eth1 counters errors
+		diagnostic	show interface eth1 status
+		diagnostic	show interface eth1 transceiver details
+		diagnostic	show lldp neighbors interface eth1 detail
+		diagnostic	show cdp neighbors interface eth1 detail
+		diagnostic	show logging logfile | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1 description
+		diagnostic	show interface ethernet-1/1 counters errors
+		diagnostic	show interface ethernet-1/1 status
+		diagnostic	show interface ethernet-1/1 transceiver details
+		diagnostic	show lldp neighbors interface ethernet-1/1 detail
+		diagnostic	show cdp neighbors interface ethernet-1/1 detail
+		diagnostic	show logging logfile | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interface Eth1/1
+		diagnostic	show interface Eth1/1
+		diagnostic	show interface Eth1/1 description
+		diagnostic	show interface Eth1/1 counters errors
+		diagnostic	show interface Eth1/1 status
+		diagnostic	show interface Eth1/1 transceiver details
+		diagnostic	show lldp neighbors interface Eth1/1 detail
+		diagnostic	show cdp neighbors interface Eth1/1 detail
+		diagnostic	show logging logfile | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	cisco_xr
+	commit-after	true
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) is 
+	admin-down	administratively down
+	oper-up	line protocol is up
+	oper-down	line protocol is down
+	not-found	Invalid interface
+	not-found	%\s*Invalid input detected
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	interface	GigabitEthernet0/1
+		status	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1
+		diagnostic	show controllers GigabitEthernet0/1 stats
+		diagnostic	show lldp neighbors GigabitEthernet0/1 detail
+		diagnostic	show cdp neighbors GigabitEthernet0/1 detail
+		diagnostic	show logging | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1
+		diagnostic	show controllers ge-0/0/1 stats
+		diagnostic	show lldp neighbors ge-0/0/1 detail
+		diagnostic	show cdp neighbors ge-0/0/1 detail
+		diagnostic	show logging | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interfaces eth1
+		diagnostic	show interfaces eth1
+		diagnostic	show controllers eth1 stats
+		diagnostic	show lldp neighbors eth1 detail
+		diagnostic	show cdp neighbors eth1 detail
+		diagnostic	show logging | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1
+		diagnostic	show controllers ethernet-1/1 stats
+		diagnostic	show lldp neighbors ethernet-1/1 detail
+		diagnostic	show cdp neighbors ethernet-1/1 detail
+		diagnostic	show logging | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1
+		diagnostic	show controllers Eth1/1 stats
+		diagnostic	show lldp neighbors Eth1/1 detail
+		diagnostic	show cdp neighbors Eth1/1 detail
+		diagnostic	show logging | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	cisco_asa
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^Interface (?<name>\S+)
+	admin-down	is administratively down
+	oper-up	line protocol is up
+	oper-down	line protocol is down
+	not-found	Invalid interface
+	not-found	%\s*Invalid input detected
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	interface	GigabitEthernet0/1
+		status	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1 detail
+		diagnostic	show logging | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1 detail
+		diagnostic	show logging | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interface eth1
+		diagnostic	show interface eth1
+		diagnostic	show interface eth1 detail
+		diagnostic	show logging | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1 detail
+		diagnostic	show logging | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interface Eth1/1
+		diagnostic	show interface Eth1/1
+		diagnostic	show interface Eth1/1 detail
+		diagnostic	show logging | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	arista_eos
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) is 
+	admin-down	is administratively down
+	oper-up	line protocol is up
+	oper-down	line protocol is (?:down|notpresent)
+	err-disabled	err-disabled
+	not-found	Invalid interface
+	not-found	%\s*Invalid input detected
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	interface	GigabitEthernet0/1
+		status	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1 description
+		diagnostic	show interfaces GigabitEthernet0/1 counters errors
+		diagnostic	show interfaces GigabitEthernet0/1 status
+		diagnostic	show interfaces GigabitEthernet0/1 phy detail
+		diagnostic	show interfaces GigabitEthernet0/1 transceiver detail
+		diagnostic	show lldp neighbors GigabitEthernet0/1 detail
+		diagnostic	show logging | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1 description
+		diagnostic	show interfaces ge-0/0/1 counters errors
+		diagnostic	show interfaces ge-0/0/1 status
+		diagnostic	show interfaces ge-0/0/1 phy detail
+		diagnostic	show interfaces ge-0/0/1 transceiver detail
+		diagnostic	show lldp neighbors ge-0/0/1 detail
+		diagnostic	show logging | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interfaces eth1
+		diagnostic	show interfaces eth1
+		diagnostic	show interfaces eth1 description
+		diagnostic	show interfaces eth1 counters errors
+		diagnostic	show interfaces eth1 status
+		diagnostic	show interfaces eth1 phy detail
+		diagnostic	show interfaces eth1 transceiver detail
+		diagnostic	show lldp neighbors eth1 detail
+		diagnostic	show logging | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1 description
+		diagnostic	show interfaces ethernet-1/1 counters errors
+		diagnostic	show interfaces ethernet-1/1 status
+		diagnostic	show interfaces ethernet-1/1 phy detail
+		diagnostic	show interfaces ethernet-1/1 transceiver detail
+		diagnostic	show lldp neighbors ethernet-1/1 detail
+		diagnostic	show logging | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1 description
+		diagnostic	show interfaces Eth1/1 counters errors
+		diagnostic	show interfaces Eth1/1 status
+		diagnostic	show interfaces Eth1/1 phy detail
+		diagnostic	show interfaces Eth1/1 transceiver detail
+		diagnostic	show lldp neighbors Eth1/1 detail
+		diagnostic	show logging | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	juniper
+	commit-after	true
+	shared-candidate	true
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^Physical interface: (?<name>[^,\s]+),
+	admin-down	^Physical interface: \S+, (?:Disabled|Administratively down)\b
+	oper-up	Physical link is Up
+	oper-down	Physical link is Down
+	not-found	error: device .* not found
+	not-found	is not a valid interface name
+	interface	GigabitEthernet0/1
+		status	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces descriptions GigabitEthernet0/1
+		diagnostic	show interfaces diagnostics optics GigabitEthernet0/1
+		diagnostic	show poe interface GigabitEthernet0/1
+		diagnostic	show lldp neighbors interface GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1 extensive
+		diagnostic	show log messages | match GigabitEthernet0/1 | last 50
+		shutdown	set interfaces GigabitEthernet0/1 disable
+		no-shutdown	delete interfaces GigabitEthernet0/1 disable
+	interface	ge-0/0/1
+		status	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1
+		diagnostic	show interfaces descriptions ge-0/0/1
+		diagnostic	show interfaces diagnostics optics ge-0/0/1
+		diagnostic	show poe interface ge-0/0/1
+		diagnostic	show lldp neighbors interface ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1 extensive
+		diagnostic	show log messages | match ge-0/0/1 | last 50
+		shutdown	set interfaces ge-0/0/1 disable
+		no-shutdown	delete interfaces ge-0/0/1 disable
+	interface	eth1
+		status	show interfaces eth1
+		diagnostic	show interfaces eth1
+		diagnostic	show interfaces descriptions eth1
+		diagnostic	show interfaces diagnostics optics eth1
+		diagnostic	show poe interface eth1
+		diagnostic	show lldp neighbors interface eth1
+		diagnostic	show interfaces eth1 extensive
+		diagnostic	show log messages | match eth1 | last 50
+		shutdown	set interfaces eth1 disable
+		no-shutdown	delete interfaces eth1 disable
+	interface	ethernet-1/1
+		status	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1
+		diagnostic	show interfaces descriptions ethernet-1/1
+		diagnostic	show interfaces diagnostics optics ethernet-1/1
+		diagnostic	show poe interface ethernet-1/1
+		diagnostic	show lldp neighbors interface ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1 extensive
+		diagnostic	show log messages | match ethernet-1/1 | last 50
+		shutdown	set interfaces ethernet-1/1 disable
+		no-shutdown	delete interfaces ethernet-1/1 disable
+	interface	Eth1/1
+		status	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1
+		diagnostic	show interfaces descriptions Eth1/1
+		diagnostic	show interfaces diagnostics optics Eth1/1
+		diagnostic	show poe interface Eth1/1
+		diagnostic	show lldp neighbors interface Eth1/1
+		diagnostic	show interfaces Eth1/1 extensive
+		diagnostic	show log messages | match Eth1/1 | last 50
+		shutdown	set interfaces Eth1/1 disable
+		no-shutdown	delete interfaces Eth1/1 disable
+
+profile	juniper_junos
+	commit-after	true
+	shared-candidate	true
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^Physical interface: (?<name>[^,\s]+),
+	admin-down	^Physical interface: \S+, (?:Disabled|Administratively down)\b
+	oper-up	Physical link is Up
+	oper-down	Physical link is Down
+	not-found	error: device .* not found
+	not-found	is not a valid interface name
+	interface	GigabitEthernet0/1
+		status	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1
+		diagnostic	show interfaces descriptions GigabitEthernet0/1
+		diagnostic	show interfaces diagnostics optics GigabitEthernet0/1
+		diagnostic	show poe interface GigabitEthernet0/1
+		diagnostic	show lldp neighbors interface GigabitEthernet0/1
+		diagnostic	show interfaces GigabitEthernet0/1 extensive
+		diagnostic	show log messages | match GigabitEthernet0/1 | last 50
+		shutdown	set interfaces GigabitEthernet0/1 disable
+		no-shutdown	delete interfaces GigabitEthernet0/1 disable
+	interface	ge-0/0/1
+		status	show interfaces ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1
+		diagnostic	show interfaces descriptions ge-0/0/1
+		diagnostic	show interfaces diagnostics optics ge-0/0/1
+		diagnostic	show poe interface ge-0/0/1
+		diagnostic	show lldp neighbors interface ge-0/0/1
+		diagnostic	show interfaces ge-0/0/1 extensive
+		diagnostic	show log messages | match ge-0/0/1 | last 50
+		shutdown	set interfaces ge-0/0/1 disable
+		no-shutdown	delete interfaces ge-0/0/1 disable
+	interface	eth1
+		status	show interfaces eth1
+		diagnostic	show interfaces eth1
+		diagnostic	show interfaces descriptions eth1
+		diagnostic	show interfaces diagnostics optics eth1
+		diagnostic	show poe interface eth1
+		diagnostic	show lldp neighbors interface eth1
+		diagnostic	show interfaces eth1 extensive
+		diagnostic	show log messages | match eth1 | last 50
+		shutdown	set interfaces eth1 disable
+		no-shutdown	delete interfaces eth1 disable
+	interface	ethernet-1/1
+		status	show interfaces ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1
+		diagnostic	show interfaces descriptions ethernet-1/1
+		diagnostic	show interfaces diagnostics optics ethernet-1/1
+		diagnostic	show poe interface ethernet-1/1
+		diagnostic	show lldp neighbors interface ethernet-1/1
+		diagnostic	show interfaces ethernet-1/1 extensive
+		diagnostic	show log messages | match ethernet-1/1 | last 50
+		shutdown	set interfaces ethernet-1/1 disable
+		no-shutdown	delete interfaces ethernet-1/1 disable
+	interface	Eth1/1
+		status	show interfaces Eth1/1
+		diagnostic	show interfaces Eth1/1
+		diagnostic	show interfaces descriptions Eth1/1
+		diagnostic	show interfaces diagnostics optics Eth1/1
+		diagnostic	show poe interface Eth1/1
+		diagnostic	show lldp neighbors interface Eth1/1
+		diagnostic	show interfaces Eth1/1 extensive
+		diagnostic	show log messages | match Eth1/1 | last 50
+		shutdown	set interfaces Eth1/1 disable
+		no-shutdown	delete interfaces Eth1/1 disable
+
+profile	paloalto_panos
+	commit-after	true
+	shared-candidate	true
+	requires-explicit-allow	false
+	supports-remediation	false
+	empty-reply-is-not-found	false
+	not-found	Server error : Interface '[^'\r\n]*' not found
+	interface	GigabitEthernet0/1
+		status	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1
+		diagnostic	show counter interface GigabitEthernet0/1
+		diagnostic	show lldp neighbors GigabitEthernet0/1
+	interface	ge-0/0/1
+		status	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1
+		diagnostic	show counter interface ge-0/0/1
+		diagnostic	show lldp neighbors ge-0/0/1
+	interface	eth1
+		status	show interface eth1
+		diagnostic	show interface eth1
+		diagnostic	show counter interface eth1
+		diagnostic	show lldp neighbors eth1
+	interface	ethernet-1/1
+		status	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1
+		diagnostic	show counter interface ethernet-1/1
+		diagnostic	show lldp neighbors ethernet-1/1
+	interface	Eth1/1
+		status	show interface Eth1/1
+		diagnostic	show interface Eth1/1
+		diagnostic	show counter interface Eth1/1
+		diagnostic	show lldp neighbors Eth1/1
+
+profile	fortinet
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	false
+	empty-reply-is-not-found	false
+	interface	GigabitEthernet0/1
+		status	get system interface physical GigabitEthernet0/1
+		diagnostic	get system interface physical GigabitEthernet0/1
+		diagnostic	diagnose hardware deviceinfo nic GigabitEthernet0/1
+	interface	ge-0/0/1
+		status	get system interface physical ge-0/0/1
+		diagnostic	get system interface physical ge-0/0/1
+		diagnostic	diagnose hardware deviceinfo nic ge-0/0/1
+	interface	eth1
+		status	get system interface physical eth1
+		diagnostic	get system interface physical eth1
+		diagnostic	diagnose hardware deviceinfo nic eth1
+	interface	ethernet-1/1
+		status	get system interface physical ethernet-1/1
+		diagnostic	get system interface physical ethernet-1/1
+		diagnostic	diagnose hardware deviceinfo nic ethernet-1/1
+	interface	Eth1/1
+		status	get system interface physical Eth1/1
+		diagnostic	get system interface physical Eth1/1
+		diagnostic	diagnose hardware deviceinfo nic Eth1/1
+
+profile	huawei
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) current state\s*:
+	admin-down	current state\s*:\s*Administratively\s*DOWN
+	oper-up	Line protocol current state\s*:\s*UP
+	oper-down	Line protocol current state\s*:\s*DOWN
+	err-disabled	current state\s*:\s*ERROR DOWN
+	not-found	Wrong parameter found
+	not-found	Unrecognized command found
+	interface	GigabitEthernet0/1
+		status	display interface GigabitEthernet0/1
+		diagnostic	display interface GigabitEthernet0/1
+		diagnostic	display interface description GigabitEthernet0/1
+		diagnostic	display transceiver interface GigabitEthernet0/1 verbose
+		diagnostic	display poe power-state interface GigabitEthernet0/1
+		diagnostic	display lldp neighbor interface GigabitEthernet0/1
+		diagnostic	display logbuffer | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	undo shutdown
+	interface	ge-0/0/1
+		status	display interface ge-0/0/1
+		diagnostic	display interface ge-0/0/1
+		diagnostic	display interface description ge-0/0/1
+		diagnostic	display transceiver interface ge-0/0/1 verbose
+		diagnostic	display poe power-state interface ge-0/0/1
+		diagnostic	display lldp neighbor interface ge-0/0/1
+		diagnostic	display logbuffer | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	undo shutdown
+	interface	eth1
+		status	display interface eth1
+		diagnostic	display interface eth1
+		diagnostic	display interface description eth1
+		diagnostic	display transceiver interface eth1 verbose
+		diagnostic	display poe power-state interface eth1
+		diagnostic	display lldp neighbor interface eth1
+		diagnostic	display logbuffer | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	undo shutdown
+	interface	ethernet-1/1
+		status	display interface ethernet-1/1
+		diagnostic	display interface ethernet-1/1
+		diagnostic	display interface description ethernet-1/1
+		diagnostic	display transceiver interface ethernet-1/1 verbose
+		diagnostic	display poe power-state interface ethernet-1/1
+		diagnostic	display lldp neighbor interface ethernet-1/1
+		diagnostic	display logbuffer | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	undo shutdown
+	interface	Eth1/1
+		status	display interface Eth1/1
+		diagnostic	display interface Eth1/1
+		diagnostic	display interface description Eth1/1
+		diagnostic	display transceiver interface Eth1/1 verbose
+		diagnostic	display poe power-state interface Eth1/1
+		diagnostic	display lldp neighbor interface Eth1/1
+		diagnostic	display logbuffer | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	undo shutdown
+
+profile	huawei_vrp
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) current state\s*:
+	admin-down	current state\s*:\s*Administratively\s*DOWN
+	oper-up	Line protocol current state\s*:\s*UP
+	oper-down	Line protocol current state\s*:\s*DOWN
+	err-disabled	current state\s*:\s*ERROR DOWN
+	not-found	Wrong parameter found
+	not-found	Unrecognized command found
+	interface	GigabitEthernet0/1
+		status	display interface GigabitEthernet0/1
+		diagnostic	display interface GigabitEthernet0/1
+		diagnostic	display interface description GigabitEthernet0/1
+		diagnostic	display transceiver interface GigabitEthernet0/1 verbose
+		diagnostic	display poe power-state interface GigabitEthernet0/1
+		diagnostic	display lldp neighbor interface GigabitEthernet0/1
+		diagnostic	display logbuffer | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	undo shutdown
+	interface	ge-0/0/1
+		status	display interface ge-0/0/1
+		diagnostic	display interface ge-0/0/1
+		diagnostic	display interface description ge-0/0/1
+		diagnostic	display transceiver interface ge-0/0/1 verbose
+		diagnostic	display poe power-state interface ge-0/0/1
+		diagnostic	display lldp neighbor interface ge-0/0/1
+		diagnostic	display logbuffer | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	undo shutdown
+	interface	eth1
+		status	display interface eth1
+		diagnostic	display interface eth1
+		diagnostic	display interface description eth1
+		diagnostic	display transceiver interface eth1 verbose
+		diagnostic	display poe power-state interface eth1
+		diagnostic	display lldp neighbor interface eth1
+		diagnostic	display logbuffer | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	undo shutdown
+	interface	ethernet-1/1
+		status	display interface ethernet-1/1
+		diagnostic	display interface ethernet-1/1
+		diagnostic	display interface description ethernet-1/1
+		diagnostic	display transceiver interface ethernet-1/1 verbose
+		diagnostic	display poe power-state interface ethernet-1/1
+		diagnostic	display lldp neighbor interface ethernet-1/1
+		diagnostic	display logbuffer | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	undo shutdown
+	interface	Eth1/1
+		status	display interface Eth1/1
+		diagnostic	display interface Eth1/1
+		diagnostic	display interface description Eth1/1
+		diagnostic	display transceiver interface Eth1/1 verbose
+		diagnostic	display poe power-state interface Eth1/1
+		diagnostic	display lldp neighbor interface Eth1/1
+		diagnostic	display logbuffer | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	undo shutdown
+
+profile	huawei_vrpv8
+	commit-after	true
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) current state\s*:
+	admin-down	current state\s*:\s*Administratively\s*DOWN
+	oper-up	Line protocol current state\s*:\s*UP
+	oper-down	Line protocol current state\s*:\s*DOWN
+	err-disabled	current state\s*:\s*ERROR DOWN
+	not-found	Wrong parameter found
+	not-found	Unrecognized command found
+	interface	GigabitEthernet0/1
+		status	display interface GigabitEthernet0/1
+		diagnostic	display interface GigabitEthernet0/1
+		diagnostic	display interface description GigabitEthernet0/1
+		diagnostic	display transceiver interface GigabitEthernet0/1 verbose
+		diagnostic	display poe power-state interface GigabitEthernet0/1
+		diagnostic	display lldp neighbor interface GigabitEthernet0/1
+		diagnostic	display logbuffer | include GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	undo shutdown
+	interface	ge-0/0/1
+		status	display interface ge-0/0/1
+		diagnostic	display interface ge-0/0/1
+		diagnostic	display interface description ge-0/0/1
+		diagnostic	display transceiver interface ge-0/0/1 verbose
+		diagnostic	display poe power-state interface ge-0/0/1
+		diagnostic	display lldp neighbor interface ge-0/0/1
+		diagnostic	display logbuffer | include ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	undo shutdown
+	interface	eth1
+		status	display interface eth1
+		diagnostic	display interface eth1
+		diagnostic	display interface description eth1
+		diagnostic	display transceiver interface eth1 verbose
+		diagnostic	display poe power-state interface eth1
+		diagnostic	display lldp neighbor interface eth1
+		diagnostic	display logbuffer | include eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	undo shutdown
+	interface	ethernet-1/1
+		status	display interface ethernet-1/1
+		diagnostic	display interface ethernet-1/1
+		diagnostic	display interface description ethernet-1/1
+		diagnostic	display transceiver interface ethernet-1/1 verbose
+		diagnostic	display poe power-state interface ethernet-1/1
+		diagnostic	display lldp neighbor interface ethernet-1/1
+		diagnostic	display logbuffer | include ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	undo shutdown
+	interface	Eth1/1
+		status	display interface Eth1/1
+		diagnostic	display interface Eth1/1
+		diagnostic	display interface description Eth1/1
+		diagnostic	display transceiver interface Eth1/1 verbose
+		diagnostic	display poe power-state interface Eth1/1
+		diagnostic	display lldp neighbor interface Eth1/1
+		diagnostic	display logbuffer | include Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	undo shutdown
+
+profile	vyos
+	commit-after	true
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	admin-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+)(?:,(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+))*)?>
+	oper-up	^(?:\d+:\s+)?\S+:\s+<(?:[^>]*,)?LOWER_UP(?:,[^>]*)?>
+	oper-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+),)*UP(?:,(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+))*>
+	not-found	does not exist
+	not-found	Cannot find device
+	interface	GigabitEthernet0/1
+		status	show interfaces ethernet GigabitEthernet0/1
+		diagnostic	show interfaces ethernet GigabitEthernet0/1
+		diagnostic	show interfaces ethernet GigabitEthernet0/1 physical
+		diagnostic	show lldp neighbors interface GigabitEthernet0/1
+		diagnostic	show log | match GigabitEthernet0/1
+		shutdown	set interfaces ethernet GigabitEthernet0/1 disable
+		no-shutdown	delete interfaces ethernet GigabitEthernet0/1 disable
+	interface	ge-0/0/1
+		status	show interfaces ethernet ge-0/0/1
+		diagnostic	show interfaces ethernet ge-0/0/1
+		diagnostic	show interfaces ethernet ge-0/0/1 physical
+		diagnostic	show lldp neighbors interface ge-0/0/1
+		diagnostic	show log | match ge-0/0/1
+		shutdown	set interfaces ethernet ge-0/0/1 disable
+		no-shutdown	delete interfaces ethernet ge-0/0/1 disable
+	interface	eth1
+		status	show interfaces ethernet eth1
+		diagnostic	show interfaces ethernet eth1
+		diagnostic	show interfaces ethernet eth1 physical
+		diagnostic	show lldp neighbors interface eth1
+		diagnostic	show log | match eth1
+		shutdown	set interfaces ethernet eth1 disable
+		no-shutdown	delete interfaces ethernet eth1 disable
+	interface	ethernet-1/1
+		status	show interfaces ethernet ethernet-1/1
+		diagnostic	show interfaces ethernet ethernet-1/1
+		diagnostic	show interfaces ethernet ethernet-1/1 physical
+		diagnostic	show lldp neighbors interface ethernet-1/1
+		diagnostic	show log | match ethernet-1/1
+		shutdown	set interfaces ethernet ethernet-1/1 disable
+		no-shutdown	delete interfaces ethernet ethernet-1/1 disable
+	interface	Eth1/1
+		status	show interfaces ethernet Eth1/1
+		diagnostic	show interfaces ethernet Eth1/1
+		diagnostic	show interfaces ethernet Eth1/1 physical
+		diagnostic	show lldp neighbors interface Eth1/1
+		diagnostic	show log | match Eth1/1
+		shutdown	set interfaces ethernet Eth1/1 disable
+		no-shutdown	delete interfaces ethernet Eth1/1 disable
+
+profile	vyatta_vyos
+	commit-after	true
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	admin-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+)(?:,(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+))*)?>
+	oper-up	^(?:\d+:\s+)?\S+:\s+<(?:[^>]*,)?LOWER_UP(?:,[^>]*)?>
+	oper-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+),)*UP(?:,(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+))*>
+	not-found	does not exist
+	not-found	Cannot find device
+	interface	GigabitEthernet0/1
+		status	show interfaces ethernet GigabitEthernet0/1
+		diagnostic	show interfaces ethernet GigabitEthernet0/1
+		diagnostic	show interfaces ethernet GigabitEthernet0/1 physical
+		diagnostic	show lldp neighbors interface GigabitEthernet0/1
+		diagnostic	show log | match GigabitEthernet0/1
+		shutdown	set interfaces ethernet GigabitEthernet0/1 disable
+		no-shutdown	delete interfaces ethernet GigabitEthernet0/1 disable
+	interface	ge-0/0/1
+		status	show interfaces ethernet ge-0/0/1
+		diagnostic	show interfaces ethernet ge-0/0/1
+		diagnostic	show interfaces ethernet ge-0/0/1 physical
+		diagnostic	show lldp neighbors interface ge-0/0/1
+		diagnostic	show log | match ge-0/0/1
+		shutdown	set interfaces ethernet ge-0/0/1 disable
+		no-shutdown	delete interfaces ethernet ge-0/0/1 disable
+	interface	eth1
+		status	show interfaces ethernet eth1
+		diagnostic	show interfaces ethernet eth1
+		diagnostic	show interfaces ethernet eth1 physical
+		diagnostic	show lldp neighbors interface eth1
+		diagnostic	show log | match eth1
+		shutdown	set interfaces ethernet eth1 disable
+		no-shutdown	delete interfaces ethernet eth1 disable
+	interface	ethernet-1/1
+		status	show interfaces ethernet ethernet-1/1
+		diagnostic	show interfaces ethernet ethernet-1/1
+		diagnostic	show interfaces ethernet ethernet-1/1 physical
+		diagnostic	show lldp neighbors interface ethernet-1/1
+		diagnostic	show log | match ethernet-1/1
+		shutdown	set interfaces ethernet ethernet-1/1 disable
+		no-shutdown	delete interfaces ethernet ethernet-1/1 disable
+	interface	Eth1/1
+		status	show interfaces ethernet Eth1/1
+		diagnostic	show interfaces ethernet Eth1/1
+		diagnostic	show interfaces ethernet Eth1/1 physical
+		diagnostic	show lldp neighbors interface Eth1/1
+		diagnostic	show log | match Eth1/1
+		shutdown	set interfaces ethernet Eth1/1 disable
+		no-shutdown	delete interfaces ethernet Eth1/1 disable
+
+profile	brocade_vyos
+	commit-after	true
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	admin-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+)(?:,(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+))*)?>
+	oper-up	^(?:\d+:\s+)?\S+:\s+<(?:[^>]*,)?LOWER_UP(?:,[^>]*)?>
+	oper-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+),)*UP(?:,(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+))*>
+	not-found	does not exist
+	not-found	Cannot find device
+	interface	GigabitEthernet0/1
+		status	show interfaces ethernet GigabitEthernet0/1
+		diagnostic	show interfaces ethernet GigabitEthernet0/1
+		diagnostic	show interfaces ethernet GigabitEthernet0/1 physical
+		diagnostic	show lldp neighbors interface GigabitEthernet0/1
+		diagnostic	show log | match GigabitEthernet0/1
+		shutdown	set interfaces ethernet GigabitEthernet0/1 disable
+		no-shutdown	delete interfaces ethernet GigabitEthernet0/1 disable
+	interface	ge-0/0/1
+		status	show interfaces ethernet ge-0/0/1
+		diagnostic	show interfaces ethernet ge-0/0/1
+		diagnostic	show interfaces ethernet ge-0/0/1 physical
+		diagnostic	show lldp neighbors interface ge-0/0/1
+		diagnostic	show log | match ge-0/0/1
+		shutdown	set interfaces ethernet ge-0/0/1 disable
+		no-shutdown	delete interfaces ethernet ge-0/0/1 disable
+	interface	eth1
+		status	show interfaces ethernet eth1
+		diagnostic	show interfaces ethernet eth1
+		diagnostic	show interfaces ethernet eth1 physical
+		diagnostic	show lldp neighbors interface eth1
+		diagnostic	show log | match eth1
+		shutdown	set interfaces ethernet eth1 disable
+		no-shutdown	delete interfaces ethernet eth1 disable
+	interface	ethernet-1/1
+		status	show interfaces ethernet ethernet-1/1
+		diagnostic	show interfaces ethernet ethernet-1/1
+		diagnostic	show interfaces ethernet ethernet-1/1 physical
+		diagnostic	show lldp neighbors interface ethernet-1/1
+		diagnostic	show log | match ethernet-1/1
+		shutdown	set interfaces ethernet ethernet-1/1 disable
+		no-shutdown	delete interfaces ethernet ethernet-1/1 disable
+	interface	Eth1/1
+		status	show interfaces ethernet Eth1/1
+		diagnostic	show interfaces ethernet Eth1/1
+		diagnostic	show interfaces ethernet Eth1/1 physical
+		diagnostic	show lldp neighbors interface Eth1/1
+		diagnostic	show log | match Eth1/1
+		shutdown	set interfaces ethernet Eth1/1 disable
+		no-shutdown	delete interfaces ethernet Eth1/1 disable
+
+profile	linux
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	true
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	admin-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+)(?:,(?:[^,<>\sU][^,<>\s]*|U[^,<>\sP][^,<>\s]*|U|UP[^,<>\s]+))*)?>
+	oper-up	^(?:\d+:\s+)?\S+:\s+<(?:[^>]*,)?LOWER_UP(?:,[^>]*)?>
+	oper-down	^(?:\d+:\s+)?\S+:\s+<(?:(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+),)*UP(?:,(?:[^,<>\sL][^,<>\s]*|L[^,<>\sO][^,<>\s]*|L|LO[^,<>\sW][^,<>\s]*|LO|LOW[^,<>\sE][^,<>\s]*|LOW|LOWE[^,<>\sR][^,<>\s]*|LOWE|LOWER[^,<>\s\u005F][^,<>\s]*|LOWER|LOWER_[^,<>\sU][^,<>\s]*|LOWER_|LOWER_U[^,<>\sP][^,<>\s]*|LOWER_U|LOWER_UP[^,<>\s]+))*>
+	not-found	does not exist
+	not-found	Cannot find device
+	not-found	can't find device
+	interface	GigabitEthernet0/1
+		status	ip link show GigabitEthernet0/1
+		diagnostic	ip link show GigabitEthernet0/1
+		diagnostic	ip -s link show GigabitEthernet0/1
+		diagnostic	ethtool GigabitEthernet0/1
+		diagnostic	ethtool -S GigabitEthernet0/1
+		shutdown	ip link set dev GigabitEthernet0/1 down
+		no-shutdown	ip link set dev GigabitEthernet0/1 up
+	interface	ge-0/0/1
+		status	ip link show ge-0/0/1
+		diagnostic	ip link show ge-0/0/1
+		diagnostic	ip -s link show ge-0/0/1
+		diagnostic	ethtool ge-0/0/1
+		diagnostic	ethtool -S ge-0/0/1
+		shutdown	ip link set dev ge-0/0/1 down
+		no-shutdown	ip link set dev ge-0/0/1 up
+	interface	eth1
+		status	ip link show eth1
+		diagnostic	ip link show eth1
+		diagnostic	ip -s link show eth1
+		diagnostic	ethtool eth1
+		diagnostic	ethtool -S eth1
+		shutdown	ip link set dev eth1 down
+		no-shutdown	ip link set dev eth1 up
+	interface	ethernet-1/1
+		status	ip link show ethernet-1/1
+		diagnostic	ip link show ethernet-1/1
+		diagnostic	ip -s link show ethernet-1/1
+		diagnostic	ethtool ethernet-1/1
+		diagnostic	ethtool -S ethernet-1/1
+		shutdown	ip link set dev ethernet-1/1 down
+		no-shutdown	ip link set dev ethernet-1/1 up
+	interface	Eth1/1
+		status	ip link show Eth1/1
+		diagnostic	ip link show Eth1/1
+		diagnostic	ip -s link show Eth1/1
+		diagnostic	ethtool Eth1/1
+		diagnostic	ethtool -S Eth1/1
+		shutdown	ip link set dev Eth1/1 down
+		no-shutdown	ip link set dev Eth1/1 up
+
+profile	frr
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^Interface (?<name>\S+) is 
+	admin-down	^Interface \S+ is down\b
+	oper-up	line protocol is up
+	oper-down	line protocol is down
+	not-found	%\s*Can't find interface
+	not-found	%\s*Unknown command
+	not-found	%\s*Command incomplete
+	not-found	%\s*(?:Ambiguous|Incomplete) command
+	management	^eth0(?:\.\d+)?$
+	interface	GigabitEthernet0/1
+		status	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1
+		shutdown	interface GigabitEthernet0/1
+		shutdown	shutdown
+		no-shutdown	interface GigabitEthernet0/1
+		no-shutdown	no shutdown
+	interface	ge-0/0/1
+		status	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1
+		shutdown	interface ge-0/0/1
+		shutdown	shutdown
+		no-shutdown	interface ge-0/0/1
+		no-shutdown	no shutdown
+	interface	eth1
+		status	show interface eth1
+		diagnostic	show interface eth1
+		shutdown	interface eth1
+		shutdown	shutdown
+		no-shutdown	interface eth1
+		no-shutdown	no shutdown
+	interface	ethernet-1/1
+		status	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1
+		shutdown	interface ethernet-1/1
+		shutdown	shutdown
+		no-shutdown	interface ethernet-1/1
+		no-shutdown	no shutdown
+	interface	Eth1/1
+		status	show interface Eth1/1
+		diagnostic	show interface Eth1/1
+		shutdown	interface Eth1/1
+		shutdown	shutdown
+		no-shutdown	interface Eth1/1
+		no-shutdown	no shutdown
+
+profile	nokia_srl
+	commit-after	true
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	false
+	name-pattern	^(?<name>\S+) is (?:up|down)\b
+	admin-down	^\S+ is down, reason port-admin-disabled\b
+	oper-up	^\S+ is up\b
+	oper-down	^\S+ is down\b
+	not-found	\A\s*=+\s*=+\s*\z
+	not-found	^Parsing error:
+	not-found	^Error: Failed to parse value
+	management	^(?:mgmt|system)0(?:\.\d+)?$
+	interface	GigabitEthernet0/1
+		status	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1
+		diagnostic	show interface GigabitEthernet0/1 detail
+		diagnostic	info from state interface GigabitEthernet0/1
+		diagnostic	show system lldp neighbor | grep GigabitEthernet0/1
+		shutdown	set / interface GigabitEthernet0/1 admin-state disable
+		no-shutdown	set / interface GigabitEthernet0/1 admin-state enable
+	interface	ge-0/0/1
+		status	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1
+		diagnostic	show interface ge-0/0/1 detail
+		diagnostic	info from state interface ge-0/0/1
+		diagnostic	show system lldp neighbor | grep ge-0/0/1
+		shutdown	set / interface ge-0/0/1 admin-state disable
+		no-shutdown	set / interface ge-0/0/1 admin-state enable
+	interface	eth1
+		status	show interface eth1
+		diagnostic	show interface eth1
+		diagnostic	show interface eth1 detail
+		diagnostic	info from state interface eth1
+		diagnostic	show system lldp neighbor | grep eth1
+		shutdown	set / interface eth1 admin-state disable
+		no-shutdown	set / interface eth1 admin-state enable
+	interface	ethernet-1/1
+		status	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1
+		diagnostic	show interface ethernet-1/1 detail
+		diagnostic	info from state interface ethernet-1/1
+		diagnostic	show system lldp neighbor | grep ethernet-1/1
+		shutdown	set / interface ethernet-1/1 admin-state disable
+		no-shutdown	set / interface ethernet-1/1 admin-state enable
+	interface	Eth1/1
+		status	show interface Eth1/1
+		diagnostic	show interface Eth1/1
+		diagnostic	show interface Eth1/1 detail
+		diagnostic	info from state interface Eth1/1
+		diagnostic	show system lldp neighbor | grep Eth1/1
+		shutdown	set / interface Eth1/1 admin-state disable
+		no-shutdown	set / interface Eth1/1 admin-state enable
+
+profile	mikrotik_routeros
+	commit-after	false
+	shared-candidate	false
+	requires-explicit-allow	false
+	supports-remediation	true
+	empty-reply-is-not-found	true
+	admin-down	^[ \t]*\d+[ \t]+[A-Z]*X[A-Z]*[ \t]+name=
+	oper-up	^[ \t]*\d+[ \t]+[A-Z]*R[A-Z]*[ \t]+name=
+	oper-down	^[ \t]*\d+[ \t]+(?:[A-QS-WYZ]+[ \t]+)?name=
+	interface	GigabitEthernet0/1
+		status	/interface print terse without-paging where name=GigabitEthernet0/1
+		diagnostic	/interface print terse without-paging where name=GigabitEthernet0/1
+		diagnostic	/interface print without-paging where name=GigabitEthernet0/1
+		shutdown	/interface disable GigabitEthernet0/1
+		no-shutdown	/interface enable GigabitEthernet0/1
+	interface	ge-0/0/1
+		status	/interface print terse without-paging where name=ge-0/0/1
+		diagnostic	/interface print terse without-paging where name=ge-0/0/1
+		diagnostic	/interface print without-paging where name=ge-0/0/1
+		shutdown	/interface disable ge-0/0/1
+		no-shutdown	/interface enable ge-0/0/1
+	interface	eth1
+		status	/interface print terse without-paging where name=eth1
+		diagnostic	/interface print terse without-paging where name=eth1
+		diagnostic	/interface print without-paging where name=eth1
+		shutdown	/interface disable eth1
+		no-shutdown	/interface enable eth1
+	interface	ethernet-1/1
+		status	/interface print terse without-paging where name=ethernet-1/1
+		diagnostic	/interface print terse without-paging where name=ethernet-1/1
+		diagnostic	/interface print without-paging where name=ethernet-1/1
+		shutdown	/interface disable ethernet-1/1
+		no-shutdown	/interface enable ethernet-1/1
+	interface	Eth1/1
+		status	/interface print terse without-paging where name=Eth1/1
+		diagnostic	/interface print terse without-paging where name=Eth1/1
+		diagnostic	/interface print without-paging where name=Eth1/1
+		shutdown	/interface disable Eth1/1
+		no-shutdown	/interface enable Eth1/1
+
+no-profile	generic
+no-profile	generic_termserver
+no-profile	terminal_server
+no-profile	cisco_ioswlc
