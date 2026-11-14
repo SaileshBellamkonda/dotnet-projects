@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Leasing.InMemory.Tests
+	Tests of the in-memory lease store package: the lease store contract of NetTiller.TestKit run against the store on a fake clock and on the real clock, what is particular to the store beyond the contract (the hint when to ask again, the
+	time-to-live it keeps for itself, the sweep of lapsed keys), and the verb that selects it (what it registers, the owner it records in the feature log, the clock of the container, and the replacement of any other store or coordinator).
+	No container and no external server: the store lives in the memory of the test process.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Leasing\InMemory\NetTiller.Leasing.InMemory.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the verb tests build a ServiceProvider to read the registrations and the feature catalog. NetTiller.Core references the abstractions package only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
