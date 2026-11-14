@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.Ssh.Tests
+	Tests of the SSH transport package. Two tiers share the scenario classes in Scenarios/ (which carry no xunit attribute, fixture or ambient context, so the same scenarios can later run against another carrier):
+	- hermetic: an in-process FxSsh server (Servers/CarrierServer) that the tests configure per scenario, with no network beyond loopback and no container,
+	- Docker: a throwaway OpenSSH container (the target fixture of NetTiller.TestKit), for what the in-process server cannot prove (keyboard-interactive, stderr, the server's session
+		limit, the server's own keep-alive probes, a jump host that is a real sshd). Those tests carry [Trait("Category", "Docker")] and detect the engine themselves.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the in-process SSH server of the hermetic tier. -->
+		<PackageReference Include="FxSsh" />
+		<!-- Test-only: the Docker tier configures the OpenSSH container of the target fixture. -->
+		<PackageReference Include="Testcontainers" />
+		<!-- Test-only: the registration tests run a Generic Host to prove ValidateOnStart fails host start. The package itself references no hosting package. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<!-- The directory of these test sources, baked into the assembly at build time: the source-scanning tests find the sources of the channel seam without depending on the runner's working directory. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>NetTillerSshTestsDirectory</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+</Project>

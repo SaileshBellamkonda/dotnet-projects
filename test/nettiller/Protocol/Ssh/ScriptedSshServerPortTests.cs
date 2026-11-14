@@ -1,0 +1,407 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net.Sockets;
+
+using GoldBull.ContainerLab.Testing;
+using GoldBull.NetTiller.TestKit.Fixtures;
+
+namespace GoldBull.NetTiller.Protocol.Ssh;
+
+/// <summary>
+/// How the scripted SSH server of the test kit finds the port it listens on: it asks the operating system for a free loopback port with a throwaway listener, releases it and starts on it, retries a bounded number of times when the
+/// start fails, and claims the ports that servers hold, in a set of the process and with a locked file for other processes, so that two servers never take the same one. No test here needs an SSH client: a raw TCP connection reads the banner the server sends first.
+/// </summary>
+/// <remarks>
+/// A port that another socket holds is made with a plain listening socket, which refuses every later bind of the same port; the free ports the tests hand to a server are probed the way the server probes them. The candidates a server tries
+/// are supplied by the test, so that every outcome is reproduced without depending on what else listens on the machine.
+/// </remarks>
+public sealed class ScriptedSshServerPortTests
+{
+	private const string BANNER = "SSH-2.0-NetTillerScriptedDevice";
+
+	private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+	private static ScriptedDevice NoShell() => throw new NotSupportedException("These tests open no shell.");
+
+	private static ScriptedSshServer Construct(Func<int> probe) => new(NoShell, null, probe);
+
+	private static int FreePort()
+	{
+		using TcpListener probe = new(IPAddress.Loopback, 0);
+		probe.Start();
+		return ((IPEndPoint)probe.LocalEndpoint).Port;
+	}
+
+	private static async Task<string> ReadBannerAsync(int port, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		deadline.CancelAfter(TimeSpan.FromSeconds(20));
+		using TcpClient client = new();
+		await client.ConnectAsync(IPAddress.Loopback, port, deadline.Token);
+		byte[] buffer = new byte[64];
+		int read = await client.GetStream().ReadAsync(buffer, deadline.Token);
+
+		return Encoding.ASCII.GetString(buffer, 0, read).TrimEnd('\r', '\n');
+	}
+
+	private static async Task AssertNothingListensAsync(int port)
+	{
+		using TcpClient client = new();
+		SocketException refused = await Assert.ThrowsAsync<SocketException>(async () => await client.ConnectAsync(IPAddress.Loopback, port, Ct));
+		Assert.Equal(SocketError.ConnectionRefused, refused.SocketErrorCode);
+	}
+
+	/// <summary>
+	/// Verifies that a server asked for no particular port listens on a loopback port that the operating system chose and that a client reaching that port is greeted with the banner of the server: nothing here reads a private field of
+	/// the SSH library to learn the port.
+	/// </summary>
+	[Fact]
+	public async Task Server_WithTheDefaultProbe_ListensOnItsPortAndGreetsWithItsBanner()
+	{
+		// Arrange
+		using ScriptedSshServer server = new(NoShell);
+
+		// Act
+		string banner = await ReadBannerAsync(server.Port, Ct);
+
+		// Assert
+		Assert.InRange(server.Port, 1, 65535);
+		Assert.Equal(BANNER, banner);
+		Assert.Equal($"127.0.0.1:{server.Port}", server.Endpoint);
+	}
+
+	/// <summary>
+	/// Verifies that a server starts on the first port its probe offers when that port is free, and asks the probe once.
+	/// </summary>
+	[Fact]
+	public async Task Server_WhenTheFirstCandidateIsFree_ListensOnItAfterOneProbe()
+	{
+		// Arrange
+		int free = FreePort();
+		Queue<int> offered = new([free]);
+		int probes = 0;
+
+		// Act
+		using ScriptedSshServer server = Construct(() =>
+		{
+			probes++;
+			return offered.Dequeue();
+		});
+		string banner = await ReadBannerAsync(free, Ct);
+
+		// Assert
+		Assert.Equal(free, server.Port);
+		Assert.Equal(1, probes);
+		Assert.Equal(BANNER, banner);
+	}
+
+	/// <summary>
+	/// Verifies that a candidate port that another socket holds does not fail the start: the server takes a fresh server instance and the next candidate, and the number of probes is the number of candidates it needed.
+	/// </summary>
+	/// <param name="occupied">How many of the first candidates another socket holds.</param>
+	/// <param name="expectedProbes">The probes the server needs: one per occupied candidate and one for the free port.</param>
+	[Theory]
+	[InlineData(1, 2)]
+	[InlineData(2, 3)]
+	[InlineData(4, 5)]
+	public async Task Server_WhenTheFirstCandidatesAreOccupied_ListensOnTheNextOne(int occupied, int expectedProbes)
+	{
+		// Arrange
+		using HeldPorts held = new();
+		List<int> candidates = [.. Enumerable.Range(0, occupied).Select(_ => held.Hold())];
+		int free = FreePort();
+		candidates.Add(free);
+		Queue<int> offered = new(candidates);
+		int probes = 0;
+
+		// Act
+		using ScriptedSshServer server = Construct(() =>
+		{
+			probes++;
+			return offered.Dequeue();
+		});
+		string banner = await ReadBannerAsync(free, Ct);
+
+		// Assert
+		Assert.Equal(free, server.Port);
+		Assert.Equal(expectedProbes, probes);
+		Assert.Equal(BANNER, banner);
+	}
+
+	/// <summary>
+	/// Verifies that a port the closed-port helper holds (bound, never listening) does not fail the start either: the server cannot start on it, takes a fresh server instance and the next candidate. A probe of the server that is
+	/// offered such a port, because the helper reserved it in the moment between the probe and the start, therefore ends in a retry and not in a failed test.
+	/// </summary>
+	[Fact]
+	public async Task Server_WhenTheFirstCandidateIsAPortOfTheClosedPortHelper_ListensOnTheNextOne()
+	{
+		// Arrange
+		int closed = ClosedPorts.Reserve();
+		int free = FreePort();
+		Queue<int> offered = new([closed, free]);
+		int probes = 0;
+
+		// Act
+		using ScriptedSshServer server = Construct(() =>
+		{
+			probes++;
+			return offered.Dequeue();
+		});
+		string banner = await ReadBannerAsync(free, Ct);
+
+		// Assert
+		Assert.Equal(free, server.Port);
+		Assert.Equal(2, probes);
+		Assert.Equal(BANNER, banner);
+	}
+
+	/// <summary>
+	/// Verifies that the retry is bounded: when every candidate is held the constructor ends after exactly five attempts with the exception of the last one (address in use), and a sixth candidate that is free is never tried.
+	/// </summary>
+	[Fact]
+	public void Server_WhenEveryCandidateIsOccupied_ThrowsTheLastSocketExceptionAfterFiveAttempts()
+	{
+		// Arrange
+		using HeldPorts held = new();
+		List<int> candidates = [.. Enumerable.Range(0, 5).Select(_ => held.Hold()), FreePort()];
+		Queue<int> offered = new(candidates);
+		int probes = 0;
+
+		// Act
+		SocketException failure = Assert.Throws<SocketException>(() => Construct(() =>
+		{
+			probes++;
+			return offered.Dequeue();
+		}));
+
+		// Assert
+		Assert.Equal(SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
+		Assert.Equal(5, probes);
+	}
+
+	/// <summary>
+	/// Verifies that only a failure to bind is retried: a start that fails for another reason (a port number no listener accepts) reaches the caller at once, after one probe, although a further candidate is on offer.
+	/// </summary>
+	[Fact]
+	public void Server_WhenTheStartFailsForAnotherReason_DoesNotRetry()
+	{
+		// Arrange
+		Queue<int> offered = new([70000, FreePort()]);
+		int probes = 0;
+
+		// Act
+		_ = Assert.Throws<ArgumentOutOfRangeException>(() => Construct(() =>
+		{
+			probes++;
+			return offered.Dequeue();
+		}));
+
+		// Assert
+		Assert.Equal(1, probes);
+	}
+
+	/// <summary>
+	/// Verifies that a failed start leaves nothing behind: after the five attempts of a constructor that failed, no listener remains on any of the candidate ports once their holders are gone, and the same ports can be handed to a
+	/// server again (the failed attempts gave their ports back).
+	/// </summary>
+	[Fact]
+	public async Task Server_AfterAFailedStart_LeavesNoListenerAndReleasesTheCandidatePorts()
+	{
+		// Arrange
+		HeldPorts held = new();
+		List<int> candidates = [.. Enumerable.Range(0, 5).Select(_ => held.Hold())];
+		Queue<int> failing = new(candidates);
+		Assert.Throws<SocketException>(() => Construct(failing.Dequeue));
+		held.Dispose();
+
+		// Act
+		foreach (int candidate in candidates)
+		{
+			await AssertNothingListensAsync(candidate);
+		}
+
+		using ScriptedSshServer again = Construct(new Queue<int>([candidates[0], FreePort()]).Dequeue);
+
+		// Assert
+		Assert.Equal(candidates[0], again.Port);
+		Assert.Equal(BANNER, await ReadBannerAsync(again.Port, Ct));
+	}
+
+	/// <summary>
+	/// Verifies that a port a running server holds is not handed to a second server of the process: the probe offers the same port again, the server rejects it without trying to start on it and takes the next candidate. (Two servers of the
+	/// SSH library can bind one port without an error, so without the set the second one would share the port silently.)
+	/// </summary>
+	[Fact]
+	public async Task Server_WhenTheProbeOffersThePortOfARunningServer_TakesTheNextCandidate()
+	{
+		// Arrange
+		int first = FreePort();
+		int second = FreePort();
+		using ScriptedSshServer running = Construct(new Queue<int>([first]).Dequeue);
+		Queue<int> offered = new([first, second]);
+		int probes = 0;
+
+		// Act
+		using ScriptedSshServer other = Construct(() =>
+		{
+			probes++;
+			return offered.Dequeue();
+		});
+		string banner = await ReadBannerAsync(second, Ct);
+
+		// Assert
+		Assert.Equal(first, running.Port);
+		Assert.Equal(second, other.Port);
+		Assert.Equal(2, probes);
+		Assert.Equal(BANNER, banner);
+	}
+
+	/// <summary>
+	/// Verifies that disposing a server gives its port back: a server started afterwards can take the same port, and nothing listens on it between the two.
+	/// </summary>
+	[Fact]
+	public async Task Dispose_ReleasesThePortSoThatItCanBeHandedOutAgain()
+	{
+		// Arrange
+		int port = FreePort();
+		int spare = FreePort();
+		ScriptedSshServer first = Construct(new Queue<int>([port]).Dequeue);
+		first.Dispose();
+		await AssertNothingListensAsync(port);
+
+		// Act
+		using ScriptedSshServer again = Construct(new Queue<int>([port, spare]).Dequeue);
+
+		// Assert
+		Assert.Equal(port, again.Port);
+		Assert.Equal(BANNER, await ReadBannerAsync(port, Ct));
+	}
+
+	/// <summary>
+	/// Verifies that servers started at the same moment get different ports even when the probe offers the same free port to all of them: one server wins the port and the others reject it and probe again.
+	/// </summary>
+	[Fact]
+	public async Task Servers_StartedTogetherWhileTheProbeOffersOnePort_GetDifferentPorts()
+	{
+		// Arrange
+		const int SERVERS = 4;
+		int shared = FreePort();
+		int calls = 0;
+		int Probe() => Interlocked.Increment(ref calls) <= SERVERS ? shared : FreePort();
+
+		// Act
+		ScriptedSshServer[] servers = await Task.WhenAll(Enumerable.Range(0, SERVERS).Select(_ => Task.Run(() => Construct(Probe), Ct)));
+		try
+		{
+			int[] ports = [.. servers.Select(static server => server.Port)];
+
+			// Assert
+			Assert.Equal(SERVERS, ports.Distinct().Count());
+			Assert.Single(ports, shared);
+		}
+		finally
+		{
+			foreach (ScriptedSshServer server in servers)
+			{
+				server.Dispose();
+			}
+		}
+	}
+
+	/// <summary>
+	/// Verifies that a port whose claim another holder has locked, as a server of another test process does, is not taken: the server rejects it without trying to start on it and takes the next candidate. (A second server of the SSH
+	/// library would bind the port without an error and take part of the connections of the first, with its own host key.)
+	/// </summary>
+	[Fact]
+	public async Task Server_WhenAnotherHolderHasTheClaimOfAPort_TakesTheNextCandidate()
+	{
+		// Arrange
+		int claimed = FreePort();
+		int free = FreePort();
+		Directory.CreateDirectory(Path.GetDirectoryName(ScriptedSshServer.PortClaimPath(claimed))!);
+		using FileStream other = new(ScriptedSshServer.PortClaimPath(claimed), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+		Queue<int> offered = new([claimed, free]);
+
+		// Act
+		using ScriptedSshServer server = Construct(offered.Dequeue);
+
+		// Assert
+		Assert.Equal(free, server.Port);
+		Assert.Equal(BANNER, await ReadBannerAsync(free, Ct));
+		await AssertNothingListensAsync(claimed);
+	}
+
+	/// <summary>
+	/// Verifies that a running server keeps the claim of its port locked, so that another process cannot take it, and that disposing the server unlocks it.
+	/// </summary>
+	[Fact]
+	public void Server_LocksTheClaimOfItsPortUntilItIsDisposed()
+	{
+		// Arrange
+		ScriptedSshServer server = new(NoShell);
+		string path = ScriptedSshServer.PortClaimPath(server.Port);
+
+		// Act
+		Exception? whileRunning = Record.Exception(() => new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose());
+		server.Dispose();
+		Exception? afterDisposal = Record.Exception(() => new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose());
+
+		// Assert
+		Assert.IsType<IOException>(whileRunning);
+		Assert.Null(afterDisposal);
+	}
+
+	/// <summary>
+	/// Verifies that the search for a port that no server of the process holds is bounded too: a probe that keeps offering the port of a running server ends the constructor after twenty probes with an invalid-operation exception, and no
+	/// attempt to start on that port is made.
+	/// </summary>
+	[Fact]
+	public void Server_WhenTheProbeKeepsOfferingAPortThatIsHeld_GivesUpAfterTwentyProbes()
+	{
+		// Arrange
+		int held = FreePort();
+		using ScriptedSshServer running = Construct(new Queue<int>([held]).Dequeue);
+		int probes = 0;
+
+		// Act
+		InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => Construct(() =>
+		{
+			probes++;
+			return held;
+		}));
+
+		// Assert
+		Assert.Equal(20, probes);
+		Assert.Equal(held, running.Port);
+		Assert.Contains("20", failure.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>Plain listening sockets, each bound to a loopback port the operating system chose: no other listener can bind a port while one of them holds it.</summary>
+	private sealed class HeldPorts : IDisposable
+	{
+		private readonly List<Socket> _sockets = [];
+
+		public int Hold()
+		{
+			Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+			_sockets.Add(socket);
+			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+			socket.Listen(1);
+
+			return ((IPEndPoint)socket.LocalEndPoint!).Port;
+		}
+
+		public void Dispose()
+		{
+			foreach (Socket socket in _sockets)
+			{
+				socket.Dispose();
+			}
+
+			_sockets.Clear();
+		}
+	}
+}
