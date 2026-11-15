@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample.Workflow.Steps.Tests
+	Tests of the workflow satellite of the sample pack, run the way a host that adds the satellite runs it: the step through the container and the worker builder that the verb registers it with, the start-up check that the satellite needs
+	the pack core, the name policy and the facade of NetTiller.Workflow.Steps as a package outside NetTiller meets them (deadline, failure reasons, scrubbing, the override policy, the repeat of a registration), the shape of the contracts, and the project closure of
+	the satellite and of the pack core.
+	The project references the satellite and the shared test library only, and neither the satellite nor the projects behind its facade grant it an InternalsVisibleTo: it sees what a host sees, which is the proof that the public surface of the facade is
+	enough to write a satellite.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\NetTiller.Sample.Workflow\Steps\NetTiller.Sample.Workflow.Steps.csproj" />
+		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+</Project>
