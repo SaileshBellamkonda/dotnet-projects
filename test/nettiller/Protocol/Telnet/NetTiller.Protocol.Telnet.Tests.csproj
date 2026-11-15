@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.Telnet.Tests
+	Tests of the Telnet transport package: the codec (including seeded property and fuzz tests, because it parses bytes from an untrusted device), the transport over a real loopback socket that plays
+	the device, the opt-in that keeps Telnet off, the registration, and the transport contract of NetTiller.TestKit that every transport must pass. No container and no external server:
+	everything is on the loopback interface.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Telnet\NetTiller.Protocol.Telnet.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the registration tests bind options from an in-memory configuration. -->
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<!-- Test-only: the registration tests build a service provider. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
