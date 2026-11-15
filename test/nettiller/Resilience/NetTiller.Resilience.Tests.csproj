@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Resilience.Tests
+	Tests of the resilience package: the connect retry policy (what it calls transient, how long it waits, how it reads the failure classifiers), its options and their validation, the verbs that select and tune it, the retry telemetry (the
+	counter, the span event and the Debug log, with the log-event block of the package), and the policy at work in a client that the container builds over scripted devices. No container and no external server.
+	The package is tested through its public surface and the internals it grants to this project; NetTiller.Core grants this project nothing, so the loop of the client is reached only through a real client.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Resilience\NetTiller.Resilience.csproj" />
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider) and the generic host, whose start runs the validation at start of the options; NetTiller.Core references the abstractions packages only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<!-- The directory of these test sources, baked into the assembly at build time: the source scan of the telemetry tags finds the folder of the package without depending on the working directory of the runner. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>NetTillerResilienceTestsDirectory</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+</Project>
