@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Sample.Tests
+	Tests of the verbs of the sample third-party package: the contracts that its implementations run (transport, feature verb, transcript sink, session write gate, connection guard, audit sink, approval hook, command policy, secret decoder and device inventory source, from the
+	adapters of NetTiller.TestKit and the scenario sets of NetTiller.Testing), the factory, the verbs and the feature catalog they write, an end-to-end call through the real client of NetTiller.Core
+	with and without the opt-in for custom transports, and the effect of every other seam the sample registers (port-state profile, file-transfer command set, template provider, line rules, sinks, approval hook, command
+	policy, session write gate, connection guard, inventory source, secret decoders), each read through the client or the registry a host reads. No socket and no container; the file decoder tests read a temporary directory.
+	The project references the sample and the shared test library only, and the sample grants it no InternalsVisibleTo: it sees what a host sees.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\NetTiller.Sample\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+</Project>
