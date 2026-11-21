@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Testing.Tests
+	Tests of the test-support package: the descriptors of the replay and fake-device protocols (their keys, login style and nominal default port, and how a driver accepts or refuses them and how the port of a call is decided with them), the verbs that select the two
+	protocols for a credential domain, the verbs that add the recording and fault-injection decorators to it, the manual clock, and the fake device (its configuration states, its faults and the sessions that a real client opens on it). Each test builds a container the way a host does, over scripted stubs or the fake device itself; there is no external server.
+	The package is tested through its public surface only: it grants no internals to this project. The Consumer/ folder holds samples written the way a consumer outside this repository would write them, against the public surface of NetTiller.Core,
+	NetTiller.Drivers and NetTiller.Testing only, with a source guard (ConsumerSourceGuardTests) that keeps them so: they are what shows that the public surface is enough.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<!-- Test-only: the in-memory lease store, so that the lease store contract of the package runs against a real store through the public surface of both; the package under test does not reference it. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Leasing\InMemory\NetTiller.Leasing.InMemory.csproj" />
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); NetTiller.Core and the package under test reference the abstractions only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
