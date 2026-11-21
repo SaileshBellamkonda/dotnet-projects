@@ -1,0 +1,15 @@
+---
+# Modified from the upstream file: one container name is replaced with an invented one.
+parsed_sample:
+  - lock: ""
+    name: "sample1"
+    status: "stopped"
+    vmid: "100"
+  - lock: ""
+    name: "ntc_templates"
+    status: "stopped"
+    vmid: "101"
+  - lock: ""
+    name: "something"
+    status: "running"
+    vmid: "1001"

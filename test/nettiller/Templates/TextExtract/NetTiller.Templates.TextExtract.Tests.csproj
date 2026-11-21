@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Test-only: the container implementation (ServiceCollection.BuildServiceProvider); the source projects reference the abstractions only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<!-- Test-only: reads the expected records of the conformance fixtures. -->
+		<PackageReference Include="YamlDotNet" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\TextExtract\TextExtract.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<!-- The curated ntc-templates fixtures (raw device output + reference YAML), copied next to the test assembly. -->
+	<ItemGroup>
+		<None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The platform file of the shared bundle, which lists the platforms that no vendor folder serves (all marked no-templates), copied next to the test assembly. -->
+	<ItemGroup>
+		<None Include="..\..\..\..\src\nettiller\Templates\TextExtract\bundle-platforms.txt" Link="bundle-platforms.txt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>
