@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Workflow.Server.Tests
+	Hosts the app in-process via WebApplicationFactory<Program>, with IWorkflowApiClient replaced by
+	Workflow.Ui.Tests' FakeWorkflowApiClient. Proves the host's own wiring - endpoint routing, additional-assembly
+	registration, options binding, the shell's sign-in - the way Workflow.Api.Tests proves the REST API's.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<!--
+		Selenium/ is a separate project (Apps.Workflow.Server.Selenium.Tests) nested under this one, so it must be
+		removed from every default item glob (the Workflow.Tests precedent). Without this,
+		this assembly would compile those sources into itself too, colliding on duplicate assembly attributes.
+	-->
+	<ItemGroup>
+		<Compile Remove="Selenium\**\*" />
+		<Content Remove="Selenium\**\*" />
+		<EmbeddedResource Remove="Selenium\**\*" />
+		<None Remove="Selenium\**\*" />
+		<Resource Remove="Selenium\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\apps\Workflow\Server\Apps.Workflow.Server.csproj" />
+		<!-- Reused rather than duplicated, matching the Workflow.Store.PostgreSQL.Tests fixture-reuse precedent. -->
+		<ProjectReference Include="..\..\..\workflow\Ui\Workflow.Ui.Tests.csproj" />
+		<!-- The in-process identity provider, for the sign-in of the host. -->
+		<ProjectReference Include="..\..\..\foundation\Ui\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
+	</ItemGroup>
+
+	<!--
+		Deliberately not referencing Workflow.Api.Tests: the tests that need a real API beside this host are in the nested
+		browser test project.
+	-->
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Mvc.Testing" />
+	</ItemGroup>
+</Project>
