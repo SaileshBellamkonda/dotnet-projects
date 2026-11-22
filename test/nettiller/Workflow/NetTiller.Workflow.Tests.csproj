@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Steps/ is a separate project nested under this one (NetTiller.Workflow.Steps.Tests), so it is excluded from every
+		default item glob, the same exclusion test/workflow/Workflow.Tests.csproj applies to its own Api/, Store/, Steps/
+		and Ui/ nested test projects.
+	-->
+	<ItemGroup>
+		<Compile Remove="Steps\**\*" />
+		<Content Remove="Steps\**\*" />
+		<EmbeddedResource Remove="Steps\**\*" />
+		<None Remove="Steps\**\*" />
+		<Resource Remove="Steps\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\NetTiller.Workflow.csproj" />
+		<!-- The device driver registry that the port profile step reads. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<!-- The port-state profile of a platform and the reader of the registry: the profile of a built-in platform is read through it, as the port profile step reads it. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<!-- The port profile step and its mapper: the tests of the planners and the fake steps of the replay harness serve the data of the built-in profiles the way the step returns it. -->
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<!-- The registry of every driver (AllDrivers.Registry), which the tests of the planners and of the port-down workflows read the built-in profiles and platforms from. -->
+		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+</Project>
