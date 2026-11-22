@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<!-- The port-state profile that the port profile step serves, and the builder methods that attach one to a platform (AddPortStateProfile, UpdatePortStateProfile). -->
+		<ProjectReference Include="..\..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<!-- The fake clock (ManualTimeProvider) and the other doubles that more than one NetTiller test project needs; its semantics are pinned by the Core tests. -->
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<!-- The internals under test; the package of the steps adds no using for a namespace without public types. -->
+	<ItemGroup>
+		<Using Include="GoldBull.NetTiller.Workflow.Steps.Internal" />
+	</ItemGroup>
+</Project>
