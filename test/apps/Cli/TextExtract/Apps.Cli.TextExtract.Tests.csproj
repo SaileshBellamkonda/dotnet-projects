@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Cli.TextExtract.Tests
+	Tests of the converter application in two parts. The tests of the bundle, the report and the commands are black-box: each one
+	starts the program as a process (dotnet <program assembly>) and observes only its command line, standard output, standard
+	error, exit code and the files it writes. The tests of the importer (the Import folder) are not: they call the importer's
+	internal types in process, through the InternalsVisibleTo item of the program, and check the text and the diagnostics of each
+	conversion. A few tests of the commands are in process as well, because a started process cannot be given a cancelled token, a
+	standard input that fails, a culture, or a column name that no template can declare. The ProjectReference builds the program
+	and copies its assembly and runtime configuration next to the tests.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\apps\Cli\TextExtract\Apps.Cli.TextExtract.csproj" />
+	</ItemGroup>
+
+	<!--
+		The folders of vendored templates that the tests compare with the converter output, one item per folder. An architecture test
+		requires every vendored template folder to be listed here and the list to be baked below.
+	-->
+	<ItemGroup>
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\MikroTik\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\PaloAlto\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Juniper\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Fortinet\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Huawei\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Linux\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Vyos\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Arista\templates" />
+		<VendoredTemplateFolder Include="..\..\..\..\src\nettiller\Drivers\Cisco\templates" />
+	</ItemGroup>
+
+	<!--
+		Two tests convert the whole ntc-templates collection of a checkout (the environment variable NTC_TEMPLATES_TESTS_DIR names its
+		tests folder) and compare the result with the committed bundles (the templates folder of every vendor package): one without a
+		platform file, one with the platform file of the repository (src/nettiller/Templates/TextExtract/bundle-platforms.txt), whose
+		output is the committed bundle. To avoid copying about 1 MB of templates into each test output, the build records the absolute
+		paths of the committed bundle (the full path of each listed folder, joined with semicolons; with one folder, that path) and of
+		the platform file as assembly metadata.
+	-->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>TextExtractBundleDirectory</_Parameter1>
+			<_Parameter2>@(VendoredTemplateFolder->'%(FullPath)', ';')</_Parameter2>
+		</AssemblyAttribute>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>BundlePlatformsFile</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\..\src\nettiller\Templates\TextExtract\bundle-platforms.txt'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+</Project>
