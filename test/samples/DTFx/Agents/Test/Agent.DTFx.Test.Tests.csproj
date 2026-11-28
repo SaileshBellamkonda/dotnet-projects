@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Agent.DTFx.Test.Tests
+	End-to-end coverage of the Agent.DTFx.Test sample scenario: its activities, models and orchestrations (keyed activity clients, the generic JSON activity, the JSON HTTP activities and the
+	database activities over Npgsql), run by a real Durable Task worker against an in-process Durable Task server (Kestrel over h2c on a random loopback port, EF Core in-memory storage, gRPC).
+	Everything but the database scenario needs no Docker engine and no network: the HTTP scenario answers from a canned handler, and only the database scenario (trait Category=Docker) starts a
+	PostgreSQL container through Testcontainers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Kestrel hosts the Durable Task gRPC server; no Microsoft.AspNetCore.Mvc.Testing needed. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc" />
+		<PackageReference Include="Npgsql" />
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\dtfx\Activities\Data\DTFx.Activities.Data.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\dtfx\Activities\Http\DTFx.Activities.Http.csproj" />
+		<!-- DockerEngineProbe: the database tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+</Project>
