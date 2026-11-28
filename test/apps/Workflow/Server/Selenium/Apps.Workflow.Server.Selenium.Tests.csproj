@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Workflow.Server.Selenium.Tests
+	Real-browser end-to-end tests: starts a real WorkflowApiFactory (Kestrel, dynamic port, fake store/client
+	backing - no database needed) and a real WorkflowServerFactory (Kestrel, dynamic port, pointed at the API's
+	real address), drives a real Chrome/Firefox/Edge instance against the Blazor Server host, then disposes both.
+	Covers the actual SignalR-circuit click interactions bUnit cannot exercise. Reuses both factories via
+	ProjectReference rather than duplicating them, matching this repo's fixture-reuse convention.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Deque.AxeCore.Selenium" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Apps.Workflow.Server.Tests.csproj" />
+		<ProjectReference Include="..\..\..\..\workflow\Api\Workflow.Api.Tests.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Deque.AxeCore.Commons" />
+		<Using Include="Deque.AxeCore.Selenium" />
+		<Using Include="OpenQA.Selenium" />
+		<Using Include="OpenQA.Selenium.Support.UI" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Apps.Workflow.Server" />
+		<Using Include="GoldBull.Workflow.Api" />
+	</ItemGroup>
+</Project>
