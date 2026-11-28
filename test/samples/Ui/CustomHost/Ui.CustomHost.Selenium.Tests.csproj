@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.CustomHost.Selenium.Tests
+	Real-browser tests of the sample that hosts the workflow screens without the GoldBull shell: the test hosts the sample
+	on Kestrel over https against the local identity provider of Ui.TestIdentityProvider and a stub of the workflow API,
+	and drives a headless Chrome. The look the browser computes, every workflow screen and its confirmations without a
+	script error, and nothing of the shell in what the host holds or serves.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<!-- The style sheet of the sample, whose colours the theme test reads. -->
+	<ItemGroup>
+		<None Include="..\..\..\..\samples\Ui\CustomHost\wwwroot\host.css" Link="host-wwwroot\host.css" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Deque.AxeCore.Selenium" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\Ui\CustomHost\Ui.CustomHost.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Deque.AxeCore.Commons" />
+		<Using Include="Deque.AxeCore.Selenium" />
+		<Using Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<Using Include="OpenQA.Selenium" />
+		<Using Include="OpenQA.Selenium.Support.UI" />
+	</ItemGroup>
+</Project>
