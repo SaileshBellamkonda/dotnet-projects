@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Agent.DTFx.General.Tests
+	End-to-end coverage of the Agent.DTFx.General sample scenario: a Durable Task worker that hosts the built-in cleanup orchestration of DTFx.Core. The worker, the task-hub
+	client and the Durable Task server (Kestrel over h2c on a random loopback port, EF Core in-memory storage, gRPC) all run in the test process, so the tests need no Docker engine and no network.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Kestrel hosts the Durable Task gRPC server; no Microsoft.AspNetCore.Mvc.Testing needed. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+		<PackageReference Include="LLL.DurableTask.Server.Grpc" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+</Project>
