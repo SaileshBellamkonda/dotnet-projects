@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Workflow.Wasm.Selenium.Tests
+	Real-browser end-to-end tests of the WebAssembly render mode: the same host as the server suite
+	(WorkflowServerFactory, Kestrel, dynamic port) with Ui:RenderMode=WebAssembly, so that the screens run in the
+	browser and their API calls go through the host's forwarder to a real, fake-store-backed WorkflowApiFactory.
+	Drives a real Chrome instance against it, then disposes both. Mirrors Apps.Workflow.Server.Selenium.Tests'
+	fixture-reuse convention.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Deque.AxeCore.Selenium" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Server\Apps.Workflow.Server.Tests.csproj" />
+		<ProjectReference Include="..\..\..\..\workflow\Api\Workflow.Api.Tests.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Deque.AxeCore.Commons" />
+		<Using Include="Deque.AxeCore.Selenium" />
+		<Using Include="OpenQA.Selenium" />
+		<Using Include="OpenQA.Selenium.Support.UI" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Apps.Workflow.Server" />
+		<Using Include="GoldBull.Workflow.Api" />
+	</ItemGroup>
+</Project>
