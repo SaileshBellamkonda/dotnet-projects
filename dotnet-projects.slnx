@@ -1,0 +1,519 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="ReleaseLocal" />
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/apps/" />
+  <Folder Name="/src/apps/Cli/">
+    <Project Path="src/apps/Cli/MemoryCleaner/Apps.Cli.MemoryCleaner.csproj" />
+    <Project Path="src/apps/Cli/TextExtract/Apps.Cli.TextExtract.csproj" />
+  </Folder>
+  <Folder Name="/src/apps/Workflow/">
+    <Project Path="src/apps/Workflow/Server/Apps.Workflow.Server.csproj" />
+    <Project Path="src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/">
+    <Project Path="src/foundation/Http/Http.csproj" />
+    <Project Path="src/foundation/PostgreSQL/PostgreSQL.csproj" />
+    <Project Path="src/foundation/Utils/Utils.csproj" />
+    <Project Path="src/foundation/Cli/Cli.csproj" />
+    <Project Path="src/foundation/WinNative/WinNative.csproj" />
+    <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/Compliance/">
+    <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/ContainerLab/">
+    <Project Path="src/foundation/ContainerLab/ContainerLab.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/Json/">
+    <Project Path="src/foundation/Json/Json.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/Logging/">
+    <Project Path="src/foundation/Logging/Abstractions/Logging.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/TextExtract/">
+    <Project Path="src/foundation/TextExtract/TextExtract.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/Sap/">
+    <Project Path="src/foundation/Sap/GuiScripting/Sap.GuiScripting.csproj" />
+    <Project Path="src/foundation/Sap/NCo/Sap.NCo.csproj" />
+  </Folder>
+  <Folder Name="/src/foundation/Ui/">
+    <Project Path="src/foundation/Ui/Ui.csproj" />
+    <Project Path="src/foundation/Ui/Abstractions/Ui.Abstractions.csproj" />
+    <Project Path="src/foundation/Ui/Shell/Ui.Shell.csproj" />
+    <Project Path="src/foundation/Ui/Shell/Server/Ui.Shell.Server.csproj" />
+  </Folder>
+  <Folder Name="/src/workflow/">
+    <Project Path="src/workflow/Abstractions/Workflow.Abstractions.csproj" />
+    <Project Path="src/workflow/Workflow/Workflow.csproj" />
+  </Folder>
+  <Folder Name="/src/workflow/Api/">
+    <Project Path="src/workflow/Api/Workflow.Api.csproj" />
+    <Project Path="src/workflow/Api/Client/Workflow.Api.Client.csproj" />
+  </Folder>
+  <Folder Name="/src/workflow/Store/">
+    <Project Path="src/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.csproj" />
+    <Project Path="src/workflow/Store/ConformanceKit/Workflow.Store.ConformanceKit.csproj" />
+    <Project Path="src/workflow/Store/Http/Workflow.Store.Http.csproj" />
+  </Folder>
+  <Folder Name="/src/workflow/Steps/">
+    <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
+    <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
+    <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
+    <Project Path="src/workflow/Steps/Ssh/Workflow.Steps.Ssh.csproj" />
+  </Folder>
+  <Folder Name="/src/workflow/Ui/">
+    <Project Path="src/workflow/Ui/Workflow.Ui.csproj" />
+    <Project Path="src/workflow/Ui/Approvals/Workflow.Ui.Approvals.csproj" />
+  </Folder>
+  <Folder Name="/src/dtfx/" />
+  <Folder Name="/src/dtfx/Core/">
+    <Project Path="src/dtfx/Core/DTFx.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/dtfx/Activities/" />
+  <Folder Name="/src/dtfx/Activities/Data/">
+    <Project Path="src/dtfx/Activities/Data/DTFx.Activities.Data.csproj" />
+  </Folder>
+  <Folder Name="/src/dtfx/Activities/Http/">
+    <Project Path="src/dtfx/Activities/Http/DTFx.Activities.Http.csproj" />
+  </Folder>
+  <Folder Name="/src/dtfx/Activities/Mail/">
+    <Project Path="src/dtfx/Activities/Mail/DTFx.Activities.Mail.csproj" />
+  </Folder>
+  <Folder Name="/src/dtfx/Activities/Ssh/">
+    <Project Path="src/dtfx/Activities/Ssh/DTFx.Activities.Ssh.csproj" />
+  </Folder>
+  <Folder Name="/src/servicenow/" />
+  <Folder Name="/src/servicenow/Api/">
+    <Project Path="src/servicenow/Api/Client/ServiceNow.Api.Client.csproj" />
+  </Folder>
+  <Folder Name="/src/servicenow/DTFx/">
+    <Project Path="src/servicenow/DTFx/ServiceNow.DTFx.csproj" />
+    <Project Path="src/servicenow/DTFx/Abstractions/ServiceNow.DTFx.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/servicenow/Workflow/">
+    <Project Path="src/servicenow/Workflow/ServiceNow.Workflow.csproj" />
+    <Project Path="src/servicenow/Workflow/Abstractions/ServiceNow.Workflow.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/" />
+  <Folder Name="/src/nettiller/Core/">
+    <Project Path="src/nettiller/Core/NetTiller.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/">
+    <Project Path="src/nettiller/Drivers/NetTiller.Drivers.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/MikroTik/">
+    <Project Path="src/nettiller/Drivers/MikroTik/NetTiller.Drivers.MikroTik.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Nokia/">
+    <Project Path="src/nettiller/Drivers/Nokia/NetTiller.Drivers.Nokia.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/PaloAlto/">
+    <Project Path="src/nettiller/Drivers/PaloAlto/NetTiller.Drivers.PaloAlto.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Juniper/">
+    <Project Path="src/nettiller/Drivers/Juniper/NetTiller.Drivers.Juniper.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Fortinet/">
+    <Project Path="src/nettiller/Drivers/Fortinet/NetTiller.Drivers.Fortinet.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Huawei/">
+    <Project Path="src/nettiller/Drivers/Huawei/NetTiller.Drivers.Huawei.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Linux/">
+    <Project Path="src/nettiller/Drivers/Linux/NetTiller.Drivers.Linux.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Frr/">
+    <Project Path="src/nettiller/Drivers/Frr/NetTiller.Drivers.Frr.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Vyos/">
+    <Project Path="src/nettiller/Drivers/Vyos/NetTiller.Drivers.Vyos.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Arista/">
+    <Project Path="src/nettiller/Drivers/Arista/NetTiller.Drivers.Arista.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Drivers/Cisco/">
+    <Project Path="src/nettiller/Drivers/Cisco/NetTiller.Drivers.Cisco.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Governance/" />
+  <Folder Name="/src/nettiller/Governance/Approval/">
+    <Project Path="src/nettiller/Governance/Approval/NetTiller.Governance.Approval.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Governance/AuditChain/">
+    <Project Path="src/nettiller/Governance/AuditChain/NetTiller.Governance.AuditChain.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Governance/DenyLists/">
+    <Project Path="src/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Governance/PolicyEngine/">
+    <Project Path="src/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Health/">
+    <Project Path="src/nettiller/Health/NetTiller.Health.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Profiles/">
+    <Project Path="src/nettiller/Profiles/NetTiller.Profiles.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Resilience/">
+    <Project Path="src/nettiller/Resilience/NetTiller.Resilience.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/ContainerLab/">
+    <Project Path="src/nettiller/ContainerLab/NetTiller.ContainerLab.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Leasing/" />
+  <Folder Name="/src/nettiller/Leasing/InMemory/">
+    <Project Path="src/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Protocol/" />
+  <Folder Name="/src/nettiller/Protocol/Ssh/">
+    <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Protocol/Telnet/">
+    <Project Path="src/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Templates/">
+    <Project Path="src/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Testing/">
+    <Project Path="src/nettiller/Testing/NetTiller.Testing.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/DTFx/">
+    <Project Path="src/nettiller/DTFx/NetTiller.DTFx.csproj" />
+    <Project Path="src/nettiller/DTFx/Abstractions/NetTiller.DTFx.Abstractions.csproj" />
+    <Project Path="src/nettiller/DTFx/Activities/NetTiller.DTFx.Activities.csproj" />
+  </Folder>
+  <Folder Name="/src/nettiller/Workflow/">
+    <Project Path="src/nettiller/Workflow/NetTiller.Workflow.csproj" />
+    <Project Path="src/nettiller/Workflow/Abstractions/NetTiller.Workflow.Abstractions.csproj" />
+    <Project Path="src/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.csproj" />
+  </Folder>
+  <Folder Name="/src/logmgmt/">
+    <Project Path="src/logmgmt/Abstractions/LogMgmt.Abstractions.csproj" />
+    <Project Path="src/logmgmt/Grpc/LogMgmt.Grpc.csproj" />
+    <Project Path="src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj" />
+    <Project Path="src/logmgmt/Serilog/LogMgmt.Serilog.csproj" />
+  </Folder>
+  <Folder Name="/src/opsrotaplus/">
+    <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
+    <Project Path="src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj" />
+  </Folder>
+  <Folder Name="/src/opsrotaplus/Workflow/">
+    <Project Path="src/opsrotaplus/Workflow/OpsRotaPlus.Workflow.csproj" />
+    <Project Path="src/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/opsrotaplus/Notifications/">
+    <Project Path="src/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.csproj" />
+    <Project Path="src/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.csproj" />
+  </Folder>
+  <Folder Name="/samples/" />
+  <Folder Name="/samples/NetTiller.Sample/">
+    <Project Path="samples/NetTiller.Sample/NetTiller.Sample.csproj" />
+  </Folder>
+  <Folder Name="/samples/NetTiller.Sample.DTFx/">
+    <Project Path="samples/NetTiller.Sample.DTFx/Abstractions/NetTiller.Sample.DTFx.Abstractions.csproj" />
+    <Project Path="samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj" />
+  </Folder>
+  <Folder Name="/samples/NetTiller.Sample.Workflow/">
+    <Project Path="samples/NetTiller.Sample.Workflow/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
+    <Project Path="samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
+  </Folder>
+  <Folder Name="/samples/Ui/">
+    <Project Path="samples/Ui/CustomHost/Ui.CustomHost.csproj" />
+    <Project Path="samples/Ui/ShellApp/Ui.ShellApp.csproj" />
+    <Project Path="samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj" />
+  </Folder>
+  <Folder Name="/samples/Web/">
+    <Project Path="samples/Web/DTFx/Backend/Web.DTFx.Backend.csproj" />
+    <Project Path="samples/Web/DTFx/Frontend/Web.DTFx.Frontend.csproj" />
+    <Project Path="samples/Web/GrpcTest/Web.GrpcTest.csproj" />
+    <Project Path="samples/Web/NetTiller/Web.NetTiller.csproj" />
+    <Project Path="samples/Web/NetTillerDTFxWorker/Web.NetTillerDTFxWorker.csproj" />
+    <Project Path="samples/Web/NetTillerWorker/Web.NetTillerWorker.csproj" />
+    <Project Path="samples/Web/WorkflowApi/Web.WorkflowApi.csproj" />
+    <Project Path="samples/Web/WorkflowDemo/Web.WorkflowDemo.csproj" />
+    <Project Path="samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj" />
+  </Folder>
+  <Folder Name="/test/" />
+  <Folder Name="/test/apps/" />
+  <Folder Name="/test/apps/Cli/">
+    <Project Path="test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/apps/Workflow/">
+    <Project Path="test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj" />
+    <Project Path="test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj" />
+    <Project Path="test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/architecture/">
+    <Project Path="test/architecture/Architecture.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/dtfx/" />
+  <Folder Name="/test/dtfx/Core/">
+    <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/dtfx/Activities/" />
+  <Folder Name="/test/dtfx/Activities/Data/">
+    <Project Path="test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/dtfx/Activities/Http/">
+    <Project Path="test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/dtfx/Activities/Mail/">
+    <Project Path="test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/dtfx/Activities/Ssh/">
+    <Project Path="test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/dtfx/Testing/">
+    <Project Path="test/dtfx/Testing/DTFx.Testing.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/">
+    <Project Path="test/foundation/Cli/Cli.Tests.csproj" />
+    <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
+    <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Http/Http.Tests.csproj" />
+    <Project Path="test/foundation/Json/Json.Tests.csproj" />
+    <Project Path="test/foundation/JsonAotSmoke/Json.AotSmoke.csproj" />
+    <Project Path="test/foundation/Logging/Abstractions/Logging.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Logging/Testing/Logging.Testing.csproj" />
+    <Project Path="test/foundation/PostgreSQL/PostgreSQL.Tests.csproj" />
+    <Project Path="test/foundation/TextExtract/TextExtract.Tests.csproj" />
+    <Project Path="test/foundation/Utils/Utils.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/ContainerLab/">
+    <Project Path="test/foundation/ContainerLab/ContainerLab.Tests.csproj" />
+    <Project Path="test/foundation/ContainerLab/Testing/ContainerLab.Testing.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/Sap/">
+    <Project Path="test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/Ui/">
+    <Project Path="test/foundation/Ui/Ui.Tests.csproj" />
+    <Project Path="test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Ui/Shell/Ui.Shell.Tests.csproj" />
+    <Project Path="test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj" />
+    <Project Path="test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/WinNative/">
+    <Project Path="test/foundation/WinNative/WinNative.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/logmgmt/">
+    <Project Path="test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj" />
+    <Project Path="test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj" />
+    <Project Path="test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/" />
+  <Folder Name="/test/nettiller/Core/">
+    <Project Path="test/nettiller/Core/NetTiller.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Acme/">
+    <Project Path="test/nettiller/Acme/NetTiller.Acme.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/">
+    <Project Path="test/nettiller/Drivers/NetTiller.Drivers.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/MikroTik/">
+    <Project Path="test/nettiller/Drivers/MikroTik/NetTiller.Drivers.MikroTik.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Nokia/">
+    <Project Path="test/nettiller/Drivers/Nokia/NetTiller.Drivers.Nokia.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/PaloAlto/">
+    <Project Path="test/nettiller/Drivers/PaloAlto/NetTiller.Drivers.PaloAlto.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Juniper/">
+    <Project Path="test/nettiller/Drivers/Juniper/NetTiller.Drivers.Juniper.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Fortinet/">
+    <Project Path="test/nettiller/Drivers/Fortinet/NetTiller.Drivers.Fortinet.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Huawei/">
+    <Project Path="test/nettiller/Drivers/Huawei/NetTiller.Drivers.Huawei.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Linux/">
+    <Project Path="test/nettiller/Drivers/Linux/NetTiller.Drivers.Linux.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Frr/">
+    <Project Path="test/nettiller/Drivers/Frr/NetTiller.Drivers.Frr.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Vyos/">
+    <Project Path="test/nettiller/Drivers/Vyos/NetTiller.Drivers.Vyos.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Arista/">
+    <Project Path="test/nettiller/Drivers/Arista/NetTiller.Drivers.Arista.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Drivers/Cisco/">
+    <Project Path="test/nettiller/Drivers/Cisco/NetTiller.Drivers.Cisco.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Governance/" />
+  <Folder Name="/test/nettiller/Governance/Approval/">
+    <Project Path="test/nettiller/Governance/Approval/NetTiller.Governance.Approval.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Governance/AuditChain/">
+    <Project Path="test/nettiller/Governance/AuditChain/NetTiller.Governance.AuditChain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Governance/DenyLists/">
+    <Project Path="test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Governance/PolicyEngine/">
+    <Project Path="test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Health/">
+    <Project Path="test/nettiller/Health/NetTiller.Health.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Profiles/">
+    <Project Path="test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Resilience/">
+    <Project Path="test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/TestKit/">
+    <Project Path="test/nettiller/TestKit/NetTiller.TestKit.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/ContainerLab/">
+    <Project Path="test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Leasing/" />
+  <Folder Name="/test/nettiller/Leasing/InMemory/">
+    <Project Path="test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Protocol/" />
+  <Folder Name="/test/nettiller/Protocol/Ssh/">
+    <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Protocol/Telnet/">
+    <Project Path="test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Samples/">
+    <Project Path="test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj" />
+    <Project Path="test/nettiller/Samples/NetTiller.Sample.Tests/NetTiller.Sample.Tests.csproj" />
+    <Project Path="test/nettiller/Samples/NetTiller.Sample.Workflow.Steps.Tests/NetTiller.Sample.Workflow.Steps.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Templates/">
+    <Project Path="test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Testing/">
+    <Project Path="test/nettiller/Testing/NetTiller.Testing.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/DTFx/">
+    <Project Path="test/nettiller/DTFx/NetTiller.DTFx.Tests.csproj" />
+    <Project Path="test/nettiller/DTFx/Activities/NetTiller.DTFx.Activities.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Workflow/">
+    <Project Path="test/nettiller/Workflow/NetTiller.Workflow.Tests.csproj" />
+    <Project Path="test/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Integration/" />
+  <Folder Name="/test/nettiller/Integration/AotSmoke/">
+    <Project Path="test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Integration/DTFx/">
+    <Project Path="test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Integration/Standalone/">
+    <Project Path="test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Integration/Workflow/">
+    <Project Path="test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/opsrotaplus/">
+    <Project Path="test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/opsrotaplus/Notifications/">
+    <Project Path="test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/opsrotaplus/Workflow/">
+    <Project Path="test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/" />
+  <Folder Name="/test/samples/Agents/">
+    <Project Path="test/samples/Agents/General/Agent.General.Tests.csproj" />
+    <Project Path="test/samples/Agents/Test/Agent.Test.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/DTFx/" />
+  <Folder Name="/test/samples/DTFx/Agents/">
+    <Project Path="test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj" />
+    <Project Path="test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/Ui/">
+    <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />
+    <Project Path="test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/Web/">
+    <Project Path="test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/servicenow/" />
+  <Folder Name="/test/servicenow/Api/">
+    <Project Path="test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/servicenow/DTFx/">
+    <Project Path="test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/servicenow/Testing/">
+    <Project Path="test/servicenow/Testing/ServiceNow.Testing.csproj" />
+  </Folder>
+  <Folder Name="/test/servicenow/Workflow/">
+    <Project Path="test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/workflow/">
+    <Project Path="test/workflow/Workflow.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/workflow/Api/">
+    <Project Path="test/workflow/Api/Workflow.Api.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/workflow/Steps/">
+    <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/workflow/Store/">
+    <Project Path="test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj" />
+    <Project Path="test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/workflow/Ui/">
+    <Project Path="test/workflow/Ui/Workflow.Ui.Tests.csproj" />
+    <Project Path="test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj" />
+  </Folder>
+  <Folder Name="/_/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="LICENSE" />
+  </Folder>
+  <Folder Name="/_/build/">
+    <File Path="build/AfterMicrosoftCommonProps.props" />
+    <File Path="build/AfterMicrosoftNetSdkProps.props" />
+    <File Path="build/BeforeMicrosoftNETSdkTargets.props" />
+  </Folder>
+</Solution>

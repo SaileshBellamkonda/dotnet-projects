@@ -1,0 +1,730 @@
+{
+	"schema": 1,
+	"tolerance": 1.0,
+	"excludePaths": [
+		"*/obj/*",
+		"*.g.cs",
+		"*.g.i.cs",
+		"*.Designer.cs"
+	],
+	"ignoredPackages": [
+		"GoldBull.ContainerLab.Testing",
+		"GoldBull.DTFx.Core",
+		"GoldBull.Logging.Testing",
+		"GoldBull.NetTiller.TestKit",
+		"GoldBull.Workflow",
+		"GoldBull.Workflow.Abstractions"
+	],
+	"packages": {
+		"GoldBull.Apps.Cli.TextExtract": {
+			"root": "src/apps/Cli/TextExtract",
+			"feeds": [
+				"apps-cli-textextract"
+			],
+			"line": 97.0,
+			"branch": 96.1,
+			"folders": {
+				"(root)": {
+					"line": 95.8,
+					"branch": 95.2
+				},
+				"Import": {
+					"line": 98.2,
+					"branch": 97.1
+				},
+				"LanguageServer": {
+					"line": 99.0,
+					"branch": 98.3
+				}
+			}
+		},
+		"GoldBull.CodeTools": {
+			"root": "src/foundation/CodeTools",
+			"feeds": [
+				"codetools-generator"
+			],
+			"line": 97.4,
+			"branch": 93.7,
+			"folders": {
+				"Logging": {
+					"line": 97.4,
+					"branch": 93.7
+				}
+			}
+		},
+		"GoldBull.Compliance.Abstractions": {
+			"root": "src/foundation/Compliance/Abstractions",
+			"feeds": [
+				"compliance-abstractions"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.Logging.Abstractions": {
+			"root": "src/foundation/Logging/Abstractions",
+			"feeds": [
+				"logging-abstractions"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Core": {
+			"root": "src/nettiller/Core",
+			"feeds": [
+				"nettiller-core-hermetic",
+				"nettiller-acme",
+				"nettiller-drivers-mikrotik",
+				"nettiller-drivers-nokia",
+				"nettiller-drivers-paloalto",
+				"nettiller-drivers-juniper",
+				"nettiller-drivers-fortinet",
+				"nettiller-drivers-huawei",
+				"nettiller-drivers-linux",
+				"nettiller-drivers-frr",
+				"nettiller-drivers-vyos",
+				"nettiller-drivers-arista",
+				"nettiller-drivers-cisco"
+			],
+			"line": 98.2,
+			"branch": 96.8,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 95.3
+				},
+				"Capabilities": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Configuration": {
+					"line": 98.7,
+					"branch": 97.9
+				},
+				"Connections": {
+					"line": 99.0,
+					"branch": 98.6
+				},
+				"Detection": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Drivers": {
+					"line": 98.4,
+					"branch": 98.3
+				},
+				"Engine": {
+					"line": 97.3,
+					"branch": 95.9
+				},
+				"Exceptions": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Features": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Files": {
+					"line": 96.7,
+					"branch": 91.2
+				},
+				"Governance": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Health": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Parsing": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Sessions": {
+					"line": 97.9,
+					"branch": 94.1
+				},
+				"State": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Structured": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Telemetry": {
+					"line": 96.9,
+					"branch": 93.9
+				},
+				"Transport": {
+					"line": 96.3,
+					"branch": 92.9
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers": {
+			"root": "src/nettiller/Drivers",
+			"feeds": [
+				"nettiller-drivers"
+			],
+			"line": 99.0,
+			"branch": null,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": null
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.MikroTik": {
+			"root": "src/nettiller/Drivers/MikroTik",
+			"feeds": [
+				"nettiller-drivers-mikrotik",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Nokia": {
+			"root": "src/nettiller/Drivers/Nokia",
+			"feeds": [
+				"nettiller-drivers-nokia",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": null,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": null
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.PaloAlto": {
+			"root": "src/nettiller/Drivers/PaloAlto",
+			"feeds": [
+				"nettiller-drivers-paloalto",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Juniper": {
+			"root": "src/nettiller/Drivers/Juniper",
+			"feeds": [
+				"nettiller-drivers-juniper",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Fortinet": {
+			"root": "src/nettiller/Drivers/Fortinet",
+			"feeds": [
+				"nettiller-drivers-fortinet",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Huawei": {
+			"root": "src/nettiller/Drivers/Huawei",
+			"feeds": [
+				"nettiller-drivers-huawei",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Linux": {
+			"root": "src/nettiller/Drivers/Linux",
+			"feeds": [
+				"nettiller-drivers-linux",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Frr": {
+			"root": "src/nettiller/Drivers/Frr",
+			"feeds": [
+				"nettiller-drivers-frr",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": null,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": null
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Vyos": {
+			"root": "src/nettiller/Drivers/Vyos",
+			"feeds": [
+				"nettiller-drivers-vyos",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Arista": {
+			"root": "src/nettiller/Drivers/Arista",
+			"feeds": [
+				"nettiller-drivers-arista",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Drivers.Cisco": {
+			"root": "src/nettiller/Drivers/Cisco",
+			"feeds": [
+				"nettiller-drivers-cisco",
+				"nettiller-core-hermetic"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.DTFx": {
+			"root": "src/nettiller/DTFx",
+			"feeds": [
+				"nettiller-dtfx"
+			],
+			"line": 98.4,
+			"branch": 94.6,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Orchestrations": {
+					"line": 97.8,
+					"branch": 90.1
+				},
+				"Planning": {
+					"line": 99.0,
+					"branch": 97.7
+				}
+			}
+		},
+		"GoldBull.NetTiller.DTFx.Abstractions": {
+			"root": "src/nettiller/DTFx/Abstractions",
+			"feeds": [
+				"nettiller-dtfx",
+				"nettiller-dtfx-activities"
+			],
+			"line": 95.3,
+			"branch": 91.1,
+			"folders": {
+				"(root)": {
+					"line": 95.3,
+					"branch": 91.1
+				}
+			}
+		},
+		"GoldBull.NetTiller.DTFx.Activities": {
+			"root": "src/nettiller/DTFx/Activities",
+			"feeds": [
+				"nettiller-dtfx-activities"
+			],
+			"line": 97.8,
+			"branch": 92.6,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Internal": {
+					"line": 97.8,
+					"branch": 92.3
+				}
+			}
+		},
+		"GoldBull.NetTiller.Governance.Approval": {
+			"root": "src/nettiller/Governance/Approval",
+			"feeds": [
+				"nettiller-governance-approval"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Governance.AuditChain": {
+			"root": "src/nettiller/Governance/AuditChain",
+			"feeds": [
+				"nettiller-governance-auditchain"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Governance.DenyLists": {
+			"root": "src/nettiller/Governance/DenyLists",
+			"feeds": [
+				"nettiller-governance-denylists"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Governance.PolicyEngine": {
+			"root": "src/nettiller/Governance/PolicyEngine",
+			"feeds": [
+				"nettiller-governance-policyengine"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Health": {
+			"root": "src/nettiller/Health",
+			"feeds": [
+				"nettiller-health"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Leasing.InMemory": {
+			"root": "src/nettiller/Leasing/InMemory",
+			"feeds": [
+				"nettiller-leasing-inmemory"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Profiles": {
+			"root": "src/nettiller/Profiles",
+			"feeds": [
+				"nettiller-profiles"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"Port": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Protocol.Ssh": {
+			"root": "src/nettiller/Protocol/Ssh",
+			"feeds": [
+				"nettiller-ssh-hermetic"
+			],
+			"line": 88.0,
+			"branch": 91.6,
+			"folders": {
+				"(root)": {
+					"line": 88.0,
+					"branch": 91.6
+				}
+			}
+		},
+		"GoldBull.NetTiller.Protocol.Telnet": {
+			"root": "src/nettiller/Protocol/Telnet",
+			"feeds": [
+				"nettiller-telnet"
+			],
+			"line": 96.6,
+			"branch": 98.3,
+			"folders": {
+				"(root)": {
+					"line": 96.6,
+					"branch": 98.3
+				}
+			}
+		},
+		"GoldBull.NetTiller.Resilience": {
+			"root": "src/nettiller/Resilience",
+			"feeds": [
+				"nettiller-resilience"
+			],
+			"line": 99.0,
+			"branch": 99.0,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"CircuitBreaker": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Lockout": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"TokenBucket": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Templates.TextExtract": {
+			"root": "src/nettiller/Templates/TextExtract",
+			"feeds": [
+				"nettiller-templates-textextract"
+			],
+			"line": 98.2,
+			"branch": 98.3,
+			"folders": {
+				"(root)": {
+					"line": 98.2,
+					"branch": 98.4
+				}
+			}
+		},
+		"GoldBull.NetTiller.Testing": {
+			"root": "src/nettiller/Testing",
+			"feeds": [
+				"nettiller-testing",
+				"nettiller-core-hermetic",
+				"nettiller-ssh-hermetic",
+				"nettiller-telnet",
+				"nettiller-leasing-inmemory",
+				"nettiller-templates-textextract",
+				"nettiller-acme"
+			],
+			"line": 99.0,
+			"branch": 93.8,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 98.2
+				},
+				"Contracts": {
+					"line": 98.2,
+					"branch": 91.6
+				}
+			}
+		},
+		"GoldBull.NetTiller.Workflow": {
+			"root": "src/nettiller/Workflow",
+			"feeds": [
+				"nettiller-workflow"
+			],
+			"line": 95.8,
+			"branch": 92.8,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Planning": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Workflows": {
+					"line": 92.9,
+					"branch": 84.0
+				}
+			}
+		},
+		"GoldBull.NetTiller.Workflow.Abstractions": {
+			"root": "src/nettiller/Workflow/Abstractions",
+			"feeds": [
+				"nettiller-workflow",
+				"nettiller-workflow-steps"
+			],
+			"line": 95.1,
+			"branch": 89.4,
+			"folders": {
+				"(root)": {
+					"line": 95.1,
+					"branch": 89.4
+				}
+			}
+		},
+		"GoldBull.NetTiller.Workflow.Steps": {
+			"root": "src/nettiller/Workflow/Steps",
+			"feeds": [
+				"nettiller-workflow-steps"
+			],
+			"line": 98.0,
+			"branch": 92.5,
+			"folders": {
+				"(root)": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Internal": {
+					"line": 97.9,
+					"branch": 92.4
+				}
+			}
+		},
+		"GoldBull.TextExtract": {
+			"root": "src/foundation/TextExtract",
+			"feeds": [
+				"textextract-engine"
+			],
+			"line": 98.7,
+			"branch": 93.1,
+			"folders": {
+				"(root)": {
+					"line": 98.7,
+					"branch": 82.1
+				},
+				"Linting": {
+					"line": 99.0,
+					"branch": 98.3
+				},
+				"Model": {
+					"line": 88.3,
+					"branch": 71.2
+				},
+				"Reading": {
+					"line": 98.9,
+					"branch": 96.1
+				},
+				"Running": {
+					"line": 99.0,
+					"branch": 99.0
+				},
+				"Typing": {
+					"line": 99.0,
+					"branch": 99.0
+				}
+			}
+		}
+	},
+	"groups": {
+		"NetTiller*": {
+			"packages": [
+				"GoldBull.NetTiller.Core",
+				"GoldBull.NetTiller.Drivers",
+				"GoldBull.NetTiller.Drivers.MikroTik",
+				"GoldBull.NetTiller.Drivers.Nokia",
+				"GoldBull.NetTiller.Drivers.PaloAlto",
+				"GoldBull.NetTiller.Drivers.Juniper",
+				"GoldBull.NetTiller.Drivers.Fortinet",
+				"GoldBull.NetTiller.Drivers.Huawei",
+				"GoldBull.NetTiller.Drivers.Linux",
+				"GoldBull.NetTiller.Drivers.Frr",
+				"GoldBull.NetTiller.Drivers.Vyos",
+				"GoldBull.NetTiller.Drivers.Arista",
+				"GoldBull.NetTiller.Drivers.Cisco",
+				"GoldBull.NetTiller.DTFx",
+				"GoldBull.NetTiller.DTFx.Abstractions",
+				"GoldBull.NetTiller.DTFx.Activities",
+				"GoldBull.NetTiller.Governance.Approval",
+				"GoldBull.NetTiller.Governance.AuditChain",
+				"GoldBull.NetTiller.Governance.DenyLists",
+				"GoldBull.NetTiller.Governance.PolicyEngine",
+				"GoldBull.NetTiller.Health",
+				"GoldBull.NetTiller.Leasing.InMemory",
+				"GoldBull.NetTiller.Profiles",
+				"GoldBull.NetTiller.Protocol.Ssh",
+				"GoldBull.NetTiller.Protocol.Telnet",
+				"GoldBull.NetTiller.Resilience",
+				"GoldBull.NetTiller.Templates.TextExtract",
+				"GoldBull.NetTiller.Testing",
+				"GoldBull.NetTiller.Workflow",
+				"GoldBull.NetTiller.Workflow.Abstractions",
+				"GoldBull.NetTiller.Workflow.Steps"
+			],
+			"line": 97.7,
+			"branch": 95.6
+		}
+	}
+}
