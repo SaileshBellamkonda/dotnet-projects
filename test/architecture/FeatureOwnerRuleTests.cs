@@ -1,0 +1,253 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Architecture;
+
+/// <summary>
+/// Tests of the rule that every owner a verb records equals the name of the assembly that defines the verb: the owner constants of each project of the nettiller product are read from the sources and compared with the assembly
+/// name that the build gives the project. The probes prove that the rule fails on a constant that names another assembly, cannot be read, or is not a constant, and stays quiet on the shapes that are allowed.
+/// </summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public class FeatureOwnerRuleTests
+{
+	/// <summary>
+	/// Verifies, with literals, the assembly name that the build gives a project of the product: the name of the project behind the prefix of the product.
+	/// </summary>
+	[Fact]
+	public void ExpectedOwner_OnProjectNames_PutsThePrefixInFront()
+	{
+		// Arrange
+
+		// Act
+		string health = FeatureOwnerRules.ExpectedOwner("NetTiller.Health");
+		string ssh = FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.Ssh");
+
+		// Assert
+		Assert.Equal("GoldBull.NetTiller.Health", health);
+		Assert.Equal("GoldBull.NetTiller.Protocol.Ssh", ssh);
+	}
+
+	/// <summary>
+	/// Verifies that a project name that is missing or blank is refused, by the expected-name function and by the check that uses it, because no assembly name can be built from it.
+	/// </summary>
+	[Fact]
+	public void ExpectedOwner_OnAMissingOrBlankProjectName_Throws()
+	{
+		// Arrange
+		CSharpSourceFile file = Source("src/nettiller/Acme/First.cs", "namespace Probe; public sealed class Plain { }");
+
+		// Act
+		ArgumentNullException missing = Assert.Throws<ArgumentNullException>(() => FeatureOwnerRules.ExpectedOwner(null!));
+		ArgumentException blank = Assert.Throws<ArgumentException>(() => FeatureOwnerRules.ExpectedOwner(" "));
+		ArgumentException empty = Assert.Throws<ArgumentException>(() => FeatureOwnerRules.ExpectedOwner(string.Empty));
+		ArgumentException checkBlank = Assert.Throws<ArgumentException>(() => FeatureOwnerRules.Check("\t", [file]));
+
+		// Assert
+		Assert.Equal("projectName", missing.ParamName);
+		Assert.Equal("projectName", blank.ParamName);
+		Assert.Equal("projectName", empty.ParamName);
+		Assert.Equal("projectName", checkBlank.ParamName);
+	}
+
+	/// <summary>
+	/// Verifies the shapes of an owner constant that pass: a literal that equals the assembly name, a constant that names another owner constant (resolved by type and name), the constant of the core, and the sources that name an
+	/// owner only in a comment or a string, hold other constants, or hold no owner at all.
+	/// </summary>
+	/// <param name="first">The first source of the probe project.</param>
+	/// <param name="second">The second source of the probe project, or an empty string.</param>
+	[Theory]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Acme\"; }", "")]
+	[InlineData("namespace Probe; internal static class V { private const string OWNER = \"GoldBull.NetTiller.Acme\"; internal const string NAME = \"other\"; }", "")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Acme\"; }", "namespace Probe; internal static class Log { internal const string OWNER = V.OWNER; }")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Acme\"; }", "namespace Probe; internal static class Log { internal const string OWNER = Probe.V.OWNER; }")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = Probe.W.OWNER; } internal static class W { internal const string OWNER = \"GoldBull.NetTiller.Acme\"; }", "")]
+	[InlineData("namespace Probe; internal static class FeatureOwners { internal const string CORE = \"GoldBull.NetTiller.Acme\"; internal const string ALIAS = CORE; }", "")]
+	[InlineData("namespace Probe; internal static class V { internal const string NAME = \"anything\"; internal const string Owner = \"anything\"; }", "")]
+	[InlineData("namespace Probe;\n/// <remarks>Write <c>private const string OWNER = \"Contoso.Hosting\";</c> in the class.</remarks>\ninternal static class V\n{\n\t// internal const string OWNER = \"Contoso.Hosting\";\n\tinternal const string TEXT = \"private const string OWNER = \\\"Contoso.Hosting\\\";\";\n}\n", "")]
+	[InlineData("namespace Probe; internal static class V { internal static void Run() { const string OWNER = \"Contoso.Hosting\"; _ = OWNER; } }", "")]
+	[InlineData("namespace Probe; public sealed class Plain { }", "")]
+	[InlineData("namespace Probe; internal static class V { internal const int OWNER = 22; }", "")]
+	[InlineData("namespace Probe; internal static class V { internal static int OWNER = 22; }", "")]
+	[InlineData("namespace Probe; internal static class V { internal static readonly object OWNER = new(); }", "")]
+	public void Check_OnAnOwnerThatIsTheAssemblyNameOrNoOwner_ReportsNothing(string first, string second)
+	{
+		// Arrange
+		List<CSharpSourceFile> files = [Source("src/nettiller/Acme/First.cs", first)];
+
+		if (!string.IsNullOrEmpty(second))
+		{
+			files.Add(Source("src/nettiller/Acme/Second.cs", second));
+		}
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = FeatureOwnerRules.Check("NetTiller.Acme", files);
+
+		// Assert
+		Assert.Empty(violations);
+	}
+
+	/// <summary>
+	/// Verifies that the constant of the core is judged like any other: the class that holds the owner of the core is read whatever the name of its constant, and it must equal the assembly name of the project that holds it.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheOwnersClassOfTheCore_JudgesEveryConstantOfIt()
+	{
+		// Arrange
+		CSharpSourceFile owners = Source("src/nettiller/Core/FeatureOwners.cs", "namespace Probe; internal static class FeatureOwners { internal const string CORE = \"GoldBull.NetTiller.Core\"; }");
+
+		// Act
+		IReadOnlyList<SourceViolation> inTheCore = FeatureOwnerRules.Check("NetTiller.Core", [owners]);
+		IReadOnlyList<SourceViolation> elsewhere = FeatureOwnerRules.Check("NetTiller.Acme", [owners]);
+
+		// Assert
+		Assert.Empty(inTheCore);
+		SourceViolation violation = Assert.Single(elsewhere);
+		Assert.Contains("FeatureOwners.CORE", violation.Detail, StringComparison.Ordinal);
+		Assert.Contains("\"GoldBull.NetTiller.Core\"", violation.Detail, StringComparison.Ordinal);
+		Assert.Contains("\"GoldBull.NetTiller.Acme\"", violation.Detail, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that an owner constant that is not the assembly name of its project is reported, with the constant, its value and the expected name: another project's name, no prefix, another case, a suffix, and an alias of a
+	/// constant that holds a wrong value.
+	/// </summary>
+	/// <param name="first">The first source of the probe project.</param>
+	/// <param name="second">The second source of the probe project, or an empty string.</param>
+	/// <param name="value">The wrong value that the finding quotes.</param>
+	[Theory]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Other\"; }", "", "GoldBull.NetTiller.Other")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"NetTiller.Acme\"; }", "", "NetTiller.Acme")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"Acme\"; }", "", "Acme")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"goldbull.nettiller.acme\"; }", "", "goldbull.nettiller.acme")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Acme.Tests\"; }", "", "GoldBull.NetTiller.Acme.Tests")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Acme \"; }", "", "GoldBull.NetTiller.Acme ")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"\"; }", "", "")]
+	[InlineData("namespace Probe; internal static class V { internal const String OWNER = \"GoldBull.NetTiller.Other\"; }", "", "GoldBull.NetTiller.Other")]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Wrong\"; }", "namespace Probe; internal static class Log { internal const string OWNER = V.OWNER; }", "GoldBull.NetTiller.Wrong")]
+	public void Check_OnAnOwnerThatIsNotTheAssemblyName_ReportsTheConstantAndBothNames(string first, string second, string value)
+	{
+		// Arrange
+		List<CSharpSourceFile> files = [Source("src/nettiller/Acme/First.cs", first)];
+
+		if (!string.IsNullOrEmpty(second))
+		{
+			files.Add(Source("src/nettiller/Acme/Second.cs", second));
+		}
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = FeatureOwnerRules.Check("NetTiller.Acme", files);
+
+		// Assert
+		SourceViolation violation = violations[0];
+		Assert.Equal("feature-owner", violation.Rule);
+		Assert.Equal("src/nettiller/Acme/First.cs", violation.File);
+		Assert.Contains($"\"{value}\"", violation.Detail, StringComparison.Ordinal);
+		Assert.Contains("\"GoldBull.NetTiller.Acme\"", violation.Detail, StringComparison.Ordinal);
+		Assert.Equal(string.IsNullOrEmpty(second) ? 1 : 2, violations.Count);
+	}
+
+	/// <summary>
+	/// Verifies that an owner that the rule cannot read is reported as unreadable and not guessed: a computed value, a constant that names a constant of no source, a constant that names itself and a cycle of constants.
+	/// </summary>
+	/// <param name="source">The source of the probe project.</param>
+	/// <param name="count">The number of findings.</param>
+	[Theory]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.\" + \"NetTiller.Acme\"; }", 1)]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = $\"GoldBull.{Name}\"; }", 1)]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = Missing.OWNER; }", 1)]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = OWNER; }", 1)]
+	[InlineData("namespace Probe; internal static class V { internal const string OWNER = W.OWNER; } internal static class W { internal const string OWNER = V.OWNER; }", 2)]
+	public void Check_OnAnOwnerThatCannotBeRead_ReportsItAsUnreadable(string source, int count)
+	{
+		// Arrange
+		CSharpSourceFile file = Source("src/nettiller/Acme/First.cs", source);
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = FeatureOwnerRules.Check("NetTiller.Acme", [file]);
+
+		// Assert
+		Assert.Equal(count, violations.Count);
+		Assert.All(violations, static violation => Assert.Contains("cannot be read", violation.Detail, StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Verifies that an owner field that is not a constant is reported, because an owner read from the assembly at run time is not a constant and costs the package its trimming and native-AOT compatibility.
+	/// </summary>
+	/// <param name="declaration">The declaration of the field.</param>
+	[Theory]
+	[InlineData("internal static readonly string OWNER = typeof(V).Assembly.GetName().Name!;")]
+	[InlineData("internal static string OWNER = \"GoldBull.NetTiller.Acme\";")]
+	[InlineData("internal readonly string OWNER = \"GoldBull.NetTiller.Acme\";")]
+	[InlineData("internal static String OWNER = \"GoldBull.NetTiller.Acme\";")]
+	public void Check_OnAnOwnerFieldThatIsNotAConstant_ReportsIt(string declaration)
+	{
+		// Arrange
+		CSharpSourceFile file = Source("src/nettiller/Acme/First.cs", $"namespace Probe; internal sealed class V {{ {declaration} }}");
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = FeatureOwnerRules.Check("NetTiller.Acme", [file]);
+
+		// Assert
+		SourceViolation violation = Assert.Single(violations);
+		Assert.Contains("must be a constant", violation.Detail, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies what the constants reader returns: the type, the name, the line and the value of each owner constant, with an alias resolved to the literal that it names and an unreadable value left empty.
+	/// </summary>
+	[Fact]
+	public void ReadOwnerConstants_OnLiteralsAndAliases_ResolvesTheValues()
+	{
+		// Arrange
+		CSharpSourceFile first = Source("src/nettiller/Acme/First.cs", "namespace Probe;\n\ninternal static class V\n{\n\tinternal const string OWNER = \"GoldBull.NetTiller.Acme\";\n}\n");
+		CSharpSourceFile second = Source("src/nettiller/Acme/Second.cs", "namespace Probe;\n\ninternal static class Log\n{\n\tinternal const string OWNER = V.OWNER;\n}\n\ninternal static class Bad\n{\n\tinternal const string OWNER = Missing.OWNER;\n}\n");
+
+		// Act
+		IReadOnlyList<OwnerConstant> constants = FeatureOwnerRules.ReadOwnerConstants([first, second]);
+
+		// Assert
+		Assert.Equal(
+			[
+				new OwnerConstant("V", "OWNER", "GoldBull.NetTiller.Acme", "src/nettiller/Acme/First.cs", 5),
+				new OwnerConstant("Log", "OWNER", "GoldBull.NetTiller.Acme", "src/nettiller/Acme/Second.cs", 5),
+				new OwnerConstant("Bad", "OWNER", null, "src/nettiller/Acme/Second.cs", 10),
+			],
+			constants);
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that every owner constant of every project below <c>src/nettiller</c> equals the assembly name of its project, and that the rule reads the owners that are known to exist (the core, the health package, both
+	/// protocol packages with their log classes that alias the constant) with the values that they must have.
+	/// </summary>
+	[Fact]
+	public void OwnerConstants_OnTheTree_ShouldEqualTheAssemblyNameOfTheirProject()
+	{
+		// Arrange
+		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
+		IReadOnlyList<string> tracked = RepositoryFiles.Enumerate(root, FeatureVerbRules.SCAN_ROOT);
+		string[] projects = [.. tracked.Where(static path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))];
+		List<string> violations = [];
+		List<OwnerConstant> constants = [];
+
+		// Act
+		foreach (string project in projects)
+		{
+			List<CSharpSourceFile> files = [.. EngineSeamRules.SelectOwnFiles(project, tracked).Where(static path => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(path => CSharpSourceFile.Load(root, path))];
+			violations.AddRange(FeatureOwnerRules.Check(Path.GetFileNameWithoutExtension(project), files).Select(static violation => violation.ToString()));
+			constants.AddRange(FeatureOwnerRules.ReadOwnerConstants(files));
+		}
+
+		// Assert
+		Assert.Contains(constants, static constant => constant is { Type: "FeatureOwners", Name: "CORE", Value: "GoldBull.NetTiller.Core" });
+		Assert.Contains(constants, static constant => constant is { Type: "NetTillerHealthChecksBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Health" });
+		Assert.Contains(constants, static constant => constant is { Type: "NetTillerSshBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.Ssh" });
+		Assert.Contains(constants, static constant => constant is { Type: "SshLog", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.Ssh" });
+		Assert.Contains(constants, static constant => constant is { Type: "TelnetLog", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.Telnet" });
+		Assert.True(constants.Count >= 8, $"Only {constants.Count} owner constants were found.");
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Owner constants that do not equal the assembly name of their project", violations));
+	}
+
+	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
+}

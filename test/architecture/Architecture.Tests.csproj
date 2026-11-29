@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Architecture.Tests
+	Asserts the product and tier dependency rules documented in docs/dev/architecture.md against the project files
+	under src/ and test/. The tests read the .csproj files directly, so this project deliberately references none of them.
+
+	The source-scan rules (banned time APIs, reflection, lab bind mounts and more) read C# text from src/ and test/ the same way.
+	They take no project reference and no build output; the only package is the Roslyn syntax parser, used to tell code
+	from comments, strings and declarations.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup Label="Package References">
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Collections.Immutable" />
+		<Using Include="System.Xml.Linq" />
+	</ItemGroup>
+</Project>
