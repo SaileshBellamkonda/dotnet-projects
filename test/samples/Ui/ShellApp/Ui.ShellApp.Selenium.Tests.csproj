@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.ShellApp.Selenium.Tests
+	Real-browser tests of the sample built on the UI shell, in both render modes: each test hosts the sample on Kestrel over
+	https, signs users in against the local identity provider of Ui.TestIdentityProvider and drives a headless Chrome.
+	Signing in and out, navigation at phone and desktop width, keyboard use, light and dark, the accessibility scan, deep
+	links, the not-found page, what a script in the browser can read, and the approval demo of the samples (the sample
+	workflow API, checking the tokens of the same provider, and worker over a PostgreSQL container).
+	Only the approval demo needs a Docker engine; it carries Category=Docker.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Deque.AxeCore.Selenium" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\Ui\ShellApp\Ui.ShellApp.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowApi\Web.WorkflowApi.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowWorker\Web.WorkflowWorker.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
+		<!-- PostgreSqlContainerFixture, reused rather than duplicated. -->
+		<ProjectReference Include="..\..\..\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.Tests.csproj" />
+		<!-- DockerEngineProbe: the approval demo skips where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Deque.AxeCore.Commons" />
+		<Using Include="Deque.AxeCore.Selenium" />
+		<Using Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<Using Include="OpenQA.Selenium" />
+		<Using Include="OpenQA.Selenium.Support.UI" />
+	</ItemGroup>
+</Project>
