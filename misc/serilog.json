@@ -1,0 +1,75 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft": "Warning",
+      "Microsoft.Hosting.Lifetime": "Information"
+    }
+  },
+  "Serilog": {
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.Hosting.Lifetime": "Information"
+      }
+    },
+    "Using": [
+      "Serilog.Expressions",
+      "Serilog.Sinks.Console"
+    ],
+    "WriteTo": {
+      "AuditLogs": {
+        "Name": "Logger",
+        "Args": {
+          "restrictedToMinimumLevel": "Verbose",
+          "configureLogger": {
+            "Filter": [
+              {
+                "Name": "ByIncludingOnly",
+                "Args": {
+                  "expression": "Audit = true"
+                }
+              }
+            ],
+            "WriteTo": [
+              {
+                "Name": "Console",
+                "Args": {
+                  "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss zzz}: AUDIT: {Message:lj}{NewLine}{Exception}"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "NonAuditLogs": {
+        "Name": "Logger",
+        "Args": {
+          "restrictedToMinimumLevel": "Verbose",
+          "configureLogger": {
+            "Filter": [
+              {
+                "Name": "ByExcluding",
+                "Args": {
+                  "expression": "Audit = true"
+                }
+              }
+            ],
+            "WriteTo": [
+              {
+                "Name": "Console",
+                "Args": {
+                  "outputTemplate": "NON-AUDIT: {Timestamp:yyyy-MM-dd HH:mm:ss zzz}: {Level:u3} {SourceContext} => {Message:lj}{NewLine}{Exception}"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "Enrich": [
+      "FromLogContext"
+    ]
+  }
+}
