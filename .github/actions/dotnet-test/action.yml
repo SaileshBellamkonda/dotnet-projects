@@ -1,0 +1,56 @@
+name: dotnet test (no build)
+description: >-
+  Runs one test project from the build output that the fetch-build action extracted (no build, after a restore), with the
+  Microsoft.Testing.Platform options of the repository (global.json selects that runner) and a TRX report under
+  artifacts/test-results. With 'coverage: true' it also collects code coverage in the Cobertura format, one directory per leg
+  under artifacts/coverage, for the coverage gate (scripts/pwsh/Test-CoverageGate.ps1).
+
+inputs:
+  project:
+    description: Path of the test project (.csproj), relative to the workspace root.
+    required: true
+  filter:
+    description: >-
+      Extra options, for example --filter-trait Category=Docker. They are split at white space, so no option value may contain a space.
+    required: false
+    default: ''
+  name:
+    description: >-
+      File name (without extension) of the TRX report; unique within the job. With 'coverage: true' it is also the name of the leg in the
+      coverage gate: the Cobertura file is artifacts/coverage/<name>/<name>.cobertura.xml, and coverage-thresholds.json lists the names of the legs
+      that feed each package.
+    required: true
+  coverage:
+    description: >-
+      'true' collects code coverage (--coverage --coverage-output-format cobertura) and leaves the filters, the exit-code handling and the TRX
+      report of the leg as they are. Any other value collects none. Only the legs that feed the coverage gate switch it on.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: dotnet test
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        FILTER: ${{ inputs.filter }}
+        RESULT_NAME: ${{ inputs.name }}
+        COVERAGE: ${{ inputs.coverage }}
+      run: |
+        set -euo pipefail
+        # Observed in a clean SDK container: with an empty NuGet package cache `dotnet test --no-build` prints "No test
+        # projects were found" and runs nothing, while the same command passes after a restore. So restore the project
+        # first; this builds nothing, the compiled output comes from the extracted archive.
+        dotnet restore "$PROJECT"
+        coverage_options=()
+        if [ "$COVERAGE" = "true" ]; then
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/coverage/$RESULT_NAME"
+          coverage_options=(--coverage --coverage-output-format cobertura --coverage-output "$GITHUB_WORKSPACE/artifacts/coverage/$RESULT_NAME/$RESULT_NAME.cobertura.xml")
+        fi
+        # FILTER is a list of options whose values hold no white space. read splits it into an array without expanding globs.
+        read -r -a filter_options <<< "$FILTER"
+        dotnet test --project "$PROJECT" -c Release --no-build "${filter_options[@]}" \
+          --report-xunit-trx --report-xunit-trx-filename "$RESULT_NAME.trx" \
+          --results-directory "$GITHUB_WORKSPACE/artifacts/test-results" \
+          "${coverage_options[@]}"
