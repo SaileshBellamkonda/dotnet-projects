@@ -1,0 +1,580 @@
+[
+	{
+		"description": "find_first gives the code point position",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X')",
+		"result": "2",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "find_last gives the code point position",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X')",
+		"result": "5",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "find_first of a supplementary character",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, '𝄞')",
+		"result": "1",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "find_last of a supplementary character",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, '𝄞')",
+		"result": "4",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "find_first(s, 'a')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'a')",
+		"result": "0",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(s, 'a')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'a')",
+		"result": "3",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'z')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'z')",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(s, 'z')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'z')",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `2`)",
+		"result": "2",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `3`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `3`)",
+		"result": "5",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(s, 'X', `3`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `3`)",
+		"result": "5",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `0`, `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `0`, `2`)",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `0`, `3`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `0`, `3`)",
+		"result": "2",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(s, 'X', `0`, `5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `0`, `5`)",
+		"result": "2",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `0`, `99`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `0`, `99`)",
+		"result": "2",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `99`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `99`)",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(s, 'X', `99`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `99`)",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, 'X', `4`, `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `4`, `2`)",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(t, 'abc', `1`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(t, 'abc', `1`)",
+		"result": "4",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(t, 'abc', `0`, `6`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(t, 'abc', `0`, `6`)",
+		"result": "0",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(t, 'abc', `0`, `7`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(t, 'abc', `0`, `7`)",
+		"result": "4",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last('aaa', 'aa')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last('aaa', 'aa')",
+		"result": "1",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(es, 'X')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(es, 'X')",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first(s, es)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, es)",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_last(es, 'X')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(es, 'X')",
+		"result": "null",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "find_first with a negative start counts from the end",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `-1`)",
+		"result": "5",
+		"source": "rule of this engine: a negative position counts from the end, as in a slice"
+	},
+	{
+		"description": "find_first with a negative start between matches",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'a', `-4`)",
+		"result": "3",
+		"source": "rule of this engine: a negative position counts from the end, as in a slice"
+	},
+	{
+		"description": "find_first with a start before the beginning",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `-99`)",
+		"result": "2",
+		"source": "rule of this engine: a negative position counts from the end, as in a slice"
+	},
+	{
+		"description": "find_last with a negative end counts from the end",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `0`, `-1`)",
+		"result": "2",
+		"source": "rule of this engine: a negative position counts from the end, as in a slice"
+	},
+	{
+		"description": "find_first with an end before the beginning",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `0`, `-99`)",
+		"result": "null",
+		"source": "rule of this engine: a negative position counts from the end, as in a slice"
+	},
+	{
+		"description": "arity: find_first(s)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "arity: find_first(s, 'a', `0`, `1`, `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'a', `0`, `1`, `2`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "arity: find_last(s)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "arity: find_last(s, 'a', `0`, `1`, `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'a', `0`, `1`, `2`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_first(n, 'X')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(n, 'X')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_first(s, n)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_first(s, 'X', '1')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', '1')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_first(z, 'a')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(z, 'a')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_last(n, 'X')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(n, 'X')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_last(s, n)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "type: find_last(s, 'X', `0`, '1')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `0`, '1')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "position that is no integer: find_first(s, 'X', `1.5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `1.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "position that is no integer: find_first(s, 'X', `0`, `2.5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_first(s, 'X', `0`, `2.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "position that is no integer: find_last(s, 'X', `1.5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `1.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "position that is no integer: find_last(s, 'X', `0`, `2.5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "find_last(s, 'X', `0`, `2.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: find_first and find_last"
+	},
+	{
+		"description": "replace('aaa', 'a', 'b')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('aaa', 'a', 'b')",
+		"result": "\"bbb\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('aaa', 'a', 'b', `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('aaa', 'a', 'b', `2`)",
+		"result": "\"bba\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('aaa', 'a', 'b', `0`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('aaa', 'a', 'b', `0`)",
+		"result": "\"aaa\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('aaa', 'a', 'b', `9`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('aaa', 'a', 'b', `9`)",
+		"result": "\"bbb\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('abc', 'z', '-')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('abc', 'z', '-')",
+		"result": "\"abc\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('ab', '', '-')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('ab', '', '-')",
+		"result": "\"-a-b-\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('ab', '', '-', `1`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('ab', '', '-', `1`)",
+		"result": "\"-ab\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace('', '', '-')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('', '', '-')",
+		"result": "\"-\"",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "replace of a supplementary character",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace(s, '𝄞', 'Y')",
+		"result": "\"aYXaYX\"",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "replace of the empty string goes between code points",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('a𝄞', '', '-')",
+		"result": "\"-a-𝄞-\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: replace('a', 'a')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('a', 'a')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "arity: replace('a', 'a', 'b', `1`, `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('a', 'a', 'b', `1`, `2`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "type: replace(n, 'a', 'b')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace(n, 'a', 'b')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "type: replace('a', n, 'b')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('a', n, 'b')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "type: replace('a', 'a', n)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('a', 'a', n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "type: replace('a', 'a', 'b', '1')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('a', 'a', 'b', '1')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "count that is no natural number: replace('aaa', 'a', 'b', `-1`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('aaa', 'a', 'b', `-1`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "count that is no natural number: replace('aaa', 'a', 'b', `1.5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "replace('aaa', 'a', 'b', `1.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: replace"
+	},
+	{
+		"description": "split('a,b,c', ',')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a,b,c', ',')",
+		"result": "[\"a\",\"b\",\"c\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('a,b,c', ',', `1`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a,b,c', ',', `1`)",
+		"result": "[\"a\",\"b,c\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('a,b,c', ',', `0`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a,b,c', ',', `0`)",
+		"result": "[\"a,b,c\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('a,b,c', ',', `9`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a,b,c', ',', `9`)",
+		"result": "[\"a\",\"b\",\"c\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('abc', '')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('abc', '')",
+		"result": "[\"a\",\"b\",\"c\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('', '')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('', '')",
+		"result": "[]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('', ',')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('', ',')",
+		"result": "[\"\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split(',a,', ',')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split(',a,', ',')",
+		"result": "[\"\",\"a\",\"\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split('abc', 'z')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('abc', 'z')",
+		"result": "[\"abc\"]",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "split into code points",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a𝄞c', '')",
+		"result": "[\"a\",\"𝄞\",\"c\"]",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "split once on the empty separator",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a𝄞c', '', `1`)",
+		"result": "[\"a\",\"𝄞c\"]",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: split('a')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "arity: split('a', 'a', `1`, `2`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a', 'a', `1`, `2`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "type: split(n, ',')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split(n, ',')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "type: split('a', n)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a', n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "type: split('a', ',', '1')",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a', ',', '1')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "count that is no natural number: split('a,b', ',', `-1`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a,b', ',', `-1`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: split"
+	},
+	{
+		"description": "count that is no natural number: split('a,b', ',', `1.5`)",
+		"document": "{\"s\":\"a𝄞Xa𝄞X\",\"t\":\"abcXabc\",\"n\":5,\"es\":\"\",\"z\":null}",
+		"expression": "split('a,b', ',', `1.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: split"
+	}
+]

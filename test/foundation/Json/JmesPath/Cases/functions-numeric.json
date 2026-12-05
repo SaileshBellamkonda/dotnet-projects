@@ -1,0 +1,572 @@
+[
+	{
+		"description": "abs(n)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(n)",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "abs(x)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(x)",
+		"result": "2.5",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "abs(`0`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(`0`)",
+		"result": "0",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: abs()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: abs(n, x)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(n, x)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: abs(s)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: abs(z)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(z)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: abs(&n)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "abs(&n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "avg(nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(nums)",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "avg(`[1,2]`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(`[1,2]`)",
+		"result": "1.5",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "avg(e)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(e)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: avg()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: avg(nums, nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(nums, nums)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: avg(mix)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(mix)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: avg(o)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(o)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: avg(n)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "avg(n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ceil(x)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(x)",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ceil(y)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(y)",
+		"result": "-2",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ceil(`2`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(`2`)",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ceil(`12345678901234567890`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(`12345678901234567890`)",
+		"result": "12345678901234567890",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: ceil()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: ceil(x, y)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(x, y)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: ceil(s)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: ceil(z)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "ceil(z)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "floor(x)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor(x)",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "floor(y)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor(y)",
+		"result": "-3",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "floor(`2`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor(`2`)",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: floor()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: floor(x, y)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor(x, y)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: floor(s)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: floor(t)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "floor(t)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sum(nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(nums)",
+		"result": "6",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sum(e)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(e)",
+		"result": "0",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sum(`[0.1,0.2]`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(`[0.1,0.2]`)",
+		"result": "0.30000000000000004",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: sum()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: sum(nums, nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(nums, nums)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sum(mix)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(mix)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sum(`[null]`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(`[null]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sum(o)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "sum(o)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "max(nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(nums)",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "max(strs)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(strs)",
+		"result": "\"c\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "max(e)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(e)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "max returns the element as written",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(`[1.50,1]`)",
+		"result": "1.50",
+		"source": "rule of this engine: a number keeps its source text"
+	},
+	{
+		"description": "max orders strings by code point",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(`[\"\\uff5e\",\"\\ud834\\udd1e\"]`)",
+		"result": "\"𝄞\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: max()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: max(nums, nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(nums, nums)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: max(mix)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(mix)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: max(`[true]`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(`[true]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: max(o)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(o)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: max(n)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "max(n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "min(nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(nums)",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "min(strs)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(strs)",
+		"result": "\"a\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "min(e)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(e)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "min orders strings by code point",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(`[\"\\ud834\\udd1e\",\"\\uff5e\"]`)",
+		"result": "\"～\"",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: min()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: min(nums, nums)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(nums, nums)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: min(mix)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(mix)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: min(`[null]`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(`[null]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: min(o)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(o)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: min(s)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "min(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number(`5`)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(`5`)",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number('12')",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('12')",
+		"result": "12",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number('-1.5e2')",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('-1.5e2')",
+		"result": "-150",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number returns a number as written",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(`1.50`)",
+		"result": "1.50",
+		"source": "rule of this engine: a number keeps its source text"
+	},
+	{
+		"description": "to_number(' 1 ')",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(' 1 ')",
+		"result": "1",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "to_number('+1')",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('+1')",
+		"result": "1",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "to_number('.5')",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('.5')",
+		"result": "0.5",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "to_number('abc') gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('abc')",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number('') gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('')",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number('0x1A') gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('0x1A')",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number('1,000') gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number('1,000')",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number(t) gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(t)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number(z) gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(z)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number(nums) gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(nums)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_number(o) gives null",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(o)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: to_number()",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: to_number(s, s)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(s, s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: to_number(&n)",
+		"document": "{\"n\":-3,\"x\":2.5,\"y\":-2.5,\"nums\":[3,1,2],\"strs\":[\"b\",\"a\",\"c\"],\"mix\":[1,\"a\"],\"e\":[],\"o\":{\"b\":2},\"s\":\"5\",\"z\":null,\"t\":true}",
+		"expression": "to_number(&n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: max of an array holding only null",
+		"document": "{}",
+		"expression": "max(`[null]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.site/functions/latest/max"
+	}
+]

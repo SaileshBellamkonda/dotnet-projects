@@ -1,0 +1,331 @@
+[
+	{
+		"description": "identifier reads a field",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a",
+		"result": "{\"b\":{\"c\":3}}",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "sub-expression reads nested fields",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.b.c",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "missing field gives null",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "zz",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "missing nested field gives null",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.zz.c",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "explicit null field gives null",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "n",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "field of a string gives null",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "s.b",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "field of an array gives null",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "arr.b",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "quoted identifier with a space",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"foo bar\"",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "quoted identifier with a non-ASCII letter",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"é\"",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "quoted identifier with a unicode escape",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"\\u00e9\"",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "quoted identifier with a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"a.b\"",
+		"result": "4",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "quoted identifier with an escaped quote",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"q\\\"q\"",
+		"result": "6",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "identifier with an underscore and a digit",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "_x1",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "let is a plain field name",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "let",
+		"result": "7",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "in is a plain field name",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "in",
+		"result": "8",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "current node",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "@.a.b",
+		"result": "{\"c\":3}",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "quoted identifier after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.\"b\".c",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "spaces around dots are ignored",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": " a . b . c ",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "tabs and line breaks are ignored",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a\n.\tb\r\n.c",
+		"result": "3",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "multiselect list after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.[b]",
+		"result": "[{\"c\":3}]",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "multiselect hash after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.{x: b.c}",
+		"result": "{\"x\":3}",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "function after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.length(@)",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "object projection after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.*",
+		"result": "[{\"c\":3}]",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "empty quoted identifier is a syntax error",
+		"document": "{\"\":1}",
+		"expression": "\"\"",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers): a quoted identifier holds at least one character"
+	},
+	{
+		"description": "empty quoted identifier after a dot is a syntax error",
+		"document": "{\"a\":{\"\":2}}",
+		"expression": "a.\"\"",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers): a quoted identifier holds at least one character"
+	},
+	{
+		"description": "empty quoted identifier as a multiselect hash key is a syntax error",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "{\"\": a}",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers): a quoted identifier holds at least one character"
+	},
+	{
+		"description": "syntax: empty expression",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: blank expression",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "   ",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: trailing dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: leading dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": ".a",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: two dots",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a..b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: number after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.1",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: identifier starting with a digit",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "1abc",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: unquoted non-ASCII identifier",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "é",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: unterminated quoted identifier",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"abc",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: invalid escape in a quoted identifier",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"\\q\"",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: two identifiers without an operator",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: comma outside brackets",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a,b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: character that is no token",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a#",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: current node after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.@",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: expression reference after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.&b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: current node called as a function",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "@()",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: quoted identifier used as a function name",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "\"abs\"(a)",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	},
+	{
+		"description": "syntax: number in a multiselect list after a dot",
+		"document": "{\"a\":{\"b\":{\"c\":3}},\"arr\":[10,20],\"n\":null,\"s\":\"x\",\"foo bar\":1,\"é\":2,\"a.b\":4,\"_x1\":5,\"q\\\"q\":6,\"let\":7,\"in\":8}",
+		"expression": "a.[0]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (identifiers, sub-expressions)"
+	}
+]

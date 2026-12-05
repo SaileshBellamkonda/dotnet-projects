@@ -1,0 +1,58 @@
+[
+  {
+    "description": "log returns a value",
+    "rule": {"log":"apple"},
+    "data": null,
+    "result": "apple",
+    "source": "JSON Logic log: passes its argument through."
+  },
+  {
+    "description": "log returns the value of a rule",
+    "rule": {"log":{"var":"a"}},
+    "data": {"a":7},
+    "result": 7,
+    "source": "JSON Logic log: passes its argument through."
+  },
+  {
+    "description": "log can be used inside another operator",
+    "rule": {"cat":[{"log":"a"},"b"]},
+    "data": null,
+    "result": "ab",
+    "source": "JSON Logic log: passes its argument through."
+  },
+  {
+    "description": "log returns the only argument of an array",
+    "rule": {"log":["a"]},
+    "data": null,
+    "result": "a",
+    "source": "JSON Logic log: passes its first argument through."
+  },
+  {
+    "description": "log returns the first of two arguments",
+    "rule": {"log":[1,2]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic log: passes its first argument through."
+  },
+  {
+    "description": "log evaluates its first argument",
+    "rule": {"log":[{"var":"a"}]},
+    "data": {"a":7},
+    "result": 7,
+    "source": "JSON Logic log: passes its first argument through."
+  },
+  {
+    "description": "log returns an array that is its first argument",
+    "rule": {"log":[[1,2]]},
+    "data": null,
+    "result": [1,2],
+    "source": "JSON Logic log: passes its first argument through."
+  },
+  {
+    "description": "log with no arguments returns null",
+    "rule": {"log":[]},
+    "data": null,
+    "result": null,
+    "source": "This library: log with nothing to log returns null."
+  }
+]

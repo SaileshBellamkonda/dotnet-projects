@@ -1,0 +1,583 @@
+[
+  {
+    "description": "merge joins arrays",
+    "rule": {"merge":[[1,2],[3,4]]},
+    "data": null,
+    "result": [1,2,3,4],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "merge takes values and arrays",
+    "rule": {"merge":[1,2,[3,4]]},
+    "data": null,
+    "result": [1,2,3,4],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "merge flattens one level only",
+    "rule": {"merge":[[1,[2,3]],4]},
+    "data": null,
+    "result": [1,[2,3],4],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "merge of nothing is empty",
+    "rule": {"merge":[]},
+    "data": null,
+    "result": [],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "merge keeps null items",
+    "rule": {"merge":[null,[null]]},
+    "data": null,
+    "result": [null,null],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "merge takes a single value without an array",
+    "rule": {"merge":1},
+    "data": null,
+    "result": [1],
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "merge flattens the array a single rule returns",
+    "rule": {"merge":{"var":"a"}},
+    "data": {"a":[1,2]},
+    "result": [1,2],
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "merge flattens a single argument one level only",
+    "rule": {"merge":{"var":"a"}},
+    "data": {"a":[[1],[2]]},
+    "result": [[1],[2]],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "merge builds the names for missing",
+    "rule": {"missing":{"merge":["vin",{"if":[{"var":"financing"},["apr"],[]]}]}},
+    "data": {"financing":true},
+    "result": ["vin","apr"],
+    "source": "JSON Logic merge: joins arrays, taking a value that is not an array as one item."
+  },
+  {
+    "description": "map transforms every item",
+    "rule": {"map":[{"var":"integers"},{"*":[{"var":""},2]}]},
+    "data": {"integers":[1,2,3,4,5]},
+    "result": [2,4,6,8,10],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "map reads a member of every item",
+    "rule": {"map":[{"var":"items"},{"var":"qty"}]},
+    "data": {"items":[{"qty":1},{"qty":2}]},
+    "result": [1,2],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "map of an empty array is empty",
+    "rule": {"map":[[],{"var":""}]},
+    "data": null,
+    "result": [],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "map of an absent array is empty",
+    "rule": {"map":[{"var":"nope"},{"var":""}]},
+    "data": {},
+    "result": [],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "map of a string is empty",
+    "rule": {"map":["abc",{"var":""}]},
+    "data": null,
+    "result": [],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "map evaluates the items of a literal array",
+    "rule": {"map":[[{"var":"a"},2],{"var":""}]},
+    "data": {"a":1},
+    "result": [1,2],
+    "source": "JSON Logic: the items of an array are rules."
+  },
+  {
+    "description": "map nests",
+    "rule": {"map":[{"var":"rows"},{"map":[{"var":""},{"*":[{"var":""},2]}]}]},
+    "data": {"rows":[[1,2],[3]]},
+    "result": [[2,4],[6]],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "data is the outer data again after map",
+    "rule": {"merge":[{"map":[[1],{"var":""}]},{"var":"x"}]},
+    "data": {"x":9},
+    "result": [1,9],
+    "source": "JSON Logic map: applies a rule to every item, and inside it var reads the item."
+  },
+  {
+    "description": "map does not read the outer data",
+    "rule": {"map":[{"var":"items"},{"var":"name"}]},
+    "data": {"items":[{},{"name":"b"}],"name":"outer"},
+    "result": [null,"b"],
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "map gives the default for a name the item lacks",
+    "rule": {"map":[{"var":"items"},{"var":["name","d"]}]},
+    "data": {"items":[{}],"name":"outer"},
+    "result": ["d"],
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "map does not read a dotted outer path",
+    "rule": {"map":[[1],{"var":"outer.x"}]},
+    "data": {"outer":{"x":1}},
+    "result": [null],
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "missing inside map looks at the item only",
+    "rule": {"map":[{"var":"items"},{"missing":["name"]}]},
+    "data": {"items":[{}],"name":"outer"},
+    "result": [["name"]],
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "missing_some inside map looks at the item only",
+    "rule": {"map":[{"var":"items"},{"missing_some":[1,["name"]]}]},
+    "data": {"items":[{}],"name":"outer"},
+    "result": [["name"]],
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "filter keeps matching items",
+    "rule": {"filter":[{"var":"integers"},{"%":[{"var":""},2]}]},
+    "data": {"integers":[1,2,3,4,5]},
+    "result": [1,3,5],
+    "source": "JSON Logic filter: keeps the items for which the rule is truthy."
+  },
+  {
+    "description": "filter uses the truthiness table",
+    "rule": {"filter":[[{},[],0,"0"],{"var":""}]},
+    "data": null,
+    "result": [{},"0"],
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "filter of an absent array is empty",
+    "rule": {"filter":[{"var":"nope"},true]},
+    "data": {},
+    "result": [],
+    "source": "JSON Logic filter: input that is not an array gives an empty array."
+  },
+  {
+    "description": "filter of a number is empty",
+    "rule": {"filter":[5,true]},
+    "data": null,
+    "result": [],
+    "source": "JSON Logic filter: input that is not an array gives an empty array."
+  },
+  {
+    "description": "filter does not read the outer data",
+    "rule": {"filter":[{"var":"items"},{"var":"keep"}]},
+    "data": {"items":[{"keep":false},{}],"keep":true},
+    "result": [],
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "all items match",
+    "rule": {"all":[[1,2,3],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic all: true when every item matches, false for no items."
+  },
+  {
+    "description": "all with one item that does not match",
+    "rule": {"all":[[-1,0,1],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic all: true when every item matches, false for no items."
+  },
+  {
+    "description": "all of an empty array is false",
+    "rule": {"all":[[],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic all: true when every item matches, false for no items."
+  },
+  {
+    "description": "all of a value that is not an array is false",
+    "rule": {"all":[{"var":"nope"},true]},
+    "data": {},
+    "result": false,
+    "source": "JSON Logic all: true when every item matches, false for no items."
+  },
+  {
+    "description": "all does not read the outer data",
+    "rule": {"all":[{"var":"items"},{"var":"ok"}]},
+    "data": {"items":[{}],"ok":true},
+    "result": false,
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "some item matches",
+    "rule": {"some":[[-1,0,1],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic some: true when at least one item matches."
+  },
+  {
+    "description": "some matches a member",
+    "rule": {"some":[{"var":"pies"},{"==":[{"var":"filling"},"apple"]}]},
+    "data": {"pies":[{"filling":"pumpkin"},{"filling":"apple"}]},
+    "result": true,
+    "source": "JSON Logic some: true when at least one item matches."
+  },
+  {
+    "description": "some with no matching item",
+    "rule": {"some":[[-1,0],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic some: true when at least one item matches."
+  },
+  {
+    "description": "some of an empty array is false",
+    "rule": {"some":[[],true]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic some: true when at least one item matches."
+  },
+  {
+    "description": "some of a value that is not an array is false",
+    "rule": {"some":[{"var":"nope"},true]},
+    "data": {},
+    "result": false,
+    "source": "JSON Logic some: true when at least one item matches."
+  },
+  {
+    "description": "some uses the truthiness table",
+    "rule": {"some":[[{}],{"var":""}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "some does not read the outer data",
+    "rule": {"some":[{"var":"items"},{"var":"ok"}]},
+    "data": {"items":[{}],"ok":true},
+    "result": false,
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "none matches",
+    "rule": {"none":[[-3,-2,-1],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic none: true when no item matches."
+  },
+  {
+    "description": "none with a matching item",
+    "rule": {"none":[[-1,0,1],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic none: true when no item matches."
+  },
+  {
+    "description": "none of an empty array is true",
+    "rule": {"none":[[],true]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic none: true when no item matches."
+  },
+  {
+    "description": "none of a value that is not an array is true",
+    "rule": {"none":[{"var":"nope"},true]},
+    "data": {},
+    "result": true,
+    "source": "JSON Logic none: true when no item matches."
+  },
+  {
+    "description": "none does not read the outer data",
+    "rule": {"none":[{"var":"items"},{"var":"ok"}]},
+    "data": {"items":[{}],"ok":true},
+    "result": true,
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "reduce sums the items",
+    "rule": {"reduce":[{"var":"integers"},{"+":[{"var":"current"},{"var":"accumulator"}]},0]},
+    "data": {"integers":[1,2,3,4,5]},
+    "result": 15,
+    "source": "JSON Logic reduce: combines the items, and inside it var reads current and accumulator."
+  },
+  {
+    "description": "reduce of an empty array is the initial value",
+    "rule": {"reduce":[[],{"+":[{"var":"current"},{"var":"accumulator"}]},0]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic reduce: combines the items, and inside it var reads current and accumulator."
+  },
+  {
+    "description": "reduce of a value that is not an array is the initial value",
+    "rule": {"reduce":[{"var":"nope"},{"+":[{"var":"current"},{"var":"accumulator"}]},10]},
+    "data": {},
+    "result": 10,
+    "source": "JSON Logic reduce: combines the items, and inside it var reads current and accumulator."
+  },
+  {
+    "description": "reduce evaluates the initial value against the outer data",
+    "rule": {"reduce":[[1,2],{"+":[{"var":"current"},{"var":"accumulator"}]},{"var":"start"}]},
+    "data": {"start":10},
+    "result": 13,
+    "source": "JSON Logic reduce: combines the items, and inside it var reads current and accumulator."
+  },
+  {
+    "description": "reduce item context holds current and accumulator",
+    "rule": {"reduce":[[1],{"var":""},0]},
+    "data": null,
+    "result": {"current":1,"accumulator":0},
+    "source": "JSON Logic reduce: combines the items, and inside it var reads current and accumulator."
+  },
+  {
+    "description": "reduce continues past a null accumulator",
+    "rule": {"reduce":[[1,2],{"cat":[{"var":"accumulator"},{"var":"current"}]},null]},
+    "data": null,
+    "result": "12",
+    "source": "JSON Logic reduce: every item is combined, also when the accumulator is null."
+  },
+  {
+    "description": "reduce continues after a null accumulator",
+    "rule": {"reduce":[[1,2],{"if":[{"===":[{"var":"accumulator"},0]},null,{"var":"current"}]},0]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic reduce: combines the items, and inside it var reads current and accumulator."
+  },
+  {
+    "description": "reduce does not read the outer data",
+    "rule": {"reduce":[[1],{"var":"outer"},0]},
+    "data": {"outer":9},
+    "result": null,
+    "source": "JSON Logic array operators: inside them a name is looked up in the item only."
+  },
+  {
+    "description": "map without a rule gives null items",
+    "rule": {"map":[[1]]},
+    "data": null,
+    "result": [null],
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "map ignores a third argument",
+    "rule": {"map":[[1],true,1]},
+    "data": null,
+    "result": [true],
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "filter without a rule is empty",
+    "rule": {"filter":[[1]]},
+    "data": null,
+    "result": [],
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "filter ignores a third argument",
+    "rule": {"filter":[[1],true,1]},
+    "data": null,
+    "result": [1],
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "all without a rule is false",
+    "rule": {"all":[[1]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "all ignores a third argument",
+    "rule": {"all":[[1],true,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "some without a rule is false",
+    "rule": {"some":[[1]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "some ignores a third argument",
+    "rule": {"some":[[1],true,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "none without a rule is true",
+    "rule": {"none":[[1]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "none ignores a third argument",
+    "rule": {"none":[[1],true,1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "reduce works without an initial value",
+    "rule": {"reduce":[[1],true]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "reduce ignores a fourth argument",
+    "rule": {"reduce":[[1],true,0,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "missing takes the list from a merge",
+    "rule": {"missing":{"merge":["a","b"]}},
+    "data": {"a":1},
+    "result": ["b"],
+    "source": "JSON Logic missing: a first argument that is an array is the list of names."
+  },
+  {
+    "description": "filter accepts numeric text and an absent value",
+    "rule": {"filter":[{"var":"items"},{">":[{"var":"n"},0]}]},
+    "data": {"items":[{"n":1},{},{"n":"2"}]},
+    "result": [{"n":1},{"n":"2"}],
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "filter leaves out a word beside a number",
+    "rule": {"filter":[[1,"abc"],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": [1],
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "map compares a boolean as a number",
+    "rule": {"map":[[1,true],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": [true,true],
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "some passes a word and finds a larger item",
+    "rule": {"some":[["abc",1],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "all compares a boolean as a number",
+    "rule": {"all":[[true],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "none compares a one item array as its number",
+    "rule": {"none":[[[1]],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "reduce takes the largest numeric text from a null start",
+    "rule": {"reduce":[["10","9"],{"max":[{"var":"accumulator"},{"var":"current"}]},null]},
+    "data": null,
+    "result": 10,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "reduce with max over a word is null",
+    "rule": {"reduce":[[1,"abc"],{"max":[{"var":"accumulator"},{"var":"current"}]},0]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "filter reads an empty string as zero",
+    "rule": {"filter":[["",1],{">":[{"var":""},0]}]},
+    "data": null,
+    "result": [1],
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "reduce takes the largest value past empty strings",
+    "rule": {"reduce":[["","3",""],{"max":[{"var":"accumulator"},{"var":"current"}]},null]},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "in finds an item",
+    "rule": {"in":["Ringo",["John","Paul","George","Ringo"]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic in: tests for a substring or for an item of an array."
+  },
+  {
+    "description": "in does not find an absent item",
+    "rule": {"in":["Pete",["John","Paul"]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: tests for a substring or for an item of an array."
+  },
+  {
+    "description": "in does not convert types",
+    "rule": {"in":[1,["1"]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: items are matched strictly."
+  },
+  {
+    "description": "in matches numbers by value",
+    "rule": {"in":[1,[1.0]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic in: items are matched strictly."
+  },
+  {
+    "description": "in matches an array item by its items",
+    "rule": {"in":[[1,2],[[1,2],[3]]]},
+    "data": null,
+    "result": true,
+    "source": "This library: arrays are compared item by item."
+  },
+  {
+    "description": "in matches an object item by its members",
+    "rule": {"in":[{"var":"o"},{"var":"list"}]},
+    "data": {"o":{"a":1},"list":[{"a":1}]},
+    "result": true,
+    "source": "This library: objects are compared member by member."
+  },
+  {
+    "description": "reduce over an empty list without an initial value gives null that compares as zero",
+    "rule": {"<":[{"reduce":[[],{"var":""}]},1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: reduce starts from null when there is no initial value."
+  },
+  {
+    "description": "reduce over a list that is not an array without an initial value gives null that max reads as zero",
+    "rule": {"max":[{"reduce":[{"var":"nope"},{"var":""}]},-5]},
+    "data": {},
+    "result": 0,
+    "source": "JSON Logic: reduce starts from null when there is no initial value."
+  }
+]

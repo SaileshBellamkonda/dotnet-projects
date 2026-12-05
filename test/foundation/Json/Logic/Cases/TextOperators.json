@@ -1,0 +1,366 @@
+[
+  {
+    "description": "alias regex matches",
+    "rule": {"regex":["abc","^a"]},
+    "data": null,
+    "result": true,
+    "source": "This library: regex is another name for ~=."
+  },
+  {
+    "description": "alias regex takes the object form",
+    "rule": {"regex":{"input":"abc","pattern":"z"}},
+    "data": null,
+    "result": false,
+    "source": "This library: regex is another name for ~=."
+  },
+  {
+    "description": "alias regex refuses one argument",
+    "rule": {"regex":["a"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: regex is another name for ~=."
+  },
+  {
+    "description": "~= refuses one argument",
+    "rule": {"~=":["a"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: ~= takes two or three arguments, or an object with input and pattern."
+  },
+  {
+    "description": "~= refuses four arguments",
+    "rule": {"~=":["a","a","None",1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: ~= takes two or three arguments, or an object with input and pattern."
+  },
+  {
+    "description": "~= refuses a single string",
+    "rule": {"~=":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "This library: ~= takes two or three arguments, or an object with input and pattern."
+  },
+  {
+    "description": "~= object form without a pattern",
+    "rule": {"~=":{"input":"a","options":"None"}},
+    "data": null,
+    "error": "parse",
+    "source": "This library: ~= takes two or three arguments, or an object with input and pattern."
+  },
+  {
+    "description": "~= object form without an input",
+    "rule": {"~=":{"pattern":"a","options":"None"}},
+    "data": null,
+    "error": "parse",
+    "source": "This library: ~= takes two or three arguments, or an object with input and pattern."
+  },
+  {
+    "description": "~= refuses a null input",
+    "rule": {"~=":[{"var":"nope"},"a"]},
+    "data": {},
+    "error": "evaluate",
+    "source": "This library: ~= needs a string input."
+  },
+  {
+    "description": "~= refuses a null input in the object form",
+    "rule": {"~=":{"input":{"var":"nope"},"pattern":"a"}},
+    "data": {},
+    "error": "evaluate",
+    "source": "This library: ~= needs a string input."
+  },
+  {
+    "description": "~= refuses a null pattern",
+    "rule": {"~=":["a",{"var":"nope"}]},
+    "data": {},
+    "error": "evaluate",
+    "source": "This library: ~= needs a string pattern."
+  },
+  {
+    "description": "~= invalid pattern is an error",
+    "rule": {"~=":["a",{"var":"p"}]},
+    "data": {"p":"("},
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression raises the engine's own exception."
+  },
+  {
+    "description": "toUpperCase takes a single value without an array",
+    "rule": {"toUpperCase":"abc"},
+    "data": null,
+    "result": "ABC",
+    "source": "This library: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "toUpperCase refuses no arguments",
+    "rule": {"toUpperCase":[]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: toUpperCase takes one argument."
+  },
+  {
+    "description": "toUpperCase refuses two arguments",
+    "rule": {"toUpperCase":["a","b"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: toUpperCase takes one argument."
+  },
+  {
+    "description": "toUpperCase refuses a null input",
+    "rule": {"toUpperCase":[{"var":"nope"}]},
+    "data": {},
+    "error": "evaluate",
+    "source": "This library: toUpperCase needs a string input."
+  },
+  {
+    "description": "toUpperCase of a bare null parses and then refuses the null input",
+    "rule": {"toUpperCase":null},
+    "data": {},
+    "error": "evaluate",
+    "source": "This library: a null argument is one argument, so the rule parses, and toUpperCase needs a string input."
+  },
+  {
+    "description": "includeLines refuses two arguments",
+    "rule": {"includeLines":["a","contains"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: includeLines takes three or four arguments."
+  },
+  {
+    "description": "includeLines refuses five arguments",
+    "rule": {"includeLines":["a","contains","a","None",1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: includeLines takes three or four arguments."
+  },
+  {
+    "description": "includeLines refuses a single value",
+    "rule": {"includeLines":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "This library: includeLines takes three or four arguments."
+  },
+  {
+    "description": "includeLines refuses an unknown mode",
+    "rule": {"includeLines":["a","nope","a"]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: the mode names how a line is matched."
+  },
+  {
+    "description": "excludeLines refuses two arguments",
+    "rule": {"excludeLines":["a","contains"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: excludeLines takes three or four arguments."
+  },
+  {
+    "description": "excludeLines refuses five arguments",
+    "rule": {"excludeLines":["a","contains","a","None",1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: excludeLines takes three or four arguments."
+  },
+  {
+    "description": "excludeLines refuses a single value",
+    "rule": {"excludeLines":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "This library: excludeLines takes three or four arguments."
+  },
+  {
+    "description": "excludeLines refuses an unknown mode",
+    "rule": {"excludeLines":["a","nope","a"]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: the mode names how a line is matched."
+  },
+  {
+    "description": "extract refuses too few arguments",
+    "rule": {"extract":["a"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: extract takes two to four arguments."
+  },
+  {
+    "description": "extract refuses five arguments",
+    "rule": {"extract":["a","a",0,"None",1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: extract takes two to four arguments."
+  },
+  {
+    "description": "extract refuses a single value",
+    "rule": {"extract":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "This library: extract takes two to four arguments."
+  },
+  {
+    "description": "extract invalid pattern is an error",
+    "rule": {"extract":["a",{"var":"p"}]},
+    "data": {"p":"("},
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression raises the engine's own exception."
+  },
+  {
+    "description": "extractAll refuses too few arguments",
+    "rule": {"extractAll":["a"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: extractAll takes two to four arguments."
+  },
+  {
+    "description": "extractAll refuses five arguments",
+    "rule": {"extractAll":["a","a",0,"None",1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: extractAll takes two to four arguments."
+  },
+  {
+    "description": "extractAll refuses a single value",
+    "rule": {"extractAll":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "This library: extractAll takes two to four arguments."
+  },
+  {
+    "description": "extractAll invalid pattern is an error",
+    "rule": {"extractAll":["a",{"var":"p"}]},
+    "data": {"p":"("},
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression raises the engine's own exception."
+  },
+  {
+    "description": "replace refuses too few arguments",
+    "rule": {"replace":["a","a"]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: replace takes three to four arguments."
+  },
+  {
+    "description": "replace refuses five arguments",
+    "rule": {"replace":["a","a",0,"None",1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: replace takes three to four arguments."
+  },
+  {
+    "description": "replace refuses a single value",
+    "rule": {"replace":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "This library: replace takes three to four arguments."
+  },
+  {
+    "description": "replace invalid pattern is an error",
+    "rule": {"replace":["a",{"var":"p"},"x"]},
+    "data": {"p":"("},
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression raises the engine's own exception."
+  },
+  {
+    "description": "extract refuses a negative group",
+    "rule": {"extract":["a","a",-1]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: a group is a non-negative whole number."
+  },
+  {
+    "description": "extract refuses a backreference",
+    "rule": {"extract":["aa",{"var":"p"}]},
+    "data": {"p":"(a)\\1"},
+    "error": "evaluate",
+    "source": "This library: the text operators use the linear-time regular expression engine."
+  },
+  {
+    "description": "~= invalid literal pattern is an error",
+    "rule": {"~=":["a","("]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "alias regex invalid literal pattern is an error",
+    "rule": {"regex":["a","("]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "~= object form invalid literal pattern is an error",
+    "rule": {"~=":{"input":"a","pattern":"("}},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "extract invalid literal pattern is an error",
+    "rule": {"extract":["a","("]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "extractAll invalid literal pattern is an error",
+    "rule": {"extractAll":["a","("]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "replace invalid literal pattern is an error",
+    "rule": {"replace":["a","(","x"]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "includeLines invalid literal pattern is an error",
+    "rule": {"includeLines":["a","regex","("]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "excludeLines invalid literal pattern is an error",
+    "rule": {"excludeLines":["a","regex","("]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "invalid literal pattern in an unused branch is not an error",
+    "rule": {"if":[false,{"~=":["a","("]},"ok"]},
+    "data": null,
+    "result": "ok",
+    "source": "This library: an invalid regular expression is refused when the rule is evaluated."
+  },
+  {
+    "description": "an extracted number is numeric text",
+    "rule": {">":[{"extract":["code E42","E(\\d+)"]},10]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "an extraction without a match reads as zero in ordering",
+    "rule": {">":[{"extract":["no code","E(\\d+)"]},10]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "extracted words beside a number compare false",
+    "rule": {"some":[{"extractAll":["and","(\\w+)"]},{">":[{"var":""},100]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "an extracted empty text reads as zero in ordering",
+    "rule": {">":[{"extract":["code ","code (\\d*)"]},-1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  }
+]

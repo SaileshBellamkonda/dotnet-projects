@@ -1,0 +1,2109 @@
+[
+  {
+    "description": "== equal numbers",
+    "rule": {"==":[1,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== different numbers",
+    "rule": {"==":[1,2]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== number and its decimal form",
+    "rule": {"==":[1,1.0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== number and numeric string",
+    "rule": {"==":[1,"1"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== zero and empty string",
+    "rule": {"==":[0,""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== one and true",
+    "rule": {"==":[1,true]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== zero and false",
+    "rule": {"==":[0,false]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== equal strings",
+    "rule": {"==":["a","a"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== strings that differ in case",
+    "rule": {"==":["a","A"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== null and null",
+    "rule": {"==":[null,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== null and zero",
+    "rule": {"==":[null,0]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== zero and null",
+    "rule": {"==":[0,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== null and false",
+    "rule": {"==":[null,false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== empty string and null",
+    "rule": {"==":["",null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "== number and string with a group separator",
+    "rule": {"==":[1000,"1,000"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: a text with a thousands separator is not a number."
+  },
+  {
+    "description": "== arrays with the same items",
+    "rule": {"==":[[1,2],[1,2]]},
+    "data": null,
+    "result": true,
+    "source": "This library: two arrays are compared item by item."
+  },
+  {
+    "description": "== arrays in another order",
+    "rule": {"==":[[1,2],[2,1]]},
+    "data": null,
+    "result": false,
+    "source": "This library: two arrays are compared item by item."
+  },
+  {
+    "description": "== objects with the same members",
+    "rule": {"==":[{"var":"x"},{"var":"y"}]},
+    "data": {"x":{"a":1,"b":2},"y":{"b":2,"a":1}},
+    "result": true,
+    "source": "This library: two objects are compared member by member."
+  },
+  {
+    "description": "== object and number",
+    "rule": {"==":[{"var":"x"},1]},
+    "data": {"x":{"a":1}},
+    "result": false,
+    "source": "JSON Logic ==: an object beside a number is the text [object Object], which is not a number."
+  },
+  {
+    "description": "== array and its joined string",
+    "rule": {"==":[[1,2],"1,2"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: an array compares to a string by its joined text."
+  },
+  {
+    "description": "== string and array that joins to it",
+    "rule": {"==":["1,2",[1,2]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: an array compares to a string by its joined text."
+  },
+  {
+    "description": "== array of one and number",
+    "rule": {"==":[[1],1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns an array beside a number into its joined text."
+  },
+  {
+    "description": "== number and array of one",
+    "rule": {"==":[1,[1]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns an array beside a number into its joined text."
+  },
+  {
+    "description": "== true and numeric string",
+    "rule": {"==":[true,"1"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality counts a boolean as 0 or 1 and reads a string beside it as a number."
+  },
+  {
+    "description": "== false and empty string",
+    "rule": {"==":[false,""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality counts a boolean as 0 or 1 and reads a string beside it as a number."
+  },
+  {
+    "description": "== true and empty array",
+    "rule": {"==":[true,[]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== empty array and true",
+    "rule": {"==":[[],true]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== false and empty array",
+    "rule": {"==":[false,[]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== empty array and false",
+    "rule": {"==":[[],false]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== true and array of one",
+    "rule": {"==":[true,[1]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== array of one and true",
+    "rule": {"==":[[1],true]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== false and array of zero",
+    "rule": {"==":[false,[0]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== true and array of two",
+    "rule": {"==":[true,[2]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== false and two items",
+    "rule": {"==":[false,[1,2]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== true and two items",
+    "rule": {"==":[true,[1,2]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== false and array of null",
+    "rule": {"==":[false,[null]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== true and array of true",
+    "rule": {"==":[true,[true]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== true and array of numeric string",
+    "rule": {"==":[true,["1"]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== true and an empty array from data",
+    "rule": {"==":[true,{"var":"a"}]},
+    "data": {"a":[]},
+    "result": false,
+    "source": "JSON Logic ==: JavaScript loose equality turns a boolean into a number and an array into its joined text."
+  },
+  {
+    "description": "== boolean and object are not equal",
+    "rule": {"==":[true,{}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: an object beside a boolean is the text [object Object], which is not a number."
+  },
+  {
+    "description": "!= different numbers",
+    "rule": {"!=":[1,2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= number and numeric string",
+    "rule": {"!=":[1,"1"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= true and empty array",
+    "rule": {"!=":[true,[]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= false and empty array",
+    "rule": {"!=":[false,[]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= null and null",
+    "rule": {"!=":[null,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== false and string zero",
+    "rule": {"==":[false,"0"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality counts a boolean as 0 or 1 and reads a string beside it as a number."
+  },
+  {
+    "description": "!= false and string zero",
+    "rule": {"!=":[false,"0"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= true and numeric string",
+    "rule": {"!=":[true,"1"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= false and empty string",
+    "rule": {"!=":[false,""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== empty array and empty string",
+    "rule": {"==":[[],""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: an array compares to a string by its joined text."
+  },
+  {
+    "description": "== array of null and zero",
+    "rule": {"==":[[null],0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality turns an array beside a number into its joined text."
+  },
+  {
+    "description": "!= array of one and number",
+    "rule": {"!=":[[1],1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== string with a group separator and number",
+    "rule": {"==":["1,000",1000]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: a text with a thousands separator is not a number."
+  },
+  {
+    "description": "!= number and string with a group separator",
+    "rule": {"!=":[1000,"1,000"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== string with spaces around a number",
+    "rule": {"==":[" 5 ",5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: a string beside a number is converted to a number."
+  },
+  {
+    "description": "== signed string and number",
+    "rule": {"==":["+5",5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: a string beside a number is converted to a number."
+  },
+  {
+    "description": "== string with a leading point and number",
+    "rule": {"==":[".5",0.5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: a string beside a number is converted to a number."
+  },
+  {
+    "description": "== string with a trailing point and number",
+    "rule": {"==":["5.",5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: a string beside a number is converted to a number."
+  },
+  {
+    "description": "== string with an exponent and number",
+    "rule": {"==":["1e1",10]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: a string beside a number is converted to a number."
+  },
+  {
+    "description": "== blank string and zero",
+    "rule": {"==":["  ",0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: a string beside a number is converted to a number."
+  },
+  {
+    "description": "== two strings of the same number",
+    "rule": {"==":["1.0","1"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: two strings are compared as text."
+  },
+  {
+    "description": "== two empty strings",
+    "rule": {"==":["",""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: JavaScript loose equality."
+  },
+  {
+    "description": "!= two empty strings",
+    "rule": {"!=":["",""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "!= null and zero",
+    "rule": {"!=":[null,0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== null and empty string",
+    "rule": {"==":[null,""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: null equals only null."
+  },
+  {
+    "description": "!= null and empty string",
+    "rule": {"!=":[null,""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== empty object and false",
+    "rule": {"==":[{},false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: an object beside a boolean is the text [object Object], which is not a number."
+  },
+  {
+    "description": "!= empty object and false",
+    "rule": {"!=":[{},false]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !=: the negation of ==."
+  },
+  {
+    "description": "== object and its JavaScript text",
+    "rule": {"==":[{"var":"x"},"[object Object]"]},
+    "data": {"x":{"a":1}},
+    "result": true,
+    "source": "JSON Logic ==: an object beside a string is the text [object Object]."
+  },
+  {
+    "description": "== of one null argument equals the missing one",
+    "rule": {"==":[null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: null equals undefined."
+  },
+  {
+    "description": "=== of one null argument differs from the missing one",
+    "rule": {"===":[null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ===: null and undefined are different types."
+  },
+  {
+    "description": "== of nothing compares two missing arguments",
+    "rule": {"==":[]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: undefined equals undefined."
+  },
+  {
+    "description": "> compares only the first two arguments",
+    "rule": {">":[2,1,3]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "! of a null argument without an array is true",
+    "rule": {"!":null},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: a non-array argument is one argument."
+  },
+  {
+    "description": "!! of a null argument without an array is false",
+    "rule": {"!!":null},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: a non-array argument is one argument."
+  },
+  {
+    "description": "if of a null argument without an array is null",
+    "rule": {"if":null},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic if: one argument is returned."
+  },
+  {
+    "description": "and of a null argument without an array is null",
+    "rule": {"and":null},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic and: returns the deciding value itself."
+  },
+  {
+    "description": "or returns the last falsy value of several",
+    "rule": {"or":[0,"",null,[]]},
+    "data": null,
+    "result": [],
+    "source": "JSON Logic or: returns the first truthy argument, or the last one."
+  },
+  {
+    "description": "< between tests the second pair with an explicit null third argument",
+    "rule": {"<":[-1,0,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: a third argument, also an explicit null, makes it a between test, and null converts to 0."
+  },
+  {
+    "description": "<= between with an explicit null third argument can hold",
+    "rule": {"<=":[-2,-1,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic <=: a third argument, also an explicit null, makes it a between test, and null converts to 0."
+  },
+  {
+    "description": "=== equal numbers",
+    "rule": {"===":[1,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ===: strict equality without type conversion."
+  },
+  {
+    "description": "=== number and its decimal form",
+    "rule": {"===":[1,1.0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ===: strict equality without type conversion."
+  },
+  {
+    "description": "=== number and numeric string",
+    "rule": {"===":[1,"1"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ===: strict equality without type conversion."
+  },
+  {
+    "description": "=== zero and false",
+    "rule": {"===":[0,false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ===: strict equality without type conversion."
+  },
+  {
+    "description": "=== null and null",
+    "rule": {"===":[null,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ===: strict equality without type conversion."
+  },
+  {
+    "description": "=== arrays with the same items",
+    "rule": {"===":[[1,2],[1,2]]},
+    "data": null,
+    "result": true,
+    "source": "This library: === compares two arrays item by item."
+  },
+  {
+    "description": "=== arrays in another order",
+    "rule": {"===":[[1,2],[2,1]]},
+    "data": null,
+    "result": false,
+    "source": "This library: === compares two arrays item by item."
+  },
+  {
+    "description": "=== objects with the same members",
+    "rule": {"===":[{"var":"x"},{"var":"y"}]},
+    "data": {"x":{"a":1,"b":2},"y":{"b":2,"a":1}},
+    "result": true,
+    "source": "This library: === compares two objects member by member."
+  },
+  {
+    "description": "!== number and numeric string",
+    "rule": {"!==":[1,"1"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !==: the negation of ===."
+  },
+  {
+    "description": "!== equal numbers",
+    "rule": {"!==":[1,1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !==: the negation of ===."
+  },
+  {
+    "description": "== of one number and a missing argument is false",
+    "rule": {"==":[1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "== ignores a third argument",
+    "rule": {"==":[1,2,3]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "!= of one number and a missing argument is true",
+    "rule": {"!=":1},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "=== of one number and a missing argument is false",
+    "rule": {"===":[1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "!== ignores a third argument",
+    "rule": {"!==":[1,2,3]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "> greater",
+    "rule": {">":[2,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison operators."
+  },
+  {
+    "description": "> smaller",
+    "rule": {">":[1,2]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison operators."
+  },
+  {
+    "description": ">= equal",
+    "rule": {">=":[1,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison operators."
+  },
+  {
+    "description": "< smaller",
+    "rule": {"<":[1,2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison operators."
+  },
+  {
+    "description": "< equal",
+    "rule": {"<":[1,1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison operators."
+  },
+  {
+    "description": "<= equal",
+    "rule": {"<=":[1,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison operators."
+  },
+  {
+    "description": "< between",
+    "rule": {"<":[1,2,3]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic <: with three arguments it tests that the middle one is between the others."
+  },
+  {
+    "description": "< between excludes the ends",
+    "rule": {"<":[1,1,3]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with three arguments it tests that the middle one is between the others."
+  },
+  {
+    "description": "< between above the range",
+    "rule": {"<":[1,4,3]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with three arguments it tests that the middle one is between the others."
+  },
+  {
+    "description": "<= between includes the ends",
+    "rule": {"<=":[1,1,3]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic <=: with three arguments it tests inclusive between."
+  },
+  {
+    "description": "<= between above the range",
+    "rule": {"<=":[1,4,3]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <=: with three arguments it tests inclusive between."
+  },
+  {
+    "description": "< between with a variable",
+    "rule": {"<":[0,{"var":"temp"},100]},
+    "data": {"temp":37},
+    "result": true,
+    "source": "JSON Logic: arguments are rules."
+  },
+  {
+    "description": "> numeric string and number compare as numbers",
+    "rule": {">":["10",9]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: JavaScript compares a string with a number numerically."
+  },
+  {
+    "description": "< two numeric strings compare by character",
+    "rule": {"<":["10","9"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< upper case sorts before lower case",
+    "rule": {"<":["B","a"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> two strings compare by character",
+    "rule": {">":["b","a"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: JavaScript compares two strings by character."
+  },
+  {
+    "description": "> upper case sorts before lower case",
+    "rule": {">":["B","a"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: JavaScript compares two strings by character."
+  },
+  {
+    "description": ">= equal strings",
+    "rule": {">=":["a","a"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: JavaScript compares two strings by character."
+  },
+  {
+    "description": "> two numeric strings compare by character",
+    "rule": {">":["9","10"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> true is greater than zero",
+    "rule": {">":[true,0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "< a word beside a number is false",
+    "rule": {"<":["abc",1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "> a word beside a number is false",
+    "rule": {">":["abc",1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "< null reads as zero below a positive number",
+    "rule": {"<":[null,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "> a positive number is greater than the zero of null",
+    "rule": {">":[1,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< an absent variable reads as zero",
+    "rule": {"<":[{"var":"nope"},1]},
+    "data": {},
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< a two item array beside a number is false",
+    "rule": {"<":[[1,2],3]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "> a one item array compares as its number",
+    "rule": {">":[[1],0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "< between reads a null upper bound as zero",
+    "rule": {"<":[1,2,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< of one argument is false",
+    "rule": {"<":[1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "< ignores a fourth argument",
+    "rule": {"<":[1,2,3,4]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "<= of a single value is false",
+    "rule": {"<=":1},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "> ignores a third argument",
+    "rule": {">":[1,2,3]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": ">= of one argument is false",
+    "rule": {">=":[1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "!! zero is falsy",
+    "rule": {"!!":[0]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! a data number outside the decimal range is truthy",
+    "rule": {"!!":{"var":"h"}},
+    "data": {"h":1e40},
+    "result": true,
+    "source": "JSON Logic truthiness table: only zero is a falsy number."
+  },
+  {
+    "description": "!! one is truthy",
+    "rule": {"!!":[1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! negative number is truthy",
+    "rule": {"!!":[-1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! empty string is falsy",
+    "rule": {"!!":[""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! string \"0\" is truthy",
+    "rule": {"!!":["0"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! string \"false\" is truthy",
+    "rule": {"!!":["false"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! null is falsy",
+    "rule": {"!!":[null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! false is falsy",
+    "rule": {"!!":[false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! empty array is falsy",
+    "rule": {"!!":[[]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! array of zero is truthy",
+    "rule": {"!!":[[0]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! empty object is truthy",
+    "rule": {"!!":[{}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! object with members is truthy",
+    "rule": {"!!":[{"a":1,"b":2}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "!! takes a single value without an array",
+    "rule": {"!!":"a"},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "!! takes a single rule without an array",
+    "rule": {"!!":{"var":"a"}},
+    "data": {"a":[]},
+    "result": false,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "!! reads only the first argument",
+    "rule": {"!!":[1,2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "! true",
+    "rule": {"!":[true]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !: logical negation by the truthiness table."
+  },
+  {
+    "description": "! false",
+    "rule": {"!":[false]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !: logical negation by the truthiness table."
+  },
+  {
+    "description": "! zero",
+    "rule": {"!":[0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !: logical negation by the truthiness table."
+  },
+  {
+    "description": "! string \"0\"",
+    "rule": {"!":["0"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !: logical negation by the truthiness table."
+  },
+  {
+    "description": "! empty array",
+    "rule": {"!":[[]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic !: logical negation by the truthiness table."
+  },
+  {
+    "description": "! empty object",
+    "rule": {"!":[{}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic !: logical negation by the truthiness table."
+  },
+  {
+    "description": "! takes a single value without an array",
+    "rule": {"!":true},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "! takes a single rule that returns an empty array",
+    "rule": {"!":{"var":"a"}},
+    "data": {"a":[]},
+    "result": true,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "if takes the then value",
+    "rule": {"if":[true,"yes","no"]},
+    "data": null,
+    "result": "yes",
+    "source": "JSON Logic if: condition and value pairs with an optional else."
+  },
+  {
+    "description": "if takes the else value",
+    "rule": {"if":[false,"yes","no"]},
+    "data": null,
+    "result": "no",
+    "source": "JSON Logic if: condition and value pairs with an optional else."
+  },
+  {
+    "description": "if without else returns null",
+    "rule": {"if":[false,"yes"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic if: condition and value pairs with an optional else."
+  },
+  {
+    "description": "if takes the second pair",
+    "rule": {"if":[false,"a",true,"b","c"]},
+    "data": null,
+    "result": "b",
+    "source": "JSON Logic if: condition and value pairs with an optional else."
+  },
+  {
+    "description": "if falls through every pair to else",
+    "rule": {"if":[false,"a",false,"b","c"]},
+    "data": null,
+    "result": "c",
+    "source": "JSON Logic if: condition and value pairs with an optional else."
+  },
+  {
+    "description": "if falls through every pair without else",
+    "rule": {"if":[false,"a",false,"b"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic if: condition and value pairs with an optional else."
+  },
+  {
+    "description": "if evaluates the chosen value",
+    "rule": {"if":[true,{"var":"a"}]},
+    "data": {"a":1},
+    "result": 1,
+    "source": "JSON Logic: arguments are rules."
+  },
+  {
+    "description": "if with only a value returns it",
+    "rule": {"if":["x"]},
+    "data": null,
+    "result": "x",
+    "source": "JSON Logic if: a lone argument is the else value."
+  },
+  {
+    "description": "if with no arguments returns null",
+    "rule": {"if":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic if: with nothing to choose the result is null."
+  },
+  {
+    "description": "if takes a single value without an array",
+    "rule": {"if":true},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "if treats an empty object as true",
+    "rule": {"if":[{},"t","f"]},
+    "data": null,
+    "result": "t",
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "if treats an empty array as false",
+    "rule": {"if":[[],"t","f"]},
+    "data": null,
+    "result": "f",
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "if literal null first condition takes else",
+    "rule": {"if":[null,"a","b"]},
+    "data": null,
+    "result": "b",
+    "source": "JSON Logic if: a literal null condition is falsy like any other."
+  },
+  {
+    "description": "if literal null first condition moves to the next pair",
+    "rule": {"if":[null,"a",true,"b"]},
+    "data": null,
+    "result": "b",
+    "source": "JSON Logic if: a literal null condition is falsy like any other."
+  },
+  {
+    "description": "if literal null later condition without else",
+    "rule": {"if":[false,"a",null,"b"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic if: a literal null condition is falsy like any other."
+  },
+  {
+    "description": "if literal null later condition takes else",
+    "rule": {"if":[false,"a",null,"b","c"]},
+    "data": null,
+    "result": "c",
+    "source": "JSON Logic if: a literal null condition is falsy like any other."
+  },
+  {
+    "description": "if skips the else branch",
+    "rule": {"if":[true,"ok",{"*":[{"var":"big"},{"var":"big"}]}]},
+    "data": {"big":79228162514264337593543950335},
+    "result": "ok",
+    "source": "JSON Logic if: only the chosen branch is evaluated."
+  },
+  {
+    "description": "if skips the then branch",
+    "rule": {"if":[false,{"*":[{"var":"big"},{"var":"big"}]},"ok"]},
+    "data": {"big":79228162514264337593543950335},
+    "result": "ok",
+    "source": "JSON Logic if: only the chosen branch is evaluated."
+  },
+  {
+    "description": "if skips later conditions",
+    "rule": {"if":[true,"ok",{"*":[{"var":"big"},{"var":"big"}]},"x"]},
+    "data": {"big":79228162514264337593543950335},
+    "result": "ok",
+    "source": "JSON Logic if: only the chosen branch is evaluated."
+  },
+  {
+    "description": "?: takes the then value",
+    "rule": {"?:":[true,"y","n"]},
+    "data": null,
+    "result": "y",
+    "source": "JSON Logic ?:: the ternary spelling of if."
+  },
+  {
+    "description": "?: takes the else value",
+    "rule": {"?:":[false,"y","n"]},
+    "data": null,
+    "result": "n",
+    "source": "JSON Logic ?:: the ternary spelling of if."
+  },
+  {
+    "description": "and of true values",
+    "rule": {"and":[true,true]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic and: returns the first falsy argument, or the last one."
+  },
+  {
+    "description": "and with a false value",
+    "rule": {"and":[true,false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic and: returns the first falsy argument, or the last one."
+  },
+  {
+    "description": "and returns the last truthy argument",
+    "rule": {"and":[1,3]},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic and: returns the first falsy argument, or the last one."
+  },
+  {
+    "description": "and returns the first falsy argument",
+    "rule": {"and":[true,"a",0,"b"]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic and: returns the first falsy argument, or the last one."
+  },
+  {
+    "description": "and treats an empty object as true",
+    "rule": {"and":[{},"x"]},
+    "data": null,
+    "result": "x",
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "and evaluates its arguments",
+    "rule": {"and":[{"var":"a"},{"var":"b"}]},
+    "data": {"a":1,"b":2},
+    "result": 2,
+    "source": "JSON Logic: arguments are rules."
+  },
+  {
+    "description": "and stops at the first falsy argument",
+    "rule": {"and":[false,{"*":[{"var":"big"},{"var":"big"}]}]},
+    "data": {"big":79228162514264337593543950335},
+    "result": false,
+    "source": "JSON Logic and: later arguments are not evaluated."
+  },
+  {
+    "description": "and takes a single value without an array",
+    "rule": {"and":true},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "or with a true value",
+    "rule": {"or":[false,true]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic or: returns the first truthy argument, or the last one."
+  },
+  {
+    "description": "or returns the last falsy argument",
+    "rule": {"or":[false,0]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic or: returns the first truthy argument, or the last one."
+  },
+  {
+    "description": "or returns the first truthy argument",
+    "rule": {"or":[0,"a"]},
+    "data": null,
+    "result": "a",
+    "source": "JSON Logic or: returns the first truthy argument, or the last one."
+  },
+  {
+    "description": "or of falsy values returns the last",
+    "rule": {"or":[false,[],""]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic or: returns the first truthy argument, or the last one."
+  },
+  {
+    "description": "or treats an empty object as true",
+    "rule": {"or":[{},"x"]},
+    "data": null,
+    "result": {},
+    "source": "JSON Logic truthiness table."
+  },
+  {
+    "description": "or stops at the first truthy argument",
+    "rule": {"or":[1,{"*":[{"var":"big"},{"var":"big"}]}]},
+    "data": {"big":79228162514264337593543950335},
+    "result": 1,
+    "source": "JSON Logic or: later arguments are not evaluated."
+  },
+  {
+    "description": "or takes a single value without an array",
+    "rule": {"or":"a"},
+    "data": null,
+    "result": "a",
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "literal object inside a branch is returned unchanged",
+    "rule": {"if":[true,{"nope":1,"other":2}]},
+    "data": null,
+    "result": {"nope":1,"other":2},
+    "source": "JSON Logic: only an object with exactly one key is an operation."
+  },
+  {
+    "description": "and of nothing is null",
+    "rule": {"and":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: there are no arguments to read."
+  },
+  {
+    "description": "or of nothing is null",
+    "rule": {"or":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: there are no arguments to read."
+  },
+  {
+    "description": "! of nothing is true",
+    "rule": {"!":[]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "!! of nothing is false",
+    "rule": {"!!":[]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "! reads only the first argument",
+    "rule": {"!":[true,false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "< null is not less than a negative number",
+    "rule": {"<":[null,-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< a negative number is less than null",
+    "rule": {"<":[-5,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "> a negative number is not greater than null",
+    "rule": {">":[-1,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "> null is greater than a negative number",
+    "rule": {">":[null,-5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "<= null is at most zero",
+    "rule": {"<=":[null,0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": ">= null is at least zero",
+    "rule": {">=":[null,0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "<= two nulls",
+    "rule": {"<=":[null,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": ">= two nulls",
+    "rule": {">=":[null,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< two nulls",
+    "rule": {"<":[null,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "> two nulls",
+    "rule": {">":[null,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< a computed null is not less than a negative number",
+    "rule": {"<":[{"if":[false,1]},-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< between with a null lower bound",
+    "rule": {"<":[null,1,2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "<= between with a null lower bound and a negative value is false",
+    "rule": {"<=":[null,-5,0]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< between with two nulls below",
+    "rule": {"<":[null,null,1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "<= between with two nulls below",
+    "rule": {"<=":[null,null,1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "<= between with a null upper bound is false",
+    "rule": {"<=":[1,2,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< a present null is not less than a negative number",
+    "rule": {"<":[{"var":"a"},-5]},
+    "data": {"a":null},
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< an absent variable is not less than a negative number",
+    "rule": {"<":[{"var":"nope"},-5]},
+    "data": {},
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "> a negative number is not greater than an absent variable",
+    "rule": {">":[-1,{"var":"nope"}]},
+    "data": {},
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": ">= an absent variable is at least zero",
+    "rule": {">=":[{"var":"nope"},0]},
+    "data": {},
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< between reads an absent value as zero",
+    "rule": {"<":[-10,{"var":"nope"},5]},
+    "data": {},
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "<= between with an absent value and negative bounds",
+    "rule": {"<=":[-10,{"var":"nope"},-5]},
+    "data": {},
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< between with an absent lower bound and a negative value is false",
+    "rule": {"<":[{"var":"nope"},-5,0]},
+    "data": {},
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< between reads an absent upper bound as zero",
+    "rule": {"<":[-10,-5,{"var":"nope"}]},
+    "data": {},
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< null and false are both zero",
+    "rule": {"<":[null,false]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "< null is not less than a negative numeric string",
+    "rule": {"<":[null,"-5"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "< null beside a word is false",
+    "rule": {"<":[null,"abc"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "> a word beside null is false",
+    "rule": {">":["abc",null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "<= two equal arrays compare as equal text",
+    "rule": {"<=":[[1],[1]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": ">= two equal arrays compare as equal text",
+    "rule": {">=":[[1],[1]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": ">= two objects compare as equal text",
+    "rule": {">=":[{},{}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "< an object beside a number is false",
+    "rule": {"<":[{"a":1,"b":2},1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "< null beside an empty array is false",
+    "rule": {"<":[null,[]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "> an empty array beside null is false",
+    "rule": {">":[[],null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": ">= a string and the array that joins to it",
+    "rule": {">=":["a",["a"]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "< between reads a one item array upper bound",
+    "rule": {"<":[1,2,[3]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "<= between reads a one item array value",
+    "rule": {"<=":[0,[1],2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "< between reads an empty array as zero",
+    "rule": {"<":[[],1,2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": ">= one object from data compares as equal text",
+    "rule": {">=":[{"var":"o"},{"var":"o"}]},
+    "data": {"o":{"a":1}},
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "<= an array from data compares as its number",
+    "rule": {"<=":[{"var":"list"},1]},
+    "data": {"list":[0]},
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "> an empty string is greater than a negative number",
+    "rule": {">":["",-5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "< an empty string is not less than a negative number",
+    "rule": {"<":["",-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "<= two strings of one value compare by character",
+    "rule": {"<=":["1.0","1"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< two strings of one value compare by character",
+    "rule": {"<":["1","1.0"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "<= an exponent string compares by character",
+    "rule": {"<=":["1e1","10"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a long fraction string compares by character",
+    "rule": {"<":["5.000199","10"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": ">= numeric string and equal number",
+    "rule": {">=":["5",5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< numeric string below a number",
+    "rule": {"<":["9",10]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< between numeric strings compares by character",
+    "rule": {"<":["2","10","100"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "<= between numeric strings compares by character",
+    "rule": {"<=":["9","10","11"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< dates compare by character",
+    "rule": {"<":["2026-01-02","2026-01-10"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": ">= dates compare by character",
+    "rule": {">=":["2026-12-11","2026-02-01"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "<= a date between two dates",
+    "rule": {"<=":["2026-01-01","2026-06-15","2026-12-31"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< between words",
+    "rule": {"<":["a","b","c"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< numeric string and a word",
+    "rule": {"<":["10","a"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a padded number is text beside a numeric string",
+    "rule": {"<":[" 5","1"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a grouped number is text beside a numeric string",
+    "rule": {"<":["1,000","2"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a signed number with a plus is text",
+    "rule": {"<":["+5","1"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a number with a leading zero is text",
+    "rule": {"<":["05","1"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a number without a leading digit is text",
+    "rule": {"<":[".5","0"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< an empty string sorts before a word",
+    "rule": {"<":["","a"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< an empty string is less than a numeric string",
+    "rule": {"<":["","5"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "<= two empty strings",
+    "rule": {"<=":["",""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a number with spaces around it converts to a number",
+    "rule": {"<":[" 5 ",10]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a number with a thousands separator is not a number",
+    "rule": {"<":["1,000",5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "> a number with a plus sign converts to a number",
+    "rule": {">":["+5",1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> a number with a leading zero converts to a number",
+    "rule": {">":["05",1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> a number without a leading digit converts to a number",
+    "rule": {">":[".5",0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> a number ending in a point converts to a number",
+    "rule": {">":["5.",0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> the word NaN is not a number",
+    "rule": {">":["NaN",0]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "<= a grouped number beside a number is false",
+    "rule": {"<=":[1000,"1,000"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "> true is greater than false",
+    "rule": {">":[true,false]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "< a boolean beside a word is false",
+    "rule": {"<":[true,"a"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "< a comparison result counts as a number",
+    "rule": {"<":[{"<":[1,2]},3]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "< between with a word after a failed first pair is false",
+    "rule": {"<":[5,1,"abc"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with a third argument both pairs are tested."
+  },
+  {
+    "description": "<= between with a boolean after a failed first pair is false",
+    "rule": {"<=":[5,1,true]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with a third argument both pairs are tested."
+  },
+  {
+    "description": "< between with an array after a failed first pair is false",
+    "rule": {"<":[5,1,[1]]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with a third argument both pairs are tested."
+  },
+  {
+    "description": "< between with a word upper bound is false",
+    "rule": {"<":[1,2,"abc"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with a third argument both pairs are tested."
+  },
+  {
+    "description": "< between with a word lower bound is false",
+    "rule": {"<":["abc",1,2]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with a third argument both pairs are tested."
+  },
+  {
+    "description": "< numeric text beyond the decimal range is an error",
+    "rule": {"<":["1e400",5]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "> numeric text from data",
+    "rule": {">":[{"var":"x"},0]},
+    "data": {"x":"7"},
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "> an empty field from data is not greater than zero",
+    "rule": {">":[{"var":"x"},0]},
+    "data": {"x":""},
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "and runs a comparison after a field that has a value",
+    "rule": {"and":[{"var":"x"},{">":[{"var":"x"},0]}]},
+    "data": {"x":"7"},
+    "result": true,
+    "source": "JSON Logic and: later arguments are evaluated while the earlier ones are truthy."
+  },
+  {
+    "description": "if does not evaluate a comparison in an unused branch",
+    "rule": {"if":[false,{"<":["abc",1]},"ok"]},
+    "data": null,
+    "result": "ok",
+    "source": "JSON Logic if: only the chosen branch is evaluated."
+  },
+  {
+    "description": "or does not evaluate a comparison after a truthy value",
+    "rule": {"or":[1,{">":[true,0]}]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic or: later arguments are not evaluated."
+  },
+  {
+    "description": "<= an empty string equals null",
+    "rule": {"<=":["",null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": ">= an empty string equals null",
+    "rule": {">=":["",null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "<= null equals an empty string",
+    "rule": {"<=":[null,""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "< an empty string is not less than null",
+    "rule": {"<":["",null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "< null is not less than an empty string",
+    "rule": {"<":[null,""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "> an empty string is not greater than null",
+    "rule": {">":["",null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "< an empty string is not less than zero",
+    "rule": {"<":["",0]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": ">= an empty string is at least zero",
+    "rule": {">=":["",0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "> zero is not greater than an empty string",
+    "rule": {">":[0,""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "<= zero is at most an empty string",
+    "rule": {"<=":[0,""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "< between with an empty lower bound",
+    "rule": {"<":["",1,2]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "<= between reads an empty value as zero",
+    "rule": {"<=":[0,"",5]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "< between with an empty upper bound is false",
+    "rule": {"<":[1,2,""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": ">= an empty field and an absent one are equal",
+    "rule": {">=":[{"var":"x"},{"var":"y"}]},
+    "data": {"x":""},
+    "result": true,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "< a computed empty string is not less than a negative number",
+    "rule": {"<":[{"if":[false,1,""]},-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "> a word is greater than an empty string",
+    "rule": {">":["abc",""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a word is not less than an empty string",
+    "rule": {"<":["abc",""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< two empty strings",
+    "rule": {"<":["",""]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< a blank string reads as zero",
+    "rule": {"<":[" ",1]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": ">= null equals an empty string",
+    "rule": {">=":[null,""]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  },
+  {
+    "description": "< a very large numeric string compares by character",
+    "rule": {"<":["1e400","5"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "< between tests both pairs around an empty string",
+    "rule": {"<":[5,"","abc"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic <: with a third argument both pairs are tested."
+  }
+]

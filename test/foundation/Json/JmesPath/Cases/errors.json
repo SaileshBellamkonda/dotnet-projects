@@ -1,0 +1,135 @@
+[
+	{
+		"description": "Syntax: unbalanced bracket",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "arr[",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "Syntax: expression reference outside a function call",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "&a",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "Syntax: expression reference in a multiselect list",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "[&a]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "InvalidType: wrong argument type",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "abs(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "InvalidType: expression reference where a value is expected",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "abs(&a)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "InvalidArity: too many arguments",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "abs(a, a)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "InvalidArity is reported when parsing even if the call never runs",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "f && abs()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "UnknownFunction",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "no_such_function(a)",
+		"error": "UnknownFunction",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "UnknownFunction is reported when parsing even if the call never runs",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "f && no_such_function(a)",
+		"error": "UnknownFunction",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "UnknownFunction inside an expression reference",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "map(&no_such_function(@), arr)",
+		"error": "UnknownFunction",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "UnknownFunction: names are case sensitive",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "Abs(a)",
+		"error": "UnknownFunction",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "InvalidValue: slice step zero",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "arr[::0]",
+		"error": "InvalidValue",
+		"source": "https://jmespath.org/specification.html (errors)"
+	},
+	{
+		"description": "UndefinedVariable",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "$nope",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "NotANumber: division by zero",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "a / `0`",
+		"error": "NotANumber",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "LimitExceeded: expression longer than the limit",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "abcdef",
+		"error": "LimitExceeded",
+		"phase": "parse",
+		"options": {
+			"MaxExpressionLength": 5
+		},
+		"source": "limits of JmesPathOptions"
+	},
+	{
+		"description": "a type error in a branch that is not run is no error",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "f && abs(s)",
+		"result": "false",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "a division by zero in a branch that is not run is no error",
+		"document": "{\"a\":1,\"s\":\"x\",\"f\":false,\"arr\":[1,2]}",
+		"expression": "f && a / `0`",
+		"result": "false",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	}
+]

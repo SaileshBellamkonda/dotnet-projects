@@ -1,0 +1,571 @@
+[
+	{
+		"description": "list projection",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*].first",
+		"result": "[\"James\",\"Jacob\",\"Jayden\"]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection drops a missing result",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*].last",
+		"result": "[\"d\",\"e\"]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection drops an explicit null result",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*].age",
+		"result": "[30,25]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection drops null elements",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nulls[*]",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "array slice projection drops null elements",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nulls[0:3]",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection of an empty array",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "empty[*]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection where nothing matches",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*].zz",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection of a number gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "num[*]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection of a string gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "str[*]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection of an object gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops[*]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection of a missing field gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "zz[*]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "list projection of an array document",
+		"document": "[1,2]",
+		"expression": "[*]",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "pipe ends a projection",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*].first | [0]",
+		"result": "\"James\"",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "index after a projection applies to each element",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*].first[0]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "index and field apply to each element",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].b[0].c",
+		"result": "[1,3]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "nested projections give nested arrays",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].b[*].c",
+		"result": "[[1,2],[3]]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "function applies to each element",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].length(b)",
+		"result": "[2,1]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "multiselect list applies to each element",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].[length(b)]",
+		"result": "[[2],[1]]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "multiselect hash applies to each element",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].{n: length(b)}",
+		"result": "[{\"n\":2},{\"n\":1}]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "comparator reads the whole projected array",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].length(b) == `[2,1]`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops.*.n",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection of the values",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops.*",
+		"result": "[{\"n\":1},{\"n\":2},{}]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection drops null values",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "onulls.*",
+		"result": "[1]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection of an empty object",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "eobj.*",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection of an array gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nulls.*",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection of a number gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "num.*",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection at the root",
+		"document": "{\"a\":1,\"b\":2}",
+		"expression": "*",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "object projection at the root followed by a field",
+		"document": "{\"a\":{\"x\":1},\"b\":{\"x\":2}}",
+		"expression": "*.x",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (list and object projections)"
+	},
+	{
+		"description": "flatten removes one level",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nested[]",
+		"result": "[0,1,2,3,4,[5,6]]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten twice removes two levels",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nested[][]",
+		"result": "[0,1,2,3,4,5,6]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten drops null elements",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nulls[]",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten of an empty array",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "empty[]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten of a number gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "num[]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten of an object gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops[]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten of a string gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "str[]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten of an array document",
+		"document": "[[1],[2]]",
+		"expression": "[]",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten projects what follows",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[].b[].c",
+		"result": "[1,2,3]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "flatten merges an earlier projection",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].b[].c",
+		"result": "[1,2,3]",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "pipe after a flatten reads the whole array",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[*].b[] | [0]",
+		"result": "{\"c\":1}",
+		"source": "https://jmespath.org/specification.html (flatten)"
+	},
+	{
+		"description": "filter by a comparison",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?age > `26`].first",
+		"result": "[\"James\"]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter by truthiness",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?age].first",
+		"result": "[\"James\",\"Jacob\"]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter by equality with a raw string",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?first == 'Jacob'].last",
+		"result": "[\"e\"]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter by negation",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?!first]",
+		"result": "[{\"missing\":true}]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter that matches nothing",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?age > `100`]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter on the current node",
+		"document": "[1,2,3]",
+		"expression": "[?@ > `1`]",
+		"result": "[2,3]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter results that are null are dropped",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "nulls[?@ == `null`]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter of a number gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "num[?@]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter of an object gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops[?n]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "filter followed by a flatten",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "deep[?b].b[].c",
+		"result": "[1,2,3]",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "syntax: empty filter",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "syntax: filter with half a comparison",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?age >]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "syntax: unterminated filter",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[?age",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "syntax: unterminated list projection",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[*",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "syntax: two stars in brackets",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people[**]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "syntax: object projection followed by a dot",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops.*.",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (filter expressions)"
+	},
+	{
+		"description": "multiselect list",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "[num, str]",
+		"result": "[1,\"s\"]",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "multiselect hash keeps the written order",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{k: num, \"x y\": str}",
+		"result": "{\"k\":1,\"x y\":\"s\"}",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "nested multiselects",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "[[num], {a: [str]}]",
+		"result": "[[1],{\"a\":[\"s\"]}]",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "multiselect list keeps nulls",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "[zz, num]",
+		"result": "[null,1]",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "multiselect hash keeps nulls",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{k: zz}",
+		"result": "{\"k\":null}",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "the last of two equal multiselect keys wins",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{k: num, k: str}",
+		"result": "{\"k\":\"s\"}",
+		"source": "rule of this engine: the last of two equal keys wins"
+	},
+	{
+		"description": "multiselect list of a null value gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "zz.[num]",
+		"result": "null",
+		"source": "JMESPath community specification: a sub-expression with a null left side gives null; a bare multiselect, or one after a pipe, is evaluated"
+	},
+	{
+		"description": "multiselect hash of a null value gives null",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "zz.{k: num}",
+		"result": "null",
+		"source": "JMESPath community specification: a sub-expression with a null left side gives null; a bare multiselect, or one after a pipe, is evaluated"
+	},
+	{
+		"description": "multiselect hash on a null document is evaluated",
+		"document": "null",
+		"expression": "{k: a}",
+		"result": "{\"k\":null}",
+		"source": "JMESPath community specification: a sub-expression with a null left side gives null; a bare multiselect, or one after a pipe, is evaluated"
+	},
+	{
+		"description": "multiselect list on a null document is evaluated",
+		"document": "null",
+		"expression": "[@]",
+		"result": "[null]",
+		"source": "JMESPath community specification: a sub-expression with a null left side gives null; a bare multiselect, or one after a pipe, is evaluated"
+	},
+	{
+		"description": "multiselect list after a pipe from null is evaluated",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "zz | [@]",
+		"result": "[null]",
+		"source": "JMESPath community specification: a sub-expression with a null left side gives null; a bare multiselect, or one after a pipe, is evaluated"
+	},
+	{
+		"description": "a field after a dot on a null document gives null",
+		"document": "null",
+		"expression": "a.[b]",
+		"result": "null",
+		"source": "JMESPath community specification: a sub-expression with a null left side gives null; a bare multiselect, or one after a pipe, is evaluated"
+	},
+	{
+		"description": "syntax: trailing comma in a multiselect list",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "[num,]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "syntax: trailing comma in a multiselect hash",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{a: num,}",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "syntax: empty multiselect hash",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{}",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "syntax: hash entry without a value",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{a: }",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "syntax: hash entry without a key",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{num}",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "syntax: number as a hash key",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "{1: num}",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "syntax: list items without a comma",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "[num str]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (multiselect list and hash)"
+	},
+	{
+		"description": "pipe passes the result on",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "ops | a.n",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (pipe expressions)"
+	},
+	{
+		"description": "pipes chain",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "people | [0] | first",
+		"result": "\"James\"",
+		"source": "https://jmespath.org/specification.html (pipe expressions)"
+	},
+	{
+		"description": "syntax: leading pipe",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "| num",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (pipe expressions)"
+	},
+	{
+		"description": "syntax: trailing pipe",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "num |",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (pipe expressions)"
+	},
+	{
+		"description": "syntax: two pipes with a space",
+		"document": "{\"people\":[{\"first\":\"James\",\"last\":\"d\",\"age\":30},{\"first\":\"Jacob\",\"last\":\"e\",\"age\":25},{\"first\":\"Jayden\",\"age\":null},{\"missing\":true}],\"ops\":{\"a\":{\"n\":1},\"b\":{\"n\":2},\"c\":{}},\"nested\":[[0,1],2,[3],[4,[5,6]]],\"nulls\":[1,null,2],\"onulls\":{\"x\":null,\"y\":1},\"deep\":[{\"b\":[{\"c\":1},{\"c\":2}]},{\"b\":[{\"c\":3}]}],\"str\":\"s\",\"num\":1,\"empty\":[],\"eobj\":{}}",
+		"expression": "num | | str",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (pipe expressions)"
+	}
+]

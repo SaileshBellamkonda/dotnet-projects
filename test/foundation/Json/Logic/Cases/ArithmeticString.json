@@ -1,0 +1,1367 @@
+[
+  {
+    "description": "+ adds two numbers",
+    "rule": {"+":[4,2]},
+    "data": null,
+    "result": 6,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "+ adds many numbers",
+    "rule": {"+":[2,2,2,2,2]},
+    "data": null,
+    "result": 10,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "+ casts a single string",
+    "rule": {"+":"3.14"},
+    "data": null,
+    "result": 3.14,
+    "source": "JSON Logic +: with one argument it casts to a number."
+  },
+  {
+    "description": "+ adds a numeric string",
+    "rule": {"+":[1,"2"]},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic arithmetic: strings are read as numbers."
+  },
+  {
+    "description": "+ stops at a group separator",
+    "rule": {"+":["1,000",1]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ reads exponent text",
+    "rule": {"+":["1e3",0]},
+    "data": null,
+    "result": 1000,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ reads a number with spaces around it",
+    "rule": {"+":[" 5 ",0]},
+    "data": null,
+    "result": 5,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ reads only the leading zero of a hexadecimal string",
+    "rule": {"+":["0x10",0]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ with true is null",
+    "rule": {"+":[true,1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ with null is null",
+    "rule": {"+":[null,1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ with an empty string is null",
+    "rule": {"+":["",1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ reads the leading number of a text",
+    "rule": {"+":["3abc",1]},
+    "data": null,
+    "result": 4,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ reads a one item array as its item",
+    "rule": {"+":[[1],1]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ is decimal",
+    "rule": {"+":[0.1,0.2]},
+    "data": null,
+    "result": 0.3,
+    "source": "This library: arithmetic is decimal."
+  },
+  {
+    "description": "+ is decimal under strict equality",
+    "rule": {"===":[{"+":[0.1,0.2]},0.3]},
+    "data": null,
+    "result": true,
+    "source": "This library: arithmetic is decimal."
+  },
+  {
+    "description": "- subtracts",
+    "rule": {"-":[4,2]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "- ignores a third argument",
+    "rule": {"-":[10,1,2]},
+    "data": null,
+    "result": 9,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "- negates one argument",
+    "rule": {"-":[2]},
+    "data": null,
+    "result": -2,
+    "source": "JSON Logic -: with one argument it negates."
+  },
+  {
+    "description": "- negates a single value without an array",
+    "rule": {"-":2},
+    "data": null,
+    "result": -2,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "- with a non-number is null",
+    "rule": {"-":["a",1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "* multiplies",
+    "rule": {"*":[4,2]},
+    "data": null,
+    "result": 8,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "* multiplies many numbers",
+    "rule": {"*":[2,2,2,2,2]},
+    "data": null,
+    "result": 32,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "* returns a single argument unchanged",
+    "rule": {"*":["3"]},
+    "data": null,
+    "result": "3",
+    "source": "JSON Logic *: one argument is returned unchanged."
+  },
+  {
+    "description": "* takes a single value without an array",
+    "rule": {"*":3},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "* with a non-number is null",
+    "rule": {"*":[2,"x"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "/ divides",
+    "rule": {"/":[4,2]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "/ keeps the fraction",
+    "rule": {"/":[7,2]},
+    "data": null,
+    "result": 3.5,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "/ by zero is null",
+    "rule": {"/":[1,0]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "/ zero by zero is null",
+    "rule": {"/":[0,0]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "/ by null is null",
+    "rule": {"/":[1,null]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic /: null converts to 0, and a result that is not finite is null."
+  },
+  {
+    "description": "/ with a non-number is null",
+    "rule": {"/":["a",2]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "% gives the remainder",
+    "rule": {"%":[101,2]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic arithmetic."
+  },
+  {
+    "description": "% keeps the sign of a negative dividend",
+    "rule": {"%":[-7,3]},
+    "data": null,
+    "result": -1,
+    "source": "JSON Logic %: the JavaScript remainder."
+  },
+  {
+    "description": "% ignores the sign of the divisor",
+    "rule": {"%":[7,-3]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic %: the JavaScript remainder."
+  },
+  {
+    "description": "% of fractions",
+    "rule": {"%":[7.5,2]},
+    "data": null,
+    "result": 1.5,
+    "source": "JSON Logic %: the JavaScript remainder."
+  },
+  {
+    "description": "% by zero is null",
+    "rule": {"%":[5,0]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "/ with one argument is null",
+    "rule": {"/":[1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "/ ignores a third argument",
+    "rule": {"/":[1,2,3]},
+    "data": null,
+    "result": 0.5,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "/ with a single value is null",
+    "rule": {"/":4},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "% with one argument is null",
+    "rule": {"%":[1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "% ignores a third argument",
+    "rule": {"%":[1,2,3]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "max of numbers",
+    "rule": {"max":[1,3,2]},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic max and min."
+  },
+  {
+    "description": "min of numbers",
+    "rule": {"min":[2,1,3]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic max and min."
+  },
+  {
+    "description": "max evaluates a variable in the first place",
+    "rule": {"max":[{"var":"a"},3]},
+    "data": {"a":5},
+    "result": 5,
+    "source": "JSON Logic max and min: every argument is a rule and is evaluated."
+  },
+  {
+    "description": "min evaluates a variable in the first place",
+    "rule": {"min":[{"var":"a"},3]},
+    "data": {"a":1},
+    "result": 1,
+    "source": "JSON Logic max and min: every argument is a rule and is evaluated."
+  },
+  {
+    "description": "max evaluates every variable",
+    "rule": {"max":[{"var":"a"},{"var":"b"}]},
+    "data": {"a":1,"b":2},
+    "result": 2,
+    "source": "JSON Logic max and min: every argument is a rule and is evaluated."
+  },
+  {
+    "description": "min evaluates an operation in the first place",
+    "rule": {"min":[{"+":[1,1]},5]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic max and min: every argument is a rule and is evaluated."
+  },
+  {
+    "description": "max reads numeric strings as numbers",
+    "rule": {"max":["1","20"]},
+    "data": null,
+    "result": 20,
+    "source": "This library: max and min return a number."
+  },
+  {
+    "description": "max casts a single string without an array",
+    "rule": {"max":"5"},
+    "data": null,
+    "result": 5,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "max reads an absent variable as zero",
+    "rule": {"max":[{"var":"nope"},-1]},
+    "data": {},
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max with a non-numeric string first is null",
+    "rule": {"max":["x",1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min with a non-numeric string later is null",
+    "rule": {"min":[1,"x"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of one variable that holds a two item array is null",
+    "rule": {"max":{"var":"list"}},
+    "data": {"list":[1,2]},
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "+ overflow is an error",
+    "rule": {"+":[{"var":"big"},{"var":"big"}]},
+    "data": {"big":79228162514264337593543950335},
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "* overflow is an error",
+    "rule": {"*":[{"var":"big"},{"var":"big"}]},
+    "data": {"big":79228162514264337593543950335},
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "- overflow is an error",
+    "rule": {"-":[{"-":[{"var":"big"}]},{"var":"big"}]},
+    "data": {"big":79228162514264337593543950335},
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "+ of an out-of-range number is an error",
+    "rule": {"+":[{"var":"huge"},1]},
+    "data": {"huge":1e40},
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "max of an out-of-range number is an error",
+    "rule": {"max":[1,{"var":"huge"}]},
+    "data": {"huge":1e40},
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "== with an out-of-range number is an error",
+    "rule": {"==":[{"var":"huge"},1]},
+    "data": {"huge":1e40},
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "substr with a start past any index is empty",
+    "rule": {"substr":["abc",10000000000]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic substr: a start past the end gives an empty string."
+  },
+  {
+    "description": "+ of one operand that is not a number is null",
+    "rule": {"+":["a"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ adds the leading numbers of texts",
+    "rule": {"+":["1.5abc","2.5xyz"]},
+    "data": null,
+    "result": 4,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ stops at a thousands separator",
+    "rule": {"+":["1,5",1]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "+ reads a leading plus sign",
+    "rule": {"+":["+5",1]},
+    "data": null,
+    "result": 6,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "* reads the leading numbers of texts",
+    "rule": {"*":["3abc",2]},
+    "data": null,
+    "result": 6,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "* of texts with a thousands separator",
+    "rule": {"*":["1,000",2]},
+    "data": null,
+    "result": 2,
+    "source": "JSON Logic + and *: each argument is read as the leading decimal number of its text."
+  },
+  {
+    "description": "* returns a single word unchanged",
+    "rule": {"*":["a"]},
+    "data": null,
+    "result": "a",
+    "source": "JSON Logic *: one argument is returned unchanged."
+  },
+  {
+    "description": "* returns a single null unchanged",
+    "rule": {"*":null},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic *: one argument is returned unchanged."
+  },
+  {
+    "description": "- reads an explicit null second argument as zero",
+    "rule": {"-":[5,null]},
+    "data": null,
+    "result": 5,
+    "source": "JSON Logic -: an explicit null second argument counts as 0."
+  },
+  {
+    "description": "- negates a numeric string",
+    "rule": {"-":"5"},
+    "data": null,
+    "result": -5,
+    "source": "JSON Logic -: one argument is negated."
+  },
+  {
+    "description": "- does not read a thousands separator",
+    "rule": {"-":["1,000",1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "- reads a one item array as its item",
+    "rule": {"-":[[5],1]},
+    "data": null,
+    "result": 4,
+    "source": "JSON Logic -: both arguments are converted to numbers."
+  },
+  {
+    "description": "/ of a number by infinity is zero",
+    "rule": {"/":[1,{"/":[1,0]}]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "an infinite result inside an array is null",
+    "rule": [1,{"/":[1,0]},{"/":[0,0]}],
+    "data": null,
+    "result": [1,null,null],
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "infinity is truthy",
+    "rule": {"!":{"/":[1,0]}},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic truthiness: infinity is truthy."
+  },
+  {
+    "description": "a result that is not a number is falsy",
+    "rule": {"!":{"/":[0,0]}},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic truthiness: a value that is not a number is falsy."
+  },
+  {
+    "description": "a value that is not a number is not equal to itself",
+    "rule": {"==":[{"/":[0,0]},{"/":[0,0]}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic ==: a value that is not a number equals nothing."
+  },
+  {
+    "description": "infinity equals infinity",
+    "rule": {"==":[{"/":[1,0]},{"/":[2,0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic ==: infinity equals infinity."
+  },
+  {
+    "description": "a number is less than infinity",
+    "rule": {"<":[1,{"/":[1,0]}]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: infinity is greater than every number."
+  },
+  {
+    "description": "a value that is not a number compares false",
+    "rule": {"<=":[{"/":[0,0]},1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that is not a number compares false."
+  },
+  {
+    "description": "cat writes infinity as a word",
+    "rule": {"cat":[{"/":[1,0]}]},
+    "data": null,
+    "result": "Infinity",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "max of a value that is not a number is null",
+    "rule": {"max":[1,{"/":[0,0]}]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "substr with a non-numeric length is empty",
+    "rule": {"substr":["abc",1,"x"]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic substr: an explicit null or non-numeric length gives an empty string."
+  },
+  {
+    "description": "in finds the word null in a text",
+    "rule": {"in":[null,"a null here"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic in: the needle is turned into text, so null is the word null."
+  },
+  {
+    "description": "in of an empty text is false",
+    "rule": {"in":["","" ]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: a falsy haystack gives false."
+  },
+  {
+    "description": "in of a boolean haystack is false",
+    "rule": {"in":["t",true]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: a boolean haystack gives false."
+  },
+  {
+    "description": "in of an object haystack is false",
+    "rule": {"in":["a",{"a":1,"b":2}]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: an object haystack gives false."
+  },
+  {
+    "description": "cat joins strings",
+    "rule": {"cat":["I love"," pie"]},
+    "data": null,
+    "result": "I love pie",
+    "source": "JSON Logic cat: concatenates its arguments as strings."
+  },
+  {
+    "description": "cat joins a variable",
+    "rule": {"cat":["I love ",{"var":"filling"}," pie"]},
+    "data": {"filling":"apple","temp":110},
+    "result": "I love apple pie",
+    "source": "JSON Logic cat: concatenates its arguments as strings."
+  },
+  {
+    "description": "cat takes a single value without an array",
+    "rule": {"cat":"Ice cream"},
+    "data": null,
+    "result": "Ice cream",
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "cat evaluates a single rule without an array",
+    "rule": {"cat":{"var":"a"}},
+    "data": {"a":"x"},
+    "result": "x",
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "cat joins an array that a single rule returns",
+    "rule": {"cat":{"var":"list"}},
+    "data": {"list":["a","b"]},
+    "result": "a,b",
+    "source": "This library: an array is written as its items joined by commas."
+  },
+  {
+    "description": "cat writes 1.0 as 1",
+    "rule": {"cat":[1.0]},
+    "data": null,
+    "result": "1",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "cat writes a single number as JavaScript does",
+    "rule": {"cat":1.0},
+    "data": null,
+    "result": "1",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "cat writes an exponent number out",
+    "rule": {"cat":[1e2]},
+    "data": null,
+    "result": "100",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "cat writes a sum without trailing zeros",
+    "rule": {"cat":[{"+":[1.5,1.5]}]},
+    "data": null,
+    "result": "3",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "cat of a product",
+    "rule": {"cat":[{"*":[2,3]}]},
+    "data": null,
+    "result": "6",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "cat writes null as nothing",
+    "rule": {"cat":["a",null,"b"]},
+    "data": null,
+    "result": "ab",
+    "source": "This library: null is written as an empty string."
+  },
+  {
+    "description": "cat writes booleans in lower case",
+    "rule": {"cat":[true,false]},
+    "data": null,
+    "result": "truefalse",
+    "source": "This library: booleans are written as true and false."
+  },
+  {
+    "description": "cat joins array items with commas",
+    "rule": {"cat":[[1,2],"x"]},
+    "data": null,
+    "result": "1,2x",
+    "source": "This library: an array is written as its items joined by commas."
+  },
+  {
+    "description": "cat joins nested arrays",
+    "rule": {"cat":[[1,[2,3]]]},
+    "data": null,
+    "result": "1,2,3",
+    "source": "This library: an array is written as its items joined by commas."
+  },
+  {
+    "description": "cat writes a literal object as object text",
+    "rule": {"cat":[{"a":1,"b":2}]},
+    "data": null,
+    "result": "[object Object]",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "cat writes an object from data as object text",
+    "rule": {"cat":[{"var":"o"}]},
+    "data": {"o":{"a":1}},
+    "result": "[object Object]",
+    "source": "JSON Logic cat: each argument is written as JavaScript writes it."
+  },
+  {
+    "description": "substr from a start",
+    "rule": {"substr":["jsonlogic",4]},
+    "data": null,
+    "result": "logic",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr from the end",
+    "rule": {"substr":["jsonlogic",-5]},
+    "data": null,
+    "result": "logic",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr with a length",
+    "rule": {"substr":["jsonlogic",1,3]},
+    "data": null,
+    "result": "son",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr with a negative length stops before the end",
+    "rule": {"substr":["jsonlogic",4,-2]},
+    "data": null,
+    "result": "log",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr start past the end is empty",
+    "rule": {"substr":["abc",5]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr start before the beginning starts at zero",
+    "rule": {"substr":["abc",-5]},
+    "data": null,
+    "result": "abc",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr honours the length for a start before the beginning",
+    "rule": {"substr":["abc",-5,2]},
+    "data": null,
+    "result": "ab",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr honours a negative length for a start before the beginning",
+    "rule": {"substr":["abc",-5,-1]},
+    "data": null,
+    "result": "ab",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr length past the end is cut off",
+    "rule": {"substr":["abc",1,10]},
+    "data": null,
+    "result": "bc",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr negative length longer than the rest is empty",
+    "rule": {"substr":["abc",1,-5]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic substr: part of a string from a start position, with an optional length."
+  },
+  {
+    "description": "substr truncates a fractional start",
+    "rule": {"substr":["abc",1.9]},
+    "data": null,
+    "result": "bc",
+    "source": "This library: positions are truncated to whole numbers."
+  },
+  {
+    "description": "substr reads a numeric string position",
+    "rule": {"substr":["abc","1"]},
+    "data": null,
+    "result": "bc",
+    "source": "JSON Logic substr: positions are converted to numbers."
+  },
+  {
+    "description": "substr reads a non-numeric position as zero",
+    "rule": {"substr":["abc","x"]},
+    "data": null,
+    "result": "abc",
+    "source": "This library: a position that is not a number counts as zero."
+  },
+  {
+    "description": "substr with a null length is empty",
+    "rule": {"substr":["abc",1,null]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic substr: an explicit null or non-numeric length gives an empty string."
+  },
+  {
+    "description": "substr takes the string form of a number",
+    "rule": {"substr":[12345,1,2]},
+    "data": null,
+    "result": "23",
+    "source": "This library: the input is turned into a string."
+  },
+  {
+    "description": "substr of a literal null reads the word null",
+    "rule": {"substr":[null,0]},
+    "data": null,
+    "result": "null",
+    "source": "JSON Logic substr: the source is turned into text."
+  },
+  {
+    "description": "substr of a computed null reads the word null",
+    "rule": {"substr":[{"var":"nope"},0]},
+    "data": {},
+    "result": "null",
+    "source": "JSON Logic substr: the source is turned into text."
+  },
+  {
+    "description": "substr of an object reads its object text",
+    "rule": {"substr":[{"var":"o"},0]},
+    "data": {"o":{"a":1}},
+    "result": "[object Object]",
+    "source": "JSON Logic substr: the source is turned into text."
+  },
+  {
+    "description": "substr with only a source returns it",
+    "rule": {"substr":["abc"]},
+    "data": null,
+    "result": "abc",
+    "source": "JSON Logic substr: without a length it reads to the end."
+  },
+  {
+    "description": "substr ignores a fourth argument",
+    "rule": {"substr":["abc",1,1,1]},
+    "data": null,
+    "result": "b",
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "substr of a single value returns it",
+    "rule": {"substr":"abc"},
+    "data": null,
+    "result": "abc",
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "in finds a substring",
+    "rule": {"in":["Spring","Springfield"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic in: tests for a substring or for an item of an array."
+  },
+  {
+    "description": "in does not find an absent substring",
+    "rule": {"in":["i","team"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: tests for a substring or for an item of an array."
+  },
+  {
+    "description": "in substring test is case sensitive",
+    "rule": {"in":["spring","Springfield"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: tests for a substring or for an item of an array."
+  },
+  {
+    "description": "in finds the string form of a number",
+    "rule": {"in":[1,"a1"]},
+    "data": null,
+    "result": true,
+    "source": "This library: the needle is turned into a string."
+  },
+  {
+    "description": "in finds the empty needle in a string",
+    "rule": {"in":["","abc"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic in: tests for a substring of the text."
+  },
+  {
+    "description": "in null needle is not found in a string",
+    "rule": {"in":[null,"abc"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic in: the needle is turned into text, so null is the word null."
+  },
+  {
+    "description": "in looks for the object text of an object needle",
+    "rule": {"in":[{"var":"o"},"abc"]},
+    "data": {"o":{"a":1}},
+    "result": false,
+    "source": "JSON Logic in: the needle is turned into text."
+  },
+  {
+    "description": "in null haystack is false",
+    "rule": {"in":["a",null]},
+    "data": null,
+    "result": false,
+    "source": "This library: only a string or an array can contain something."
+  },
+  {
+    "description": "in number haystack is false",
+    "rule": {"in":[1,1]},
+    "data": null,
+    "result": false,
+    "source": "This library: only a string or an array can contain something."
+  },
+  {
+    "description": "in without a haystack is false",
+    "rule": {"in":["a"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "in ignores a third argument",
+    "rule": {"in":["a","b","c"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "+ of nothing is zero",
+    "rule": {"+":[]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic: there are no arguments to read."
+  },
+  {
+    "description": "* refuses no arguments",
+    "rule": {"*":[]},
+    "data": null,
+    "error": "parse",
+    "source": "JSON Logic *: multiplying nothing is an error."
+  },
+  {
+    "description": "- of nothing is null",
+    "rule": {"-":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "/ of nothing is null",
+    "rule": {"/":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "% of nothing is null",
+    "rule": {"%":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: an argument that is not there is undefined."
+  },
+  {
+    "description": "cat of nothing is empty",
+    "rule": {"cat":[]},
+    "data": null,
+    "result": "",
+    "source": "JSON Logic: there are no arguments to read."
+  },
+  {
+    "description": "max of nothing is null",
+    "rule": {"max":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "min of nothing is null",
+    "rule": {"min":[]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "number literal out of range as the rule",
+    "rule": 1e40,
+    "data": null,
+    "error": "parse",
+    "source": "This library: a number written in a rule must fit decimal."
+  },
+  {
+    "description": "number literal out of range as an argument",
+    "rule": {"+":[1e40,1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: a number written in a rule must fit decimal."
+  },
+  {
+    "description": "negative number literal out of range in an array",
+    "rule": [1,-1e40],
+    "data": null,
+    "error": "parse",
+    "source": "This library: a number written in a rule must fit decimal."
+  },
+  {
+    "description": "number literal out of range in an unused branch",
+    "rule": {"if":[false,1e40,1]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: a number written in a rule must fit decimal."
+  },
+  {
+    "description": "number literal one above the largest decimal",
+    "rule": 79228162514264337593543950336,
+    "data": null,
+    "error": "parse",
+    "source": "This library: a number written in a rule must fit decimal."
+  },
+  {
+    "description": "number literal equal to the largest decimal",
+    "rule": 79228162514264337593543950335,
+    "data": null,
+    "result": 79228162514264337593543950335,
+    "source": "This library: a number written in a rule must fit decimal."
+  },
+  {
+    "description": "max reads null as zero above a negative number",
+    "rule": {"max":[null,-5]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of a number and null is the number",
+    "rule": {"max":[3,null]},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of null and zero is zero",
+    "rule": {"max":[null,0]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads null as zero below a number",
+    "rule": {"min":[null,3]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads a later null as zero",
+    "rule": {"min":[3,null]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of only nulls is zero",
+    "rule": {"max":[null,null]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min of only nulls is zero",
+    "rule": {"min":[null,null]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of one null is zero",
+    "rule": {"max":[null]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min of one null is zero",
+    "rule": {"min":[null]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of one absent variable is zero",
+    "rule": {"max":[{"var":"nope"}]},
+    "data": {},
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads an absent variable as zero",
+    "rule": {"min":[{"var":"nope"},3]},
+    "data": {},
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min with a present null keeps the negative number",
+    "rule": {"min":[-5,{"var":"a"}]},
+    "data": {"a":null},
+    "result": -5,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of an infinite value is null",
+    "rule": {"max":[{"/":[1,0]},-5]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic: a result that is not a finite number is null."
+  },
+  {
+    "description": "< an infinite value is not less than a negative number",
+    "rule": {"<":[{"/":[1,0]},-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a division by zero is infinite, as in JavaScript."
+  },
+  {
+    "description": "max reads a negative numeric string below the zero of null",
+    "rule": {"max":[null,"-5"]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of null and a non-numeric string is null",
+    "rule": {"max":[null,"x"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max with a two item array operand is null",
+    "rule": {"max":[[1,2],3]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads a one item array operand",
+    "rule": {"min":[[1],3]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max reads a one item array above null",
+    "rule": {"max":[null,[1]]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max reads an empty array as zero",
+    "rule": {"max":[[]]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max with an object operand is null",
+    "rule": {"max":[{"a":1,"b":2},1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of one object from data is null",
+    "rule": {"max":{"var":"o"}},
+    "data": {"o":{"a":1}},
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max reads an empty string as zero",
+    "rule": {"max":["",-5]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of numeric strings compares numbers",
+    "rule": {"max":["10","9"]},
+    "data": null,
+    "result": 10,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min of numeric strings compares numbers",
+    "rule": {"min":["10","9"]},
+    "data": null,
+    "result": 9,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min of a numeric string and a number",
+    "rule": {"min":["5.5",6]},
+    "data": null,
+    "result": 5.5,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max reads true as one",
+    "rule": {"max":[true,1]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads false as zero",
+    "rule": {"min":[false]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of words is null",
+    "rule": {"max":["a","b"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min of one word is null",
+    "rule": {"min":["a"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max reads a number with spaces around it",
+    "rule": {"max":[" 5 ",1]},
+    "data": null,
+    "result": 5,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of a grouped number is null",
+    "rule": {"max":["1,000",1]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of numeric text beyond the decimal range is an error",
+    "rule": {"max":["1e400",1]},
+    "data": null,
+    "error": "evaluate",
+    "source": "This library: a number that does not fit decimal raises the engine's own exception."
+  },
+  {
+    "description": "max reads true above the zero of null",
+    "rule": {"max":[null,true]},
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max with one non-numeric operand is null",
+    "rule": {"max":[9,1,"abc"]},
+    "data": null,
+    "result": null,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of only an empty string is zero",
+    "rule": {"max":[""]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min of only an empty string is zero",
+    "rule": {"min":[""]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of two empty strings is zero",
+    "rule": {"max":["",""]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of an empty string and null is zero",
+    "rule": {"max":["",null]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of an empty string and a number is the number",
+    "rule": {"max":["",3]},
+    "data": null,
+    "result": 3,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads an empty string as zero",
+    "rule": {"min":["",3]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads a later empty string as zero",
+    "rule": {"min":[3,""]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of an empty string and a numeric string is the number",
+    "rule": {"max":["","5"]},
+    "data": null,
+    "result": 5,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "min reads an empty string below a numeric string",
+    "rule": {"min":["","5"]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max of one empty field from data is zero",
+    "rule": {"max":{"var":"x"}},
+    "data": {"x":""},
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  },
+  {
+    "description": "max reads a computed empty string as zero",
+    "rule": {"max":[{"substr":["a",1]},-5]},
+    "data": null,
+    "result": 0,
+    "source": "JSON Logic max and min: each argument is converted to a number."
+  }
+]

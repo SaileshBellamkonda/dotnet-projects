@@ -1,0 +1,470 @@
+[
+	{
+		"description": "contains(s, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, 'a')",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(s, 'z')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, 'z')",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(s, '')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, '')",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(arr, `1`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(arr, `1`)",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(arr, '1')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(arr, '1')",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(arr, `[3]`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(arr, `[3]`)",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(arr, `{\"k\":4}`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(arr, `{\"k\":4}`)",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(arr, `null`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(arr, `null`)",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains(s, `1`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, `1`)",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "contains a supplementary character",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, '𝄞')",
+		"result": "true",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "a string does not contain null",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, `null`)",
+		"result": "false",
+		"source": "rule of this engine: a search value that is no string is not found"
+	},
+	{
+		"description": "contains compares numbers by value",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(`[1.0]`, `1`)",
+		"result": "true",
+		"source": "rule of this engine: numbers compare by value"
+	},
+	{
+		"description": "arity: contains(s)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: contains(s, 'a', 'b')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(s, 'a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: contains(o, `1`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(o, `1`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: contains(n, `1`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(n, `1`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: contains(z, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "contains(z, 'a')",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ends_with(s, 'b')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s, 'b')",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ends_with(s, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s, 'a')",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ends_with(s, '')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s, '')",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "ends_with a supplementary character and more",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s, '𝄞b')",
+		"result": "true",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: ends_with(s)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: ends_with(s, 'a', 'b')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s, 'a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: ends_with(w, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(w, 'a')",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: ends_with(s, `1`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(s, `1`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: ends_with(z, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "ends_with(z, 'a')",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "starts_with(s, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s, 'a')",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "starts_with(s, 'b')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s, 'b')",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "starts_with(s, '')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s, '')",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "starts_with a supplementary character",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s, 'a𝄞')",
+		"result": "true",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: starts_with(s)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: starts_with(s, 'a', 'b')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s, 'a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: starts_with(n, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(n, 'a')",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: starts_with(s, `1`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(s, `1`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: starts_with(z, 'a')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "starts_with(z, 'a')",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "join(',', w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(',', w)",
+		"result": "\"x,y\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "join('', w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join('', w)",
+		"result": "\"xy\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "join(', ', e)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(', ', e)",
+		"result": "\"\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: join(',')",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(',')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: join(',', w, w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(',', w, w)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: join(',', arr)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(',', arr)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: join(`1`, w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(`1`, w)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: join(',', s)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(',', s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: join(',', `[null]`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "join(',', `[null]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "length(arr)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(arr)",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "length(o)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(o)",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "length(es)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(es)",
+		"result": "0",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "length(w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(w)",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "length counts code points",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(s)",
+		"result": "3",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "length counts a combining mark as a code point",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(`\"e\\u0301\"`)",
+		"result": "2",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: length()",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: length(s, s)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(s, s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: length(n)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: length(z)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(z)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: length(`true`)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(`true`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: length(&@)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "length(&@)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "reverse(w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(w)",
+		"result": "[\"y\",\"x\"]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "reverse(es)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(es)",
+		"result": "\"\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "reverse(e)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(e)",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "reverse keeps a surrogate pair whole",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(s)",
+		"result": "\"b𝄞a\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: reverse()",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: reverse(w, w)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(w, w)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: reverse(o)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(o)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: reverse(n)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: reverse(z)",
+		"document": "{\"s\":\"a𝄞b\",\"arr\":[1,\"2\",[3],{\"k\":4},null],\"w\":[\"x\",\"y\"],\"e\":[],\"es\":\"\",\"o\":{\"a\":1},\"n\":5,\"z\":null}",
+		"expression": "reverse(z)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	}
+]

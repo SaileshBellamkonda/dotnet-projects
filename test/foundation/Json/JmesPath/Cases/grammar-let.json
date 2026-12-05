@@ -1,0 +1,305 @@
+[
+	{
+		"description": "a binding is read",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in $x",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "an unused binding is allowed",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = `1` in `2`",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "several bindings",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k, $y = a.b in [$x, $y]",
+		"result": "[2,\"x\"]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "a binding of a nested let sees the outer variable",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = `1` in let $y = $x in $y",
+		"result": "1",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "an inner binding shadows",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = `1` in let $x = `2` in $x",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "shadowing ends with the inner body",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = `1` in [let $x = `2` in $x, $x]",
+		"result": "[2,1]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "field of a variable",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = a in $x.b",
+		"result": "\"x\"",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "index of a variable",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = list in $x[0].id",
+		"result": "1",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "projection of a variable",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = list in $x[*].id",
+		"result": "[1,2,3]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "variable in a filter",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in list[?id == $x].id",
+		"result": "[2]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "the body extends over a pipe",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in a | $x",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "the body extends over or",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in f || $x",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "let in a multiselect list",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "[let $x = k in $x, k]",
+		"result": "[2,2]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "let in a multiselect hash",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "{r: let $x = k in $x}",
+		"result": "{\"r\":2}",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "let as a function argument",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "abs(let $x = k in $x)",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "let in a filter",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "list[?let $x = id in $x > `1`].id",
+		"result": "[2,3]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "let in an expression reference",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "map(&let $y = @ in $y, `[1,2]`)",
+		"result": "[1,2]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "an outer variable is visible in an expression reference",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in map(&[@, $x], `[1]`)",
+		"result": "[[1,2]]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "a binding is made for each element",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "list[*].[g, let $v = g in $v]",
+		"result": "[[\"a\",\"a\"],[\"b\",\"b\"],[\"a\",\"a\"]]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "a variable keeps its value inside a projection",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in list[*].[id, $x]",
+		"result": "[[1,2],[2,2],[3,2]]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "a binding to a missing field is defined and null",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = zz in $x",
+		"result": "null",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "a variable and a field of the same name differ",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $k = `9` in [k, $k]",
+		"result": "[2,9]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "let and in stay field names",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "[let, in]",
+		"result": "[7,8]",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "variable name with an underscore and a digit",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $_a1 = k in $_a1",
+		"result": "2",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "bindings do not see each other",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = a, $y = $x in $y",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "variable that is never bound",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "$nope",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "variable not bound by the enclosing let",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = `1` in $y",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "variable after a comma that ends the body",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "[let $x = k in $x, $x]",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "variable outside parentheses that end the body",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "(let $x = k in $x) | $x",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "an unbound variable that is not evaluated is no error",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "f && $nope",
+		"result": "false",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "syntax: variable name starting with a digit",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $1 = k in $1",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: variable name with a hyphen",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x-y = k in k",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: dollar without a name in a binding",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $ = k in k",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: trailing comma after a binding",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k, in $x",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: let without bindings",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let in k",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: binding without equals",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x k in $x",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: let without in",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k $x",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: binding name without a dollar",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let x = k in x",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: let without a body",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = k in",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: binding without a value",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "let $x = in k",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	},
+	{
+		"description": "syntax: let directly after a dot",
+		"document": "{\"k\":2,\"a\":{\"b\":\"x\"},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"},{\"id\":3,\"g\":\"a\"}],\"let\":7,\"in\":8,\"f\":false}",
+		"expression": "a.let $x = k in $x",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: let expressions"
+	}
+]

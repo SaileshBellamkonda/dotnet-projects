@@ -1,0 +1,514 @@
+[
+	{
+		"description": "keys(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys(o)",
+		"result": "[\"b\",\"a\"]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "keys(eo)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys(eo)",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: keys()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: keys(o, o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys(o, o)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: keys(arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys(arr)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: keys(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys(z)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: keys(s)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "keys(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "values(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "values(o)",
+		"result": "[2,1]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "values(eo)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "values(eo)",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: values()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "values()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: values(o, o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "values(o, o)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: values(arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "values(arr)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: values(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "values(z)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "merge(`{}`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(`{}`)",
+		"result": "{}",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "merge(o, `{\"c\":3,\"a\":9}`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(o, `{\"c\":3,\"a\":9}`)",
+		"result": "{\"b\":2,\"a\":9,\"c\":3}",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "merge(o, `{\"a\":null}`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(o, `{\"a\":null}`)",
+		"result": "{\"b\":2,\"a\":null}",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "merge is shallow",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(`{\"a\":{\"x\":1}}`, `{\"a\":{\"y\":2}}`)",
+		"result": "{\"a\":{\"y\":2}}",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: merge()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: merge(o, arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(o, arr)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: merge(`null`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(`null`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: merge(s)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "merge(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "not_null(z, zz, n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "not_null(z, zz, n)",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "not_null(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "not_null(z)",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "not_null(`false`, `1`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "not_null(`false`, `1`)",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "not_null(n, z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "not_null(n, z)",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: not_null()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "not_null()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: not_null(&n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "not_null(&n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sort(arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(arr)",
+		"result": "[1,2,3]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sort(w)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(w)",
+		"result": "[\"x\",\"y\"]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sort(`[]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(`[]`)",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sort(`[\"B\",\"a\",\"10\",\"9\"]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(`[\"B\",\"a\",\"10\",\"9\"]`)",
+		"result": "[\"10\",\"9\",\"B\",\"a\"]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sort keeps fractions",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(`[2,1.5,10]`)",
+		"result": "[1.5,2,10]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "sort orders strings by code point",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(`[\"\\ud834\\udd1e\",\"\\uff5e\",\"a\"]`)",
+		"result": "[\"a\",\"～\",\"𝄞\"]",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: sort()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: sort(arr, arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(arr, arr)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sort(mix)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(mix)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sort(`[true]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(`[true]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sort(`[null]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(`[null]`)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sort(s)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(s)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: sort(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "sort(o)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_array(n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(n)",
+		"result": "[5]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_array(arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(arr)",
+		"result": "[3,1,2]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_array(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(z)",
+		"result": "[null]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_array(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(o)",
+		"result": "[{\"b\":2,\"a\":1}]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_array(s)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(s)",
+		"result": "[\"abc\"]",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: to_array()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: to_array(n, n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(n, n)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: to_array(&n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_array(&n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string(s)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(s)",
+		"result": "\"abc\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string(n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(n)",
+		"result": "\"5\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string(`true`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(`true`)",
+		"result": "\"true\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(z)",
+		"result": "\"null\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string(w)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(w)",
+		"result": "\"[\\\"x\\\",\\\"y\\\"]\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(o)",
+		"result": "\"{\\\"b\\\":2,\\\"a\\\":1}\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "to_string keeps the text of a number",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(`1.50`)",
+		"result": "\"1.50\"",
+		"source": "rule of this engine: a number keeps its source text"
+	},
+	{
+		"description": "to_string writes non-ASCII unescaped",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(`[\"\\u00e9\"]`)",
+		"result": "\"[\\\"é\\\"]\"",
+		"source": "rule of this engine: non-ASCII text is written unescaped"
+	},
+	{
+		"description": "arity: to_string()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: to_string(n, n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(n, n)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: to_string(&n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "to_string(&n)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(s)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(s)",
+		"result": "\"string\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(n)",
+		"result": "\"number\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(`1.5`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(`1.5`)",
+		"result": "\"number\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(`true`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(`true`)",
+		"result": "\"boolean\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(z)",
+		"result": "\"null\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(zz)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(zz)",
+		"result": "\"null\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(o)",
+		"result": "\"object\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(arr)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(arr)",
+		"result": "\"array\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type(date)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(date)",
+		"result": "\"string\"",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: type()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "arity: type(n, n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(n, n)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	},
+	{
+		"description": "type: type(&@)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"eo\":{},\"arr\":[3,1,2],\"w\":[\"x\",\"y\"],\"s\":\"abc\",\"n\":5,\"z\":null,\"date\":\"2020-01-02T03:04:05Z\",\"mix\":[1,\"a\"]}",
+		"expression": "type(&@)",
+		"error": "InvalidType",
+		"source": "https://jmespath.org/specification.html (built-in functions)"
+	}
+]

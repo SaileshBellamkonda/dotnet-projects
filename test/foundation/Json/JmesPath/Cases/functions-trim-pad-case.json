@@ -1,0 +1,577 @@
+[
+	{
+		"description": "trim(p)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(p)",
+		"result": "\"hi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim(p, '')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(p, '')",
+		"result": "\"hi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim(d, 'x')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(d, 'x')",
+		"result": "\"hi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim(d, 'xh')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(d, 'xh')",
+		"result": "\"i\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim('xxx', 'x')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim('xxx', 'x')",
+		"result": "\"\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim(es)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(es)",
+		"result": "\"\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim_left(p)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(p)",
+		"result": "\"hi  \"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim_left(p, '')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(p, '')",
+		"result": "\"hi  \"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim_left(d, 'x')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(d, 'x')",
+		"result": "\"hixx\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim_right(p)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(p)",
+		"result": "\"  hi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim_right(p, '')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(p, '')",
+		"result": "\"  hi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim_right(d, 'x')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(d, 'x')",
+		"result": "\"xxhi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim removes every kind of white space",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(ws)",
+		"result": "\"hi\"",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "trim of a supplementary character",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim('𝄞hi𝄞', '𝄞')",
+		"result": "\"hi\"",
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "trim_left of a supplementary character keeps the rest whole",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left('𝄞hi𝄞', '𝄞')",
+		"result": "\"hi𝄞\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "trim_right of a supplementary character keeps the rest whole",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right('𝄞hi𝄞', '𝄞')",
+		"result": "\"𝄞hi\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: trim()",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "arity: trim(p, 'a', 'b')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(p, 'a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim(n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim(p, n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(p, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim(z)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "arity: trim_left()",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "arity: trim_left(p, 'a', 'b')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(p, 'a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim_left(n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim_left(p, n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(p, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim_left(z)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_left(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "arity: trim_right()",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "arity: trim_right(p, 'a', 'b')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(p, 'a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim_right(n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim_right(p, n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(p, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "type: trim_right(z)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "trim_right(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: trim, trim_left and trim_right"
+	},
+	{
+		"description": "pad_left('a', `3`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `3`)",
+		"result": "\"  a\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_left('a', `3`, '-')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `3`, '-')",
+		"result": "\"--a\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_left('abc', `2`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('abc', `2`)",
+		"result": "\"abc\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_left('a', `0`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `0`)",
+		"result": "\"a\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_right('a', `3`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `3`)",
+		"result": "\"a  \"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_right('a', `3`, '-')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `3`, '-')",
+		"result": "\"a--\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_right('abc', `2`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('abc', `2`)",
+		"result": "\"abc\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_right('a', `0`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `0`)",
+		"result": "\"a\"",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "pad_left counts code points: pad_left('𝄞', `3`, '-')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('𝄞', `3`, '-')",
+		"result": "\"--𝄞\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "pad_right counts code points: pad_right('𝄞', `3`, '-')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('𝄞', `3`, '-')",
+		"result": "\"𝄞--\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "pad_left counts code points: pad_left('a', `3`, '𝄞')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `3`, '𝄞')",
+		"result": "\"𝄞𝄞a\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "pad_right counts code points: pad_right('a', `3`, '𝄞')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `3`, '𝄞')",
+		"result": "\"a𝄞𝄞\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: pad_left('a')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "arity: pad_left('a', `1`, '-', '-')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `1`, '-', '-')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "type: pad_left(n, `3`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left(n, `3`)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "type: pad_left('a', '3')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', '3')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "type: pad_left('a', `3`, n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `3`, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_left('a', `-1`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `-1`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_left('a', `1.5`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `1.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_left('a', `3`, 'ab')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `3`, 'ab')",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_left('a', `3`, '')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_left('a', `3`, '')",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "arity: pad_right('a')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "arity: pad_right('a', `1`, '-', '-')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `1`, '-', '-')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "type: pad_right(n, `3`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right(n, `3`)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "type: pad_right('a', '3')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', '3')",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "type: pad_right('a', `3`, n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `3`, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_right('a', `-1`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `-1`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_right('a', `1.5`)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `1.5`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_right('a', `3`, 'ab')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `3`, 'ab')",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "value outside the accepted range: pad_right('a', `3`, '')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "pad_right('a', `3`, '')",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: pad_left and pad_right"
+	},
+	{
+		"description": "lower('ABC')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower('ABC')",
+		"result": "\"abc\"",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "upper('abc')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper('abc')",
+		"result": "\"ABC\"",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "lower('')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower('')",
+		"result": "\"\"",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "upper('')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper('')",
+		"result": "\"\"",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "lower of non-ASCII letters",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower('ÉΣ')",
+		"result": "\"éσ\"",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "upper of non-ASCII letters",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper('éσ')",
+		"result": "\"ÉΣ\"",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "lower leaves the dotted capital I unchanged",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower('İ')",
+		"result": "\"İ\"",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "upper leaves the sharp s unchanged",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper('ß')",
+		"result": "\"ß\"",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "upper maps a supplementary letter",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper('𐐨')",
+		"result": "\"𐐀\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "lower maps a supplementary letter",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower('𐐀')",
+		"result": "\"𐐨\"",
+		"escapeInsensitive": true,
+		"source": "strings are counted in code points (https://jmespath.org/specification.html)"
+	},
+	{
+		"description": "arity: lower()",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "arity: lower('a', 'b')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower('a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "arity: upper()",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "arity: upper('a', 'b')",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper('a', 'b')",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "type: lower(n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower(n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "type: lower(z)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "lower(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "type: upper(n)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper(n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: lower and upper"
+	},
+	{
+		"description": "type: upper(z)",
+		"document": "{\"p\":\"  hi  \",\"d\":\"xxhixx\",\"ws\":\"\\u00a0\\t hi \\n\",\"n\":5,\"z\":null,\"es\":\"\"}",
+		"expression": "upper(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: lower and upper"
+	}
+]

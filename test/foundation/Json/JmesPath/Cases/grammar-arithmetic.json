@@ -1,0 +1,543 @@
+[
+	{
+		"description": "addition",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + b",
+		"result": "13",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "subtraction",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a - b",
+		"result": "7",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "multiplication",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * b",
+		"result": "30",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "division",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a / `4`",
+		"result": "2.5",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "modulo",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a % b",
+		"result": "1",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "integer division",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a // b",
+		"result": "3",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "unary plus",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "+a",
+		"result": "10",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "unary minus",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-a",
+		"result": "-10",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "two unary minus signs",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "- -a",
+		"result": "10",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "subtraction without spaces",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a-b",
+		"result": "7",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "two hyphens subtract a negation",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a--b",
+		"result": "13",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "subtracting a negation",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a - -b",
+		"result": "13",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "mixed unary signs",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + - + b",
+		"result": "7",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "negated parentheses",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-(a - b)",
+		"result": "-7",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "unicode minus sign",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a − b",
+		"result": "7",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "unicode unary minus sign",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "−a",
+		"result": "-10",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "multiplication sign",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a × b",
+		"result": "30",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "division sign",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a ÷ `4`",
+		"result": "2.5",
+		"source": "JMESPath community specification: arithmetic expressions"
+	},
+	{
+		"description": "multiplication binds tighter than addition",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + b * `2`",
+		"result": "16",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "parentheses group an addition",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "(a + b) * `2`",
+		"result": "26",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "subtraction is left associative",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a - b - `2`",
+		"result": "5",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "division is left associative",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`100` / a / `5`",
+		"result": "2",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "multiplication and modulo are left associative",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * b % `4`",
+		"result": "2",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "integer division binds tighter than addition",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + b // `2`",
+		"result": "11",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "modulo binds tighter than subtraction",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a - b % `2`",
+		"result": "9",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "unary minus binds tighter than addition",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-a + b",
+		"result": "-7",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "unary minus after a multiplication",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * -b",
+		"result": "-30",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "index binds tighter than unary minus",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-arr[1]",
+		"result": "-2",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "dot binds tighter than unary minus",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-o.k",
+		"result": "-4",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "function call is an operand",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-abs(c)",
+		"result": "-7",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "arithmetic binds tighter than a comparator",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + b == `13`",
+		"result": "true",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "arithmetic on both sides of a comparator",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a - b > a % b",
+		"result": "true",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "arithmetic binds tighter than or",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "f || a + b",
+		"result": "13",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "a zero result is truthy",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a - a || b",
+		"result": "0",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "pipe ends an arithmetic expression",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + b | @ * `2`",
+		"result": "26",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "dot binds tighter than addition",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "o.k + `1`",
+		"result": "5",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "index and dot in an operand",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`1` + o.list[0].v",
+		"result": "6",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "star after an operand multiplies an indexed operand",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * arr[1]",
+		"result": "20",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "star after an operand multiplies a dotted operand",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * o.k",
+		"result": "40",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "star after an operand multiplies a path operand",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * o.list[0].v",
+		"result": "50",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "star after an operand multiplies a current node path",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a * @.b",
+		"result": "30",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "not binds tighter than arithmetic",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "!f + a",
+		"result": "null",
+		"source": "rule of this engine: ! binds tighter than the arithmetic operators"
+	},
+	{
+		"description": "not of a parenthesised sum",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "!(f + a)",
+		"result": "true",
+		"source": "JMESPath community specification: arithmetic operator precedence"
+	},
+	{
+		"description": "modulo takes the sign of a negative dividend",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "c % b",
+		"result": "-1",
+		"source": "rule of this engine: % and // truncate toward zero"
+	},
+	{
+		"description": "modulo with a negative divisor",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a % -b",
+		"result": "1",
+		"source": "rule of this engine: % and // truncate toward zero"
+	},
+	{
+		"description": "integer division truncates a negative quotient",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "c // b",
+		"result": "-2",
+		"source": "rule of this engine: % and // truncate toward zero"
+	},
+	{
+		"description": "integer division with a negative divisor",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`7` // `-2`",
+		"result": "-3",
+		"source": "rule of this engine: % and // truncate toward zero"
+	},
+	{
+		"description": "modulo of a fraction",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`7.5` % `2`",
+		"result": "1.5",
+		"source": "rule of this engine: % and // truncate toward zero"
+	},
+	{
+		"description": "integer division of a fraction",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`-1.5` // `1`",
+		"result": "-1",
+		"source": "rule of this engine: % and // truncate toward zero"
+	},
+	{
+		"description": "whole quotient has no decimal point",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`6` / `2`",
+		"result": "3",
+		"source": "rule of this engine: arithmetic computes in double and writes the shortest form"
+	},
+	{
+		"description": "whole product of a fraction has no decimal point",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`2` * `0.5`",
+		"result": "1",
+		"source": "rule of this engine: arithmetic computes in double and writes the shortest form"
+	},
+	{
+		"description": "fraction is written in its shortest form",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`1` / `4`",
+		"result": "0.25",
+		"source": "rule of this engine: arithmetic computes in double and writes the shortest form"
+	},
+	{
+		"description": "binary floating point sum",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`0.1` + `0.2`",
+		"result": "0.30000000000000004",
+		"source": "rule of this engine: arithmetic computes in double and writes the shortest form"
+	},
+	{
+		"description": "adding a string gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "s + a",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "adding null gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "n + a",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "adding a boolean gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "t + a",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "adding an array gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "arr + a",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "subtracting from an object gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "o - a",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "multiplying a missing field gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "zz * a",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "negating a string gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "-s",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "unary plus on a string gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "+s",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "adding to a projection gives null",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "p[*].v + `1`",
+		"result": "null",
+		"source": "rule of this engine: arithmetic on a value that is no number gives null"
+	},
+	{
+		"description": "division by zero",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a / `0`",
+		"error": "NotANumber",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "modulo by zero",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a % `0`",
+		"error": "NotANumber",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "integer division by zero",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a // `0`",
+		"error": "NotANumber",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "zero divided by zero",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`0` / `0`",
+		"error": "NotANumber",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "overflow",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "`1e308` * `10`",
+		"error": "NotANumber",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: power operator",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a ** b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: caret operator",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a ^ b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: ternary operator",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a ? b : c",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: missing right operand",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a +",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: missing factor",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a *",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: operator alone",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "+",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: two division operators",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a / / b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: en dash is no minus sign",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a – b",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	},
+	{
+		"description": "syntax: number without backticks",
+		"document": "{\"a\":10,\"b\":3,\"c\":-7,\"s\":\"abc\",\"t\":true,\"f\":false,\"n\":null,\"arr\":[1,2],\"o\":{\"k\":4,\"list\":[{\"v\":5}]},\"p\":[{\"v\":1},{\"v\":2}]}",
+		"expression": "a + 1",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: arithmetic errors"
+	}
+]

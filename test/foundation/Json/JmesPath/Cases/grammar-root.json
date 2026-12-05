@@ -1,0 +1,148 @@
+[
+	{
+		"description": "root is the whole document",
+		"document": "{\"a\":1}",
+		"expression": "$",
+		"result": "{\"a\":1}",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "field of the root",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "$.k",
+		"result": "2",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "space between root and dot",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "$ .k",
+		"result": "2",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root in a filter",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "list[?id == $.k].g",
+		"result": "[\"b\"]",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root after a pipe",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "a | $.k",
+		"result": "2",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root inside a projection",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "list[*].[id, $.k]",
+		"result": "[[1,2],[2,2]]",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root in a multiselect hash",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "a.{x: $.k, y: b}",
+		"result": "{\"x\":2,\"y\":1}",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root in a multiselect list after a dot",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "a.[$.k]",
+		"result": "[2]",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root in a function argument after a dot",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "a.abs($.k)",
+		"result": "2",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root in an expression reference",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "map(&$.k, `[1,2]`)",
+		"result": "[2,2]",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root bound to a variable",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "let $x = $.k in $x",
+		"result": "2",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "index on the root",
+		"document": "[5,6]",
+		"expression": "$[1]",
+		"result": "6",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "negated root field",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "-$.k",
+		"result": "-2",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "root field as an operand",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "`1` + $.k",
+		"result": "3",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "a name directly after the dollar is a variable",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "$k",
+		"error": "UndefinedVariable",
+		"phase": "evaluate",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "syntax: root after a dot",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "a.$",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "syntax: root after the current node",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "@.$",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "syntax: root in the middle of a path",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "a.$.k",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "syntax: two dollars",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "$$",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: root node"
+	},
+	{
+		"description": "syntax: root followed by a trailing dot",
+		"document": "{\"k\":2,\"a\":{\"b\":1},\"list\":[{\"id\":1,\"g\":\"a\"},{\"id\":2,\"g\":\"b\"}]}",
+		"expression": "$.",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: root node"
+	}
+]

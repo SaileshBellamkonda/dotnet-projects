@@ -1,0 +1,296 @@
+[
+  {
+    "description": "alias add",
+    "rule": {"add":[1,2,3]},
+    "data": null,
+    "result": 6,
+    "source": "This library: add is another name for +."
+  },
+  {
+    "description": "alias subtract",
+    "rule": {"subtract":[10,3]},
+    "data": null,
+    "result": 7,
+    "source": "This library: subtract is another name for -."
+  },
+  {
+    "description": "alias multiply",
+    "rule": {"multiply":[3,4]},
+    "data": null,
+    "result": 12,
+    "source": "This library: multiply is another name for *."
+  },
+  {
+    "description": "alias divide",
+    "rule": {"divide":[12,4]},
+    "data": null,
+    "result": 3,
+    "source": "This library: divide is another name for /."
+  },
+  {
+    "description": "alias mod",
+    "rule": {"mod":[10,3]},
+    "data": null,
+    "result": 1,
+    "source": "This library: mod is another name for %."
+  },
+  {
+    "description": "alias eq",
+    "rule": {"eq":[1,"1"]},
+    "data": null,
+    "result": true,
+    "source": "This library: eq is another name for ==."
+  },
+  {
+    "description": "alias ne",
+    "rule": {"ne":[1,2]},
+    "data": null,
+    "result": true,
+    "source": "This library: ne is another name for !=."
+  },
+  {
+    "description": "alias lt",
+    "rule": {"lt":[1,2,3]},
+    "data": null,
+    "result": true,
+    "source": "This library: lt is another name for <."
+  },
+  {
+    "description": "alias lessThan",
+    "rule": {"lessThan":[2,1]},
+    "data": null,
+    "result": false,
+    "source": "This library: lessThan is another name for <."
+  },
+  {
+    "description": "alias le",
+    "rule": {"le":[1,1]},
+    "data": null,
+    "result": true,
+    "source": "This library: le is another name for <=."
+  },
+  {
+    "description": "alias lessThanOrEqual",
+    "rule": {"lessThanOrEqual":[1,2,2]},
+    "data": null,
+    "result": true,
+    "source": "This library: lessThanOrEqual is another name for <=."
+  },
+  {
+    "description": "alias gt",
+    "rule": {"gt":[2,1]},
+    "data": null,
+    "result": true,
+    "source": "This library: gt is another name for >."
+  },
+  {
+    "description": "alias greaterThan",
+    "rule": {"greaterThan":[1,2]},
+    "data": null,
+    "result": false,
+    "source": "This library: greaterThan is another name for >."
+  },
+  {
+    "description": "alias ge",
+    "rule": {"ge":[2,2]},
+    "data": null,
+    "result": true,
+    "source": "This library: ge is another name for >=."
+  },
+  {
+    "description": "alias greaterThanOrEqual",
+    "rule": {"greaterThanOrEqual":[1,2]},
+    "data": null,
+    "result": false,
+    "source": "This library: greaterThanOrEqual is another name for >=."
+  },
+  {
+    "description": "alias not",
+    "rule": {"not":[true]},
+    "data": null,
+    "result": false,
+    "source": "This library: not is another name for !."
+  },
+  {
+    "description": "alias &&",
+    "rule": {"&&":[1,2]},
+    "data": null,
+    "result": 2,
+    "source": "This library: && is another name for and."
+  },
+  {
+    "description": "alias ||",
+    "rule": {"||":[0,"x"]},
+    "data": null,
+    "result": "x",
+    "source": "This library: || is another name for or."
+  },
+  {
+    "description": "alias add casts a single value",
+    "rule": {"add":"2"},
+    "data": null,
+    "result": 2,
+    "source": "This library: an alias has the same arguments and behaviour as its operator."
+  },
+  {
+    "description": "alias divide by zero is null",
+    "rule": {"divide":[1,0]},
+    "data": null,
+    "result": null,
+    "source": "This library: an alias has the same arguments and behaviour as its operator."
+  },
+  {
+    "description": "alias not takes a single value without an array",
+    "rule": {"not":false},
+    "data": null,
+    "result": true,
+    "source": "This library: an alias has the same arguments and behaviour as its operator."
+  },
+  {
+    "description": "alias eq with one argument is false",
+    "rule": {"eq":[1]},
+    "data": null,
+    "result": false,
+    "source": "This library: an alias behaves as the operator it names."
+  },
+  {
+    "description": "alias gt ignores a third argument",
+    "rule": {"gt":[1,2,3]},
+    "data": null,
+    "result": false,
+    "source": "This library: an alias behaves as the operator it names."
+  },
+  {
+    "description": "alias divide with one argument is null",
+    "rule": {"divide":[1]},
+    "data": null,
+    "result": null,
+    "source": "This library: an alias behaves as the operator it names."
+  },
+  {
+    "description": "alias mod ignores a third argument",
+    "rule": {"mod":[1,2,3]},
+    "data": null,
+    "result": 1,
+    "source": "This library: an alias behaves as the operator it names."
+  },
+  {
+    "description": "alias names are case sensitive",
+    "rule": {"lessthan":[1,2]},
+    "data": null,
+    "error": "parse",
+    "source": "This library: operator names are case sensitive."
+  },
+  {
+    "description": "alias add of nothing is zero",
+    "rule": {"add":[]},
+    "data": null,
+    "result": 0,
+    "source": "This library: an alias behaves as the operator it names."
+  },
+  {
+    "description": "alias && of nothing is null",
+    "rule": {"&&":[]},
+    "data": null,
+    "result": null,
+    "source": "This library: an alias behaves as the operator it names."
+  },
+  {
+    "description": "alias lt converts null to zero",
+    "rule": {"lt":[null,-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "alias lessThan reads a null upper bound as zero",
+    "rule": {"lessThan":[1,2,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "alias le of two nulls",
+    "rule": {"le":[null,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "alias lessThanOrEqual compares two arrays as text",
+    "rule": {"lessThanOrEqual":[[1],[1]]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "alias gt of a negative number and null is false",
+    "rule": {"gt":[-1,null]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "alias greaterThan of a two item array is false",
+    "rule": {"greaterThan":[[1,2],0]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an array or object first becomes its text."
+  },
+  {
+    "description": "alias ge of null and zero is true",
+    "rule": {"ge":[null,0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "alias greaterThanOrEqual of two nulls",
+    "rule": {"greaterThanOrEqual":[null,null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null converts to 0."
+  },
+  {
+    "description": "alias lt compares two strings by character",
+    "rule": {"lt":["10","9"]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "alias le of two strings of one value compares by character",
+    "rule": {"le":["1.0","1"]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: two texts compare by character, otherwise both are converted to numbers."
+  },
+  {
+    "description": "alias gt of a word and a number is false",
+    "rule": {"gt":["abc",1]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: a value that does not convert to a number compares false."
+  },
+  {
+    "description": "alias ge counts a boolean as a number",
+    "rule": {"ge":[true,0]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: true converts to 1 and false to 0."
+  },
+  {
+    "description": "alias lt reads an empty string as zero",
+    "rule": {"lt":["",-5]},
+    "data": null,
+    "result": false,
+    "source": "JSON Logic comparison: an empty text converts to 0."
+  },
+  {
+    "description": "alias ge of an empty string and null",
+    "rule": {"ge":["",null]},
+    "data": null,
+    "result": true,
+    "source": "JSON Logic comparison: null and an empty text both convert to 0."
+  }
+]

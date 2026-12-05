@@ -1,0 +1,492 @@
+[
+  {
+    "description": "var reads a property",
+    "rule": {"var":["a"]},
+    "data": {"a":1,"b":2},
+    "result": 1,
+    "source": "JSON Logic var: reads a value from the data by a dot-separated path."
+  },
+  {
+    "description": "var takes a single argument without an array",
+    "rule": {"var":"b"},
+    "data": {"a":1,"b":2},
+    "result": 2,
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "var returns the default for an absent name",
+    "rule": {"var":["z",26]},
+    "data": {"a":1},
+    "result": 26,
+    "source": "JSON Logic var: the second argument is the default."
+  },
+  {
+    "description": "var ignores the default when the name is present",
+    "rule": {"var":["a",26]},
+    "data": {"a":1},
+    "result": 1,
+    "source": "JSON Logic var: the second argument is the default."
+  },
+  {
+    "description": "var evaluates a default that is a rule",
+    "rule": {"var":["z",{"var":"a"}]},
+    "data": {"a":1},
+    "result": 1,
+    "source": "JSON Logic: arguments are rules."
+  },
+  {
+    "description": "var does not evaluate an unused default",
+    "rule": {"var":["a",{"*":[{"var":"big"},{"var":"big"}]}]},
+    "data": {"a":1,"big":79228162514264337593543950335},
+    "result": 1,
+    "source": "This library: the default is evaluated only when it is needed."
+  },
+  {
+    "description": "var reads a nested property",
+    "rule": {"var":"champ.name"},
+    "data": {"champ":{"name":"Fezzig","height":223}},
+    "result": "Fezzig",
+    "source": "JSON Logic var: reads a value from the data by a dot-separated path."
+  },
+  {
+    "description": "var reads an array item by number",
+    "rule": {"var":1},
+    "data": ["apple","banana","carrot"],
+    "result": "banana",
+    "source": "JSON Logic var: a number indexes an array."
+  },
+  {
+    "description": "var reads an array item inside a path",
+    "rule": {"var":"list.1"},
+    "data": {"list":["x","y"]},
+    "result": "y",
+    "source": "JSON Logic var: reads a value from the data by a dot-separated path."
+  },
+  {
+    "description": "var returns the default for an index past the end",
+    "rule": {"var":["list.5","d"]},
+    "data": {"list":["x","y"]},
+    "result": "d",
+    "source": "JSON Logic var: a value that is not there gives the default."
+  },
+  {
+    "description": "var returns null for an index past the end",
+    "rule": {"var":"list.5"},
+    "data": {"list":["x","y"]},
+    "result": null,
+    "source": "JSON Logic var: a value that is not there gives null."
+  },
+  {
+    "description": "var returns the default for a negative index in a path",
+    "rule": {"var":["list.-1","d"]},
+    "data": {"list":["x","y"]},
+    "result": "d",
+    "source": "JSON Logic var: a negative index is not found."
+  },
+  {
+    "description": "var returns the default for a negative number index",
+    "rule": {"var":[-1,"d"]},
+    "data": ["a","b"],
+    "result": "d",
+    "source": "JSON Logic var: a negative index is not found."
+  },
+  {
+    "description": "var returns null for a negative index without a default",
+    "rule": {"var":-1},
+    "data": ["a","b"],
+    "result": null,
+    "source": "JSON Logic var: a negative index is not found."
+  },
+  {
+    "description": "var reads a property whose name looks negative",
+    "rule": {"var":"-1"},
+    "data": {"-1":"x"},
+    "result": "x",
+    "source": "This library: on an object every path segment is a property name."
+  },
+  {
+    "description": "var does not find a named member of an array",
+    "rule": {"var":["list.first","d"]},
+    "data": {"list":["x"]},
+    "result": "d",
+    "source": "This library: an array has only numbered items."
+  },
+  {
+    "description": "var reads the length of a string",
+    "rule": {"var":["a.length","d"]},
+    "data": {"a":"abc"},
+    "result": 3,
+    "source": "JSON Logic var: length works on text and arrays."
+  },
+  {
+    "description": "var does not find a member of a number",
+    "rule": {"var":["a.b","d"]},
+    "data": {"a":5},
+    "result": "d",
+    "source": "This library: a number has no members."
+  },
+  {
+    "description": "var reads the length of an array",
+    "rule": {"var":"list.length"},
+    "data": {"list":["x","y"]},
+    "result": 2,
+    "source": "JSON Logic var: length works on text and arrays."
+  },
+  {
+    "description": "var returns the default for a step through null",
+    "rule": {"var":["a.b","d"]},
+    "data": {"a":null},
+    "result": "d",
+    "source": "JSON Logic var: a step through null gives the default."
+  },
+  {
+    "description": "var returns null for a step through null without a default",
+    "rule": {"var":"a.b"},
+    "data": {"a":null},
+    "result": null,
+    "source": "JSON Logic var: a step through null gives the default, and null without one."
+  },
+  {
+    "description": "var of a null path in an array returns the data",
+    "rule": {"var":[null,"d"]},
+    "data": {"a":1},
+    "result": {"a":1},
+    "source": "JSON Logic var: an absent, null or empty path gives the whole data."
+  },
+  {
+    "description": "var returns a present null and not the default",
+    "rule": {"var":["a","d"]},
+    "data": {"a":null},
+    "result": null,
+    "source": "JSON Logic var: a property that is present with null is returned."
+  },
+  {
+    "description": "var cannot reach a name that contains a dot",
+    "rule": {"var":"a.b"},
+    "data": {"a.b":1},
+    "result": null,
+    "source": "JSON Logic var: a dot separates path segments."
+  },
+  {
+    "description": "var with an empty path returns the data",
+    "rule": {"var":""},
+    "data": {"a":1},
+    "result": {"a":1},
+    "source": "JSON Logic var: an empty string returns the whole data."
+  },
+  {
+    "description": "var with no arguments returns the data",
+    "rule": {"var":[]},
+    "data": {"a":1},
+    "result": {"a":1},
+    "source": "JSON Logic var: no path returns the whole data."
+  },
+  {
+    "description": "var with a null path returns the data",
+    "rule": {"var":null},
+    "data": {"a":1},
+    "result": {"a":1},
+    "source": "JSON Logic var: a null path returns the whole data."
+  },
+  {
+    "description": "var returns scalar data",
+    "rule": {"var":""},
+    "data": "x",
+    "result": "x",
+    "source": "JSON Logic var: an empty string returns the whole data."
+  },
+  {
+    "description": "var returns the default when there is no data",
+    "rule": {"var":["a","d"]},
+    "data": null,
+    "result": "d",
+    "source": "JSON Logic var: a value that is not there gives the default."
+  },
+  {
+    "description": "var takes a computed path",
+    "rule": {"var":{"var":"which"}},
+    "data": {"which":"a","a":3},
+    "result": 3,
+    "source": "JSON Logic: arguments are rules."
+  },
+  {
+    "description": "var reads a number path as JavaScript writes it",
+    "rule": {"var":1.0},
+    "data": [[10,11],[20,21]],
+    "result": [20,21],
+    "source": "JSON Logic var: the path is the text of the number, so 1.0 is 1."
+  },
+  {
+    "description": "missing lists the absent names",
+    "rule": {"missing":["a","b"]},
+    "data": {"a":"apple","c":"carrot"},
+    "result": ["b"],
+    "source": "JSON Logic missing: returns the names that the data does not have."
+  },
+  {
+    "description": "missing is empty when every name is present",
+    "rule": {"missing":["a","b"]},
+    "data": {"a":"apple","b":"banana"},
+    "result": [],
+    "source": "JSON Logic missing: returns the names that the data does not have."
+  },
+  {
+    "description": "missing counts a null value as missing",
+    "rule": {"missing":["a"]},
+    "data": {"a":null},
+    "result": ["a"],
+    "source": "JSON Logic missing: null counts as missing."
+  },
+  {
+    "description": "missing counts an empty string as missing",
+    "rule": {"missing":["a"]},
+    "data": {"a":""},
+    "result": ["a"],
+    "source": "JSON Logic missing: an empty string counts as missing."
+  },
+  {
+    "description": "missing counts false and zero as present",
+    "rule": {"missing":["a","b"]},
+    "data": {"a":false,"b":0},
+    "result": [],
+    "source": "JSON Logic missing: returns the names that the data does not have."
+  },
+  {
+    "description": "missing counts an empty array as present",
+    "rule": {"missing":["a"]},
+    "data": {"a":[]},
+    "result": [],
+    "source": "JSON Logic missing: only an absent value, null and an empty string are missing."
+  },
+  {
+    "description": "missing follows dot-separated paths",
+    "rule": {"missing":["a.b","a.c"]},
+    "data": {"a":{"b":1}},
+    "result": ["a.c"],
+    "source": "JSON Logic missing: names are read as var paths."
+  },
+  {
+    "description": "missing takes a single name without an array",
+    "rule": {"missing":"a"},
+    "data": {},
+    "result": ["a"],
+    "source": "JSON Logic: a single argument need not be wrapped in an array."
+  },
+  {
+    "description": "missing takes the list from a variable",
+    "rule": {"missing":{"var":"required"}},
+    "data": {"required":["a","b"],"b":1},
+    "result": ["a"],
+    "source": "JSON Logic missing: a first argument that is an array is the list of names."
+  },
+  {
+    "description": "missing with no names is empty",
+    "rule": {"missing":[]},
+    "data": {"a":1},
+    "result": [],
+    "source": "JSON Logic missing: returns the names that the data does not have."
+  },
+  {
+    "description": "missing returns a name that is not a string",
+    "rule": {"missing":[0,"a"]},
+    "data": {"b":1},
+    "result": [0,"a"],
+    "source": "JSON Logic missing: returns the missing keys as given."
+  },
+  {
+    "description": "missing returns every name when there is no data",
+    "rule": {"missing":["a"]},
+    "data": null,
+    "result": ["a"],
+    "source": "JSON Logic missing: returns the names that the data does not have."
+  },
+  {
+    "description": "missing finds an index in array data",
+    "rule": {"missing":["0"]},
+    "data": ["x"],
+    "result": [],
+    "source": "JSON Logic missing: names are read as var paths."
+  },
+  {
+    "description": "missing takes only the first argument when it is a list",
+    "rule": {"missing":[["a"],"b"]},
+    "data": {},
+    "result": ["a"],
+    "source": "JSON Logic missing: a first argument that is an array is the key list."
+  },
+  {
+    "description": "missing_some of a null minimum is empty",
+    "rule": {"missing_some":[null,["a"]]},
+    "data": {},
+    "result": [],
+    "source": "JSON Logic missing_some: null converts to 0, which is always reached."
+  },
+  {
+    "description": "missing_some is empty when enough are present",
+    "rule": {"missing_some":[1,["a","b","c"]]},
+    "data": {"a":"apple"},
+    "result": [],
+    "source": "JSON Logic missing_some: needs a minimum number of the names and returns the absent ones otherwise."
+  },
+  {
+    "description": "missing_some lists the absent names when too few are present",
+    "rule": {"missing_some":[2,["a","b","c"]]},
+    "data": {"a":"apple"},
+    "result": ["b","c"],
+    "source": "JSON Logic missing_some: needs a minimum number of the names and returns the absent ones otherwise."
+  },
+  {
+    "description": "missing_some with a minimum of zero is empty",
+    "rule": {"missing_some":[0,["a"]]},
+    "data": {},
+    "result": [],
+    "source": "JSON Logic missing_some: needs a minimum number of the names and returns the absent ones otherwise."
+  },
+  {
+    "description": "missing_some counts a null value as missing",
+    "rule": {"missing_some":[1,["a"]]},
+    "data": {"a":null},
+    "result": ["a"],
+    "source": "JSON Logic missing_some: needs a minimum number of the names and returns the absent ones otherwise."
+  },
+  {
+    "description": "missing_some counts an empty string as missing",
+    "rule": {"missing_some":[1,["a"]]},
+    "data": {"a":""},
+    "result": ["a"],
+    "source": "JSON Logic missing_some: an empty string counts as missing."
+  },
+  {
+    "description": "missing_some lists the names when the minimum is not a number",
+    "rule": {"missing_some":["x",["a","b"]]},
+    "data": {"a":1},
+    "result": ["b"],
+    "source": "JSON Logic missing_some: a minimum that is not a number is never reached."
+  },
+  {
+    "description": "missing_some returns a name that is not a string as given",
+    "rule": {"missing_some":[1,[5]]},
+    "data": {},
+    "result": [5],
+    "source": "This library: a name that is not a string is missing and is returned as given."
+  },
+  {
+    "description": "missing_some takes the names from a variable",
+    "rule": {"missing_some":[2,{"var":"keys"}]},
+    "data": {"keys":["a","b"],"a":1},
+    "result": ["b"],
+    "source": "JSON Logic: arguments are rules."
+  },
+  {
+    "description": "missing_some ignores a third argument",
+    "rule": {"missing_some":[1,["a"],2]},
+    "data": {},
+    "result": ["a"],
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "unknown operator is an error",
+    "rule": {"nope":[1]},
+    "data": null,
+    "error": "parse",
+    "source": "JSON Logic: an object with exactly one key is an operation, and an unrecognised operation is an error."
+  },
+  {
+    "description": "unknown operator in an argument is an error",
+    "rule": {"if":[true,1,{"nope":[]}]},
+    "data": null,
+    "error": "parse",
+    "source": "JSON Logic: an object with exactly one key is an operation, and an unrecognised operation is an error."
+  },
+  {
+    "description": "unknown operator inside a literal array is an error",
+    "rule": [1,{"nope":1}],
+    "data": null,
+    "error": "parse",
+    "source": "JSON Logic: an object with exactly one key is an operation, and an unrecognised operation is an error."
+  },
+  {
+    "description": "single-key object is not a literal",
+    "rule": {"a":1},
+    "data": null,
+    "error": "parse",
+    "source": "JSON Logic: an object with exactly one key is an operation, and an unrecognised operation is an error."
+  },
+  {
+    "description": "operator names are case sensitive",
+    "rule": {"Var":"a"},
+    "data": {"a":1},
+    "error": "parse",
+    "source": "JSON Logic: an object with exactly one key is an operation, and an unrecognised operation is an error."
+  },
+  {
+    "description": "empty operator name is unknown",
+    "rule": {"":1},
+    "data": null,
+    "error": "parse",
+    "source": "JSON Logic: an object with exactly one key is an operation, and an unrecognised operation is an error."
+  },
+  {
+    "description": "empty object is a literal",
+    "rule": {},
+    "data": null,
+    "result": {},
+    "source": "JSON Logic: only an object with exactly one key is an operation."
+  },
+  {
+    "description": "object with two keys is a literal and is not evaluated",
+    "rule": {"a":{"var":"x"},"b":2},
+    "data": {"x":1},
+    "result": {"a":{"var":"x"},"b":2},
+    "source": "JSON Logic: only an object with exactly one key is an operation."
+  },
+  {
+    "description": "number rule returns itself",
+    "rule": 1,
+    "data": null,
+    "result": 1,
+    "source": "JSON Logic: a value that is not an operation is its own result."
+  },
+  {
+    "description": "string rule returns itself",
+    "rule": "a",
+    "data": null,
+    "result": "a",
+    "source": "JSON Logic: a value that is not an operation is its own result."
+  },
+  {
+    "description": "boolean rule returns itself",
+    "rule": true,
+    "data": null,
+    "result": true,
+    "source": "JSON Logic: a value that is not an operation is its own result."
+  },
+  {
+    "description": "null rule returns null",
+    "rule": null,
+    "data": {"a":1},
+    "result": null,
+    "source": "This library: the null rule returns null."
+  },
+  {
+    "description": "array rule is evaluated item by item",
+    "rule": [{"var":"a"},[{"var":"a"}],"x"],
+    "data": {"a":1},
+    "result": [1,[1],"x"],
+    "source": "JSON Logic: the items of an array are rules."
+  },
+  {
+    "description": "var ignores a third argument",
+    "rule": {"var":["a",1,2]},
+    "data": {},
+    "result": 1,
+    "source": "JSON Logic: every argument count is accepted and extra arguments are ignored."
+  },
+  {
+    "description": "missing with an array first argument does not evaluate the other arguments",
+    "rule": {"missing":[["a"],{"max":[{"var":"huge"}]}]},
+    "data": {"huge":1e40},
+    "result": ["a"],
+    "source": "JSON Logic: arguments that are not used are not evaluated."
+  }
+]

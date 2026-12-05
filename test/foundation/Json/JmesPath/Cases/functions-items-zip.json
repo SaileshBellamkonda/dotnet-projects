@@ -1,0 +1,210 @@
+[
+	{
+		"description": "items(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items(o)",
+		"result": "[[\"b\",2],[\"a\",1]]",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "items(`{}`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items(`{}`)",
+		"result": "[]",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "items(`{\"a\":null}`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items(`{\"a\":null}`)",
+		"result": "[[\"a\",null]]",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "arity: items()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "arity: items(o, o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items(o, o)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "type: items(x)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items(x)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "type: items(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "items(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "from_items(pairs)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(pairs)",
+		"result": "{\"k\":1,\"j\":2}",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "from_items(`[]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[]`)",
+		"result": "{}",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "from_items(`[[\"a\",null]]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[[\"a\",null]]`)",
+		"result": "{\"a\":null}",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "from_items(items(o))",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(items(o))",
+		"result": "{\"b\":2,\"a\":1}",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "from_items keeps the last of two equal keys",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[[\"a\",1],[\"a\",2]]`)",
+		"result": "{\"a\":2}",
+		"source": "rule of this engine: the last of two equal keys wins"
+	},
+	{
+		"description": "arity: from_items()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "arity: from_items(pairs, pairs)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(pairs, pairs)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "type: from_items(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(o)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "type: from_items(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "type: from_items(`[\"ab\"]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[\"ab\"]`)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "entry that is no pair of a string and a value: from_items(`[[\"a\"]]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[[\"a\"]]`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "entry that is no pair of a string and a value: from_items(`[[\"a\",1,2]]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[[\"a\",1,2]]`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "entry that is no pair of a string and a value: from_items(`[[1,2]]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "from_items(`[[1,2]]`)",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: items and from_items"
+	},
+	{
+		"description": "zip(x, y)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(x, y)",
+		"result": "[[1,\"a\"],[2,\"b\"]]",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "zip(x)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(x)",
+		"result": "[[1],[2],[3]]",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "zip(x, y, x)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(x, y, x)",
+		"result": "[[1,\"a\",1],[2,\"b\",2]]",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "zip(x, `[]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(x, `[]`)",
+		"result": "[]",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "zip(`[null]`, `[1]`)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(`[null]`, `[1]`)",
+		"result": "[[null,1]]",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "arity: zip()",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "type: zip(x, n)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(x, n)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "type: zip(o)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(o)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: zip"
+	},
+	{
+		"description": "type: zip(z)",
+		"document": "{\"o\":{\"b\":2,\"a\":1},\"pairs\":[[\"k\",1],[\"j\",2]],\"x\":[1,2,3],\"y\":[\"a\",\"b\"],\"n\":5,\"z\":null}",
+		"expression": "zip(z)",
+		"error": "InvalidType",
+		"source": "JMESPath community specification: zip"
+	}
+]

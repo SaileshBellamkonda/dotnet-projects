@@ -1,0 +1,250 @@
+[
+	{
+		"description": "number literal",
+		"document": "{\"a\":1}",
+		"expression": "`1`",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "negative number literal",
+		"document": "{\"a\":1}",
+		"expression": "`-5`",
+		"result": "-5",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "string literal",
+		"document": "{\"a\":1}",
+		"expression": "`\"x\"`",
+		"result": "\"x\"",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "boolean literal",
+		"document": "{\"a\":1}",
+		"expression": "`true`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "null literal",
+		"document": "{\"a\":1}",
+		"expression": "`null`",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "array literal",
+		"document": "{\"a\":1}",
+		"expression": "`[1,\"a\",{\"b\":null}]`",
+		"result": "[1,\"a\",{\"b\":null}]",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "object literal is written compactly",
+		"document": "{\"a\":1}",
+		"expression": "`{ \"k\": [ 1 , 2 ] }`",
+		"result": "{\"k\":[1,2]}",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "spaces around a literal value",
+		"document": "{\"a\":1}",
+		"expression": "` 1 `",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "escaped backtick in a literal",
+		"document": "{\"a\":1}",
+		"expression": "`\"a\\`b\"`",
+		"result": "\"a`b\"",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "unicode escape in a literal",
+		"document": "{\"a\":1}",
+		"expression": "`\"\\u0041\"`",
+		"result": "\"A\"",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "field of a literal",
+		"document": "{\"a\":1}",
+		"expression": "`{\"a\":2}`.a",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "index of a literal",
+		"document": "{\"a\":1}",
+		"expression": "`[1,2]`[1]",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "projection of a literal",
+		"document": "{\"a\":1}",
+		"expression": "`[{\"a\":1}]`[*].a",
+		"result": "[1]",
+		"source": "https://jmespath.org/specification.html (literals)"
+	},
+	{
+		"description": "duplicate key in an object literal keeps the last",
+		"document": "{\"a\":1}",
+		"expression": "`{\"a\":1,\"a\":2}`",
+		"result": "{\"a\":2}",
+		"source": "behaviour of the previous implementation; the specification is silent"
+	},
+	{
+		"description": "number literal keeps its text",
+		"document": "{\"a\":1}",
+		"expression": "`1.50`",
+		"result": "1.50",
+		"source": "rule of this engine: a number keeps its source text"
+	},
+	{
+		"description": "exponent literal keeps its text",
+		"document": "{\"a\":1}",
+		"expression": "`1e2`",
+		"result": "1e2",
+		"source": "rule of this engine: a number keeps its source text"
+	},
+	{
+		"description": "syntax: legacy unquoted literal",
+		"document": "{\"a\":1}",
+		"expression": "`foo`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "syntax: empty literal",
+		"document": "{\"a\":1}",
+		"expression": "``",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "syntax: incomplete JSON in a literal",
+		"document": "{\"a\":1}",
+		"expression": "`{`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "syntax: two values in a literal",
+		"document": "{\"a\":1}",
+		"expression": "`1 2`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "syntax: single quotes in a literal",
+		"document": "{\"a\":1}",
+		"expression": "`'a'`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "syntax: trailing comma in a literal",
+		"document": "{\"a\":1}",
+		"expression": "`[1,]`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "syntax: unterminated literal",
+		"document": "{\"a\":1}",
+		"expression": "`1",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "JMESPath community specification: literals must be JSON"
+	},
+	{
+		"description": "raw string",
+		"document": "{\"a\":1}",
+		"expression": "'a b'",
+		"result": "\"a b\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "empty raw string",
+		"document": "{\"a\":1}",
+		"expression": "''",
+		"result": "\"\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "escaped quote in a raw string",
+		"document": "{\"a\":1}",
+		"expression": "'a\\'b'",
+		"result": "\"a'b\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "escaped backslash in a raw string",
+		"document": "{\"a\":1}",
+		"expression": "'a\\\\b'",
+		"result": "\"a\\\\b\"",
+		"source": "JMESPath community specification: raw string literals"
+	},
+	{
+		"description": "other backslashes in a raw string are kept",
+		"document": "{\"a\":1}",
+		"expression": "'a\\nb'",
+		"result": "\"a\\\\nb\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "backticks in a raw string",
+		"document": "{\"a\":1}",
+		"expression": "'`a`'",
+		"result": "\"`a`\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "double quotes in a raw string",
+		"document": "{\"a\":1}",
+		"expression": "'\"q\"'",
+		"result": "\"\\\"q\\\"\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "non-ASCII raw string is written unescaped",
+		"document": "{\"a\":1}",
+		"expression": "'é'",
+		"result": "\"é\"",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "supplementary character in a raw string",
+		"document": "{\"a\":1}",
+		"expression": "'𝄞'",
+		"result": "\"𝄞\"",
+		"escapeInsensitive": true,
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "syntax: unterminated raw string",
+		"document": "{\"a\":1}",
+		"expression": "'abc",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	},
+	{
+		"description": "syntax: raw string ending in an escaped quote",
+		"document": "{\"a\":1}",
+		"expression": "'a\\'",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (raw string literals)"
+	}
+]

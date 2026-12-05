@@ -1,0 +1,541 @@
+[
+	{
+		"description": "equal numbers",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num == `5`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "unequal operator on equal numbers",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num != `5`",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "equal strings",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "s == 'abc'",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "objects compare by content whatever the key order",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "obj == `{\"y\":[1,{\"z\":2}],\"x\":1}`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "arrays compare in order",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "arr == `[2,1]`",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "null equals null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "n == `null`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "missing field equals null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "zz == `null`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "number does not equal a string",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "`1` == `\"1\"`",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "boolean does not equal a number",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "`true` == `1`",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "empty array does not equal empty object",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "ea == eo",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "less than",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num < `6`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "less than or equal",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num <= `5`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "greater than",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num > `4`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "greater than or equal that fails",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num >= `6`",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "ordering a number against a string gives null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "s < num",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "ordering a boolean gives null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "t < num",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "ordering arrays gives null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "arr < arr",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "ordering null gives null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "n < `1`",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "ordering an object gives null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "obj > `1`",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "filter drops elements that cannot be ordered",
+		"document": "[0,2,\"3\",null,5]",
+		"expression": "[?@ > `1`]",
+		"result": "[2,5]",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "syntax: single equals sign",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num = `5`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "syntax: three equals signs",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num === `5`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "syntax: angle brackets as unequal",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num <> `5`",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "syntax: comparator without a left side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "== num",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "syntax: comparator without a right side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num ==",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (comparators)"
+	},
+	{
+		"description": "strings are ordered",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "s < 'abd'",
+		"result": "true",
+		"source": "extension the previous implementation accepts: strings are ordered by code point"
+	},
+	{
+		"description": "upper case sorts before lower case",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "'Z' < 'a'",
+		"result": "true",
+		"source": "extension the previous implementation accepts: strings are ordered by code point"
+	},
+	{
+		"description": "a prefix sorts first",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "'a' < 'ab'",
+		"result": "true",
+		"source": "extension the previous implementation accepts: strings are ordered by code point"
+	},
+	{
+		"description": "the empty string sorts first",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "'' < 'a'",
+		"result": "true",
+		"source": "extension the previous implementation accepts: strings are ordered by code point"
+	},
+	{
+		"description": "equal strings are greater than or equal",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "'a' >= 'a'",
+		"result": "true",
+		"source": "extension the previous implementation accepts: strings are ordered by code point"
+	},
+	{
+		"description": "string order follows code points",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "'～' < '𝄞'",
+		"result": "true",
+		"source": "extension the previous implementation accepts: strings are ordered by code point"
+	},
+	{
+		"description": "or gives the right side for a false left side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "f || num",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "or gives a truthy left side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num || f",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "or chains to the first truthy value",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "n || es || 'd'",
+		"result": "\"d\"",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "or gives the last value when all are falsy",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "f || n",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "and gives the right side for a truthy left side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "t && num",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "and gives a false left side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "f && num",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "and gives a null left side",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "n && num",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "empty string is falsy",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "es && num",
+		"result": "\"\"",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "empty array is falsy",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "ea && num",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "empty object is falsy",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "eo && num",
+		"result": "{}",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "zero is truthy for and",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "z && num",
+		"result": "5",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "zero is truthy for or",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "z || num",
+		"result": "0",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of true",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!t",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of false",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!f",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of null",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!n",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of an empty string",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!es",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of an empty array",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!ea",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of an empty object",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!eo",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of zero",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!z",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of a string",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!s",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of an array",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!arr",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "not of a missing field",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!zz",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "double negation",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!!num",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: not without an operand",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: trailing or",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num ||",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: leading or",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "|| num",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: trailing and",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num &&",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: single ampersand between values",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num & s",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: three bars",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num ||| s",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: unclosed parenthesis",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "(num",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: unopened parenthesis",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num)",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "syntax: empty parentheses",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "()",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (or, and, not expressions)"
+	},
+	{
+		"description": "and binds tighter than or",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "t || f && f",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "parentheses override precedence",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "(t || f) && f",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "comparator binds tighter than or",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num == `4` || num == `5`",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "comparator binds tighter than and",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "num == `5` && s == 'abc'",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "not binds tighter than a comparator",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!arr == `true`",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "not binds tighter than and",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!f && f",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "dot binds tighter than not",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!a.b",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "index binds tighter than not",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!arr[0]",
+		"result": "false",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "not applies before a pipe",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!f | [@]",
+		"result": "[true]",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "a projection binds tighter than not",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "!arr[?@ > `5`]",
+		"result": "true",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "pipe binds loosest",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "f || arr | [0]",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	},
+	{
+		"description": "parenthesised expression takes an index",
+		"document": "{\"t\":true,\"f\":false,\"n\":null,\"z\":0,\"es\":\"\",\"ea\":[],\"eo\":{},\"s\":\"abc\",\"num\":5,\"arr\":[1,2],\"obj\":{\"x\":1,\"y\":[1,{\"z\":2}]},\"a\":{\"b\":true}}",
+		"expression": "(f || arr)[1]",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (operator precedence)"
+	}
+]

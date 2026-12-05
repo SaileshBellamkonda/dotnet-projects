@@ -1,0 +1,377 @@
+[
+	{
+		"description": "first element",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[0]",
+		"result": "0",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "last element",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[4]",
+		"result": "4",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "negative index counts from the end",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[-1]",
+		"result": "4",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "negative index reaching the start",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[-5]",
+		"result": "0",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index past the end gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[5]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "negative index past the start gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[-6]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index on an array document",
+		"document": "[1,2]",
+		"expression": "[1]",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "spaces inside brackets are ignored",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[ 1 ]",
+		"result": "1",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index followed by a field",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "p[1].a",
+		"result": "2",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index on a string gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[0]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index on a number gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "num[0]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index on an object gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "obj[0]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "index on a missing field gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "zz[0]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "syntax: fractional index",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[0.5]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "syntax: minus without a number",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[-]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "syntax: identifier as an index",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[a]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "syntax: unterminated bracket",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "syntax: missing closing bracket",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[1",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "syntax: closing bracket alone",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (index expressions)"
+	},
+	{
+		"description": "slice with start and stop",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[1:3]",
+		"result": "[1,2]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with stop only",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[:2]",
+		"result": "[0,1]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with start only",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[3:]",
+		"result": "[3,4]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice of everything",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[:]",
+		"result": "[0,1,2,3,4]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with a step",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[::2]",
+		"result": "[0,2,4]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with a negative step reverses",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[::-1]",
+		"result": "[4,3,2,1,0]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with a negative step of two",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[::-2]",
+		"result": "[4,2,0]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with a negative start",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[-2:]",
+		"result": "[3,4]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice with a negative stop",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[:-2]",
+		"result": "[0,1,2]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice backwards between two positions",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[4:1:-1]",
+		"result": "[4,3,2]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice stop past the end is clamped",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[1:10]",
+		"result": "[1,2,3,4]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice start before the beginning is clamped",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[-100:2]",
+		"result": "[0,1]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice start past the end is empty",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[10:]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice stop before start is empty",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[3:1]",
+		"result": "[]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "array slice projects what follows",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "p[1:].a",
+		"result": "[2,3]",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice of a number gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "num[0:2]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice of an object gives null",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "obj[0:2]",
+		"result": "null",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "slice step zero on an array",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[::0]",
+		"error": "InvalidValue",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "syntax: slice with three colons",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[1:2:3:4]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "syntax: identifier as a slice bound",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[1:a]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "syntax: fractional slice step",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "arr[::1.5]",
+		"error": "Syntax",
+		"phase": "parse",
+		"source": "https://jmespath.org/specification.html (slices)"
+	},
+	{
+		"description": "string slice",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[1:3]",
+		"result": "\"bc\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice of everything",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[:]",
+		"result": "\"abcde\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice reversed",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[::-1]",
+		"result": "\"edcba\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice from the end",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[-2:]",
+		"result": "\"de\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice with a step",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[::2]",
+		"result": "\"ace\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice past the end is empty",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[10:]",
+		"result": "\"\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice counts a supplementary character once",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "u[1:2]",
+		"result": "\"𝄞\"",
+		"escapeInsensitive": true,
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice after a supplementary character",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "u[2:]",
+		"result": "\"bc\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice reversed keeps a surrogate pair whole",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "u[::-1]",
+		"result": "\"cb𝄞a\"",
+		"escapeInsensitive": true,
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice does not start a projection",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[0:2].a",
+		"result": "null",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "string slice of a raw string",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "'abc'[0:2]",
+		"result": "\"ab\"",
+		"source": "JMESPath community specification: string slices"
+	},
+	{
+		"description": "slice step zero on a string",
+		"document": "{\"arr\":[0,1,2,3,4],\"s\":\"abcde\",\"u\":\"a𝄞bc\",\"num\":5,\"obj\":{\"x\":1},\"p\":[{\"a\":1},{\"a\":2},{\"a\":3}]}",
+		"expression": "s[::0]",
+		"error": "InvalidValue",
+		"source": "JMESPath community specification: string slices"
+	}
+]
