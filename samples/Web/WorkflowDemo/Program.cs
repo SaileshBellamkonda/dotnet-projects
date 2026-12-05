@@ -1,0 +1,273 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Web.WorkflowDemo.Orders;
+using GoldBull.Web.WorkflowDemo.Platform;
+using GoldBull.Web.WorkflowDemo.Support;
+using GoldBull.Workflow.Api.Configuration;
+
+namespace GoldBull.Web.WorkflowDemo;
+
+/// <summary>
+/// The workflow demo's entry point. Each <c>#region</c> name says one purpose; a name appears where the services are
+/// registered and, where there is something to map, again after <c>Build()</c>.
+/// </summary>
+internal sealed class Program
+{
+	[SuppressMessage("Style", "VSTHRD200:Use \"Async\" suffix for async methods", Justification = "Cannot suffix a Main function with Async")]
+	private static async Task<int> Main(string[] args)
+	{
+		try
+		{
+			RunningDemo demo = await StartAsync(args).ConfigureAwait(false);
+			await using (demo.ConfigureAwait(false))
+			{
+				await demo.WaitForShutdownAsync().ConfigureAwait(false);
+			}
+
+			return 0;
+		}
+		catch (DemoStartupException exception)
+		{
+			await Console.Error.WriteLineAsync(exception.Message).ConfigureAwait(false);
+			return 1;
+		}
+	}
+
+	/// <summary>Builds the web app that serves the REST API and runs the workers, without starting it.</summary>
+	/// <param name="args">The command line, which is a source of configuration.</param>
+	/// <param name="seams">What starts a database and what checks a given one, or <see langword="null"/> for PostgreSQL.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A task that returns the app. Disposing it removes the database container the demo started.</returns>
+	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
+	internal static async Task<WebApplication> BuildApiAppAsync(string[] args, DemoDatabaseSeams? seams = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(args);
+
+		WebApplicationBuilder builder = CreateBuilder(args);
+
+		#region demo-configuration
+		DemoOptions demo = DemoOptions.Read(builder.Configuration, builder.Environment);
+		builder.WebHost.UseUrls(demo.ApiUrl);
+		#endregion
+
+		#region workflow-database
+		DemoDatabase database = await DemoDatabase.OpenAsync(demo.ConnectionString, seams ?? DemoDatabaseSeams.PostgreSql, cancellationToken).ConfigureAwait(false);
+		builder.Services.AddSingleton(_ => database);
+		builder.Services.AddNpgsqlDataSource(database.ConnectionString);
+		#endregion
+
+		#region workflow-store
+		foreach (string hub in DemoHubs.All)
+		{
+			builder.Services.AddPostgreSqlWorkflowStore(options => options.HubName = hub, serviceKey: hub);
+		}
+		#endregion
+
+		#region workflow-client
+		foreach (string hub in DemoHubs.All)
+		{
+			builder.Services.AddWorkflowClient(serviceKey: hub);
+		}
+		#endregion
+
+		#region workflow-worker
+		builder.Services.AddOrderSteps();
+		builder.Services.AddWorkflowWorker(OrdersHubRegistration.Register, serviceKey: DemoHubs.ORDERS);
+		builder.Services.AddSupportSteps();
+		builder.Services.AddWorkflowWorker(SupportHubRegistration.Register, serviceKey: DemoHubs.SUPPORT);
+		builder.Services.AddPlatformSteps();
+		builder.Services.AddWorkflowWorker(PlatformHubRegistration.Register, serviceKey: DemoHubs.PLATFORM);
+		#endregion
+
+		#region workflow-approvals
+		builder.Services.AddSingleton<IWorkflowApprovalAuthorizer, DemoApprovalAuthorizer>();
+		builder.Services.AddSingleton<IWorkflowApprovalUserResolver, DemoApprovalUserResolver>();
+		builder.Services.AddWorkflowApprovalGate(
+			static provider => new DemoApprovalGate(provider.GetRequiredService<ILogger<DemoApprovalGate>>()),
+			serviceKey: DemoHubs.ORDERS);
+		#endregion
+
+		#region workflow-maintenance
+		foreach (string hub in DemoHubs.All)
+		{
+			builder.Services.AddWorkflowStoreMaintenance(serviceKey: hub);
+		}
+		#endregion
+
+		#region workflow-api
+		// Written out here rather than bound: the screens' app reads a section of the same name from the same files. No
+		// sign-in and no API keys: the demo is for one person on one machine.
+		builder.Services.AddWorkflowApi(
+			new WorkflowApiOptions
+			{
+				TaskHubs = DemoHubs.All.ToDictionary(static hub => hub, static hub => new TaskHubOptions { HubName = hub }, StringComparer.OrdinalIgnoreCase),
+				Authentication = new WorkflowApiAuthenticationOptions { DisableAuthorization = true },
+				EnableAdmin = true,
+				EnableApprovals = true,
+			},
+			builder.Environment);
+		#endregion
+
+		#region workflow-observability
+		string? otlpEndpoint = builder.Configuration["Observability:OtlpEndpoint"];
+		builder.Services.AddWorkflowObservability(observability =>
+		{
+			observability.ServiceName = "GoldBull.Web.WorkflowDemo";
+			observability.OtlpEndpoint = string.IsNullOrWhiteSpace(otlpEndpoint) ? null : new Uri(otlpEndpoint);
+		});
+		#endregion
+
+		#region workflow-health
+		IHealthChecksBuilder healthChecks = builder.Services.AddHealthChecks();
+		foreach (string hub in DemoHubs.All)
+		{
+			healthChecks.AddWorkflowStoreHealthCheck($"workflow-store:{hub}", serviceKey: hub);
+			healthChecks.AddWorkflowWorkerHealthCheck($"workflow-worker:{hub}", serviceKey: hub);
+		}
+		#endregion
+
+		#region workflow-demo-seed
+		// After the workers, which create their hubs when they start.
+		if (demo.Seed)
+		{
+			builder.Services.AddHostedService<DemoSeeder>();
+		}
+		#endregion
+
+		WebApplication app = builder.Build();
+
+		#region workflow-database
+		// Resolved first, so that the app disposes it last: the container goes after everything that used it.
+		_ = app.Services.GetRequiredService<DemoDatabase>();
+		if (database.IsContainer)
+		{
+			DemoLog.DatabaseInContainer(app.Logger);
+		}
+		else
+		{
+			DemoLog.DatabaseGiven(app.Logger);
+		}
+		#endregion
+
+		#region workflow-api
+		app.UseDemoOriginCheck();
+		app.MapWorkflowApi();
+		app.MapWorkflowAdminApi();
+		#endregion
+
+		#region workflow-approvals
+		app.MapWorkflowApprovalApi();
+		#endregion
+
+		#region workflow-health
+		app.MapHealthChecks("/health");
+		#endregion
+
+		return app;
+	}
+
+	/// <summary>Builds the web app that serves the screens, without starting it.</summary>
+	/// <param name="args">The command line, which is a source of configuration.</param>
+	/// <param name="apiAddress">Where the API app listens.</param>
+	/// <returns>The app.</returns>
+	/// <exception cref="DemoStartupException">The demo cannot run with this environment or configuration.</exception>
+	internal static WebApplication BuildUiApp(string[] args, Uri apiAddress)
+	{
+		ArgumentNullException.ThrowIfNull(args);
+		ArgumentNullException.ThrowIfNull(apiAddress);
+
+		WebApplicationBuilder builder = CreateBuilder(args);
+
+		#region demo-configuration
+		DemoOptions demo = DemoOptions.Read(builder.Configuration, builder.Environment);
+		builder.WebHost.UseUrls(demo.UiUrl);
+
+		// Added last, so that nothing the two apps share, a file or a variable, can point the screens elsewhere.
+		builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+		{
+			["WorkflowApi:BaseAddress"] = apiAddress.AbsoluteUri,
+			["WorkflowUi:DefaultTaskHub"] = DemoHubs.ORDERS,
+			["Authentication:Mode"] = "Development",
+			["Ui:RenderMode"] = "Server",
+		});
+		#endregion
+
+		#region workflow-ui
+		builder.Services.AddUiShell(static options =>
+		{
+			options.ProductName = "Workflow demo";
+			options.StartPage = "hubs";
+		});
+		// Everybody is one fixed user; the mode is refused outside Development.
+		builder.AddUiShellServer("Authentication");
+		builder.Services.AddWorkflowUi(builder.Configuration);
+		builder.Services.AddWorkflowApprovalsUi();
+		#endregion
+
+		WebApplication app = builder.Build();
+
+		#region workflow-ui
+		app.Services.VerifyUiHost();
+		app.UseDemoOriginCheck();
+		// No HTTPS redirection: the two apps speak plain HTTP to each other over loopback.
+		app.MapUiShellServer<ShellDocument>();
+		#endregion
+
+		return app;
+	}
+
+	/// <summary>Builds and starts the demo.</summary>
+	/// <param name="args">The command line, which is a source of configuration.</param>
+	/// <param name="seams">What starts a database and what checks a given one, or <see langword="null"/> for PostgreSQL.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A task that returns the running demo, which the caller disposes.</returns>
+	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
+	internal static async Task<RunningDemo> StartAsync(string[] args, DemoDatabaseSeams? seams = null, CancellationToken cancellationToken = default)
+	{
+		WebApplication api = await BuildApiAppAsync(args, seams, cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await api.StartAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			await api.DisposeAsync().ConfigureAwait(false);
+			throw;
+		}
+
+		WebApplication? ui = null;
+		try
+		{
+			ui = BuildUiApp(args, new Uri(api.Urls.First()));
+			await ui.StartAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			if (ui is not null)
+			{
+				await ui.DisposeAsync().ConfigureAwait(false);
+			}
+
+			await api.StopAsync(CancellationToken.None).ConfigureAwait(false);
+			await api.DisposeAsync().ConfigureAwait(false);
+			throw;
+		}
+
+		RunningDemo demo = new(api, ui);
+		string screens = demo.UiAddress.AbsoluteUri;
+		string rest = demo.ApiAddress.AbsoluteUri;
+		DemoLog.Ready(ui.Logger, screens, rest);
+		return demo;
+	}
+
+	// Named after this assembly and rooted beside it, whoever the process's entry point is: the tests build the apps too.
+	private static WebApplicationBuilder CreateBuilder(string[] args) => WebApplication.CreateBuilder(new WebApplicationOptions
+	{
+		Args = args,
+		ApplicationName = typeof(Program).Assembly.GetName().Name,
+		ContentRootPath = AppContext.BaseDirectory,
+	});
+}

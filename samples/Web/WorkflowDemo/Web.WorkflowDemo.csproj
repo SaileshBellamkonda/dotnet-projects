@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.WorkflowDemo
+	The workflow engine in one process with an online shop as the scenario: one web app serves the REST API of three task
+	hubs and runs their workers, a second one serves the workflow screens and calls the first over loopback HTTP. It keeps
+	everything in PostgreSQL: a container it starts itself, or the database of Demo:PostgreSql:ConnectionString. It turns
+	authorization off, so it starts in the Development environment only and listens on loopback addresses only.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<!--
+			The web SDK takes the Blazor script (_framework/blazor.web.js) only for a project with .razor files of its own.
+			This one has none: its pages are in Workflow.Ui and the document comes from the shell.
+		-->
+		<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+		<!-- The database the demo starts when it is given none. -->
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Approvals\Workflow.Ui.Approvals.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+	</ItemGroup>
+
+	<!-- The scripts the demo applies to the container it starts. It runs none against a database it is given. -->
+	<ItemGroup Label="Schema scripts">
+		<None Include="..\..\..\database\postgresql\core.pgsql" Link="database\core.pgsql" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\database\postgresql\workflow.pgsql" Link="database\workflow.pgsql" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Web.WorkflowDemo.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
