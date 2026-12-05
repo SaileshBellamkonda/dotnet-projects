@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFrameworkSuffix>-windows</TargetFrameworkSuffix>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\WinNative\WinNative.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Reflection" />
+		<Using Include="System.Runtime.InteropServices" />
+	</ItemGroup>
+</Project>
