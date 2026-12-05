@@ -1,0 +1,114 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": ".NET: Restore",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"restore",
+				"/property:GenerateFullPaths=true",
+				"/p:Configuration=Debug",
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": {
+				"kind": "build"
+			},
+			"runOptions": {
+				"reevaluateOnRerun": true
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": ".NET: Build",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"/property:GenerateFullPaths=true",
+				"/p:Configuration=Debug",
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"runOptions": {
+				"reevaluateOnRerun": true
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": ".NET: Restore (Release)",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"restore",
+				"/property:GenerateFullPaths=true",
+				"/p:Configuration=Release",
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": {
+				"kind": "build"
+			},
+			"runOptions": {
+				"reevaluateOnRerun": true
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": ".NET: Build (Release)",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"/property:GenerateFullPaths=true",
+				"/p:Configuration=Release",
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": {
+				"kind": "build"
+			},
+			"runOptions": {
+				"reevaluateOnRerun": true
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": ".NET: Clean",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"clean",
+				"/property:GenerateFullPaths=true",
+				"/p:Configuration=Debug",
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": {
+				"kind": "build"
+			},
+			"runOptions": {
+				"reevaluateOnRerun": true
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": ".NET: Pack (Release)",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"pack",
+				"/property:GenerateFullPaths=true",
+				"/p:Configuration=Release",
+				"/consoleloggerparameters:NoSummary",
+				"--output",
+				"${workspaceFolder}/out/"
+			],
+			"group": "none",
+			"runOptions": {
+				"reevaluateOnRerun": true
+			},
+			"problemMatcher": "$msCompile"
+		}
+	]
+}

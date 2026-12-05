@@ -1,0 +1,11 @@
+{
+    "files.associations": {
+        "*.csproj": "msbuild",
+        "*.props": "msbuild",
+        "*.targets": "msbuild"
+    },
+    "dotnet.backgroundAnalysis.compilerDiagnosticsScope": "fullSolution",
+    "dotnet.defaultSolution": "dotnet-projects.slnx",
+    "dotnet.preferVisualStudioCodeFileSystemWatcher": true,
+    "terminal.integrated.defaultProfile.windows": "Command Prompt"
+}

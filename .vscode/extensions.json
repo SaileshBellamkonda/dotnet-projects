@@ -1,0 +1,9 @@
+{
+    "recommendations": [
+        "ms-dotnettools.csdevkit",
+        "tintoy.msbuild-project-tools",
+        "ms-vscode-remote.vscode-remote-extensionpack",
+        "fill-labs.dependi",
+        "redhat.vscode-xml"
+    ]
+}
