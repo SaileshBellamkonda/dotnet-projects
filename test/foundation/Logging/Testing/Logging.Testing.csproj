@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Logging.Testing
+	Test helpers that more than one logging test project needs, shared as a library instead of as source files copied into each project:
+	- CultureScope: sets the ambient culture and the process-wide log culture for one test.
+	- CapturingLogger and CapturedLog: the logger double that records entries and scopes.
+	It is a plain library, not a test project: its name does not end in .Tests, so the shared build files do not turn it into an executable test host. The xunit collection that
+	serializes the tests using CultureScope is defined by each test assembly, because xunit finds collection definitions only there.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Logging\Abstractions\Logging.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
