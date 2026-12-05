@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "advisorModel": "opus",
+  "alwaysThinkingEnabled": true,
+  "autoCompactEnabled": true,
+  "autoCompactWindow": 500000,
+  "autoMemoryEnabled": true,
+  "disableClaudeAiConnectors": true,
+  "disableWorkflows": false,
+  "effortLevel": "high",
+  "enabledPlugins": {
+    "database@claude-skills": true,
+    "dotnet@claude-skills": true,
+    "workflow@claude-skills": true,
+    "csharp-lsp@claude-plugins-official": true
+  },
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "extraKnownMarketplaces": {
+    "claude-skills": {
+      "autoUpdate": true,
+      "source": {
+        "source": "github",
+        "repo": "SaileshBellamkonda/claude-skills"
+      }
+    }
+  },
+  "includeCoAuthoredBy": false,
+  "includeGitInstructions": true,
+  "maxEffortLevel": "xhigh",
+  "model": "sonnet",
+  "permissions": {
+    "allow": [
+      "Read(/.claude)",
+      "Read(/.claude/agents/**)",
+      "Edit(/.claude/agents/**)",
+      "Read(/.claude/hooks/**)",
+      "Read(/.claude/scripts/**)",
+      "Read(/.claude/workflows/**)",
+      "Edit(/.claude/workflows/**)",
+      "Read(/.claude/rules/**)",
+      "Edit(/.claude/rules/**)",
+      "Read(/.claude/plans/**)",
+      "Edit(/.claude/plans/**)",
+      "Read(/.claude/memory/**)",
+      "Edit(/.claude/memory/**)",
+      "Read(~/.claude/plugins/marketplaces/claude-skills/**)",
+      "Read(~/.claude/plugins/cache/claude-skills/**)"
+    ],
+    "deny": [
+      "Bash(curl:*)",
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean -fdx:*)",
+      "Bash(dotnet nuget push:*)",
+      "Bash(dotnet nuget delete:*)",
+      "Bash(dotnet nuget locals:*)",
+      "Bash(dotnet workload:*)",
+      "Bash(dotnet tool install -g:*)",
+      "Bash(dotnet tool install --global:*)",
+      "Bash(dotnet tool update -g:*)",
+      "Bash(dotnet tool update --global:*)",
+      "Bash(dotnet tool uninstall -g:*)",
+      "Bash(dotnet tool uninstall --global:*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/secrets/**)",
+      "Read(.mcp.json)",
+      "Read(/.coderag/memory/**)"
+    ],
+    "defaultMode": "plan"
+  },
+  "plansDirectory": ".claude/plans",
+  "remoteControlAtStartup": true,
+  "respectGitignore": true,
+  "skillOverrides": {
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:pdf": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:xlsx": "off"
+  },
+  "syncClaudeAiPlugins": false,
+  "teammateMode": "auto",
+  "theme": "auto",
+  "tui": "fullscreen"
+}
