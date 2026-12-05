@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	ServiceNow.Testing
+	Test helpers that both ServiceNow test projects need, shared as a library instead of as source files linked into each project:
+	- StubServiceNowHandler, RecordedRequest and ServiceNowRows: the HTTP double that answers the REST client in process, and the Table API payloads it answers with.
+	- CapturingLogger and TestMeterFactory: the doubles that record what the code under test logs and counts.
+	The name carries neither engine's segment, because the DTFx and the Workflow tests both reference it and neither product may reach the other.
+	It is a plain library, not a test project: its name does not end in .Tests, so the shared build files do not turn it into an executable test host.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+	</ItemGroup>
+</Project>
