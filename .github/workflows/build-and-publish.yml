@@ -94,6 +94,7 @@ jobs:
     name: .NET build (ubuntu-x64)
     needs: validate-format
     runs-on: ubuntu-24.04
+    # The build, and then the archives, which upload-build compresses at a level that adds a few minutes.
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -133,39 +134,24 @@ jobs:
       # One tar archive per consumer, so a job downloads only what it runs. Every project directory contributes its
       # bin/Release and obj (the reference assemblies that `dotnet pack` packs live in obj). Any *.nupkg or *.snupkg that
       # the build leaves in bin/Release is left out: the `pack` job creates the packages after the tests.
-      - name: Archive build output
+      # What each build archive holds. The archives are packed, uploaded and deleted one at a time by the steps below.
+      - name: List the projects of each build archive
         run: |
           set -euo pipefail
-          mkdir -p artifacts/build
-
-          archive() {
-            local name="$1"; shift
-            local list
-            list="$(mktemp)"
-            for project in "$@"; do
-              for sub in bin/Release obj; do
-                if [ -d "$(dirname "$project")/$sub" ]; then echo "$(dirname "$project")/$sub" >> "$list"; fi
-              done
-            done
-            tar --zstd -cf "artifacts/build/$name.tar.zst" --exclude='*.nupkg' --exclude='*.snupkg' -T "$list"
-            echo "$name: $(du -h "artifacts/build/$name.tar.zst" | cut -f1) from $# project(s)"
-          }
+          mkdir -p artifacts/build/lists
 
           mapfile -t src_projects < <(jq -r '.solution.projects[]' dotnet-projects.ci.slnf | grep -v '^test/')
 
-          # Projects that need no Docker engine.
-          unit_projects=(
-            test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj
-            test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj
+          # The test projects of each job, by product (the folder of a project tells its product).
+          architecture_projects=(
             test/architecture/Architecture.Tests.csproj
-            test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
-            test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
-            test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
-            test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
-            test/dtfx/Core/DTFx.Core.Tests.csproj
+          )
+          foundation_projects=(
+            test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj
             test/foundation/Cli/Cli.Tests.csproj
             test/foundation/CodeTools/CodeTools.Tests.csproj
             test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj
+            test/foundation/ContainerLab/ContainerLab.Tests.csproj
             test/foundation/Http/Http.Tests.csproj
             test/foundation/Json/Json.Tests.csproj
             test/foundation/Logging/Abstractions/Logging.Abstractions.Tests.csproj
@@ -176,10 +162,62 @@ jobs:
             test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
             test/foundation/Ui/Ui.Tests.csproj
             test/foundation/Utils/Utils.Tests.csproj
+          )
+          workflow_projects=(
+            test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj
+            test/samples/Agents/General/Agent.General.Tests.csproj
+            test/samples/Agents/Test/Agent.Test.Tests.csproj
+            test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
+            test/workflow/Api/Workflow.Api.Tests.csproj
+            test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
+            test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
+            test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
+            test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+            test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
+            test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
+            test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
+            test/workflow/Ui/Workflow.Ui.Tests.csproj
+            test/workflow/Workflow.Tests.csproj
+          )
+          dtfx_projects=(
+            test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
+            test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
+            test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
+            test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
+            test/dtfx/Core/DTFx.Core.Tests.csproj
+            test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj
+            test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
+          )
+          opsrotaplus_projects=(
+            test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
+            test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
+            test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
+            test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
+            test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
+            test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
+            test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
+            test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
+            test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
+            test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
+            test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
+            test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
+            test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj
+            test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj
+          )
+          logmgmt_projects=(
             test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
+            test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj
             test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
+          )
+          servicenow_projects=(
+            test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
+            test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
+            test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
+          )
+          nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
             test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
+            test/nettiller/Core/NetTiller.Core.Tests.csproj
             test/nettiller/DTFx/Activities/NetTiller.DTFx.Activities.Tests.csproj
             test/nettiller/DTFx/NetTiller.DTFx.Tests.csproj
             test/nettiller/Drivers/Arista/NetTiller.Drivers.Arista.Tests.csproj
@@ -201,6 +239,7 @@ jobs:
             test/nettiller/Health/NetTiller.Health.Tests.csproj
             test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
+            test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
             test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
             test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
             test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj
@@ -210,42 +249,12 @@ jobs:
             test/nettiller/Testing/NetTiller.Testing.Tests.csproj
             test/nettiller/Workflow/NetTiller.Workflow.Tests.csproj
             test/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.Tests.csproj
-            test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
-            test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
-            test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
-            test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
-            test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
-            test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
-            test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
-            test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
-            test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
-            test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
-            test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
-            test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
-            test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj
-            test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj
-            test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
-            test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
-            test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
-            test/workflow/Workflow.Tests.csproj
-            test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
-            test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
-            test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
-            test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
-            test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
-            test/workflow/Ui/Workflow.Ui.Tests.csproj
           )
-          # Projects that start a PostgreSQL container (Testcontainers) for the workflow store.
-          store_projects=(
-            test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj
-            test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj
-            test/samples/Agents/General/Agent.General.Tests.csproj
-            test/samples/Agents/Test/Agent.Test.Tests.csproj
-            test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
-            test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
-            test/workflow/Api/Workflow.Api.Tests.csproj
-            test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
-            test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
+          browser_projects=(
+            test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj
+            test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj
+            test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj
+            test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj
           )
           # The libraries whose static assets the web hosts serve from their build output. A host that a test runs does not
           # start when one of the folders its static assets come from is missing.
@@ -254,25 +263,15 @@ jobs:
             src/foundation/Ui/Ui.csproj
             src/workflow/Ui/Workflow.Ui.csproj
           )
-          # The workflow apps, which Apps.Workflow.Server.Tests runs in process.
-          unit_hosts=(
+          # The workflow apps and the demo sample, which tests of the workflow job run in process.
+          workflow_hosts=(
             src/apps/Workflow/Server/Apps.Workflow.Server.csproj
             src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj
-          )
-          # The workflow demo sample, which its tests run in process.
-          store_hosts=(
             samples/Web/WorkflowDemo/Web.WorkflowDemo.csproj
-          )
-          # Projects that drive a browser against a real, published app host.
-          app_projects=(
-            test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj
-            test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj
-            test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj
-            test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj
           )
           # The hosts that a browser test runs: a host reads its static assets, the browser application among them, from the
           # build output of these projects.
-          app_hosts=(
+          browser_hosts=(
             samples/Ui/CustomHost/Ui.CustomHost.csproj
             samples/Ui/ShellApp/Ui.ShellApp.csproj
             samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj
@@ -283,11 +282,6 @@ jobs:
             # The browser tests reference this test project. A web application they start themselves in Development, such
             # as the reverse proxy, also opens its static asset folders.
             test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj
-          )
-          nettiller_core=(
-            test/foundation/ContainerLab/ContainerLab.Tests.csproj
-            test/nettiller/Core/NetTiller.Core.Tests.csproj
-            test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
           )
           # Test libraries (not test projects: nothing runs them). Every consumer's `dotnet test --no-build` resolves their output, so each archive that holds a consumer carries them too.
           test_libraries=(
@@ -304,98 +298,143 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${unit_projects[@]}" "${store_projects[@]}" "${app_projects[@]}" "${nettiller_core[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.ci.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
-            echo "::error::The test projects of dotnet-projects.ci.slnf and of the 'Archive build output' step differ."
+            echo "::error::The test projects of dotnet-projects.ci.slnf and of the 'List the projects of each build archive' step differ."
             diff <(echo "$listed") <(echo "$actual") || true
             exit 1
           fi
 
-          archive build-src "${src_projects[@]}"
-          archive build-unit "${unit_projects[@]}" "${test_libraries[@]}" "${unit_hosts[@]}" "${asset_hosts[@]}"
-          archive build-store "${store_projects[@]}" "${test_libraries[@]}" "${store_hosts[@]}" "${asset_hosts[@]}"
-          archive build-apps "${app_projects[@]}" "${test_libraries[@]}" "${app_hosts[@]}" "${asset_hosts[@]}"
-          archive build-nettiller-core "${nettiller_core[@]}" "${test_libraries[@]}"
-          archive build-nettiller-standalone "$standalone" "${test_libraries[@]}"
-          archive build-nettiller-workflow "$nettiller_workflow" "${test_libraries[@]}"
-          archive build-nettiller-dtfx "$nettiller_dtfx" "${test_libraries[@]}"
+          list() {
+            local name="$1"; shift
+            printf '%s\n' "$@" > "artifacts/build/lists/$name.txt"
+          }
+          list build-src "${src_projects[@]}"
+          list build-architecture "${architecture_projects[@]}" "${test_libraries[@]}"
+          list build-foundation "${foundation_projects[@]}" "${test_libraries[@]}" "${asset_hosts[@]}"
+          list build-workflow "${workflow_projects[@]}" "${test_libraries[@]}" "${workflow_hosts[@]}" "${asset_hosts[@]}"
+          list build-dtfx "${dtfx_projects[@]}" "${test_libraries[@]}"
+          list build-opsrotaplus "${opsrotaplus_projects[@]}" "${test_libraries[@]}"
+          list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
+          list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
+          list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
+          list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
+          list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
+          list build-nettiller-workflow "$nettiller_workflow" "${test_libraries[@]}"
+          list build-nettiller-dtfx "$nettiller_dtfx" "${test_libraries[@]}"
 
       - name: Upload build output (sources)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-build
         with:
           name: build-src
-          path: artifacts/build/build-src.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
 
-      - name: Upload build output (unit test projects)
-        uses: actions/upload-artifact@v7
+      - name: Upload build output (architecture test projects)
+        uses: ./.github/actions/upload-build
         with:
-          name: build-unit
-          path: artifacts/build/build-unit.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
+          name: build-architecture
 
-      - name: Upload build output (workflow store test projects)
-        uses: actions/upload-artifact@v7
+      - name: Upload build output (foundation test projects)
+        uses: ./.github/actions/upload-build
         with:
-          name: build-store
-          path: artifacts/build/build-store.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
+          name: build-foundation
 
-      - name: Upload build output (app test projects)
-        uses: actions/upload-artifact@v7
+      - name: Upload build output (workflow test projects)
+        uses: ./.github/actions/upload-build
         with:
-          name: build-apps
-          path: artifacts/build/build-apps.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
+          name: build-workflow
 
-      - name: Upload build output (ContainerLab.Tests, NetTiller.Core.Tests, NetTiller.Protocol.Ssh.Tests)
-        uses: actions/upload-artifact@v7
+      - name: Upload build output (DTFx test projects)
+        uses: ./.github/actions/upload-build
         with:
-          name: build-nettiller-core
-          path: artifacts/build/build-nettiller-core.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
+          name: build-dtfx
+
+      - name: Upload build output (OpsRotaPlus test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-opsrotaplus
+
+      - name: Upload build output (LogMgmt test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-logmgmt
+
+      - name: Upload build output (ServiceNow test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-servicenow
+
+      - name: Upload build output (NetTiller test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-nettiller
+
+      - name: Upload build output (browser test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-browser
 
       - name: Upload build output (NetTiller.Integration.Standalone.Tests)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-build
         with:
           name: build-nettiller-standalone
-          path: artifacts/build/build-nettiller-standalone.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
 
       - name: Upload build output (NetTiller.Integration.Workflow.Tests)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-build
         with:
           name: build-nettiller-workflow
-          path: artifacts/build/build-nettiller-workflow.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
 
       - name: Upload build output (NetTiller.Integration.DTFx.Tests)
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/upload-build
         with:
           name: build-nettiller-dtfx
-          path: artifacts/build/build-nettiller-dtfx.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
 
-  # The test projects that need no Docker engine, one project at a time.
-  test-unit:
-    name: Test (unit projects)
+  # One test job per product: a project belongs to the job of the product whose code it tests, which its folder tells
+  # (docs/dev/ci.md#which-job-runs-which-project). Hermetic and Docker tests of a product share its job, one step per trait
+  # category. Two kinds of test have jobs of their own, because their runners differ: the browser tests, and the NetTiller
+  # integration hosts with their ContainerLab labs. A job that runs longer than 30 minutes is cancelled, so work that does
+  # not fit is split into more jobs. GitHub-hosted runners give Docker a native daemon on the same
+  # Linux VM, so Testcontainers' Ryuk resource reaper works as-is - see docs/dev/development-process.md#testcontainers-and-docker
+  # for the local-only setups.
+
+  # The rules of the repository itself: no product owns them.
+  test-architecture:
+    name: Test (architecture)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-architecture
+
+      - name: Architecture.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/architecture/Architecture.Tests.csproj
+          name: architecture
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-architecture
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/foundation and the TextExtract converter app (test/apps/Cli).
+  test-foundation:
+    name: Test (foundation)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -415,16 +454,9 @@ jobs:
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
-          pattern: build-unit
-
-      - name: Architecture.Tests
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/architecture/Architecture.Tests.csproj
-          name: architecture
+          pattern: build-foundation
 
       - name: Apps.Cli.TextExtract.Tests
-        if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj
@@ -444,48 +476,6 @@ jobs:
           --max-warnings TX0206=1
           --max-warnings TX0603=21
           --max-warnings TX0604=48
-
-      - name: Apps.Workflow.Server.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj
-          name: apps-workflow-server
-
-      - name: DTFx.Core.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/dtfx/Core/DTFx.Core.Tests.csproj
-          name: dtfx-core
-
-      - name: DTFx.Activities.Data.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
-          name: dtfx-activities-data
-
-      - name: DTFx.Activities.Http.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
-          name: dtfx-activities-http
-
-      - name: DTFx.Activities.Mail.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
-          name: dtfx-activities-mail
-
-      - name: DTFx.Activities.Ssh.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
-          name: dtfx-activities-ssh
 
       - name: Cli.Tests
         if: ${{ !cancelled() }}
@@ -591,8 +581,415 @@ jobs:
           project: test/foundation/Utils/Utils.Tests.csproj
           name: utils
 
-      - name: LogMgmt.Grpc.Tests
+      - name: ContainerLab.Tests (hermetic)
         if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/foundation/ContainerLab/ContainerLab.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: containerlab-hermetic
+
+      - name: ContainerLab.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/foundation/ContainerLab/ContainerLab.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: containerlab-docker
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-foundation
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-foundation
+          path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/workflow, the workflow apps, and the agent and web samples of the workflow product.
+  test-workflow:
+    name: Test (workflow)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-workflow
+
+      - name: Apps.Workflow.Server.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj
+          name: apps-workflow-server
+
+      - name: Workflow.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Workflow.Tests.csproj
+          name: workflow
+
+      - name: Workflow.Steps.Data.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
+          name: workflow-steps-data
+
+      - name: Workflow.Steps.Http.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
+          name: workflow-steps-http
+
+      - name: Workflow.Steps.Mail.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
+          name: workflow-steps-mail
+
+      - name: Workflow.Steps.Ssh.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+          name: workflow-steps-ssh
+
+      - name: Workflow.Ui.Approvals.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
+          name: workflow-ui-approvals
+
+      - name: Workflow.Ui.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Ui/Workflow.Ui.Tests.csproj
+          name: workflow-ui
+
+      - name: Workflow.Store.PostgreSQL.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
+          name: workflow-store-postgresql
+
+      - name: Workflow.Store.Http.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
+          name: workflow-store-http
+
+      - name: Workflow.Api.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Api/Workflow.Api.Tests.csproj
+          name: workflow-api
+
+      - name: Agent.General.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/Agents/General/Agent.General.Tests.csproj
+          name: agent-general
+
+      - name: Agent.Test.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/Agents/Test/Agent.Test.Tests.csproj
+          name: agent-test
+
+      - name: Web.WorkflowDemo.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: web-workflowdemo
+
+      - name: Web.WorkflowDemo.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: web-workflowdemo-docker
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-workflow
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/dtfx and the DTFx agent samples.
+  test-dtfx:
+    name: Test (DTFx)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-dtfx
+
+      - name: DTFx.Core.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/dtfx/Core/DTFx.Core.Tests.csproj
+          name: dtfx-core
+
+      - name: DTFx.Activities.Data.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
+          name: dtfx-activities-data
+
+      - name: DTFx.Activities.Http.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
+          name: dtfx-activities-http
+
+      - name: DTFx.Activities.Mail.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
+          name: dtfx-activities-mail
+
+      - name: DTFx.Activities.Ssh.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
+          name: dtfx-activities-ssh
+
+      - name: Agent.DTFx.General.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj
+          name: agent-dtfx-general
+
+      - name: Agent.DTFx.Test.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
+          name: agent-dtfx-test
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-dtfx
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/opsrotaplus.
+  test-opsrotaplus:
+    name: Test (OpsRotaPlus)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-opsrotaplus
+
+      - name: OpsRotaPlus.Notifications.AzureNotificationHubs.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
+          name: opsrotaplus-notifications-azurenotificationhubs
+
+      - name: OpsRotaPlus.Notifications.Gmail.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
+          name: opsrotaplus-notifications-gmail
+
+      - name: OpsRotaPlus.Notifications.Outlook.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
+          name: opsrotaplus-notifications-outlook
+
+      - name: OpsRotaPlus.Notifications.Plivo.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
+          name: opsrotaplus-notifications-plivo
+
+      - name: OpsRotaPlus.Notifications.Sinch.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
+          name: opsrotaplus-notifications-sinch
+
+      - name: OpsRotaPlus.Notifications.Slack.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
+          name: opsrotaplus-notifications-slack
+
+      - name: OpsRotaPlus.Notifications.Smtp.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
+          name: opsrotaplus-notifications-smtp
+
+      - name: OpsRotaPlus.Notifications.Teams.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
+          name: opsrotaplus-notifications-teams
+
+      - name: OpsRotaPlus.Notifications.Telnyx.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
+          name: opsrotaplus-notifications-telnyx
+
+      - name: OpsRotaPlus.Notifications.Twilio.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
+          name: opsrotaplus-notifications-twilio
+
+      - name: OpsRotaPlus.Notifications.Vonage.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
+          name: opsrotaplus-notifications-vonage
+
+      - name: OpsRotaPlus.Notifications.Webhook.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
+          name: opsrotaplus-notifications-webhook
+
+      - name: OpsRotaPlus.Workflow.Abstractions.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj
+          name: opsrotaplus-workflow-abstractions
+
+      - name: OpsRotaPlus.PostgreSQL.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj
+          name: opsrotaplus-postgresql
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-opsrotaplus
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/logmgmt.
+  test-logmgmt:
+    name: Test (LogMgmt)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-logmgmt
+
+      - name: LogMgmt.Grpc.Tests
         uses: ./.github/actions/dotnet-test
         with:
           project: test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
@@ -605,8 +1002,96 @@ jobs:
           project: test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
           name: logmgmt-serilog
 
-      - name: NetTiller.Acme.Tests
+      - name: LogMgmt.PostgreSQL.Tests
         if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj
+          name: logmgmt-postgresql
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-logmgmt
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/servicenow.
+  test-servicenow:
+    name: Test (ServiceNow)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-servicenow
+
+      - name: ServiceNow.Api.Client.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
+          name: servicenow-api-client
+
+      - name: ServiceNow.DTFx.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
+          name: servicenow-dtfx
+
+      - name: ServiceNow.Workflow.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
+          name: servicenow-workflow
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-servicenow
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/nettiller without its drivers, the two orchestration folders and the samples (the next two jobs) and its integration hosts.
+  test-nettiller:
+    name: Test (NetTiller)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-nettiller
+
+      - name: NetTiller.Acme.Tests
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Acme/NetTiller.Acme.Tests.csproj
@@ -620,8 +1105,171 @@ jobs:
           project: test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
           name: containerlab-nettiller
 
-      - name: NetTiller.DTFx.Tests
+      - name: NetTiller.Governance.Approval.Tests
         if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Governance/Approval/NetTiller.Governance.Approval.Tests.csproj
+          name: nettiller-governance-approval
+          coverage: true
+
+      - name: NetTiller.Governance.AuditChain.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Governance/AuditChain/NetTiller.Governance.AuditChain.Tests.csproj
+          name: nettiller-governance-auditchain
+          coverage: true
+
+      - name: NetTiller.Governance.DenyLists.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj
+          name: nettiller-governance-denylists
+          coverage: true
+
+      - name: NetTiller.Governance.PolicyEngine.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
+          name: nettiller-governance-policyengine
+          coverage: true
+
+      - name: NetTiller.Health.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Health/NetTiller.Health.Tests.csproj
+          name: nettiller-health
+          coverage: true
+
+      - name: NetTiller.Leasing.InMemory.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
+          name: nettiller-leasing-inmemory
+          coverage: true
+
+      - name: NetTiller.Profiles.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
+          name: nettiller-profiles
+          coverage: true
+
+      - name: NetTiller.Protocol.Telnet.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
+          name: nettiller-telnet
+          coverage: true
+
+      - name: NetTiller.Resilience.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
+          name: nettiller-resilience
+          coverage: true
+
+      - name: NetTiller.Templates.TextExtract.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj
+          name: nettiller-templates-textextract
+          coverage: true
+
+      - name: NetTiller.Testing.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Testing/NetTiller.Testing.Tests.csproj
+          name: nettiller-testing
+          coverage: true
+
+      - name: NetTiller.Core.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Core/NetTiller.Core.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: nettiller-core-hermetic
+          coverage: true
+
+      - name: NetTiller.Core.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Core/NetTiller.Core.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: nettiller-docker
+
+      - name: NetTiller.Protocol.Ssh.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: nettiller-ssh-hermetic
+          coverage: true
+
+      - name: NetTiller.Protocol.Ssh.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: nettiller-ssh-docker
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-nettiller
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-nettiller
+          path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/nettiller/Workflow, DTFx and Samples: NetTiller on the two orchestration engines, and the samples that use it.
+  test-nettiller-engines:
+    name: Test (NetTiller on Workflow and DTFx)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-nettiller
+
+      - name: NetTiller.DTFx.Tests
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/DTFx/NetTiller.DTFx.Tests.csproj
@@ -636,8 +1284,86 @@ jobs:
           name: nettiller-dtfx-activities
           coverage: true
 
-      - name: NetTiller.Drivers.MikroTik.Tests
+      - name: NetTiller.Sample.DTFx.Activities.Tests
         if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj
+          name: nettiller-sample-dtfx
+
+      - name: NetTiller.Sample.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Samples/NetTiller.Sample.Tests/NetTiller.Sample.Tests.csproj
+          name: nettiller-plugin-sample
+
+      - name: NetTiller.Sample.Workflow.Steps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Samples/NetTiller.Sample.Workflow.Steps.Tests/NetTiller.Sample.Workflow.Steps.Tests.csproj
+          name: nettiller-sample-workflow
+
+      - name: NetTiller.Workflow.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Workflow/NetTiller.Workflow.Tests.csproj
+          name: nettiller-workflow
+          coverage: true
+
+      - name: NetTiller.Workflow.Steps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.Tests.csproj
+          name: nettiller-workflow-steps
+          coverage: true
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-nettiller-engines
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-nettiller-engines
+          path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/nettiller/Drivers: the vendor driver packages.
+  test-nettiller-drivers:
+    name: Test (NetTiller drivers)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-nettiller
+
+      - name: NetTiller.Drivers.MikroTik.Tests
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Drivers/MikroTik/NetTiller.Drivers.MikroTik.Tests.csproj
@@ -732,304 +1458,11 @@ jobs:
           name: nettiller-drivers
           coverage: true
 
-      - name: NetTiller.Governance.Approval.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Governance/Approval/NetTiller.Governance.Approval.Tests.csproj
-          name: nettiller-governance-approval
-          coverage: true
-
-      - name: NetTiller.Governance.AuditChain.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Governance/AuditChain/NetTiller.Governance.AuditChain.Tests.csproj
-          name: nettiller-governance-auditchain
-          coverage: true
-
-      - name: NetTiller.Governance.DenyLists.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj
-          name: nettiller-governance-denylists
-          coverage: true
-
-      - name: NetTiller.Governance.PolicyEngine.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
-          name: nettiller-governance-policyengine
-          coverage: true
-
-      - name: NetTiller.Health.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Health/NetTiller.Health.Tests.csproj
-          name: nettiller-health
-          coverage: true
-
-      - name: NetTiller.Leasing.InMemory.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
-          name: nettiller-leasing-inmemory
-          coverage: true
-
-      - name: NetTiller.Profiles.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
-          name: nettiller-profiles
-          coverage: true
-
-      - name: NetTiller.Protocol.Telnet.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
-          name: nettiller-telnet
-          coverage: true
-
-      - name: NetTiller.Resilience.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
-          name: nettiller-resilience
-          coverage: true
-
-      - name: NetTiller.Sample.DTFx.Activities.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj
-          name: nettiller-sample-dtfx
-
-      - name: NetTiller.Sample.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Samples/NetTiller.Sample.Tests/NetTiller.Sample.Tests.csproj
-          name: nettiller-plugin-sample
-
-      - name: NetTiller.Sample.Workflow.Steps.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Samples/NetTiller.Sample.Workflow.Steps.Tests/NetTiller.Sample.Workflow.Steps.Tests.csproj
-          name: nettiller-sample-workflow
-
-      - name: NetTiller.Templates.TextExtract.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj
-          name: nettiller-templates-textextract
-          coverage: true
-
-      - name: NetTiller.Testing.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Testing/NetTiller.Testing.Tests.csproj
-          name: nettiller-testing
-          coverage: true
-
-      - name: NetTiller.Workflow.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Workflow/NetTiller.Workflow.Tests.csproj
-          name: nettiller-workflow
-          coverage: true
-
-      - name: NetTiller.Workflow.Steps.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.Tests.csproj
-          name: nettiller-workflow-steps
-          coverage: true
-
-      - name: OpsRotaPlus.Notifications.AzureNotificationHubs.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
-          name: opsrotaplus-notifications-azurenotificationhubs
-
-      - name: OpsRotaPlus.Notifications.Gmail.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
-          name: opsrotaplus-notifications-gmail
-
-      - name: OpsRotaPlus.Notifications.Outlook.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
-          name: opsrotaplus-notifications-outlook
-
-      - name: OpsRotaPlus.Notifications.Plivo.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
-          name: opsrotaplus-notifications-plivo
-
-      - name: OpsRotaPlus.Notifications.Sinch.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
-          name: opsrotaplus-notifications-sinch
-
-      - name: OpsRotaPlus.Notifications.Slack.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
-          name: opsrotaplus-notifications-slack
-
-      - name: OpsRotaPlus.Notifications.Smtp.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
-          name: opsrotaplus-notifications-smtp
-
-      - name: OpsRotaPlus.Notifications.Teams.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
-          name: opsrotaplus-notifications-teams
-
-      - name: OpsRotaPlus.Notifications.Telnyx.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
-          name: opsrotaplus-notifications-telnyx
-
-      - name: OpsRotaPlus.Notifications.Twilio.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
-          name: opsrotaplus-notifications-twilio
-
-      - name: OpsRotaPlus.Notifications.Vonage.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
-          name: opsrotaplus-notifications-vonage
-
-      - name: OpsRotaPlus.Notifications.Webhook.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
-          name: opsrotaplus-notifications-webhook
-
-      - name: OpsRotaPlus.Workflow.Abstractions.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj
-          name: opsrotaplus-workflow-abstractions
-
-      - name: Agent.DTFx.General.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj
-          name: agent-dtfx-general
-
-      - name: ServiceNow.Api.Client.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
-          name: servicenow-api-client
-
-      - name: ServiceNow.DTFx.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
-          name: servicenow-dtfx
-
-      - name: ServiceNow.Workflow.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
-          name: servicenow-workflow
-
-      - name: Workflow.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Workflow.Tests.csproj
-          name: workflow
-
-      - name: Workflow.Steps.Data.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
-          name: workflow-steps-data
-
-      - name: Workflow.Steps.Http.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
-          name: workflow-steps-http
-
-      - name: Workflow.Steps.Mail.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
-          name: workflow-steps-mail
-
-      - name: Workflow.Steps.Ssh.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
-          name: workflow-steps-ssh
-
-      - name: Workflow.Ui.Approvals.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
-          name: workflow-ui-approvals
-
-      - name: Workflow.Ui.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Ui/Workflow.Ui.Tests.csproj
-          name: workflow-ui
-
       - name: Upload test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-unit
+          name: test-results-nettiller-drivers
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
@@ -1038,16 +1471,15 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-unit
+          name: coverage-nettiller-drivers
           path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
-  # The projects whose tests start a postgres:16-alpine Testcontainers instance for the workflow store. GitHub-hosted runners
-  # give Docker a native daemon on the same Linux VM, so Testcontainers' Ryuk resource-reaper works as-is here - see
-  # docs/dev/development-process.md#testcontainers-and-docker for the local-only setups (Docker Desktop/Rancher Desktop on WSL2).
-  test-workflow-store:
-    name: Test (workflow store projects)
+  # The browser tests: Selenium suites that drive a real browser against the workflow apps and the UI samples. They need a
+  # browser and published hosts, so they are apart from the product jobs.
+  test-browser:
+    name: Browser tests (workflow screens)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -1060,129 +1492,20 @@ jobs:
         with:
           global-json-file: global.json
 
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
-          pattern: build-store
-
-      - name: Workflow.Store.PostgreSQL.Tests
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
-          name: workflow-store-postgresql
-
-      - name: Workflow.Store.Http.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
-          name: workflow-store-http
-
-      - name: Workflow.Api.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Api/Workflow.Api.Tests.csproj
-          name: workflow-api
-
-      - name: OpsRotaPlus.PostgreSQL.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj
-          name: opsrotaplus-postgresql
-
-      - name: LogMgmt.PostgreSQL.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj
-          name: logmgmt-postgresql
-
-      - name: Agent.General.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/samples/Agents/General/Agent.General.Tests.csproj
-          name: agent-general
-
-      - name: Agent.Test.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/samples/Agents/Test/Agent.Test.Tests.csproj
-          name: agent-test
-
-      - name: Agent.DTFx.Test.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
-          name: agent-dtfx-test
-
-      - name: Web.WorkflowDemo.Tests (hermetic)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
-          filter: --filter-not-trait Category=Docker
-          name: web-workflowdemo
-
-      - name: Web.WorkflowDemo.Tests (Docker)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
-          filter: --filter-trait Category=Docker
-          name: web-workflowdemo-docker
-
-      - name: Upload test results
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-store
-          path: artifacts/test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
-  # The browser tests: Selenium suites that drive a real browser against the workflow app and the UI sample hosts.
-  test-apps:
-    name: Test (app projects)
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - name: Require a Docker engine
-        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
-
-      - name: Fetch build output
-        uses: ./.github/actions/fetch-build
-        with:
-          pattern: build-apps
+          pattern: build-browser
 
       - name: Apps.Workflow.Server.Selenium.Tests
         uses: ./.github/actions/dotnet-test
         with:
           project: test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj
           name: apps-workflow-server-selenium
-
-      - name: Apps.Workflow.Wasm.Selenium.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj
-          name: apps-workflow-wasm-selenium
 
       - name: Ui.CustomHost.Selenium.Tests
         if: ${{ !cancelled() }}
@@ -1211,14 +1534,14 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-apps
+          name: test-results-browser
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
 
-  # ContainerLab.Tests, NetTiller.Core.Tests and NetTiller.Protocol.Ssh.Tests: each runs its hermetic tests, then its Docker tier.
-  test-nettiller-core:
-    name: Test (ContainerLab, NetTiller)
+  # The browser tests of the WebAssembly host, which take as long as those of the other hosts together.
+  test-browser-wasm:
+    name: Browser tests (workflow screens, WebAssembly)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -1238,72 +1561,20 @@ jobs:
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
-          pattern: build-nettiller-core
+          pattern: build-browser
 
-      - name: NetTiller.Core.Tests (hermetic)
+      - name: Apps.Workflow.Wasm.Selenium.Tests
         uses: ./.github/actions/dotnet-test
         with:
-          project: test/nettiller/Core/NetTiller.Core.Tests.csproj
-          filter: --filter-not-trait Category=Docker
-          name: nettiller-core-hermetic
-          coverage: true
-
-      - name: NetTiller.Core.Tests (Docker)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Core/NetTiller.Core.Tests.csproj
-          filter: --filter-trait Category=Docker
-          name: nettiller-docker
-
-      - name: NetTiller.Protocol.Ssh.Tests (hermetic)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
-          filter: --filter-not-trait Category=Docker
-          name: nettiller-ssh-hermetic
-          coverage: true
-
-      - name: NetTiller.Protocol.Ssh.Tests (Docker)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
-          filter: --filter-trait Category=Docker
-          name: nettiller-ssh-docker
-
-      - name: ContainerLab.Tests (hermetic)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/foundation/ContainerLab/ContainerLab.Tests.csproj
-          filter: --filter-not-trait Category=Docker
-          name: containerlab-hermetic
-
-      - name: ContainerLab.Tests (Docker)
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/foundation/ContainerLab/ContainerLab.Tests.csproj
-          filter: --filter-trait Category=Docker
-          name: containerlab-docker
+          project: test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj
+          name: apps-workflow-wasm-selenium
 
       - name: Upload test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-nettiller-core
+          name: test-results-browser-wasm
           path: artifacts/test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
-      - name: Upload coverage
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-nettiller-core
-          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1354,14 +1625,14 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # NetTiller.Integration.Workflow.Tests, one trait category at a time: hermetic, then Slow, then Docker. Every test of the project
-  # starts the shared PostgreSQL container, so the first step already needs the Docker engine. The ContainerLab tier of the
-  # project runs in the test-clab jobs.
+  # NetTiller.Integration.Workflow.Tests, one trait category at a time: hermetic, then Slow; the Docker tier has the job below.
+  # Every test of the project starts the shared PostgreSQL container, so the first step already needs the Docker engine. The
+  # ContainerLab tier of the project runs in the test-clab jobs.
   test-nettiller-workflow:
     name: Test (NetTiller workflow integration)
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -1394,8 +1665,39 @@ jobs:
           filter: --filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab
           name: workflow-slow
 
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-nettiller-workflow
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The Docker tier of NetTiller.Integration.Workflow.Tests: one job cannot hold all three tiers within the time limit.
+  test-nettiller-workflow-docker:
+    name: Test (NetTiller workflow integration, Docker)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-nettiller-workflow
+
       - name: NetTiller.Integration.Workflow.Tests (Docker)
-        if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj
@@ -1406,7 +1708,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-nettiller-workflow
+          name: test-results-nettiller-workflow-docker
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
@@ -1420,7 +1722,7 @@ jobs:
   # matching exclusion in `other`. The `mikrotik` leg runs a virtual machine (RouterOS in QEMU, no KVM on a hosted
   # runner) that boots for about half a minute and a router that throttles logins, so its classes are slow for their size.
   test-clab:
-    name: ContainerLab (${{ matrix.lab }})
+    name: NetTiller workflow labs (${{ matrix.lab }})
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
@@ -1434,10 +1736,10 @@ jobs:
         include:
           - lab: vyos
             filter: --filter-trait Lab=VyOS
-            timeout: 45
+            timeout: 30
           - lab: mixed
             filter: --filter-trait Lab=Mixed
-            timeout: 45
+            timeout: 30
           - lab: srlinux
             filter: --filter-trait Lab=SrLinux
             timeout: 30
@@ -1518,14 +1820,14 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # NetTiller.Integration.DTFx.Tests, one trait category at a time: hermetic, then Slow, then Docker. Every test of the project
-  # starts the shared PostgreSQL container, so the first step already needs the Docker engine. The ContainerLab tier of the
-  # project runs in the test-clab-dtfx jobs.
+  # NetTiller.Integration.DTFx.Tests, one trait category at a time: hermetic, then Slow; the Docker tier has the job below.
+  # Every test of the project starts the shared PostgreSQL container, so the first step already needs the Docker engine. The
+  # ContainerLab tier of the project runs in the test-clab-dtfx jobs.
   test-nettiller-dtfx:
     name: Test (NetTiller DTFx integration)
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -1558,8 +1860,39 @@ jobs:
           filter: --filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab
           name: dtfx-slow
 
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-nettiller-dtfx
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The Docker tier of NetTiller.Integration.DTFx.Tests: one job cannot hold all three tiers within the time limit.
+  test-nettiller-dtfx-docker:
+    name: Test (NetTiller DTFx integration, Docker)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-nettiller-dtfx
+
       - name: NetTiller.Integration.DTFx.Tests (Docker)
-        if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj
@@ -1570,7 +1903,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-nettiller-dtfx
+          name: test-results-nettiller-dtfx-docker
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
@@ -1584,7 +1917,7 @@ jobs:
   # matching exclusion in `other`. The `mikrotik` leg runs a virtual machine (RouterOS in QEMU, no KVM on a hosted
   # runner) that boots for about half a minute and a router that throttles logins, so its classes are slow for their size.
   test-clab-dtfx:
-    name: ContainerLab DTFx (${{ matrix.lab }})
+    name: NetTiller DTFx labs (${{ matrix.lab }})
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
@@ -1598,10 +1931,10 @@ jobs:
         include:
           - lab: vyos
             filter: --filter-trait Lab=VyOS
-            timeout: 45
+            timeout: 30
           - lab: mixed
             filter: --filter-trait Lab=Mixed
-            timeout: 45
+            timeout: 30
           - lab: srlinux
             filter: --filter-trait Lab=SrLinux
             timeout: 30
@@ -1690,7 +2023,7 @@ jobs:
   # LiveTraitCoverageTests fails when a router class has no Lab trait. The timeout is one literal for both legs: the RouterOS leg runs one class, and the `other` leg the three classes that
   # were measured locally in one run: 6 min 6 s; doubled, plus the image pulls of the three routers.
   test-live:
-    name: Live labs (NetTiller standalone, ${{ matrix.lab }})
+    name: NetTiller standalone labs (${{ matrix.lab }})
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1910,7 +2243,11 @@ jobs:
   # On a pull request the minimums of the base branch are the ratchet baseline: a lowered minimum fails.
   coverage-gate:
     name: Coverage gate
-    needs: [test-unit, test-nettiller-core]
+    needs: 
+      - test-foundation
+      - test-nettiller
+      - test-nettiller-drivers
+      - test-nettiller-engines
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -1946,7 +2283,30 @@ jobs:
 
   pack:
     name: Pack
-    needs: [build-other-os, test-unit, test-workflow-store, test-apps, test-nettiller-core, test-nettiller-standalone, test-nettiller-workflow, test-clab, test-nettiller-dtfx, test-clab-dtfx, test-live, aot-smoke, coverage-gate]
+    needs:
+      - build-other-os
+      - test-architecture
+      - test-foundation
+      - test-workflow
+      - test-dtfx
+      - test-opsrotaplus
+      - test-logmgmt
+      - test-servicenow
+      - test-nettiller
+      - test-nettiller-drivers
+      - test-nettiller-engines
+      - test-browser
+      - test-browser-wasm
+      - test-nettiller-standalone
+      - test-nettiller-workflow
+      - test-nettiller-workflow-docker
+      - test-clab
+      - test-nettiller-dtfx
+      - test-nettiller-dtfx-docker
+      - test-clab-dtfx
+      - test-live
+      - aot-smoke
+      - coverage-gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

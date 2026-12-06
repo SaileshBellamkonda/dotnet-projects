@@ -47,7 +47,7 @@ recipe ([16.7](#167-adding-another-itsm-product)).
 
 ## 15. Testing
 
-All four test projects are hermetic (no Docker, no network) and run in the CI `test-unit` job.
+All four test projects are hermetic (no Docker, no network) and run in the CI jobs of their products.
 
 | Project | Path | Covers |
 |---|---|---|

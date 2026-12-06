@@ -9,7 +9,7 @@ description: >-
 
 inputs:
   pattern:
-    description: Glob of the artifact names to download, for example build-unit or build-core-*.
+    description: Glob of the artifact names to download, for example build-workflow or build-nettiller-*.
     required: true
 
 runs:

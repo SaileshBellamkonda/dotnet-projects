@@ -359,8 +359,8 @@ public class CiTestSelectionTests
 	/// <param name="job">The job whose Docker filter loses the exclusion.</param>
 	[Theory]
 	[InlineData("test-nettiller-standalone")]
-	[InlineData("test-nettiller-workflow")]
-	[InlineData("test-nettiller-dtfx")]
+	[InlineData("test-nettiller-workflow-docker")]
+	[InlineData("test-nettiller-dtfx-docker")]
 	public void Rule_RealWorkflowWithTheFiltersOfAnIntegrationJobWidened_IsReportedForTheJob(string job)
 	{
 		// Arrange

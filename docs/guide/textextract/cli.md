@@ -191,7 +191,7 @@ For the repository's bundle (`lint` with the nine vendor folders as its paths) t
 infos are TX0310 (49), the rules that run on the backtracking engine alone, TX0607 (17) and TX0608 (7). The count of warnings per code is the number that
 a ceiling for the code is set from.
 
-**In CI.** The step `Lint the bundled TextExtract templates` of the `test-unit` job runs the command after the tests of the converter,
+**In CI.** The step `Lint the bundled TextExtract templates` of the `test-foundation` job runs the command after the tests of the converter,
 with the copy of the converter application that the test project carries. It lints the locations of the environment variable
 `TEXTEXTRACT_BUNDLE_LOCATIONS` (one or more paths separated by blanks; today the nine vendor folders) with the ceilings
 `--max-warnings TX0206=1 --max-warnings TX0603=21 --max-warnings TX0604=48`. The locations are an input of the step: when templates

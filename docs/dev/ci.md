@@ -31,8 +31,8 @@ When adding a new project to `dotnet-projects.slnx`, add it to `dotnet-projects.
 run it (an unrestorable binary, or software CI does not have) — `dotnet test` fails otherwise. Declare such a project in
 `BuildSystemInvariantTests.IntentionallyExcludedFromCi`.
 
-A new test project also goes into one of the project lists of the `build` job's archive step in `build-and-publish.yml` (its guard fails
-otherwise) and gets a `dotnet-test` step of its own in a test job. A step that feeds the coverage gate sets
+A new test project also goes into the list of its product in the `build` job's `List the projects of each build archive` step in `build-and-publish.yml` (its guard fails
+otherwise) and gets a `dotnet-test` step of its own in the job of that product ([which job runs which project](#which-job-runs-which-project)). A step that feeds the coverage gate sets
 `coverage: true`, and the package it measures gets an entry in `coverage-thresholds.json` ([Coverage gate](#coverage-gate)).
 
 ### CI pipeline
@@ -43,53 +43,77 @@ format once, builds once, tests from that build output, and packs last:
 ```
 validate-format ─┬─► build-other-os  (the other OS/arch legs; restore + build only)
                  └─► build           (ubuntu-x64; Release, archived)
-                       ├─► test-unit ──────────────────┬─► coverage-gate ─┐
-                       ├─► test-nettiller-core ─────────┘                  │
-                       ├─► test-workflow-store ───────────────────────────┤
-                       ├─► test-apps ─────────────────────────────────────┤
-                       ├─► test-nettiller-standalone ──────────────────────┼─► pack  (needs every other job: packages only from a green run)
-                       ├─► test-nettiller-workflow ────────────────────────┤
-                       ├─► test-nettiller-dtfx ────────────────────────────┤
-                       ├─► test-live (one leg per lab) ───────────────────┤
-                       ├─► aot-smoke ─────────────────────────────────────┤
-                       ├─► test-clab (one leg per lab) ───────────────────┤
-                       └─► test-clab-dtfx (one leg per lab) ──────────────┘
+                       ├─► test-foundation ────────────────────────────┬─► coverage-gate ─┐
+                       ├─► test-nettiller, -drivers, -engines ──────────┘                  │
+                       ├─► test-<product> (workflow, dtfx, opsrotaplus,                   │
+                       │                   logmgmt, servicenow) ──────────────────────────┤
+                       ├─► test-architecture ─────────────────────────────────────────────┤
+                       ├─► test-browser, test-browser-wasm ───────────────────────────────┤
+                       ├─► test-nettiller-standalone ──────────────────────────────────────┼─► pack  (needs every other job:
+                       ├─► test-nettiller-workflow, -workflow-docker ──────────────────────┤          packages only from a green run)
+                       ├─► test-nettiller-dtfx, -dtfx-docker ──────────────────────────────┤
+                       ├─► test-live (one leg per lab) ───────────────────────────────────┤
+                       ├─► aot-smoke ─────────────────────────────────────────────────────┤
+                       ├─► test-clab (one leg per lab) ───────────────────────────────────┤
+                       └─► test-clab-dtfx (one leg per lab) ──────────────────────────────┘
 ```
 
 | Job | What it does |
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
-| `build` | `ubuntu-x64` only. Runs the self-test of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`) and of the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.ci.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), runs a project-list guard (every test project of the filter must land in exactly one archive), then archives the build output and uploads it as artifacts. |
+| `build` | `ubuntu-x64` only. Runs the self-test of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`) and of the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.ci.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). |
 | `build-other-os` | The other OS/arch legs: restore and build only, to catch platform-specific breakage. They test and upload nothing. |
-| `test-unit`, `test-workflow-store`, `test-apps`, `test-nettiller-core`, `test-nettiller-standalone`, `test-nettiller-workflow`, `test-nettiller-dtfx` | One job per test area. Each checks out the same commit, fetches the archives it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. |
+| `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are excluded from the CI solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
-| `coverage-gate` | Runs after `test-unit` and `test-nettiller-core`, whose hermetic legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
+| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers` and `test-nettiller-engines`, whose hermetic legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
 | `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the UI packages against `package-content.json` (fonts, style sheets, scripts, read-me; `Test-PackageContent.ps1`) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 
-Which job runs which projects (the project-list guard of `build` keeps the project lists of its archive step and the
-solution filter in step; nothing checks this table):
+#### Which job runs which project
+
+Test jobs are cut by product. A project belongs to a job of the product whose code it tests, and its folder tells
+which: the folder below `test/` names the product, while an app or a sample belongs to the product it runs or
+demonstrates. Hermetic and Docker tests share a job. Two kinds of test have jobs of their own, because their runners
+differ: the browser tests, and the integration hosts of NetTiller with their ContainerLab labs.
+
+**A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
+folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
+fails when a step sits in another job than its folder's or a test project of the solution filter has no step;
+`CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
 |---|---|
-| `test-unit` | The projects that need no Docker engine, one step each; the exception is `PostgreSQL.Tests`, which has a hermetic step and a Docker step, so the job first requires `docker info` to succeed. Repository and foundation: `Architecture.Tests`, `Cli.Tests`, `CodeTools.Tests`, `Compliance.Abstractions.Tests`, `Http.Tests`, `Json.Tests`, `Logging.Abstractions.Tests`, `PostgreSQL.Tests`, `TextExtract.Tests`, `Ui.Tests`, `Ui.Abstractions.Tests`, `Ui.Shell.Tests`, `Ui.Shell.Server.Tests`, `Utils.Tests`. Apps: `Apps.Cli.TextExtract.Tests`, `Apps.Workflow.Server.Tests`. LogMgmt: `LogMgmt.Grpc.Tests`, `LogMgmt.Serilog.Tests`. NetTiller: `NetTiller.Acme.Tests`, `NetTiller.ContainerLab.Tests`, `NetTiller.DTFx.Tests`, `NetTiller.DTFx.Activities.Tests`, `NetTiller.Drivers.Tests`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}.Tests`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}.Tests`, `NetTiller.Health.Tests`, `NetTiller.Leasing.InMemory.Tests`, `NetTiller.Profiles.Tests`, `NetTiller.Protocol.Telnet.Tests`, `NetTiller.Resilience.Tests`, `NetTiller.Templates.TextExtract.Tests`, `NetTiller.Testing.Tests`, `NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`, and the tests of the sample packages (`NetTiller.Sample.Tests`, `NetTiller.Sample.Workflow.Steps.Tests`, `NetTiller.Sample.DTFx.Activities.Tests`; they run without coverage). DTFx: `DTFx.Core.Tests`, `DTFx.Activities.{Data,Http,Mail,Ssh}.Tests`, `Agent.DTFx.General.Tests`. Workflow: `Workflow.Tests`, `Workflow.Steps.{Data,Http,Mail,Ssh}.Tests`, `Workflow.Ui.Tests`, `Workflow.Ui.Approvals.Tests`. ServiceNow: `ServiceNow.Api.Client.Tests`, `ServiceNow.DTFx.Tests`, `ServiceNow.Workflow.Tests`. OpsRotaPlus: the twelve `OpsRotaPlus.Notifications.*.Tests` and `OpsRotaPlus.Workflow.Abstractions.Tests`. After `Apps.Cli.TextExtract.Tests` the job lints the vendored TextExtract templates with the converter's `lint` command: the folders (the `templates` folders of the Arista, Cisco, Fortinet, Huawei, Juniper, Linux, MikroTik, PaloAlto and VyOS driver packages under `src/nettiller/Drivers/`) are one environment variable of the step, `TEXTEXTRACT_BUNDLE_LOCATIONS`, and the warning ceilings per code (`--max-warnings`) hold over all folders together; they may be lowered and must not rise. |
-| `test-workflow-store` | The projects whose tests start a PostgreSQL container for the workflow store: `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`, `OpsRotaPlus.PostgreSQL.Tests`, `LogMgmt.PostgreSQL.Tests`, `Agent.General.Tests`, `Agent.Test.Tests`, `Agent.DTFx.Test.Tests`, and `Web.WorkflowDemo.Tests` (hermetic, then Docker). |
-| `test-apps` | The browser tests: `Apps.Workflow.Server.Selenium.Tests`, `Apps.Workflow.Wasm.Selenium.Tests`, `Ui.CustomHost.Selenium.Tests` and `Ui.ShellApp.Selenium.Tests`, which run the Workflow host (in both render modes), the sample that hosts the workflow screens without the shell and the UI shell sample from the build output that the job's archive carries. `Ui.ShellApp.Selenium.Tests` runs twice, hermetic first, then `Category=Docker`: the approval demo over the sample workflow API, the sample worker and PostgreSQL. |
-| `test-nettiller-core` | `NetTiller.Core.Tests`, `NetTiller.Protocol.Ssh.Tests` and `ContainerLab.Tests`, each hermetic first (`--filter-not-trait Category=Docker`), then `Category=Docker`. |
+| `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
+| `test-foundation` | `test/foundation` (`ContainerLab.Tests` included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
+| `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). |
+| `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). |
+| `test-opsrotaplus` | `test/opsrotaplus`. |
+| `test-logmgmt` | `test/logmgmt`. |
+| `test-servicenow` | `test/servicenow`. |
+| `test-nettiller-drivers` | `test/nettiller/Drivers`: the vendor driver packages. Feeds the coverage gate. |
+| `test-nettiller-engines` | `test/nettiller/Workflow`, `DTFx` and `Samples`: NetTiller on the two orchestration engines, and the samples that use it. Feeds the coverage gate. |
+| `test-nettiller` | The rest of `test/nettiller` except its integration hosts. `NetTiller.Core.Tests` and `NetTiller.Protocol.Ssh.Tests` run hermetic first (`--filter-not-trait Category=Docker`), then `Category=Docker`. Feeds the coverage gate. |
+| `test-browser-wasm` | `Apps.Workflow.Wasm.Selenium.Tests`: the browser tests of the Workflow host in its WebAssembly render mode. |
+| `test-browser` | The other browser tests: `Apps.Workflow.Server.Selenium.Tests`, `Ui.CustomHost.Selenium.Tests` and `Ui.ShellApp.Selenium.Tests`, which run the Workflow Server host, the sample that hosts the workflow screens without the shell and the UI shell sample from the build output that the job's archive carries. `Ui.ShellApp.Selenium.Tests` runs twice, hermetic first, then `Category=Docker`: the approval demo over the sample workflow API, the sample worker and PostgreSQL. |
 | `test-nettiller-standalone` | `NetTiller.Integration.Standalone.Tests`, hermetic first, then `Category=Docker` without the `ContainerLab` classes (those run in `test-live`). |
-| `test-nettiller-dtfx` | `NetTiller.Integration.DTFx.Tests`: hermetic, then `Slow`, then `Docker`, never `ContainerLab` (that tier is `test-clab-dtfx`). |
-| `test-nettiller-workflow` | `NetTiller.Integration.Workflow.Tests`: hermetic, then `Slow`, then `Docker`, never `ContainerLab` (that tier is `test-clab`). Every test of the project starts the shared PostgreSQL container. |
+| `test-nettiller-dtfx`, `test-nettiller-dtfx-docker` | `NetTiller.Integration.DTFx.Tests`: hermetic then `Slow` in the first job, `Docker` in the second, never `ContainerLab` (that tier is `test-clab-dtfx`). |
+| `test-nettiller-workflow`, `test-nettiller-workflow-docker` | `NetTiller.Integration.Workflow.Tests`, split the same way, never `ContainerLab` (that tier is `test-clab`). Every test of the project starts the shared PostgreSQL container. |
 | `test-clab` | `NetTiller.Integration.Workflow.Tests`, the `Category=ContainerLab` tier only, one lab family per leg. |
 | `test-clab-dtfx` | `NetTiller.Integration.DTFx.Tests`, the `Category=ContainerLab` tier only, one lab family per leg. |
 | `test-live` | `NetTiller.Integration.Standalone.Tests`, `Category=ContainerLab` only (the router classes of its `Live/` folder, the Gated tier excepted), one lab family per leg. |
 | `aot-smoke` | `NetTiller.Integration.AotSmoke` and `Json.AotSmoke`, which are not test projects: executables that are published native, run, and compared with their `expected-output.txt`. |
 
-The test jobs share two composite actions:
+The `build` job and the test jobs share three composite actions:
+
+- `.github/actions/upload-build` — packs one archive (a zstd tarball of the `bin/Release` and `obj` directories of the
+  projects that its list names, level 12), uploads it and deletes it before the next one is packed, so the runner's disk
+  holds one archive at a time. Level 12 gives output about a tenth smaller than the default level for a few more minutes
+  of the `build` job. Level 19 is smaller again but several times slower, too slow for the 30-minute limit.
 
 - `.github/actions/fetch-build` — restores the NuGet package cache, downloads the build-output artifacts whose name
-  matches a pattern, and extracts them (zstd tarballs of `bin/Release` and `obj`) at the workspace root.
+  matches a pattern, and extracts them at the workspace root.
 - `.github/actions/dotnet-test` — runs `dotnet restore <project>`, then
   `dotnet test --project <project> -c Release --no-build <filter>` with a TRX report under `artifacts/test-results`.
   With the input `coverage: true` it also writes a Cobertura file, `artifacts/coverage/<name>/<name>.cobertura.xml`
@@ -109,7 +133,7 @@ because `TextExtract.Tests` and `Apps.Cli.TextExtract.Tests` bake absolute paths
   the trimmer: run it after a change to those routes or to what the workflow apps publish
   ([how](ui/workflow-screens.md#routes-are-built-when-the-application-starts)).
 - **An archive also carries the static asset folders its web hosts open.** Run from its build output in `Development`, a
-  host does not start when a folder that its `*.staticwebassets.runtime.json` names is missing. The archive step therefore
+  host does not start when a folder that its `*.staticwebassets.runtime.json` names is missing. The list step therefore
   adds the apps, samples, test projects and UI libraries that hold those folders (`asset_hosts` and the `*_hosts` lists).
 - **Every `Category=ContainerLab` class carries exactly one `Lab` trait.** `LabTraitCoverageTests` (hermetic) fails
   when one has none, so a new live class cannot fall outside every `test-clab` leg. The standalone project has a guard of
@@ -124,8 +148,9 @@ because `TextExtract.Tests` and `Apps.Cli.TextExtract.Tests` bake absolute paths
   without a filter selects everything). A new test step of a lab project, or a new catch-all, must keep both green.
 - **Only the legs that feed the coverage gate collect coverage.** The `dotnet-test` action takes a `coverage` input
   (default `false`); the hermetic legs listed in [Coverage gate](#coverage-gate) pass `coverage: true`, and no filter,
-  exit-code handling or TRX report of a leg changes with it. `test-unit` and `test-nettiller-core` upload the Cobertura
-  files as `coverage-unit` and `coverage-nettiller-core`; the `coverage-gate` job waits for both and `pack` waits for the
+  exit-code handling or TRX report of a leg changes with it. `test-foundation`, `test-nettiller`, `test-nettiller-drivers`
+  and `test-nettiller-engines` upload the Cobertura files as `coverage-<job suffix>`; the `coverage-gate` job waits for all
+  four and `pack` waits for the
   gate. `CoverageGateConfigurationTests` (`test/architecture`) keeps this wiring in step with the thresholds file.
 - **The workflow has two `|| true`, both on diagnostics:** the `diff` of the project-list guard, which is
   followed by `exit 1`, and the summary list of trimming diagnostics, in a step that runs only after a failure. This is
@@ -141,15 +166,16 @@ RouterOS class skip, not fail.
 
 #### Timeouts of the lab jobs
 
-Every job has a `timeout-minutes`. The lab values (the first six rows) are starting points, to be tuned from measured
+Every job has a `timeout-minutes`, and no job may run longer than 30 minutes
+([which job runs which project](#which-job-runs-which-project)). The lab values (the first six rows) are starting points, to be tuned from measured
 runs ([`containerlab/integration-tier.md`](containerlab/integration-tier.md#105-measured-costs)); `CiTimeoutTests` pins their shape (a positive whole
 number, literal or taken from the matrix; it covers `test-live`, `test-clab` and `test-clab-dtfx` only) and not the
 numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 
 | Job | Leg | `timeout-minutes` |
 |---|---|---|
-| `test-clab`, `test-clab-dtfx` | `vyos` | 45 |
-| `test-clab`, `test-clab-dtfx` | `mixed` | 45 |
+| `test-clab`, `test-clab-dtfx` | `vyos` | 30 |
+| `test-clab`, `test-clab-dtfx` | `mixed` | 30 |
 | `test-clab`, `test-clab-dtfx` | `srlinux` | 30 |
 | `test-clab`, `test-clab-dtfx` | `mikrotik` | 25 (the Workflow class took 7 min 14 s and 7 min 35 s and the Durable Task class 7 min 1 s and 6 min 55 s, the lab's boot included; the limit is double that plus the image pulls) |
 | `test-clab`, `test-clab-dtfx` | `other` | 30 |
@@ -230,41 +256,41 @@ ContainerLab tiers and the other products do not feed it.
 
 | Leg (`name` of the step) | Job | Test project | Selection |
 |---|---|---|---|
-| `apps-cli-textextract` | `test-unit` | `Apps.Cli.TextExtract.Tests` | the whole project |
-| `codetools-generator` | `test-unit` | `CodeTools.Tests` | the whole project |
-| `compliance-abstractions` | `test-unit` | `Compliance.Abstractions.Tests` | the whole project |
-| `logging-abstractions` | `test-unit` | `Logging.Abstractions.Tests` | the whole project |
-| `textextract-engine` | `test-unit` | `TextExtract.Tests` | the whole project |
-| `nettiller-acme` | `test-unit` | `NetTiller.Acme.Tests` | the whole project |
-| `nettiller-dtfx` | `test-unit` | `NetTiller.DTFx.Tests` | the whole project |
-| `nettiller-dtfx-activities` | `test-unit` | `NetTiller.DTFx.Activities.Tests` | the whole project |
-| `nettiller-drivers-mikrotik` | `test-unit` | `NetTiller.Drivers.MikroTik.Tests` | the whole project |
-| `nettiller-drivers-nokia` | `test-unit` | `NetTiller.Drivers.Nokia.Tests` | the whole project |
-| `nettiller-drivers-paloalto` | `test-unit` | `NetTiller.Drivers.PaloAlto.Tests` | the whole project |
-| `nettiller-drivers-juniper` | `test-unit` | `NetTiller.Drivers.Juniper.Tests` | the whole project |
-| `nettiller-drivers-fortinet` | `test-unit` | `NetTiller.Drivers.Fortinet.Tests` | the whole project |
-| `nettiller-drivers-huawei` | `test-unit` | `NetTiller.Drivers.Huawei.Tests` | the whole project |
-| `nettiller-drivers-linux` | `test-unit` | `NetTiller.Drivers.Linux.Tests` | the whole project |
-| `nettiller-drivers-frr` | `test-unit` | `NetTiller.Drivers.Frr.Tests` | the whole project |
-| `nettiller-drivers-vyos` | `test-unit` | `NetTiller.Drivers.Vyos.Tests` | the whole project |
-| `nettiller-drivers-arista` | `test-unit` | `NetTiller.Drivers.Arista.Tests` | the whole project |
-| `nettiller-drivers-cisco` | `test-unit` | `NetTiller.Drivers.Cisco.Tests` | the whole project |
-| `nettiller-drivers` | `test-unit` | `NetTiller.Drivers.Tests` | the whole project |
-| `nettiller-governance-approval` | `test-unit` | `NetTiller.Governance.Approval.Tests` | the whole project |
-| `nettiller-governance-auditchain` | `test-unit` | `NetTiller.Governance.AuditChain.Tests` | the whole project |
-| `nettiller-governance-denylists` | `test-unit` | `NetTiller.Governance.DenyLists.Tests` | the whole project |
-| `nettiller-governance-policyengine` | `test-unit` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
-| `nettiller-health` | `test-unit` | `NetTiller.Health.Tests` | the whole project |
-| `nettiller-leasing-inmemory` | `test-unit` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
-| `nettiller-profiles` | `test-unit` | `NetTiller.Profiles.Tests` | the whole project |
-| `nettiller-telnet` | `test-unit` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
-| `nettiller-resilience` | `test-unit` | `NetTiller.Resilience.Tests` | the whole project |
-| `nettiller-templates-textextract` | `test-unit` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
-| `nettiller-testing` | `test-unit` | `NetTiller.Testing.Tests` | the whole project |
-| `nettiller-workflow` | `test-unit` | `NetTiller.Workflow.Tests` | the whole project |
-| `nettiller-workflow-steps` | `test-unit` | `NetTiller.Workflow.Steps.Tests` | the whole project |
-| `nettiller-core-hermetic` | `test-nettiller-core` | `NetTiller.Core.Tests` | `--filter-not-trait Category=Docker` |
-| `nettiller-ssh-hermetic` | `test-nettiller-core` | `NetTiller.Protocol.Ssh.Tests` | `--filter-not-trait Category=Docker` |
+| `apps-cli-textextract` | `test-foundation` | `Apps.Cli.TextExtract.Tests` | the whole project |
+| `codetools-generator` | `test-foundation` | `CodeTools.Tests` | the whole project |
+| `compliance-abstractions` | `test-foundation` | `Compliance.Abstractions.Tests` | the whole project |
+| `logging-abstractions` | `test-foundation` | `Logging.Abstractions.Tests` | the whole project |
+| `textextract-engine` | `test-foundation` | `TextExtract.Tests` | the whole project |
+| `nettiller-acme` | `test-nettiller` | `NetTiller.Acme.Tests` | the whole project |
+| `nettiller-dtfx` | `test-nettiller-engines` | `NetTiller.DTFx.Tests` | the whole project |
+| `nettiller-dtfx-activities` | `test-nettiller-engines` | `NetTiller.DTFx.Activities.Tests` | the whole project |
+| `nettiller-drivers-mikrotik` | `test-nettiller-drivers` | `NetTiller.Drivers.MikroTik.Tests` | the whole project |
+| `nettiller-drivers-nokia` | `test-nettiller-drivers` | `NetTiller.Drivers.Nokia.Tests` | the whole project |
+| `nettiller-drivers-paloalto` | `test-nettiller-drivers` | `NetTiller.Drivers.PaloAlto.Tests` | the whole project |
+| `nettiller-drivers-juniper` | `test-nettiller-drivers` | `NetTiller.Drivers.Juniper.Tests` | the whole project |
+| `nettiller-drivers-fortinet` | `test-nettiller-drivers` | `NetTiller.Drivers.Fortinet.Tests` | the whole project |
+| `nettiller-drivers-huawei` | `test-nettiller-drivers` | `NetTiller.Drivers.Huawei.Tests` | the whole project |
+| `nettiller-drivers-linux` | `test-nettiller-drivers` | `NetTiller.Drivers.Linux.Tests` | the whole project |
+| `nettiller-drivers-frr` | `test-nettiller-drivers` | `NetTiller.Drivers.Frr.Tests` | the whole project |
+| `nettiller-drivers-vyos` | `test-nettiller-drivers` | `NetTiller.Drivers.Vyos.Tests` | the whole project |
+| `nettiller-drivers-arista` | `test-nettiller-drivers` | `NetTiller.Drivers.Arista.Tests` | the whole project |
+| `nettiller-drivers-cisco` | `test-nettiller-drivers` | `NetTiller.Drivers.Cisco.Tests` | the whole project |
+| `nettiller-drivers` | `test-nettiller-drivers` | `NetTiller.Drivers.Tests` | the whole project |
+| `nettiller-governance-approval` | `test-nettiller` | `NetTiller.Governance.Approval.Tests` | the whole project |
+| `nettiller-governance-auditchain` | `test-nettiller` | `NetTiller.Governance.AuditChain.Tests` | the whole project |
+| `nettiller-governance-denylists` | `test-nettiller` | `NetTiller.Governance.DenyLists.Tests` | the whole project |
+| `nettiller-governance-policyengine` | `test-nettiller` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
+| `nettiller-health` | `test-nettiller` | `NetTiller.Health.Tests` | the whole project |
+| `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
+| `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
+| `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
+| `nettiller-resilience` | `test-nettiller` | `NetTiller.Resilience.Tests` | the whole project |
+| `nettiller-templates-textextract` | `test-nettiller` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
+| `nettiller-testing` | `test-nettiller` | `NetTiller.Testing.Tests` | the whole project |
+| `nettiller-workflow` | `test-nettiller-engines` | `NetTiller.Workflow.Tests` | the whole project |
+| `nettiller-workflow-steps` | `test-nettiller-engines` | `NetTiller.Workflow.Steps.Tests` | the whole project |
+| `nettiller-core-hermetic` | `test-nettiller` | `NetTiller.Core.Tests` | `--filter-not-trait Category=Docker` |
+| `nettiller-ssh-hermetic` | `test-nettiller` | `NetTiller.Protocol.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 
 The `feeds` of each package in the thresholds file say which legs count for it, and several packages have more than one:
 `GoldBull.NetTiller.Core` is fed by its hermetic leg, `nettiller-acme` and the leg of every vendor driver package; a vendor

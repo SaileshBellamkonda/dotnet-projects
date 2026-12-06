@@ -97,7 +97,14 @@ internal static partial class CiTimeoutRules
 	/// absence, and the lab classes of the Workflow and DTFx tiers carry <c>Category=ContainerLab</c> without <c>Category=Docker</c>, so only this option keeps
 	/// a lab out of a job that has no lab timeout.
 	/// </summary>
-	public static readonly ImmutableArray<string> LabExcludingJobs = ["test-nettiller-standalone", "test-nettiller-workflow", "test-nettiller-dtfx"];
+	public static readonly ImmutableArray<string> LabExcludingJobs =
+	[
+		"test-nettiller-standalone",
+		"test-nettiller-workflow",
+		"test-nettiller-workflow-docker",
+		"test-nettiller-dtfx",
+		"test-nettiller-dtfx-docker",
+	];
 
 	/// <summary>
 	/// Judges a workflow against the timeout rules.

@@ -1,0 +1,49 @@
+name: Upload build output
+description: >-
+  Packs one build-output archive of the Build job of the CI workflow, uploads it and deletes it, so that the runner's disk
+  holds one archive at a time. The archive is a zstd-compressed tar made at the workspace root, holding the bin/Release and
+  obj directories of the projects that artifacts/build/lists/<name>.txt names, one project path per line. The fetch-build
+  action extracts it again.
+
+inputs:
+  name:
+    description: Name of the archive and of its artifact, for example build-workflow.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Level 12 gives smaller artifacts, which every test job downloads, than the default level 3 for a few minutes of the build
+    # job. Higher levels are several times slower again and would not fit its time limit. -T0 uses every core.
+    - name: Archive
+      shell: bash
+      env:
+        ARCHIVE_NAME: ${{ inputs.name }}
+      run: |
+        set -euo pipefail
+        list="$(mktemp)"
+        count=0
+        while IFS= read -r project; do
+          count=$((count + 1))
+          for sub in bin/Release obj; do
+            if [ -d "$(dirname "$project")/$sub" ]; then echo "$(dirname "$project")/$sub" >> "$list"; fi
+          done
+        done < "artifacts/build/lists/$ARCHIVE_NAME.txt"
+        archive="artifacts/build/$ARCHIVE_NAME.tar.zst"
+        tar --use-compress-program='zstd -12 -T0' -cf "$archive" --exclude='*.nupkg' --exclude='*.snupkg' -T "$list"
+        echo "$ARCHIVE_NAME: $(du -h "$archive" | cut -f1) from $count project(s)"
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.name }}
+        path: artifacts/build/${{ inputs.name }}.tar.zst
+        compression-level: 0
+        retention-days: 1
+        if-no-files-found: error
+
+    - name: Delete the archive
+      shell: bash
+      env:
+        ARCHIVE_NAME: ${{ inputs.name }}
+      run: rm "artifacts/build/$ARCHIVE_NAME.tar.zst"

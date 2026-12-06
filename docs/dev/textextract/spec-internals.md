@@ -372,7 +372,7 @@ the 1,168 fixtures when it is set, which is why the two counts of a suite differ
 `test/nettiller/Templates/TextExtract/Fixtures`, and the engine's tests and the adapter's tests read that one copy. The vendor
 template folders themselves are checked by `NetTiller.Drivers.Tests` (`test/nettiller/Drivers`, §12.6).
 
-**Lint in CI.** After `Apps.Cli.TextExtract.Tests`, the `test-unit` job of the CI workflow runs the `lint` command (the copy of the
+**Lint in CI.** After `Apps.Cli.TextExtract.Tests`, the `test-foundation` job of the CI workflow runs the `lint` command (the copy of the
 converter that the test project carries) over the nine vendor folders, with the ceilings `TX0206=1`, `TX0603=21` and
 `TX0604=48`: the number of warnings of each code that those folders have together today, which may be lowered and must not
 rise ([converter §5](../../guide/textextract/cli.md#5-the-lint-command)). The step takes the folders as one input, so moving

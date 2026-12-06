@@ -241,7 +241,8 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
   `NetTiller.Integration.Workflow.Tests`, `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`,
   `OpsRotaPlus.PostgreSQL.Tests` and the three sample agents' integration projects (`Agent.General.Tests`, `Agent.Test.Tests`,
   `Agent.DTFx.Test.Tests`). The script lists them by name at its top.
-- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-apps`), the
+- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-browser` and
+  `test-browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
   see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the solution filter (the SAP projects, the
   native-AOT smoke host). The script ends with this list.
@@ -524,7 +525,8 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
    vendor count in `NetTillerAotSmokeRuleTests`, `BannedApiScanTests` and `ReflectionScanTests`, the project list of
    `NetTillerStandaloneRuleTests.NetTillerProjects_ShouldHoldTheUmbrellaAndEveryVendorDriverProject`, and the vendor names
    in `VendorFolderExcludesTests` (`NetTiller.Drivers.Tests`). In CI
-   ([CI Build Scope](#ci-build-scope)) its test project joins the unit list and gets a step with coverage and a
+   ([CI Build Scope](#ci-build-scope)) its test project joins the NetTiller list of the `build` job's
+   `List the projects of each build archive` step and gets a step with coverage in `test-nettiller-drivers` and a
    `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
    `ThirdPartyNoticeRules.VendoredTemplateFolders` and to the folder items of `TextExtract.Tests` and
    `Apps.Cli.TextExtract.Tests` (`ThirdPartyNoticeRules.ConformanceProjects`)

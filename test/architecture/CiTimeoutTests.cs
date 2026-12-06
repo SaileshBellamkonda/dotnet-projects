@@ -380,13 +380,15 @@ public class CiTimeoutTests
 	}
 
 	/// <summary>
-	/// Control (mutations of the real workflow): dropping the exclusion from the first filter that carries it, in any of the three jobs, turns the rule red.
+	/// Control (mutations of the real workflow): dropping the exclusion from the first filter that carries it, in any of these jobs, turns the rule red.
 	/// </summary>
 	/// <param name="job">The job whose filter loses the exclusion.</param>
 	[Theory]
 	[InlineData("test-nettiller-standalone")]
 	[InlineData("test-nettiller-workflow")]
 	[InlineData("test-nettiller-dtfx")]
+	[InlineData("test-nettiller-workflow-docker")]
+	[InlineData("test-nettiller-dtfx-docker")]
 	public void LabExclusion_RealWorkflowWithoutTheExclusion_IsReportedForTheJob(string job)
 	{
 		// Arrange
