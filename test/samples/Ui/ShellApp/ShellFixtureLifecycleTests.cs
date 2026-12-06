@@ -67,9 +67,21 @@ public sealed class ShellFixtureLifecycleTests
 	}
 
 	[Fact]
+	[Trait("Category", "Docker")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task AStackThatFailsToStart_StopsTheDatabaseAndTheApi()
 	{
+		DockerEngineStatus engine = await DockerEngineProbe.CheckAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.SkipUnless(engine.IsAvailable, engine.Reason ?? "No Docker engine answers.");
+
+		// The first container of a process also starts the resource reaper of the container library, whose published port
+		// stays open until the process ends. One is started before the ports are counted.
+		PostgreSqlContainerFixture first = new();
+		await using (first.ConfigureAwait(true))
+		{
+			await first.InitializeAsync().ConfigureAwait(true);
+		}
+
 		await using ShellIdentityProvider provider = ShellIdentityProvider.Start();
 		HashSet<string> before = Listening();
 		using CancellationTokenSource canceled = new();
