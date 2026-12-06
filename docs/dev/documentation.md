@@ -27,6 +27,13 @@ standards. A contributor page that receives sections from a guide page takes the
 The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there. In code
 comments, scripts and build files name a page by its repository path (`docs/dev/ci.md`).
 
+## Package read-me files
+
+Every packable project has a `README.md` in its folder. The build packs it as the read-me of the package, so it is what
+nuget.org and GitHub Packages show: say what the package is for, how to install and register it, and link to its guide
+page with an absolute `https://github.com/…/blob/main/…` URL (nuget.org resolves no relative link and no image).
+`PackageDescriptionRuleTests` and the package content check fail for a package without one.
+
 ## Headings and moved sections
 
 Large documents are split by chapter, and every chapter keeps its number: `## 7.` stays `## 7.` on its own page. Prose

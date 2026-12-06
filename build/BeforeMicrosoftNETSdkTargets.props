@@ -291,4 +291,18 @@
 	<ItemGroup Label="UseCompliance" Condition=" '$(UseCompliance)' == 'true' And '$(MSBuildProjectName)' != 'Compliance.Abstractions' ">
 		<ProjectReference Include="$(SolutionDir)src\foundation\Compliance\Abstractions\Compliance.Abstractions.csproj" />
 	</ItemGroup>
+
+	<!--
+		Every packable project ships the README.md of its folder as the read-me of its package. A project that names a
+		PackageReadmeFile of its own packs it itself. The default None item of the file is removed first, so that it is
+		listed once.
+	-->
+	<PropertyGroup Condition=" '$(IsPackable)' == 'true' And '$(PackageReadmeFile)' == '' And Exists('$(MSBuildProjectDirectory)/README.md') ">
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackFolderReadme>true</PackFolderReadme>
+	</PropertyGroup>
+	<ItemGroup Condition=" '$(PackFolderReadme)' == 'true' ">
+		<None Remove="README.md" />
+		<None Include="README.md" Pack="true" PackagePath="" />
+	</ItemGroup>
 </Project>

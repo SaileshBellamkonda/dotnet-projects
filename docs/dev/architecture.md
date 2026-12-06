@@ -392,7 +392,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `BuildSystemInvariantTests` | Every centrally-injected `ProjectReference` (from `build/BeforeMicrosoftNETSdkTargets.props`) targets only `foundation/`; every declared reference resolves to a real file; `src/` on disk exactly matches the `.slnx` registration; the CI solution filter equals the solution minus a declared exclusion set; no project file under `test/` compiles a source file by link (shared test code goes through a test library, see [Project Naming Conventions](#project-naming-conventions)); `CodeTools` packs as an analyzer package with no dependency and ships its `.resx` target; every Razor class library with a `build/Project.props` imports its static web asset lists there. |
 | `NamespaceExportRuleTests` | Rule 3 above — every namespace containing a public type is exported via `build/Project.props`. |
 | `CommittedReferenceRuleTests` | The committed-content boundary: tracked files (listed by `git ls-files`, never a disk walk) do not cite git-ignored or out-of-repo paths, paths of the pre-product-first layout or identifiers of local plans, and their relative Markdown links resolve. |
-| `PackageDescriptionRuleTests` | Every packable project overrides the generic solution-wide `Description` fallback with text specific to that project. |
+| `PackageDescriptionRuleTests` | Every packable project overrides the generic solution-wide `Description` fallback with text specific to that project, and has a `README.md`. |
 | `PackageContentRuleTests` | `package-content.json` names every static file and read-me of the UI libraries as their projects hold them, and the CI workflow checks the packages before it uploads them. |
 | `CredentialLoggingRuleTests` | A named HTTP client that a library registers makes an explicit logging choice, so none keeps the factory's default loggers by accident ([HTTP client logging](../guide/logging.md#18-http-client-logging)). |
 | `CiJobTests` | Each CI job holds the test projects of its product and no other, and every test project of the solution filter has a step ([which job runs which project](ci.md#which-job-runs-which-project)). |
@@ -598,6 +598,9 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
   project file.
 - Every packable project sets its own `<Description>`, not the generic fallback of the root `Directory.Build.props`;
   `PackageDescriptionRuleTests` fails the build otherwise.
+- The `README.md` in a packable project's folder is packed as the package's read-me
+  (`build/BeforeMicrosoftNETSdkTargets.props`); a project that sets `PackageReadmeFile` itself packs its own item.
+  `PackageDescriptionRuleTests` and `Test-PackageContent.ps1` fail for a package without one.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
 - Internal `GoldBull.*` package dependencies generated from a `ProjectReference` are bounded to
   `[currentVersion,nextMajor.0.0-0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the

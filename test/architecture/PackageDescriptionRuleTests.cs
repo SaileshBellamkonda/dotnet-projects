@@ -56,6 +56,54 @@ public class PackageDescriptionRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that every packable library under <c>src/</c> has a <c>README.md</c> in its folder, which the build packs as the
+	/// read-me of its package.
+	/// </summary>
+	/// <remarks>The one packable application is checked with the packed files, by <c>scripts/pwsh/Test-PackageContent.ps1</c>.</remarks>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void PackableProjects_ShouldHaveAReadme()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		IEnumerable<string> packable = graph.Projects
+			.Where(static project => project.Tier != ProjectTier.App)
+			.Where(project => !IsExplicitlyNotPackable(XDocument.Load(Path.Combine(graph.RepositoryRoot, project.RelativePath))))
+			.Select(static project => project.RelativePath);
+
+		// Act
+		List<string> violations = FindMissingReadmes(packable, file => File.Exists(Path.Combine(graph.RepositoryRoot, file)));
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Packable projects without a README.md", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the read-me rule reports a project whose folder has none, and only that one.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void ReadmeRule_ReportsAProjectWithoutOne()
+	{
+		// Act
+		List<string> violations = FindMissingReadmes(
+			["src/a/A.csproj", "src/b/B.csproj"],
+			static file => string.Equals(file, "src/a/README.md", StringComparison.Ordinal));
+
+		// Assert
+		Assert.Equal(["src/b/B.csproj"], violations);
+	}
+
+	/// <summary>
+	/// Names the projects whose folder holds no <c>README.md</c>.
+	/// </summary>
+	/// <param name="projects">Repository-relative project paths with forward slashes.</param>
+	/// <param name="exists">Whether a repository-relative file exists.</param>
+	/// <returns>The projects without one.</returns>
+	private static List<string> FindMissingReadmes(IEnumerable<string> projects, Func<string, bool> exists)
+		=> [.. projects.Where(project => !exists(project[..(project.LastIndexOf('/') + 1)] + "README.md"))];
+
+	/// <summary>
 	/// Reports whether a project's own file declares <c>IsPackable=false</c> literally.
 	/// </summary>
 	/// <param name="projectDocument">The loaded <c>.csproj</c> XML.</param>

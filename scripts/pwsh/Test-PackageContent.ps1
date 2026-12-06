@@ -5,7 +5,7 @@
 
 <#
 .SYNOPSIS
-	Package content check: opens the packed .nupkg files and fails when a file that package-content.json lists is missing or empty, or when a GoldBull assembly has no PDB.
+	Package content check: opens the packed .nupkg files and fails when a file that package-content.json lists is missing or empty, when a package has no read-me, or when a GoldBull assembly has no PDB.
 
 .DESCRIPTION
 	The UI packages carry files that nothing compiles: fonts and their licence files, style sheets, scripts, the MSBuild files that make a consumer serve them, the font
@@ -16,6 +16,7 @@
 	- A listed package is not in the directory, or more than one version of it is.
 	- A listed file is not in the package, or is empty.
 	- The list names a read-me and the package lacks it, or its .nuspec does not declare it.
+	- In any package of the directory, listed or not: the .nuspec declares no read-me, or the package lacks the one it declares, or it is empty.
 	- In any package of the directory, listed or not: a lib/**/GoldBull.*.dll or analyzers/**/GoldBull.*.dll has no .pdb of the same name beside it, or the .pdb is empty.
 	Symbols ship in the package (portable PDB, no symbol package). A third-party assembly and a satellite assembly (*.resources.dll, which has no PDB) are not checked.
 
@@ -197,8 +198,18 @@ function Invoke-Check {
 	# A third-party assembly and a satellite assembly (*.resources.dll, which has none) are not checked.
 	$assemblies = 0;
 	$before = $problems.Count;
+	$readmes = [System.Collections.Generic.List[string]]::new();
 	foreach ($archive in @($archives | Sort-Object -Property Name)) {
 		$package = Read-Package -Path $archive.FullName;
+
+		# Every package, listed or not, shows a read-me on its page.
+		if (-not $package.Readme) {
+			$readmes.Add("$($package.Id): the .nuspec declares no read-me");
+		}
+		elseif (-not $package.Entries.ContainsKey($package.Readme) -or $package.Entries[$package.Readme] -eq 0) {
+			$readmes.Add("$($package.Id): the read-me '$($package.Readme)' is missing or empty");
+		}
+
 		foreach ($name in @($package.Entries.Keys | Sort-Object)) {
 			if ($name -notmatch '(?i)^(lib|analyzers)/(.+/)?GoldBull\.[^/]+\.dll$' -or $name -match '(?i)\.resources\.dll$') {
 				continue;
@@ -217,6 +228,13 @@ function Invoke-Check {
 
 	if ($problems.Count -eq $before) {
 		$passed.Add("ok   $assemblies GoldBull assembly(ies) under lib/ and analyzers/ have a PDB beside them");
+	}
+
+	if ($readmes.Count -eq 0) {
+		$passed.Add("ok   $($archives.Count) package(s) have a read-me");
+	}
+	else {
+		$problems.AddRange($readmes);
 	}
 
 	return [pscustomobject]@{ Problems = $problems; Passed = $passed };
@@ -244,9 +262,15 @@ function New-FixturePackage {
 		[Parameter(Mandatory)][string]$Id,
 		[Parameter(Mandatory)][string[]]$Files,
 		[string]$Version = '1.0.0',
-		[string]$Readme,
-		[string]$EmptyFile
+		[AllowEmptyString()][string]$Readme = 'README.md',
+		[string]$EmptyFile,
+		# The read-me is one of -Files already, or is to be missing.
+		[switch]$NoReadmeEntry
 	)
+
+	if ($Readme -and -not $NoReadmeEntry -and $Files -cnotcontains $Readme) {
+		$Files = @($Files) + $Readme;
+	}
 
 	$archive = [System.IO.Compression.ZipFile]::Open((Join-Path $Directory "$Id.$Version.nupkg"), [System.IO.Compression.ZipArchiveMode]::Create);
 	try {
@@ -279,7 +303,8 @@ function New-FixtureDirectory {
 	foreach ($id in $Manifest['packages'].Keys) {
 		$expected = $Manifest['packages'][$id];
 		$files = @(Get-RequiredFiles -Expected $expected);
-		$readme = if ($expected.ContainsKey('readme')) { $expected['readme'] } else { '' };
+		$listsReadme = $expected.ContainsKey('readme');
+		$readme = if ($listsReadme) { $expected['readme'] } else { 'README.md' };
 		$emptyFile = '';
 		if ($id -eq $Target) {
 			if ($Omit) {
@@ -293,7 +318,7 @@ function New-FixtureDirectory {
 			}
 		}
 
-		New-FixturePackage -Directory $directory -Id $id -Files $files -Readme $readme -EmptyFile $emptyFile;
+		New-FixturePackage -Directory $directory -Id $id -Files $files -Readme $readme -EmptyFile $emptyFile -NoReadmeEntry:$listsReadme;
 	}
 
 	return $directory;
@@ -350,6 +375,17 @@ function Invoke-SelfTest {
 			$directory = New-FixtureDirectory -Manifest $Manifest -Root $work;
 			New-FixturePackage -Directory $directory -Id 'GoldBull.Fixture.Symbols' -Files $symbolCase['Files'] -EmptyFile $symbolCase['Empty'];
 			$cases.Add(@{ Name = $symbolCase['Name']; Directory = $directory; Message = $symbolCase['Message'] });
+		}
+
+		$readmeCases = @(
+			@{ Name = 'a package that declares no read-me fails'; Readme = ''; Empty = ''; Omit = $false; Message = 'the .nuspec declares no read-me' },
+			@{ Name = 'a package without the read-me it declares fails'; Readme = 'README.md'; Empty = ''; Omit = $true; Message = "the read-me 'README.md' is missing or empty" },
+			@{ Name = 'a package with an empty read-me fails'; Readme = 'README.md'; Empty = 'README.md'; Omit = $false; Message = "the read-me 'README.md' is missing or empty" }
+		);
+		foreach ($readmeCase in $readmeCases) {
+			$directory = New-FixtureDirectory -Manifest $Manifest -Root $work;
+			New-FixturePackage -Directory $directory -Id 'GoldBull.Fixture.Readme' -Files @('other.txt') -Readme $readmeCase['Readme'] -EmptyFile $readmeCase['Empty'] -NoReadmeEntry:$readmeCase['Omit'];
+			$cases.Add(@{ Name = $readmeCase['Name']; Directory = $directory; Message = $readmeCase['Message'] });
 		}
 
 		$cases.Add(@{ Name = 'a missing directory fails'; Directory = (Join-Path $work 'nowhere'); Message = 'does not exist' });
