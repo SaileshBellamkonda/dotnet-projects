@@ -37,7 +37,7 @@ namespace GoldBull.LogMgmt;
 ///     Message = &quot;User authentication successful&quot;,
 ///     TraceId = &quot;4bf92f3577b34da6a3ce929d0e0e4736&quot;,
 ///     SpanId = &quot;00f067aa0ba902b7&quot;,
-///     Properties = new Dictionary&lt;string, string&gt;
+///     Properties =
 ///     {
 ///         [&quot;UserId&quot;] = &quot;user-123&quot;,
 ///         [&quot;IpAddress&quot;] = &quot;192.168.1.100&quot;
@@ -75,7 +75,7 @@ public record class LogEntry
 	/// </summary>
 	/// <value>
 	/// A string representing the log severity level. Valid values include:
-	/// <c>Verbose</c>, <c>Debug</c>, <c>Information</c>, <c>Warning</c>, <c>Error</c>, <c>Fatal</c>.
+	/// <c>Trace</c>, <c>Debug</c>, <c>Information</c>, <c>Warning</c>, <c>Error</c>, <c>Critical</c>.
 	/// Maximum length: 31 characters.
 	/// </value>
 	/// <remarks>

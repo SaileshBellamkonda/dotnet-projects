@@ -16,9 +16,9 @@ namespace GoldBull.LogMgmt;
 /// </remarks>
 /// <example>
 /// <code>
-/// services.AddGrpcLogClientSerilogSink(&quot;MyApplication&quot;);
+/// services.AddGrpcLogClientSerilogSink(&quot;4f6c2a1e-8b3d-4c7a-9e55-2d1f0b6a7c91&quot;);
 /// // For multi-tenant scenarios:
-/// services.AddGrpcLogClientSerilogSink(&quot;TenantApp&quot;, &quot;tenant1&quot;, &quot;tenant1-client&quot;);
+/// services.AddGrpcLogClientSerilogSink(&quot;b82d5e30-17a4-4f9b-a6c8-5e40d3c9f217&quot;, &quot;tenant1&quot;, &quot;tenant1-client&quot;);
 /// </code>
 /// </example>
 /// <seealso cref="LazyGrpcLogClient"/>
@@ -56,14 +56,14 @@ public static class LogMgmtSerilogServiceCollectionExtensions
 	/// <code>
 	/// // Default registration
 	/// services.AddGrpcClient&lt;Log.LogClient&gt;(options => options.Address = new Uri(logServiceUrl));
-	/// services.AddGrpcLogClientSerilogSink(&quot;MyApplication&quot;);
+	/// services.AddGrpcLogClientSerilogSink(&quot;4f6c2a1e-8b3d-4c7a-9e55-2d1f0b6a7c91&quot;);
 	/// services.AddSerilog((serviceProvider, loggerConfiguration) => loggerConfiguration
 	///     .WriteTo.Sink(
 	///         serviceProvider.GetRequiredService&lt;IBatchedLogEventSink&gt;(),
 	///         new BatchingOptions { BatchSizeLimit = 50, BufferingTimeLimit = TimeSpan.FromSeconds(10), QueueLimit = 1000 }));
 	///
 	/// // Keyed registration for multi-tenant
-	/// services.AddGrpcLogClientSerilogSink(&quot;TenantApp&quot;, sinkServiceKey: &quot;tenant1&quot;, grpcLogClientServiceKey: &quot;tenant1-client&quot;);
+	/// services.AddGrpcLogClientSerilogSink(&quot;b82d5e30-17a4-4f9b-a6c8-5e40d3c9f217&quot;, sinkServiceKey: &quot;tenant1&quot;, grpcLogClientServiceKey: &quot;tenant1-client&quot;);
 	/// </code>
 	/// </example>
 	/// <seealso cref="LazyGrpcLogClient"/>
