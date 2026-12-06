@@ -37,12 +37,13 @@ otherwise) and gets a `dotnet-test` step of its own in the job of that product (
 
 ### CI pipeline
 
-`.github/workflows/build-and-publish.yml` (push and pull request on `main`, plus `workflow_dispatch`) checks the file
-format once, builds once, tests from that build output, and packs last:
+`.github/workflows/build-and-publish.yml` (push and pull request on `main`, `workflow_dispatch`, and a published release) checks the
+file format once, builds once, tests from that build output, packs, and for a release publishes
+([Releases and publishing](#releases-and-publishing)):
 
 ```
 validate-format ─┬─► build-other-os  (the other OS/arch legs; restore + build only)
-                 └─► build           (ubuntu-x64; Release, archived)
+                 └─► release-version ─► build   (ubuntu-x64; Release, archived)
                        ├─► test-foundation ────────────────────────────┬─► coverage-gate ─┐
                        ├─► test-nettiller, -drivers, -engines ──────────┘                  │
                        ├─► test-<product> (workflow, dtfx, opsrotaplus,                   │
@@ -56,12 +57,14 @@ validate-format ─┬─► build-other-os  (the other OS/arch legs; restore + 
                        ├─► aot-smoke ─────────────────────────────────────────────────────┤
                        ├─► test-clab (one leg per lab) ───────────────────────────────────┤
                        └─► test-clab-dtfx (one leg per lab) ──────────────────────────────┘
+pack ─► publish   (a published release only)
 ```
 
 | Job | What it does |
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
-| `build` | `ubuntu-x64` only. Runs the self-test of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`) and of the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.ci.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). |
+| `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
+| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`) and the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.ci.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). |
 | `build-other-os` | The other OS/arch legs: restore and build only, to catch platform-specific breakage. They test and upload nothing. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
@@ -69,7 +72,8 @@ validate-format ─┬─► build-other-os  (the other OS/arch legs; restore + 
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are excluded from the CI solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
 | `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers` and `test-nettiller-engines`, whose hermetic legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
-| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the UI packages against `package-content.json` (fonts, style sheets, scripts, read-me; `Test-PackageContent.ps1`) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
+| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me in every package) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
+| `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
 #### Which job runs which project
 
@@ -181,6 +185,35 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 | `test-clab`, `test-clab-dtfx` | `other` | 30 |
 | `test-live` | `mikrotik`, `other` | 25, one literal for the job (the three router classes of the `other` leg took 6 min 6 s in one local run; the limit is double that plus the image pulls; the `mikrotik` leg runs one class) |
 | `aot-smoke` | | 30 |
+
+### Releases and publishing
+
+Publishing a GitHub release runs the whole pipeline at the release's tag and then pushes the packages. A release that
+fails a test publishes nothing.
+
+**The version** is the tag: `major.minor.patch` with an optional pre-release suffix and an optional leading `v`
+(`3.0.0`, `v3.0.0-alpha.1`). The `build` and `pack` jobs get it as the environment variables `MajorVersion`,
+`MinorVersion`, `PatchVersion` and `VersionSuffix`, which override the defaults of `Directory.Build.props`.
+`release-version` (`scripts/pwsh/Get-ReleaseVersion.ps1`) fails the run, before anything is built, when:
+
+- the tag is not such a version;
+- its major version differs from `MajorVersion` of `Directory.Build.props` in the tagged commit;
+- it has a suffix other than `rc` or `rc.<something>` and the release is not marked as a pre-release (a release candidate
+  may be marked either way);
+- the release title names a version with a suffix that differs from the tag.
+
+**Publishing** is the `publish` job, in the GitHub environment `publish`. It pushes to GitHub Packages first, with the
+workflow's own token, and then to nuget.org. A version that is on a feed already is skipped, so a failed job can be run
+again.
+
+Set up once, in the repository and on nuget.org:
+
+1. A GitHub environment named `publish`. If it restricts the branches and tags that may deploy to it, allow the release
+   tags. A required reviewer makes every publish wait for an approval.
+2. The variable `NUGET_USER` of that environment (or of the repository): the nuget.org profile name, not the email address.
+3. A [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) policy on nuget.org with
+   the repository owner, the repository name, the workflow file `build-and-publish.yml` and the environment `publish`. nuget.org gives
+   the job a key that lives for an hour, so no API key is stored.
 
 ### Native-AOT smoke host
 

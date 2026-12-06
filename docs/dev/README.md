@@ -19,7 +19,7 @@ New to the code base? Read [Architecture](architecture.md), then [Code standards
 | Page | What it covers |
 |---|---|
 | [Development process](development-process.md) | Before, while and after writing code; build and test commands; Docker-backed tiers; committed-content boundaries |
-| [CI](ci.md) | CI build scope, pipeline, native-AOT smoke host, coverage gate |
+| [CI](ci.md) | CI build scope, pipeline, releases and publishing, native-AOT smoke host, coverage gate |
 
 ## Internals by product
 

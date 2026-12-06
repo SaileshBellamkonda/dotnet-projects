@@ -21,6 +21,9 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 | Compliance | A data-classification taxonomy and masking redactors on `Microsoft.Extensions.Compliance`. | [Compliance](compliance.md) |
 | JSON | The JMESPath query engine and the JSON Logic rule engine of `GoldBull.Json`, with custom functions and operators. | [JSON](json.md) |
 
+The ServiceNow REST client and the shared libraries (HTTP, PostgreSQL and command-line helpers) are documented in
+their package read-me files; [Getting started](getting-started.md#which-package-do-i-need) lists them.
+
 ## Shared setup
 
 - [Getting started](getting-started.md): where the packages come from and which ones each product needs.

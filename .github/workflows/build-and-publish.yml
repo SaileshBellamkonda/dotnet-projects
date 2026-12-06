@@ -24,6 +24,10 @@ name: Build and publish
 # bit and roots a multi-path upload at the paths' common ancestor); the layout is described in
 # .github/actions/fetch-build/action.yml. Several test projects bake absolute repository paths in at build time, so every job
 # runs on the same runner image, checks out the same commit and extracts the archives at the workspace root.
+#
+# A published GitHub release runs the same pipeline at the tag of the release, with the version of the tag (job
+# `release-version`, scripts/pwsh/Get-ReleaseVersion.ps1), and the `publish` job then pushes the packages to GitHub Packages and
+# to nuget.org (docs/dev/ci.md#releases-and-publishing).
 on:
   push:
     branches:
@@ -32,6 +36,8 @@ on:
     branches:
       - main
   workflow_dispatch:
+  release:
+    types: [published]
 
 # Cancel superseded pull request runs for the same ref to save CI minutes. Every other run (push, manual) gets a group of
 # its own, so a later run neither cancels it nor replaces it while it waits.
@@ -56,6 +62,33 @@ jobs:
       - name: Validate file format
         shell: pwsh
         run: ./scripts/pwsh/Validate-FileFormat.ps1
+
+  # The version of a release, read from its tag and checked before anything is built. On every other event the step is skipped
+  # and the outputs are empty, and an empty environment variable leaves the MSBuild default of Directory.Build.props in place.
+  release-version:
+    name: Release version
+    needs: validate-format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      major: ${{ steps.version.outputs.major }}
+      minor: ${{ steps.version.outputs.minor }}
+      patch: ${{ steps.version.outputs.patch }}
+      suffix: ${{ steps.version.outputs.suffix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The release's texts reach the script as environment variables, never as part of the command line.
+      - name: Read the version of the release
+        id: version
+        if: ${{ github.event_name == 'release' }}
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: ./scripts/pwsh/Get-ReleaseVersion.ps1 -Tag $env:RELEASE_TAG -ReleaseName $env:RELEASE_NAME -Prerelease $env:RELEASE_PRERELEASE
 
   # The other OS/arch combinations only prove that the solution builds there; the ubuntu-x64 build below also feeds the tests.
   build-other-os:
@@ -92,10 +125,15 @@ jobs:
 
   build:
     name: .NET build (ubuntu-x64)
-    needs: validate-format
+    needs: [validate-format, release-version]
     runs-on: ubuntu-24.04
     # The build, and then the archives, which upload-build compresses at a level that adds a few minutes.
     timeout-minutes: 30
+    env:
+      MajorVersion: ${{ needs.release-version.outputs.major }}
+      MinorVersion: ${{ needs.release-version.outputs.minor }}
+      PatchVersion: ${{ needs.release-version.outputs.patch }}
+      VersionSuffix: ${{ needs.release-version.outputs.suffix }}
     steps:
       - name: Check disk space
         run: df -h
@@ -170,6 +208,10 @@ jobs:
         run: ./scripts/pwsh/Test-CoverageGate.ps1 -SelfTest
 
       # The package content check of the pack job checks itself the same way, against packages generated from its list.
+      - name: Self-test the release version check
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ReleaseVersion.ps1 -SelfTest
+
       - name: Self-test the package content check
         shell: pwsh
         run: ./scripts/pwsh/Test-PackageContent.ps1 -SelfTest
@@ -2333,6 +2375,7 @@ jobs:
   pack:
     name: Pack
     needs:
+      - release-version
       - build-other-os
       - test-architecture
       - test-foundation
@@ -2358,6 +2401,11 @@ jobs:
       - coverage-gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      MajorVersion: ${{ needs.release-version.outputs.major }}
+      MinorVersion: ${{ needs.release-version.outputs.minor }}
+      PatchVersion: ${{ needs.release-version.outputs.patch }}
+      VersionSuffix: ${{ needs.release-version.outputs.suffix }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -2394,3 +2442,50 @@ jobs:
           name: nupkg
           path: artifacts/nupkg/*.nupkg
           if-no-files-found: error
+
+  # Only for a published release: pushes the packages that `pack` uploaded. The environment holds what the push needs and lets
+  # the repository owner require an approval; nuget.org is signed in to by trusted publishing, so no API key is stored.
+  # GitHub Packages first: a version pushed to nuget.org cannot be taken back.
+  publish:
+    name: Publish packages
+    needs: pack
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: nupkg
+          path: artifacts/nupkg
+
+      - name: Push to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+        run: dotnet nuget push "artifacts/nupkg/*.nupkg" --source "$SOURCE" --api-key "$GITHUB_TOKEN" --skip-duplicate
+
+      # The key lives for an hour, so it is asked for right before the push.
+      - name: Sign in to nuget.org
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/nupkg/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate

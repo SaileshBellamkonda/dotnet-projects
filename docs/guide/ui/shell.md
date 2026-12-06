@@ -50,7 +50,7 @@ The two have not been run as a native AOT binary.
 
 ## 2. Getting started in a new project
 
-You need .NET 10, the packages in a feed of your own ([§11](#11-publishing-the-packages)) and, outside the Development
+You need .NET 10, the GoldBull packages ([§11](#11-publishing-the-packages)) and, outside the Development
 environment, an OpenID Connect identity provider. The steps build a host in the Server render mode.
 
 **1. Project.**
@@ -808,13 +808,18 @@ in [where the fonts come from](design-tokens.md#74-where-the-fonts-come-from).
 ## 11. Publishing the packages
 
 The packages are `GoldBull.Ui.Abstractions`, `GoldBull.Ui`, `GoldBull.Ui.Shell`, `GoldBull.Ui.Shell.Server`,
-`GoldBull.Workflow.Api.Client`, `GoldBull.Workflow.Ui` and `GoldBull.Workflow.Ui.Approvals`.
+`GoldBull.Workflow.Api.Client`, `GoldBull.Workflow.Ui` and `GoldBull.Workflow.Ui.Approvals`. A GitHub release publishes
+them to nuget.org and GitHub Packages ([getting started](../getting-started.md#getting-the-packages)); take them all at
+the same version.
+
+To use packages you built yourself, pack the solution filter and push them, with the other `GoldBull.*` packages they
+depend on, to your own feed:
 
 ```bash
 dotnet pack dotnet-projects.ci.slnf -c Release -o artifacts/nupkg
 ```
 
-CI uploads the packages as a build artifact; push them to your feed yourself. Packing `Ui.Shell` needs `pwsh` on the
+Packing `Ui.Shell` needs `pwsh` on the
 `PATH` ([build commands](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/development-process.md#build-commands)).
 
 **Static web assets** travel inside the packages and are served below `_content/<package id>/`:

@@ -14,7 +14,7 @@ writes them to a database that is kept apart from the ordinary console and file 
 ## 1. Packages
 
 The package ids are `GoldBull.LogMgmt.<Component>`; the public types are in the namespace `GoldBull.LogMgmt`, and the
-generated gRPC messages and stubs in `GoldBull.Core.Logging`. How to build the packages: [Getting started](getting-started.md).
+generated gRPC messages and stubs in `GoldBull.Core.Logging`. Where the packages come from: [Getting started](getting-started.md).
 
 | Package | Holds |
 |---|---|

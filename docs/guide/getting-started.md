@@ -3,16 +3,26 @@
 ## Getting the packages
 
 Every library is a NuGet package whose id equals its assembly name and root namespace
-(`GoldBull.<Product>[.<Component>]`). Build the packages from a clone of the repository with the .NET SDK that
-`global.json` pins, and push them to your own feed:
+(`GoldBull.<Product>[.<Component>]`). A GitHub release publishes the packages, with the version of its tag, to
+[nuget.org](https://www.nuget.org/) and to the repository owner's GitHub Packages feed:
+
+```bash
+dotnet add package GoldBull.Workflow
+dotnet add package GoldBull.Workflow --prerelease   # includes alpha, beta and rc versions
+```
+
+Take every `GoldBull.*` package at the same version. GitHub Packages needs a signed-in feed even for a public repository,
+so nuget.org is the simpler source.
+
+To build the packages yourself instead, use a clone of the repository with the .NET SDK that `global.json` pins and
+PowerShell 7 (`pwsh`) on the `PATH`, and push them to your own feed:
 
 ```bash
 dotnet pack dotnet-projects.ci.slnf -c Release -o artifacts/nupkg
 ```
 
-CI uploads the packages as a build artifact and does not push them to a feed. Packing needs PowerShell 7 (`pwsh`) on the
-`PATH`. Take every `GoldBull.*` package at the same version. The `Sap.NCo` and `Sap.GuiScripting` projects are left out
-of that solution filter because they need SAP's own binaries.
+The `Sap.NCo` and `Sap.GuiScripting` projects are left out of that solution filter (`Sap.NCo` needs SAP's own binaries,
+and `Sap.GuiScripting` drives SAP GUI for Windows), so they are not published either.
 
 ## Which package do I need?
 
@@ -33,7 +43,9 @@ of that solution filter because they need SAP's own binaries.
 | LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt.md) |
 | OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store) and `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus.md) |
 | Compliance | `GoldBull.Compliance.Abstractions` | [Compliance](compliance.md) |
+| ServiceNow REST client | `GoldBull.ServiceNow.Api.Client` | [Package read-me](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/src/servicenow/Api/Client/README.md) |
 | JSON | `GoldBull.Json` | [JSON](json.md) |
+| Shared libraries | `GoldBull.Http`, `GoldBull.PostgreSQL`, `GoldBull.Utils`, `GoldBull.Cli`, `GoldBull.WinNative` | The read-me of each package ([sources](https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/src/foundation)) |
 
 The database-backed packages need their schema scripts first: see [Database setup](database-setup.md).
 
