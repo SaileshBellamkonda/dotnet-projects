@@ -1,0 +1,55 @@
+# GoldBull.Workflow.Store.PostgreSQL
+
+The PostgreSQL storage for the GoldBull workflow engine: history, instance and entity state, work queues and leases,
+approvals, logs and the worker registry, written directly to your database. It also has a store for API keys.
+
+## Install
+
+```bash
+dotnet add package GoldBull.Workflow.Store.PostgreSQL
+```
+
+## Registration
+
+```csharp
+using GoldBull.Workflow.Store;
+using Npgsql;
+
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+builder.Services.AddPostgreSqlWorkflowStore(options => options.HubName = "default");
+```
+
+A task hub keeps one set of workflows apart from another in the same database. A worker creates its hub when it starts.
+For several hubs, pass `serviceKey` (and `npgsqlDataSourceServiceKey` for keyed data sources).
+
+`AddPostgreSqlApiKeyStore` adds API keys for `GoldBull.Workflow.Api`. It needs a `Pepper` of at least 32 random bytes in
+base64 and a platform with HMAC-SHA3-256 (Linux with OpenSSL 1.1.1 or later, or Windows 11 24H2 / Server 2025).
+
+## Database
+
+PostgreSQL 16 or later. The package contains the schema scripts in its `database/postgresql/` folder. They are not
+copied into your project. Take them from the package: a `.nupkg` is a zip file, and after a restore it is unpacked at
+
+```text
+~/.nuget/packages/goldbull.workflow.store.postgresql/<version>/database/postgresql/
+```
+
+(`dotnet nuget locals global-packages --list` shows the global packages folder.) From the version folder above, run
+`core.pgsql` first, as a superuser or as a role described in the database setup guide. With more than one GoldBull store
+in a database, run `core.pgsql` only once.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow.pgsql
+```
+
+A database built from an earlier version of the scripts is rebuilt, not migrated. The application's role needs grants,
+and partition clean-up needs a more privileged role: the guide describes both.
+
+## Works with
+
+- `GoldBull.Workflow` (worker and client) and `GoldBull.Workflow.Api` (REST API).
+
+## Documentation
+
+[Database setup](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/database-setup.md)

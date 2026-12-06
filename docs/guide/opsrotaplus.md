@@ -212,6 +212,9 @@ contract wins.
 Required options are validated when the host starts. `AddOpsRotaPlusTwilio` takes its credentials from an
 `ITwilioRestClient` that you register; `twilioServiceKey` picks a keyed one.
 
+The read-me of each package, which nuget.org shows, describes its vendor setup: permissions, scopes, callback endpoints
+and an example.
+
 ### Results and errors
 
 - `SendSmsAsync` and `MakePhoneCallAsync` return the vendor's id, or `null` when the vendor reports that it did not

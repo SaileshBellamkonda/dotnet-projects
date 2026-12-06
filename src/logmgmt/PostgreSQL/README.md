@@ -1,0 +1,57 @@
+# GoldBull.LogMgmt.PostgreSQL
+
+A PostgreSQL store for LogMgmt log entries: an `ILogRepository` that writes single entries with an `INSERT` and batches
+with the binary `COPY` protocol, into a table partitioned by month.
+
+## Install
+
+```bash
+dotnet add package GoldBull.LogMgmt.PostgreSQL
+```
+
+## Registration
+
+Register an `NpgsqlDataSource`, then the store:
+
+```csharp
+using GoldBull.LogMgmt;
+using Npgsql;
+
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+builder.Services.AddLogManagementPostgreSqlInfrastructure();
+```
+
+When the data source is registered with a service key, pass it as `npgsqlDataSourceServiceKey`. The store is resolved
+as `ILogRepository`.
+
+## Database
+
+PostgreSQL 16 or later. The package contains the schema scripts in its `database/postgresql/` folder. They are not
+copied into your project. Take them from the package: a `.nupkg` is a zip file, and after a restore it is unpacked at
+
+```text
+~/.nuget/packages/goldbull.logmgmt.postgresql/<version>/database/postgresql/
+```
+
+(`dotnet nuget locals global-packages --list` shows the global packages folder.) From the version folder above, run
+`core.pgsql` first, as a superuser or as a role described in the database setup guide. With more than one GoldBull store
+in a database, run `core.pgsql` only once.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging.pgsql
+```
+
+The scripts create the `uuid-ossp` and `hstore` extensions. The application's role needs its own grants on the
+`logging` schema. Partitions are monthly: `logging.pgsql` creates the previous, current and next three months. Schedule
+`CALL logging.sp_ensure_partitions(1, 3);` monthly. The store also calls it once when a write finds no partition.
+
+## Works with
+
+- `GoldBull.LogMgmt.Abstractions`: `LogEntry` and `ILogRepository` (installed with this package).
+- `GoldBull.LogMgmt.Grpc`: the log service that writes through this store.
+
+## Documentation
+
+- [Database setup](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/database-setup.md)
+- [LogMgmt guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logmgmt.md)
