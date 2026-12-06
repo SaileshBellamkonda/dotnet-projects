@@ -47,9 +47,9 @@
 		<NuGet_XUnit_V3_Version>4.0.1</NuGet_XUnit_V3_Version>
 		<!--
 			Microsoft.DotNet.ILCompiler pack version for the native-AOT smoke host only (read by its PinIlCompilerPack
-			target). The pack version the SDK bundles (10.0.12 in SDK 10.0.401) raises NU1903 (GHSA-p3jp-9v83-76w9), and a
-			PackageVersion item for the pack fails restore (NU1009), so that project overrides the SDK's pack metadata
-			instead. Remove this property and the target when the SDK bundles 10.0.14 or later.
+			target, which applies it when the SDK bundles an older one). The pack of SDK 10.0.401 (10.0.12) raises NU1903
+			(GHSA-p3jp-9v83-76w9), and a PackageVersion item for the pack fails restore (NU1009), so that project overrides
+			the SDK's pack metadata instead. Remove this property and the target when the SDK floor of global.json bundles 10.0.14 or later.
 		-->
 		<NuGet_AotSmoke_ILCompilerPack_Version>10.0.14</NuGet_AotSmoke_ILCompilerPack_Version>
 	</PropertyGroup>
