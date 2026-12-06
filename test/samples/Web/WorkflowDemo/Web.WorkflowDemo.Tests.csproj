@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.WorkflowDemo.Tests
+	The workflow demo: the hermetic tests of its configuration, its choice of database and the decisions of its workflows,
+	and the tests of Category=Docker that run the demo in this process against a PostgreSQL container. Those skip when no
+	container engine answers.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowDemo\Web.WorkflowDemo.csproj" />
+		<!-- The REST client the screens use. -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Api\Client\Workflow.Api.Client.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<!-- The answers of the REST client. -->
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
