@@ -103,6 +103,7 @@ jobs:
       - name: Clean storage
         shell: pwsh
         run: |
+          @'
           if (![string]::IsNullOrEmpty($env:JAVA_HOME_11_X64) -and $(Test-Path $env:JAVA_HOME_11_X64)) {
             Write-Host "Cleaning Java 11 SDK directory..." ;
             du -sh $env:JAVA_HOME_11_X64 ;
@@ -138,6 +139,9 @@ jobs:
             du -sh /usr/share/swift ;
             Remove-Item -Recurse -Force /usr/share/swift ;
           }
+          '@ | Set-Content -Path /tmp/clean-storage.ps1
+
+          sudo pwsh -NoProfile -File /tmp/clean-storage.ps1
 
       - name: Check disk space
         run: df -h
