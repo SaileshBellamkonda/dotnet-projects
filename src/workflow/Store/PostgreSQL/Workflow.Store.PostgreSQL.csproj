@@ -20,6 +20,12 @@
 		<EnableAotAnalyzer>true</EnableAotAnalyzer>
 	</PropertyGroup>
 
+	<ItemGroup Label="Schema scripts">
+		<!-- The scripts the store's tables and routines come from, in the order they are run (docs/guide/database-setup.md). -->
+		<None Include="..\..\..\..\database\postgresql\core.pgsql" Pack="true" PackagePath="database/postgresql/" Visible="false" />
+		<None Include="..\..\..\..\database\postgresql\workflow.pgsql" Pack="true" PackagePath="database/postgresql/" Visible="false" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<!-- The engine's store SPI, implemented against the storage abstractions and PostgreSQL. -->
 		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />

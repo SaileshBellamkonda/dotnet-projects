@@ -1,6 +1,7 @@
 # Database setup
 
-The schema scripts are under `database/postgresql/`. They need PostgreSQL 16 or later; the reasons and the rules for the
+The schema scripts are under `database/postgresql/` in the repository, and each PostgreSQL store package carries the ones
+it needs in a `database/postgresql/` folder of its own ([Scripts in the packages](#scripts-in-the-packages)). They need PostgreSQL 16 or later; the reasons and the rules for the
 partitioned tables are under [Partitioned Tables](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/sql.md#partitioned-tables).
 
 ## Script Execution Order
@@ -44,6 +45,24 @@ mounted `.pgsql` file needs a small `.sh` wrapper that runs the `psql` commands 
 A database built from an earlier version of a script is rebuilt, not migrated. Over such a database `workflow.pgsql` can
 stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`: create a new database and run the
 scripts on it.
+
+## Scripts in the packages
+
+| Package | Scripts, in the order to run them |
+|---|---|
+| `GoldBull.Workflow.Store.PostgreSQL` | `core.pgsql`, `workflow.pgsql` |
+| `GoldBull.LogMgmt.PostgreSQL` | `core.pgsql`, `logging.pgsql` |
+| `GoldBull.OpsRotaPlus.PostgreSQL` | `core.pgsql`, `opsrotaplus.pgsql` |
+
+Installing a package adds nothing to your project or your build output. After a restore the files are in the global
+packages folder (`dotnet nuget locals global-packages --list` names it):
+
+```text
+<global packages>/goldbull.workflow.store.postgresql/<version>/database/postgresql/
+```
+
+A `.nupkg` is also a zip file, so a downloaded package can be unpacked directly. Take the scripts from the same version as
+the packages you run, and run `core.pgsql` once when you use more than one store.
 
 ## OpsRotaPlus data source
 

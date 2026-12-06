@@ -1,6 +1,20 @@
 {
 	"schema": 1,
 	"packages": {
+		"GoldBull.LogMgmt.PostgreSQL": {
+			"project": "src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/core.pgsql",
+				"database/postgresql/logging.pgsql"
+			]
+		},
+		"GoldBull.OpsRotaPlus.PostgreSQL": {
+			"project": "src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/core.pgsql",
+				"database/postgresql/opsrotaplus.pgsql"
+			]
+		},
 		"GoldBull.Ui": {
 			"project": "src/foundation/Ui/Ui.csproj",
 			"files": [
@@ -88,6 +102,13 @@
 				"staticwebassets/Components/RunExport.razor.js",
 				"staticwebassets/Components/RunGraphCanvas.razor.js",
 				"staticwebassets/workflow-ui.css"
+			]
+		},
+		"GoldBull.Workflow.Store.PostgreSQL": {
+			"project": "src/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/core.pgsql",
+				"database/postgresql/workflow.pgsql"
 			]
 		}
 	}

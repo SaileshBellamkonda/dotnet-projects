@@ -8,6 +8,12 @@
 		<UseLogging>true</UseLogging>
 	</PropertyGroup>
 
+	<ItemGroup Label="Schema scripts">
+		<!-- The scripts the store's tables and routines come from, in the order they are run (docs/guide/database-setup.md). -->
+		<None Include="..\..\..\database\postgresql\core.pgsql" Pack="true" PackagePath="database/postgresql/" Visible="false" />
+		<None Include="..\..\..\database\postgresql\opsrotaplus.pgsql" Pack="true" PackagePath="database/postgresql/" Visible="false" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
 	</ItemGroup>
