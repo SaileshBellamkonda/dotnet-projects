@@ -5,8 +5,7 @@ gitignored — install it locally before building the project(s) that need it.
 
 ## `sapnco31/` — SAP Connector for Microsoft .NET 3.1 (NCo 3.1)
 
-Required by `Sap.NCo` (`UseSAPDotNetConnector=true` in
-`build/BeforeMicrosoftNETSdkTargets.props`).
+Required by `Sap.NCo` (`src/foundation/Sap/NCo/Sap.NCo.csproj` sets `UseSAPDotNetConnector=true`).
 
 SAP NCo is distributed only to holders of an SAP S-user account under SAP's own license terms
 (`licenses.txt` in the archive); it is not redistributable and must never be committed to this

@@ -1,7 +1,25 @@
 # dotnet-projects
 
-A multi-project .NET 10 solution organized product-first, one folder per product (foundation, workflow, dtfx, opsrotaplus,
-logmgmt, servicenow, nettiller, apps), with dependency rules enforced by `test/architecture` rather than a layer stack.
+GoldBull is a family of .NET 10 libraries and tools: a workflow engine, a Durable Task Framework stack, network-device
+automation (NetTiller), text-to-records parsing (TextExtract), containerlab test labs, a Blazor application shell,
+central log storage, localized log messages, on-call rota storage and notifications, data redaction and a ServiceNow
+client. The [product table](docs/guide/index.md#products) says what each one does and where to start.
+
+The repository is one multi-project solution organized product-first, one folder per product (foundation, workflow, dtfx,
+opsrotaplus, logmgmt, servicenow, nettiller, apps), with dependency rules enforced by `test/architecture` rather than a
+layer stack.
+
+## Packages
+
+The libraries are NuGet packages named `GoldBull.<Product>[.<Component>]`. Publishing a GitHub release pushes them to
+[nuget.org](https://www.nuget.org/) and to GitHub Packages:
+
+```bash
+dotnet add package GoldBull.Workflow
+dotnet add package GoldBull.Workflow --prerelease   # includes alpha, beta and rc versions
+```
+
+[Getting started](docs/guide/getting-started.md) lists the packages of each product and shows how to build them yourself.
 
 ## Documentation
 
@@ -9,3 +27,7 @@ logmgmt, servicenow, nettiller, apps), with dependency rules enforced by `test/a
   [Getting started](docs/guide/getting-started.md).
 - **Working on the repository**: the [contributor documentation](docs/dev/README.md) and
   [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). Material from third parties is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
