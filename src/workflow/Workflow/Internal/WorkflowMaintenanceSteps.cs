@@ -124,6 +124,7 @@ internal sealed class WorkflowMaintenanceSteps : IWorkflowMaintenanceSteps
 			{
 				CreatedTimeFrom = DateTime.UnixEpoch,
 				CreatedTimeTo = threshold,
+				CompletedTimeTo = threshold,
 				RuntimeStatus =
 				[
 					WorkflowStatus.Completed,

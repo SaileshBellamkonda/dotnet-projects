@@ -16,12 +16,10 @@ namespace GoldBull.Workflow;
 /// retention (a bounded, batched <see cref="Store.IWorkflowStateStore.PurgeInstancesAsync"/> loop) via
 /// <see cref="TerminalRetention"/>.
 /// <para>
-/// <strong>Retention keys on creation time, not completion time.</strong> <see cref="Store.WorkflowPurgeFilter.CreatedTimeFrom"/>/
-/// <see cref="Store.WorkflowPurgeFilter.CreatedTimeTo"/> bound an execution's <c>EXECUTION_CREATED_AT</c>, which
-/// for a long-running instance can be far earlier than when it actually finished — a workflow started a year ago
-/// and completed yesterday is purged by <see cref="TerminalRetention"/> measured from a year ago, not from
-/// yesterday. A host that wants completion-time retention instead must purge through
-/// <see cref="Store.IWorkflowStateStore.PurgeInstancesAsync"/> directly, filtered some other way.
+/// <strong>Retention counts from completion, not creation</strong> (<see cref="Store.WorkflowPurgeFilter.CompletedTimeTo"/>):
+/// a workflow started a year ago and completed yesterday is not purged by <see cref="TerminalRetention"/> before that long
+/// after yesterday. A store's own housekeeping (<see cref="RunStoreMaintenance"/>) may still go by creation time, as the
+/// PostgreSQL partition retention does.
 /// </para>
 /// </remarks>
 public sealed class WorkflowStoreMaintenanceOptions
@@ -47,7 +45,7 @@ public sealed class WorkflowStoreMaintenanceOptions
 	/// <remarks>A store that does not implement <see cref="Store.IWorkflowStoreMaintenance"/> is silently skipped either way — this only controls whether one that <em>does</em> implement it is actually called.</remarks>
 	public bool RunStoreMaintenance { get; set; } = true;
 
-	/// <summary>Gets or sets how far back from now an instance's creation time must fall before it is purged, or <see langword="null"/> to disable terminal-instance retention entirely. Defaults to <see langword="null"/>.</summary>
+	/// <summary>Gets or sets how long after it finishes an instance is kept before it is purged, or <see langword="null"/> to disable terminal-instance retention entirely. Defaults to <see langword="null"/>.</summary>
 	public TimeSpan? TerminalRetention { get; set; }
 
 	/// <summary>Gets or sets the most instances one purge call deletes. Defaults to 500.</summary>

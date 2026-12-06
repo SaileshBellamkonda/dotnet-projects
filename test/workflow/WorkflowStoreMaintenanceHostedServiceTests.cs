@@ -59,9 +59,11 @@ public sealed class WorkflowStoreMaintenanceHostedServiceTests
 		const int batchSize = 5;
 		int callCount = 0;
 		TaskCompletionSource sawThePartialBatch = new();
+		WorkflowPurgeFilter? purged = null;
 
 		FakeStore store = new(filter =>
 		{
+			purged = filter;
 			int call = Interlocked.Increment(ref callCount);
 
 			// The first two batches are full (proving the loop keeps going while there is more to purge); the
@@ -93,6 +95,7 @@ public sealed class WorkflowStoreMaintenanceHostedServiceTests
 		await service.StopAsync(ct).ConfigureAwait(true);
 
 		Assert.Equal(3, callCount);
+		Assert.NotNull(purged!.CompletedTimeTo);
 	}
 
 	[Fact]

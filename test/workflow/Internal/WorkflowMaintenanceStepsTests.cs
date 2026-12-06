@@ -19,9 +19,11 @@ public sealed class WorkflowMaintenanceStepsTests
 		FakeStore store = new();
 		WorkflowMaintenanceSteps steps = new(new WorkflowClient(store), meterFactory: null);
 
-		_ = await steps.PurgeWorkflowsV1Async(DateTime.UtcNow, 100).ConfigureAwait(true);
+		DateTime threshold = DateTime.UtcNow;
+		_ = await steps.PurgeWorkflowsV1Async(threshold, 100).ConfigureAwait(true);
 
 		WorkflowPurgeFilter filter = Assert.Single(store.PurgeFilters);
+		Assert.Equal(threshold, filter.CompletedTimeTo);
 		Assert.DoesNotContain(WorkflowStatus.Suspended, filter.RuntimeStatus);
 		Assert.DoesNotContain(WorkflowStatus.Running, filter.RuntimeStatus);
 		Assert.DoesNotContain(WorkflowStatus.Pending, filter.RuntimeStatus);

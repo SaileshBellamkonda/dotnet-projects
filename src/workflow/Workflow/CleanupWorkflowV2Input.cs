@@ -36,7 +36,7 @@ public record CleanupWorkflowV2Input : BaseInput
 	/// </para>
 	/// <para>
 	/// When <see langword="null"/>, the cleanup process starts from the earliest available workflow instance. When set,
-	/// processing resumes from instances created after the cursor timestamp.
+	/// the next purge removes instances that finished at or before it.
 	/// </para>
 	/// </remarks>
 	public DateTime? Cursor { get; set; }
@@ -49,7 +49,7 @@ public record CleanupWorkflowV2Input : BaseInput
 	/// </value>
 	/// <remarks>
 	/// <para>
-	/// Workflow instances with a created or last updated timestamp older than this threshold are considered eligible for cleanup.
+	/// Finished workflow instances that completed longer ago than this are considered eligible for cleanup.
 	/// This prevents accidental deletion of recent or active workflows and ensures sufficient retention for audit and debugging purposes.
 	/// </para>
 	/// <para>

@@ -713,7 +713,7 @@ catch (WorkflowInstanceAlreadyExistsException)
 ```
 
 `MaxAge` (default `P7D`) and `Frequency` (default `PT30M`) are ISO 8601 durations, and `Limit` (default 50) is the
-number of instances one purge removes. The age counts from the creation of the instance, and only `Completed`, `Failed`,
+number of instances one purge removes. The age counts from when the instance finished, and only `Completed`, `Failed`,
 `Canceled`, `Terminated` and `ContinuedAsNew` executions are removed. A purge cannot be undone. The workflow continues
 as new and keeps running until you terminate it.
 

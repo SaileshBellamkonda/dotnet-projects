@@ -499,6 +499,7 @@ public sealed class WorkflowApiClientIntegrationTests
 			{
 				CreatedTimeFrom = from,
 				CreatedTimeTo = to,
+				CompletedTimeTo = to,
 				RuntimeStatus = ["Completed", "Failed"],
 				InstanceIds = ["a", "b"],
 				Limit = 10,
@@ -511,6 +512,7 @@ public sealed class WorkflowApiClientIntegrationTests
 		WorkflowPurgeFilter filter = store.LastPurgeFilter!;
 		Assert.Equal(from.UtcDateTime, filter.CreatedTimeFrom.ToUniversalTime());
 		Assert.Equal(to.UtcDateTime, filter.CreatedTimeTo!.Value.ToUniversalTime());
+		Assert.Equal(to.UtcDateTime, filter.CompletedTimeTo!.Value.ToUniversalTime());
 		Assert.Equal([WorkflowStatus.Completed, WorkflowStatus.Failed], filter.RuntimeStatus);
 		Assert.Equal(["a", "b"], filter.InstanceIds);
 		Assert.Equal(10, filter.Limit);

@@ -77,7 +77,7 @@ internal sealed class WorkflowStoreMaintenanceHostedService(
 		}
 	}
 
-	/// <summary>Purges terminal instances created before the retention cutoff, one batch at a time, up to <see cref="WorkflowStoreMaintenanceOptions.MaxPurgeBatchesPerRound"/> batches.</summary>
+	/// <summary>Purges terminal instances that finished before the retention cutoff, one batch at a time, up to <see cref="WorkflowStoreMaintenanceOptions.MaxPurgeBatchesPerRound"/> batches.</summary>
 	/// <remarks>
 	/// Stops early once a batch deletes fewer than <see cref="WorkflowStoreMaintenanceOptions.PurgeBatchSize"/>
 	/// instances — proof nothing eligible remains, so there is no reason to spend the rest of this round's batch
@@ -97,6 +97,7 @@ internal sealed class WorkflowStoreMaintenanceHostedService(
 				{
 					CreatedTimeFrom = DateTime.UnixEpoch,
 					CreatedTimeTo = cutoff,
+					CompletedTimeTo = cutoff,
 					RuntimeStatus = options.PurgeStatuses,
 					Limit = options.PurgeBatchSize,
 				}, cancellationToken).ConfigureAwait(false);

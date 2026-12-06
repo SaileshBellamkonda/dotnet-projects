@@ -647,6 +647,10 @@ public sealed record PurgeWorkflowsRequest
 	/// <summary>Gets the latest creation time to purge, inclusive, or <see langword="null"/> for no upper bound.</summary>
 	public DateTimeOffset? CreatedTimeTo { get; init; }
 
+	/// <summary>Gets the latest completion time to purge, inclusive, or <see langword="null"/> for no bound.</summary>
+	/// <remarks>Set it to purge by how long ago an instance finished; the creation times say only how old it is.</remarks>
+	public DateTimeOffset? CompletedTimeTo { get; init; }
+
 	/// <summary>Gets the statuses to purge, by published name: <c>Completed</c>, <c>Failed</c>, <c>Canceled</c> or <c>Terminated</c>.</summary>
 	public required IReadOnlyList<string> RuntimeStatus { get; init; }
 

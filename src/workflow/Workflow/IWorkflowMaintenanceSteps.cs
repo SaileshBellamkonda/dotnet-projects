@@ -51,9 +51,9 @@ public interface IWorkflowMaintenanceSteps
 		bool clearInput = true, bool clearOutput = true);
 
 	/// <summary>
-	/// Purges finished workflow instances that were created before the specified threshold, removing up to the specified limit of instances.
+	/// Purges workflow instances that finished before the specified threshold, removing up to the specified limit of instances.
 	/// </summary>
-	/// <param name="threshold">The <see cref="DateTime"/> threshold in UTC. Finished workflows that were created before this timestamp are eligible for purging.</param>
+	/// <param name="threshold">The <see cref="DateTime"/> threshold in UTC. Workflows that finished at or before this timestamp are eligible for purging.</param>
 	/// <param name="limit">The maximum number of workflow instances to purge in a single operation. Must be a positive integer.</param>
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> that returns the number of workflow instances successfully purged from storage.
@@ -62,7 +62,8 @@ public interface IWorkflowMaintenanceSteps
 	/// <para>
 	/// This maintenance step removes historical workflow instance data from the Workflow storage backend to reduce storage usage
 	/// and improve system performance. It targets workflows in terminal states (Completed, Failed, Canceled, Terminated,
-	/// ContinuedAsNew) that were created before the specified threshold timestamp: the age is counted from creation, not from completion, so a long-running instance can be purged soon after it finishes. Suspended is deliberately excluded: it is not
+	/// ContinuedAsNew) that finished at or before the threshold: the age is counted from completion, so a long-running instance is kept as long after it
+	/// finishes as any other. Suspended is deliberately excluded: it is not
 	/// terminal, and an operator can resume a suspended instance at any time, so purging it would destroy history a later turn
 	/// still replays from.
 	/// </para>

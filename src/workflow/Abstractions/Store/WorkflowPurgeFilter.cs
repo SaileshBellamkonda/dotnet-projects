@@ -32,6 +32,14 @@ public sealed record WorkflowPurgeFilter
 	/// <summary>Gets the latest creation time to purge, inclusive, or <see langword="null"/> for no upper bound.</summary>
 	public DateTime? CreatedTimeTo { get; init; }
 
+	/// <summary>Gets the latest completion time to purge, inclusive, or <see langword="null"/> for no bound.</summary>
+	/// <remarks>
+	/// Bounds how long ago an instance finished, which the creation times do not: a long-running instance can be old and have
+	/// finished only now. The time is that of the instance's current execution; one that records none counts from its last update.
+	/// Retention bounds this one.
+	/// </remarks>
+	public DateTime? CompletedTimeTo { get; init; }
+
 	/// <summary>Gets the statuses to purge.</summary>
 	public required IReadOnlyList<WorkflowStatus> RuntimeStatus { get; init; }
 

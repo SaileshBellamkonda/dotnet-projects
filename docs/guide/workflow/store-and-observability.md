@@ -152,8 +152,11 @@ implements it) and, when `WorkflowStoreMaintenanceOptions.TerminalRetention` is 
 A maintenance half that finds another round running is skipped, not failed. The REST API's admin plane can run one
 round on demand ([`rest-api-and-clients.md`](rest-api-and-clients.md#admin-plane-opt-in)).
 The two halves of a round fail independently, and a failed round never blocks the next scheduled one.
-**Retention keys on creation time, not completion time** — a long-running instance is purged based on when its
-current execution started, which for a slow instance can be long before it actually finished.
+**Retention counts from completion, not creation**: an instance is kept for `TerminalRetention` after its current
+execution finished, however long it ran. A purge of your own does the same with `WorkflowPurgeFilter.CompletedTimeTo`;
+`CreatedTimeFrom` and `CreatedTimeTo` only select by when the instance's current execution started. The PostgreSQL
+store's `PartitionRetention` is separate and still goes by creation: it removes a finished instance whose execution
+started longer ago than that, however recently it finished.
 
 **Connections of the PostgreSQL provider.** `AddPostgreSqlWorkflowStore` takes the `NpgsqlDataSource` the application
 registered. Two more can be registered beside it, each for the same database:

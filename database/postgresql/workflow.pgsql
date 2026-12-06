@@ -6606,6 +6606,8 @@ COMMENT ON PROCEDURE workflow.sp_apply_entity_cleanup(TEXT, INTERVAL, INTEGER, T
 -- 								  Failed, Canceled and Terminated are ever purged: any other entry is ignored
 -- 		p_limit					- Maximum instances to purge in this call, or NULL for unbounded
 -- 		p_instance_ids			- The only instances that may be purged, or NULL for every one that matches
+-- 		p_completed_time_to		- Upper bound (inclusive) on the completion time of the current execution, or NULL for
+-- 								  unbounded. An execution that records none counts from its last update
 -- 		p_deleted_count			- OUT: number of instances actually purged
 -- Notes		:A finished instance is not necessarily at rest: a rewind or a run again from a task makes it claimable
 -- 				(sets visible_at) without changing run_status until that revival's own checkpoint. Such an instance, its
@@ -6622,6 +6624,7 @@ CREATE OR REPLACE PROCEDURE workflow.sp_purge_instances(
 	p_run_statuses			TEXT[]		DEFAULT NULL,
 	p_limit					INTEGER		DEFAULT NULL,
 	p_instance_ids			TEXT[]		DEFAULT NULL,
+	p_completed_time_to		TIMESTAMPTZ	DEFAULT NULL,
 	INOUT p_deleted_count	INTEGER		DEFAULT 0
 )
 LANGUAGE plpgsql
@@ -6648,6 +6651,15 @@ BEGIN
 			WHERE i.hub = p_hub
 				AND i.current_execution_created_at >= p_created_time_from
 				AND (p_created_time_to IS NULL OR i.current_execution_created_at <= p_created_time_to)
+				AND (p_completed_time_to IS NULL OR EXISTS (
+					SELECT 1
+					FROM workflow.executions AS e
+					WHERE e.hub = i.hub
+						AND e.instance_id = i.instance_id
+						AND e.execution_id = i.current_execution_id
+						AND e.execution_created_at = i.current_execution_created_at
+						AND COALESCE(e.completed_time, e.last_updated_at) <= p_completed_time_to
+				))
 				AND i.run_status = ANY(v_run_statuses)
 				AND i.visible_at IS NULL
 				AND i.lock_token IS NULL
@@ -6665,6 +6677,15 @@ BEGIN
 				AND i.instance_id = ANY(p_instance_ids)
 				AND i.current_execution_created_at >= p_created_time_from
 				AND (p_created_time_to IS NULL OR i.current_execution_created_at <= p_created_time_to)
+				AND (p_completed_time_to IS NULL OR EXISTS (
+					SELECT 1
+					FROM workflow.executions AS e
+					WHERE e.hub = i.hub
+						AND e.instance_id = i.instance_id
+						AND e.execution_id = i.current_execution_id
+						AND e.execution_created_at = i.current_execution_created_at
+						AND COALESCE(e.completed_time, e.last_updated_at) <= p_completed_time_to
+				))
 				AND i.run_status = ANY(v_run_statuses)
 				AND i.visible_at IS NULL
 				AND i.lock_token IS NULL
@@ -6699,7 +6720,7 @@ BEGIN
 	SELECT count(*) INTO p_deleted_count FROM deleted_instances;
 END;
 $BODY$;
-COMMENT ON PROCEDURE workflow.sp_purge_instances(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT[], INTEGER, TEXT[], INTEGER)
+COMMENT ON PROCEDURE workflow.sp_purge_instances(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT[], INTEGER, TEXT[], TIMESTAMPTZ, INTEGER)
 	IS 'Realizes IWorkflowStateStore.PurgeInstancesAsync: bounded/batched row-wise delete across history, executions, messages, step_messages, approvals, log_streams and instances, approval notices and log entries following their parents. Only finished instances with no pending or claimed work are purged. A purge over a range skips instances in use; a purge naming instance ids waits for them.';
 
 -- ====================================================================================================

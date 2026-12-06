@@ -204,7 +204,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 
 		const string sql = """
 			CALL WORKFLOW.SP_PURGE_INSTANCES(@P_HUB, @P_CREATED_TIME_FROM, @P_CREATED_TIME_TO,
-				@P_RUN_STATUSES, @P_LIMIT, @P_INSTANCE_IDS, 0)
+				@P_RUN_STATUSES, @P_LIMIT, @P_INSTANCE_IDS, @P_COMPLETED_TIME_TO, 0)
 			""";
 
 		long start = Stopwatch.GetTimestamp();
@@ -225,6 +225,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 					parameters.AddWithValue(
 						"P_INSTANCE_IDS",
 						filter.InstanceIds is { } ids ? ids.ToArray() : (object)DBNull.Value);
+					parameters.AddWithValue("P_COMPLETED_TIME_TO", (object?)AsUtc(filter.CompletedTimeTo) ?? DBNull.Value);
 				},
 				cancellationToken: cancellationToken).ConfigureAwait(false);
 

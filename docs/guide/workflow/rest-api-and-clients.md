@@ -315,7 +315,8 @@ five methods:
   (`Completed`/`Failed`/`Canceled`/`Terminated`) so a running instance's history — which its next turn would
   replay from — can't be destroyed. Reports `404` for "never existed" and `409` for "exists but not terminal,"
   deliberately without naming the actual status (this endpoint requires the purge policy, not the read policy).
-- `POST /workflows/purge` — purge by filter: `{createdTimeFrom, createdTimeTo?, runtimeStatus, instanceIds?, limit?}`.
+- `POST /workflows/purge` — purge by filter: `{createdTimeFrom, createdTimeTo?, completedTimeTo?, runtimeStatus, instanceIds?, limit?}`.
+  `completedTimeTo` selects by when an instance finished.
   `runtimeStatus` must name at least one status and only terminal ones, and `limit` must not be negative (`400`).
   `instanceIds` is left out to purge by the other predicates alone; an empty list is refused (`400`).
 

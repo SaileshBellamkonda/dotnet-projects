@@ -133,6 +133,34 @@ public abstract partial class WorkflowStateStoreConformanceTests
 	}
 
 	/// <summary>
+	/// A completion bound keeps an instance that was created before it and finished after it, which is what retention
+	/// relies on. Checked with and without <c>InstanceIds</c>, which a store may serve from different queries.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task PurgeInstancesAsync_WithACompletionTimeBound_CountsFromWhenTheInstanceFinished(bool byInstanceId)
+	{
+		(string instanceId, DateTime createdAt, DateTime completedAt) = await SeedCompletedInstanceAsync(createdAt: DateTime.UtcNow.AddHours(-1)).ConfigureAwait(false);
+		WorkflowPurgeFilter createdBeforeFinishedAfter = new()
+		{
+			InstanceIds = byInstanceId ? [instanceId] : null,
+			CreatedTimeFrom = createdAt.AddMinutes(-1),
+			CompletedTimeTo = createdAt.AddMinutes(30),
+			RuntimeStatus = [WorkflowStatus.Completed],
+		};
+
+		WorkflowPurgeResult early = await Store.PurgeInstancesAsync(createdBeforeFinishedAfter, TestContext.Current.CancellationToken).ConfigureAwait(false);
+		WorkflowPurgeResult late = await Store.PurgeInstancesAsync(
+			createdBeforeFinishedAfter with { CompletedTimeTo = completedAt.AddMinutes(1) },
+			TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		Assert.Equal(0, early.DeletedInstanceCount);
+		Assert.Equal(1, late.DeletedInstanceCount);
+	}
+
+	/// <summary>
 	/// An instance whose status is absent from <c>RuntimeStatus</c> survives the purge untouched, even though
 	/// its creation window matches.
 	/// </summary>
