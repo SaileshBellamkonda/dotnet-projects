@@ -1,0 +1,21 @@
+name: Clean storage
+description: >-
+  Frees disk space on a GitHub-hosted Linux runner: reports the space, removes the preinstalled Java, Android and Swift
+  SDKs (scripts/pwsh/Clear-RunnerStorage.ps1) and reports the space again. The job must have checked out the repository
+  first, because the action and its script are files of it.
+
+runs:
+  using: composite
+  steps:
+    - name: Check disk space
+      shell: bash
+      run: df -h
+
+    # sudo drops the environment; the script refuses to run without GITHUB_ACTIONS.
+    - name: Remove unused SDKs
+      shell: bash
+      run: sudo --preserve-env=GITHUB_ACTIONS pwsh -NoProfile -File ./scripts/pwsh/Clear-RunnerStorage.ps1
+
+    - name: Check disk space
+      shell: bash
+      run: df -h

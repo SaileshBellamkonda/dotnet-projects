@@ -135,60 +135,14 @@ jobs:
       PatchVersion: ${{ needs.release-version.outputs.patch }}
       VersionSuffix: ${{ needs.release-version.outputs.suffix }}
     steps:
-      - name: Check disk space
-        run: df -h
-
-      - name: Clean storage
-        shell: pwsh
-        run: |
-          @'
-          if (![string]::IsNullOrEmpty($env:JAVA_HOME_11_X64) -and $(Test-Path $env:JAVA_HOME_11_X64)) {
-            Write-Host "Cleaning Java 11 SDK directory..." ;
-            du -sh $env:JAVA_HOME_11_X64 ;
-            Remove-Item -Recurse -Force $env:JAVA_HOME_11_X64 ;
-          }
-
-          if (![string]::IsNullOrEmpty($env:JAVA_HOME_17_X64) -and $(Test-Path $env:JAVA_HOME_17_X64)) {
-            Write-Host "Cleaning Java 17 SDK directory..." ;
-            du -sh $env:JAVA_HOME_17_X64 ;
-            Remove-Item -Recurse -Force $env:JAVA_HOME_17_X64 ;
-          }
-
-          if (![string]::IsNullOrEmpty($env:JAVA_HOME_21_X64) -and $(Test-Path $env:JAVA_HOME_21_X64)) {
-            Write-Host "Cleaning Java 21 SDK directory..." ;
-            du -sh $env:JAVA_HOME_21_X64 ;
-            Remove-Item -Recurse -Force $env:JAVA_HOME_21_X64 ;
-          }
-
-          if (![string]::IsNullOrEmpty($env:JAVA_HOME_25_X64) -and $(Test-Path $env:JAVA_HOME_25_X64)) {
-            Write-Host "Cleaning Java 25 SDK directory..." ;
-            du -sh $env:JAVA_HOME_25_X64 ;
-            Remove-Item -Recurse -Force $env:JAVA_HOME_25_X64 ;
-          }
-
-          if (![string]::IsNullOrEmpty($env:ANDROID_HOME) -and $(Test-Path $env:ANDROID_HOME)) {
-            Write-Host "Cleaning Android SDK directory..." ;
-            du -sh $env:ANDROID_HOME ;
-            Remove-Item -Recurse -Force $env:ANDROID_HOME ;
-          }
-
-          if ($(Test-Path /usr/share/swift)) {
-            Write-Host "Cleaning Swift SDK directory..." ;
-            du -sh /usr/share/swift ;
-            Remove-Item -Recurse -Force /usr/share/swift ;
-          }
-          '@ | Set-Content -Path /tmp/clean-storage.ps1
-
-          sudo pwsh -NoProfile -File /tmp/clean-storage.ps1
-
-      - name: Check disk space
-        run: df -h
-
       - name: Checkout
         uses: actions/checkout@v7
         with:
           # Full history so SourceLink can resolve commit information for deterministic packages.
           fetch-depth: 0
+
+      - name: Clean storage
+        uses: ./.github/actions/clean-storage
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6

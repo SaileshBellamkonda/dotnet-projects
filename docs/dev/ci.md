@@ -123,6 +123,10 @@ The `build` job and the test jobs share three composite actions:
   With the input `coverage: true` it also writes a Cobertura file, `artifacts/coverage/<name>/<name>.cobertura.xml`
   (see [Coverage gate](#coverage-gate)).
 
+`.github/actions/clean-storage` removes the preinstalled Java, Android and Swift SDKs through
+`scripts/pwsh/Clear-RunnerStorage.ps1`, which refuses to run except on Linux under GitHub Actions, and reports the disk space before and
+after. The `build` job and the C# leg of the CodeQL workflow use it, after their checkout.
+
 Rules the workflow follows, and that a change to it must keep. It follows the CI rules of `dotnet:msbuild` (build once,
 one project and one trait category per step, extract archives at the same workspace path, restore before each
 `--no-build` test, a Docker-needing job checks the engine first, `|| true` on diagnostics only). The path matters here
