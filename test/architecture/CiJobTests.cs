@@ -16,6 +16,14 @@ public class CiJobTests
 {
 	private const string FILTER_PATH = "dotnet-projects.ci.slnf";
 
+	private const string CORE_TESTS = "test/nettiller/Core/NetTiller.Core.Tests.csproj";
+
+	private const string WIN_NATIVE_TESTS = "test/foundation/WinNative/WinNative.Tests.csproj";
+
+	private const string OTHER_PLATFORMS_JOB = "build-other-os";
+
+	private const string OTHER_PLATFORMS_MESSAGE = "build-other-os: step 'Sample' is not a test step this job may hold";
+
 	/// <summary>
 	/// Verifies that every test step of the real workflow sits in the job of its product and that every test project of the CI
 	/// solution filter has a step.
@@ -78,15 +86,94 @@ public class CiJobTests
 		Assert.Equal($"{missing}: no step runs it; it belongs to test-servicenow.", violation);
 	}
 
-	private static string Workflow(string job, string project)
-		=> string.Join(
-			'\n',
-			"jobs:",
-			$"  {job}:",
-			"    runs-on: ubuntu-24.04",
-			"    steps:",
-			"      - name: Sample",
-			"        uses: ./.github/actions/dotnet-test",
-			"        with:",
-			$"          project: {project}");
+	/// <summary>Verifies that the job of the other platforms may hold the two Windows test steps.</summary>
+	/// <param name="filter">The filter of the path guard step, as the workflow writes it.</param>
+	[Theory]
+	[InlineData("--filter-class *LocalPathGuard*")]
+	[InlineData("\"--filter-class *LocalPathGuard*\"")]
+	public void Rules_AcceptTheWindowsSteps_InTheJobOfTheOtherPlatforms(string filter)
+	{
+		// Arrange
+		string workflow = JobWith(OTHER_PLATFORMS_JOB, ActionStep(WIN_NATIVE_TESTS), ActionStep(CORE_TESTS, filter));
+
+		// Act
+		List<string> violations = CiJobRules.FindViolations(workflow, []);
+
+		// Assert
+		Assert.Empty(violations);
+	}
+
+	/// <summary>Verifies that any other step of the test action in the job of the other platforms is reported.</summary>
+	/// <param name="project">The project of the step, or <see langword="null"/> for a step that names none.</param>
+	/// <param name="filter">The filter of the step, or <see langword="null"/> for a step without one.</param>
+	[Theory]
+	[InlineData(CORE_TESTS, null)]
+	[InlineData(CORE_TESTS, "--filter-class *")]
+	[InlineData(CORE_TESTS, "--filter-class \"*LocalPathGuard*\"")]
+	[InlineData(CORE_TESTS, "--filter-class *LocalPathGuard* --filter-class *Ssh*")]
+	[InlineData(WIN_NATIVE_TESTS, "--filter-class *LocalPathGuard*")]
+	[InlineData("test/foundation/Http/Http.Tests.csproj", null)]
+	[InlineData("test/nettiller/Drivers/Cisco/NetTiller.Drivers.Cisco.Tests.csproj", "--filter-class *LocalPathGuard*")]
+	[InlineData(null, null)]
+	public void Rules_ReportAnyOtherStep_InTheJobOfTheOtherPlatforms(string? project, string? filter)
+	{
+		// Act
+		List<string> violations = CiJobRules.FindViolations(JobWith(OTHER_PLATFORMS_JOB, ActionStep(project, filter)), []);
+
+		// Assert
+		string violation = Assert.Single(violations);
+		Assert.StartsWith(OTHER_PLATFORMS_MESSAGE, violation, StringComparison.Ordinal);
+	}
+
+	/// <summary>Verifies that a test command of a script in the job of the other platforms is reported, whatever it runs.</summary>
+	/// <param name="command">The command line of the step.</param>
+	[Theory]
+	[InlineData("dotnet test --project " + WIN_NATIVE_TESTS)]
+	[InlineData("dotnet test --project " + CORE_TESTS + " --filter-class *LocalPathGuard*")]
+	[InlineData("dotnet test --solution dotnet-projects.ci.slnf")]
+	public void Rules_ReportATestCommand_InTheJobOfTheOtherPlatforms(string command)
+	{
+		// Arrange
+		string step = string.Join('\n', "      - name: Sample", $"        run: {command}");
+
+		// Act
+		List<string> violations = CiJobRules.FindViolations(JobWith(OTHER_PLATFORMS_JOB, step), []);
+
+		// Assert
+		string violation = Assert.Single(violations);
+		Assert.StartsWith(OTHER_PLATFORMS_MESSAGE, violation, StringComparison.Ordinal);
+	}
+
+	/// <summary>Verifies that a Windows step does not stand in for the step in the job of the product.</summary>
+	[Fact]
+	public void Rules_ReportAProjectWhoseOnlyStepIsInTheJobOfTheOtherPlatforms()
+	{
+		// Act
+		List<string> violations = CiJobRules.FindViolations(JobWith(OTHER_PLATFORMS_JOB, ActionStep(WIN_NATIVE_TESTS)), [WIN_NATIVE_TESTS]);
+
+		// Assert
+		string violation = Assert.Single(violations);
+		Assert.Equal($"{WIN_NATIVE_TESTS}: no step runs it; it belongs to test-foundation.", violation);
+	}
+
+	private static string Workflow(string job, string project) => JobWith(job, ActionStep(project));
+
+	private static string JobWith(string job, params string[] steps)
+		=> string.Join('\n', ["jobs:", $"  {job}:", "    runs-on: ubuntu-24.04", "    steps:", .. steps]);
+
+	private static string ActionStep(string? project, string? filter = null)
+	{
+		List<string> lines = ["      - name: Sample", "        uses: ./.github/actions/dotnet-test", "        with:"];
+		if (project is not null)
+		{
+			lines.Add($"          project: {project}");
+		}
+
+		if (filter is not null)
+		{
+			lines.Add($"          filter: {filter}");
+		}
+
+		return string.Join('\n', lines);
+	}
 }

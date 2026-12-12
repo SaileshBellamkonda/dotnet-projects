@@ -19,12 +19,27 @@ namespace GoldBull.Architecture;
 /// A job that runs longer than 30 minutes is cancelled, so work that does not fit is split, by folder too: the NetTiller
 /// drivers and NetTiller on the orchestration engines have their own jobs, and so do the browser tests of the WebAssembly host.
 /// </para>
+/// <para>
+/// The job that builds the other platforms (<c>build-other-os</c>) holds two test steps at most, for tests that behave
+/// differently on Windows: <c>WinNative.Tests</c> without a filter, and the path guard classes of <c>NetTiller.Core.Tests</c>.
+/// Such a step comes on top of the step in the job of the product and does not replace it. The rule does not read the
+/// <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
+/// </para>
 /// </remarks>
 internal static class CiJobRules
 {
 	private const string BROWSER_JOB = "test-browser";
 
 	private const string WASM_BROWSER_JOB = "test-browser-wasm";
+
+	private const string OTHER_PLATFORMS_JOB = "build-other-os";
+
+	// The exact filter of each, empty for none. The test action splits it at white space and keeps quotes as part of a value.
+	private static readonly (string Project, string Filter)[] _windowsSteps =
+	[
+		("test/foundation/WinNative/WinNative.Tests.csproj", string.Empty),
+		("test/nettiller/Core/NetTiller.Core.Tests.csproj", "--filter-class *LocalPathGuard*"),
+	];
 
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string Job)[] _folders =
@@ -84,7 +99,8 @@ internal static class CiJobRules
 	}
 
 	/// <summary>
-	/// Judges the test steps of a workflow: each runs a project of the product of its job, and each test project has a step.
+	/// Judges the test steps of a workflow: each runs a project of the product of its job, the job of the other platforms holds
+	/// no step but the Windows ones, and each test project has a step in a job of its product.
 	/// </summary>
 	/// <param name="workflow">The text of the workflow file.</param>
 	/// <param name="testProjects">The test projects that CI has to run, as paths from the root of the repository.</param>
@@ -99,17 +115,32 @@ internal static class CiJobRules
 
 		foreach (WorkflowTestStep step in steps)
 		{
-			if (step.Project is { } project && !JobsFor(project).Contains(step.Job, StringComparer.Ordinal))
+			if (string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
+			{
+				if (!IsWindowsStep(step))
+				{
+					violations.Add($"{step.Job}: step '{step.Name}' is not a test step this job may hold: it may only run {DescribeWindowsSteps()}, each through the test action.");
+				}
+			}
+			else if (step.Project is { } project && !JobsFor(project).Contains(step.Job, StringComparer.Ordinal))
 			{
 				violations.Add($"{step.Job}: step '{step.Name}' runs {project}, which belongs to {Describe(JobsFor(project))}.");
 			}
 		}
 
-		HashSet<string> run = steps.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
+		HashSet<string> run = steps.Where(static step => !string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
+			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
 		violations.AddRange(testProjects.Where(project => !run.Contains(project)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
 
 		return [.. violations.Distinct(StringComparer.Ordinal)];
 	}
+
+	private static bool IsWindowsStep(WorkflowTestStep step)
+		=> !step.Direct && _windowsSteps.Any(allowed => string.Equals(step.Project, allowed.Project, StringComparison.Ordinal)
+			&& string.Equals(step.Options ?? string.Empty, allowed.Filter, StringComparison.Ordinal));
+
+	private static string DescribeWindowsSteps()
+		=> string.Join(" and ", _windowsSteps.Select(static allowed => allowed.Project + (allowed.Filter.Length == 0 ? " without a filter" : $" with the filter '{allowed.Filter}'")));
 
 	private static string Describe(IReadOnlyList<string> jobs)
 		=> jobs.Count == 0 ? "no job (its folder is not mapped to a product)" : string.Join(" or ", jobs);
