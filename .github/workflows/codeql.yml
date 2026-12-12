@@ -1,0 +1,78 @@
+name: CodeQL
+
+# Code scanning. C# is built by hand (build-mode manual) because a database made without a build does not see generated
+# code, and this repository generates some (CodeTools log messages, Regex and JSON source generators, gRPC stubs). The
+# build is the CI solution filter, so it leaves out the projects that need SAP software - see docs/dev/ci.md.
+# Do not also enable the "default setup" of CodeQL in the repository settings: GitHub accepts only one of the two.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "27 3 * * 1"
+  workflow_dispatch:
+
+# Cancel superseded pull request runs for the same ref; every other run gets a group of its own.
+concurrency:
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Only the C# leg builds, so only it needs the space.
+      - name: Clean storage
+        if: ${{ matrix.build-mode == 'manual' }}
+        uses: ./.github/actions/clean-storage
+
+      - name: Setup .NET
+        if: ${{ matrix.build-mode == 'manual' }}
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          # The vendored browser libraries are upstream releases, not this repository's code.
+          config: |
+            paths-ignore:
+              - "**/wwwroot/vendor/**"
+
+      # Debug, without ContinuousIntegrationBuild: a new analyzer warning is the build workflow's to fail, not the scan's.
+      # No shared compiler server, so that the CodeQL tracer sees every compilation.
+      - name: Build
+        if: ${{ matrix.build-mode == 'manual' }}
+        run: dotnet build dotnet-projects.ci.slnf -p:UseSharedCompilation=false
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

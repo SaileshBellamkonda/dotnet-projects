@@ -435,3 +435,19 @@ packages have no branch point, so their `branch` minimum is `null`.
   ```
 
 - **`.gitignore`** ignores `coverage*.json` (Coverlet output) except `coverage-thresholds.json`.
+
+### Code scanning and dependency updates
+
+**CodeQL** (`.github/workflows/codeql.yml`) scans C#, JavaScript and the workflows on a push or pull request to `main`,
+once a week and on demand. C# uses `build-mode: manual` over `dotnet-projects.ci.slnf`, because a database made without a
+build does not see generated code. The build is `Debug` without `ContinuousIntegrationBuild`, so a new analyzer warning
+fails the build workflow and not the scan. The vendored browser libraries (`wwwroot/vendor`) are not scanned. Keep the
+repository setting "CodeQL default setup" off: GitHub does not run both.
+
+**Dependabot** (`.github/dependabot.yml`) proposes weekly updates of the NuGet packages, the .NET SDK of `global.json` and
+the GitHub Actions, composite actions included. The groups and ignore rules of that file restate the constraints that the
+comments of `Directory.Packages.props` explain; change both together. A new major of the .NET runtime band is not
+proposed: it comes with a framework move.
+
+[`SECURITY.md`](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
+only with private vulnerability reporting enabled in the repository settings.
