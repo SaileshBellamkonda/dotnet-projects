@@ -8,7 +8,7 @@
 	Runs the unit tests, the integration tests or both, with the filters of the CI workflow.
 
 .DESCRIPTION
-	Builds dotnet-projects.ci.slnf once, then runs `dotnet test --project <project> --no-build` for each test project of the tier and ends with a short summary.
+	Builds dotnet-projects.linux.slnf once, then runs `dotnet test --project <project> --no-build` for each test project of the tier and ends with a short summary.
 	The test projects are the entries of the solution filter below test/ whose file name ends in .Tests.csproj. Run it from any folder.
 
 	Unit (default): every test project except the eight container projects and the four browser projects, with the Docker and
@@ -99,19 +99,19 @@ function New-Step([string]$StepTier, $Project, [string[]]$Filter) {
 	return [pscustomobject]@{ Tier = $StepTier; Name = $Project.Name; Argument = @('test', '--project', $Project.Path, '-c', $Configuration, '--no-build') + $Filter };
 }
 
-# The test projects: the entries of the CI solution filter below test/ whose file name ends in .Tests.csproj.
-$entries = (Get-Content -LiteralPath (Join-Path $root 'dotnet-projects.ci.slnf') -Raw | ConvertFrom-Json).solution.projects;
+# The test projects: the entries of the Linux solution filter below test/ whose file name ends in .Tests.csproj.
+$entries = (Get-Content -LiteralPath (Join-Path $root 'dotnet-projects.linux.slnf') -Raw | ConvertFrom-Json).solution.projects;
 $projects = @($entries | ForEach-Object { $_.Replace('\', '/') } | Where-Object { $_.StartsWith('test/') -and $_.EndsWith('.Tests.csproj') } |
 	ForEach-Object { [pscustomobject]@{ Name = [IO.Path]::GetFileNameWithoutExtension($_); Path = $_ } });
 
 foreach ($name in $containerBound + $browser) {
 	if ($name -notin $projects.Name) {
-		Write-Warning "'$name' is named in this script but is no test project of dotnet-projects.ci.slnf: update the lists at the top.";
+		Write-Warning "'$name' is named in this script but is no test project of dotnet-projects.linux.slnf: update the lists at the top.";
 	}
 }
 
 $steps = [System.Collections.Generic.List[object]]::new();
-$steps.Add([pscustomobject]@{ Tier = 'Build'; Name = 'dotnet-projects.ci.slnf'; Argument = @('build', 'dotnet-projects.ci.slnf', '-c', $Configuration) });
+$steps.Add([pscustomobject]@{ Tier = 'Build'; Name = 'dotnet-projects.linux.slnf'; Argument = @('build', 'dotnet-projects.linux.slnf', '-c', $Configuration) });
 $testable = @($projects | Where-Object { $_.Name -notin $browser });
 if ($Tier -ne 'Integration') {
 	foreach ($project in $testable | Where-Object { $_.Name -notin $containerBound }) {
@@ -196,5 +196,5 @@ if ($Tier -eq 'Unit') {
 Write-Host "  - Browser projects (they need Chrome and run dotnet themselves): $($browser -join ', ').";
 Write-Host '  - ContainerLab labs and the Gated tier (vendor images): dotnet test --project <test project> --filter-trait Category=ContainerLab [--filter-not-trait Lab=Gated]';
 Write-Host "    (docs/dev/development-process.md, 'Docker-backed test tiers').";
-Write-Host '  - Outside dotnet-projects.ci.slnf: the SAP projects and the native-AOT smoke host.';
+Write-Host '  - Outside dotnet-projects.linux.slnf: the SAP projects, WinNative.Tests and the native-AOT smoke hosts.';
 exit $code;

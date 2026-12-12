@@ -14,7 +14,11 @@ namespace GoldBull.Architecture;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public class CiJobTests
 {
-	private const string FILTER_PATH = "dotnet-projects.ci.slnf";
+	private const string LINUX_FILTER_PATH = "dotnet-projects.linux.slnf";
+
+	private const string WINDOWS_CI_FILTER_PATH = "dotnet-projects.windows-ci.slnf";
+
+	private const string GUI_SCRIPTING_TESTS = "test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj";
 
 	private const string CORE_TESTS = "test/nettiller/Core/NetTiller.Core.Tests.csproj";
 
@@ -25,20 +29,15 @@ public class CiJobTests
 	private const string OTHER_PLATFORMS_MESSAGE = "build-other-os: step 'Sample' is not a test step this job may hold";
 
 	/// <summary>
-	/// Verifies that every test step of the real workflow sits in the job of its product and that every test project of the CI
+	/// Verifies that every test step of the real workflow sits in the job of its product and that every test project of the Linux
 	/// solution filter has a step.
 	/// </summary>
 	[Fact]
 	public void TestJobs_OfTheRealWorkflow_HoldTheProjectsOfTheirProduct()
 	{
 		// Arrange
-		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
-		string workflow = RepositoryFiles.ReadText(root, CiTimeoutRules.WORKFLOW) ?? string.Empty;
-		using JsonDocument filter = JsonDocument.Parse(RepositoryFiles.ReadText(root, FILTER_PATH) ?? "{}");
-		List<string> testProjects = filter.RootElement.GetProperty("solution").GetProperty("projects").EnumerateArray()
-			.Select(static project => project.GetString()!.Replace('\\', '/'))
-			.Where(static project => project.StartsWith("test/", StringComparison.Ordinal) && project.EndsWith(".Tests.csproj", StringComparison.Ordinal))
-			.ToList();
+		string workflow = ReadWorkflow();
+		List<string> testProjects = ReadTestProjects(LINUX_FILTER_PATH);
 
 		// Act
 		List<string> violations = CiJobRules.FindViolations(workflow, testProjects);
@@ -46,6 +45,41 @@ public class CiJobTests
 		// Assert
 		Assert.True(testProjects.Count > 50, $"The filter has only {testProjects.Count} test projects.");
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("test projects outside the job of their product", violations));
+	}
+
+	/// <summary>Verifies that the real workflow runs the test projects that only the Windows CI solution filter holds.</summary>
+	[Fact]
+	public void TestJobs_OfTheRealWorkflow_RunTheProjectsOfTheWindowsFilterAlone()
+	{
+		// Arrange
+		string workflow = ReadWorkflow();
+		List<string> windowsOnly = ReadTestProjects(WINDOWS_CI_FILTER_PATH).Except(ReadTestProjects(LINUX_FILTER_PATH), StringComparer.Ordinal).ToList();
+
+		// Act
+		List<string> violations = CiJobRules.FindWindowsOnlyViolations(workflow, windowsOnly);
+
+		// Assert
+		Assert.Contains(WIN_NATIVE_TESTS, windowsOnly);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("test projects of the Windows CI filter that CI never runs", violations));
+	}
+
+	/// <summary>
+	/// Verifies that a project of the Windows CI filter alone without a step in the job of the other platforms is reported, a step in another job not counting, and that the declared
+	/// project is not.
+	/// </summary>
+	[Fact]
+	public void Rules_ReportAWindowsOnlyProjectThatNoStepRuns()
+	{
+		// Arrange
+		const string missing = "test/foundation/Acme/Acme.Tests.csproj";
+
+		// Act
+		List<string> violations = CiJobRules.FindWindowsOnlyViolations(JobWith(OTHER_PLATFORMS_JOB, ActionStep(WIN_NATIVE_TESTS)), [WIN_NATIVE_TESTS, missing, GUI_SCRIPTING_TESTS]);
+		List<string> elsewhere = CiJobRules.FindWindowsOnlyViolations(Workflow("test-foundation", WIN_NATIVE_TESTS), [WIN_NATIVE_TESTS]);
+
+		// Assert
+		Assert.Equal($"{missing}: only the Windows CI solution filter holds it and no step of build-other-os runs it.", Assert.Single(violations));
+		Assert.StartsWith($"{WIN_NATIVE_TESTS}: only the Windows CI solution filter holds it", Assert.Single(elsewhere), StringComparison.Ordinal);
 	}
 
 	/// <summary>Verifies that a step in the job of another product is reported, and so is a project that no step runs.</summary>
@@ -130,7 +164,7 @@ public class CiJobTests
 	[Theory]
 	[InlineData("dotnet test --project " + WIN_NATIVE_TESTS)]
 	[InlineData("dotnet test --project " + CORE_TESTS + " --filter-class *LocalPathGuard*")]
-	[InlineData("dotnet test --solution dotnet-projects.ci.slnf")]
+	[InlineData("dotnet test --solution dotnet-projects.windows-ci.slnf")]
 	public void Rules_ReportATestCommand_InTheJobOfTheOtherPlatforms(string command)
 	{
 		// Arrange
@@ -154,6 +188,17 @@ public class CiJobTests
 		// Assert
 		string violation = Assert.Single(violations);
 		Assert.Equal($"{WIN_NATIVE_TESTS}: no step runs it; it belongs to test-foundation.", violation);
+	}
+
+	private static string ReadWorkflow() => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiTimeoutRules.WORKFLOW) ?? string.Empty;
+
+	private static List<string> ReadTestProjects(string filterPath)
+	{
+		using JsonDocument filter = JsonDocument.Parse(RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, filterPath) ?? "{}");
+		return filter.RootElement.GetProperty("solution").GetProperty("projects").EnumerateArray()
+			.Select(static project => project.GetString()!.Replace('\\', '/'))
+			.Where(static project => project.StartsWith("test/", StringComparison.Ordinal) && project.EndsWith(".Tests.csproj", StringComparison.Ordinal))
+			.ToList();
 	}
 
 	private static string Workflow(string job, string project) => JobWith(job, ActionStep(project));

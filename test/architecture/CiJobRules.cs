@@ -22,8 +22,9 @@ namespace GoldBull.Architecture;
 /// <para>
 /// The job that builds the other platforms (<c>build-other-os</c>) holds two test steps at most, for tests that behave
 /// differently on Windows: <c>WinNative.Tests</c> without a filter, and the path guard classes of <c>NetTiller.Core.Tests</c>.
-/// Such a step comes on top of the step in the job of the product and does not replace it. The rule does not read the
-/// <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
+/// For a project of the Linux solution filter such a step comes on top of the step in the job of the product and does not
+/// replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
+/// The rule does not read the <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
 /// </para>
 /// </remarks>
 internal static class CiJobRules
@@ -40,6 +41,9 @@ internal static class CiJobRules
 		("test/foundation/WinNative/WinNative.Tests.csproj", string.Empty),
 		("test/nettiller/Core/NetTiller.Core.Tests.csproj", "--filter-class *LocalPathGuard*"),
 	];
+
+	// Test projects of the Windows CI filter alone that no step runs: CI does not test Sap.GuiScripting.
+	private static readonly string[] _windowsProjectsNotRun = ["test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj"];
 
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string Job)[] _folders =
@@ -103,7 +107,7 @@ internal static class CiJobRules
 	/// no step but the Windows ones, and each test project has a step in a job of its product.
 	/// </summary>
 	/// <param name="workflow">The text of the workflow file.</param>
-	/// <param name="testProjects">The test projects that CI has to run, as paths from the root of the repository.</param>
+	/// <param name="testProjects">The test projects of the Linux solution filter, as paths from the root of the repository.</param>
 	/// <returns>One message per problem; empty when every project sits in its job.</returns>
 	public static List<string> FindViolations(string workflow, IEnumerable<string> testProjects)
 	{
@@ -133,6 +137,28 @@ internal static class CiJobRules
 		violations.AddRange(testProjects.Where(project => !run.Contains(project)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
 
 		return [.. violations.Distinct(StringComparer.Ordinal)];
+	}
+
+	/// <summary>
+	/// Judges the test projects that only the Windows CI solution filter holds: each needs a step in the job of the other platforms, unless it is declared as not run.
+	/// </summary>
+	/// <param name="workflow">The text of the workflow file.</param>
+	/// <param name="windowsOnlyTestProjects">The test projects of the Windows CI filter that the Linux filter leaves out, as paths from the root of the repository.</param>
+	/// <returns>One message per project that CI would build and never run; empty when there is none.</returns>
+	public static List<string> FindWindowsOnlyViolations(string workflow, IEnumerable<string> windowsOnlyTestProjects)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+		ArgumentNullException.ThrowIfNull(windowsOnlyTestProjects);
+
+		HashSet<string> run = CiTestSelectionRules.ReadSteps(workflow)
+			.Where(static step => string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
+			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
+		return
+		[
+			.. windowsOnlyTestProjects
+				.Where(project => !run.Contains(project) && !_windowsProjectsNotRun.Contains(project, StringComparer.Ordinal))
+				.Select(static project => $"{project}: only the Windows CI solution filter holds it and no step of {OTHER_PLATFORMS_JOB} runs it."),
+		];
 	}
 
 	private static bool IsWindowsStep(WorkflowTestStep step)

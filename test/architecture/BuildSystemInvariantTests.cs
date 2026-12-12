@@ -28,10 +28,19 @@ public class BuildSystemInvariantTests
 	private const string SOLUTION_DIR_TOKEN = "$(SolutionDir)";
 
 	/// <summary>
-	/// The CI-only solution filter that builds/tests/packs a subset of <see cref="ProjectReferenceGraph.SOLUTION_FILE_NAME"/>.
-	/// See docs/dev/ci.md#ci-build-scope.
+	/// The solution filter of the projects for Linux and macOS, which CI builds, tests and packs. See docs/dev/ci.md#ci-build-scope.
 	/// </summary>
-	private const string CI_SOLUTION_FILTER_FILE_NAME = "dotnet-projects.ci.slnf";
+	private const string LINUX_SOLUTION_FILTER_FILE_NAME = "dotnet-projects.linux.slnf";
+
+	/// <summary>
+	/// The solution filter of every project that builds on a Windows developer machine that has the SAP NCo binaries.
+	/// </summary>
+	private const string WINDOWS_SOLUTION_FILTER_FILE_NAME = "dotnet-projects.windows.slnf";
+
+	/// <summary>
+	/// The solution filter that the <c>windows-x64</c> build leg of CI builds.
+	/// </summary>
+	private const string WINDOWS_CI_SOLUTION_FILTER_FILE_NAME = "dotnet-projects.windows-ci.slnf";
 
 	/// <summary>
 	/// The repository-relative path of the CI workflow.
@@ -39,11 +48,11 @@ public class BuildSystemInvariantTests
 	private const string CI_WORKFLOW_PATH = ".github/workflows/build-and-publish.yml";
 
 	/// <summary>
-	/// Projects intentionally missing from <see cref="CI_SOLUTION_FILTER_FILE_NAME"/> because CI cannot build or run them: they need a dependency CI cannot restore
-	/// (<c>Sap.NCo</c>), a Windows desktop with SAP GUI installed (<c>Sap.GuiScripting</c> and its tests), Windows itself (<c>WinNative.Tests</c>) or a native publish of its own (the
-	/// NetTiller and JSON AOT smoke hosts, which the <c>aot-smoke</c> job publishes from source and runs). Update this set — not the filter alone — when adding or removing such a project.
+	/// Projects intentionally missing from <see cref="LINUX_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore, <c>Sap.GuiScripting</c> (with its tests) drives
+	/// SAP GUI for Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller and JSON AOT smoke hosts are published from source by the <c>aot-smoke</c> job. Update this set — not
+	/// the filter alone — when adding or removing such a project.
 	/// </summary>
-	private static readonly ImmutableArray<string> IntentionallyExcludedFromCi =
+	private static readonly ImmutableArray<string> ExcludedFromLinuxFilter =
 	[
 		"src/foundation/Sap/NCo/Sap.NCo.csproj",
 		"src/foundation/Sap/GuiScripting/Sap.GuiScripting.csproj",
@@ -51,6 +60,19 @@ public class BuildSystemInvariantTests
 		"test/foundation/WinNative/WinNative.Tests.csproj",
 		"test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
 		"test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",
+	];
+
+	/// <summary>
+	/// Projects intentionally missing from <see cref="WINDOWS_SOLUTION_FILTER_FILE_NAME"/>: none.
+	/// </summary>
+	private static readonly ImmutableArray<string> ExcludedFromWindowsFilter = [];
+
+	/// <summary>
+	/// Projects intentionally missing from <see cref="WINDOWS_CI_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore. A project that references it belongs here too.
+	/// </summary>
+	private static readonly ImmutableArray<string> ExcludedFromWindowsCiFilter =
+	[
+		"src/foundation/Sap/NCo/Sap.NCo.csproj",
 	];
 
 	/// <summary>
@@ -169,22 +191,33 @@ public class BuildSystemInvariantTests
 	}
 
 	/// <summary>
-	/// Verifies that <see cref="CI_SOLUTION_FILTER_FILE_NAME"/> contains every project registered in
-	/// <see cref="ProjectReferenceGraph.SOLUTION_FILE_NAME"/> except the declared <see cref="IntentionallyExcludedFromCi"/> set.
+	/// Verifies that each solution filter contains every project registered in <see cref="ProjectReferenceGraph.SOLUTION_FILE_NAME"/> except the ones declared for it, and that no project
+	/// it holds references one of those.
 	/// </summary>
+	/// <param name="filterName">The file name of the solution filter.</param>
 	/// <remarks>
 	/// A solution filter is include-only — it cannot express "everything except X." Without this check, a project
-	/// added to the solution and forgotten in the filter silently stops being built, tested, and packed in CI:
+	/// added to the solution and forgotten in a filter silently stops being built, tested, and packed in CI:
 	/// nothing goes red, there's no signal at all.
 	/// </remarks>
-	[Fact]
+	[Theory]
+	[InlineData(LINUX_SOLUTION_FILTER_FILE_NAME)]
+	[InlineData(WINDOWS_SOLUTION_FILTER_FILE_NAME)]
+	[InlineData(WINDOWS_CI_SOLUTION_FILTER_FILE_NAME)]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void CiSolutionFilter_ShouldMatchSolutionMinusIntentionalExclusions()
+	public void CiSolutionFilter_ShouldMatchSolutionMinusIntentionalExclusions(string filterName)
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
 		string solutionFile = Path.Combine(graph.RepositoryRoot, ProjectReferenceGraph.SOLUTION_FILE_NAME);
-		string filterFile = Path.Combine(graph.RepositoryRoot, CI_SOLUTION_FILTER_FILE_NAME);
+		string filterFile = Path.Combine(graph.RepositoryRoot, filterName);
+		ImmutableArray<string> excluded = filterName switch
+		{
+			LINUX_SOLUTION_FILTER_FILE_NAME => ExcludedFromLinuxFilter,
+			WINDOWS_SOLUTION_FILTER_FILE_NAME => ExcludedFromWindowsFilter,
+			WINDOWS_CI_SOLUTION_FILTER_FILE_NAME => ExcludedFromWindowsCiFilter,
+			_ => throw new ArgumentOutOfRangeException(nameof(filterName), filterName, "No exclusion list is declared for this filter."),
+		};
 
 		HashSet<string> registered = new(
 			XDocument.Load(solutionFile)
@@ -200,23 +233,67 @@ public class BuildSystemInvariantTests
 			StringComparer.OrdinalIgnoreCase);
 
 		// Act
-		List<string> violations =
-		[
-			.. registered.Except(filtered, StringComparer.OrdinalIgnoreCase)
-				.Except(IntentionallyExcludedFromCi, StringComparer.OrdinalIgnoreCase)
-				.Select(static path => $"missing from {CI_SOLUTION_FILTER_FILE_NAME}, and not a declared intentional exclusion: {path}"),
-			.. IntentionallyExcludedFromCi
-				.Where(filtered.Contains)
-				.Select(static path => $"declared as an intentional CI exclusion but still present in {CI_SOLUTION_FILTER_FILE_NAME}: {path}"),
-			.. filtered.Except(registered, StringComparer.OrdinalIgnoreCase)
-				.Select(static path => $"present in {CI_SOLUTION_FILTER_FILE_NAME} but not registered in {ProjectReferenceGraph.SOLUTION_FILE_NAME}: {path}"),
-		];
+		List<string> violations = FilterViolations(filterName, registered, filtered, excluded, DeclaredReferences(graph.RepositoryRoot, filtered));
 
 		// Assert
 		Assert.True(
 			violations.Count == 0,
-			ViolationMessage.Describe($"{CI_SOLUTION_FILTER_FILE_NAME} out of sync with {ProjectReferenceGraph.SOLUTION_FILE_NAME}", violations));
+			ViolationMessage.Describe($"{filterName} out of sync with {ProjectReferenceGraph.SOLUTION_FILE_NAME}", violations));
 	}
+
+	/// <summary>
+	/// Verifies that the solution filter rule reports a forgotten project, a declared exclusion that the filter still holds, an entry that the solution does not register and a reference to a
+	/// declared exclusion.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void FilterRule_ShouldReportAForgottenAnExcludedAnUnregisteredAndADependentProject()
+	{
+		// Act
+		List<string> violations = FilterViolations(
+			"sample.slnf",
+			["Kept.csproj", "Forgotten.csproj", "Excluded.csproj"],
+			["Kept.csproj", "Excluded.csproj", "Gone.csproj"],
+			["Excluded.csproj"],
+			[("Kept.csproj", "Excluded.csproj"), ("Kept.csproj", "Forgotten.csproj")]);
+
+		// Assert
+		Assert.Equal(
+			[
+				"missing from sample.slnf, and not a declared intentional exclusion: Forgotten.csproj",
+				"declared as an intentional exclusion but still present in sample.slnf: Excluded.csproj",
+				$"present in sample.slnf but not registered in {ProjectReferenceGraph.SOLUTION_FILE_NAME}: Gone.csproj",
+				"sample.slnf holds Kept.csproj, which references Excluded.csproj, a project declared as left out of it",
+			],
+			violations);
+	}
+
+	// The project references that the given projects declare, each end relative to the repository root. A build of a filter builds them too.
+	private static IEnumerable<(string Project, string Reference)> DeclaredReferences(string repositoryRoot, IEnumerable<string> projects) =>
+		from project in projects
+		let projectFile = Path.Combine(repositoryRoot, project)
+		where File.Exists(projectFile)
+		from element in XDocument.Load(projectFile).Descendants("ProjectReference")
+		let include = element.Attribute("Include")?.Value
+		where !string.IsNullOrWhiteSpace(include)
+		let target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(projectFile)!, include.Replace(SOLUTION_DIR_TOKEN, repositoryRoot + "/", StringComparison.Ordinal).Replace('\\', '/')))
+		select (project, Path.GetRelativePath(repositoryRoot, target).Replace('\\', '/'));
+
+	// How a solution filter differs from the solution minus the projects declared as left out of it.
+	private static List<string> FilterViolations(string filterName, IReadOnlyCollection<string> registered, IReadOnlyCollection<string> filtered, ImmutableArray<string> excluded, IEnumerable<(string Project, string Reference)> references) =>
+	[
+		.. registered.Except(filtered, StringComparer.OrdinalIgnoreCase)
+			.Except(excluded, StringComparer.OrdinalIgnoreCase)
+			.Select(path => $"missing from {filterName}, and not a declared intentional exclusion: {path}"),
+		.. excluded
+			.Where(path => filtered.Contains(path, StringComparer.OrdinalIgnoreCase))
+			.Select(path => $"declared as an intentional exclusion but still present in {filterName}: {path}"),
+		.. filtered.Except(registered, StringComparer.OrdinalIgnoreCase)
+			.Select(path => $"present in {filterName} but not registered in {ProjectReferenceGraph.SOLUTION_FILE_NAME}: {path}"),
+		.. references
+			.Where(edge => excluded.Contains(edge.Reference, StringComparer.OrdinalIgnoreCase))
+			.Select(edge => $"{filterName} holds {edge.Project}, which references {edge.Reference}, a project declared as left out of it"),
+	];
 
 	/// <summary>
 	/// Verifies that no project or shared build file under <c>test/</c> compiles a source file by link: a <c>Compile</c> item with an <c>Include</c> that carries a <c>Link</c>

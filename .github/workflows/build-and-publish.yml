@@ -5,7 +5,8 @@ name: Build and publish
 # Shape: validate-format runs once and gates everything below (the format scan is OS-agnostic, and repeating it on every
 # fanned-out leg would waste GitHub Actions minutes - macOS bills at 10x Linux, Windows at 2x - see
 # docs/dev/ci.md#ci-build-scope). build-other-os runs across the other OS/arch combinations to catch
-# platform-specific breakage early; it only builds. The `build` job (ubuntu-x64) builds dotnet-projects.ci.slnf once, in
+# platform-specific breakage early; only its windows-x64 leg also tests: it builds dotnet-projects.windows-ci.slnf and runs the Windows
+# tests. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
 # Release, with ContinuousIntegrationBuild=true (analyzer, code-style and documentation warnings are errors, see
 # Directory.Build.props), and uploads the build output as artifacts. The test jobs download the artifacts they need and run
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
@@ -19,7 +20,8 @@ name: Build and publish
 #
 # Docker-backed tiers are detected, not switched: a test skips when no Docker engine answers and fails when one answers but
 # its container or lab cannot be started, so every job that runs them first requires `docker info` to succeed (a skip is
-# green). Excludes Sap.NCo, Sap.GuiScripting and WinNative.Tests (proprietary SAP binaries / Windows-only) via dotnet-projects.ci.slnf - see
+# green). dotnet-projects.linux.slnf leaves out Sap.NCo (proprietary SAP binaries), the Windows-only Sap.GuiScripting and WinNative.Tests,
+# and the hosts that `aot-smoke` publishes; dotnet-projects.windows-ci.slnf leaves out Sap.NCo only - see
 # docs/dev/ci.md#ci-build-scope. The build-output artifacts are tar archives (a zip upload loses the executable
 # bit and roots a multi-path upload at the paths' common ancestor); the layout is described in
 # .github/actions/fetch-build/action.yml. Several test projects bake absolute repository paths in at build time, so every job
@@ -90,7 +92,8 @@ jobs:
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
         run: ./scripts/pwsh/Get-ReleaseVersion.ps1 -Tag $env:RELEASE_TAG -ReleaseName $env:RELEASE_NAME -Prerelease $env:RELEASE_PRERELEASE
 
-  # The other OS/arch combinations only prove that the solution builds there; the ubuntu-x64 build below also feeds the tests.
+  # The other OS/arch combinations prove that the solution builds there; the ubuntu-x64 build below also feeds the tests.
+  # The windows-x64 leg builds the Windows CI solution filter and runs the tests that behave differently on Windows.
   build-other-os:
     name: .NET build (${{ matrix.name }})
     needs: validate-format
@@ -100,11 +103,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: ubuntu-arm64,  os: ubuntu-24.04-arm }
-          - { name: windows-x64,   os: windows-2022 }
-          - { name: windows-arm64, os: windows-11-arm }
-          - { name: macos-arm64,   os: macos-26 }
-          - { name: macos-x64,     os: macos-26-intel }
+          - { name: ubuntu-arm64,  os: ubuntu-24.04-arm, solution: dotnet-projects.linux.slnf }
+          - { name: windows-x64,   os: windows-2022,     solution: dotnet-projects.windows-ci.slnf }
+          - { name: windows-arm64, os: windows-11-arm,   solution: dotnet-projects.linux.slnf }
+          - { name: macos-arm64,   os: macos-26,         solution: dotnet-projects.linux.slnf }
+          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf }
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -118,10 +121,35 @@ jobs:
           global-json-file: global.json
 
       - name: Restore
-        run: dotnet restore dotnet-projects.ci.slnf
+        run: dotnet restore ${{ matrix.solution }}
 
       - name: Build (warnings as errors)
-        run: dotnet build dotnet-projects.ci.slnf -c Release -p:ContinuousIntegrationBuild=true
+        id: build
+        run: dotnet build ${{ matrix.solution }} -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: WinNative.Tests (Windows)
+        if: ${{ matrix.name == 'windows-x64' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/foundation/WinNative/WinNative.Tests.csproj
+          name: winnative-windows
+
+      - name: NetTiller.Core.Tests path guard (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Core/NetTiller.Core.Tests.csproj
+          filter: --filter-class *LocalPathGuard*
+          name: nettiller-core-pathguard-windows
+
+      - name: Upload test results
+        if: ${{ always() && matrix.name == 'windows-x64' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-windows
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   build:
     name: .NET build (ubuntu-x64)
@@ -171,10 +199,10 @@ jobs:
         run: ./scripts/pwsh/Test-PackageContent.ps1 -SelfTest
 
       - name: Restore
-        run: dotnet restore dotnet-projects.ci.slnf -p:Configuration=Release
+        run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release
 
       - name: Build (warnings as errors)
-        run: dotnet build dotnet-projects.ci.slnf -c Release -p:ContinuousIntegrationBuild=true --no-restore
+        run: dotnet build dotnet-projects.linux.slnf -c Release -p:ContinuousIntegrationBuild=true --no-restore
 
       # One tar archive per consumer, so a job downloads only what it runs. Every project directory contributes its
       # bin/Release and obj (the reference assemblies that `dotnet pack` packs live in obj). Any *.nupkg or *.snupkg that
@@ -185,7 +213,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/build/lists
 
-          mapfile -t src_projects < <(jq -r '.solution.projects[]' dotnet-projects.ci.slnf | grep -v '^test/')
+          mapfile -t src_projects < <(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep -v '^test/')
 
           # The test projects of each job, by product (the folder of a project tells its product).
           architecture_projects=(
@@ -344,9 +372,9 @@ jobs:
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
           listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
-          actual=$(jq -r '.solution.projects[]' dotnet-projects.ci.slnf | grep '^test/' | sort)
+          actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
-            echo "::error::The test projects of dotnet-projects.ci.slnf and of the 'List the projects of each build archive' step differ."
+            echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
             diff <(echo "$listed") <(echo "$actual") || true
             exit 1
           fi
@@ -2387,10 +2415,10 @@ jobs:
 
       # Packing needs the package assets of every project of the filter; the compiled output comes from the archive.
       - name: Restore
-        run: dotnet restore dotnet-projects.ci.slnf -p:Configuration=Release
+        run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release
 
       - name: Pack
-        run: dotnet pack dotnet-projects.ci.slnf -c Release --no-build --no-restore -o "${{ github.workspace }}/artifacts/nupkg"
+        run: dotnet pack dotnet-projects.linux.slnf -c Release --no-build --no-restore -o "${{ github.workspace }}/artifacts/nupkg"
 
       # No build and no test misses a font, a style sheet or a read-me that a package lost: open the packages and look
       # (package-content.json), before anything is uploaded.
