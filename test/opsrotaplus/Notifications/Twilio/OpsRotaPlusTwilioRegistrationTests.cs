@@ -6,7 +6,7 @@
 namespace GoldBull.OpsRotaPlus.Notifications;
 
 /// <summary>
-/// Proves what <c>AddOpsRotaPlusTwilio</c> registers, with and without a service key, and which REST client of the consumer it takes.
+/// Proves what <c>AddOpsRotaPlusTwilio</c> registers, with and without a service key, and where its REST client comes from.
 /// </summary>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
@@ -25,7 +25,7 @@ public sealed class OpsRotaPlusTwilioRegistrationTests
 		services.AddKeyedTransient<ITwilioRestClient>(twilioServiceKey, (_, _) =>
 		{
 			resolved++;
-			return new TwilioRestClient("ACplaceholder", "placeholder-auth-token");
+			return new TwilioRestClient("ACcallers", "placeholder-auth-token");
 		});
 		services.AddOpsRotaPlusTwilio(serviceKey, twilioServiceKey);
 		services.AddOpsRotaPlusTwilio(serviceKey, twilioServiceKey);
@@ -40,7 +40,12 @@ public sealed class OpsRotaPlusTwilioRegistrationTests
 		AssertRegistration<IOpsRotaPlusSmsNotificationService>(services, provider, serviceKey);
 		AssertRegistration<IOpsRotaPlusPhoneCallNotificationService>(services, provider, serviceKey);
 
-		Assert.Equal(2, resolved);
+		ServiceDescriptor client = Assert.Single(services, static descriptor => descriptor.ServiceKey is OpsRotaPlusTwilioServiceCollectionExtensions.ClientKey);
+		string accountSid = provider.GetRequiredKeyedService<ITwilioRestClient>(client.ServiceKey).AccountSid;
+
+		// A client of the consumer's is taken only when it is named; an unkeyed one is left alone.
+		Assert.Equal(twilioServiceKey is null ? "ACplaceholder" : "ACcallers", accountSid);
+		Assert.Equal(twilioServiceKey is null ? 0 : 1, resolved);
 	}
 
 	/// <summary>Asserts that the singleton service of the key is registered once and resolves.</summary>

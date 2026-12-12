@@ -45,6 +45,21 @@ public sealed class OpsRotaPlusTwilioOptionsValidationTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void AddOpsRotaPlusTwilio_WithAClientOfTheCallers_RequiresOnlyTheSenderNumber()
+	{
+		ServiceCollection services = new();
+		services.AddOptions();
+		services.Configure<OpsRotaPlusTwilioOptions>(static options => options.FromPhoneNumber = "configured");
+		services.AddOpsRotaPlusTwilio(twilioServiceKey: "rest");
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		OpsRotaPlusTwilioOptions resolved = provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusTwilioOptions>>().CurrentValue;
+
+		Assert.Null(resolved.AccountSid);
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void AddOpsRotaPlusTwilio_WithConfiguredOptions_ReturnsThemWithoutFailing()
 	{
 		ServiceCollection services = new();

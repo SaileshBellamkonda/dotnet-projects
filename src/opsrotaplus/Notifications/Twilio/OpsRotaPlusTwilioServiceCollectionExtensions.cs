@@ -14,9 +14,16 @@ namespace GoldBull.OpsRotaPlus.Notifications;
 public static class OpsRotaPlusTwilioServiceCollectionExtensions
 {
 	/// <summary>
+	/// The key the <see cref="ITwilioRestClient"/> of a registration is stored under. The type is internal, so the client does not become a public service of the
+	/// consumer's container.
+	/// </summary>
+	/// <param name="ServiceKey">The service key of the registration, or <see langword="null"/> for the unkeyed one.</param>
+	internal sealed record ClientKey(string? ServiceKey);
+
+	/// <summary>
 	/// Registers infrastructure services required for OpsRotaPlus Twilio integration.
 	/// Enables dependency injection of <see cref="IOpsRotaPlusPhoneCallNotificationService"/> and
-	/// <see cref="IOpsRotaPlusSmsNotificationService"/> using a keyed Twilio service.
+	/// <see cref="IOpsRotaPlusSmsNotificationService"/> backed by the Twilio API.
 	/// </summary>
 	/// <param name="serviceDescriptors">The <see cref="IServiceCollection"/> to add the services to. Must not be null.</param>
 	/// <param name="serviceKey">
@@ -24,18 +31,18 @@ public static class OpsRotaPlusTwilioServiceCollectionExtensions
 	/// and <see cref="IOpsRotaPlusSmsNotificationService"/> are registered as keyed singletons accessible by this key.
 	/// </param>
 	/// <param name="twilioServiceKey">
-	/// Optional service key for resolving a keyed <see cref="ITwilioRestClient"/> from the DI container.
-	/// If <see langword="null"/> or whitespace, the default <see cref="ITwilioRestClient"/> is resolved from DI.
+	/// Optional key of an <see cref="ITwilioRestClient"/> of your own in the DI container.
+	/// If <see langword="null"/> or whitespace, the client is built from <see cref="OpsRotaPlusTwilioOptions.AccountSid"/> and
+	/// <see cref="OpsRotaPlusTwilioOptions.AuthToken"/>, which are then required.
 	/// </param>
 	/// <returns>
 	/// The <see cref="IServiceCollection"/> for method chaining after registering OpsRotaPlus infrastructure services.
 	/// </returns>
 	/// <remarks>
 	/// This method registers <see cref="IOpsRotaPlusPhoneCallNotificationService"/> and <see cref="IOpsRotaPlusSmsNotificationService"/>
-	/// as singletons, resolving dependencies from the DI container using the provided service key.
+	/// as singletons that share one <see cref="ITwilioRestClient"/>.
 	/// <para>
-	/// The options are validated: the data annotations of <see cref="OpsRotaPlusTwilioOptions"/> (for example <c>[Required]</c>) are enforced
-	/// when the options are read and, in a host, when it starts, so a missing setting fails there instead of surfacing
+	/// The options are validated when they are read and, in a host, when it starts, so a missing setting fails there instead of surfacing
 	/// as a null credential at the first send.
 	/// </para>
 	/// <para>
@@ -62,20 +69,37 @@ public static class OpsRotaPlusTwilioServiceCollectionExtensions
 		// The data annotations of the options (for example [Required]) are enforced when the options are read and, in a host, when it starts.
 		serviceDescriptors.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusTwilioOptions>, OpsRotaPlusTwilioOptionsValidator>());
 		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
-		_ = serviceDescriptors.AddOptions<OpsRotaPlusTwilioOptions>(optionsName).ValidateOnStart();
+		OptionsBuilder<OpsRotaPlusTwilioOptions> options = serviceDescriptors.AddOptions<OpsRotaPlusTwilioOptions>(optionsName).ValidateOnStart();
+
+		// One client for each registration, shared by the SMS and the phone call service. The first call decides where it comes from.
+		ClientKey clientKey = new(string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey);
+		if (!serviceDescriptors.Any(descriptor => clientKey.Equals(descriptor.ServiceKey)))
+		{
+			if (string.IsNullOrWhiteSpace(twilioServiceKey))
+			{
+				_ = options
+					.Validate(static twilio => !string.IsNullOrWhiteSpace(twilio.AccountSid), "AccountSid is required when no twilioServiceKey is given.")
+					.Validate(static twilio => !string.IsNullOrWhiteSpace(twilio.AuthToken), "AuthToken is required when no twilioServiceKey is given.");
+				serviceDescriptors.AddKeyedSingleton<ITwilioRestClient>(clientKey, (sp, _) =>
+				{
+					OpsRotaPlusTwilioOptions twilio = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusTwilioOptions>>().Get(optionsName);
+					return new TwilioRestClient(twilio.AccountSid, twilio.AuthToken);
+				});
+			}
+			else
+			{
+				serviceDescriptors.AddKeyedSingleton(clientKey, (sp, _) => sp.GetRequiredKeyedService<ITwilioRestClient>(twilioServiceKey));
+			}
+		}
 
 		TryAddService<IOpsRotaPlusPhoneCallNotificationService>(serviceDescriptors, serviceKey, optionsName, (sp, twilioOptions) => new OpsRotaPlusPhoneCallNotificationService(
-			string.IsNullOrWhiteSpace(twilioServiceKey)
-				? sp.GetRequiredService<ITwilioRestClient>()
-				: sp.GetRequiredKeyedService<ITwilioRestClient>(twilioServiceKey),
+			sp.GetRequiredKeyedService<ITwilioRestClient>(clientKey),
 			twilioOptions,
 			sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
 			sp.GetService<IRedactorProvider>()));
 
 		TryAddService<IOpsRotaPlusSmsNotificationService>(serviceDescriptors, serviceKey, optionsName, (sp, twilioOptions) => new OpsRotaPlusSmsNotificationService(
-			string.IsNullOrWhiteSpace(twilioServiceKey)
-				? sp.GetRequiredService<ITwilioRestClient>()
-				: sp.GetRequiredKeyedService<ITwilioRestClient>(twilioServiceKey),
+			sp.GetRequiredKeyedService<ITwilioRestClient>(clientKey),
 			twilioOptions,
 			sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
 			sp.GetService<IRedactorProvider>()));

@@ -14,7 +14,7 @@ namespace GoldBull.OpsRotaPlus.Notifications;
 /// </para>
 /// <para>
 /// <list type="bullet">
-///   <item>All properties are validated using data annotations.</item>
+///   <item>The sender number is always required; the credentials are required when the adapter builds the Twilio client.</item>
 ///   <item>Credentials should be stored securely using environment variables or secret management.</item>
 ///   <item>Phone numbers must be in E.164 format.</item>
 /// </list>
@@ -31,14 +31,12 @@ public sealed class OpsRotaPlusTwilioOptions
 	/// </value>
 	/// <remarks>
 	/// <para>
-	/// The Account SID is a 34-character string beginning with "AC" required for all Twilio API operations.
+	/// The Account SID is a 34-character string beginning with "AC". Required unless the registration names a Twilio client of your own.
 	/// </para>
 	/// <para>
 	/// <b>Security:</b> Treat as a secret; retrieve from secure configuration sources.
 	/// </para>
 	/// </remarks>
-	/// <exception cref="ValidationException">Thrown if the value is <see langword="null"/> or empty during validation.</exception>
-	[Required]
 	public string? AccountSid { get; set; }
 
 	/// <summary>
@@ -49,14 +47,12 @@ public sealed class OpsRotaPlusTwilioOptions
 	/// </value>
 	/// <remarks>
 	/// <para>
-	/// Required for authenticating all requests to Twilio's REST API and validating webhook signatures.
+	/// Authenticates the requests to Twilio's REST API. Required unless the registration names a Twilio client of your own.
 	/// </para>
 	/// <para>
 	/// <b>Security:</b> Store securely and rotate regularly. Never log or expose this value.
 	/// </para>
 	/// </remarks>
-	/// <exception cref="ValidationException">Thrown if the value is <see langword="null"/> or empty during validation.</exception>
-	[Required]
 	public string? AuthToken { get; set; }
 
 	/// <summary>

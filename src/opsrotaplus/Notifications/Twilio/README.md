@@ -12,21 +12,16 @@ dotnet add package GoldBull.OpsRotaPlus.Notifications.Twilio
 
 ## Registration and use
 
-Register the Twilio client yourself (`ITwilioRestClient`), then the services:
+Set the options and register the services; the adapter builds the Twilio client from them:
 
 ```csharp
 using GoldBull.OpsRotaPlus;
 using GoldBull.OpsRotaPlus.Notifications;
-using Twilio.Clients;
 
-string accountSid = builder.Configuration["Twilio:AccountSid"]!;
-string authToken = builder.Configuration["Twilio:AuthToken"]!;
-
-builder.Services.AddSingleton<ITwilioRestClient>(new TwilioRestClient(accountSid, authToken));
 builder.Services.Configure<OpsRotaPlusTwilioOptions>(options =>
 {
-    options.AccountSid = accountSid;
-    options.AuthToken = authToken;
+    options.AccountSid = builder.Configuration["Twilio:AccountSid"];
+    options.AuthToken = builder.Configuration["Twilio:AuthToken"];
     options.FromPhoneNumber = "+14155550100";
 });
 builder.Services.AddOpsRotaPlusTwilio();
@@ -36,8 +31,8 @@ string? smsId = await sms.SendSmsAsync("+14155550123", "Disk full on db-01");
 string? callId = await calls.MakePhoneCallAsync("+14155550123", "Disk full on db 01");
 ```
 
-All three options are required. The requests are made with the credentials of the registered client. Use the
-`twilioServiceKey` argument to pick a keyed client.
+All three options are required. To use a Twilio client of your own, register an `ITwilioRestClient` under a key and
+pass that key as `twilioServiceKey`; only `FromPhoneNumber` is then required.
 
 - Numbers must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
 - The send methods return `null` when Twilio reports the message or call as failed or canceled.

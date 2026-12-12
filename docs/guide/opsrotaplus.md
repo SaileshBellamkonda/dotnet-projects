@@ -49,7 +49,6 @@ using GoldBull.OpsRotaPlus;
 using GoldBull.OpsRotaPlus.Notifications;
 using GoldBull.OpsRotaPlus.Store;
 using Npgsql;
-using Twilio.Clients;
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("OpsRotaPlus")!));
 builder.Services.AddOpsRotaPlusPostgreSQL();
@@ -62,14 +61,10 @@ builder.Services.Configure<OpsRotaPlusSmtpOptions>(options =>
 });
 builder.Services.AddOpsRotaPlusSmtp();
 
-string accountSid = builder.Configuration["Twilio:AccountSid"]!;
-string authToken = builder.Configuration["Twilio:AuthToken"]!;
-
-builder.Services.AddSingleton<ITwilioRestClient>(new TwilioRestClient(accountSid, authToken));
 builder.Services.Configure<OpsRotaPlusTwilioOptions>(options =>
 {
-    options.AccountSid = accountSid;
-    options.AuthToken = authToken;
+    options.AccountSid = builder.Configuration["Twilio:AccountSid"];
+    options.AuthToken = builder.Configuration["Twilio:AuthToken"];
     options.FromPhoneNumber = "+14155550100";
 });
 builder.Services.AddOpsRotaPlusTwilio();
@@ -209,8 +204,9 @@ contract wins.
 | `AddOpsRotaPlusTeams` | `OpsRotaPlusTeamsOptions` | `ChannelWebhookUrls` (channel name to webhook URL) | none |
 | `AddOpsRotaPlusWebhook` | `OpsRotaPlusWebhookOptions` | none | `RequireHttps` (`true`), `AllowedHosts`; argument `configure` |
 
-Required options are validated when the host starts. `AddOpsRotaPlusTwilio` takes its credentials from an
-`ITwilioRestClient` that you register; `twilioServiceKey` picks a keyed one.
+Required options are validated when the host starts. `AddOpsRotaPlusTwilio` builds its client from `AccountSid` and
+`AuthToken`. With `twilioServiceKey` it uses the `ITwilioRestClient` you registered under that key instead, and those two
+options are not required.
 
 The read-me of each package, which nuget.org shows, describes its vendor setup: permissions, scopes, callback endpoints
 and an example.
