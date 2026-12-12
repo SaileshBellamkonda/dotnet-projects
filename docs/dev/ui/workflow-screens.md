@@ -68,8 +68,9 @@ pages and builds the routable classes when it is registered:
   which calls `AddWorkflowUi` itself, so the browser emits and loads the assembly: a click on a menu link, a deep link with a
   slash in the id, and a reload that keeps the hub. `WasmTrimmedPublishTests` runs the client as the Release publish carries it,
   after the trimmer. It is opt-in: the variable `WORKFLOW_TRIMMED_SERVER_PUBLISH` names the folder of the published Server host
-  (absolute, or relative to the repository root), and without it the test is skipped. The input is made with
-  `-f net10.0`, which a publish of these projects needs because they multi-target:
+  (absolute, or relative to the repository root), and without it the test is skipped. CI sets it: the `build` job
+  publishes the hosts and `test-browser-wasm` runs the test ([CI pipeline](../ci.md#ci-pipeline)). To run it locally, make
+  the input with `-f net10.0`, which a publish of these projects needs because they multi-target:
 
   ```bash
   dotnet publish src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj -c Release -f net10.0 -o artifacts/workflow-trim/wasm
