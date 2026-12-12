@@ -796,6 +796,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the user to deactivate.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.</returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// The unique identifier is typically a GUID assigned to the user in the system.
 	/// The method returns true if the deactivation was successful, or false if the user was not found.
@@ -809,6 +810,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso cref="Task{TResult}"/>
 	public async Task<bool> DeactivateUserAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("User ID cannot be empty.", nameof(id));
+		}
+
 		return await ExecuteChangeAsync(
 			"""
 			UPDATE
@@ -830,6 +836,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the user to delete.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.</returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// The unique identifier is typically a GUID assigned to the user in the system.
 	/// The method returns true if the deletion was successful, or false if the user was not found.
@@ -843,6 +850,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso cref="Task{TResult}"/>
 	public async Task<bool> DeleteUserAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("User ID cannot be empty.", nameof(id));
+		}
+
 		return await ExecuteChangeAsync(
 			"""
 			DELETE
@@ -867,6 +879,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <see cref="Task{Group}"/> representing the asynchronous operation that returns the <see cref="Group"/> entity if found; otherwise, <c>null</c>.</returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// The unique identifier is typically a GUID assigned to the group in the system.
 	/// </remarks>
@@ -879,6 +892,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso cref="Task{TResult}"/>
 	public async Task<Group?> GetGroupByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Group ID cannot be empty.", nameof(id));
+		}
+
 		return await QuerySingleAsync(
 			"""
 			SELECT
@@ -1130,6 +1148,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the group to deactivate.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.</returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// The unique identifier is typically a GUID assigned to the group in the system.
 	/// The method returns true if the deactivation was successful, or false if the group was not found.
@@ -1143,6 +1162,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso cref="Task{TResult}"/>
 	public async Task<bool> DeactivateGroupAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Group ID cannot be empty.", nameof(id));
+		}
+
 		return await ExecuteChangeAsync(
 			"""
 			UPDATE
@@ -1164,6 +1188,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the group to delete.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.</returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// The unique identifier is typically a GUID assigned to the group in the system.
 	/// The method returns true if the deletion was successful, or false if the group was not found.
@@ -1177,6 +1202,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso cref="Task{TResult}"/>
 	public async Task<bool> DeleteGroupAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Group ID cannot be empty.", nameof(id));
+		}
+
 		return await ExecuteChangeAsync(
 			"""
 			DELETE
@@ -1855,6 +1885,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <returns>
 	/// A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method deletes the record from the <c>assignment_groups</c> table for the specified unique identifier.
 	/// The method returns <c>true</c> if the deletion was successful, or <c>false</c> if the assignment group was not found.
@@ -1870,6 +1901,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-delete.html">PostgreSQL DELETE Documentation</seealso>
 	public async Task<bool> DeleteAssignmentGroupAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Assignment group ID cannot be empty.", nameof(id));
+		}
+
 		return await ExecuteChangeAsync(
 			"""
 			DELETE
@@ -1912,6 +1948,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT Documentation</seealso>
 	public async Task<ShiftRoster?> GetShiftRosterByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Shift roster ID cannot be empty.", nameof(id));
+		}
+
 		return await QuerySingleAsync(
 			"""
 			SELECT
@@ -1964,6 +2005,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT Documentation</seealso>
 	public async Task<IReadOnlyList<ShiftRoster>> GetShiftRostersByAssignmentGroupAsync(Guid assignmentGroupId, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default)
 	{
+		if (assignmentGroupId == Guid.Empty)
+		{
+			throw new ArgumentException("Assignment group ID cannot be empty.", nameof(assignmentGroupId));
+		}
+
 		return await QueryListAsync(
 			"""
 			SELECT
@@ -2029,6 +2075,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT Documentation</seealso>
 	public async Task<IReadOnlyList<ShiftRoster>> GetShiftRostersByUserAsync(Guid userId, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default)
 	{
+		if (userId == Guid.Empty)
+		{
+			throw new ArgumentException("User ID cannot be empty.", nameof(userId));
+		}
+
 		return await QueryListAsync(
 			"""
 			SELECT
@@ -2090,6 +2141,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/functions-datetime.html">PostgreSQL Date/Time Functions</seealso>
 	public async Task<IReadOnlyList<ShiftRoster>> GetCurrentShiftsForGroupAsync(Guid assignmentGroupId, CancellationToken cancellationToken = default)
 	{
+		if (assignmentGroupId == Guid.Empty)
+		{
+			throw new ArgumentException("Assignment group ID cannot be empty.", nameof(assignmentGroupId));
+		}
+
 		return await QueryListAsync(
 			"""
 			SELECT
@@ -2149,6 +2205,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/functions-datetime.html">PostgreSQL Date/Time Functions</seealso>
 	public async Task<IReadOnlyList<ShiftRoster>> GetFutureShiftsForGroupAsync(Guid assignmentGroupId, DateTime toDate, CancellationToken cancellationToken = default)
 	{
+		if (assignmentGroupId == Guid.Empty)
+		{
+			throw new ArgumentException("Assignment group ID cannot be empty.", nameof(assignmentGroupId));
+		}
+
 		return await QueryListAsync(
 			"""
 			SELECT
@@ -2307,6 +2368,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <returns>
 	/// A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method deletes the record from the <c>shift_roster</c> table for the specified unique identifier.
 	/// The method returns <c>true</c> if the deletion was successful, or <c>false</c> if the shift roster was not found.
@@ -2322,6 +2384,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-delete.html">PostgreSQL DELETE Documentation</seealso>
 	public async Task<bool> DeleteShiftRosterAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Shift roster ID cannot be empty.", nameof(id));
+		}
+
 		return await ExecuteChangeAsync(
 			"""
 			DELETE
@@ -2364,6 +2431,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT Documentation</seealso>
 	public async Task<EscalationMatrix?> GetEscalationMatrixByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Escalation matrix ID cannot be empty.", nameof(id));
+		}
+
 		return await QuerySingleAsync(
 			"""
 			SELECT
@@ -2527,6 +2599,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT Documentation</seealso>
 	public async Task<EscalationMatrix?> GetFirstLevelEscalationMatrixAsync(Guid assignmentGroupId, CancellationToken cancellationToken = default)
 	{
+		if (assignmentGroupId == Guid.Empty)
+		{
+			throw new ArgumentException("Assignment group ID cannot be empty.", nameof(assignmentGroupId));
+		}
+
 		return await QuerySingleAsync(
 			"""
 			SELECT
@@ -2585,6 +2662,11 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <seealso href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SELECT Documentation</seealso>
 	public async Task<EscalationMatrix?> GetNextEscalationMatrixAsync(Guid assignmentGroupId, int currentLevel, CancellationToken cancellationToken = default)
 	{
+		if (assignmentGroupId == Guid.Empty)
+		{
+			throw new ArgumentException("Assignment group ID cannot be empty.", nameof(assignmentGroupId));
+		}
+
 		return await QuerySingleAsync(
 			"""
 			SELECT
@@ -2806,6 +2888,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <returns>
 	/// A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method deletes the record from the <c>escalation_matrix</c> table for the specified unique identifier.
 	/// The method returns <c>true</c> if the deletion was successful, or <c>false</c> if the escalation matrix was not found.
@@ -3241,6 +3324,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// <returns>
 	/// A <see cref="Task{Boolean}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method deletes the record from the <c>automation_rules</c> table for the specified unique identifier.
 	/// The method returns <c>true</c> if the deletion was successful, or <c>false</c> if the automation rule was not found.

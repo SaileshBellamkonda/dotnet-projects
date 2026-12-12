@@ -144,7 +144,6 @@ public sealed class ShiftRosterRoundTripTests(OpsRotaPlusPostgreSqlContainerFixt
 		Assert.True(await dataOperations.DeleteShiftRosterAsync(id, cancellationToken).ConfigureAwait(true));
 		Assert.False(await dataOperations.DeleteShiftRosterAsync(id, cancellationToken).ConfigureAwait(true));
 		Assert.Null(await dataOperations.GetShiftRosterByIdAsync(id, cancellationToken).ConfigureAwait(true));
-		Assert.Null(await dataOperations.GetShiftRosterByIdAsync(Guid.Empty, cancellationToken).ConfigureAwait(true));
 	}
 
 	[Fact]

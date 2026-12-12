@@ -34,6 +34,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the <see cref="User"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for a user entity matching the provided unique identifier.
 	/// If no user is found, <c>null</c> is returned.
@@ -204,6 +205,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method updates the user entity in the underlying data store to mark it as inactive.
 	/// The unique identifier is typically a system-assigned GUID.
@@ -229,6 +231,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for a user entity matching the provided unique identifier and removes it permanently.
 	/// Returns <c>true</c> if the user was found and deleted, or <c>false</c> if the user does not exist.
@@ -257,6 +260,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the <see cref="Group"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for a group entity matching the provided unique identifier.
 	/// If no group is found, <c>null</c> is returned.
@@ -402,6 +406,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method updates the group entity in the underlying data store to mark it as inactive.
 	/// The unique identifier is typically a system-assigned GUID.
@@ -427,6 +432,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for a group entity matching the provided unique identifier and removes it permanently.
 	/// Returns <c>true</c> if the group was found and deleted, or <c>false</c> if the group does not exist.
@@ -456,6 +462,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the user was added to the group; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="userId"/> or <paramref name="groupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method validates the provided identifiers and associates the user with the specified group in the underlying data store.
 	/// Returns <c>true</c> if the user was successfully added, or <c>false</c> if the user or group does not exist, or if the user is already a member.
@@ -480,6 +487,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the user was removed from the group; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="userId"/> or <paramref name="groupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method validates the provided identifiers and dissociates the user from the specified group in the underlying data store.
 	/// Returns <c>true</c> if the user was successfully removed, or <c>false</c> if the user or group does not exist, or if the user is not a member.
@@ -504,6 +512,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the user is a member of the group; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="userId"/> or <paramref name="groupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method validates the provided identifiers and queries the underlying data store for membership status.
 	/// Returns <c>true</c> if the user is a member, or <c>false</c> if the user or group does not exist, or if the user is not a member.
@@ -527,6 +536,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of active <see cref="User"/> entities in the specified group.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="groupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for all active users associated with the specified group.
 	/// Active users are those currently enabled and not marked as deleted.
@@ -551,6 +561,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of active <see cref="Group"/> entities the user belongs to.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="userId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for all active groups associated with the specified user.
 	/// Active groups are those currently enabled and not marked as deleted.
@@ -579,6 +590,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the <see cref="AssignmentGroup"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for an assignment group entity matching the provided unique identifier.
 	/// If no assignment group is found, <c>null</c> is returned.
@@ -725,6 +737,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method updates the assignment group entity in the underlying data store to mark it as inactive.
 	/// The unique identifier is typically a system-assigned GUID.
@@ -750,6 +763,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for an assignment group entity matching the provided unique identifier and removes it permanently.
 	/// Returns <c>true</c> if the assignment group was found and deleted, or <c>false</c> if the assignment group does not exist.
@@ -778,6 +792,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the <see cref="ShiftRoster"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for a shift roster entity matching the provided unique identifier.
 	/// If no shift roster is found, <c>null</c> is returned.
@@ -804,6 +819,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of <see cref="ShiftRoster"/> entities associated with the specified assignment group and date range.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="assignmentGroupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for all shift rosters linked to the specified assignment group that overlap the provided window,
 	/// including a shift that starts before it or ends after it. A window whose end is before its start returns nothing.
@@ -832,6 +848,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of <see cref="ShiftRoster"/> entities associated with the specified user and date range.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="userId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for all shift rosters linked to the specified user that overlap the provided window,
 	/// including a shift that starts before it or ends after it. A window whose end is before its start returns nothing.
@@ -858,6 +875,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of current <see cref="ShiftRoster"/> entities for the specified assignment group.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="assignmentGroupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for all shift rosters that are currently active for the specified assignment group.
 	/// A shift covers its start and not its end, so at a handover only the incoming shift is current.
@@ -883,6 +901,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of future <see cref="ShiftRoster"/> entities associated with the specified assignment group.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="assignmentGroupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for all shift rosters linked to the specified assignment group that have not started yet and start before <paramref name="toDate"/>. Such a shift may end after it.
 	/// A <see cref="DateTime"/> of kind <see cref="DateTimeKind.Local"/> is converted to UTC, and one of kind <see cref="DateTimeKind.Unspecified"/> is taken to be UTC.
@@ -959,6 +978,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for a shift roster entity matching the provided unique identifier and removes it permanently.
 	/// Returns <c>true</c> if the shift roster was found and deleted, or <c>false</c> if the shift roster does not exist.
@@ -987,6 +1007,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the <see cref="EscalationMatrix"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for an escalation matrix entity matching the provided unique identifier.
 	/// If no escalation matrix is found, <c>null</c> is returned.
@@ -1034,6 +1055,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns a read-only list of <see cref="EscalationMatrix"/> entities associated with the specified assignment group.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="assignmentGroupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for the active escalation matrices linked to the specified assignment group, by level.
 	/// A deactivated matrix is read only by <see cref="GetEscalationMatrixByIdAsync"/>.
@@ -1058,6 +1080,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the first level <see cref="EscalationMatrix"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="assignmentGroupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for the active escalation matrix with the lowest level of the specified assignment group.
 	/// </remarks>
@@ -1082,6 +1105,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the next level <see cref="EscalationMatrix"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="assignmentGroupId"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for the active escalation matrix at the next level for the specified assignment group.
 	/// If there is no next level, <c>null</c> is returned.
@@ -1155,6 +1179,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method updates the escalation matrix entity in the underlying data store to mark it as inactive.
 	/// Returns <c>true</c> if the escalation matrix was found and deactivated, or <c>false</c> if the matrix does not exist.
@@ -1179,6 +1204,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for an escalation matrix entity matching the provided unique identifier and removes it permanently.
 	/// Returns <c>true</c> if the escalation matrix was found and deleted, or <c>false</c> if the matrix does not exist.
@@ -1207,6 +1233,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns the <see cref="AutomationRule"/> if found; otherwise, <c>null</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for an automation rule entity matching the provided unique identifier.
 	/// If no automation rule is found, <c>null</c> is returned.
@@ -1327,6 +1354,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deactivation was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method updates the automation rule entity in the underlying data store to mark it as inactive.
 	/// Returns <c>true</c> if the automation rule was found and deactivated, or <c>false</c> if the rule does not exist.
@@ -1351,6 +1379,7 @@ public interface IOpsRotaPlusDataOperations
 	/// <returns>
 	/// A <see cref="Task{TResult}"/> representing the asynchronous operation that returns <c>true</c> if the deletion was successful; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is <see cref="Guid.Empty"/>.</exception>
 	/// <remarks>
 	/// This method queries the underlying data store for an automation rule entity matching the provided unique identifier and removes it permanently.
 	/// Returns <c>true</c> if the automation rule was found and deleted, or <c>false</c> if the rule does not exist.

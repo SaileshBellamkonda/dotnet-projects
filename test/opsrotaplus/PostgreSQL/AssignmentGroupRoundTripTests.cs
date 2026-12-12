@@ -57,7 +57,7 @@ public sealed class AssignmentGroupRoundTripTests(OpsRotaPlusPostgreSqlContainer
 		Assert.Null(await dataOperations.GetAssignmentGroupByNameAsync($"x-{Guid.NewGuid():N}", cancellationToken).ConfigureAwait(true));
 		await Assert.ThrowsAsync<ArgumentException>(() => dataOperations.GetAssignmentGroupByIdAsync(Guid.Empty, cancellationToken)).ConfigureAwait(true);
 		await Assert.ThrowsAsync<ArgumentException>(() => dataOperations.DeactivateAssignmentGroupAsync(Guid.Empty, cancellationToken)).ConfigureAwait(true);
-		Assert.False(await dataOperations.DeleteAssignmentGroupAsync(Guid.Empty, cancellationToken).ConfigureAwait(true));
+		await Assert.ThrowsAsync<ArgumentException>(() => dataOperations.DeleteAssignmentGroupAsync(Guid.Empty, cancellationToken)).ConfigureAwait(true);
 	}
 
 	[Fact]

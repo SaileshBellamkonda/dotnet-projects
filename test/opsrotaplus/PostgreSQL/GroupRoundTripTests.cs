@@ -62,13 +62,12 @@ public sealed class GroupRoundTripTests(OpsRotaPlusPostgreSqlContainerFixture fi
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task GetGroup_ForAnUnknownGroup_ReturnsNull_AlsoForTheEmptyIdentifier()
+	public async Task GetGroup_ForAnUnknownGroup_ReturnsNull()
 	{
 		IOpsRotaPlusDataOperations dataOperations = CreateDataOperations();
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		Assert.Null(await dataOperations.GetGroupByIdAsync(Guid.NewGuid(), cancellationToken).ConfigureAwait(true));
-		Assert.Null(await dataOperations.GetGroupByIdAsync(Guid.Empty, cancellationToken).ConfigureAwait(true));
 		Assert.Null(await dataOperations.GetGroupByNameAsync($"g-{Guid.NewGuid():N}", cancellationToken).ConfigureAwait(true));
 	}
 
