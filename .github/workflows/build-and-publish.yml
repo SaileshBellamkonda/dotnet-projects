@@ -8,7 +8,7 @@ name: Build and publish
 # platform-specific breakage early; only its windows-x64 leg also tests: it builds dotnet-projects.windows-ci.slnf and runs the Windows
 # tests. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
 # Release, with ContinuousIntegrationBuild=true (analyzer, code-style and documentation warnings are errors, see
-# Directory.Build.props), and uploads the build output as artifacts. The test jobs download the artifacts they need and run
+# Directory.Build.props), and uploads the build output and the published Workflow hosts as artifacts. The test jobs download the artifacts they need and run
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
 # Docker), and the ContainerLab tier is split by lab family into jobs of its own (trait `Lab`), so no hosted runner runs two
 # test hosts or two lab families at once and no job has to fit the whole tier in its timeout. The `pack` job creates the
@@ -155,7 +155,7 @@ jobs:
     name: .NET build (ubuntu-x64)
     needs: [validate-format, release-version]
     runs-on: ubuntu-24.04
-    # The build, and then the archives, which upload-build compresses at a level that adds a few minutes.
+    # The build, then the archives, which upload-build compresses at a level that adds a few minutes, then the two publishes.
     timeout-minutes: 30
     env:
       MajorVersion: ${{ needs.release-version.outputs.major }}
@@ -461,6 +461,22 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-nettiller-dtfx
+
+      # The Workflow hosts as a Release publish carries them, with the trimmed WebAssembly client, for WasmTrimmedPublishTests.
+      # After the archives, so that they hold the build output only.
+      - name: Publish the Workflow WebAssembly client
+        run: dotnet publish src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj -c Release -f net10.0 -p:ContinuousIntegrationBuild=true -o artifacts/workflow-trim/wasm
+
+      - name: Publish the Workflow Server host
+        run: dotnet publish src/apps/Workflow/Server/Apps.Workflow.Server.csproj -c Release -f net10.0 -p:ContinuousIntegrationBuild=true -o artifacts/workflow-trim/server
+
+      - name: Upload the published Workflow hosts
+        uses: actions/upload-artifact@v7
+        with:
+          name: publish-workflow
+          path: artifacts/workflow-trim
+          retention-days: 1
+          if-no-files-found: error
 
   # One test job per product: a project belongs to the job of the product whose code it tests, which its folder tells
   # (docs/dev/ci.md#which-job-runs-which-project). Hermetic and Docker tests of a product share its job, one step per trait
@@ -1626,6 +1642,9 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # WasmTrimmedPublishTests runs the Server host from this folder; without the variable it skips.
+      WORKFLOW_TRIMMED_SERVER_PUBLISH: artifacts/workflow-trim/server
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -1643,6 +1662,12 @@ jobs:
         uses: ./.github/actions/fetch-build
         with:
           pattern: build-browser
+
+      - name: Download the published Workflow hosts
+        uses: actions/download-artifact@v8
+        with:
+          name: publish-workflow
+          path: artifacts/workflow-trim
 
       - name: Apps.Workflow.Wasm.Selenium.Tests
         uses: ./.github/actions/dotnet-test
