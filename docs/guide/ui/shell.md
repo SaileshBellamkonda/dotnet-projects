@@ -816,7 +816,7 @@ To use packages you built yourself, pack the solution filter and push them, with
 depend on, to your own feed:
 
 ```bash
-dotnet pack dotnet-projects.ci.slnf -c Release -o artifacts/nupkg
+dotnet pack dotnet-projects.linux.slnf -c Release -o artifacts/nupkg
 ```
 
 Packing `Ui.Shell` needs `pwsh` on the

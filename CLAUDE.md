@@ -199,8 +199,9 @@ Build settings (`LangVersion=latest`, `Nullable=enable`, `ImplicitUsings=enable`
 `AnalysisMode=All`, `EnforceCodeStyleInBuild=true`) are centralized in `Directory.Build.props`. Test conventions:
 [`docs/dev/code-standards.md`](docs/dev/code-standards.md#testing-guidelines).
 
-CI builds `dotnet-projects.ci.slnf` (excludes `Sap.NCo`, `Sap.GuiScripting[.Tests]`, `WinNative.Tests`, `Json.AotSmoke` and `NetTiller.Integration.AotSmoke`)
-once in Release on `ubuntu-x64` (other OS legs build only), tests from that uploaded build output (`--no-build`, one
+CI builds `dotnet-projects.linux.slnf` (excludes `Sap.NCo`, `Sap.GuiScripting[.Tests]`, `WinNative.Tests`, `Json.AotSmoke` and `NetTiller.Integration.AotSmoke`)
+once in Release on `ubuntu-x64` (other OS legs build only; `windows-x64` builds `dotnet-projects.windows-ci.slnf`, everything but `Sap.NCo`, and runs
+`WinNative.Tests` and the `LocalPathGuard` tests), tests from that uploaded build output (`--no-build`, one
 project and one trait category per step; the `aot-smoke` job is the exception: it publishes the smoke host itself), and
 packs last — see [`docs/dev/ci.md#ci-build-scope`](docs/dev/ci.md#ci-build-scope) and
 [`#ci-pipeline`](docs/dev/ci.md#ci-pipeline).

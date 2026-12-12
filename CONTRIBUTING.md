@@ -21,14 +21,15 @@ Changing documentation? See [Documentation](docs/dev/documentation.md).
 ## First build
 
 ```bash
-dotnet build dotnet-projects.ci.slnf
+dotnet build dotnet-projects.linux.slnf                # on Windows: dotnet-projects.windows-ci.slnf
 pwsh scripts/pwsh/Invoke-Tests.ps1                     # unit tests: no Docker, no browser
 pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier Integration   # needs Docker
 ```
 
-The solution filter leaves out the projects that need SAP software; without the SAP NCo binaries a build of the whole
-solution fails. What each tier of the script runs is under
-[Testing Commands](docs/dev/development-process.md#testing-commands).
+Without the SAP NCo binaries a build of the whole solution fails, as does one of `dotnet-projects.windows.slnf`, the
+Windows filter that holds `Sap.NCo`. The Linux and macOS filter also leaves out the Windows-only projects and the
+native-AOT smoke hosts. What each tier of the script runs
+is under [Testing Commands](docs/dev/development-process.md#testing-commands).
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <summary>`, with
 the project or product as the scope.

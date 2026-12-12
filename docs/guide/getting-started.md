@@ -18,7 +18,7 @@ To build the packages yourself instead, use a clone of the repository with the .
 PowerShell 7 (`pwsh`) on the `PATH`, and push them to your own feed:
 
 ```bash
-dotnet pack dotnet-projects.ci.slnf -c Release -o artifacts/nupkg
+dotnet pack dotnet-projects.linux.slnf -c Release -o artifacts/nupkg
 ```
 
 The `Sap.NCo` and `Sap.GuiScripting` projects are left out of that solution filter (`Sap.NCo` needs SAP's own binaries,

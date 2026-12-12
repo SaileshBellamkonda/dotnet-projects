@@ -2,38 +2,51 @@
 
 ### CI Build Scope
 
-CI builds/tests/packs `dotnet-projects.ci.slnf`, not `dotnet-projects.slnx` directly. The filter includes every
-project except two SAP families that CI cannot build or verify, the Windows-only `WinNative.Tests` and the native-AOT
-smoke hosts, which the `aot-smoke` job builds itself ([Native-AOT smoke host](#native-aot-smoke-host)):
+CI builds/tests/packs solution filters, not `dotnet-projects.slnx` directly. There are three:
 
-- `Sap.NCo` requires proprietary SAP NCo 3.1 binaries (`build/ref/sapnco31/`, see `build/ref/README.md`) that are
+- `dotnet-projects.linux.slnf` holds the projects for Linux and macOS. The `build` job, and so the test and `pack` jobs,
+  the CodeQL scan and every leg of `build-other-os` except `windows-x64` use it.
+- `dotnet-projects.windows-ci.slnf` holds the projects for Windows that CI can build: every project of the solution
+  except `Sap.NCo`. The `windows-x64` leg of `build-other-os` builds it.
+- `dotnet-projects.windows.slnf` holds every project for a Windows developer machine, `Sap.NCo` included, so it needs
+  the SAP NCo binaries. CI does not build it.
+
+What is left out, from which filter (in brackets), and why:
+
+- `Sap.NCo` (Linux and Windows CI filters) requires proprietary SAP NCo 3.1 binaries (`build/ref/sapnco31/`, see `build/ref/README.md`) that are
   licensed per S-user account and can't be restored in CI.
-- `Sap.GuiScripting` and `Sap.GuiScripting.Tests` need no SAP binary to build, but the library drives SAP GUI for
+- `Sap.GuiScripting` and `Sap.GuiScripting.Tests` (Linux filter) need no SAP binary to build, but the library drives SAP GUI for
   Windows through COM, targets `-windows`, and its integration tests (`[Trait("Category", "SapGui")]`) need a
-  Windows desktop with SAP GUI installed. They are not built, tested, or packed in CI.
-- `WinNative.Tests` (`test/foundation/WinNative`) targets `-windows` and tests the P/Invoke declarations of
-  `WinNative`; its privilege lookup round trip runs on Windows only and is skipped elsewhere. Run it on Windows after a
-  change to `src/foundation/WinNative/`. `WinNative` itself is built in CI.
+  Windows desktop with SAP GUI installed. CI builds them on Windows and does not test or pack them.
+- `WinNative.Tests` (`test/foundation/WinNative`, Linux filter) targets `-windows` and tests the P/Invoke declarations of
+  `WinNative`; its privilege lookup round trip runs on Windows only. The `windows-x64` leg runs it. `WinNative` itself is
+  in both filters.
 - `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) and `Json.AotSmoke` (`test/foundation/JsonAotSmoke`)
-  are executables, not test projects, and are not packable. No shared job builds, tests or packs them; the `aot-smoke` job
-  publishes each native and runs it.
+  (Linux filter) are executables, not test projects, and are not packable. The `aot-smoke` job publishes each native and
+  runs it; the `windows-x64` leg only compiles them as managed code.
+
+The `windows-x64` leg also runs the `LocalPathGuard` classes of `NetTiller.Core.Tests`, whose Windows-specific cases skip
+elsewhere.
 
 This is machine-enforced by `BuildSystemInvariantTests` in `test/architecture/Architecture.Tests.csproj`, which fails
-the build if the filter ever drifts from the solution.
+the build if a filter ever drifts from the solution, or holds a project that references one left out of it.
 
 Locally, `dotnet build dotnet-projects.slnx` still includes the SAP projects (`Sap.NCo` compiles only if
 `build/ref/sapnco31/` is populated). Any PR touching `src/foundation/Sap/**` must be built/tested locally before merge and noted in the PR
-description — CI cannot verify these projects. For `Sap.GuiScripting` that means `dotnet build` (the only analyzer
-gate) and `dotnet test` on Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
+description — CI cannot build `Sap.NCo` or test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
+Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
 8.00 and 8.10 before changing the supported range.
 
-When adding a new project to `dotnet-projects.slnx`, add it to `dotnet-projects.ci.slnf` too, unless CI cannot build or
-run it (an unrestorable binary, or software CI does not have) — `dotnet test` fails otherwise. Declare such a project in
-`BuildSystemInvariantTests.IntentionallyExcludedFromCi`.
+When adding a new project to `dotnet-projects.slnx`, add it to all three filters. Leave it out of one only when it does
+not belong to that platform, or when CI cannot build or run it (an unrestorable binary, or software CI does not have),
+and declare it in that filter's exclusion list in `BuildSystemInvariantTests`. A project that references a left-out one
+is left out too.
 
 A new test project also goes into the list of its product in the `build` job's `List the projects of each build archive` step in `build-and-publish.yml` (its guard fails
 otherwise) and gets a `dotnet-test` step of its own in the job of that product ([which job runs which project](#which-job-runs-which-project)). A step that feeds the coverage gate sets
 `coverage: true`, and the package it measures gets an entry in `coverage-thresholds.json` ([Coverage gate](#coverage-gate)).
+A test project that only the Windows filters hold gets its step in `build-other-os` instead, which `CiJobRules` has to
+allow.
 
 ### CI pipeline
 
@@ -42,7 +55,7 @@ file format once, builds once, tests from that build output, packs, and for a re
 ([Releases and publishing](#releases-and-publishing)):
 
 ```
-validate-format ─┬─► build-other-os  (the other OS/arch legs; restore + build only)
+validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows tests)
                  └─► release-version ─► build   (ubuntu-x64; Release, archived)
                        ├─► test-foundation ────────────────────────────┬─► coverage-gate ─┐
                        ├─► test-nettiller, -drivers, -engines ──────────┘                  │
@@ -64,13 +77,13 @@ pack ─► publish   (a published release only)
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
 | `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
-| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`) and the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.ci.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). |
-| `build-other-os` | The other OS/arch legs: restore and build only, to catch platform-specific breakage. They test and upload nothing. |
+| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`) and the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). |
+| `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests` with `dotnet-test` and uploads the reports. The other legs test and upload nothing. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
-| `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are excluded from the CI solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
+| `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
 | `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers` and `test-nettiller-engines`, whose hermetic legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
 | `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me in every package) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
@@ -84,13 +97,14 @@ differ: the browser tests, and the integration hosts of NetTiller with their Con
 
 **A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
-fails when a step sits in another job than its folder's or a test project of the solution filter has no step;
+fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (`Sap.GuiScripting.Tests` excepted);
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
 |---|---|
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
-| `test-foundation` | `test/foundation` (`ContainerLab.Tests` included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
+| `build-other-os` | `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests`, on the `windows-x64` leg only. |
+| `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
 | `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). |
 | `test-opsrotaplus` | `test/opsrotaplus`. |
@@ -138,7 +152,7 @@ because `TextExtract.Tests` and `Apps.Cli.TextExtract.Tests` bake absolute paths
 (`[AssemblyMetadata]`). The repository specifics:
 
 - **`aot-smoke` is the exception to "build once; never build in a test job".** It publishes the smoke hosts native, and
-  builds their managed twins, itself, because the hosts are not in the solution filter and a native publish is not the
+  builds their managed twins, itself, because the hosts are not in the Linux solution filter and a native publish is not the
   Release build output; nothing it builds is tested or packed.
 - **The trimmed publish test is run by hand.** `WasmTrimmedPublishTests` (`Apps.Workflow.Wasm.Selenium.Tests`) needs a
   published Server host, which no job makes, so CI skips it. It is the one check that the routes built at start-up survive
@@ -389,7 +403,7 @@ packages have no branch point, so their `branch` minimum is `null`.
   the legs reports the missing ones as errors.
 
   ```bash
-  dotnet build dotnet-projects.ci.slnf -c Release
+  dotnet build dotnet-projects.linux.slnf -c Release
   leg() { # leg <name> <test project> [extra dotnet test options]
     name="$1"; project="$2"; shift 2
     dotnet test --project "$project" -c Release --no-build "$@" \
@@ -439,7 +453,7 @@ packages have no branch point, so their `branch` minimum is `null`.
 ### Code scanning and dependency updates
 
 **CodeQL** (`.github/workflows/codeql.yml`) scans C#, JavaScript and the workflows on a push or pull request to `main`,
-once a week and on demand. C# uses `build-mode: manual` over `dotnet-projects.ci.slnf`, because a database made without a
+once a week and on demand. C# uses `build-mode: manual` over `dotnet-projects.linux.slnf`, because a database made without a
 build does not see generated code. The build is `Debug` without `ContinuousIntegrationBuild`, so a new analyzer warning
 fails the build workflow and not the scan. The vendored browser libraries (`wwwroot/vendor`) are not scanned. Keep the
 repository setting "CodeQL default setup" off: GitHub does not run both.

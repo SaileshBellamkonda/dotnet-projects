@@ -119,7 +119,8 @@ Address any:
 **ALWAYS run from solution root**:
 
 A command without a project builds the whole solution, `Sap.NCo` included, which fails without the SAP NCo binaries
-([`build/ref/`](../../build/ref/README.md)). Without them, name the CI solution filter, `dotnet-projects.ci.slnf`.
+([`build/ref/`](../../build/ref/README.md)). Without them, name the CI solution filter of your platform, `dotnet-projects.linux.slnf` or
+`dotnet-projects.windows-ci.slnf`; with them, `dotnet-projects.windows.slnf` builds everything on Windows.
 
 ### Skills for these commands
 
@@ -187,11 +188,11 @@ it.
 ### Testing Commands
 
 ```bash
-# Run all tests (the CI filter: it leaves out the SAP projects that need proprietary binaries)
-dotnet test --solution dotnet-projects.ci.slnf
+# Run all tests (the Linux and macOS filter; on Windows name dotnet-projects.windows-ci.slnf)
+dotnet test --solution dotnet-projects.linux.slnf
 
 # Run with detailed output
-dotnet test --solution dotnet-projects.ci.slnf --output Detailed
+dotnet test --solution dotnet-projects.linux.slnf --output Detailed
 
 # Run tests for a specific project
 dotnet test --project test/foundation/Utils/Utils.Tests.csproj
@@ -219,7 +220,7 @@ tests are red.
 For a developer running all the tests by hand. Agents do not run it: they use `dotnet test` as described in
 [Skills for these commands](#skills-for-these-commands).
 
-[`scripts/pwsh/Invoke-Tests.ps1`](../../scripts/pwsh/Invoke-Tests.ps1) (PowerShell 7) builds `dotnet-projects.ci.slnf` once, runs the test
+[`scripts/pwsh/Invoke-Tests.ps1`](../../scripts/pwsh/Invoke-Tests.ps1) (PowerShell 7) builds `dotnet-projects.linux.slnf` once, runs the test
 projects of a tier with the filters of the CI steps (`dotnet test --project <project> --no-build`) and prints a summary. Exit code: 0 all
 runs passed, 1 the build or a run failed, 2 the environment is missing something (no container engine for an Integration run, `dotnet`).
 
@@ -244,8 +245,8 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
 - **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-browser` and
   `test-browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
-  see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the solution filter (the SAP projects, the
-  native-AOT smoke host). The script ends with this list.
+  see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (the SAP projects,
+  `WinNative.Tests`, the native-AOT smoke hosts). The script ends with this list.
 - **Container engine.** An Integration run first runs `docker info` and stops with exit code 2, before it builds, when no engine
   answers, because a missing engine would otherwise show as skipped (green) tests. On WSL with `TESTCONTAINERS_HOST_OVERRIDE` unset it
   prints a warning ([Testcontainers and Docker](#testcontainers-and-docker)) and never sets the variable.
@@ -515,8 +516,8 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
 2. Follow `dotnet:msbuild` for package versions, `build/Project.props` and namespace overrides. This repository makes a
    `<Using>` per public folder mandatory (`NamespaceExportRuleTests`; [Architecture > Rule
    3](architecture.md#rule-3-global-usings-for-public-folders))
-3. Add the project to `dotnet-projects.slnx` and `dotnet-projects.ci.slnf` (`BuildSystemInvariantTests`; [CI Build
-   Scope](#ci-build-scope))
+3. Add the project to `dotnet-projects.slnx` and the `linux`, `windows` and `windows-ci` solution filters
+   (`BuildSystemInvariantTests`; [CI Build Scope](#ci-build-scope))
 4. A Durable Task project (`DTFx.*`, or a `*.DTFx*` project of another product) needs no `IsAotCompatible` setting:
    `Directory.Build.props` forces it to `false` by name segment (see
    [`dtfx/index.md`](../guide/dtfx/index.md#known-constraints))

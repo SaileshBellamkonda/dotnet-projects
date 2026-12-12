@@ -24,6 +24,7 @@ repository.
 Without this directory populated, every other project still builds; only
 `Sap.NCo` (and anything referencing it) fails.
 
-This project is excluded from CI (`dotnet-projects.ci.slnf`) — see
+This project is excluded from CI (neither `dotnet-projects.linux.slnf` nor `dotnet-projects.windows-ci.slnf` holds it;
+`dotnet-projects.windows.slnf` does, for a machine with these files) — see
 [`docs/dev/ci.md`](../../docs/dev/ci.md#ci-build-scope) for the local-verification
 requirement.
