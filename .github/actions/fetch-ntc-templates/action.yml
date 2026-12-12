@@ -1,0 +1,20 @@
+name: Fetch ntc-templates fixtures
+description: >-
+  Clones ntc-templates at the release that the bundled templates were converted from (the NTC_TEMPLATES_VERSION file of a
+  vendor folder) into the runner's temporary directory, and sets NTC_TEMPLATES_TESTS_DIR to its tests folder for the later
+  steps of the job, so that the conformance tests over the full upstream fixture tree run instead of skipping. The job must
+  have checked out the repository first.
+
+runs:
+  using: composite
+  steps:
+    - name: Clone ntc-templates
+      shell: bash
+      run: |
+        set -euo pipefail
+        tag="$(tr -d '\r\n' < src/nettiller/Drivers/Cisco/templates/NTC_TEMPLATES_VERSION)"
+        directory="$RUNNER_TEMP/ntc-templates"
+        git -c core.autocrlf=false -c core.eol=lf -c advice.detachedHead=false \
+          clone --quiet --depth 1 --branch "$tag" https://github.com/networktocode/ntc-templates "$directory"
+        test -d "$directory/tests"
+        echo "NTC_TEMPLATES_TESTS_DIR=$directory/tests" >> "$GITHUB_ENV"

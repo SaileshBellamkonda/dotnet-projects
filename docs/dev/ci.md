@@ -127,6 +127,10 @@ The `build` job and the test jobs share three composite actions:
 `scripts/pwsh/Clear-RunnerStorage.ps1`, which refuses to run except on Linux under GitHub Actions, and reports the disk space before and
 after. The `build` job and the C# leg of the CodeQL workflow use it, after their checkout.
 
+`.github/actions/fetch-ntc-templates` clones ntc-templates at the tag in `NTC_TEMPLATES_VERSION` and sets
+`NTC_TEMPLATES_TESTS_DIR`, so the conformance tests over the full upstream fixture tree run. `test-foundation` and
+`test-nettiller` use it. The fixtures are not stored in the repository; a clone that fails fails the job.
+
 Rules the workflow follows, and that a change to it must keep. It follows the CI rules of `dotnet:msbuild` (build once,
 one project and one trait category per step, extract archives at the same workspace path, restore before each
 `--no-build` test, a Docker-needing job checks the engine first, `|| true` on diagnostics only). The path matters here

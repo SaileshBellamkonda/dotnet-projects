@@ -501,6 +501,10 @@ jobs:
         with:
           pattern: build-foundation
 
+      # The conformance tests over the full upstream fixture tree skip without this.
+      - name: Fetch ntc-templates fixtures
+        uses: ./.github/actions/fetch-ntc-templates
+
       - name: Apps.Cli.TextExtract.Tests
         uses: ./.github/actions/dotnet-test
         with:
@@ -1135,6 +1139,10 @@ jobs:
         uses: ./.github/actions/fetch-build
         with:
           pattern: build-nettiller
+
+      # The conformance tests over the full upstream fixture tree skip without this.
+      - name: Fetch ntc-templates fixtures
+        uses: ./.github/actions/fetch-ntc-templates
 
       - name: NetTiller.Acme.Tests
         uses: ./.github/actions/dotnet-test
