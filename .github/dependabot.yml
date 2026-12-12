@@ -1,0 +1,128 @@
+# Dependabot version updates. The constraints below restate the comments of Directory.Packages.props: change both together.
+# Every pull request runs the whole CI, so updates are weekly, grouped and limited.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # A release this young is left to settle. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # The solution targets .NET 10: a new major of the runtime band comes with a framework move, done by hand.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Data.Sqlite"
+        update-types: ["version-update:semver-major"]
+      # CodeTools stays on the 4.4 API (CS9057 otherwise) and shares the name with the current entry. Update by hand.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      # Follows the version that Testcontainers asks for, never the newest one.
+      - dependency-name: "Docker.DotNet.Enhanced"
+      # LLL.DurableTask 1.6.1 does not run with DurableTask.Core 3.8 or later.
+      - dependency-name: "Microsoft.Azure.DurableTask.Core"
+        versions: ["[3.8,)"]
+    groups:
+      # Ship together; moving only one side fails restore with NU1605.
+      dotnet:
+        applies-to: version-updates
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.Extensions.*"
+          - "Microsoft.Bcl.*"
+          - "Microsoft.Data.Sqlite"
+          - "System.*"
+      testcontainers:
+        applies-to: version-updates
+        patterns:
+          - "Testcontainers"
+          - "Testcontainers.*"
+          - "SSH.NET"
+      durabletask:
+        applies-to: version-updates
+        patterns:
+          - "LLL.DurableTask.*"
+      lumeo:
+        applies-to: version-updates
+        patterns:
+          - "Lumeo"
+          - "Lumeo.*"
+      grpc:
+        applies-to: version-updates
+        patterns:
+          - "Grpc.*"
+          - "Google.Protobuf"
+      opentelemetry:
+        applies-to: version-updates
+        patterns:
+          - "OpenTelemetry.*"
+      npgsql:
+        applies-to: version-updates
+        patterns:
+          - "Npgsql"
+          - "Npgsql.*"
+      serilog:
+        applies-to: version-updates
+        patterns:
+          - "Serilog"
+          - "Serilog.*"
+      refit:
+        applies-to: version-updates
+        patterns:
+          - "Refit.*"
+      roslynator:
+        applies-to: version-updates
+        patterns:
+          - "Roslynator.*"
+      xunit:
+        applies-to: version-updates
+        patterns:
+          - "xunit.*"
+      browser-tests:
+        applies-to: version-updates
+        patterns:
+          - "Selenium.*"
+          - "Deque.*"
+
+  # The SDK that global.json pins.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # "/" covers the workflows; the composite actions need their own folders.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
