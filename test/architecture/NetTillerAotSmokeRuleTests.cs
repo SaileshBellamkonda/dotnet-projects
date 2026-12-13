@@ -38,6 +38,9 @@ public class NetTillerAotSmokeRuleTests
 
 	private static readonly ImmutableArray<(string Name, string Value)> RequiredPublishProperties = [("OutputType", "Exe"), ("PublishAot", "true"), ("IlcTreatWarningsAsErrors", "true"), ("TrimmerSingleWarn", "false"), ("InvariantGlobalization", "true")];
 
+	// The add verbs of the experimental packages: the umbrella leaves those packages out, so a host that wants them calls these.
+	private static readonly string[] _experimentalVerbs = ["AddHuaweiDrivers", "AddHuaweiTemplates", "AddPaloAltoDriver", "AddPaloAltoTemplates"];
+
 	/// <summary>
 	/// Verifies that the smoke host references exactly the NetTiller projects of the allowed list: <c>NetTiller.Core</c>, the drivers, the health checks, the in-memory lease store, the two transport projects,
 	/// the resilience guards and the four governance projects: the plugin set of a client-only deployment.
@@ -115,7 +118,7 @@ public class NetTillerAotSmokeRuleTests
 
 	/// <summary>
 	/// Verifies that the sources of the smoke host call no verb of a vendor driver project. The vendor verbs are read from the sources of the vendor projects (the public extension methods of their public static classes), not listed, and the host may call
-	/// the verbs of the umbrella package only: the vendor projects are in its closure, so a call of one of their verbs compiles, and the reference rule reads project files, not code.
+	/// the verbs of the umbrella package only, and those of the experimental packages that no verb of the umbrella calls (<see cref="_experimentalVerbs"/>): the vendor projects are in its closure, so a call of one of their verbs compiles, and the reference rule reads project files, not code.
 	/// </summary>
 	[Fact]
 	public void SmokeHost_ShouldCallNoVerbOfAVendorDriverProject()
@@ -127,9 +130,10 @@ public class NetTillerAotSmokeRuleTests
 
 		// Act
 		IReadOnlyList<string> verbs = FindVendorVerbNames(vendorSources);
-		IReadOnlyList<SourceViolation> calls = FindVendorVerbCalls(hostSources, verbs);
+		IReadOnlyList<SourceViolation> calls = FindVendorVerbCalls(hostSources, [.. verbs.Except(_experimentalVerbs, StringComparer.Ordinal)]);
 
 		// Assert
+		Assert.All(_experimentalVerbs, verb => Assert.Contains(verb, verbs));
 		Assert.Contains("AddCiscoDrivers", verbs);
 		Assert.Contains("AddMikroTikDriver", verbs);
 		Assert.Contains("AddMikroTikTemplates", verbs);
