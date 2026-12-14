@@ -353,8 +353,8 @@ The `feeds` of each package in the thresholds file say which legs count for it, 
 driver package by its own leg and `nettiller-core-hermetic`; `GoldBull.NetTiller.Testing`, whose `Contracts` folder is
 exercised by the contract suite runs of other test projects, by `nettiller-testing`, `nettiller-core-hermetic`,
 `nettiller-ssh-hermetic`, `nettiller-telnet`, `nettiller-leasing-inmemory`, `nettiller-templates-textextract` and
-`nettiller-acme`. The umbrella `GoldBull.NetTiller.Drivers` is fed by `nettiller-drivers`. It and the Frr and Nokia driver
-packages have no branch point, so their `branch` minimum is `null`.
+`nettiller-acme`. The umbrella `GoldBull.NetTiller.Drivers` is fed by `nettiller-drivers`. It and the Frr driver package
+have no branch point, so their `branch` minimum is `null`.
 
 - **Collection.** A leg passes `coverage: true` to the `dotnet-test` action, which adds
   `--coverage --coverage-output-format cobertura --coverage-output <workspace>/artifacts/coverage/<name>/<name>.cobertura.xml`
