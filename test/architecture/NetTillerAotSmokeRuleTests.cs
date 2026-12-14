@@ -38,8 +38,8 @@ public class NetTillerAotSmokeRuleTests
 
 	private static readonly ImmutableArray<(string Name, string Value)> RequiredPublishProperties = [("OutputType", "Exe"), ("PublishAot", "true"), ("IlcTreatWarningsAsErrors", "true"), ("TrimmerSingleWarn", "false"), ("InvariantGlobalization", "true")];
 
-	// The add verbs of the experimental packages: the umbrella leaves those packages out, so a host that wants them calls these.
-	private static readonly string[] _experimentalVerbs = ["AddHuaweiDrivers", "AddHuaweiTemplates", "AddPaloAltoDriver", "AddPaloAltoTemplates"];
+	// The add verbs of the experimental package: the umbrella leaves it out, so a host that wants it calls these.
+	private static readonly string[] _experimentalVerbs = ["AddHuaweiDrivers", "AddHuaweiTemplates"];
 
 	/// <summary>
 	/// Verifies that the smoke host references exactly the NetTiller projects of the allowed list: <c>NetTiller.Core</c>, the drivers, the health checks, the in-memory lease store, the two transport projects,
