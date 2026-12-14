@@ -36,6 +36,7 @@ src/
 samples/           # Demo hosts (Web, Ui: an application on the UI shell), the NetTiller sample (a library of verbs) and its satellites
                    # NetTiller.Sample.Workflow and NetTiller.Sample.DTFx (Abstractions plus Steps or Activities) — not packaged, not part of src/ layering
 test/              # Mirrors src/ 1:1, plus test/architecture — the suite that enforces every rule in this document
+benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
@@ -125,6 +126,14 @@ satellite authoring guide is section 18 of [`nettiller/index.md`](../guide/netti
   native-AOT smoke host that the CI `aot-smoke` job publishes and runs
   ([`ci.md`](ci.md#native-aot-smoke-host)).
 
+**Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
+`test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the
+`.Benchmarks` suffix is trimmed from the root namespace as `.Tests` is. `benchmark/Directory.Build.props` and
+`Directory.Build.targets` make each project an executable that is not packed and give it BenchmarkDotNet. Every project is
+in the solution and in the solution filters, so CI compiles it; CI never runs one. Its assembly name is the project name,
+without the `GoldBull.` prefix, because BenchmarkDotNet looks for a project file named after the assembly. `BenchmarkLayoutRuleTests` enforces the
+layout. How to run them: [`development-process.md`](development-process.md#benchmarks).
+
 ---
 
 ## Namespace Conventions
@@ -153,8 +162,8 @@ satellite authoring guide is section 18 of [`nettiller/index.md`](../guide/netti
 
 A project ending in `.Abstractions` has "Abstractions" trimmed from its root namespace: `Workflow.Abstractions` has the
 root namespace `GoldBull.Workflow`, *not* `GoldBull.Workflow.Abstractions`.
-[`build/AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) does this, and strips `.Tests` the
-same way.
+[`build/AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) does this, and strips `.Tests` and
+`.Benchmarks` the same way.
 
 ### Rule 2: `MSBuildProjectNameForNamespace` Overrides
 

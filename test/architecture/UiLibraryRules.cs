@@ -53,7 +53,7 @@ internal static partial class UiLibraryRules
 	/// <summary>
 	/// Gets the folders the rule judges.
 	/// </summary>
-	public static ImmutableArray<string> ScannedFolders { get; } = ["build", "samples", "src", "test"];
+	public static ImmutableArray<string> ScannedFolders { get; } = ["benchmark", "build", "samples", "src", "test"];
 
 	/// <summary>
 	/// Lists the files the rule judges: the tracked project, props, source, style and script files of the scanned folders,

@@ -222,6 +222,11 @@
     <Project Path="src/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.csproj" />
     <Project Path="src/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.csproj" />
   </Folder>
+  <Folder Name="/benchmark/" />
+  <Folder Name="/benchmark/nettiller/" />
+  <Folder Name="/benchmark/nettiller/Core/">
+    <Project Path="benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/samples/" />
   <Folder Name="/samples/NetTiller.Sample/">
     <Project Path="samples/NetTiller.Sample/NetTiller.Sample.csproj" />

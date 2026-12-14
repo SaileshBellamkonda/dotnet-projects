@@ -21,6 +21,7 @@ src/
 ├── nettiller/     # The NetTiller product: network-device automation (core engine, vendor driver, SSH/Telnet and extension packages), workflow steps/workflows, Durable Task orchestrations
 └── apps/         # Composition roots only (Cli, Workflow's Server/Wasm hosts) — every project here is runnable
 
+benchmark/   # BenchmarkDotNet projects mirroring test/ (`.Benchmarks` suffix); built everywhere, run by hand, never in CI
 samples/     # Demo apps (Web), the UI shell samples (ShellApp, CustomHost), the NetTiller sample (a library of verbs) and its Workflow/DTFx satellites — not packaged, not part of src/ layering
 test/        # Mirrors src/ layout 1:1; test projects add a .Tests suffix; test/architecture enforces the rules below
 build/       # MSBuild property/target injection (namespace derivation, centrally-injected references, etc.)
@@ -148,8 +149,8 @@ library is never named `Apps.*`, even one only an Apps host consumes.
 | `nettiller` | `NetTiller.Workflow.Abstractions` → `GoldBull.NetTiller.Workflow`; `NetTiller.Drivers.Cisco` → `GoldBull.NetTiller.Drivers.Cisco` |
 | `apps` | `Apps.Workflow.Server` → `GoldBull.Apps.Workflow.Server` |
 
-- **Rule 1** — `.Abstractions` projects auto-trim "Abstractions" from the root namespace
-  (`build/AfterMicrosoftCommonProps.props`).
+- **Rule 1** — `.Abstractions` projects auto-trim "Abstractions" from the root namespace, and `.Tests` and `.Benchmarks`
+  projects their suffix (`build/AfterMicrosoftCommonProps.props`).
 - **Rule 2** — a namespace override sets `MSBuildProjectNameForNamespace`, **never** `RootNamespace`, and **only** in a
   `Directory.Build.props`, never in a `.csproj` body: there it silently does nothing (`RootNamespace` is already
   computed). This shipped a wrong `RootNamespace` once in this repo's own history.

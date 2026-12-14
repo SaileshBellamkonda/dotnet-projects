@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Purpose: settings of the benchmark projects: executables that are not packed. BenchmarkDotNet is not trim or AOT safe.
+	Import Logic: imports the solution-level Directory.Build.props first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+		<IsAotCompatible>false</IsAotCompatible>
+		<OutputType>Exe</OutputType>
+		<!-- No prefix: BenchmarkDotNet looks for a project file named after the assembly and fails when there is none. -->
+		<AssemblyName>$(MSBuildProjectName)</AssemblyName>
+	</PropertyGroup>
+</Project>

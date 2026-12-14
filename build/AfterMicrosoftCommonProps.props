@@ -4,7 +4,7 @@
 	Imported after Microsoft.Common.props for all projects.
 	Used to enforce consistent root namespace, assembly name, and package ID conventions.
 
-	- RootNamespace: Sets the default root namespace for the project, removing ".Abstractions" if present.
+	- RootNamespace: Sets the default root namespace for the project, removing ".Tests", ".Benchmarks" and ".Abstractions" if present.
 	- AssemblyName: Sets the assembly name using global prefixes/suffixes.
 	- PackageId: Defaults to the assembly name if not explicitly set.
 	- Also imports the generated ProjectReferenceImports.g.props (written by ImportProjectReferenceBuildFiles in
@@ -29,6 +29,10 @@
 
 	<PropertyGroup>
 		<MSBuildProjectNameForNamespace Condition=" $(MSBuildProjectNameForNamespace.EndsWith('.Tests')) ">$(MSBuildProjectNameForNamespace.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectNameForNamespace.Length), 6))))</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace Condition=" $(MSBuildProjectNameForNamespace.EndsWith('.Benchmarks')) ">$(MSBuildProjectNameForNamespace.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectNameForNamespace.Length), 11))))</MSBuildProjectNameForNamespace>
 	</PropertyGroup>
 
 	<PropertyGroup>

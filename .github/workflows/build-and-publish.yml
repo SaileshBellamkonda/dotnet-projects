@@ -213,7 +213,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/build/lists
 
-          mapfile -t src_projects < <(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep -v '^test/')
+          mapfile -t src_projects < <(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep -v -E '^(test|benchmark)/')
 
           # The test projects of each job, by product (the folder of a project tells its product).
           architecture_projects=(

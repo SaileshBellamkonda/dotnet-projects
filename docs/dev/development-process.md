@@ -251,6 +251,25 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
   answers, because a missing engine would otherwise show as skipped (green) tests. On WSL with `TESTCONTAINERS_HOST_OVERRIDE` unset it
   prints a warning ([Testcontainers and Docker](#testcontainers-and-docker)) and never sets the variable.
 
+### Benchmarks
+
+The projects under `benchmark/` ([layout](architecture.md#project-naming-conventions)) are run by hand, in `Release`,
+through the build gate, on an otherwise idle machine. CI compiles them and never runs them.
+
+```bash
+# Every benchmark of one project; arguments after -- go to BenchmarkDotNet
+dotnet run -c Release --project benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj -- --filter "*"
+
+# A short job, to see that a benchmark runs; its numbers are not for comparison
+dotnet run -c Release --project benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj -- --filter "*" --job short
+```
+
+BenchmarkDotNet searches the folders below the solution for the project file, so it needs a checkout that holds no second
+copy of the repository inside it.
+
+BenchmarkDotNet writes its reports to `BenchmarkDotNet.Artifacts/`, which git ignores. Inputs are written by the
+benchmark; never take a value from a device recording.
+
 ### Docker-backed test tiers
 
 Tests that need containers (Testcontainers: OpenSSH, PostgreSQL, a telnet server; containerlab labs) carry

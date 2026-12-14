@@ -28,6 +28,9 @@ What is left out, from which filter (in brackets), and why:
 The `windows-x64` leg also runs the `LocalPathGuard` classes of `NetTiller.Core.Tests`, whose Windows-specific cases skip
 elsewhere.
 
+The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
+packs one, nor carries its output to another job.
+
 This is machine-enforced by `BuildSystemInvariantTests` in `test/architecture/Architecture.Tests.csproj`, which fails
 the build if a filter ever drifts from the solution, or holds a project that references one left out of it.
 
