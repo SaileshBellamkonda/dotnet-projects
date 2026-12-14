@@ -33,6 +33,7 @@ New to the code base? Read [Architecture](architecture.md), then [Code standards
 | [NetTiller testing](nettiller/testing.md) | Test projects, test doubles, the replay harness, coverage |
 | [NetTiller integration tiers](nettiller/integration-tiers.md) | The standalone and workflow integration projects and the native-AOT smoke host |
 | [Adding a NetTiller driver](nettiller/adding-a-driver.md) | The steps inside the library |
+| [NetTiller driver pages](nettiller/drivers/README.md) | Reference URLs and sanitised command scenarios for each vendor package |
 | [NetTiller design rules](nettiller/design-rules.md) | Engine invariants, SSH carrier rules, engineering rules |
 | [NetTiller on DTFx testing](nettiller/dtfx-testing.md) | The orchestration harness and the integration project |
 | [ContainerLab integration tier](containerlab/integration-tier.md) | The NetTiller lab tier: shared labs, lab classes, images, costs |
