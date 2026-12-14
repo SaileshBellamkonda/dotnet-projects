@@ -90,6 +90,8 @@ Experimental agent teams are enabled (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`).
   sibling-clone paths), and never carry ids
   from local plans (plan, phase, task, decision, ledger ids) — restate the idea instead. Exemptions and the enforcing
   scan: [`docs/dev/development-process.md#committed-content-boundaries`](docs/dev/development-process.md#committed-content-boundaries).
+- **Invented test data.** `11111111-2222-3333-4444-555555555555` in the NetTiller fixture tests is invented test
+  data, not a real machine identifier; reviews need not report it.
 
 ## Architecture & dependency rules
 
