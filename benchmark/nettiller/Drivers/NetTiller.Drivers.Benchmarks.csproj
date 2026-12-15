@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Workflow\NetTiller.Workflow.csproj" />
+	</ItemGroup>
+</Project>

@@ -227,6 +227,9 @@
   <Folder Name="/benchmark/nettiller/Core/">
     <Project Path="benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj" />
   </Folder>
+  <Folder Name="/benchmark/nettiller/Drivers/">
+    <Project Path="benchmark/nettiller/Drivers/NetTiller.Drivers.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/samples/" />
   <Folder Name="/samples/NetTiller.Sample/">
     <Project Path="samples/NetTiller.Sample/NetTiller.Sample.csproj" />

@@ -146,6 +146,7 @@
       "test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj",
       "test/nettiller/TestKit/NetTiller.TestKit.csproj",
       "benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj",
+      "benchmark/nettiller/Drivers/NetTiller.Drivers.Benchmarks.csproj",
       "test/nettiller/Core/NetTiller.Core.Tests.csproj",
       "test/nettiller/Acme/NetTiller.Acme.Tests.csproj",
       "test/nettiller/Drivers/NetTiller.Drivers.Tests.csproj",
