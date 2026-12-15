@@ -70,10 +70,14 @@
 		<EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
 	</PropertyGroup>
 
-	<!-- Add SourceLink for packable projects to enable GitHub debugging -->
-	<ItemGroup Condition=" '$(IsPackable)' == 'true' ">
+	<!-- Add SourceLink to every project to enable GitHub debugging -->
+	<ItemGroup>
 		<!-- SourceLink allows step-through debugging for source hosted on GitHub. -->
 		<!-- https://github.com/dotnet/sourcelink -->
+		<!--
+			Not only packable projects: a project without this reference builds with the SourceLink bundled in the SDK, whose
+			10.0.x release rejects the 64-character commit hash of a SHA-256 repository ("not a valid commit hash").
+		-->
 		<!--
 			buildtransitive is needed: the targets that write the SourceLink map and embed the untracked sources come from
 			dependencies of this package, which reach the project only as transitive build assets. Without it they are not

@@ -114,7 +114,7 @@
 	<!--
 		Shared NuGet package identity metadata.
 		RepositoryUrl/RepositoryType are deliberately NOT set here: Microsoft.SourceLink.GitHub (referenced for every
-		packable project in BeforeMicrosoftNETSdkTargets.props) derives both from the local git remote at build time,
+		project in BeforeMicrosoftNETSdkTargets.props) derives both from the local git remote at build time,
 		so hardcoding them would only invite drift. Individual projects may override Description with something more
 		specific; PackageTags stays uniform across the solution.
 	-->

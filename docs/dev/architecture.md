@@ -599,7 +599,9 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 - A package carries the portable PDB of each of its assemblies beside it, with the generated (untracked) sources
   embedded and a SourceLink map for the rest; no symbol package (`.snupkg`) is produced. A project that packs an assembly
   by an item of its own packs the PDB by that item too. A build with `ContinuousIntegrationBuild=true` fails for a
-  packable project without a SourceLink map. Only such a build also maps the paths of the build machine out of the
+  packable project without a SourceLink map. Every project, packable or not, references `Microsoft.SourceLink.GitHub`
+  (`build/BeforeMicrosoftNETSdkTargets.props`): the SourceLink bundled in the SDK 10.0.x rejects the commit hash of a
+  SHA-256 repository. Only such a build also maps the paths of the build machine out of the
   assemblies and PDBs, except in the embedded generated source of a Razor component, which names its `.razor` file by
   full path.
 - One application is packed: `Apps.Cli.TextExtract`, as the .NET tool `textextract` (package
