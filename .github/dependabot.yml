@@ -28,11 +28,11 @@ updates:
         update-types: ["version-update:semver-major"]
       # CodeTools stays on the 4.4 API (CS9057 otherwise) and shares the name with the current entry. Update by hand.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      # Follows the version that Testcontainers asks for, never the newest one.
+      # Held ahead of the version Testcontainers asks for (Directory.Packages.props explains); moved by hand.
       - dependency-name: "Docker.DotNet.Enhanced"
       # LLL.DurableTask 1.6.1 does not run with DurableTask.Core 3.8 or later.
       - dependency-name: "Microsoft.Azure.DurableTask.Core"
-        versions: ["[3.8,)"]
+        versions: [">= 3.8"]
     groups:
       # Ship together; moving only one side fails restore with NU1605.
       dotnet:
