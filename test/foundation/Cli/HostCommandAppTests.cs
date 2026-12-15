@@ -98,7 +98,7 @@ public sealed class HostCommandAppTests
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The service provider creates the command.")]
 	private sealed class ExitCodeCommand(Probe probe) : AsyncCommand
 	{
-		protected override Task<int> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
+		public override Task<int> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
 		{
 			probe.Started.SetResult(cancellationToken);
 			return Task.FromResult(EXIT_CODE);
@@ -108,7 +108,7 @@ public sealed class HostCommandAppTests
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The service provider creates the command.")]
 	private sealed class WaitingCommand(Probe probe) : AsyncCommand
 	{
-		protected override async Task<int> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
+		public override async Task<int> ExecuteAsync(CommandContext context, CancellationToken cancellationToken)
 		{
 			probe.Started.SetResult(cancellationToken);
 			try

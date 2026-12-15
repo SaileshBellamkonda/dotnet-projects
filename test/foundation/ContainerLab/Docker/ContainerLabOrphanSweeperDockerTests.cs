@@ -53,10 +53,10 @@ public sealed class ContainerLabOrphanSweeperDockerTests(ContainerLabFixture fix
 			// Every container of a lab carries the ownership label: the helper (alone, with no run-id label) and the node containers (both labels).
 			IList<ContainerListResponse> liveBefore = await ListLabContainersAsync(client, liveLab.ResolvedLabName, cancellationToken);
 			IList<ContainerListResponse> orphanBefore = await ListLabContainersAsync(client, orphanLab.ResolvedLabName, cancellationToken);
-			ContainerListResponse orphanHelper = Assert.Single(orphanBefore, container => !container.Labels.ContainsKey(ContainerLabEnvironment.RUN_ID_LABEL_KEY));
+			ContainerListResponse orphanHelper = Assert.Single(orphanBefore, container => container.Labels?.ContainsKey(ContainerLabEnvironment.RUN_ID_LABEL_KEY) != true);
 			List<ContainerListResponse> orphanNodes = [.. orphanBefore.Where(container => container.ID != orphanHelper.ID)];
 			Assert.NotEmpty(orphanNodes);
-			Assert.Contains(liveBefore, container => !container.Labels.ContainsKey(ContainerLabEnvironment.RUN_ID_LABEL_KEY));
+			Assert.Contains(liveBefore, container => container.Labels?.ContainsKey(ContainerLabEnvironment.RUN_ID_LABEL_KEY) != true);
 
 			IList<NetworkResponse> networksBefore = await client.Networks.ListNetworksAsync(new NetworksListParameters(), cancellationToken);
 			NetworkResponse liveNetwork = Assert.Single(networksBefore, network => string.Equals(network.Name, $"clab-mgmt-{liveLab.ResolvedLabName[^8..]}", StringComparison.Ordinal));

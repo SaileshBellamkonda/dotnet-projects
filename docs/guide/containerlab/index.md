@@ -100,10 +100,10 @@ under `test/` that compiles a linked source file fails `BuildSystemInvariantTest
 so that the foundation test project never needs a file of a product's test tree. The tests of the probe itself stay in
 `ContainerLab.Tests` (`test/foundation/ContainerLab/Fixtures/Shared`).
 
-**`Directory.Packages.props`**: the `Testcontainers` `PackageVersion` entry (`4.15.0`, MIT) moved from "Test
+**`Directory.Packages.props`**: the `Testcontainers` `PackageVersion` entry (`4.17.0`, MIT) moved from "Test
 Dependencies" to "Runtime Dependencies" — the first time this repository ships it as a real, non-test dependency.
 `Testcontainers.PostgreSql` (the Workflow/OpsRotaPlus Postgres store tiers' own dependency, still test-only) stays
-pinned to the same `4.15.0` version line.
+pinned to the same `4.17.0` version line.
 
 No third-party YAML library and no JSON-schema-validation package were added: the topology document is emitted by a
 small hand-rolled writer ([section 3](#3-building-a-topology)), and the topology is validated by the real, pinned
