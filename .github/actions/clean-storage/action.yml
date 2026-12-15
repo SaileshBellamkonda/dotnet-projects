@@ -1,8 +1,8 @@
 name: Clean storage
 description: >-
   Frees disk space on a GitHub-hosted Linux runner: reports the space, removes the preinstalled Java, Android and Swift
-  SDKs (scripts/pwsh/Clear-RunnerStorage.ps1) and reports the space again. The job must have checked out the repository
-  first, because the action and its script are files of it.
+  SDKs (scripts/pwsh/Clear-RunnerStorage.ps1), hands the runner user's runtime directory back to that user and reports
+  the space again. The job must have checked out the repository first, because the action and its script are files of it.
 
 runs:
   using: composite
@@ -15,6 +15,17 @@ runs:
     - name: Remove unused SDKs
       shell: bash
       run: sudo --preserve-env=GITHUB_ACTIONS pwsh -NoProfile -File ./scripts/pwsh/Clear-RunnerStorage.ps1
+
+    # After the root run above, the first dotnet command of a job failed with EACCES on /run/user/<uid>/.dotnet (the
+    # 'NuGet-Migrations' mutex). The listing shows who owns the directory, so a recurrence can be diagnosed.
+    - name: Restore runtime directory ownership
+      shell: bash
+      run: |
+        runtime_dir="/run/user/$(id -u)"
+        ls -ld "$runtime_dir" "$runtime_dir/.dotnet" || true
+        if [ -d "$runtime_dir" ]; then
+          sudo chown -R "$(id -u):$(id -g)" "$runtime_dir"
+        fi
 
     - name: Check disk space
       shell: bash

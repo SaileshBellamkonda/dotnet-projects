@@ -142,7 +142,8 @@ The `build` job and the test jobs share three composite actions:
 
 `.github/actions/clean-storage` removes the preinstalled Java, Android and Swift SDKs through
 `scripts/pwsh/Clear-RunnerStorage.ps1`, which refuses to run except on Linux under GitHub Actions, and reports the disk space before and
-after. The `build` job and the C# leg of the CodeQL workflow use it, after their checkout.
+after, then gives the runner user back `/run/user/<uid>`, which the root run of the script can leave unreadable for
+the first `dotnet` command (EACCES on the `NuGet-Migrations` mutex), and lists its owner. The `build` job and the C# leg of the CodeQL workflow use it, after their checkout.
 
 `.github/actions/fetch-ntc-templates` clones ntc-templates at the tag in `NTC_TEMPLATES_VERSION` and sets
 `NTC_TEMPLATES_TESTS_DIR`, so the conformance tests over the full upstream fixture tree run. `test-foundation` and
