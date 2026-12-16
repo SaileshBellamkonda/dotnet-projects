@@ -591,10 +591,6 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 
 ### Package Management Rules
 
-- `NuGet_AotSmoke_ILCompilerPack_Version` (10.0.14) is a property in `Directory.Packages.props`, not a `PackageVersion`
-  item. The `PinIlCompilerPack` target of the native-AOT smoke host reads it to raise the compiler pack that the SDK
-  bundles when that one is older. A later SDK keeps its own pack, which matches its runtime pack; the compiler refuses a
-  newer runtime. Remove the property and the target when the SDK floor of `global.json` bundles 10.0.14 or later.
 - `Release` builds are packable and pack on build (`GeneratePackageOnBuild`); `Debug` and `ReleaseLocal` do not.
 - A package carries the portable PDB of each of its assemblies beside it, with the generated (untracked) sources
   embedded and a SourceLink map for the rest; no symbol package (`.snupkg`) is produced. A project that packs an assembly

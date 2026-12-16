@@ -262,10 +262,7 @@ arrive through the umbrella only.
   line endings (the program writes LF, so a comparison ignores carriage returns).
 - **Exit code.** `0` every check held; `1` a check failed or a step threw; `2` the 4-minute deadline ended the run; `3`
   the argument `expect-native` was given but the program runs with dynamic code support, so it is not native.
-- **Build flags and compiler pack.** The project sets `PublishAot`, `IlcTreatWarningsAsErrors` and
-  `TrimmerSingleWarn=false`, and its target `PinIlCompilerPack` raises an older SDK's native-AOT compiler pack to
-  `NuGet_AotSmoke_ILCompilerPack_Version` from `Directory.Packages.props` (why, and when to remove it:
-  [Package Management Rules](architecture.md#package-management-rules)).
+- **Build flags.** The project sets `PublishAot`, `IlcTreatWarningsAsErrors` and `TrimmerSingleWarn=false`.
 
 How CI runs it (the `aot-smoke` job, after `build`):
 
