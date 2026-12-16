@@ -95,6 +95,23 @@ public sealed class JsonHttpStepsPathTests
 		Assert.Equal(expected, handler.Address?.AbsoluteUri);
 	}
 
+	/// <summary>Verifies that the registered client refuses a path with a current-directory segment, which the step passes on, and sends nothing.</summary>
+	[Fact]
+	public async Task GetV1Async_WithACurrentDirectorySegment_FailsWithoutARequest()
+	{
+		using AddressHandler handler = new();
+		ServiceCollection services = new();
+		_ = services.AddHttpClient("orders", client => client.BaseAddress = new Uri("https://orders.test/api/"))
+			.ConfigurePrimaryHttpMessageHandler(() => handler);
+		_ = new RecordingStepWorkerBuilder(services).AddJsonHttpSteps("orders");
+		using ServiceProvider provider = services.BuildServiceProvider();
+		JsonHttpSteps steps = new(provider.GetRequiredKeyedService<IJsonHttpClient>("orders"), JmesPathEngine.Default, logger: null, meterFactory: null);
+
+		await Assert.ThrowsAsync<StepFailureException>(() => steps.GetV1Async(new JsonHttpRequestV1("v1/./orders"), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+		Assert.Null(handler.Address);
+	}
+
 	private sealed class AddressHandler : HttpMessageHandler
 	{
 		public Uri? Address { get; private set; }

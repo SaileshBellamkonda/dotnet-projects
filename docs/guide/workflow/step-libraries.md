@@ -144,7 +144,7 @@ A request without a `Body` is sent without one: a GET has no content, and the ot
 `Content-Type: application/json`.
 
 `Path` is appended to the base address of the HTTP client and cannot leave it: a path that contains `://`, starts with
-`//` or has a `..` segment fails the step before any request is sent. It is sent as a path only, so put query
+`//` or has a `.` or `..` segment fails the step before any request is sent. It is sent as a path only, so put query
 parameters in `Query`.
 
 Register with `AddJsonHttpSteps(string serviceKey, jsonHttpClientServiceKey?, httpClientName?, RefitSettings? settings = null)`
@@ -171,7 +171,7 @@ JsonHttpResponseV1 response = await http.PostV1Async(new JsonHttpRequestV1(
 ```
 
 `Path` is appended to the base address of the client, with or without its leading `/`. A path with a scheme, a leading
-`//` or a `..` segment fails the step.
+`//` or a `.` or `..` segment fails the step.
 
 ## 4. Mail
 

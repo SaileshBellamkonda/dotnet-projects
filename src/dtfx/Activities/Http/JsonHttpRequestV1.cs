@@ -10,8 +10,8 @@ namespace GoldBull.DTFx.Activities.Http;
 /// </summary>
 /// <param name="Path">
 /// The path of the request, relative to the base address of the HTTP client, which it is appended to. A leading <c>/</c> is
-/// optional: <c>/v1/orders</c> and <c>v1/orders</c> request the same address. No path leaves the host of the base address; a
-/// <c>..</c> segment can climb above its path.
+/// optional: <c>/v1/orders</c> and <c>v1/orders</c> request the same address. No path leaves the host of the base address, and
+/// a path with a <c>.</c> or <c>..</c> segment fails the activity without sending a request.
 /// </param>
 /// <param name="PathExpression">Optional JMESPath expression to extract specific data from the response.</param>
 /// <param name="Body">Optional JSON body for POST, PUT, or PATCH operations.</param>
