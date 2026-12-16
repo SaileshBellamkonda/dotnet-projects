@@ -241,6 +241,34 @@ public sealed class SignInTests
 		Assert.Equal("/test/whoami", context.Response.Headers.Location.ToString());
 	}
 
+	// The host's own pipeline can set a path base that no check of the shell has seen; a redirect must not be built on one that names a host.
+	[Theory]
+	[InlineData("//evil.test", "authentication/login")]
+	[InlineData("//evil.test", "authentication/logout")]
+	[InlineData("/\\evil.test", "authentication/login")]
+	[InlineData("/%2Fevil.test", "authentication/logout")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task InDevelopmentMode_APathBaseThatNamesAHost_IsNotRedirectedTo(string pathBase, string endpoint)
+	{
+		WebApplicationBuilder builder = SignInTestHost.CreateBuilder("Development");
+		builder.Configuration.AddInMemoryCollection([new KeyValuePair<string, string?>("Authentication:Mode", "Development")]);
+		builder.AddUiShellServer();
+		await using WebApplication app = builder.Build();
+		app.Use((context, next) =>
+		{
+			context.Request.PathBase = new PathString(pathBase);
+			return next(context);
+		});
+		app.MapUiShellServer<TestDocument>();
+		await app.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+		using HttpClient client = app.GetTestServer().CreateClient();
+
+		using HttpResponseMessage response = await client.GetAsync(new Uri(endpoint, UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+		Assert.Equal("/", response.Headers.Location?.OriginalString);
+	}
+
 	private static async Task<WebApplication> StartDevelopmentAsync(string pathBase)
 	{
 		WebApplicationBuilder builder = SignInTestHost.CreateBuilder("Development");

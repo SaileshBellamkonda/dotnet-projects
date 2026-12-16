@@ -305,7 +305,7 @@ public sealed class LocalPathGuardTests
 		string resolved = LocalPathGuard.ResolveSourceFile(temp.Combine("root"), "alias.bin");
 
 		// Assert
-		Assert.Equal(real, resolved);
+		Assert.Equal(System.IO.Path.GetFullPath(real), resolved);
 	}
 
 	/// <summary>

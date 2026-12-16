@@ -288,7 +288,7 @@ internal static class UiOidcSignIn
 		// An identity provider without an end-session endpoint: the user is only signed out here.
 		if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress))
 		{
-			context.Response.Redirect(context.Properties.RedirectUri ?? $"{context.Request.PathBase}/");
+			context.Response.Redirect(context.Properties.RedirectUri ?? UiSignInEndpoints.StartPage(context.Request));
 			context.HandleResponse();
 		}
 	}

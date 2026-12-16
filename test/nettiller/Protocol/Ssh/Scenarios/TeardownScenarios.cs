@@ -181,8 +181,8 @@ internal static class TeardownScenarios
 		try
 		{
 			ShellStream shell = connection.Shell!;
+			// Writing a string sends it at once. No flush may follow: the device can close the channel first, which disposes the stream.
 			shell.Write("farewell text\nexit\n");
-			await shell.FlushAsync(cancellationToken);
 			Assert.True(await StreamReading.PollAsync(() => !shell.CanWrite, TimeSpan.FromSeconds(10), cancellationToken), "The device did not close the channel.");
 
 			transport = SshShellTransport.Start(connection, request);

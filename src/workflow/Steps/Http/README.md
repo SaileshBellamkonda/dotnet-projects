@@ -29,7 +29,7 @@ bool found = response.IsSuccessCode();
 `JsonHttpRequestV1` takes `Path`, and optionally `PathExpression` (JMESPath), `Body`, `Query` and `Headers`; the
 `Options` and `Timeout` properties control error handling and duration. The JMESPath expression is evaluated with the JMESPath engine of the container (`AddJmesPath`, which the registration adds), so a function you register with `AddJmesPathFunction` applies there too; see the [JSON guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/json.md).
 
-- `Path` is appended to the base address and cannot leave it: a scheme, a leading `//` or a `..` segment fails the step.
+- `Path` is appended to the base address and cannot leave it: a scheme, a leading `//` or a `.` or `..` segment fails the step.
 - Put query parameters in `Query`, not in `Path`.
 - Requests and responses are recorded in the workflow history, so avoid passing secrets as step input.
 

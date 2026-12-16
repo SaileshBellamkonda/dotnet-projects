@@ -8,7 +8,7 @@ namespace GoldBull.NetTiller.Testing.Chaos;
 /// <summary>
 /// Chaos scenarios: for each race that the engine invariants of <c>docs/dev/nettiller/design-rules.md</c> (section 17.1) name, a deterministic provocation of the adverse interleaving between the engine and a device, a transport or the clock, driven through the public surface of the
 /// test-support package (the manual clock, the fault decorator, the in-memory device) and the client. A race here is a chosen interleaving and not a probability: time is the manual clock, a call that must still be running when the test acts is held by a task that the test
-/// completes, and a test that has to wait for another call to reach a point yields until it has, a bounded number of times, so a regression fails the test and never hangs it. Every scenario asserts exact states and exact times on the manual clock.
+/// completes, and a test that has to wait for another call to reach a point waits until it has, for a bounded time, so a regression fails the test and never hangs it. Every scenario asserts exact states and exact times on the manual clock.
 /// </summary>
 /// <remarks>
 /// The scenarios are in partial files by area: the clock, the sessions, the leases, the pool, the prompt and the secrets. The scenarios that need an SSH server to provoke the race are not here (the carrier rules of section 17.2 and the order of the SSH authentication chain).
@@ -20,8 +20,8 @@ public sealed partial class ChaosScenarioTests : IAsyncDisposable
 	// The longest a scenario may take: a regression that leaves a call waiting for the manual clock to move, or for a gate that nobody releases, fails a scenario that awaits it by this limit instead of hanging the run.
 	private const int HANG_GUARD = 60_000;
 
-	// How often a scenario yields while it waits for another call to reach a point. A call reaches the point after a few continuations, so the cap is far above what a scenario needs: it exists so that a call that never gets there ends the scenario with a message.
-	private const int YIELD_CAP = 200_000;
+	// The longest a scenario waits, in real time, for another call to reach a point. A count of yields is no bound: it runs out while the thread of the other call is merely not running, as on a loaded machine.
+	private static readonly TimeSpan _reachLimit = TimeSpan.FromSeconds(30);
 
 	// What opening a session costs on the in-memory device on the manual clock: the read of the login and the read of the prompt after the first Enter each end after the setup settle of the platform (200 ms) in which the device is silent.
 	private static readonly TimeSpan _openCost = TimeSpan.FromMilliseconds(400);
@@ -60,18 +60,19 @@ public sealed partial class ChaosScenarioTests : IAsyncDisposable
 		return (provider, gates);
 	}
 
-	// Yields until the condition holds, at most YIELD_CAP times, and fails with the message when it never does.
+	// Waits until the condition holds, at most _reachLimit, and fails with the message when it never does.
 	private static async Task UntilAsync(Func<bool> condition, string what)
 	{
-		for (int turn = 0; turn < YIELD_CAP && !condition(); turn++)
+		long started = Stopwatch.GetTimestamp();
+		while (!condition() && Stopwatch.GetElapsedTime(started) < _reachLimit)
 		{
-			await Task.Yield();
+			await Task.Delay(1, TestContext.Current.CancellationToken);
 		}
 
 		Assert.True(condition(), what);
 	}
 
-	// Waits until a call is held in the transport (the gate was armed for its line), at most YIELD_CAP yields, and fails with a message when it never is.
+	// Waits until a call is held in the transport (the gate was armed for its line), at most _reachLimit, and fails with a message when it never is.
 	private static Task EnteredAsync(DeviceGates gates) => UntilAsync(() => gates.Entered.IsCompleted, "The call never blocked in the transport: the armed line was never written.");
 
 	// Gives whatever the last step scheduled on the pool a fixed number of yields to run before a scenario asserts that something has NOT happened. It proves nothing by itself: the assertion that follows says what did not happen, and a step that must have happened is awaited with UntilAsync.

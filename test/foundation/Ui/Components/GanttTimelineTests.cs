@@ -31,9 +31,9 @@ public sealed class GanttTimelineTests : KitTestContext
 
 		Assert.Equal(
 			[
-				"Prepare: starts at +0 ms, lasts 2 s",
-				"Deploy: starts at +2 s, lasts 6 s, Failed",
-				"Watch: starts at +4 s, running for 6 s, not finished",
+				"Prepare: 2 s long, starts at +0 ms",
+				"Deploy: 6 s long, starts at +2 s, Failed",
+				"Watch: 6 s so far, not finished, starts at +4 s",
 			],
 			timeline.FindAll(".ui-gantt-row .ui-visually-hidden").Select(text => text.TextContent));
 		Assert.Empty(timeline.FindAll("button"));
@@ -52,7 +52,7 @@ public sealed class GanttTimelineTests : KitTestContext
 
 		Assert.Equal("deploy", selected);
 		Assert.Equal(["false", "true", "false"], timeline.FindAll("button.ui-gantt-row").Select(row => row.GetAttribute("aria-pressed")));
-		Assert.Equal("Deploy: starts at +2 s, lasts 6 s, Failed", timeline.FindAll("button.ui-gantt-row")[1].GetAttribute("aria-label"));
+		Assert.Equal("Deploy: 6 s long, starts at +2 s, Failed", timeline.FindAll("button.ui-gantt-row")[1].GetAttribute("aria-label"));
 	}
 
 	[Fact]

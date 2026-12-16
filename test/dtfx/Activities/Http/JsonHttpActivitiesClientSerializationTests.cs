@@ -81,9 +81,6 @@ public sealed class JsonHttpActivitiesClientSerializationTests
 	[InlineData("/\\evil.example/x")]
 	[InlineData("%2F%2Fevil.example/x")]
 	[InlineData("/\t/evil.example/x")]
-	[InlineData("..")]
-	[InlineData("/../x")]
-	[InlineData("a/../../../x")]
 	public async Task GetV1Async_WithAPathThatNamesAnotherHost_StaysOnTheHostOfTheBaseAddress(string path)
 	{
 		foreach (string baseAddress in (string[])["https://orders.test/", "https://orders.test/api/"])
@@ -100,6 +97,31 @@ public sealed class JsonHttpActivitiesClientSerializationTests
 
 			Assert.Equal("orders.test", Assert.Single(handler.Requests).RequestUri?.Host);
 		}
+	}
+
+	/// <summary>
+	/// Verifies that the registered client refuses a path with a dot segment, which could leave the path of its base address, and sends nothing.
+	/// </summary>
+	/// <param name="path">The path of the request.</param>
+	[Theory]
+	[InlineData("..")]
+	[InlineData("/../x")]
+	[InlineData("a/../../../x")]
+	[InlineData("v1/./orders")]
+	public async Task GetV1Async_WithADotSegmentInThePath_FailsAndSendsNothing(string path)
+	{
+		using RecordingHttpMessageHandler handler = new();
+		ServiceCollection services = new();
+		_ = services.AddHttpClient("orders", client => client.BaseAddress = new Uri("https://orders.test/api/"))
+			.ConfigurePrimaryHttpMessageHandler(() => handler);
+		new RecordingWorkerBuilder(services).AddJsonHttpActivities("orders");
+		using ServiceProvider provider = services.BuildServiceProvider();
+		JsonHttpActivities activities = new(provider.GetRequiredKeyedService<IJsonHttpClient>("orders"), JmesPathEngine.Default, logger: null, meterFactory: null);
+
+		DurableTaskFailureException thrown = await Assert.ThrowsAsync<DurableTaskFailureException>(() => activities.GetV1Async(new JsonHttpRequestV1(path)));
+
+		Assert.IsType<ArgumentException>(thrown.InnerException);
+		Assert.Empty(handler.Requests);
 	}
 
 	private sealed class HostOrder

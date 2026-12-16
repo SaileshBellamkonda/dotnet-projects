@@ -22,7 +22,7 @@ public sealed class RunTimelineTests : WorkflowUiTestContext
 			["left:0%;width:40%", "left:60%;width:40%"],
 			cut.FindAll(".ui-gantt-bar").Select(bar => bar.GetAttribute("style")));
 		Assert.Equal(
-			["Reserve: starts at +0 ms, lasts 2 s, completed", "Charge: starts at +3 s, lasts 2 s, completed"],
+			["Reserve: 2 s long, starts at +0 ms, completed", "Charge: 2 s long, starts at +3 s, completed"],
 			cut.FindAll(".ui-gantt-row .ui-visually-hidden").Select(text => text.TextContent));
 	}
 
@@ -49,7 +49,7 @@ public sealed class RunTimelineTests : WorkflowUiTestContext
 
 		Assert.Equal(2, cut.FindAll(".ui-gantt-bar").Count);
 		Assert.Empty(cut.FindAll(".ui-gantt-bar--open"));
-		Assert.Contains("Poll: starts at +1 s, lasts 0 ms, not recorded", cut.Markup, StringComparison.Ordinal);
+		Assert.Contains("Poll: 0 ms long, starts at +1 s, not recorded", cut.Markup, StringComparison.Ordinal);
 	}
 
 	[Fact]

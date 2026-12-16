@@ -116,8 +116,9 @@ else
 	private static string Describe(GanttItem item, DateTimeOffset start, DateTimeOffset now)
 	{
 		string length = TimeText.Length(EndOf(item, now) - item.Start);
-		string timing = item.End is null ? $"running for {length}, not finished" : $"lasts {length}";
-		string text = $"{item.Label}: starts at +{TimeText.Length(item.Start - start)}, {timing}";
+		string timing = item.End is null ? "so far, not finished" : "long";
+		// The label and the length lead, as the row shows them, so the name holds the visible text (WCAG 2.5.3).
+		string text = $"{item.Label}: {length} {timing}, starts at +{TimeText.Length(item.Start - start)}";
 
 		return item.Detail is null ? text : $"{text}, {item.Detail}";
 	}

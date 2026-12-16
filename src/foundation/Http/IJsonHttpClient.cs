@@ -21,7 +21,8 @@ namespace GoldBull.Http;
 /// </para>
 /// <para>
 /// A path is relative to the base address of the client. A client registered by <see cref="HttpServiceCollectionExtensions.AddJsonHttpClient"/>
-/// removes leading <c>/</c> characters from it, so no path makes the request leave the host of the base address.
+/// removes leading <c>/</c> characters from it, so no path makes the request leave the host of the base address. A path with a
+/// <c>.</c> or <c>..</c> segment fails the call with <see cref="ArgumentException"/>, and no request is sent.
 /// </para>
 /// <para>
 /// Which types can be sent and read depends on the settings of the registration: see

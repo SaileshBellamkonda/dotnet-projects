@@ -2,8 +2,11 @@
 # Every pull request runs the whole CI, so updates are weekly, grouped and limited.
 version: 2
 updates:
+  # Not "/": Dependabot evaluates every project it finds again before each group below, which for the whole solution does
+  # not fit the 55 minutes GitHub gives a job. The folder holds one project that references every package of
+  # Directory.Packages.props, which is still the file the updates edit.
   - package-ecosystem: nuget
-    directory: /
+    directory: /build/dependabot
     schedule:
       interval: weekly
       day: monday
@@ -30,6 +33,11 @@ updates:
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
       # Held ahead of the version Testcontainers asks for (Directory.Packages.props explains); moved by hand.
       - dependency-name: "Docker.DotNet.Enhanced"
+      # Transitive pins that stay within their major, for the consumers built against it.
+      - dependency-name: "AngleSharp"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Newtonsoft.Json"
+        update-types: ["version-update:semver-major"]
       # LLL.DurableTask 1.6.1 does not run with DurableTask.Core 3.8 or later.
       - dependency-name: "Microsoft.Azure.DurableTask.Core"
         versions: [">= 3.8"]
