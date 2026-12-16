@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// Applies the <c>workflow</c> scripts a second time to the database the fixture built, as an operator who runs the setup again
+/// Applies the <c>workflow</c> scripts numbered at or above the recorded version a second time to the database the fixture built, as an operator who runs the setup again
 /// does: the scripts are written to be re-run, and nothing else in the suite re-applies it, because the fixture builds an
 /// empty database once.
 /// </summary>
@@ -30,20 +30,12 @@ public sealed class PostgreSqlSchemaReapplyTests(PostgreSqlContainerFixture fixt
 	public async Task WorkflowScripts_AppliedASecondTime_Succeed_AndLeaveTheSchemaAsItWas()
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
-		IReadOnlyList<string> scripts = await PostgreSqlContainerFixture.ReadSchemaScriptsAsync("workflow", ct).ConfigureAwait(true);
 		SchemaShape before = await ReadShapeAsync(ct).ConfigureAwait(true);
 		Assert.NotEmpty(before.Routines);
 		Assert.NotEmpty(before.Relations);
 		Assert.NotEmpty(before.Columns);
 
-		foreach (string script in scripts)
-		{
-			NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
-			await using (apply.ConfigureAwait(false))
-			{
-				_ = await apply.ExecuteNonQueryAsync(ct).ConfigureAwait(true);
-			}
-		}
+		await SchemaScripts.ReapplyAsync(fixture.DataSource, "workflow", ct).ConfigureAwait(true);
 
 		SchemaShape after = await ReadShapeAsync(ct).ConfigureAwait(true);
 		Assert.Equal(before.Routines, after.Routines);

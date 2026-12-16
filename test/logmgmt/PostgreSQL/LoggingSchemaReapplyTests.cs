@@ -28,14 +28,7 @@ public sealed class LoggingSchemaReapplyTests(LogMgmtPostgreSqlContainerFixture 
 
 		foreach (string schema in new[] { "core", "logging" })
 		{
-			foreach (string script in await LogMgmtPostgreSqlContainerFixture.ReadSchemaScriptsAsync(schema, cancellationToken).ConfigureAwait(true))
-			{
-				NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
-				await using (apply.ConfigureAwait(false))
-				{
-					_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(true);
-				}
-			}
+			await SchemaScripts.ReapplyAsync(fixture.DataSource, schema, cancellationToken).ConfigureAwait(true);
 		}
 
 		Assert.Equal(before, await CountObjectsAsync(cancellationToken).ConfigureAwait(true));

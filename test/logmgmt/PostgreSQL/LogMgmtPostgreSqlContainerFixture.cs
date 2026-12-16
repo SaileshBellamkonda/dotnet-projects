@@ -36,6 +36,8 @@ public sealed class LogMgmtPostgreSqlContainerFixture : IAsyncLifetime
 
 	private NpgsqlDataSource? _dataSource;
 
+	private string? _connectionString;
+
 	private string? _skipReason;
 
 	/// <summary>Initializes a new instance of the <see cref="LogMgmtPostgreSqlContainerFixture"/> class that asks the real Docker engine and starts a real PostgreSQL container.</summary>
@@ -59,6 +61,10 @@ public sealed class LogMgmtPostgreSqlContainerFixture : IAsyncLifetime
 	/// <summary>Gets the shared data source every test in this fixture's collection uses, or skips the calling test when no Docker engine answers.</summary>
 	/// <value>The data source; the fixture owns it.</value>
 	public NpgsqlDataSource DataSource => Require(_dataSource);
+
+	/// <summary>Gets the connection string of the container database, credentials included, or skips the calling test when no Docker engine answers.</summary>
+	/// <value>The connection string.</value>
+	public string ConnectionString => Require(_connectionString);
 
 	/// <inheritdoc/>
 	public async ValueTask InitializeAsync()
@@ -90,7 +96,8 @@ public sealed class LogMgmtPostgreSqlContainerFixture : IAsyncLifetime
 			}
 		}
 
-		_dataSource = NpgsqlDataSource.Create(_container.GetConnectionString());
+		_connectionString = _container.GetConnectionString();
+		_dataSource = NpgsqlDataSource.Create(_connectionString);
 	}
 
 	/// <summary>Reads the scripts of one schema of this repository, in the order of their numbers.</summary>

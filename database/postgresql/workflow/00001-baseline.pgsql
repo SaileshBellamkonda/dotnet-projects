@@ -4,13 +4,13 @@
 --                 workflow and step dispatch queues, approvals, run logs and the worker registry. Designed against the
 --                 engine's own IWorkflowStore contract, not modeled on a third-party durable-execution storage
 --                 provider's table shape.
--- Version:        2.24.0
--- Dependencies:   the core scripts, database/postgresql/core (schema core, role goldbull_owner, core.get_actor(),
---                 core.update_audit_columns(), core.sp_record_row_access_set(...) and the uuid-ossp extension).
---                 Run it as a superuser, or as a role that is already a member of goldbull_owner and may create schemas
---                 in the database. Requires PostgreSQL 16 or later (primary keys of partitioned tables, DETACH
---                 PARTITION CONCURRENTLY).
--- Last Updated:   2026-12-09
+-- Version:        2.25.0
+-- Dependencies:   the core scripts, database/postgresql/core, at core version 1 or later (schema core, role
+--                 goldbull_owner, core.get_actor(), core.update_audit_columns(), core.sp_record_row_access_set(...),
+--                 core.get_version(), core.schema_versions and the uuid-ossp extension). Run it as a superuser, or as
+--                 a role that is already a member of goldbull_owner and may create schemas in the database. Requires
+--                 PostgreSQL 16 or later (primary keys of partitioned tables, DETACH PARTITION CONCURRENTLY).
+-- Last Updated:   2026-12-16
 -- ====================================================================================================
 
 -- ====================================================================================================
@@ -30,7 +30,34 @@ BEGIN
 		OR to_regprocedure('core.sp_record_row_access_set(text,text,jsonb[],interval)') IS NULL
 		OR to_regprocedure('public.uuid_generate_v4()') IS NULL THEN
 		RAISE EXCEPTION 'The workflow schema requires the core schema, its owner role, audit routines and extensions. Run the core scripts (database/postgresql/core) first.'
-			USING ERRCODE = 'undefined_object';
+			USING ERRCODE = 'SV002';
+	END IF;
+
+	-- Existence has its own IF: an expression that names a missing function fails.
+	IF to_regprocedure('core.get_version()') IS NULL
+		OR to_regclass('core.schema_versions') IS NULL THEN
+		RAISE EXCEPTION 'The workflow schema requires core version 1 or later, and core records no version. Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
+	END IF;
+
+	IF core.get_version() < 1 THEN
+		RAISE EXCEPTION 'The workflow schema requires core version 1 or later, not %. Run the core scripts (database/postgresql/core) first.', core.get_version()
+			USING ERRCODE = 'SV002';
+	END IF;
+END
+$BODY$;
+
+-- ====================================================================================================
+-- Order Verification
+-- ====================================================================================================
+-- A newer schema is refused, because this script would replace its routines with older ones
+DO $BODY$
+BEGIN
+	IF to_regprocedure('workflow.get_version()') IS NOT NULL THEN
+		IF workflow.get_version() NOT IN (0, 1) THEN
+			RAISE EXCEPTION 'Script workflow/00001-baseline.pgsql is out of order: the workflow schema is at version %.', workflow.get_version()
+				USING ERRCODE = 'SV001';
+		END IF;
 	END IF;
 END
 $BODY$;
@@ -44,6 +71,26 @@ CREATE SCHEMA IF NOT EXISTS workflow AUTHORIZATION goldbull_owner;
 ALTER SCHEMA workflow OWNER TO goldbull_owner;
 COMMENT ON SCHEMA workflow
 	IS 'Workflow engine storage: hubs, workflow instances, execution history, dispatch queues, approvals, run logs, and the worker registry.';
+
+-- ====================================================================================================
+-- Function	:workflow.get_version
+-- Purpose	:The version of the workflow schema: the highest script number recorded for it in core.schema_versions.
+-- Usage	:Checked by the order guard of each workflow script and by a client that needs a version. SECURITY DEFINER, so
+-- 			 that a caller needs no right on core. It returns one number and no stored row, so it records no row access.
+-- Returns	:The version (INTEGER), 0 when no script is recorded.
+-- ====================================================================================================
+CREATE OR REPLACE FUNCTION workflow.get_version()
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = workflow, pg_temp
+AS $BODY$
+	SELECT COALESCE(max(sv.version), 0) FROM core.schema_versions AS sv WHERE sv.schema_name = 'workflow';
+$BODY$;
+
+COMMENT ON FUNCTION workflow.get_version()
+	IS 'The highest workflow script number recorded in core.schema_versions, 0 when none is.';
 
 -- ====================================================================================================
 -- Hot-Path Runtime Tables
@@ -6988,3 +7035,10 @@ BEGIN
 	END LOOP;
 END;
 $BODY$;
+
+-- ====================================================================================================
+-- Version history	:the last statement of the script, so that a run that fails partway records nothing.
+-- ====================================================================================================
+INSERT INTO core.schema_versions (schema_name, version, script)
+VALUES ('workflow', 1, '00001-baseline.pgsql')
+ON CONFLICT DO NOTHING;

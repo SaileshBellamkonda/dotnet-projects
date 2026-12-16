@@ -34,14 +34,7 @@ public sealed class OpsRotaPlusSchemaReapplyTests(OpsRotaPlusPostgreSqlContainer
 
 		foreach (string schema in new[] { "core", "opsrotaplus" })
 		{
-			foreach (string script in await OpsRotaPlusPostgreSqlContainerFixture.ReadSchemaScriptsAsync(schema, cancellationToken).ConfigureAwait(true))
-			{
-				NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
-				await using (apply.ConfigureAwait(false))
-				{
-					_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(true);
-				}
-			}
+			await SchemaScripts.ReapplyAsync(fixture.DataSource, schema, cancellationToken).ConfigureAwait(true);
 		}
 
 		string[] after = await ReadShapeAsync(cancellationToken).ConfigureAwait(true);
