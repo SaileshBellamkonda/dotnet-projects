@@ -6,13 +6,13 @@
   href: 02-projects-and-packages.md
 - name: 3. Options
   href: 03-options.md
-- name: 4. Client API and sessions
+- name: 4.1-4.3 Client API and sessions
   href: 04a-client-and-sessions.md
-- name: 4. Parsing and detection
+- name: 4.4-4.5 Parsing and detection
   href: 04b-parsing.md
-- name: 4. Sessions and governance
+- name: 4.6-4.14 Sessions and governance
   href: 04c-sessions-and-governance.md
-- name: 4. Governance packages
+- name: 4.15-4.20 Governance packages
   href: 04d-governance-packages.md
 - name: 5. Configuration utilities
   href: 05-configuration-utilities.md
