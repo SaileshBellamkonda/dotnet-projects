@@ -1,0 +1,232 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Architecture;
+
+public partial class NetTillerStandaloneRuleTests
+{
+	/// <summary>
+	/// Verifies rule (h): the profiles package references only <c>NetTiller.Core</c> and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not
+	/// already carry. It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void ProfilesPackage_ShouldReferenceOnlyCoreNetTillerAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode profiles = graph.Find(PROFILES_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(profiles, AllowedProfilesReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([profiles], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedProfilesReferences.Order(StringComparer.Ordinal), profiles.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The profiles package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the in-memory lease store package references only <c>NetTiller.Core</c> and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not already
+	/// carry. It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void LeasingInMemoryPackage_ShouldReferenceOnlyCoreNetTillerAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode leasing = graph.Find(LEASING_IN_MEMORY_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(leasing, AllowedLeasingInMemoryReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([leasing], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedLeasingInMemoryReferences.Order(StringComparer.Ordinal), leasing.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The in-memory lease store package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the health package references only <c>NetTiller.Core</c> and declares exactly one <c>PackageReference</c>, the abstractions of the health checks, so a consumer that does not add the package does not carry
+	/// the health check package. It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void HealthPackage_ShouldReferenceOnlyCoreNetTillerAndDeclareExactlyTheHealthChecksAbstractions()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode health = graph.Find(HEALTH_PROJECT_NAME)!;
+
+		// Act
+		List<string> unexpected = NetTillerStandaloneRules.FindUnexpectedReferences(health, AllowedHealthReferences);
+		List<string> declared = NetTillerStandaloneRules.FindDeclaredPackageReferences([health], NetTillerStandaloneRules.LoadManifests(graph));
+
+		// Assert
+		Assert.Equal(AllowedHealthReferences.Order(StringComparer.Ordinal), health.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(unexpected.Count == 0, ViolationMessage.Describe("The health package references more than the weight budget allows", unexpected));
+		Assert.Equal([$"{HEALTH_PROJECT_NAME} declares package {HEALTH_CHECKS_PACKAGE}"], declared);
+	}
+
+	/// <summary>
+	/// Verifies that the resilience package references only <c>NetTiller.Core</c> and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not already carry (the source generator
+	/// of its log message ships with the logging abstractions that the core brings). It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void ResiliencePackage_ShouldReferenceOnlyCoreNetTillerAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode resilience = graph.Find(RESILIENCE_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(resilience, AllowedResilienceReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([resilience], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedResilienceReferences.Order(StringComparer.Ordinal), resilience.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The resilience package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the test-support package references only <c>NetTiller.Core</c>, declares exactly one <c>PackageReference</c>, the abstractions of dependency injection, and no framework reference, so a test project that adds it carries no test framework,
+	/// protocol package or wire library. It must reference the core, or the rule would pass on a package that lost its only project dependency.
+	/// </summary>
+	[Fact]
+	public void TestingPackage_ShouldReferenceOnlyCoreNetTillerAndDeclareExactlyTheDependencyInjectionAbstractions()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode testing = graph.Find(TESTING_PROJECT_NAME)!;
+		ProjectManifest manifest = NetTillerStandaloneRules.LoadManifest(Path.Combine(graph.RepositoryRoot, testing.RelativePath));
+
+		// Act
+		List<string> unexpected = NetTillerStandaloneRules.FindUnexpectedReferences(testing, AllowedTestingReferences);
+
+		// Assert
+		Assert.Equal(AllowedTestingReferences.Order(StringComparer.Ordinal), testing.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(unexpected.Count == 0, ViolationMessage.Describe("The test-support package references more than the weight budget allows", unexpected));
+		Assert.Equal([DEPENDENCY_INJECTION_PACKAGE], manifest.PackageReferences);
+		Assert.Empty(manifest.FrameworkReferences);
+	}
+
+	/// <summary>
+	/// Verifies that every governance package references only <c>NetTiller.Core</c>, so none reaches another governance package, and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not
+	/// already carry. The packages are found by name and must be exactly the ones written out, so a package that is added or renamed without this rule being told is a finding, and each must reference the core, or the rule would pass on a
+	/// package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void GovernancePackages_ShouldReferenceOnlyCoreNetTillerAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode[] governance = [.. graph.Projects.Where(static project => NetTillerStandaloneRules.IsNetTillerProject(project.Name) && project.Name.StartsWith("NetTiller.Governance.", StringComparison.Ordinal))];
+
+		// Act
+		List<string> violations =
+		[
+			.. governance.SelectMany(static project => NetTillerStandaloneRules.FindUnexpectedReferences(project, AllowedGovernanceReferences)),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences(governance, NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(GovernanceProjectNames, governance.Select(static project => project.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("A governance package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the governance rule: a governance package that references another governance package or any other project, lacks the core, or declares a package is flagged, and the exact set with no package is not.
+	/// </summary>
+	[Fact]
+	public void GovernanceBudgetRule_ShouldFlagAnotherGovernancePackageAnExtraAMissingReferenceAndAnyPackage()
+	{
+		// Arrange
+		ProjectNode anotherGovernance = Node(POLICY_ENGINE_PROJECT_NAME, "NetTiller.Core", "NetTiller.Governance.Approval");
+		ProjectNode approvalReferencingAnotherGovernance = Node(APPROVAL_PROJECT_NAME, "NetTiller.Core", DENY_LISTS_PROJECT_NAME);
+		ProjectNode auditChainReferencingAnotherGovernance = Node(AUDIT_CHAIN_PROJECT_NAME, "NetTiller.Core", APPROVAL_PROJECT_NAME);
+		ProjectNode denyListsReferencingAnotherGovernance = Node(DENY_LISTS_PROJECT_NAME, "NetTiller.Core", POLICY_ENGINE_PROJECT_NAME);
+		ProjectNode extra = Node(POLICY_ENGINE_PROJECT_NAME, "NetTiller.Core", "NetTiller.Resilience");
+		ProjectNode missing = Node(POLICY_ENGINE_PROJECT_NAME);
+		ProjectNode exact = Node(POLICY_ENGINE_PROJECT_NAME, "NetTiller.Core");
+		Dictionary<string, ProjectManifest> withPackage = new() { [POLICY_ENGINE_PROJECT_NAME] = Packages("Microsoft.Extensions.Options") };
+
+		// Act
+		List<string> forAnotherGovernance = NetTillerStandaloneRules.FindUnexpectedReferences(anotherGovernance, AllowedGovernanceReferences);
+		List<string> forApproval = NetTillerStandaloneRules.FindUnexpectedReferences(approvalReferencingAnotherGovernance, AllowedGovernanceReferences);
+		List<string> forAuditChain = NetTillerStandaloneRules.FindUnexpectedReferences(auditChainReferencingAnotherGovernance, AllowedGovernanceReferences);
+		List<string> forDenyLists = NetTillerStandaloneRules.FindUnexpectedReferences(denyListsReferencingAnotherGovernance, AllowedGovernanceReferences);
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedGovernanceReferences);
+		List<string> forMissing = NetTillerStandaloneRules.FindUnexpectedReferences(missing, AllowedGovernanceReferences);
+		List<string> forExact = NetTillerStandaloneRules.FindUnexpectedReferences(exact, AllowedGovernanceReferences);
+		List<string> forPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], withPackage);
+		List<string> forNoPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], new Dictionary<string, ProjectManifest>());
+
+		// Assert
+		Assert.Equal(["NetTiller.Governance.PolicyEngine references NetTiller.Governance.Approval"], forAnotherGovernance);
+		Assert.Equal(["NetTiller.Governance.Approval references NetTiller.Governance.DenyLists"], forApproval);
+		Assert.Equal(["NetTiller.Governance.AuditChain references NetTiller.Governance.Approval"], forAuditChain);
+		Assert.Equal(["NetTiller.Governance.DenyLists references NetTiller.Governance.PolicyEngine"], forDenyLists);
+		Assert.Equal(["NetTiller.Governance.PolicyEngine references NetTiller.Resilience"], forExtra);
+		Assert.Equal(["NetTiller.Governance.PolicyEngine does not reference NetTiller.Core"], forMissing);
+		Assert.Empty(forExact);
+		Assert.Equal(["NetTiller.Governance.PolicyEngine declares package Microsoft.Extensions.Options"], forPackage);
+		Assert.Empty(forNoPackage);
+	}
+
+	/// <summary>
+	/// Verifies rule (i): the bodies of the workflow and Durable Task layers, found by name, reach neither <c>NetTiller.Core</c>, nor <c>NetTiller.Profiles</c>, nor the core of a pack, nor a step or activity layer, directly,
+	/// through any chain of projects or through a shared build file. The four bodies of the built-in layers must be found, or the rule would pass on an empty set; bodies of a pack, a protocol pack included, are found too.
+	/// </summary>
+	[Fact]
+	public void WorkflowAndDtfxBodies_ShouldReachNeitherTheCoreNorAnyPackNorAStepOrActivityLayer()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode[] bodies = [.. graph.Projects.Where(static project => NetTillerStandaloneRules.IsBodyProject(project.Name))];
+		CentralReferences central = NetTillerStandaloneRules.LoadCentralReferences(graph.RepositoryRoot, bodies.Select(project => Path.Combine(graph.RepositoryRoot, project.RelativePath)));
+
+		// Act
+		List<string> violations = NetTillerStandaloneRules.FindBodyReaches(graph, central);
+
+		// Assert
+		Assert.All(BodyProjectNames, name => Assert.Contains(name, bodies.Select(static project => project.Name)));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Workflow or Durable Task bodies reaching the core, the profiles package, a pack or a step or activity layer", violations));
+	}
+
+	/// <summary>
+	/// Negative control for rule (h): a profiles package that references a second project, lacks the core, or declares a package is flagged, and the exact set with no package is not.
+	/// </summary>
+	[Fact]
+	public void ProfilesBudgetRule_ShouldFlagAnExtraAMissingReferenceAndAnyPackage()
+	{
+		// Arrange
+		ProjectNode extra = Node(PROFILES_PROJECT_NAME, "NetTiller.Core", "NetTiller.Protocol.Ssh");
+		ProjectNode missing = Node(PROFILES_PROJECT_NAME);
+		ProjectNode exact = Node(PROFILES_PROJECT_NAME, "NetTiller.Core");
+		Dictionary<string, ProjectManifest> withPackage = new() { [PROFILES_PROJECT_NAME] = Packages("Microsoft.Extensions.DependencyInjection.Abstractions") };
+
+		// Act
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedProfilesReferences);
+		List<string> forMissing = NetTillerStandaloneRules.FindUnexpectedReferences(missing, AllowedProfilesReferences);
+		List<string> forExact = NetTillerStandaloneRules.FindUnexpectedReferences(exact, AllowedProfilesReferences);
+		List<string> forPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], withPackage);
+		List<string> forNoPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], new Dictionary<string, ProjectManifest>());
+
+		// Assert
+		Assert.Equal([$"{PROFILES_PROJECT_NAME} references NetTiller.Protocol.Ssh"], forExtra);
+		Assert.Equal([$"{PROFILES_PROJECT_NAME} does not reference NetTiller.Core"], forMissing);
+		Assert.Empty(forExact);
+		Assert.Equal([$"{PROFILES_PROJECT_NAME} declares package Microsoft.Extensions.DependencyInjection.Abstractions"], forPackage);
+		Assert.Empty(forNoPackage);
+		Assert.True(NetTillerStandaloneRules.IsNetTillerProject(PROFILES_PROJECT_NAME));
+	}
+}
