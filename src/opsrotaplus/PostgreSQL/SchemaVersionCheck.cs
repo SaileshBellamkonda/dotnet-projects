@@ -94,7 +94,8 @@ internal sealed partial class SchemaVersionCheck(
 			string database = dataSourceKey is null ? "the PostgreSQL database" : $"the PostgreSQL database of the data source '{dataSourceKey}'";
 			string message = $"The 'opsrotaplus' schema of {database} is at version {version}; the rota store requires version {REQUIRED_VERSION}. "
 				+ "Run the scripts of database/postgresql/core and then of database/postgresql/opsrotaplus that are numbered above the version each schema reports "
-				+ "(every script where it reports none), in number order, as docs/guide/database-setup.md says.";
+				+ "(every script where it reports none), in number order, as docs/guide/database-setup.md says. "
+				+ "A database built from a prerelease is rebuilt instead: create a new database and run the scripts on it.";
 
 			throw new InvalidOperationException(message, missing);
 		}

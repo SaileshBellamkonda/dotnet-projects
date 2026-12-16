@@ -61,6 +61,7 @@ public sealed class SchemaVersionCheckDatabaseTests(PostgreSqlContainerFixture f
 			Assert.Contains("version 0", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("version 1", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("database/postgresql/workflow", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("rebuilt instead", exception.Message, StringComparison.Ordinal);
 			Assert.False(host.WorkerStarted);
 		}
 	}
