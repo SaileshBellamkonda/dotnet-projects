@@ -59,11 +59,11 @@
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
 			Ui.Shell.Server refreshes the signed-in user's access token with it (Apache-2.0, as are its dependencies
-			Duende.AccessTokenManagement and Duende.IdentityModel; verified on nuget.org and in github.com/DuendeSoftware/foss
-			2026-11-26). 4.3.0 requires Microsoft.Extensions and OpenIdConnect 10.0.13, which
-			NuGet_Microsoft_Extensions_Version now satisfies; the pin stays at 4.2.0 until that release is checked against the build. Duende.BFF is commercial and must not be used.
+			Duende.AccessTokenManagement and Duende.IdentityModel; licenses verified in the restored packages 2026-12-16, source
+			at github.com/DuendeSoftware/foss). It asks for Microsoft.Extensions and OpenIdConnect 10.0.13 or later, which the
+			version bands above satisfy. Duende.BFF is commercial and must not be used.
 		-->
-		<PackageVersion Include="Duende.AccessTokenManagement.OpenIdConnect" Version="4.2.0" />
+		<PackageVersion Include="Duende.AccessTokenManagement.OpenIdConnect" Version="4.3.0" />
 		<PackageVersion Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
 		<PackageVersion Include="Google.Protobuf" Version="3.37.0" />
 		<PackageVersion Include="Grpc.AspNetCore" Version="$(NuGet_Grpc_Version)" />
@@ -117,9 +117,9 @@
 		<PackageVersion Include="Plivo" Version="5.53.0" />
 		<PackageVersion Include="Refit.HttpClientFactory" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Refit.Reflection" Version="$(NuGet_Refit_Version)" />
-		<PackageVersion Include="Serilog" Version="4.4.0" />
+		<PackageVersion Include="Serilog" Version="4.4.2" />
 		<PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-		<PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
+		<PackageVersion Include="Serilog.Expressions" Version="5.1.1" />
 		<PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
 		<PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
 		<PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.0" />
