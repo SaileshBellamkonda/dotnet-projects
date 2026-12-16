@@ -17,4 +17,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="PortProfileRequestV2"/>
-public record PortProfileResultV2(PortProfileV2? Profile = null) : BaseResult;
+public sealed record PortProfileResultV2(PortProfileV2? Profile = null) : BaseResult;

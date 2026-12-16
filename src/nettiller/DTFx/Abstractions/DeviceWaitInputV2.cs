@@ -22,7 +22,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// and <see cref="MaxInterval"/> without jitter, so the schedule is identical on every replay.
 /// </para>
 /// </remarks>
-public record DeviceWaitInputV2(DeviceTargetV2 Target) : BaseInput
+public sealed record DeviceWaitInputV2(DeviceTargetV2 Target) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets how long to keep polling before giving up.

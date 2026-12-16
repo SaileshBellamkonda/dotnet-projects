@@ -22,7 +22,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// Entries are deliberately small (no command output, no configuration text) because a fleet orchestration carries all
 /// of them through <c>ContinueAsNew</c>. Entries are listed in the order of the input target list.
 /// </remarks>
-public record FleetDeviceEntryV2(string Name, string Outcome, bool Failed)
+public sealed record FleetDeviceEntryV2(string Name, string Outcome, bool Failed)
 {
 	/// <summary>
 	/// Gets or sets the <see cref="DeviceErrorCodes"/> value for a failed device.

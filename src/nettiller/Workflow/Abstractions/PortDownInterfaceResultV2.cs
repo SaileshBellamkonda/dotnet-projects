@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <param name="Interface">The interface name, as supplied in <see cref="PortDownInputV2.Interfaces"/>.</param>
 /// <param name="InitialState">The interface's state at the first read.</param>
 /// <param name="Outcome">What the workflow did about it.</param>
-public record PortDownInterfaceResultV2(string Interface, PortState InitialState, PortDownOutcome Outcome) : BaseResult
+public sealed record PortDownInterfaceResultV2(string Interface, PortState InitialState, PortDownOutcome Outcome) : BaseResult
 {
 	/// <summary>Gets or sets the interface name as the device itself reports it in the status output.</summary>
 	/// <value>The name (for example <c>GigabitEthernet0/1</c> for an input of <c>Gi0/1</c>), or <see langword="null"/> when the platform does not report one or the output could not be read.</value>

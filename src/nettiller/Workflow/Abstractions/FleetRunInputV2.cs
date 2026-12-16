@@ -25,7 +25,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// before anything is scheduled.
 /// </para>
 /// </remarks>
-public record FleetRunInputV2(IReadOnlyList<DeviceTargetV2> Targets, CommandRunSpecV2 Spec) : BaseInput
+public sealed record FleetRunInputV2(IReadOnlyList<DeviceTargetV2> Targets, CommandRunSpecV2 Spec) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the number of devices processed concurrently.

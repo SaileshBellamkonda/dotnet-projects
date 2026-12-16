@@ -23,7 +23,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// consumer must not judge a pattern's absence from a truncated output.
 /// </remarks>
 /// <seealso cref="DeviceCommandRequestV2"/>
-public record DeviceCommandResultV2(
+public sealed record DeviceCommandResultV2(
 	string Command,
 	string? Output = null,
 	string? Prompt = null,

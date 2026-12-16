@@ -23,7 +23,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceCommandBatchRequestV2"/>
-public record DeviceCommandBatchResultV2(
+public sealed record DeviceCommandBatchResultV2(
 	IReadOnlyList<DeviceCommandResultV2> Results,
 	bool Completed,
 	TimeSpan Duration = default

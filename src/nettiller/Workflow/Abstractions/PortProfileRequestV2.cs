@@ -20,4 +20,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="PortProfileResultV2"/>
-public record PortProfileRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;
+public sealed record PortProfileRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;

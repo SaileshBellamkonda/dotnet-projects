@@ -25,7 +25,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <see cref="BeforeSha256"/> and <see cref="AfterSha256"/> are the hashes of the configuration read around the change and are the evidence to compare in a later run.
 /// </para>
 /// </remarks>
-public record ConfigPushResultV2(string DeviceName, ConfigPushOutcome Outcome) : BaseResult
+public sealed record ConfigPushResultV2(string DeviceName, ConfigPushOutcome Outcome) : BaseResult
 {
 	/// <summary>
 	/// Gets or sets the <see cref="DeviceErrorCodes"/> value describing why the push did not apply.

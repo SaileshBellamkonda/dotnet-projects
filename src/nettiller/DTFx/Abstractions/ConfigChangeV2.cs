@@ -44,7 +44,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// <see cref="ConfigPushOutcome.Applied"/> cannot, and those cases end as <see cref="ConfigPushOutcome.Unknown"/>.
 /// </para>
 /// </remarks>
-public record ConfigChangeV2(IReadOnlyList<string> Commands)
+public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 {
 	/// <summary>
 	/// Gets or sets the check that decides whether the change is already in place or may be applied.

@@ -21,7 +21,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// keeps only hashes in its result; the redacted text remains in the activity's history entry.
 /// </para>
 /// </remarks>
-public record ConfigBackupInputV2(DeviceTargetV2 Target) : BaseInput
+public sealed record ConfigBackupInputV2(DeviceTargetV2 Target) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets which configurations to read, in order.

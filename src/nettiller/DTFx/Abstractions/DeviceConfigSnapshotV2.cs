@@ -24,7 +24,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceGetConfigRequestV2"/>
-public record DeviceConfigSnapshotV2(
+public sealed record DeviceConfigSnapshotV2(
 	string Text,
 	string Sha256,
 	DeviceConfigSource Source = DeviceConfigSource.Running,

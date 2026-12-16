@@ -23,7 +23,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// The first backup starts immediately. A failing iteration does not stop the schedule.
 /// </para>
 /// </remarks>
-public record FleetScheduledBackupInputV2(IReadOnlyList<DeviceTargetV2> Targets) : BaseInput
+public sealed record FleetScheduledBackupInputV2(IReadOnlyList<DeviceTargetV2> Targets) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the delay between the end of one backup and the start of the next.

@@ -19,7 +19,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// retried, whatever <see cref="MaxAttempts"/> says.
 /// </para>
 /// </remarks>
-public record DeviceRetryPolicyV2
+public sealed record DeviceRetryPolicyV2
 {
 	/// <summary>
 	/// Gets or sets the maximum number of attempts, including the first.

@@ -15,6 +15,6 @@ namespace GoldBull.NetTiller.DTFx;
 /// abstract-typed members, so the record round-trips through <see cref="TypelessJsonDataConverter"/>.
 /// </remarks>
 /// <seealso cref="DeviceCommandResultV2"/>
-public record DeviceParsedRecordV2(
+public sealed record DeviceParsedRecordV2(
 	Dictionary<string, string> Values,
 	Dictionary<string, List<string>> ListValues);

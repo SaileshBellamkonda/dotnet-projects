@@ -23,7 +23,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </remarks>
 /// <seealso cref="DeviceCommandResultV2"/>
 /// <seealso cref="DeviceCommandOptions"/>
-public record DeviceCommandRequestV2(string Command, DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceCommandRequestV2(string Command, DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets flags controlling parsing, output capture, and failure behavior.

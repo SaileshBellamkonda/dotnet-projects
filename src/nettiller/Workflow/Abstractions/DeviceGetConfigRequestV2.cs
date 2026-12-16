@@ -17,7 +17,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceConfigSnapshotV2"/>
-public record DeviceGetConfigRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceGetConfigRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets which configuration to read.

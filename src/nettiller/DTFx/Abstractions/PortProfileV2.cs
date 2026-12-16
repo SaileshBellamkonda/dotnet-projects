@@ -32,7 +32,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// </remarks>
 /// <seealso cref="PortProfileResultV2"/>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
-public record PortProfileV2(
+public sealed record PortProfileV2(
 	string StatusCommand,
 	IReadOnlyList<string> DiagnosticCommands,
 	IReadOnlyList<string> ShutdownCommands,

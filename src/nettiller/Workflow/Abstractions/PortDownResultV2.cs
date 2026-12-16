@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <see cref="DeviceOutcome.Failed"/> only when the device itself could not be inspected at all (its type could not be
 /// resolved, or the status read failed).
 /// </param>
-public record PortDownResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
+public sealed record PortDownResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
 {
 	/// <summary>Gets or sets the device type the workflow used.</summary>
 	/// <value>The resolved device type key, or <see langword="null"/> when it could not be resolved.</value>

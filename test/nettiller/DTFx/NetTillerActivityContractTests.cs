@@ -148,8 +148,22 @@ public sealed class NetTillerActivityContractTests
 		{
 			bool isRequest = type.Name.EndsWith("RequestV2", StringComparison.Ordinal);
 			Assert.True(isRequest ? type.IsSubclassOf(typeof(BaseInput)) : type.IsSubclassOf(typeof(BaseResult)), $"{type.Name} must derive from the matching DTFx base type.");
-			Assert.False(type.IsSealed, $"{type.Name} must be non-sealed like every V2 DTO.");
 		});
+	}
+
+	/// <summary>
+	/// Verifies that every exported V2 record is sealed.
+	/// </summary>
+	[Fact]
+	public void V2Records_AreSealed()
+	{
+		// Act
+		Type[] records = [.. typeof(DeviceCommandRequestV2).Assembly.GetExportedTypes()
+			.Where(static type => type.Name.EndsWith("V2", StringComparison.Ordinal))];
+
+		// Assert
+		Assert.NotEmpty(records);
+		Assert.All(records, static type => Assert.True(type.IsSealed, $"{type.Name} must be sealed."));
 	}
 
 	#endregion
