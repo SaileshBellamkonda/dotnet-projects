@@ -616,9 +616,10 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
   repository's folder by their project files and listed in `package-content.json`.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
 - Internal `GoldBull.*` package dependencies generated from a `ProjectReference` are bounded to
-  `[currentVersion,nextMajor.0.0-0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the
-  mechanism and the build-failing guard); it needs no per-project changes, and all packable projects share one
-  solution-wide version.
+  `[currentVersion,nextMajor.0.0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the
+  mechanism and the build-failing guard); the upper bound is stable, because nuget.org rejects a prerelease one (the pack fails on it), so
+  the range also admits prereleases of the next major. It needs no per-project changes, and all packable projects share
+  one solution-wide version.
 - `CodeTools` (the log-message generator) is an **analyzer package**, `GoldBull.CodeTools`: a development dependency whose
   assembly and PDB are packed to `analyzers/dotnet/cs` (no `lib/`), with no dependency of its own, and with its
   `build/Project.targets` packed as `build/GoldBull.CodeTools.targets`. Inside this repository it reaches every project as the
