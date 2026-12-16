@@ -10,11 +10,12 @@ How the documentation of this repository is organized, linked and published.
 | `docs/dev/` | contributors and maintainers | no, read in the repository |
 | `docs/README.md` | the landing page of the folder in the repository and the index of its pages | no |
 | `docs/docfx.json` | the site configuration | n/a |
+| `docs/templates/goldbull/` | the site theme, `public/main.css` and `public/main.js`, layered on the `default` and `modern` templates | yes: part of the site |
 
-No other Markdown file belongs under `docs/`. Put a page in `docs/guide/` when somebody who only uses the packages needs
-it; put it in `docs/dev/` when it is about working on this repository: internals, design reasons, tests, CI and
-standards. A contributor page that receives sections from a guide page takes the guide page's name
-(`guide/ui/shell.md` and `dev/ui/shell.md`).
+Nothing else belongs under `docs/`, and the theme folder holds no Markdown. Put a page in `docs/guide/` when somebody who
+only uses the packages needs it; put it in `docs/dev/` when it is about working on this repository: internals, design
+reasons, tests, CI and standards. A contributor page that receives sections from a guide page takes the guide page's
+name (`guide/ui/shell.md` and `dev/ui/shell.md`).
 
 ## Links
 

@@ -1,0 +1,82 @@
+/* The GoldBull site theme, layered on the default and modern templates of DocFX (docs/docfx.json).
+	Colours come from the Bootstrap variables, so the light and dark themes both follow. */
+
+/* Tables. A table wider than the article scrolls inside its wrapper, so the scrollbar has to be visible. */
+article table {
+	font-size: .875rem;
+}
+
+article table th {
+	background-color: var(--bs-tertiary-bg);
+}
+
+article .table-responsive {
+	scrollbar-color: var(--bs-secondary-color) var(--bs-tertiary-bg);
+}
+
+@media (min-width: 768px) {
+	article table th {
+		white-space: nowrap;
+	}
+}
+
+/* Top menu: the entry of the current section is underlined. A menu of grouped entries keeps each on one line; a flat menu
+	with many entries may still wrap them, or it would push the search box off the page. */
+@media (min-width: 992px) {
+	.navbar .navbar-nav:has(> .dropdown) .nav-link {
+		white-space: nowrap;
+	}
+}
+
+.navbar .navbar-nav > .nav-item > .nav-link.active {
+	border-bottom: 2px solid var(--bs-primary);
+}
+
+.navbar .dropdown-menu .nav-link {
+	padding-inline: 1rem;
+}
+
+.navbar .dropdown-menu .nav-link.active {
+	color: var(--bs-primary);
+	font-weight: 600;
+}
+
+/* Between the phone layout and a full desktop width the menu and the search box share little space. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+	.navbar .navbar-nav:has(> .dropdown) .nav-link {
+		font-size: .875rem;
+		padding-inline: .25rem;
+	}
+
+	.navbar #search-query {
+		width: 7rem;
+	}
+}
+
+/* On a phone a drop-down is an indented list inside the collapsed menu. */
+@media (max-width: 767.98px) {
+	.navbar .navbar-nav > .nav-item > .nav-link.active {
+		align-self: flex-start;
+	}
+
+	.navbar .dropdown-menu {
+		border: 0;
+		margin: 0;
+		padding-block: 0;
+	}
+}
+
+/* Root-level pages have no sidebar, and their breadcrumb lists the section after the page (main.js marks them). */
+body.root-page #breadcrumb {
+	display: none;
+}
+
+/* Wider layout on wide screens. */
+@media (min-width: 1400px) {
+	header .container-xxl,
+	body > main.container-xxl,
+	body > .container-xxl,
+	footer .container-xxl {
+		max-width: 1400px;
+	}
+}

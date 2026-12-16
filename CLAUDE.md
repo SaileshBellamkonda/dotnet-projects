@@ -227,7 +227,7 @@ change, confirm no layering violation, build from the root (through the gate) an
 ## Docs
 
 - `docs/guide/` = usage, published (GitHub Pages). `docs/dev/` = contributor, not published. Besides them `docs/` holds only
-  `README.md` and `docfx.json`.
+  `README.md`, `docfx.json` and the site theme in `templates/`.
 - Guide → guide: relative link. Guide → anything else: absolute `https://github.com/…/blob/main/…` URL
   (`tree/` for a folder). Elsewhere: relative.
 - Split chapters keep their numbers; a heading text is a public anchor. A moved section leaves its heading + one link
