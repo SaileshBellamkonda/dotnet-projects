@@ -1,6 +1,6 @@
 # Contributing
 
-The contributor documentation is in [docs/dev/README.md](docs/dev/README.md). Before the first change, read:
+The contributor documentation is in [docs/README.md](docs/README.md#contributor-documentation). Before the first change, read:
 
 1. [Architecture](docs/dev/architecture.md): where code belongs and which dependencies are allowed.
 2. [Code standards](docs/dev/code-standards.md): naming, patterns and testing.

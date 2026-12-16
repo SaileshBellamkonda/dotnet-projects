@@ -8,7 +8,7 @@ How the documentation of this repository is organized, linked and published.
 |---|---|---|
 | `docs/guide/` | people who use the libraries and tools | yes: GitHub Pages |
 | `docs/dev/` | contributors and maintainers | no, read in the repository |
-| `docs/README.md` | the landing page of the folder in the repository | no |
+| `docs/README.md` | the landing page of the folder in the repository and the index of its pages | no |
 | `docs/docfx.json` | the site configuration | n/a |
 
 No other Markdown file belongs under `docs/`. Put a page in `docs/guide/` when somebody who only uses the packages needs
@@ -56,8 +56,8 @@ From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor
 1. Create the page with one `#` title.
 2. A guide page: add it to the `toc.yml` of its folder. The site navigation is built from those
    files.
-3. A contributor page: add it to the [contributor index](README.md).
-4. Add a new product or entry page to the index in `CLAUDE.md`.
+3. A contributor page: add it to the [page index](../README.md).
+4. A new product or entry page of the guide: add it to the [page index](../README.md) too.
 
 ## Changelog
 

@@ -25,7 +25,7 @@ dotnet add package GoldBull.Workflow --prerelease   # includes alpha, beta and r
 
 - **Using the libraries**: the [usage guide](docs/guide/index.md), also published at <https://saileshbellamkonda.github.io/dotnet-projects/>. Start with
   [Getting started](docs/guide/getting-started.md).
-- **Working on the repository**: the [contributor documentation](docs/dev/README.md) and
+- **Working on the repository**: the [contributor documentation](docs/README.md#contributor-documentation) and
   [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
