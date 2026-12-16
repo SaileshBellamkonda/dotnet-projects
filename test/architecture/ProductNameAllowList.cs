@@ -319,6 +319,31 @@ internal static class ProductNameAllowList
 			AllowanceKind.Policy,
 			"Architecture tests",
 			NOTICE_RULE_REASON),
+		new(
+			"test/architecture/ThirdPartyNoticeRuleTests.Fixtures.cs",
+			AllowanceKind.Policy,
+			"Architecture tests",
+			NOTICE_RULE_REASON),
+		new(
+			"test/architecture/ThirdPartyNoticeRuleTests.Owners.cs",
+			AllowanceKind.Policy,
+			"Architecture tests",
+			NOTICE_RULE_REASON),
+		new(
+			"test/architecture/ThirdPartyNoticeRuleTests.RealRepository.cs",
+			AllowanceKind.Policy,
+			"Architecture tests",
+			NOTICE_RULE_REASON),
+		new(
+			"test/architecture/ThirdPartyNoticeRuleTests.SourceClaims.cs",
+			AllowanceKind.Policy,
+			"Architecture tests",
+			NOTICE_RULE_REASON),
+		new(
+			"test/architecture/ThirdPartyNoticeRuleTests.VendoredFolders.cs",
+			AllowanceKind.Policy,
+			"Architecture tests",
+			NOTICE_RULE_REASON),
 	];
 
 	private static ProductNameAllowance Origin(string path, int maxHits, string owner, string reason) =>
