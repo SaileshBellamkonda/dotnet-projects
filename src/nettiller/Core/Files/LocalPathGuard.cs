@@ -18,6 +18,10 @@ namespace GoldBull.NetTiller.Core.Files;
 /// <c>/data/root</c>; case-insensitive on Windows only). A null root refuses every local-path transfer.
 /// </para>
 /// <para>
+/// A path that goes through too many links is refused. Windows resolves a chain of links in one call, so there the guard
+/// counts the chain as one link and the limit of the operating system bounds its length.
+/// </para>
+/// <para>
 /// This is a check-then-use guard: it cannot stop another process from swapping a directory for a link between the check
 /// and the open, and it does not detect hard links. Keep the transfer root on a directory that only trusted principals
 /// can write. Failures are <see cref="DeviceFileTransferException"/> with fixed messages that do not echo the path.
