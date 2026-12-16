@@ -27,6 +27,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- The schema version check runs as a hosted service. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- The engine's store SPI, implemented against the storage abstractions and PostgreSQL. -->
 		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />
 		<ProjectReference Include="..\..\..\foundation\PostgreSQL\PostgreSQL.csproj" />

@@ -51,6 +51,11 @@ public static class WorkflowApiKeyStorePostgreSQLServiceCollectionExtensions
 	/// <para>
 	/// Creating and validating a key sends the database an HMAC of the key, never the key.
 	/// </para>
+	/// <para>
+	/// Also registers a check that runs when the host starts, once per data source: a <c>workflow</c> schema older than the store
+	/// needs fails the start with a <see cref="WorkflowStoreConfigurationException"/>, while a database that cannot be asked only
+	/// logs a warning. A process without a generic host is not checked.
+	/// </para>
 	/// </remarks>
 	/// <seealso cref="IWorkflowApiKeyStore"/>
 	/// <seealso cref="PostgreSqlApiKeyStore"/>
@@ -86,6 +91,8 @@ public static class WorkflowApiKeyStorePostgreSQLServiceCollectionExtensions
 				sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey),
 				sp.GetRequiredService<IOptions<PostgreSqlApiKeyStoreOptions>>().Value));
 		}
+
+		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);
 
 		return services;
 	}

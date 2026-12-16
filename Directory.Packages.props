@@ -95,6 +95,7 @@
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Http" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
