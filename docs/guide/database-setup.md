@@ -83,6 +83,37 @@ To upgrade, take the scripts of the new package version and, for `core` first an
 To apply a schema again, run the files numbered at or above its version: only the newest script that already ran can run
 a second time.
 
+## Startup check
+
+Each PostgreSQL store checks the version of its schema when the host starts, before any hosted service starts:
+
+| Registration | Schema checked |
+|---|---|
+| `AddPostgreSqlWorkflowStore`, `AddPostgreSqlApiKeyStore` | `workflow` |
+| `AddLogManagementPostgreSqlInfrastructure` | `logging` |
+| `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
+
+The check reads `<schema>.get_version()` through the data source of the registration. The start fails when the schema or
+that function does not exist, which counts as version 0, or when the version is older than the store needs:
+
+```text
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 1. Run the scripts ...
+```
+
+The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
+a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To
+fix it, run the scripts of `core/` and then of the named schema that are numbered above what each schema reports (every
+script where it reports none), as under [Upgrading](#upgrading). A database built from a prerelease is rebuilt instead.
+
+A database that cannot be asked does not stop the start: when it is unreachable, the login fails or a
+[grant](#routine-privileges) is missing, the host logs the warning `The version of the <schema> schema could not be read,
+so it is not checked.` with the cause, and goes on. A database that drops packets delays the start by the connect timeout
+(`Timeout` in the connection string, 15 seconds by default) for each data source checked. A `HostOptions.StartupTimeout`
+that is shorter than that cancels the start instead.
+
+Only a process with a generic host runs the check. One that builds a service provider and uses a store directly is not
+checked.
+
 ## Scripts in the packages
 
 | Package | Script folders, in the order to run them |
