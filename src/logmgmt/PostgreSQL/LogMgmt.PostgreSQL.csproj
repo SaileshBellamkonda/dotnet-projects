@@ -14,6 +14,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<!-- The schema version check runs as a hosted service. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -28,5 +30,6 @@
 	<ItemGroup Label="Package Usings">
 		<Using Include="Microsoft.Extensions.DependencyInjection" />
 		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Microsoft.Extensions.Hosting" />
 	</ItemGroup>
 </Project>
