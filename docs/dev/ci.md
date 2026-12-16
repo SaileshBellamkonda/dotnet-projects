@@ -468,5 +468,10 @@ the GitHub Actions, composite actions included. The groups and ignore rules of t
 comments of `Directory.Packages.props` explain; change both together. A new major of the .NET runtime band is not
 proposed: it comes with a framework move.
 
+The NuGet updates read [`build/dependabot/`](../../build/dependabot/DependabotDiscovery.csproj), not the solution.
+Dependabot evaluates every project it finds again before each group, and GitHub stops a job after 55 minutes, a limit that
+cannot be raised. The one project there references every package of `Directory.Packages.props` and is never built.
+A new package goes into both files; `DependabotDiscoveryRuleTests` fails when they differ.
+
 [`SECURITY.md`](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
 only with private vulnerability reporting enabled in the repository settings.
