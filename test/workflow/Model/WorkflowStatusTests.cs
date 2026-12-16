@@ -7,7 +7,7 @@ namespace GoldBull.Workflow;
 
 /// <summary>
 /// Pins <see cref="WorkflowStatus"/>'s member spellings and order: the status <c>CHECK</c> constraints of the PostgreSQL
-/// schema (<c>database/postgresql/workflow.pgsql</c>) allow these exact names, so this test must survive any refactor
+/// schema (<c>database/postgresql/workflow/</c>) allow these exact names, so this test must survive any refactor
 /// completely unmodified.
 /// </summary>
 public sealed class WorkflowStatusTests

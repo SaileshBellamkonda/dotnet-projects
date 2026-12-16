@@ -184,7 +184,10 @@ public sealed class DemoDatabaseChoiceTests
 	public void TheSchemaScripts_AreBesideTheDemo()
 	{
 		Assert.All(DemoPostgreSql.SchemaScripts, static script => Assert.True(File.Exists(script), script));
-		Assert.Equal(["core.pgsql", "workflow.pgsql"], DemoPostgreSql.SchemaScripts.Select(Path.GetFileName));
+		string[] scripts = [.. DemoPostgreSql.SchemaScripts.Select(static script => Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "database"), script).Replace('\\', '/'))];
+		Assert.Equal(["core", "workflow"], scripts.Select(static script => script.Split('/')[0]).Distinct());
+		Assert.Contains("core/00001-baseline.pgsql", scripts);
+		Assert.Contains("workflow/00001-baseline.pgsql", scripts);
 	}
 
 	private sealed class DevelopmentEnvironment : IHostEnvironment

@@ -6,7 +6,7 @@
 namespace GoldBull.LogMgmt;
 
 /// <summary>
-/// Applies <c>core.pgsql</c> and <c>logging.pgsql</c> a second time to the database the fixture built, as an operator who
+/// Applies the <c>core</c> and <c>logging</c> scripts a second time to the database the fixture built, as an operator who
 /// runs the setup again does: role, ownership and partition statements are the ones that fail on a second run.
 /// </summary>
 /// <param name="fixture">The shared container fixture, injected by xUnit via <see cref="LogMgmtPostgreSqlCollection"/>.</param>
@@ -26,13 +26,15 @@ public sealed class LoggingSchemaReapplyTests(LogMgmtPostgreSqlContainerFixture 
 		(long Tables, long Indexes, long Constraints) before = await CountObjectsAsync(cancellationToken).ConfigureAwait(true);
 		Assert.True(before.Tables > 0 && before.Indexes > 0 && before.Constraints > 0, "The fixture built no schema to compare.");
 
-		foreach (string scriptName in new[] { "core.pgsql", "logging.pgsql" })
+		foreach (string schema in new[] { "core", "logging" })
 		{
-			string script = await LogMgmtPostgreSqlContainerFixture.ReadSchemaScriptAsync(scriptName, cancellationToken).ConfigureAwait(true);
-			NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
-			await using (apply.ConfigureAwait(false))
+			foreach (string script in await LogMgmtPostgreSqlContainerFixture.ReadSchemaScriptsAsync(schema, cancellationToken).ConfigureAwait(true))
 			{
-				_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(true);
+				NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
+				await using (apply.ConfigureAwait(false))
+				{
+					_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(true);
+				}
 			}
 		}
 

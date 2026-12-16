@@ -9,9 +9,9 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Schema scripts">
-		<!-- The scripts the store's tables and routines come from, in the order they are run (docs/guide/database-setup.md). -->
-		<None Include="..\..\..\database\postgresql\core.pgsql" Pack="true" PackagePath="database/postgresql/" Visible="false" />
-		<None Include="..\..\..\database\postgresql\opsrotaplus.pgsql" Pack="true" PackagePath="database/postgresql/" Visible="false" />
+		<!-- The scripts the store's tables and routines come from, one folder per schema: run core first, and each folder's scripts in number order (docs/guide/database-setup.md). -->
+		<None Include="..\..\..\database\postgresql\core\*.pgsql" Pack="true" PackagePath="database/postgresql/core/" Visible="false" />
+		<None Include="..\..\..\database\postgresql\opsrotaplus\*.pgsql" Pack="true" PackagePath="database/postgresql/opsrotaplus/" Visible="false" />
 	</ItemGroup>
 
 	<ItemGroup>

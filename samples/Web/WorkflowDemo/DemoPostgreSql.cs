@@ -15,11 +15,9 @@ internal static class DemoPostgreSql
 	private const string IMAGE = "postgres:16-alpine";
 
 	/// <summary>Gets the schema scripts, in the order they are applied; the build copies them beside the demo.</summary>
-	public static IReadOnlyList<string> SchemaScripts { get; } =
-	[
-		Path.Combine(AppContext.BaseDirectory, "database", "core.pgsql"),
-		Path.Combine(AppContext.BaseDirectory, "database", "workflow.pgsql"),
-	];
+	/// <value>Every script of the <c>core</c> folder, then every script of the <c>workflow</c> folder, each folder by leading number.</value>
+	/// <exception cref="InvalidOperationException">A schema folder holds no script.</exception>
+	public static IReadOnlyList<string> SchemaScripts => [.. ScriptsOf("core"), .. ScriptsOf("workflow")];
 
 	/// <summary>Starts a PostgreSQL container and applies the schema scripts to it.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -103,5 +101,17 @@ internal static class DemoPostgreSql
 				}
 			}
 		}
+	}
+
+	private static string[] ScriptsOf(string schema)
+	{
+		string folder = Path.Combine(AppContext.BaseDirectory, "database", schema);
+		string[] scripts =
+		[
+			.. Directory.GetFiles(folder, "*.pgsql")
+				.OrderBy(static script => int.Parse(Path.GetFileName(script).Split('-')[0], CultureInfo.InvariantCulture)),
+		];
+
+		return scripts.Length > 0 ? scripts : throw new InvalidOperationException($"No schema script in '{folder}'.");
 	}
 }

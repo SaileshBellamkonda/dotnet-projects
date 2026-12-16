@@ -6,12 +6,12 @@
 namespace GoldBull.LogMgmt;
 
 /// <summary>
-/// Starts a real PostgreSQL 16 container once per test collection and applies <c>core.pgsql</c> then <c>logging.pgsql</c>,
+/// Starts a real PostgreSQL 16 container once per test collection and applies the <c>core</c> scripts and then the <c>logging</c> scripts,
 /// exposing an <see cref="NpgsqlDataSource"/> every test in the collection shares.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>logging.pgsql</c> verifies at load time that <c>core.pgsql</c> already ran, so the order matters here, not just
+/// The <c>logging</c> scripts verify at load time that the <c>core</c> scripts already ran, so the order matters here, not just
 /// completeness.
 /// </para>
 /// <para>
@@ -23,7 +23,7 @@ namespace GoldBull.LogMgmt;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "Test fixture consumed via xUnit's ICollectionFixture, which requires a public type.")]
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-	Justification = "The executed text is this repo's own core.pgsql/logging.pgsql schema scripts, read from disk, never user input.")]
+	Justification = "The executed text is this repo's own core and logging schema scripts, read from disk, never user input.")]
 public sealed class LogMgmtPostgreSqlContainerFixture : IAsyncLifetime
 {
 	private const string SOLUTION_FILE_NAME = "dotnet-projects.slnx";
@@ -77,13 +77,15 @@ public sealed class LogMgmtPostgreSqlContainerFixture : IAsyncLifetime
 		await using (setupConnection.ConfigureAwait(false))
 		{
 			await setupConnection.OpenAsync().ConfigureAwait(false);
-			foreach (string scriptName in new[] { "core.pgsql", "logging.pgsql" })
+			foreach (string schema in new[] { "core", "logging" })
 			{
-				string script = await ReadSchemaScriptAsync(scriptName).ConfigureAwait(false);
-				NpgsqlCommand command = new(script, setupConnection);
-				await using (command.ConfigureAwait(false))
+				foreach (string script in await ReadSchemaScriptsAsync(schema).ConfigureAwait(false))
 				{
-					await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+					NpgsqlCommand command = new(script, setupConnection);
+					await using (command.ConfigureAwait(false))
+					{
+						await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+					}
 				}
 			}
 		}
@@ -91,12 +93,27 @@ public sealed class LogMgmtPostgreSqlContainerFixture : IAsyncLifetime
 		_dataSource = NpgsqlDataSource.Create(_container.GetConnectionString());
 	}
 
-	/// <summary>Reads one of this repository's schema scripts.</summary>
-	/// <param name="fileName">The script's file name under <c>database/postgresql</c>.</param>
-	/// <param name="cancellationToken">A token to observe while reading.</param>
-	/// <returns>A task completing with the script's text.</returns>
-	public static Task<string> ReadSchemaScriptAsync(string fileName, CancellationToken cancellationToken = default)
-		=> File.ReadAllTextAsync(Path.Combine(FindRepositoryRoot(), "database", "postgresql", fileName), cancellationToken);
+	/// <summary>Reads the scripts of one schema of this repository, in the order of their numbers.</summary>
+	/// <param name="schema">The schema's folder name under <c>database/postgresql</c>.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the text of each script, lowest number first.</returns>
+	public static async Task<IReadOnlyList<string>> ReadSchemaScriptsAsync(string schema, CancellationToken cancellationToken = default)
+	{
+		string folder = Path.Combine(FindRepositoryRoot(), "database", "postgresql", schema);
+		string[] paths = [.. Directory.GetFiles(folder, "*.pgsql").OrderBy(static path => int.Parse(Path.GetFileName(path).Split('-')[0], CultureInfo.InvariantCulture))];
+		if (paths.Length == 0)
+		{
+			throw new InvalidOperationException($"No schema script in '{folder}'.");
+		}
+
+		List<string> scripts = [];
+		foreach (string path in paths)
+		{
+			scripts.Add(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
+		}
+
+		return scripts;
+	}
 
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()

@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// The hidden flag of an instance as <c>workflow.pgsql</c> declares it: the column, the defaulted parameter each routine
+/// The hidden flag of an instance as the <c>workflow</c> scripts declare it: the column, the defaulted parameter each routine
 /// that writes or filters it takes, the result column of each routine that returns a snapshot, and what the routines
 /// answer when called.
 /// </summary>
