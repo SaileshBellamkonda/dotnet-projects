@@ -250,6 +250,25 @@ change, confirm no layering violation, build from the root (through the gate) an
   of the change in flight: delete it once executed or moved into a successor. A plan-set folder stays until its own
   tracker marks every group done. Do not duplicate one into the other.
 
+## Release notes
+
+Every release has one file, `release-notes/<version>.md`, and one line in `CHANGELOG.md` (newest first) that links to it.
+The file is also the body of the GitHub release, so its links are absolute URLs.
+
+Write them only when all of these hold:
+
+1. Every change planned for the release is implemented.
+2. Its unit and integration tests pass.
+3. The user has run the `build-and-publish` workflow manually and confirmed that the release notes should be created.
+   Ask; never infer that confirmation.
+
+Cover, in this order: highlights (the user's own words go here), breaking changes with what to do about each, upgrade
+steps (database included), then what was added, changed and fixed. Take the content from the commits since the previous
+release tag. Commit both files before the release is tagged.
+
+The user creates the release, which starts the package publish; an agent never does:
+`gh release create v<version> --notes-file release-notes/<version>.md`, with `--prerelease` for an alpha or beta.
+
 ## Commit messages
 
 - Conventional Commits `<type>(<scope>): <imperative summary>`. Types:
