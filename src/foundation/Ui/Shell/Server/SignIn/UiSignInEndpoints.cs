@@ -36,6 +36,28 @@ internal static class UiSignInEndpoints
 	}
 
 	/// <summary>
+	/// Gets the address of the start page: the path base of the request, or <c>/</c> when a redirect to it would leave the
+	/// origin of the application.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <returns>A path of this application, percent-encoded.</returns>
+	/// <remarks>
+	/// The shell checks the path base it takes from the configuration and from a forwarded header; one that the host's own
+	/// pipeline or its server set is checked here, where the redirect is built on it.
+	/// </remarks>
+	internal static string StartPage(HttpRequest request)
+	{
+		string start = $"{request.PathBase}/";
+
+		if (IsLocalUrl(start))
+		{
+			return start;
+		}
+
+		return "/";
+	}
+
+	/// <summary>
 	/// Gets where to send the user after signing in: the requested path when it stays inside the application, otherwise
 	/// the start page.
 	/// </summary>
@@ -50,7 +72,7 @@ internal static class UiSignInEndpoints
 	/// </remarks>
 	private static string ReturnAddress(HttpRequest request, string requested)
 	{
-		string start = $"{request.PathBase}/";
+		string start = StartPage(request);
 		string address = LocalReturnUrl.Normalize(requested, start);
 
 		// A Location header holds visible ASCII only; a browser sends the address percent-encoded.
@@ -59,7 +81,12 @@ internal static class UiSignInEndpoints
 			return start;
 		}
 
-		return StaysBelow(address, request.PathBase) ? address : start;
+		if (IsLocalUrl(address) && StaysBelow(address, request.PathBase))
+		{
+			return address;
+		}
+
+		return start;
 	}
 
 	private static bool StaysBelow(string address, PathString pathBase)
@@ -134,7 +161,7 @@ internal static class UiSignInEndpoints
 		if (IsDevelopmentMode(context) || context.User.Identity?.IsAuthenticated != true)
 		{
 			context.Response.Headers.CacheControl = "no-store";
-			context.Response.Redirect($"{context.Request.PathBase}/");
+			context.Response.Redirect(StartPage(context.Request));
 			return;
 		}
 
@@ -155,7 +182,7 @@ internal static class UiSignInEndpoints
 			return;
 		}
 
-		string start = $"{context.Request.PathBase}/";
+		string start = StartPage(context.Request);
 
 		if (IsDevelopmentMode(context))
 		{
@@ -180,6 +207,9 @@ internal static class UiSignInEndpoints
 		// Ends the session at the identity provider too, which sends the browser back to the start page.
 		await context.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme, properties).ConfigureAwait(false);
 	}
+
+	// The name is the one of ASP.NET Core's check: the code scan takes a method of this name as the guard of a redirect.
+	private static bool IsLocalUrl(string url) => LocalReturnUrl.IsLocal(url);
 
 	private static bool IsDevelopmentMode(HttpContext context)
 		=> context.RequestServices.GetRequiredService<UiShellServerSettings>().AuthenticationMode == UiAuthenticationMode.Development;
