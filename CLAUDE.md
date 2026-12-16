@@ -250,6 +250,20 @@ change, confirm no layering violation, build from the root (through the gate) an
   of the change in flight: delete it once executed or moved into a successor. A plan-set folder stays until its own
   tracker marks every group done. Do not duplicate one into the other.
 
+## Versions
+
+A version is `major.minor.patch`, with a pre-release suffix until it is released (`3.0.0-alpha.2`).
+
+- While `X.Y.Z` has only pre-releases, every change belongs to `X.Y.Z` and only the suffix moves (`alpha.2`, `alpha.3`,
+  `beta.1`, `rc.1`). The minor and patch versions do not change, not even for a breaking change.
+- Releasing `X.Y.Z` without a suffix closes it. The next change opens a new version: the next patch for a fix, the next
+  minor for a new feature.
+- The new version stays open until it is released. Later changes do not raise it again, except that a new feature turns
+  an open patch version into the next minor version.
+- A breaking change after a release needs a new major version: ask the user first.
+- A change to docs, CI or tests alone opens no new version.
+- The open version is `MajorVersion`, `MinorVersion` and `PatchVersion` in `Directory.Build.props`.
+
 ## Release notes
 
 Every release has one file, `release-notes/<version>.md`, and one line in `CHANGELOG.md` (newest first) that links to it.
@@ -264,7 +278,8 @@ Write them only when all of these hold:
 
 Cover, in this order: highlights (the user's own words go here), breaking changes with what to do about each, upgrade
 steps (database included), then what was added, changed and fixed. Take the content from the commits since the previous
-release tag. Commit both files before the release is tagged.
+release tag. Commit both files before the release is tagged. Leave out changes to agent
+instructions (this file and `.claude/`).
 
 The user creates the release, which starts the package publish; an agent never does:
 `gh release create v<version> --notes-file release-notes/<version>.md`, with `--prerelease` for an alpha or beta.
