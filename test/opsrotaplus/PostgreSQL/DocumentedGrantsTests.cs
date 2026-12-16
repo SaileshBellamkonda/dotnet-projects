@@ -29,6 +29,7 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		"GRANT EXECUTE ON ALL ROUTINES IN SCHEMA CORE TO app_role",
 		"REVOKE EXECUTE ON PROCEDURE core.sp_record_row_access_set(TEXT, TEXT, JSONB[], INTERVAL) FROM app_role",
 		"GRANT USAGE ON SCHEMA core, opsrotaplus TO app_role",
+		"GRANT EXECUTE ON FUNCTION core.get_version(), opsrotaplus.get_version() TO app_role",
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON core.users, core.groups TO app_role",
 		"GRANT SELECT, INSERT, DELETE ON core.group_members TO app_role",
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotaplus.shift_roster, opsrotaplus.escalation_matrix, opsrotaplus.automation_rules TO app_role",
