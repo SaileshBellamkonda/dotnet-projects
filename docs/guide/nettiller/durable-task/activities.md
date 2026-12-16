@@ -507,7 +507,7 @@ The contracts follow the conventions of [`authoring.md`](../../dtfx/authoring.md
   `BaseResult` (each carries an `AdditionalData` bag); shared parts (`DeviceTargetV2`, `DeviceConfigGuardV2`,
   `ConfigChangeV2`, and so on) are plain positional records. `NetTillerActivityContractTests` pins that every activity
   takes one `*RequestV2` and returns a `Task` of a `V2` type, that every `*RequestV2` derives `BaseInput`, every
-  `*ResultV2` (and `DeviceConfigSnapshotV2`) derives `BaseResult`, and that none is sealed.
+  `*ResultV2` (and `DeviceConfigSnapshotV2`) derives `BaseResult`, and that every exported `V2` record is sealed.
 - Positional records for required members, `init` properties for optional ones. **No member typed `object`, an
   interface or an abstract type**: every DTO must round-trip through `TypelessJsonDataConverter`. Collections are
   `IReadOnlyList<T>` and `Dictionary<,>`. Payloads are text: output, configuration and parsed values are `string`,
