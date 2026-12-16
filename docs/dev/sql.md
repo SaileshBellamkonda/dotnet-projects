@@ -45,7 +45,7 @@ exception: a name that is a reserved word and had to be quoted may be renamed.
 **Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
 `uuidv7()` is not used while 16 is the minimum.
 
-**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. `core.pgsql` creates it
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. The core scripts create it
 behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
 neither create it nor grant it anything.
 
@@ -108,7 +108,7 @@ The exemption, its criteria and where it must be declared are the skill's "Hot-p
 exhaustive: adding a table to it requires the same review as changing this document. `SqlStandardsConformanceTests` holds
 a copy of this list, of the audited tables and of the append-only tables, so they change together.
 
-**How `workflow.pgsql` applies row-access auditing** (its schema header says the same):
+**How the `workflow` scripts apply row-access auditing** (the schema header says the same):
 
 - The hot-path tables are exempt on their own runtime-dispatch read and write path only. Every field of theirs that a
   person or an API can read is also reachable through an audited `fn_*` function.

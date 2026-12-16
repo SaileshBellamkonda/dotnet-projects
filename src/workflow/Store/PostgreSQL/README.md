@@ -35,12 +35,12 @@ copied into your project. Take them from the package: a `.nupkg` is a zip file, 
 ```
 
 (`dotnet nuget locals global-packages --list` shows the global packages folder.) From the version folder above, run
-`core.pgsql` first, as a superuser or as a role described in the database setup guide. With more than one GoldBull store
-in a database, run `core.pgsql` only once.
+the scripts of `core/` first, as a superuser or as a role described in the database setup guide. With more than one
+GoldBull store in a database, run the core scripts only once.
 
 ```bash
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core.pgsql
-psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 ```
 
 A database built from an earlier version of the scripts is rebuilt, not migrated. The application's role needs grants,

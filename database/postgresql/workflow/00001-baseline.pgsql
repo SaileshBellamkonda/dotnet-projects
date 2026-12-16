@@ -5,10 +5,11 @@
 --                 engine's own IWorkflowStore contract, not modeled on a third-party durable-execution storage
 --                 provider's table shape.
 -- Version:        2.24.0
--- Dependencies:   core.pgsql (schema core, role goldbull_owner, core.get_actor(), core.update_audit_columns(),
---                 core.sp_record_row_access_set(...) and the uuid-ossp extension). Run it as a superuser,
---                 or as a role that is already a member of goldbull_owner and may create schemas in the database.
---                 Requires PostgreSQL 16 or later (primary keys of partitioned tables, DETACH PARTITION CONCURRENTLY).
+-- Dependencies:   the core scripts, database/postgresql/core (schema core, role goldbull_owner, core.get_actor(),
+--                 core.update_audit_columns(), core.sp_record_row_access_set(...) and the uuid-ossp extension).
+--                 Run it as a superuser, or as a role that is already a member of goldbull_owner and may create schemas
+--                 in the database. Requires PostgreSQL 16 or later (primary keys of partitioned tables, DETACH
+--                 PARTITION CONCURRENTLY).
 -- Last Updated:   2026-12-09
 -- ====================================================================================================
 
@@ -28,7 +29,7 @@ BEGIN
 		OR to_regprocedure('core.update_audit_columns()') IS NULL
 		OR to_regprocedure('core.sp_record_row_access_set(text,text,jsonb[],interval)') IS NULL
 		OR to_regprocedure('public.uuid_generate_v4()') IS NULL THEN
-		RAISE EXCEPTION 'The workflow schema requires the core schema, its owner role, audit routines and extensions. Run core.pgsql first.'
+		RAISE EXCEPTION 'The workflow schema requires the core schema, its owner role, audit routines and extensions. Run the core scripts (database/postgresql/core) first.'
 			USING ERRCODE = 'undefined_object';
 	END IF;
 END

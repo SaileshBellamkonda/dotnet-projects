@@ -29,7 +29,7 @@
 | Contract | `Workflow.Abstractions` | The storage SPI and the wire/persistence model, plus the shared infrastructure meter. Zero `PackageReference`. |
 | Library | `Workflow` | The engine itself: authoring base types, dispatch/replay, the work-item pump, `WorkflowClient`. No storage or transport of its own. |
 | Library | `Workflow.Api` | The REST API, packaged as a library with no entry point — a host composes it with a storage provider. |
-| Library | `Workflow.Store.PostgreSQL` | The primary storage provider, against `database/postgresql/workflow.pgsql`. |
+| Library | `Workflow.Store.PostgreSQL` | The primary storage provider, against the scripts in `database/postgresql/workflow/`. |
 | Library | `Workflow.Store.Http` | The second storage provider: an `IWorkflowStore` that forwards onto a remote deployment's store plane over HTTP, for a worker that can't reach PostgreSQL directly. |
 | Library | `Workflow.Store.ConformanceKit` | The shared test-only suite that runs the same behavioural contract against every storage provider. |
 | Library | `Workflow.Api.Client` | The hand-written Refit client for the REST API. Declares no `ProjectReference` at all. |

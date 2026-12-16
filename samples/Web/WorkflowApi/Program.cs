@@ -95,9 +95,9 @@ public sealed class Program
 		}
 
 		// Opt-in: API keys issued at run time (the admin plane's key routes) need one database to keep them in, shared by
-		// every hub; any database with workflow.pgsql applied will do, a hub's own included. Without it only the statically
-		// configured keys authenticate and those routes answer 501. A bare string, like the telemetry endpoint above.
-		// The store also needs a pepper, ApiKeyStore:Pepper (32 random bytes or more as base64): take it from a secret
+		// every hub; any database with the workflow scripts applied will do, a hub's own included. Without it only the
+		// statically configured keys authenticate and those routes answer 501. A bare string, like the telemetry endpoint
+		// above. The store also needs a pepper, ApiKeyStore:Pepper (32 random bytes or more as base64): take it from a secret
 		// source such as the environment variable ApiKeyStore__Pepper, never from a committed settings file, and give every
 		// instance the same one. Without it the host does not start.
 		string? apiKeyConnectionString = builder.Configuration["ApiKeyStore:ConnectionString"];

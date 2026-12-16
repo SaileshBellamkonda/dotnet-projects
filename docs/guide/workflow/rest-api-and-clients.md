@@ -477,7 +477,7 @@ bearer authentication only (§3) — an API key, including one this plane just i
 - `POST /admin/create` — creates a task hub's backing resources.
 - `DELETE /admin` — deletes a task hub. Also revokes every key listed for the route's own `{taskHub}` segment, since a
   dynamic key is addressed by that segment, which can differ from the store's `HubName`; the PostgreSQL store itself
-  deactivates the keys of a hub it has a row for (`workflow.pgsql`'s `SP_DELETE_HUB`).
+  deactivates the keys of a hub it has a row for (`SP_DELETE_HUB` of the `workflow` scripts).
 - `POST /admin/keys` — issues an API key. A raw key is `wfk_`, a 12-character public id, `_` and the secret; the first
   16 characters are shown in listings and the secret never is. How the PostgreSQL key store keeps and verifies it, and
   what it needs from the host, is [below](#keys-of-the-postgresql-key-store).

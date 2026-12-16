@@ -26,13 +26,13 @@ Open the screens at `http://localhost:5281`; the API is at `http://localhost:528
 address and open at the Orders hub, `http://localhost:5281/hubs/orders`; the other hubs are at
 `http://localhost:5281/hubs/support` and `http://localhost:5281/hubs/platform`. The hub switcher in the header moves
 between the three. The demo starts a
-`postgres:16-alpine` container, applies `core.pgsql` and `workflow.pgsql` to it and removes it when you stop the demo.
+`postgres:16-alpine` container, applies the `core` and `workflow` scripts to it and removes it when you stop the demo.
 **No data survives a stop.**
 
 ## Start it on your own database
 
-Apply `core.pgsql`, then `workflow.pgsql`, as [database setup](../database-setup.md) says, and give the demo the
-connection string:
+Apply the `core` scripts, then the `workflow` scripts, as [database setup](../database-setup.md) says, and give the demo
+the connection string:
 
 ```bash
 export Demo__PostgreSql__ConnectionString='Host=localhost;Database=workflow_demo;Username=...;Password=...'

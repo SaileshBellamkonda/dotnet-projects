@@ -7,7 +7,7 @@ namespace GoldBull.Workflow.Store.Internal;
 
 /// <summary>
 /// The two halves of the change feed's wire format that live in C#: the name of a hub's channel and the reading of a
-/// notification, each mirroring a function of <c>workflow.pgsql</c>.
+/// notification, each mirroring a function of the workflow scripts.
 /// </summary>
 internal static class ChangeNotifications
 {

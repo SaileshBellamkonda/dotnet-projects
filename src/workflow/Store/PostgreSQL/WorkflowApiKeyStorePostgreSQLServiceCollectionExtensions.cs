@@ -42,7 +42,7 @@ public static class WorkflowApiKeyStorePostgreSQLServiceCollectionExtensions
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configureOptions"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// Prerequisite: an <see cref="NpgsqlDataSource"/> must already be registered in the DI container (either as
-	/// default or keyed), and the target database must already have <c>workflow.pgsql</c> applied.
+	/// default or keyed), and the target database must already have the workflow scripts applied.
 	/// <para>
 	/// The options are validated when the host starts: a missing or short pepper, and a platform without HMAC-SHA3-256 (the
 	/// store runs on Linux with OpenSSL 1.1.1 or later and on Windows build 25324 or later), fail the start with an

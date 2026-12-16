@@ -25,7 +25,7 @@ benchmark/   # BenchmarkDotNet projects mirroring test/ (`.Benchmarks` suffix); 
 samples/     # Demo apps (Web), the UI shell samples (ShellApp, CustomHost), the NetTiller sample (a library of verbs) and its Workflow/DTFx satellites — not packaged, not part of src/ layering
 test/        # Mirrors src/ layout 1:1; test projects add a .Tests suffix; test/architecture enforces the rules below
 build/       # MSBuild property/target injection (namespace derivation, centrally-injected references, etc.)
-database/postgresql/   # Schema scripts: core, logging, opsrotaplus, workflow
+database/postgresql/   # Schema scripts, one folder per schema: core, logging, opsrotaplus, workflow
 docs/guide/  # Usage guide, published to GitHub Pages
 docs/dev/    # Contributor docs: the authoritative standards of this repository, process and internals
 ```

@@ -52,7 +52,7 @@ build-time guarantee.
 | If you need... | Use |
 |---|---|
 | `DurableTask.Core` itself: `TaskHubClient`, a Durable Task server, the LLL REST API and UI | DTFx |
-| This repository's own store (`database/postgresql/workflow.pgsql`, or the HTTP store), REST API and Blazor screens | Workflow |
+| This repository's own store (`database/postgresql/workflow/`, or the HTTP store), REST API and Blazor screens | Workflow |
 | Durable entities (single-writer actors addressed by name and key) | Workflow: `EntityBase`; `DTFx.Core` has no entity type |
 | A generic data, HTTP, mail or SSH integration | Either: `DTFx.Activities.*` or `Workflow.Steps.*` |
 | The NetTiller or ServiceNow automation | Either: `NetTiller.DTFx*` / `ServiceNow.DTFx*`, or `NetTiller.Workflow*` / `ServiceNow.Workflow*` |

@@ -34,17 +34,17 @@ copied into your project. Take them from the package: a `.nupkg` is a zip file, 
 ```
 
 (`dotnet nuget locals global-packages --list` shows the global packages folder.) From the version folder above, run
-`core.pgsql` first, as a superuser or as a role described in the database setup guide. With more than one GoldBull store
-in a database, run `core.pgsql` only once.
+the scripts of `core/` first, as a superuser or as a role described in the database setup guide. With more than one
+GoldBull store in a database, run the core scripts only once.
 
 ```bash
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core.pgsql
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging/00001-baseline.pgsql
 ```
 
-The scripts create the `uuid-ossp` and `hstore` extensions. The application's role needs its own grants on the
-`logging` schema. Partitions are monthly: `logging.pgsql` creates the previous, current and next three months. Schedule
-`CALL logging.sp_ensure_partitions(1, 3);` monthly. The store also calls it once when a write finds no partition.
+The scripts create the `uuid-ossp` and `hstore` extensions. The application's role needs its own grants on the `logging`
+schema. Partitions are monthly: the `logging` scripts create the previous, current and next three months. Schedule `CALL
+logging.sp_ensure_partitions(1, 3);` monthly. The store also calls it once when a write finds no partition.
 
 ## Works with
 

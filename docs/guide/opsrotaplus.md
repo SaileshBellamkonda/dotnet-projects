@@ -241,7 +241,7 @@ code on top of the store and the notification services. An implementation is exp
 
 ## Database
 
-The store needs PostgreSQL 16 or later and two scripts, `core.pgsql` then `opsrotaplus.pgsql`, which the
+The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrotaplus` scripts, which the
 `GoldBull.OpsRotaPlus.PostgreSQL` package carries. [Database setup](database-setup.md) describes how to run them, the
 [grants the application role needs](database-setup.md#routine-privileges) and the
 [data source](database-setup.md#opsrotaplus-data-source).

@@ -10,8 +10,9 @@
 --                 included. The application role needs INSERT and SELECT on logging.logs only. Detaching or dropping a
 --                 partition is not a row operation, so the trigger does not stand in the way of retention.
 -- Version:        2.3.0
--- Dependencies:   core.pgsql (schema core, role goldbull_owner, core.get_actor()). Run it as a superuser, or as a role
---                 that is already a member of goldbull_owner and may create schemas in the database and extensions.
+-- Dependencies:   the core scripts, database/postgresql/core (schema core, role goldbull_owner, core.get_actor()).
+--                 Run it as a superuser, or as a role that is already a member of goldbull_owner and may create schemas
+--                 in the database and extensions.
 -- Last Updated:   2026-12-08
 -- ====================================================================================================
 
@@ -29,7 +30,7 @@ BEGIN
 	IF to_regnamespace('core') IS NULL
 		OR to_regrole('goldbull_owner') IS NULL
 		OR to_regprocedure('core.get_actor()') IS NULL THEN
-		RAISE EXCEPTION 'The logging schema requires the core schema, its owner role and core.get_actor(). Run core.pgsql first.'
+		RAISE EXCEPTION 'The logging schema requires the core schema, its owner role and core.get_actor(). Run the core scripts (database/postgresql/core) first.'
 			USING ERRCODE = 'undefined_object';
 	END IF;
 END

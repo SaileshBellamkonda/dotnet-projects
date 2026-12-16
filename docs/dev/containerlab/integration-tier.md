@@ -77,7 +77,7 @@ registers the real `NetTiller.Workflow` workflows and the real `NetTiller.Workfl
 domains, and a client. It is a **thin layer over `WorkflowIntegrationHost`**, the composition root every other test of
 the project uses, over the project's one shared PostgreSQL container, the xUnit assembly fixture
 `NetTillerPostgreSqlFixture` (a `postgres:16-alpine` Testcontainers container, or the image named by
-`NETTILLER_IT_POSTGRES_IMAGE`, with the `core.pgsql` and `workflow.pgsql` scripts of `database/postgresql` applied). Each host
+`NETTILLER_IT_POSTGRES_IMAGE`, with the `core` and `workflow` scripts of `database/postgresql` applied). Each host
 gets a hub name of its own over that database, so tests never see each other's workflows. There is no in-memory
 workflow store, so every test that starts a host needs Docker: the host asks the assembly fixture for the database when
 it starts, and a test is skipped when no Docker engine answers and failed when an engine answers but the container

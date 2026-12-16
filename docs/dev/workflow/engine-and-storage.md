@@ -3,7 +3,7 @@
 > **Scope**: How the workflow engine actually executes and persists work — the three dispatch loops in
 > `src/workflow/Workflow/Engine/`, the deterministic-replay model, durable entities, the `IWorkflowStore` SPI
 > (`src/workflow/Abstractions/Store/`), and its two storage providers: PostgreSQL (`src/workflow/Store/PostgreSQL/`,
-> `database/postgresql/workflow.pgsql`) and the HTTP passthrough (`src/workflow/Store/Http/`). Not covered here:
+> `database/postgresql/workflow/`) and the HTTP passthrough (`src/workflow/Store/Http/`). Not covered here:
 > authoring workflows/steps/entities from a consumer's point of view (`docs/guide/workflow/authoring-guide.md`), the
 > REST API and its clients (`docs/guide/workflow/rest-api-and-clients.md`), or the Blazor screens
 > (`docs/guide/ui/workflow-screens.md`).
@@ -541,12 +541,12 @@ no `"backlogQueueSize":0` — so "empty entity" is expressible as the simultaneo
 than going through any serializer (least of all the pluggable payload one), because the field names are a contract and a
 serializer's naming policy would silently make every entity invisible to every query; it escapes the holder's id, so
 that any instance id leaves the status readable. `FN_GET_ENTITY`, `FN_QUERY_ENTITIES`, `FN_COUNT_ENTITIES`,
-`FN_LIST_ENTITIES_FOR_CLEANUP` and `SP_APPLY_ENTITY_CLEANUP` in `workflow.pgsql` are the readers. They read the status
-as JSON through `FN_TRY_JSONB`, which gives `NULL` instead of an error for text that is not JSON: such a status is no
-entity, no lock and no backlog, and is also never taken for an empty entity. This whole mechanism exists for one reason:
-an entity has no dedicated table, so everything a dashboard needs to know about one — does it exist, is it locked, does
-it have queued work — has to be answerable from columns an ordinary workflow execution already has, and custom status is
-the one free-form column available.
+`FN_LIST_ENTITIES_FOR_CLEANUP` and `SP_APPLY_ENTITY_CLEANUP` in the `workflow` scripts are the readers. They read the
+status as JSON through `FN_TRY_JSONB`, which gives `NULL` instead of an error for text that is not JSON: such a status
+is no entity, no lock and no backlog, and is also never taken for an empty entity. This whole mechanism exists for one
+reason: an entity has no dedicated table, so everything a dashboard needs to know about one — does it exist, is it
+locked, does it have queued work — has to be answerable from columns an ordinary workflow execution already has, and
+custom status is the one free-form column available.
 
 **Calling an entity from outside a workflow.** A call needs a caller that can be replied to, so
 `AddEntityCallWorkflow()` registers a built-in workflow (`WorkflowConstants.WORKFLOW_ENTITY_CALL_NAME`) whose input is
@@ -632,7 +632,8 @@ insert on every retry. A database built by an earlier version of the script keep
 Which of these tables are hot-path or append-only, and how access to them is audited, is in
 [SQL standards](../sql.md#hot-path-runtime-tables).
 
-**Schema version.** The header of `workflow.pgsql` states the current version of the schema.
+**Schema version.** The header of `database/postgresql/workflow/00001-baseline.pgsql` states the current version of the
+schema.
 
 **Row-lock order.** The routines take the rows of the instances they write in the one order that
 [SQL standards](../sql.md#row-lock-order) define, with a bounded repeat inside the routine when a key appears late. What
@@ -855,7 +856,7 @@ no two lockers can ever simultaneously be holding what the other is waiting on n
 
 ### Row-access-auditing convention
 
-The rule, the hot-path exemption and how `workflow.pgsql` applies both are in
+The rule, the hot-path exemption and how the `workflow` scripts apply both are in
 [SQL standards](../sql.md#hot-path-runtime-tables).
 
 ## 7. The HTTP store provider
@@ -874,4 +875,4 @@ Moved to [workflow/store-and-observability.md](../../guide/workflow/store-and-ob
 - [`docs/guide/workflow/rest-api-and-clients.md`](../../guide/workflow/rest-api-and-clients.md) — `Workflow.Api` and
   `Workflow.Api.Client`, the layer built on top of `IWorkflowClient`/`IWorkflowStore`.
 - [`docs/guide/ui/workflow-screens.md`](../../guide/ui/workflow-screens.md) — the Blazor screens.
-- [`docs/dev/sql.md`](../sql.md) — repo-wide PostgreSQL conventions `workflow.pgsql` follows.
+- [`docs/dev/sql.md`](../sql.md) — repo-wide PostgreSQL conventions the `workflow` scripts follow.

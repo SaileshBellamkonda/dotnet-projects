@@ -6,21 +6,22 @@ partitioned tables are under [Partitioned Tables](https://github.com/SaileshBell
 
 ## Script Execution Order
 
-Schema scripts have dependencies. Run in this order:
+Each schema has a folder of numbered scripts. Run every script of a folder in number order, and the folders in this
+order:
 
 ```
-1. core.pgsql        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
-2. logging.pgsql     → Requires: core.pgsql
-3. opsrotaplus.pgsql → Requires: core.pgsql
-4. workflow.pgsql    → Requires: core.pgsql
+1. core/        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
+2. logging/     → Requires: core/
+3. opsrotaplus/ → Requires: core/
+4. workflow/    → Requires: core/
 ```
 
 Each script self-validates dependencies at the top using a `DO $$ BEGIN ... END $$;` block.
 
 Run the scripts as a superuser, or as a role that was already granted `goldbull_owner` and may create schemas in the
-database and extensions. `core.pgsql` creates `goldbull_owner` (`NOLOGIN`) when it is missing, but `CREATEROLE` alone is
-not enough on PostgreSQL 16, because the creator of a role is not a member of it. For a runner that is not a superuser, an
-administrator therefore creates and grants the role first:
+database and extensions. The core scripts create `goldbull_owner` (`NOLOGIN`) when it is missing, but `CREATEROLE` alone
+is not enough on PostgreSQL 16, because the creator of a role is not a member of it. For a runner that is not a
+superuser, an administrator therefore creates and grants the role first:
 
 ```sql
 CREATE ROLE goldbull_owner NOLOGIN;
@@ -30,29 +31,29 @@ GRANT goldbull_owner TO deployer;
 Run the scripts with `psql`, in that order:
 
 ```bash
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core.pgsql
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging.pgsql
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/opsrotaplus.pgsql
-psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 -f database/postgresql/opsrotaplus/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 ```
 
-`--single-transaction` runs `workflow.pgsql` as one transaction, so a failed run leaves nothing behind.
+`--single-transaction` runs the workflow script as one transaction, so a failed run leaves nothing behind.
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
 mounted `.pgsql` file needs a small `.sh` wrapper that runs the `psql` commands above on each file in order, adding
 `--username "$POSTGRES_USER" --dbname "$POSTGRES_DB"`.
 
-A database built from an earlier version of a script is rebuilt, not migrated. Over such a database `workflow.pgsql` can
-stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`: create a new database and run the
-scripts on it.
+A database built from an earlier version of a script is rebuilt, not migrated. Over such a database the workflow script
+can stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`: create a new database and
+run the scripts on it.
 
 ## Scripts in the packages
 
-| Package | Scripts, in the order to run them |
+| Package | Script folders, in the order to run them |
 |---|---|
-| `GoldBull.Workflow.Store.PostgreSQL` | `core.pgsql`, `workflow.pgsql` |
-| `GoldBull.LogMgmt.PostgreSQL` | `core.pgsql`, `logging.pgsql` |
-| `GoldBull.OpsRotaPlus.PostgreSQL` | `core.pgsql`, `opsrotaplus.pgsql` |
+| `GoldBull.Workflow.Store.PostgreSQL` | `core/`, `workflow/` |
+| `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
+| `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 
 Installing a package adds nothing to your project or your build output. After a restore the files are in the global
 packages folder (`dotnet nuget locals global-packages --list` names it):
@@ -62,7 +63,7 @@ packages folder (`dotnet nuget locals global-packages --list` names it):
 ```
 
 A `.nupkg` is also a zip file, so a downloaded package can be unpacked directly. Take the scripts from the same version as
-the packages you run, and run `core.pgsql` once when you use more than one store.
+the packages you run, and run the core scripts once when you use more than one store.
 
 ## OpsRotaPlus data source
 
@@ -78,7 +79,7 @@ automation rules return at most 100,000 rows, and throw `InvalidOperationExcepti
 ## Routine privileges
 
 PostgreSQL makes a routine executable by every role (`PUBLIC`) when it is created, and a `SECURITY DEFINER` routine runs
-with the rights of its owner. `core.pgsql`, `logging.pgsql` and `workflow.pgsql` therefore revoke `EXECUTE` from `PUBLIC`
+with the rights of its owner. The `core`, `logging` and `workflow` scripts therefore revoke `EXECUTE` from `PUBLIC`
 on every `SECURITY DEFINER` routine of their schema and grant it to no one. The objects of all four schemas belong to
 `goldbull_owner`, and so do the monthly partitions the `workflow` and `logging` routines create. Any other role, the
 application's own role included, needs an explicit grant:
@@ -181,9 +182,9 @@ The value is a label for the audit trail, not authentication, and may be at most
 
 ## Log partitions
 
-`logging.logs` is partitioned by month on `timestamp`; it needs no `pg_partman` or other extension. `logging.pgsql`
-creates the previous month, the current one and the next three. Schedule this monthly, so that the months ahead exist
-(the LogMgmt PostgreSQL writer also calls it once after a write finds no partition):
+`logging.logs` is partitioned by month on `timestamp`; it needs no `pg_partman` or other extension. The `logging`
+scripts create the previous month, the current one and the next three. Schedule this monthly, so that the months ahead
+exist (the LogMgmt PostgreSQL writer also calls it once after a write finds no partition):
 
 ```sql
 CALL logging.sp_ensure_partitions(1, 3);
@@ -199,7 +200,8 @@ DROP TABLE logging.logs_yyyy_mm;
 
 ## Extensions Used
 
-The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` — these are idempotent and safe to re-run. `workflow.pgsql` creates none:
+The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` — these are idempotent and safe to
+re-run. The `workflow` scripts create none:
 
 | Extension | Purpose | Used In |
 |-----------|---------|---------|

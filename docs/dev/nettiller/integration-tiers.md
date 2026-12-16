@@ -240,23 +240,24 @@ status text and the captured RouterOS 7 sessions. The test-only packages are FxS
 to the TestKit's own internals ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). The
 root namespace is `GoldBull.Integration.NetTiller.Workflow`.
 
-**One PostgreSQL container for the assembly.** `NetTillerPostgreSqlFixture` is an xunit assembly fixture
-(`[assembly: AssemblyFixture]` in `Fixtures/WorkflowAssemblyFixtures.cs`) over a throwaway `postgres:16-alpine` container
-(`NETTILLER_IT_POSTGRES_IMAGE` replaces the image; `database/postgresql/core.pgsql` then `workflow.pgsql` are applied). Its
-`InitializeAsync` is empty, so a run that filters the Docker tiers out never touches Docker; the first test that needs a
-database starts the one container, and every later caller shares it. Each `WorkflowIntegrationHost` gets a hub of its own
-(`nt-it-<guid>`), never a database per test, so tests cannot see each other's workflows. The fixture never throws and
-follows the rule of [section 13.6](#136-the-standalone-integration-project-testnettillerintegrationstandalone): when no
-Docker engine answers the tests **skip** with the probe's reason (the only skip), and when an engine answers, a container
-that cannot be started or prepared within its 120 second bound **fails** them, as does a probe that throws and an image
-setting that is not a valid image reference (decided before Docker is contacted; a blank value means the default and a
-padded one is trimmed). A test class either takes `NetTillerPostgreSqlFixture` and starts its host in its own
-`InitializeAsync` (where it may skip), or uses a class fixture derived from `PostgreSqlHostFixture` (`WorkflowFixture`,
-`PortDownFixture`, `KernelPortDownFixture`) or the Telnet gate fixture; such a class fixture cannot skip in its own
-`InitializeAsync` (xunit reports that as a failure), so its `Host` getter raises the skip or the failure inside the test.
-The server and the probe come in through an internal constructor, so `NetTillerPostgreSqlFixtureTests` drives these rules
-without Docker: no engine is a skip that names `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` and creates no server; a server
-that cannot start, a start that times out and a probe that throws are failures; several resolutions share one start;
+**One PostgreSQL container for the assembly.** `NetTillerPostgreSqlFixture` is an xunit assembly fixture (`[assembly:
+AssemblyFixture]` in `Fixtures/WorkflowAssemblyFixtures.cs`) over a throwaway `postgres:16-alpine` container
+(`NETTILLER_IT_POSTGRES_IMAGE` replaces the image; the `core` then the `workflow` scripts of `database/postgresql` are
+applied). Its `InitializeAsync` is empty, so a run that filters the Docker tiers out never touches Docker; the first
+test that needs a database starts the one container, and every later caller shares it. Each `WorkflowIntegrationHost`
+gets a hub of its own (`nt-it-<guid>`), never a database per test, so tests cannot see each other's workflows. The
+fixture never throws and follows the rule of [section
+13.6](#136-the-standalone-integration-project-testnettillerintegrationstandalone): when no Docker engine answers the
+tests **skip** with the probe's reason (the only skip), and when an engine answers, a container that cannot be started
+or prepared within its 120 second bound **fails** them, as does a probe that throws and an image setting that is not a
+valid image reference (decided before Docker is contacted; a blank value means the default and a padded one is trimmed).
+A test class either takes `NetTillerPostgreSqlFixture` and starts its host in its own `InitializeAsync` (where it may
+skip), or uses a class fixture derived from `PostgreSqlHostFixture` (`WorkflowFixture`, `PortDownFixture`,
+`KernelPortDownFixture`) or the Telnet gate fixture; such a class fixture cannot skip in its own `InitializeAsync`
+(xunit reports that as a failure), so its `Host` getter raises the skip or the failure inside the test. The server and
+the probe come in through an internal constructor, so `NetTillerPostgreSqlFixtureTests` drives these rules without
+Docker: no engine is a skip that names `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` and creates no server; a server that
+cannot start, a start that times out and a probe that throws are failures; several resolutions share one start;
 disposing disposes only a server that was created.
 
 **Parallelism.** The `Port/Down` matrix classes (`PortDown/PortDown{Simulated,Kernel}*Tests`) run in parallel on the one

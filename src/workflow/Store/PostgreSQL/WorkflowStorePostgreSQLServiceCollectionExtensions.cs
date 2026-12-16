@@ -59,7 +59,7 @@ public static class WorkflowStorePostgreSQLServiceCollectionExtensions
 	/// <remarks>
 	/// <para>
 	/// Prerequisite: an <see cref="NpgsqlDataSource"/> must already be registered in the DI container (either as
-	/// default or keyed), and the target database must already have <c>workflow.pgsql</c> applied.
+	/// default or keyed), and the target database must already have the workflow scripts applied.
 	/// </para>
 	/// <para>
 	/// The options are checked when the store is resolved: a value <see cref="PostgreSqlWorkflowStoreOptions"/> documents as

@@ -3,8 +3,8 @@
 -- Purpose:        Assignment groups, shift rosters, escalation matrices and automation rules for on-call rotation and
 --                 incident management.
 -- Version:        2.5.0
--- Dependencies:   core.pgsql (schema core, role goldbull_owner, core.get_actor(),
---                 core.update_audit_columns(), core.users, core.groups). It creates the
+-- Dependencies:   the core scripts, database/postgresql/core (schema core, role goldbull_owner,
+--                 core.get_actor(), core.update_audit_columns(), core.users, core.groups). It creates the
 --                 uuid-ossp (uuid_generate_v4() keys) and btree_gist (shift overlap exclusion) extensions.
 --                 Run it as a superuser, or as a role that is already a member of goldbull_owner and may create schemas
 --                 in the database and extensions.
@@ -24,19 +24,19 @@ BEGIN
 
 	IF to_regnamespace('core') IS NULL
 		OR to_regrole('goldbull_owner') IS NULL THEN
-		RAISE EXCEPTION 'The opsrotaplus schema requires the core schema and its owner role. Run core.pgsql first.'
+		RAISE EXCEPTION 'The opsrotaplus schema requires the core schema and its owner role. Run the core scripts (database/postgresql/core) first.'
 			USING ERRCODE = 'undefined_object';
 	END IF;
 
 	IF to_regprocedure('core.get_actor()') IS NULL
 		OR to_regprocedure('core.update_audit_columns()') IS NULL THEN
-		RAISE EXCEPTION 'The opsrotaplus schema requires core.get_actor() and core.update_audit_columns(). Run core.pgsql first.'
+		RAISE EXCEPTION 'The opsrotaplus schema requires core.get_actor() and core.update_audit_columns(). Run the core scripts (database/postgresql/core) first.'
 			USING ERRCODE = 'undefined_function';
 	END IF;
 
 	IF to_regclass('core.users') IS NULL
 		OR to_regclass('core.groups') IS NULL THEN
-		RAISE EXCEPTION 'The opsrotaplus schema requires the tables core.users and core.groups. Run core.pgsql first.'
+		RAISE EXCEPTION 'The opsrotaplus schema requires the tables core.users and core.groups. Run the core scripts (database/postgresql/core) first.'
 			USING ERRCODE = 'undefined_table';
 	END IF;
 END
@@ -809,7 +809,7 @@ COMMENT ON TRIGGER tr_automation_rules_audit_columns
 -- ====================================================================================================
 -- Ownership and privileges	:the opsrotaplus routines
 -- Purpose	:Gives every routine of the opsrotaplus schema to goldbull_owner, and revokes EXECUTE from PUBLIC on each
--- 			 SECURITY DEFINER one (see core.pgsql). The schema has none today: the escalation target trigger function is
+-- 			 SECURITY DEFINER one (see the core scripts). The schema has none today: the escalation target trigger function is
 -- 			 SECURITY INVOKER. The routine list comes from pg_proc, so a routine added above is covered, and re-running the
 -- 			 script is harmless.
 -- 			 The only dynamic text is the catalog's own routine signature, never caller input.

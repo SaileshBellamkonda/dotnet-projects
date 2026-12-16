@@ -608,8 +608,8 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 - The `README.md` in a packable project's folder is packed as the package's read-me
   (`build/BeforeMicrosoftNETSdkTargets.props`); a project that sets `PackageReadmeFile` itself packs its own item.
   `PackageDescriptionRuleTests` and `Test-PackageContent.ps1` fail for a package without one.
-- The three PostgreSQL store packages carry their schema scripts under `database/postgresql/`, linked from the
-  repository's folder by their project files and listed in `package-content.json`.
+- The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
+  schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
 - Internal `GoldBull.*` package dependencies generated from a `ProjectReference` are bounded to
   `[currentVersion,nextMajor.0.0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the

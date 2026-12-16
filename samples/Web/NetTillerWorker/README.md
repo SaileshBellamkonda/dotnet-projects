@@ -188,8 +188,9 @@ EOF
 ```bash
 # Terminal 1: a Workflow.Api deployment (HTTPS on https://localhost:5443 with the approvals demo profile, PostgreSQL storage).
 # The API refuses to start without a task hub that has a connection string, and the hub's name is the worker's WorkflowWorker:HubName.
-# The workflow database must exist with core.pgsql and workflow.pgsql applied (database/postgresql). The API key is one you make up
-# (openssl rand -hex 32), given to the API here and to the worker below as WorkflowWorker__ApiKey; the authority and audience are the ones of your identity provider.
+# The workflow database must exist with the core and workflow scripts applied (database/postgresql). The API key is one
+# you make up (openssl rand -hex 32), given to the API here and to the worker below as WorkflowWorker__ApiKey; the
+# authority and audience are the ones of your identity provider.
 export WorkflowApi__Authentication__Authority="https://your-identity-provider"
 export WorkflowApi__Authentication__Audience="your-api-audience"
 export WorkflowApi__Authentication__ApiKeys__0__Key="<the key you made up>"
