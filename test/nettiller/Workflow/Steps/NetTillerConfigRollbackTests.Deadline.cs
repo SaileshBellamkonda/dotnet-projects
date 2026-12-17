@@ -13,6 +13,7 @@ public sealed partial class NetTillerConfigRollbackTests
 	/// Verifies that a rollback cut off by the step deadline does not replace the rejection that started it: the rejection is reported with its
 	/// own code and the rollback marked as not finished (a commit request does not turn it into a commit-outcome failure or a timeout), and it is
 	/// raised, not returned as a result, so that the Core client sees a failure and closes the interrupted session at once instead of logging out gracefully.
+	/// The push committed before it failed, so the inverse lines (and their commit) are what runs and what the deadline cuts off.
 	/// </summary>
 	[Fact]
 	public async Task SendConfigV2Async_RollbackHitsTheDeadlineAfterARejection_RaisesTheRejectionWithAFailedRollback()
@@ -25,7 +26,7 @@ public sealed partial class NetTillerConfigRollbackTests
 		{
 			if (++call == 1)
 			{
-				return new ConfigResult { Output = "% Invalid", ErrorDetected = true, ErrorLine = "bogus" };
+				return new ConfigResult { Output = "% Invalid", ErrorDetected = true, ErrorLine = "bogus", Committed = true };
 			}
 
 			await Task.Delay(Timeout.Infinite, client.LastConfigToken).ConfigureAwait(true);
@@ -49,7 +50,7 @@ public sealed partial class NetTillerConfigRollbackTests
 
 	/// <summary>
 	/// Verifies that a rollback cut off by the deadline after a mid-push failure leaves the original failure in charge: its code, not a timeout or an
-	/// unknown commit outcome, with the failed rollback in the token and the message.
+	/// unknown commit outcome, with the failed rollback in the token and the message. The platform is one whose candidate belongs to the session, where the inverse lines still run.
 	/// </summary>
 	[Fact]
 	public async Task SendConfigV2Async_RollbackHitsTheDeadlineAfterALostPrompt_RaisesTheOriginalFailure()
@@ -68,7 +69,7 @@ public sealed partial class NetTillerConfigRollbackTests
 			await Task.Delay(Timeout.Infinite, client.LastConfigToken).ConfigureAwait(true);
 			return new ConfigResult { Output = string.Empty };
 		};
-		NetTillerConfigSteps steps = Configs(client, time: time, deviceType: "juniper_junos");
+		NetTillerConfigSteps steps = Configs(client, time: time, deviceType: "cisco_xr");
 
 		// Act
 		Task<DeviceConfigResultV2> running = steps.SendConfigV2Async(new DeviceConfigRequestV2(_lines) { Options = DeviceConfigOptions.CommitAfter, RollbackCommands = _rollback }, TestContext.Current.CancellationToken);

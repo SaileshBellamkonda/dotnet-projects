@@ -70,8 +70,9 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// after at least one line was sent) and the device holds at least one of the lines it accepted (not after a rejected first line, and not when the worker reports that the
 	/// device holds none of them: <see cref="DeviceConfigResultV2.RetainedLineCount"/> of <c>0</c>), and in
 	/// a new session when verification fails. With <see cref="CommitAfter"/> the rollback in the new session is committed too
-	/// (the change is already committed when verification fails). The rollback in the applying session is committed too on Junos and PAN-OS, which then do not discard the
-	/// failed change by themselves; on the other commit-model platforms it only cleans the uncommitted candidate configuration and is reported as not rolled back. The list is sent whole whenever it runs (it is never trimmed to the lines the
+	/// (the change is already committed when verification fails). On Junos and PAN-OS a failure of the applying session before its commit succeeded is undone by discarding the candidate, not by these lines, which are
+	/// neither sent nor committed there (when the candidate cannot be discarded the lines stay pending and the failure says so); after a commit that succeeded they run in the applying session and are committed. On the other commit-model
+	/// platforms the rollback in the applying session only cleans the uncommitted candidate configuration and is reported as not rolled back. The list is sent whole whenever it runs (it is never trimmed to the lines the
 	/// device holds), so it must be safe to run when only a prefix of the change is on the device, for example idempotent <c>no</c>, <c>unset</c> or <c>delete</c> forms.
 	/// </value>
 	public IReadOnlyList<string>? RollbackCommands { get; init; }

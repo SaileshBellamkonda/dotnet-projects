@@ -38,8 +38,8 @@ public sealed class HarnessDiscardModelTests
 	#region A confirmed discard
 
 	/// <summary>
-	/// Verifies that a rejected line with the discard option on a shared-candidate platform leaves the candidate clean again (the lines before the rejected one are gone
-	/// with it), reports that the device holds none of the lines, and sends no rollback, where without the option the rollback lines of the request run and are committed.
+	/// Verifies that a rejected line on a clean shared candidate leaves the candidate clean again (the lines before the rejected one are gone with it), reports that the device holds none of the lines,
+	/// and sends no rollback, with the discard option and without it alike: the rollback lines of the request do not turn the automatic discard off.
 	/// </summary>
 	/// <param name="platform">The platform.</param>
 	[Theory]
@@ -61,10 +61,40 @@ public sealed class HarnessDiscardModelTests
 		Assert.Equal(2, discarded.LinesSent);
 		Assert.False(discarded.RollbackAttempted);
 		Assert.True(cleanAfterDiscard);
-		Assert.Equal(1, kept.RetainedLineCount);
-		Assert.True(kept.RollbackAttempted);
-		Assert.True(kept.RolledBack);
+		Assert.Equal(0, kept.RetainedLineCount);
+		Assert.False(kept.RollbackAttempted);
+		Assert.False(kept.RolledBack);
+		Assert.Equal(NetTillerRollbackOutcome.NotNeeded, kept.Rollback);
 		Assert.True(device.CandidateIsClean);
+		Assert.Equal(["hostname r1"], device.Running);
+	}
+
+	/// <summary>
+	/// Verifies that on a shared candidate that already holds another administrator's lines a rejected line is not discarded (the candidate was not clean), and that the rollback lines of the request are not sent
+	/// or committed either: the lines stay pending, the count says how many, and the outcome is unknown.
+	/// </summary>
+	/// <param name="platform">The platform.</param>
+	[Theory]
+	[InlineData(nameof(FakePlatform.Junos))]
+	[InlineData(nameof(FakePlatform.PanOs))]
+	public async Task SendConfigV2Async_RejectedLineOnACandidateThatWasNotClean_LeavesTheLinesPendingAndSendsNoRollbackLine(string platform)
+	{
+		// Arrange
+		(FakeNetTillerSteps steps, FakeDevice device) = Start(Enum.Parse<FakePlatform>(platform));
+		device.BeginSession();
+		_ = device.ApplyToCandidate(["set someone-elses-line"]);
+
+		// Act
+		DeviceConfigResultV2 result = await steps.SendConfigV2Async(Request(DeviceConfigOptions.CommitAfter, rollback: ["delete a"]), TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.True(result.ErrorDetected);
+		Assert.Equal(1, result.RetainedLineCount);
+		Assert.False(result.RollbackAttempted);
+		Assert.False(result.RolledBack);
+		Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
+		Assert.Equal(["hostname r1", "set someone-elses-line", "set a"], device.CandidateLines);
+		Assert.Equal(["hostname r1"], device.Running);
 	}
 
 	/// <summary>

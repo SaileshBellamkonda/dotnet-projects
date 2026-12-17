@@ -307,8 +307,8 @@ internal sealed class FakeNetTillerActivities(FakeFleet fleet, string domain) : 
 
 			bool rollbackLines = request.RollbackCommands is { Count: > 0 };
 
-			// Like Core: a committing send that leaves configuration mode discards a failed send by itself on a shared candidate that was clean, unless the activity turned that off for rollback lines.
-			bool automaticRollback = commit && !request.Options.HasFlag(DeviceConfigOptions.StayInConfigMode) && !rollbackLines && device.SupportsCandidateDiscard && device.CandidateIsClean;
+			// Like Core: a committing send that leaves configuration mode discards a failed send by itself on a shared candidate that was clean, with rollback lines or without: the activity leaves it on for every request.
+			bool automaticRollback = commit && !request.Options.HasFlag(DeviceConfigOptions.StayInConfigMode) && device.SupportsCandidateDiscard && device.CandidateIsClean;
 			string? rejected = device.ApplyToCandidate(request.Commands);
 			if (rejected is not null && (discard || automaticRollback))
 			{
@@ -334,17 +334,16 @@ internal sealed class FakeNetTillerActivities(FakeFleet fleet, string domain) : 
 
 			if (rejected is not null)
 			{
-				// Like the activity: the rollback lines of a committing push are committed on a shared candidate. Elsewhere they only reach the candidate and are never reported as a rollback in effect.
+				// Like the activity: a committing push on a shared candidate that Core could not discard (it held changes before the send, or the configuration mode was kept) has no commit that succeeded, so no rollback line is sent and
+				// the lines stay pending; the outcome is unknown. Elsewhere the rollback lines only reach the candidate and are never reported as a rollback in effect.
 				int accepted = request.Commands.ToList().IndexOf(rejected);
-				bool rollbackAttempted = accepted >= 1 && rollbackLines;
-				bool rolledBack = false;
+				bool pendingInSharedCandidate = commit && device.SupportsCandidateDiscard;
+				bool rollbackAttempted = accepted >= 1 && rollbackLines && !pendingInSharedCandidate;
 				string? rollbackError = null;
 				if (rollbackAttempted)
 				{
 					_ = device.ApplyToCandidate(request.RollbackCommands!);
-					(rolledBack, rollbackError) = commit && device.SupportsCandidateDiscard
-						? CommitRollback(device)
-						: (false, "The rollback lines were applied to the candidate configuration only and were not committed.");
+					rollbackError = "The rollback lines were applied to the candidate configuration only and were not committed.";
 				}
 
 				return Rejection(
@@ -352,7 +351,6 @@ internal sealed class FakeNetTillerActivities(FakeFleet fleet, string domain) : 
 						Applied: false,
 						ErrorDetected: true,
 						ErrorLine: rejected,
-						RolledBack: rolledBack,
 						RollbackError: rollbackError)
 					{
 						RollbackAttempted = rollbackAttempted,
@@ -386,17 +384,5 @@ internal sealed class FakeNetTillerActivities(FakeFleet fleet, string domain) : 
 		{
 			device.EndSession();
 		}
-	}
-
-	private static (bool RolledBack, string? Error) CommitRollback(FakeDevice device)
-	{
-		FakeCommitResult outcome = device.OnCommit?.Invoke(device.NextCommitIndex()) ?? FakeCommitResult.Confirmed;
-		if (outcome == FakeCommitResult.Unconfirmed)
-		{
-			return (false, "The device did not report the outcome of the commit of the rollback lines.");
-		}
-
-		device.CommitCandidate();
-		return (true, null);
 	}
 }

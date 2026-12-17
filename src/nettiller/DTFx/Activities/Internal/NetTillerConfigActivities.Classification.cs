@@ -196,8 +196,8 @@ internal sealed partial class NetTillerConfigActivities
 			CommitTimeout = request.CommitTimeout,
 			ErrorPattern = ResolveErrorPatternOption(request),
 
-			// Rollback commands serve every platform, so a request that brings its own replaces the automatic rollback of Junos and PAN-OS.
-			AutomaticRollback = request.RollbackCommands is not { Count: > 0 },
+			// Always on: where Core can discard the candidate it does, whatever the request's rollback commands are, because inverse lines of a failure before the commit are never sent into a shared candidate.
+			AutomaticRollback = true,
 		};
 
 		return options;

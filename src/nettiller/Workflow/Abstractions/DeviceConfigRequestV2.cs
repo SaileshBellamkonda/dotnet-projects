@@ -91,8 +91,11 @@ public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, Devic
 	/// (see <see cref="NetTillerRollbackOutcome"/> and <see cref="NetTillerFailure.GetRollbackOutcome"/>); a raised failure after which the device may hold part of the change also carries a
 	/// <c>[NT:Partial=Yes]</c> token (see <see cref="NetTillerFailure.IsPartiallyApplied"/>). The rollback shares the step's overall timeout: when
 	/// that elapses first, the original failure is still reported, with the rollback marked as not finished. Junos and PAN-OS roll back a failed push that commits
-	/// by themselves (<c>ConfigOptions.AutomaticRollback</c>); rollback lines turn that off and are sent instead, and are committed when the push commits, so inverse lines that delete a changed value delete it instead
-	/// of restoring it, and the commit activates whatever else is pending in the shared candidate, lines of the failed push that the list does not undo included. With
+	/// by themselves (<c>ConfigOptions.AutomaticRollback</c>), whether or not the request has rollback lines: a failure before the commit is known to have succeeded is undone by discarding the candidate,
+	/// so the rollback lines are neither sent nor committed there (inverse lines of a change that never went live could delete configuration that was live, and their commit would activate whatever else is pending in the
+	/// shared candidate). When the candidate already held changes before the send, or the discard was not confirmed, nothing is discarded and no rollback line is sent: the lines may stay pending in the shared candidate,
+	/// the result reports <see cref="NetTillerRollbackOutcome.Unknown"/> with <see cref="DeviceConfigResultV2.RollbackAttempted"/> <see langword="false"/>, and the failure says to read the candidate and discard it. The
+	/// rollback lines run on a shared candidate only after a commit that succeeded (and are then committed), and on the platforms whose lines are live (no candidate configuration). With
 	/// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> the discard stays and no rollback line is sent.
 	/// </remarks>
 	public IReadOnlyList<string>? RollbackCommands { get; init; }

@@ -131,9 +131,16 @@ internal sealed partial class NetTillerConfigSteps
 				// The request chose the discard over inverse lines, and after a discard that is not confirmed they would act on a candidate whose state is not known.
 				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, DiscardRequested: true);
 			}
+			else if (sharedCandidate && applyOptions.CommitAfter && applied is not { Committed: true } && !CommitLineAmong(request.Commands, linesSent))
+			{
+				// No commit of the change is known to have succeeded, so its lines are not live: Core discarded them (the count of zero ended in the first branch) or they are still pending in the shared
+				// candidate (it held changes before the send, or the discard was not confirmed). Inverse lines sent and committed now would delete what the change never added, and the commit would activate
+				// everything else that is pending, so none is sent.
+				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, PendingInSharedCandidate: true);
+			}
 			else
 			{
-				// On a shared candidate the lines stay pending and would not be undone without a commit of their own.
+				// A failure after the commit made the whole change live: its inverse is safe, and on a shared candidate it takes effect only with a commit of its own.
 				bool commitRollback = sharedCandidate && applyOptions.CommitAfter;
 				rollback = await RollBackAsync(operations, request, rollbackCommands, commitRollback, commitModelDeviceType, cancellationToken).ConfigureAwait(false);
 			}
@@ -336,6 +343,11 @@ internal sealed partial class NetTillerConfigSteps
 		if (rollback.DiscardRequested)
 		{
 			return " The request discards the candidate configuration on error (DiscardCandidateOnError), so the rollback commands were not run and the device may hold part of the change. Read its configuration to verify it.";
+		}
+
+		if (rollback.PendingInSharedCandidate)
+		{
+			return " No commit of the change is known to have succeeded, so the rollback commands were not run: the configuration lines the device accepted may still be pending in the shared candidate configuration (Core did not discard it: it held changes before the send, or the discard was not run or not confirmed), and any later commit, by anyone, activates them. Read the candidate configuration and discard it.";
 		}
 
 		if (rollback.ConnectionLost)

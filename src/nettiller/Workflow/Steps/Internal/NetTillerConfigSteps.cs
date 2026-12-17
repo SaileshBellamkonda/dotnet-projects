@@ -36,8 +36,11 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// <see cref="DeviceErrorCodes.COMMIT_OUTCOME_UNKNOWN"/>: it is not rolled back and not retriable, so a workflow verifies the
 /// device state first. So is a failure after a commit that did complete (leaving configuration mode, saving; Core reports it as a
 /// <see cref="DeviceCommitOutcomeUnknownException"/> with <see cref="DeviceCommitOutcomeUnknownException.CommitConfirmed"/>): the same code, with a
-/// failure reason that says the commit completed but a later step failed. On a platform with a shared candidate configuration (Junos, PAN-OS) the rollback lines of a push that commits are
-/// committed too, so that they are in effect; a refused or unconfirmed commit of them is <see cref="NetTillerRollbackOutcome.Unknown"/>. On every other commit-model platform they are sent without a commit, so they only reach the
+/// failure reason that says the commit completed but a later step failed. On a platform with a shared candidate configuration (Junos, PAN-OS) a push that commits and fails before a commit is known to have
+/// succeeded is undone by the discard of Core, whether or not the request has rollback lines, and no rollback line is sent or committed (inverse lines of a change that never went live could delete configuration that was live, and their commit
+/// would activate whatever else is pending). When the discard is not confirmed or the candidate held changes before the send, the lines may stay pending: no rollback line is sent, the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>,
+/// <see cref="DeviceConfigResultV2.RollbackAttempted"/> is <see langword="false"/>, and the failure says to read the candidate and discard it. After a commit that succeeded (a result that reports the commit and a failure) the rollback
+/// lines of a push that commits are committed too, so that they are in effect; a refused or unconfirmed commit of them is <see cref="NetTillerRollbackOutcome.Unknown"/>. They are committed too when a commit line is among the lines of the push, because the lines before it are live. On every other commit-model platform they are sent without a commit, so they only reach the
 /// candidate configuration; a rollback there is reported as not rolled back, with the reason, so a result never claims a rollback that is not in effect.
 /// </para>
 /// <para>
@@ -48,8 +51,8 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// with no rollback, and the message never quotes what is pending. No rollback line is sent for a request that sets the flag, also when the discard could not be confirmed.
 /// </para>
 /// <para>
-/// Automatic rollback. Core discards the lines of a failed push that commits on Junos and PAN-OS by itself (<see cref="ConfigOptions.AutomaticRollback"/>, which a host can turn off per driver). A request with
-/// <c>RollbackCommands</c> turns it off, because those serve every platform, and the commands run instead; a request without them leaves it on.
+/// Automatic rollback. Core discards the lines of a failed push that commits on Junos and PAN-OS by itself (<see cref="ConfigOptions.AutomaticRollback"/>, which a host can turn off per driver). The step leaves it on for every request,
+/// <c>RollbackCommands</c> included: those serve the platforms whose lines are live and the failure after a commit that succeeded, not a failure before it.
 /// </para>
 /// <para>
 /// A request that Core would reject only after it connected, or not at all, is refused first, with <see cref="DeviceErrorCodes.UNSUPPORTED"/>, before
@@ -368,7 +371,8 @@ internal sealed partial class NetTillerConfigSteps : INetTillerConfigSteps
 	/// <param name="PositionUnknown">Whether which step the device refused could not be told; only the wording of <paramref name="DeviceHoldsNone"/> depends on it.</param>
 	/// <param name="Discarded">Whether the lines were discarded after a failure without a line position; only the wording of <paramref name="DeviceHoldsNone"/> depends on it.</param>
 	/// <param name="DiscardRequested">Whether the rollback was skipped because the request discards the candidate on error and the discard is not confirmed.</param>
-	private readonly record struct RollbackReport(bool Attempted, bool RolledBack, string? Error, bool NothingSent = false, bool Interrupted = false, bool ConnectionLost = false, bool DeviceHoldsNone = false, bool StateUnknown = false, bool CommitRefused = false, bool PositionUnknown = false, bool Discarded = false, bool DiscardRequested = false)
+	/// <param name="PendingInSharedCandidate">Whether the rollback was skipped because the push failed before its commit succeeded on a shared candidate and the discard was not confirmed, so the lines the device accepted may still be pending there.</param>
+	private readonly record struct RollbackReport(bool Attempted, bool RolledBack, string? Error, bool NothingSent = false, bool Interrupted = false, bool ConnectionLost = false, bool DeviceHoldsNone = false, bool StateUnknown = false, bool CommitRefused = false, bool PositionUnknown = false, bool Discarded = false, bool DiscardRequested = false, bool PendingInSharedCandidate = false)
 	{
 		public static RollbackReport NotRun { get; } = new(false, false, null);
 

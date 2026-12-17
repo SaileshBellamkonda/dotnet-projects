@@ -60,8 +60,9 @@ public sealed partial class NetTillerDiscardCandidateTests
 	#region The flag reaches Core, and only the flag
 
 	/// <summary>
-	/// Verifies that a supported request passes the flag to Core with its commit and its error pattern, that a request without the flag does not turn it on, and that
-	/// a request with the flag sends no rollback line, and one without it commits its rollback lines with automatic rollback off.
+	/// Verifies that a supported request passes the flag to Core with its commit and its error pattern, that a request without the flag does not turn it on, that automatic
+	/// rollback stays on for both (the request's rollback lines do not turn it off), and that neither sends a rollback line when the lines before the rejected one are still
+	/// pending: a failure before the commit is never undone by committed inverse lines on a shared candidate.
 	/// </summary>
 	/// <param name="deviceType">The device type.</param>
 	/// <param name="discardRequested">Whether the request sets the flag.</param>
@@ -69,7 +70,7 @@ public sealed partial class NetTillerDiscardCandidateTests
 	[InlineData("juniper_junos", true)]
 	[InlineData("paloalto_panos", true)]
 	[InlineData("juniper_junos", false)]
-	public async Task SendConfigV2Async_OnAPlatformThatCanDiscard_PassesTheFlagToCoreAndRollsBackOnlyWithoutIt(string deviceType, bool discardRequested)
+	public async Task SendConfigV2Async_OnAPlatformThatCanDiscard_PassesTheFlagToCoreAndSendsNoRollbackLine(string deviceType, bool discardRequested)
 	{
 		// Arrange
 		string[] rollback = ["delete a"];
@@ -94,20 +95,10 @@ public sealed partial class NetTillerDiscardCandidateTests
 		// Assert
 		ConfigOptions sent = client.Configs[0].Options!;
 		Assert.Equal(discardRequested, sent.DiscardCandidateOnError);
-		Assert.False(sent.AutomaticRollback);
+		Assert.True(sent.AutomaticRollback);
 		Assert.True(sent.CommitAfter);
 		Assert.Equal(PATTERN, sent.ErrorPattern);
-		if (discardRequested)
-		{
-			_ = Assert.Single(client.Configs);
-			return;
-		}
-
-		Assert.Equal(2, client.Configs.Count);
-		Assert.Equal(rollback, client.Configs[1].Lines);
-		Assert.False(client.Configs[1].Options!.DiscardCandidateOnError);
-		Assert.False(client.Configs[1].Options!.AutomaticRollback);
-		Assert.True(client.Configs[1].Options!.CommitAfter);
+		_ = Assert.Single(client.Configs);
 	}
 
 	#endregion
