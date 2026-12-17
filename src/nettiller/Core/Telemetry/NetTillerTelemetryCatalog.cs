@@ -251,6 +251,7 @@ internal static class NetTillerTelemetryCatalog
 		new(NetTillerTelemetryNames.SPAN_CONFIG_GET, ActivityKind.Client, "Retrieving a configuration."),
 		new(NetTillerTelemetryNames.SPAN_FILE_TRANSFER, ActivityKind.Client, "Transferring a file to or from a device."),
 		new(NetTillerTelemetryNames.SPAN_DETECT, ActivityKind.Client, "Detecting the device type of a device."),
+		new(NetTillerTelemetryNames.SPAN_OPERATION, ActivityKind.Client, "Running a typed operation of a management protocol."),
 	];
 
 	/// <summary>Every event a span can carry. The attribute keys of an event are not attributes of the span itself.</summary>

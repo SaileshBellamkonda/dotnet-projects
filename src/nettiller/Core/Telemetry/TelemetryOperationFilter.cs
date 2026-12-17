@@ -52,6 +52,7 @@ internal sealed class TelemetryOperationFilter : INetTillerOperationFilter
 		DeviceOperationKind.GetConfig => NetTillerOperation.ConfigGet,
 		DeviceOperationKind.TransferFile => NetTillerOperation.FileTransfer,
 		DeviceOperationKind.DetectDeviceType => NetTillerOperation.Detect,
+		DeviceOperationKind.Management => NetTillerOperation.Management,
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), "The operation kind is not defined."),
 	};
 

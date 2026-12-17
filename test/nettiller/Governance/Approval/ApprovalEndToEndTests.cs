@@ -24,7 +24,7 @@ public sealed partial class ApprovalEndToEndTests
 	private const string UNAVAILABLE_TEXT = "The request needs an approval and no approval hook is registered (reason code: policy.approval-unavailable). Nothing was sent to the device.";
 
 	// The public members of the context, by name: the ones the callback can read, and the ones that the rendering in the test of what the callback sees covers.
-	private static readonly string[] _visibleMembers = ["Actor", "ApprovalReasonCodes", "CommandCount", "CredentialDomain", "DeviceKey", "DeviceType", "Host", "Identity", "Items", "Kind", "Port", "TransportName"];
+	private static readonly string[] _visibleMembers = ["Access", "Actor", "ApprovalReasonCodes", "CommandCount", "CredentialDomain", "DeviceKey", "DeviceType", "Host", "Identity", "IsDryRun", "Items", "Kind", "OperationName", "Port", "Protocol", "TransportName"];
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

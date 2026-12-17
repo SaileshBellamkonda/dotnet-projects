@@ -44,4 +44,7 @@ public enum DeviceOperationKind
 	/// Opening a session that the caller then holds (<see cref="INetTillerDeviceClient.OpenAsync"/>). A filter sees the open and nothing of what the caller does with the session afterwards.
 	/// </summary>
 	Open = 8,
+
+	/// <summary>A typed operation of a management protocol that is not a command line: the call names the operation and the kind of access it needs (<see cref="DeviceOperationContext.OperationName"/>, <see cref="DeviceOperationContext.Access"/>) and carries no command text.</summary>
+	Management = 9,
 }

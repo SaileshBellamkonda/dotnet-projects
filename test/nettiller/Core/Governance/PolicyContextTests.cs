@@ -40,6 +40,31 @@ public sealed class PolicyContextTests
 	}
 
 	/// <summary>
+	/// Verifies that the context of a policy carries the operation name, the access and the protocol of the operation context.
+	/// </summary>
+	[Fact]
+	public void From_CopiesTheOperationNameTheAccessAndTheProtocol()
+	{
+		// Arrange
+		DeviceOperationContext operation = new(DeviceOperationKind.Management, "r1.example.com", 830, "linux", "r1.example.com:830")
+		{
+			OperationName = "interface.set-state",
+			Access = DeviceOperationAccess.Control,
+			Protocol = "message-protocol",
+		};
+
+		// Act
+		PolicyContext context = PolicyContext.From(operation);
+
+		// Assert
+		Assert.Equal(DeviceOperationKind.Management, context.Kind);
+		Assert.Equal("interface.set-state", context.OperationName);
+		Assert.Equal(DeviceOperationAccess.Control, context.Access);
+		Assert.Equal("message-protocol", context.Protocol);
+		Assert.Equal(DeviceOperationAccess.Unspecified, PolicyContext.From(new DeviceOperationContext(DeviceOperationKind.SendCommand, "r1.example.com", 22, "linux", "r1.example.com:22")).Access);
+	}
+
+	/// <summary>
 	/// Verifies that the context of a policy carries the actor of the operation context, the same instance, and that its text does not print the actor.
 	/// </summary>
 	[Fact]

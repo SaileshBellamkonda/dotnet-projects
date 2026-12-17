@@ -55,4 +55,7 @@ public enum WriteKind
 	/// client takes a lease or opens a connection; a call that a filter runs again after a refusal is asked again. A download, and the checks of an upload that only read (the existence, size, digest and free-space checks), are never asked about.
 	/// </summary>
 	FileTransfer = 6,
+
+	/// <summary>A typed write with no command text of its own: an operation that a management protocol names (<see cref="GatedWrite.Text"/> holds no command line for it).</summary>
+	Operation = 7,
 }

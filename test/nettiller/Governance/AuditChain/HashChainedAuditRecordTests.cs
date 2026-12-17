@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Reflection;
+
 using static GoldBull.NetTiller.Governance.AuditChain.ChainFixtures;
 
 namespace GoldBull.NetTiller.Governance.AuditChain;
@@ -309,7 +310,7 @@ public sealed class HashChainedAuditRecordTests
 
 	/// <summary>
 	/// Verifies that every public member of the event is hashed, whichever members the event has: the members are read from the type, each is changed in a copy of the baseline, and every change must give another hash. The number of members is pinned as a literal:
-	/// an event that gains a member fails this test until the record, its hash, the reading of the line and the tests of the verifier cover the new member, and then the number here is changed.
+	/// an event that gains a member fails this test until the record, its hash, the reading of the line and the tests of the verifier cover the new member, and then the number here is changed. The protocol, the operation name and the access are the exception for now: the chain ignores them until its next format, so they are the members that are listed as not hashed.
 	/// </summary>
 	[Fact]
 	public void Create_WhenAnyPublicMemberOfTheEventChanges_ChangesTheHashAndTheNumberOfMembersIsPinned()
@@ -328,8 +329,8 @@ public sealed class HashChainedAuditRecordTests
 		}).Select(static member => member.Name)];
 
 		// Assert
-		Assert.Equal(16, members.Length);
-		Assert.Empty(left);
+		Assert.Equal(19, members.Length);
+		Assert.Equal(["Access", "OperationName", "Protocol"], left.Order(StringComparer.Ordinal));
 	}
 
 	/// <summary>

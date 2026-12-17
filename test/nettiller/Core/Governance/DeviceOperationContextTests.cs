@@ -36,6 +36,56 @@ public sealed class DeviceOperationContextTests
 	}
 
 	/// <summary>
+	/// Verifies that a context of the management kind is accepted, that the new members default to nothing, and that the dry-run flag is public.
+	/// </summary>
+	[Fact]
+	public void ManagementKind_IsAccepted_AndTheNewMembersDefaultToNothing()
+	{
+		// Act
+		DeviceOperationContext context = Create(DeviceOperationKind.Management);
+		DeviceOperationContext dryRun = new(DeviceOperationKind.SendCommand, "sw01.example.test", 22, "linux", "sw01.example.test:22") { IsDryRun = true };
+
+		// Assert
+		Assert.Equal(DeviceOperationKind.Management, context.Kind);
+		Assert.Null(context.OperationName);
+		Assert.Equal(DeviceOperationAccess.Unspecified, context.Access);
+		Assert.Null(context.Protocol);
+		Assert.False(context.IsDryRun);
+		Assert.True(dryRun.IsDryRun);
+	}
+
+	/// <summary>
+	/// Verifies the grammar of the operation name and of the protocol: a value outside it is refused when it is set, and the message does not quote it.
+	/// </summary>
+	/// <param name="value">The value that is refused.</param>
+	[Theory]
+	[InlineData("")]
+	[InlineData("Upper")]
+	[InlineData("has space")]
+	[InlineData("under_score")]
+	public void OperationNameAndProtocol_OutsideTheirGrammar_AreRefused(string value)
+	{
+		// Act and Assert
+		_ = Assert.Throws<ArgumentException>(() => new DeviceOperationContext(DeviceOperationKind.Management, "h", 22, "linux", "h:22") { OperationName = value });
+		ArgumentException protocol = Assert.ThrowsAny<ArgumentException>(() => new DeviceOperationContext(DeviceOperationKind.Management, "h", 22, "linux", "h:22") { Protocol = value });
+		Assert.DoesNotContain("'" + value + "'", protocol.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a well-formed operation name is kept, including the longest one.
+	/// </summary>
+	[Fact]
+	public void OperationName_InsideTheGrammar_IsKept()
+	{
+		// Act
+		DeviceOperationContext context = new(DeviceOperationKind.Management, "h", 22, "linux", "h:22") { OperationName = new string('a', 64) };
+
+		// Assert
+		Assert.Equal(64, context.OperationName!.Length);
+		_ = Assert.Throws<ArgumentException>(() => new DeviceOperationContext(DeviceOperationKind.Management, "h", 22, "linux", "h:22") { OperationName = new string('a', 65) });
+	}
+
+	/// <summary>
 	/// Verifies that the context carries the actor it was created with, the same instance, and that the text of the context does not print it.
 	/// </summary>
 	[Fact]

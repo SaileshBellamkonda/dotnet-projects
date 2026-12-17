@@ -74,6 +74,9 @@ public static class NetTillerTelemetryNames
 	/// <summary>The span of detecting the device type of a device.</summary>
 	public const string SPAN_DETECT = "nettiller.detect";
 
+	/// <summary>The span of running a typed operation of a management protocol.</summary>
+	public const string SPAN_OPERATION = "nettiller.operation";
+
 	// ------------------------------------------------------------------ instruments
 
 	/// <summary>

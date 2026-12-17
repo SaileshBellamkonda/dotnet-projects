@@ -185,6 +185,9 @@ internal sealed partial class AuditOperationFilter : INetTillerOperationFilter
 			Actor = context.Actor?.Id,
 			ReasonCode = reasonCode,
 			IsDryRun = context.IsDryRun,
+			Protocol = context.Protocol,
+			OperationName = context.OperationName,
+			Access = context.Access is DeviceOperationAccess.Unspecified ? null : context.Access,
 		};
 
 	/// <summary>Logs that an audit sink failed and its event was dropped.</summary>

@@ -31,9 +31,9 @@ public sealed class AuditSinkEndToEndTests : IDisposable
 		};
 	}
 
-	/// <summary>Gets one row for each kind of operation.</summary>
+	/// <summary>Gets one row for each kind of operation that the client has a member for (the management kind is run by a later message protocol, not by the client).</summary>
 	/// <value>The kinds.</value>
-	public static TheoryData<DeviceOperationKind> Kinds => [.. Enum.GetValues<DeviceOperationKind>()];
+	public static TheoryData<DeviceOperationKind> Kinds => [.. Enum.GetValues<DeviceOperationKind>().Where(static kind => kind != DeviceOperationKind.Management)];
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

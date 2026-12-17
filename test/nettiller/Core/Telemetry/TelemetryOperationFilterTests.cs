@@ -58,6 +58,7 @@ public sealed class TelemetryOperationFilterTests : IDisposable
 	[InlineData(DeviceOperationKind.TransferFile, (int)NetTillerOperation.FileTransfer)]
 	[InlineData(DeviceOperationKind.DetectDeviceType, (int)NetTillerOperation.Detect)]
 	[InlineData(DeviceOperationKind.TestConnection, (int)NetTillerOperation.Connect)]
+	[InlineData(DeviceOperationKind.Management, (int)NetTillerOperation.Management)]
 	[InlineData(DeviceOperationKind.Open, (int)NetTillerOperation.Connect)]
 	public void OperationFor_MapsEveryKind(DeviceOperationKind kind, int expected)
 	{
@@ -147,6 +148,7 @@ public sealed class TelemetryOperationFilterTests : IDisposable
 	[InlineData(DeviceOperationKind.GetConfig, "nettiller.config.get")]
 	[InlineData(DeviceOperationKind.TransferFile, "nettiller.file.transfer")]
 	[InlineData(DeviceOperationKind.DetectDeviceType, "nettiller.detect")]
+	[InlineData(DeviceOperationKind.Management, "nettiller.operation")]
 	public async Task InvokeAsync_NamesTheSpanAfterTheOperation(DeviceOperationKind kind, string span)
 	{
 		// Arrange

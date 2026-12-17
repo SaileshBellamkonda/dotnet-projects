@@ -27,6 +27,9 @@ namespace GoldBull.NetTiller.Core.Governance;
 /// <see cref="IsDryRun"/> is set on its event, so a reader of the trail tells a plan from a change by the event alone. The flag is the only difference: the outcomes, the sequence and the intent event of a domain that fails closed are those of any call.
 /// </para>
 /// <para>
+/// <b>Typed operations.</b> <see cref="Protocol"/>, <see cref="OperationName"/> and <see cref="Access"/> describe an operation of a management protocol and are empty for the operations of the command line. The hash chain of a signing sink ignores these three members until its next chain format, so a sink author must not assume that they are signed.
+/// </para>
+/// <para>
 /// <b>Sequence.</b> <see cref="Sequence"/> is assigned from one counter of the container when the event is created, so it is unique among the events that the clients of one container write, whatever their credential domain, and it
 /// increases in the order in which the events were created. It is not the order in which a sink receives them (the sinks are called concurrently), and it can have gaps: a sink that needs the order sorts by it, and a sink that needs a chain keeps its own index.
 /// </para>
@@ -79,6 +82,28 @@ public sealed record AuditEvent
 	/// such a call, whatever its <see cref="Outcome"/> (a refusal and a failure included) and including the <see cref="AuditOutcome.Started"/> event of a domain that fails closed; <see langword="false"/> for every other call, and the default.
 	/// </value>
 	public bool IsDryRun { get; init; }
+
+	/// <summary>Gets the key of the protocol that carried a typed operation.</summary>
+	/// <value>A protocol key (see <see cref="DeviceOperationContext.Protocol"/>), or <see langword="null"/> for an operation of the command line. Bounded by its grammar, never free text. Not covered by the chain of a signing sink until the next chain format: do not assume it is signed.</value>
+	/// <exception cref="ArgumentException">The value being set is not a protocol key; the message does not repeat it.</exception>
+	public string? Protocol
+	{
+		get;
+		init => field = value is null ? null : ProtocolKeys.Require(value, nameof(Protocol));
+	}
+
+	/// <summary>Gets the name of a typed operation.</summary>
+	/// <value>The <see cref="DeviceOperationContext.OperationName"/> of the call, or <see langword="null"/>. Bounded by its grammar, never free text. Not covered by the chain of a signing sink until the next chain format: do not assume it is signed.</value>
+	/// <exception cref="ArgumentException">The value being set is outside the grammar of operation names; the message does not repeat it.</exception>
+	public string? OperationName
+	{
+		get;
+		init => field = value is null ? null : OperationNames.Check(value);
+	}
+
+	/// <summary>Gets the kind of access that a typed operation declared.</summary>
+	/// <value>The <see cref="DeviceOperationContext.Access"/> of the call, or <see langword="null"/> when it was left <see cref="DeviceOperationAccess.Unspecified"/>. Not covered by the chain of a signing sink until the next chain format: do not assume it is signed.</value>
+	public DeviceOperationAccess? Access { get; init; }
 
 	/// <summary>Gets how the operation ended.</summary>
 	/// <value><see cref="AuditOutcome.Succeeded"/>, <see cref="AuditOutcome.Failed"/>, <see cref="AuditOutcome.Denied"/> for a refusal by governance, or <see cref="AuditOutcome.Started"/> for the event that precedes the operation when the audit fails closed.</value>
