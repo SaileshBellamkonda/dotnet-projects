@@ -3,6 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text;
+
+using Grpc.Core;
+
 using Log = GoldBull.Core.Logging.Log;
 
 namespace GoldBull.Web.GrpcTest;
@@ -59,8 +64,19 @@ internal sealed class Program
 
 			services.AddLogManagementPostgreSqlInfrastructure();
 
-			services.AddGrpc();
-			services.AddGrpcClient<Log.LogClient>(a => a.Address = new Uri(mgmtWebUrl));
+			// Authorization: the interceptor asks the authorizer for each call, and the service stores every entry under the application id the authorizer returns.
+			// Without these two lines the service accepts every caller; a host on a trusted network can set GrpcLogApiOptions.AllowAnonymous instead.
+			services.AddLogCallAuthorization<ApiKeyLogCallAuthorizer>();
+			services.AddGrpc(options => options.Interceptors.Add<LogCallAuthorizationInterceptor>());
+
+			// The client sends the same key with every call; the channel is https, which call credentials require.
+			string apiKey = mgmtWebGrpcBuilder.Configuration.GetRequiredSection("GrpcLogApi:ApiKey").Get<string>()!;
+			services.AddGrpcClient<Log.LogClient>(a => a.Address = new Uri(mgmtWebUrl))
+				.AddCallCredentials((_, metadata) =>
+				{
+					metadata.Add(ApiKeyLogCallAuthorizer.HeaderName, apiKey);
+					return Task.CompletedTask;
+				});
 			services.AddGrpcLogClientSerilogSink(appId);
 
 			services.AddSerilog((serviceProvider, loggerConfiguration) => loggerConfiguration
@@ -124,5 +140,33 @@ internal sealed class Program
 		}
 
 		return exitCode;
+	}
+
+	/// <summary>
+	/// A sample authorizer: it compares the <c>x-api-key</c> header of the call with the key of the configuration and answers with the application id of the sample.
+	/// A real host keeps the key in a secret store, gives each application its own key and derives the identity from it.
+	/// </summary>
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by the service provider.")]
+	private sealed class ApiKeyLogCallAuthorizer(IConfiguration configuration) : ILogCallAuthorizer
+	{
+		/// <summary>The name of the request header that carries the key.</summary>
+		public const string HeaderName = "x-api-key";
+
+		/// <inheritdoc/>
+		public ValueTask<LogCallIdentity?> AuthorizeAsync(ServerCallContext context)
+		{
+			ArgumentNullException.ThrowIfNull(context);
+
+			string? expected = configuration["GrpcLogApi:ApiKey"];
+			string? supplied = context.RequestHeaders.GetValue(HeaderName);
+			if (string.IsNullOrEmpty(expected)
+				|| supplied is null
+				|| !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(supplied), Encoding.UTF8.GetBytes(expected)))
+			{
+				return ValueTask.FromResult<LogCallIdentity?>(null);
+			}
+
+			return ValueTask.FromResult<LogCallIdentity?>(new LogCallIdentity(Guid.Parse(configuration.GetRequiredSection("GlobalConfig:AppId").Value!)));
+		}
 	}
 }

@@ -20,7 +20,7 @@ internal static class WireLogEntryFactory
 	public static WireLogEntry Valid(string message = "hello", LogEntryLevel level = LogEntryLevel.Information) => new()
 	{
 		ApplicationId = ApplicationId.ToString(),
-		Timestamp = Timestamp.FromDateTimeOffset(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero)),
+		Timestamp = Timestamp.FromDateTimeOffset(DateTimeOffset.UtcNow),
 		Level = level,
 		Message = message
 	};
