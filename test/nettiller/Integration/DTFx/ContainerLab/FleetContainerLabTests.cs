@@ -176,6 +176,8 @@ public sealed class FleetContainerLabTests(FleetLab labFixture) : IClassFixture<
 		await using NetTillerWorkerHost host = await NetTillerWorkerHost.StartAsync(labFixture.Options(lab), cancellationToken);
 		ConfigChangeV2 change = new([$"echo v1 > {FleetLab.PUSH_OK_FILE}"])
 		{
+			// The push is expected to succeed and the verification reads the file back; Linux has no default error pattern, so the push opts out on purpose.
+			NoDefaultErrorPattern = true,
 			BackupBeforeChange = false,
 			CaptureAfterChange = false,
 			SaveMode = ConfigPushSaveMode.SaveIfSupported,

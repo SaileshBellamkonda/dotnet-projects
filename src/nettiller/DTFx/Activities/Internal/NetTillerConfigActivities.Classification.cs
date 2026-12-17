@@ -234,7 +234,15 @@ internal sealed partial class NetTillerConfigActivities
 		// An unregistered device type is left to the client, which reports it when it resolves the connection.
 		if (_executor.ResolveDeviceType(target) is { } deviceType && _registry.TryResolve(deviceType, out DeviceDriver? driver))
 		{
-			driver.ThrowIfConfigWouldNotPersist(deviceType, commands, options);
+			try
+			{
+				driver.ThrowIfConfigWouldNotPersist(deviceType, commands, options);
+			}
+			catch (DeviceUnsupportedException exception) when (commands.Count != 0 && options.ErrorPattern is null && driver.DefaultErrorPattern.Length == 0)
+			{
+				// Core's message names ConfigOptions.ErrorPattern, a member the caller of a request never sees: this adds the two members of the request that do the same.
+				throw new DeviceUnsupportedException($"{exception.Message} On a request, set ErrorPattern, or set DeviceConfigOptions.NoDefaultErrorPattern in Options (NoDefaultErrorPattern on a ConfigChangeV2) to accept that a rejected line is reported as accepted.", exception);
+			}
 		}
 	}
 

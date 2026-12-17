@@ -40,7 +40,7 @@ public sealed class NetTillerTelnetRejectionTests
 
 	// A device type with a commit model needs CommitAfter to be sent at all; a device type without one refuses CommitAfter in the steps' own check.
 	private static DeviceConfigOptions OptionsFor(string deviceType)
-		=> AllDrivers.Registry.Resolve(deviceType).RequiresCommitToPersist ? DeviceConfigOptions.CommitAfter : DeviceConfigOptions.None;
+		=> (AllDrivers.Registry.Resolve(deviceType).RequiresCommitToPersist ? DeviceConfigOptions.CommitAfter : DeviceConfigOptions.None) | DeviceConfigOptions.NoDefaultErrorPattern;
 
 	/// <summary>
 	/// Asserts a Telnet refusal: <c>[NT:Unsupported]</c>, non-retriable, and naming the setting that switches Telnet on. The message is the one of the refusing

@@ -97,7 +97,7 @@ public sealed class ConfigPatternTimeoutTests
 		await using DeviceSession session = await CandidateDescriptors.OpenAsync(SlowSaveWithoutACommitModel(asErrorPattern), device, _time);
 
 		// Act
-		Exception? failure = await Record.ExceptionAsync(() => session.SendConfigAsync(["set x"], new ConfigOptions { SaveAfter = true }, Token));
+		Exception? failure = await Record.ExceptionAsync(() => session.SendConfigAsync(["set x"], new ConfigOptions { SaveAfter = true, ErrorPattern = string.Empty }, Token));
 
 		// Assert
 		// The error patterns of a description are evaluated as one expression, which is what the timeout names.

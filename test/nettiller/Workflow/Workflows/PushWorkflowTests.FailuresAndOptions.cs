@@ -145,6 +145,33 @@ public sealed partial class PushWorkflowTests
 	}
 
 	/// <summary>
+	/// Verifies what a push ends as when the worker refuses its apply step because a platform without a default error pattern got no pattern and no opt-out (the refusal comes before any line is
+	/// sent): it ends as failed with the change not applied and not partial, the rollback is not attempted, and the request is not sent again (the refusal is not retriable). The refusal is scripted on the
+	/// fake device: that the real step makes it is proven with the step tests.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task Push_ApplyRefusedForMissingErrorPattern_FailsWithTheDeviceUntouchedAndIsNotRetried()
+	{
+		// Arrange
+		NetTillerWorkflowHarness harness = NetTillerWorkflowHarness.Start();
+		FakeDevice device = harness.Fleet.Device("r1");
+		device.OnSendConfig = (_, _) => throw NetTillerFailure.Create(DeviceErrorCodes.UNSUPPORTED, "Device type 'linux' has no default error pattern. Set ErrorPattern, or DeviceConfigOptions.NoDefaultErrorPattern to opt out.", NetTillerRollbackOutcome.NotNeeded, partiallyApplied: false, rollbackAttempted: false);
+
+		// Act
+		HarnessRun<ConfigPushResultV2> run = await PushAsync(harness, PushOf("r1", NetTillerWorkflowTestData.NtpChange));
+
+		// Assert
+		Assert.Equal(ConfigPushOutcome.Failed, run.Result.Outcome);
+		Assert.Equal(DeviceErrorCodes.UNSUPPORTED, run.Result.ErrorCode);
+		Assert.False(run.Result.ChangeApplied);
+		Assert.False(run.Result.PartiallyApplied);
+		Assert.False(run.Result.RollbackAttempted);
+		Assert.Contains("NoDefaultErrorPattern", run.Result.Error, StringComparison.Ordinal);
+		Assert.Equal(1, device.Calls("Send"));
+	}
+
+	/// <summary>
 	/// Verifies that choosing not to save leaves the change in the running configuration only.
 	/// </summary>
 	[Fact]

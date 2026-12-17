@@ -59,7 +59,7 @@ public sealed partial class NetTillerCommitSafetyTests
 	[InlineData("vyos", DeviceConfigOptions.CommitAfter | DeviceConfigOptions.StayInConfigMode, true, 2)]
 	[InlineData("cisco_xr", DeviceConfigOptions.CommitAfter, false, 1)]
 	[InlineData("cisco_ios", DeviceConfigOptions.None, true, 1)]
-	[InlineData("linux", DeviceConfigOptions.None, true, 1)]
+	[InlineData("linux", DeviceConfigOptions.NoDefaultErrorPattern, true, 1)]
 	public async Task SendConfigV2Async_AsksTheSessionOnlyForACommittingSendThatRequiresASave(string deviceType, DeviceConfigOptions options, bool required, int sends)
 	{
 		// Arrange

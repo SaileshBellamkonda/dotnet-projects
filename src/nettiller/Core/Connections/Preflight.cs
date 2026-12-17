@@ -36,6 +36,7 @@ internal static class Preflight
 		ThrowIfCommentUnusable,
 		static (_, deviceType, commands, options) => ThrowIfDiscardMeetsACommitLine(deviceType, commands, options),
 		ThrowIfCommitUnsupported,
+		static (driver, deviceType, commands, options) => ThrowIfNoRejectionCanBeDetected(driver, deviceType, commands.Count, options),
 	];
 
 	// What a one-shot send checks before it connects: the request checks, with the persistence rule in the place the earlier messages expect it.
@@ -49,6 +50,7 @@ internal static class Preflight
 		ThrowIfCommentUnusable,
 		static (_, deviceType, commands, options) => ThrowIfDiscardMeetsACommitLine(deviceType, commands, options),
 		ThrowIfCommitUnsupported,
+		static (driver, deviceType, commands, options) => ThrowIfNoRejectionCanBeDetected(driver, deviceType, commands.Count, options),
 	];
 
 	/// <summary>Checks a configuration request and returns every problem it has.</summary>
@@ -294,6 +296,19 @@ internal static class Preflight
 			throw new DeviceUnsupportedException(
 				"ConfigOptions.DiscardCandidateOnError requires the caller's own ConfigOptions.ErrorPattern: a rejected line is detected only through it, and this option does not fall back to DeviceDriver.DefaultErrorPattern for a discard, so without one nothing would ever be discarded.");
 		}
+	}
+
+	// A send whose pattern would be empty without the caller choosing it reads every rejected line as accepted. The caller chooses an empty pattern only by passing an empty string; the platform's own default
+	// is read from the driver, so a custom driver without one is covered too. With no lines (a commit only, a save only) there is nothing to reject.
+	private static void ThrowIfNoRejectionCanBeDetected(DeviceDriver driver, string deviceType, int lineCount, ConfigOptions options)
+	{
+		if (lineCount == 0 || options.ErrorPattern is not null || driver.DefaultErrorPattern.Length != 0)
+		{
+			return;
+		}
+
+		throw new DeviceUnsupportedException(
+			$"Device type '{deviceType}' has no default error pattern, so a configuration line that the device rejects could not be detected and would be reported as accepted. Set ConfigOptions.ErrorPattern: pass a pattern that matches what this platform prints for a rejected line, or pass an empty string to accept that a rejected line is reported as accepted.");
 	}
 
 	private static void ThrowIfDiscardHasNothingToDiscard(string deviceType, int lineCount, ConfigOptions options)

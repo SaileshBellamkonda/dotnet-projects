@@ -106,7 +106,7 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// <value>
 	/// A regular expression; <see langword="null"/> or empty uses the resolved device type's own default pattern, when it has one
 	/// (a platform with no built-in default &#8212; <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>
-	/// &#8212; needs a pattern of your own for a rejected line to stop the push), the same as <see cref="DeviceConfigRequestV2.ErrorPattern"/>
+	/// &#8212; needs a pattern of your own, or <see cref="NoDefaultErrorPattern"/>: a push to it with neither is refused as <c>[NT:Unsupported]</c> before a line is sent, and the rollback is not needed), the same as <see cref="DeviceConfigRequestV2.ErrorPattern"/>
 	/// (unlike the Core <c>ConfigOptions.ErrorPattern</c>, where an explicit empty string turns detection off). Use
 	/// <see cref="NoDefaultErrorPattern"/> to opt out of the default for this push.
 	/// </value>
@@ -119,7 +119,9 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// <see langword="false"/> (the default) detects a rejected line with the resolved device type's own default pattern when
 	/// <see cref="ErrorPattern"/> names none. <see langword="true"/> turns that detection off for this push and its in-session
 	/// rollback &#8212; the <see cref="ConfigChangeV2"/> equivalent of <c>DeviceConfigOptions.NoDefaultErrorPattern</c> on
-	/// <see cref="DeviceConfigRequestV2"/>. Has no effect when <see cref="ErrorPattern"/> is set: an explicit pattern always wins.
+	/// <see cref="DeviceConfigRequestV2"/>. Has no effect when <see cref="ErrorPattern"/> is set: an explicit pattern always wins. It is the way to push to a platform with no default
+	/// pattern (<c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>) without a pattern of your own: the push is otherwise refused before a line is sent, and
+	/// when set it reaches both the apply request and the in-session rollback request.
 	/// </value>
 	public bool NoDefaultErrorPattern { get; init; }
 

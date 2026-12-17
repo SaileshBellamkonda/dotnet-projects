@@ -83,7 +83,7 @@ public enum DeviceConfigOptions
 	/// Core's built-in drivers supply a default detection pattern for most platforms (four families whose replies cannot be bound reliably still have none: <c>linux</c>,
 	/// <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>), and the DTFx configuration activities use it whenever <see cref="DeviceConfigRequestV2.ErrorPattern"/>
 	/// is not set, on both the push and its in-session rollback. Set this flag to opt out (a rejected line is only detected through a pattern the
-	/// request names). It has no effect when <see cref="DeviceConfigRequestV2.ErrorPattern"/> is set: the request's own pattern always wins. It does not relax
+	/// request names). On those four families the flag, or a pattern of the request, is required: a request with lines and neither is refused as <see cref="DeviceErrorCodes.UNSUPPORTED"/> before a line is sent. It has no effect when <see cref="DeviceConfigRequestV2.ErrorPattern"/> is set: the request's own pattern always wins. It does not relax
 	/// <see cref="DiscardCandidateOnError"/>, which still requires the request's own pattern regardless of this flag. A worker that predates the flag ignores it (the bit is unknown to
 	/// it), which restores the platform default for that worker.
 	/// </para>

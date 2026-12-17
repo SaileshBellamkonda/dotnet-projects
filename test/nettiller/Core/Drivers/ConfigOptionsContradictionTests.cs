@@ -159,6 +159,140 @@ public sealed class ConfigOptionsContradictionTests
 
 	#endregion
 
+	#region A rejected line that could not be detected
+
+	private static ScriptedDeviceTransport PlainShell(ManualTimeProvider time)
+	{
+		ScriptedDeviceTransport transport = TestSessions.NewTransport(time, "host$ ");
+		_ = transport.Emit("host$ ");
+		transport.Responder = static write =>
+		{
+			string command = write.TrimEnd('\r', '\n');
+			return [new ScriptChunk(command + "\r\nbash: " + command + ": command not found\r\nhost$ ")];
+		};
+		return transport;
+	}
+
+	/// <summary>
+	/// Verifies that a session refuses a send with lines and no error pattern on a platform that has no default one before it writes anything, with the shell state left known.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("generic")]
+	[InlineData("generic_termserver")]
+	[InlineData("terminal_server")]
+	public async Task SendConfigAsync_WithNoPatternOnAPlatformWithoutADefault_RefusesBeforeAnyWrite(string deviceType)
+	{
+		// Arrange
+		ScriptedDeviceTransport transport = PlainShell(_time);
+		await using DeviceSession session = await TestSessions.OpenAsync(deviceType, transport, _time);
+		int writesAfterOpen = transport.Writes.Count;
+
+		// Act
+		DeviceUnsupportedException failure = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => session.SendConfigAsync(_lines, new ConfigOptions(), Ct));
+		session.NoteOperationFailure(failure);
+
+		// Assert
+		Assert.Contains("ErrorPattern", failure.Message, StringComparison.Ordinal);
+		Assert.Contains(deviceType, failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(_lines[0], failure.Message, StringComparison.Ordinal);
+		Assert.Equal(DeviceStateImpact.None, failure.DeviceStateImpact);
+		Assert.Equal(writesAfterOpen, transport.Writes.Count);
+		Assert.Equal(0, session.ConfigLinesSent);
+		Assert.True(session.IsShellStateKnown);
+	}
+
+	/// <summary>
+	/// Verifies that the explicit empty string is the way to accept a send that cannot detect a rejection: the same send then runs, and the line that the device refused reads as accepted.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("generic")]
+	[InlineData("terminal_server")]
+	public async Task SendConfigAsync_WithAnExplicitEmptyPattern_SendsAndReadsARefusedLineAsAccepted(string deviceType)
+	{
+		// Arrange
+		ScriptedDeviceTransport transport = PlainShell(_time);
+		await using DeviceSession session = await TestSessions.OpenAsync(deviceType, transport, _time);
+
+		// Act
+		ConfigResult result = await session.SendConfigAsync(_lines, new ConfigOptions { ErrorPattern = string.Empty, EnterConfigMode = false, ExitConfigMode = false }, Ct);
+
+		// Assert
+		Assert.False(result.ErrorDetected);
+		Assert.Equal(1, session.ConfigLinesSent);
+	}
+
+	/// <summary>
+	/// Verifies that a pattern of the caller's own makes the refused line a rejection on such a platform.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("generic")]
+	[InlineData("terminal_server")]
+	public async Task SendConfigAsync_WithAPattern_ReadsTheRefusedLineAsARejection(string deviceType)
+	{
+		// Arrange
+		ScriptedDeviceTransport transport = PlainShell(_time);
+		await using DeviceSession session = await TestSessions.OpenAsync(deviceType, transport, _time);
+
+		// Act
+		DeviceConfigException failure = await Assert.ThrowsAsync<DeviceConfigException>(
+			() => session.SendConfigAsync(_lines, new ConfigOptions { ErrorPattern = "command not found", EnterConfigMode = false, ExitConfigMode = false }, Ct));
+
+		// Assert
+		Assert.Equal(0, failure.LineIndex);
+	}
+
+	/// <summary>
+	/// Verifies that a send with no lines is not refused on such a platform: there is no line to reject.
+	/// </summary>
+	[Fact]
+	public async Task SendConfigAsync_WithNoLinesAndNoPatternOnAPlatformWithoutADefault_IsNotRefused()
+	{
+		// Arrange
+		ScriptedDeviceTransport transport = PlainShell(_time);
+		await using DeviceSession session = await TestSessions.OpenAsync("generic", transport, _time);
+
+		// Act
+		Exception? failure = await Record.ExceptionAsync(() => session.SendConfigAsync([], new ConfigOptions { EnterConfigMode = false, ExitConfigMode = false }, Ct));
+
+		// Assert
+		Assert.Null(failure);
+	}
+
+	/// <summary>
+	/// Verifies that the one-shot client refuses the same send before a connection is made: no credentials are asked for, no transport is created, no device is tracked.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("generic")]
+	[InlineData("generic_termserver")]
+	[InlineData("terminal_server")]
+	public async Task ClientSendConfigAsync_WithNoPatternOnAPlatformWithoutADefault_RefusesBeforeConnecting(string deviceType)
+	{
+		// Arrange
+		FakeDeviceSessionFactory factory = new(_ => new ScriptedDeviceTransport(_time));
+		RecordingCredentialProvider credentials = new(null);
+		using ClientRig rig = new(options => options.DeviceType = deviceType, credentials, sessions: factory, time: _time);
+
+		// Act
+		DeviceUnsupportedException failure = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(new DeviceTarget(ClientRig.HOST), _lines, new ConfigOptions(), Ct));
+
+		// Assert
+		Assert.Contains("ConfigOptions.ErrorPattern", failure.Message, StringComparison.Ordinal);
+		Assert.Contains(deviceType, failure.Message, StringComparison.Ordinal);
+		Assert.Empty(factory.Connections);
+		Assert.Empty(factory.Transports);
+		Assert.Empty(credentials.Requests);
+	}
+
+	#endregion
+
 	#region SaveAfter with ExitConfigMode off
 
 	/// <summary>

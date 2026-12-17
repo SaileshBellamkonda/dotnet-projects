@@ -300,7 +300,7 @@ public sealed class LinuxDriverTests
 		await using DeviceSession session = await TestSessions.OpenAsync("linux", transport, _time);
 
 		// Act
-		ConfigResult result = await session.SendConfigAsync(["systemctl restart sshd"], null, Ct);
+		ConfigResult result = await session.SendConfigAsync(["systemctl restart sshd"], new ConfigOptions { ErrorPattern = string.Empty }, Ct);
 
 		// Assert
 		Assert.Contains("restarted", result.Output, StringComparison.Ordinal);

@@ -27,6 +27,9 @@ public sealed class LinuxSessionTests
 
 	private static CancellationToken Ct => TestSessions.Token;
 
+	// These tests are about the elevation, not about rejected lines: the scripted shell prints no error text to match, so the explicit empty pattern is the opt-out that Linux asks for.
+	private static readonly ConfigOptions _withoutDetection = new() { ErrorPattern = string.Empty };
+
 	#region Session preparation
 
 	/// <summary>
@@ -167,7 +170,7 @@ public sealed class LinuxSessionTests
 		int writesAfterOpen = transport.Writes.Count;
 
 		// Act
-		ConfigResult result = await session.SendConfigAsync(["systemctl restart sshd"], null, Ct);
+		ConfigResult result = await session.SendConfigAsync(["systemctl restart sshd"], _withoutDetection, Ct);
 
 		// Assert
 		Assert.Equal(["\n", "sudo -s\n", "s3cret\n", "\n", "\n", "systemctl restart sshd\n", "\n", "exit\n", "\n", "\n"], transport.Writes.Skip(writesAfterOpen));
@@ -192,7 +195,7 @@ public sealed class LinuxSessionTests
 		await using DeviceSession session = await TestSessions.OpenAsync(transport, options);
 
 		// Act
-		await session.SendConfigAsync(["echo hi"], null, Ct);
+		await session.SendConfigAsync(["echo hi"], _withoutDetection, Ct);
 
 		// Assert
 		Assert.False(shell.LoggedOut);
@@ -220,7 +223,7 @@ public sealed class LinuxSessionTests
 		int writesAfterOpen = transport.Writes.Count;
 
 		// Act
-		ConfigResult result = await session.SendConfigAsync(["id -u"], null, Ct);
+		ConfigResult result = await session.SendConfigAsync(["id -u"], _withoutDetection, Ct);
 
 		// Assert
 		Assert.Equal(["\n", "sudo -s\n", "s3cret\n", "\n", "\n", "id -u\n", "\n", "exit\n", "\n", "\n"], transport.Writes.Skip(writesAfterOpen));
@@ -241,11 +244,11 @@ public sealed class LinuxSessionTests
 		shell.Outputs["id -u"] = ["0"];
 		ScriptedDeviceTransport transport = shell.Attach(_time);
 		await using DeviceSession session = await TestSessions.OpenAsync("linux", transport, _time);
-		_ = await session.SendConfigAsync(["id -u"], null, Ct);
+		_ = await session.SendConfigAsync(["id -u"], _withoutDetection, Ct);
 		int writesAfterFirst = transport.Writes.Count;
 
 		// Act
-		ConfigResult second = await session.SendConfigAsync(["id -u"], null, Ct);
+		ConfigResult second = await session.SendConfigAsync(["id -u"], _withoutDetection, Ct);
 
 		// Assert
 		Assert.Equal(["\n", "sudo -s\n", "s3cret\n", "\n", "\n", "id -u\n", "\n", "exit\n", "\n", "\n"], transport.Writes.Skip(writesAfterFirst));
@@ -268,7 +271,7 @@ public sealed class LinuxSessionTests
 		await using DeviceSession session = await TestSessions.OpenAsync("linux", transport, _time);
 
 		// Act
-		ConfigResult result = await session.SendConfigAsync(["id -u"], null, Ct);
+		ConfigResult result = await session.SendConfigAsync(["id -u"], _withoutDetection, Ct);
 
 		// Assert
 		Assert.Contains("0", result.Output, StringComparison.Ordinal);
@@ -319,7 +322,7 @@ public sealed class LinuxSessionTests
 		await using DeviceSession session = await TestSessions.OpenAsync("linux", transport, _time);
 
 		// Act
-		DeviceModeException exception = await Assert.ThrowsAsync<DeviceModeException>(() => session.SendConfigAsync(["id -u"], null, Ct));
+		DeviceModeException exception = await Assert.ThrowsAsync<DeviceModeException>(() => session.SendConfigAsync(["id -u"], _withoutDetection, Ct));
 
 		// Assert
 		Assert.Contains(ELEVATION_FAILED, exception.Message, StringComparison.Ordinal);
@@ -366,7 +369,7 @@ public sealed class LinuxSessionTests
 		LinuxShellScript shell = new();
 		ScriptedDeviceTransport transport = shell.Attach(_time);
 		DeviceSession session = await TestSessions.OpenAsync("linux", transport, _time);
-		_ = await session.SendConfigAsync(["id -u"], null, Ct);
+		_ = await session.SendConfigAsync(["id -u"], _withoutDetection, Ct);
 		int writesAfterConfig = transport.Writes.Count;
 
 		// Act

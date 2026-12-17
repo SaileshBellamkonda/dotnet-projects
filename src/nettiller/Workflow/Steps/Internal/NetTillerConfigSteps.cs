@@ -23,7 +23,8 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// device session. A configuration send that names no <see cref="DeviceConfigRequestV2.ErrorPattern"/> of its own uses the default pattern of the platform's
 /// driver (most built-in drivers have one; four platform families whose replies cannot be bound reliably still have none), on both the push and its in-session
 /// rollback, unless the request sets <see cref="DeviceConfigOptions.NoDefaultErrorPattern"/> to opt out (no pattern in the
-/// request means a rejected line is not detected and the send reads as accepted).
+/// request means a rejected line is not detected and the send reads as accepted). On those four platform families a send with lines, no pattern and no opt-out is refused as
+/// <see cref="DeviceErrorCodes.UNSUPPORTED"/> before a connection is made, with a message that names <see cref="DeviceConfigRequestV2.ErrorPattern"/> and <see cref="DeviceConfigOptions.NoDefaultErrorPattern"/>.
 /// </para>
 /// <para>
 /// Commit safety. Before anything is sent (and before the guard command, outside the rollback flow), a push that could not persist on

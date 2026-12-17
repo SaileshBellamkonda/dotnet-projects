@@ -44,7 +44,9 @@ public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, Devic
 	/// <value>
 	/// A regular expression, or <see langword="null"/> or empty (the worker treats the two alike here) to use the device type driver's own default pattern
 	/// (<c>DeviceDriver.DefaultErrorPattern</c> in Core) on both the push and its in-session rollback. Most built-in drivers now have one; four platform families whose
-	/// replies cannot be bound reliably still have none (the <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, and <c>terminal_server</c> device types).
+	/// replies cannot be bound reliably still have none (the <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, and <c>terminal_server</c> device types):
+	/// a request with lines to such a device type, with no pattern here and without <see cref="DeviceConfigOptions.NoDefaultErrorPattern"/> in <see cref="Options"/>, is refused
+	/// as <see cref="DeviceErrorCodes.UNSUPPORTED"/> (<c>[NT:Unsupported]</c>, never retried) before a line is sent, because a rejected line could not be detected and would be reported as accepted.
 	/// </value>
 	/// <remarks>
 	/// <para>

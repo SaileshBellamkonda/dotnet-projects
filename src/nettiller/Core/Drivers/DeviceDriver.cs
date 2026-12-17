@@ -83,7 +83,8 @@ public abstract partial class DeviceDriver
 	/// <summary>Gets the default regular expression for configuration-rejection errors on this platform.</summary>
 	/// <value>
 	/// A .NET regular expression, matched with <see cref="RegexOptions.Multiline"/> and without <see cref="RegexOptions.IgnoreCase"/> unless a pattern turns it on for itself, built from the error patterns of
-	/// the descriptor that apply to a configuration line; empty when the platform has no rejection text that can be bound reliably (<c>linux</c>: a shell's replies vary too much).
+	/// the descriptor that apply to a configuration line; empty when the platform has no rejection text that can be bound reliably (<c>linux</c>: a shell's replies vary too much). A configuration send
+	/// with lines to a platform where this is empty is refused unless the caller passes <see cref="ConfigOptions.ErrorPattern"/>, a pattern or an explicit empty string.
 	/// </value>
 	public virtual string DefaultErrorPattern => field ??= DescriptorErrors.Combine(Descriptor, ErrorScope.ConfigLine);
 

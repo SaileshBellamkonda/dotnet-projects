@@ -176,7 +176,7 @@ public sealed class NetTillerStepLoggingTests
 		// Act
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => step switch
 		{
-			"send" => steps.SendConfigV2Async(new DeviceConfigRequestV2(["ntp server 10.0.0.1"]), TestContext.Current.CancellationToken),
+			"send" => steps.SendConfigV2Async(new DeviceConfigRequestV2(["ntp server 10.0.0.1"]) { Options = DeviceConfigOptions.NoDefaultErrorPattern }, TestContext.Current.CancellationToken),
 			"get" => steps.GetConfigV2Async(new DeviceGetConfigRequestV2(), TestContext.Current.CancellationToken),
 			"save" => steps.SaveConfigV2Async(new DeviceConfigSaveRequestV2(), TestContext.Current.CancellationToken),
 			_ => steps.CommitConfigV2Async(new DeviceConfigCommitRequestV2(), TestContext.Current.CancellationToken),
