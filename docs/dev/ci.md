@@ -263,11 +263,8 @@ Every release has one file, `release-notes/<version>.md`, and one line in `CHANG
 first) that links to it. The file is also the body of the GitHub release, which resolves no relative link, so it links to the guide by the address
 of the page on the published site. The published guide has no changelog page.
 
-The files are written once all of these hold:
-
-1. Every change planned for the release is implemented.
-2. Its unit and integration tests pass.
-3. The repository owner has run the `build-and-publish` workflow manually and confirmed that the notes should be created.
+Create the release notes and add the changelog line once every change planned for the release is implemented and the
+build, the unit tests and the integration tests pass in CI.
 
 The notes cover, in this order: highlights (in the owner's own words), breaking changes with what to do about each,
 upgrade steps (database included), then what was added, changed and fixed. The content comes from the commits since the
