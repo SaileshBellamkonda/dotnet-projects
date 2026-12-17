@@ -275,7 +275,7 @@ StepResponse<Dictionary<string, object>> incident = await snow.CreateV2Async<Dic
     new Dictionary<string, object> { ["short_description"] = "Order fulfillment failed" });
 ```
 
-**ITSM ticket dedup.** The same two projects also hold a ready-made workflow and its steps for finding and closing
+**ITSM ticket dedup.** The same two projects also hold a workflow and its steps for finding and closing
 duplicate tickets: the workflow `ITSM/Ticket/Dedup` `V1` schedules the steps `ITSM/Ticket/FindDuplicates` and
 `ITSM/Ticket/ResolveDuplicates`, declared by `ITicketDedupSteps` in `ServiceNow.Workflow.Abstractions`. Unlike the two
 interfaces above, its methods take one request DTO plus the engine's `CancellationToken` and return result DTOs
@@ -348,7 +348,7 @@ line.
   to the target and moved over it only after the transfer succeeded, so a failed transfer leaves an existing target
   intact.
 
-**`LocalPath` is confined to `SshOptions.AllowedLocalRoots`, secure by default.** Both requests' `LocalPath` is step
+**`LocalPath` is confined to `SshOptions.AllowedLocalRoots` by default.** Both requests' `LocalPath` is step
 input, which can originate from a workflow start payload. Unrestricted, it would let a caller read or write any
 file the worker process can reach. `SftpLocalPathPolicy`
 (`src/workflow/Steps/Ssh/Internal/SftpLocalPathPolicy.cs`) resolves and validates `LocalPath` against

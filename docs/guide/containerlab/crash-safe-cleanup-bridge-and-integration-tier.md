@@ -45,7 +45,7 @@ live lab and a lab whose helper was reaped, a sweep removes only the orphaned la
 one after another and so that no engine probe runs while `ContainerLabOrphanSweeperDockerDaemonUnavailableTests`
 briefly changes the process-wide `DOCKER_HOST`; serial execution is no longer what protects a lab from the sweeper.
 
-**Still not built, stated plainly, not implied**: a reaper piggy-back (injecting Testcontainers' own
+**Not built yet**: a reaper piggy-back (injecting Testcontainers' own
 session-reaper label into `topology.defaults.labels`, so Ryuk would also reap the *node* containers containerlab
 creates directly) was never implemented. `ContainerLabOrphanSweeper` remains a separately-invoked utility (a test
 assembly's own teardown, or a maintenance script), never called automatically by `DeployAsync`,
