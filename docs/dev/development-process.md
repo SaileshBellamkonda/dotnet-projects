@@ -1,6 +1,6 @@
 # Development process
 
-> **Scope**: The developer process and best practices for working with the GoldBull .NET solution.
+> **Scope**: The developer process and recommendations for working with the GoldBull .NET solution.
 
 ## Table of Contents
 1. [Before Writing Code](#before-writing-code)
@@ -22,18 +22,18 @@
 
 ### 2. Identify the Correct Product and Tier
 
-Tier is derived from a project's path and name — never hand-declared per project:
+Tier is derived from a project's path and name, never hand-declared per project:
 
 | Tier | Rule | Responsibility |
 |------|------|---------------|
-| Foundation | Project sits under `src/foundation/` | Cross-cutting utilities with no product knowledge — referenceable from every product |
+| Foundation | Project sits under `src/foundation/` | Cross-cutting utilities with no product knowledge; referenceable from every product |
 | Contract | Project name ends `.Abstractions` | Interfaces the product's implementation satisfies |
 | Library | Everything else | Concrete implementation within one product, including that product's presentation projects |
 | App | Project sits under `src/apps/` | Composition root: DI configuration, infrastructure selection |
 
 ### 3. Verify Dependencies
 
-**CRITICAL** — Check product/tier dependency rules before adding any `using` statements or project references:
+**CRITICAL**: Check product/tier dependency rules before adding any `using` statements or project references:
 
 ```
 foundation/     → foundation/ only                    ✅  the dependency sink; never reaches back into a product
@@ -52,7 +52,7 @@ Before implementing new functionality, locate similar implementations in the cod
 
 - Search the `src/` directory for related class names, patterns, or interfaces.
 - Review [Code Standards > Implementation Patterns](code-standards.md#implementation-patterns) for the relevant domain.
-- Follow existing patterns exactly — do not introduce new conventions without discussion.
+- Follow existing patterns exactly; do not introduce new conventions without discussion.
 
 ### 5. Review Code Standards
 
@@ -91,11 +91,11 @@ See [Code Standards > Implementation Patterns](code-standards.md#implementation-
 
 ### 1. Validate Layering Dependencies
 
-**CRITICAL** — Review all added `using` statements and project references:
+**CRITICAL**: Review all added `using` statements and project references:
 
 - No cross-product reference except to `foundation/` or one of
   [the sanctioned cross-product exceptions](architecture.md#the-sanctioned-cross-product-exceptions).
-- `foundation/` projects remain standalone — never reaching back into a product.
+- `foundation/` projects remain standalone, never reaching back into a product.
 
 ### 2. Run `dotnet build` from Solution Root
 
@@ -356,7 +356,7 @@ DotNet.Testcontainers.Containers.ResourceReaperException: Initialization has bee
 ```
 
 The Docker daemon runs inside a separate VM/network namespace from the WSL2 caller, and Testcontainers auto-detects
-the wrong host address for reaching a container's published port — its internal Docker bridge gateway (e.g.
+the wrong host address for reaching a container's published port: its internal Docker bridge gateway (e.g.
 `172.17.0.1`), which is unreachable from the WSL2 side. The first published port it needs is the one of **Ryuk**, its
 resource-reaper sidecar (a best-effort cleanup safety net that removes leftover containers if the test process crashes
 ungracefully), so Ryuk's registration handshake times out first and takes the whole fixture down with it.
@@ -396,7 +396,7 @@ class, with deploys across test processes serialized by a machine-wide lock (`Co
 library `ContainerLab.Testing` next to `DockerEngineProbe`); the router images dominate its run time. The same lab
 families exist as Durable Task orchestrations in the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`, and the
 router classes of the `Live/` folder of `NetTiller.Integration.Standalone.Tests` deploy one router per class through the
-public API alone. Its Gated classes (cEOS, IOL) deploy only when the user has put the image in the local image store, and CI never selects them. All follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule — no environment variable
+public API alone. Its Gated classes (cEOS, IOL) deploy only when the user has put the image in the local image store, and CI never selects them. All follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: no environment variable
 gates any of them, so an unfiltered `dotnet test` runs them whenever a Docker engine answers. CI runs the
 `ContainerLab` tier of the workflow project as parallel `test-clab` legs, one lab family per runner (`test-clab-dtfx` for
 the DTFx project, `test-live` for the standalone router classes; [CI pipeline](#ci-pipeline)). See
@@ -446,7 +446,7 @@ its exemptions and how it is enforced.
 | Paths outside the repository | absolute paths and home directories (`/home/<user>/...`, `C:\Users\<user>\...`), sibling clones (for example an older clone of this repository) |
 | Paths that no longer exist | the pre-product-first layout (`src/core/...`, `src/dom/...`, `src/ifx/...`, `test/integration/...`) |
 | Identifiers from local plans | decision, ledger, mandate, milestone, work-package, phase and task identifiers of a plan that is not committed, and the forms that name its folders and groups: plan-folder paths, dotted group keys and group-folder names |
-| Documentation pages that are not there | a path under `docs/` ending in `.md` that names no tracked file, for example the old path of a page that moved, also inside a `blob/main` or `tree/main` URL of this repository |
+| Documentation pages that are not there | a path under `docs/` ending in `.md` that names no tracked file, for example the old path of a page that moved, or a published-site address of a guide page that is not tracked |
 
 Plan identifiers are never cited as identifiers: restate the idea they named ("the state/transport split", "the standalone
 guarantee: NetTiller never needs the workflow engine"), or drop the clause if it only pointed at history.
@@ -460,7 +460,7 @@ These are allowed because they are not a dependency on local content:
 3. Documented local-install directories, for example `build/ref/` for the proprietary SAP binaries.
 4. CI and user cache paths, for example `~/.nuget/packages`.
 5. Example command-line arguments that show how to call a tool (`~/src/ntc-templates` as a placeholder).
-6. Opt-in environment variables that point at an external checkout (for example `NTC_TEMPLATES_TESTS_DIR`) — the
+6. Opt-in environment variables that point at an external checkout (for example `NTC_TEMPLATES_TESTS_DIR`): the
    variable is named, the path is never baked in, and the test skips when it is unset.
 7. Device output captured in test fixtures (the `*Captures.cs` files under `test/nettiller` and
    `test/nettiller/Templates/TextExtract/Fixtures/`) and vendored third-party data (the `templates` folders of the NetTiller
@@ -477,7 +477,7 @@ change itself and never names an uncommitted plan, its path or its identifiers.
 
 ### Enforcement
 
-`CommittedReferenceRuleTests` (in `test/architecture`) scans the files that git tracks — the file list comes from
+`CommittedReferenceRuleTests` (in `test/architecture`) scans the files that git tracks. The file list comes from
 `git ls-files`, never from a disk walk, so local ignored files and nested worktrees neither trigger nor mask a violation.
 It reports a citation of an ignored local path, an absolute or sibling-clone path, a path of the pre-product-first layout,
 an identifier of a local plan, a relative Markdown link whose target is not a tracked file or folder or whose `#anchor` names no
@@ -510,7 +510,7 @@ hook a contributor has installed.
 1. Declare the operations on an interface, each annotated `[Step(Name, Version)]`
 2. Implement the interface in an `internal` class
 3. Register using extension method pattern (`AddAnnotatedStepsFromInterface<T>`)
-4. Guard any non-idempotent effect — steps run at least once
+4. Guard any non-idempotent effect: steps run at least once
 
 See [Code Standards > Workflow Patterns](code-standards.md#workflow-patterns).
 
@@ -530,7 +530,7 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
 
 ### Adding a New Project
 
-1. Choose the correct product folder under `src/<product>/` — there is no prefix to pick; tier
+1. Choose the correct product folder under `src/<product>/`. There is no prefix to pick; tier
    (Foundation/Contract/Library/App) is derived from the project's path and name, not declared
 2. Follow `dotnet:msbuild` for package versions, `build/Project.props` and namespace overrides. This repository makes a
    `<Using>` per public folder mandatory (`NamespaceExportRuleTests`; [Architecture > Rule

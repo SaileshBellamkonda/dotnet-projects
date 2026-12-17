@@ -2,34 +2,56 @@
   href: index.md
 - name: 1. Standalone use
   href: 01-standalone-use.md
-- name: 2. Projects and packages
-  href: 02-projects-and-packages.md
+- name: 2a. Layering and the feature model
+  href: 02a-layering-and-feature-model.md
+- name: 2b. Seams and a host end to end
+  href: 02b-seams-and-a-host.md
+- name: 2c. A third-party package, profiles and the standalone guarantee
+  href: 02c-third-party-package-and-standalone-guarantee.md
 - name: 3. Options
   href: 03-options.md
-- name: 4. Client API and sessions
+- name: 4.1-4.3 Client API and sessions
   href: 04a-client-and-sessions.md
-- name: 4. Parsing and detection
-  href: 04b-parsing.md
-- name: 4. Sessions and governance
-  href: 04c-sessions-and-governance.md
-- name: 4. Governance packages
-  href: 04d-governance-packages.md
+- name: 4.4a Parsing templates
+  href: 04b-parsing-templates.md
+- name: 4.4b Parsing matching, shipped templates and suggestions
+  href: 04c-parsing-matching-and-results.md
+- name: 4.4c-4.5 Structured chain, comparisons and detection
+  href: 04d-structured-chain-and-detection.md
+- name: 4.6-4.8 Sessions, leases, retry, pool and filters
+  href: 04e-sessions-leases-and-filters.md
+- name: 4.9-4.11 Approval, actor and write gate
+  href: 04f-approval-actor-and-write-gate.md
+- name: 4.12-4.14 Connection guard, dry run and fleet runner
+  href: 04g-connection-guard-dry-run-and-fleet.md
+- name: 4.15-4.20 Governance packages
+  href: 04h-governance-packages.md
 - name: 5. Configuration utilities
   href: 05-configuration-utilities.md
 - name: 6. File transfer
   href: 06-file-transfer.md
-- name: 7. Driver catalogue
-  href: 07-driver-catalogue.md
+- name: 7. Driver catalogue and vendor packages
+  href: 07a-driver-catalogue.md
+- name: 7.1-7.4 Platform notes, secrets, Linux and experimental drivers
+  href: 07b-platform-notes-and-experimental-drivers.md
 - name: 8. Commit-model safety
   href: 08-commit-model-safety.md
 - name: 9. Security model
   href: 09-security-model.md
-- name: 10. Telemetry and logging
-  href: 10-telemetry-and-logging.md
-- name: 11. Workflow steps
-  href: 11-workflow-steps.md
-- name: 12. Workflows
-  href: 12-workflows.md
+- name: 10.1-10.3 Instruments and logging
+  href: 10a-instruments-and-logging.md
+- name: 10.4-10.5 Tracing and session transcripts
+  href: 10b-tracing-and-transcripts.md
+- name: 10.6-10.7 Health checks and audit events
+  href: 10c-health-and-audit.md
+- name: 11.1-11.2 Registration and step catalogue
+  href: 11a-registration-and-step-catalogue.md
+- name: 11.3-11.9 Conventions, failures, options and hygiene
+  href: 11b-conventions-failures-and-options.md
+- name: 12.1-12.3 Catalogue, replay safety and the push flow
+  href: 12a-catalogue-replay-and-push-flow.md
+- name: 12.4-12.9 Commit model, fleet push, port-down and planners
+  href: 12b-commit-model-fleet-port-down-and-planners.md
 - name: 13. Testing your application
   href: 13-testing-your-app.md
 - name: 14. Adding a platform

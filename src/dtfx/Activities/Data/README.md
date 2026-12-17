@@ -54,5 +54,5 @@ parameters. A query result is stored in the orchestration history, so set `MaxRo
 
 ## Documentation
 
-- [DTFx overview](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/dtfx/index.md)
-- [Authoring guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/dtfx/authoring.md)
+- [DTFx overview](https://saileshbellamkonda.github.io/dotnet-projects/dtfx/index.html)
+- [Authoring guide](https://saileshbellamkonda.github.io/dotnet-projects/dtfx/authoring.html)

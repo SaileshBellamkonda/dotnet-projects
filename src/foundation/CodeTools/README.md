@@ -48,5 +48,5 @@ original message; the build reports mistakes as `GBLOG` diagnostics. Changing a 
 
 ## Documentation
 
-[Logging guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logging.md): the attribute,
+[Logging guide](https://saileshbellamkonda.github.io/dotnet-projects/logging.html): the attribute,
 translations, cultures, redaction and every diagnostic.

@@ -15,7 +15,7 @@
 
 ## Product-First Architecture & Solution Structure
 
-**Architecture Style**: Multi-project .NET 10 solution, organized **product-first** — one folder per product,
+**Architecture Style**: Multi-project .NET 10 solution, organized **product-first**: one folder per product,
 not per architectural layer. Each product owns its own contracts, implementations, and (where it has one)
 presentation code; a small set of dependency rules, not a layer stack, keeps products from leaking into each
 other.
@@ -43,9 +43,9 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 `ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`, `Sap.GuiScripting`, `Sap.NCo`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the six
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
-projects — for example `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
+projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), four step libraries
-(`Workflow.Steps.{Data,Http,Mail,Ssh}`), two storage providers (`Workflow.Store.{PostgreSQL,Http}` — plus the
+(`Workflow.Steps.{Data,Http,Mail,Ssh}`), two storage providers (`Workflow.Store.{PostgreSQL,Http}`, plus the
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against both, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
@@ -60,20 +60,20 @@ eleven vendors), `Health`, `Resilience`, `Leasing/InMemory`, `Governance/{Approv
 
 ## Tiers
 
-Every project resolves to one of four tiers, **derived from its path and name** — never hand-declared per
+Every project resolves to one of four tiers, **derived from its path and name**, never hand-declared per
 project. This is enforced in code by `test/architecture/ProjectReferenceGraph.cs`'s `ClassifyTier`:
 
 | Tier | Rule | Purpose |
 |------|------|---------|
-| **Foundation** | Project sits under `src/foundation/` | A dependency-sink utility with no product knowledge — referenceable from every product, and itself referencing only other Foundation projects. |
+| **Foundation** | Project sits under `src/foundation/` | A dependency-sink utility with no product knowledge. Referenceable from every product, and itself referencing only other Foundation projects. |
 | **Contract** | Project name ends `.Abstractions` | Holds the interfaces its product's implementation satisfies, e.g. `Workflow.Abstractions` (the workflow product's storage SPI, and the shared infrastructure meter the storage providers and step libraries report on). |
-| **App** | Project sits under `src/apps/` | A runnable composition root. Not published, with one exception: the converter application `Apps.Cli.TextExtract` ships as the .NET tool `textextract` ([Package Management Rules](#package-management-rules)). Exempt from the cross-product rule every other tier enforces — wiring DI across products is exactly what a composition root is for. A hosted browser client (the Blazor WebAssembly half that its server host serves, such as `Apps.Workflow.Wasm`) counts as runnable: it is the composition root of what runs in the browser, although it is not started on its own. |
+| **App** | Project sits under `src/apps/` | A runnable composition root. Not published, with one exception: the converter application `Apps.Cli.TextExtract` ships as the .NET tool `textextract` ([Package Management Rules](#package-management-rules)). Exempt from the cross-product rule every other tier enforces, since wiring DI across products is exactly what a composition root is for. A hosted browser client (the Blazor WebAssembly half that its server host serves, such as `Apps.Workflow.Wasm`) counts as runnable: it is the composition root of what runs in the browser, although it is not started on its own. |
 | **Library** | Everything else | A concrete implementation within one product, including that product's presentation projects. |
 
-Deriving the tier this way — rather than declaring `<ProjectTier>` per project — means an unclassified project is
+Deriving the tier this way, rather than declaring `<ProjectTier>` per project, means an unclassified project is
 structurally impossible: every `.csproj` lives somewhere under `src/<product>/`, and the classifier only needs
 that path plus the `.Abstractions` name suffix, which is already load-bearing elsewhere (it drives `RootNamespace`
-trimming — see [Rule 1](#rule-1-abstractions-project-namespace-trimming) below).
+trimming; see [Rule 1](#rule-1-abstractions-project-namespace-trimming) below).
 
 ---
 
@@ -85,7 +85,7 @@ one only an `Apps.*` host consumes.
 
 | Product | Example projects |
 |---------|-------------------|
-| `foundation` | `Http`, `Json`, `PostgreSQL`, `Utils`, `WinNative` — bare names, no product segment |
+| `foundation` | `Http`, `Json`, `PostgreSQL`, `Utils`, `WinNative`: bare names, no product segment |
 | `workflow` | `Workflow`, `Workflow.Abstractions`, `Workflow.Api`, `Workflow.Api.Client`, `Workflow.Steps.Http`, `Workflow.Store.PostgreSQL`, `Workflow.Ui`, `Workflow.Ui.Approvals` |
 | `dtfx` | `DTFx.Core`, `DTFx.Activities.Data`, `DTFx.Activities.Http`, `DTFx.Activities.Mail`, `DTFx.Activities.Ssh` |
 | `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio` |
@@ -142,19 +142,19 @@ layout. How to run them: [`development-process.md`](development-process.md#bench
 `build/AfterMicrosoftCommonProps.props` (Rules 1–2 below).
 
 **Examples**:
-- `GoldBull.Http` — a foundation project; bare, no product segment
-- `GoldBull.OpsRotaPlus` — the OpsRotaPlus product's own root namespace (its `Abstractions` and plain-product projects)
-- `GoldBull.OpsRotaPlus.Notifications` — every `OpsRotaPlus.Notifications.<Vendor>` adapter shares this one namespace
-- `GoldBull.Workflow.Ui` — the workflow product's Razor class library of Blazor screens
-- `GoldBull.NetTiller.Core` — the NetTiller engine; its sub-namespaces follow its top-level folders
+- `GoldBull.Http`: a foundation project; bare, no product segment
+- `GoldBull.OpsRotaPlus`: the OpsRotaPlus product's own root namespace (its `Abstractions` and plain-product projects)
+- `GoldBull.OpsRotaPlus.Notifications`: every `OpsRotaPlus.Notifications.<Vendor>` adapter shares this one namespace
+- `GoldBull.Workflow.Ui`: the workflow product's Razor class library of Blazor screens
+- `GoldBull.NetTiller.Core`: the NetTiller engine; its sub-namespaces follow its top-level folders
   (`GoldBull.NetTiller.Core.Sessions`, `GoldBull.NetTiller.Core.Transport`, ...)
-- `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Protocol.Telnet` — each transport package has a namespace of its
+- `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Protocol.Telnet`: each transport package has a namespace of its
   own, equal to its project name (no override)
-- `GoldBull.NetTiller.Drivers`, `GoldBull.NetTiller.Drivers.<Vendor>` — the umbrella and each vendor driver project; the
+- `GoldBull.NetTiller.Drivers`, `GoldBull.NetTiller.Drivers.<Vendor>`: the umbrella and each vendor driver project; the
   namespace is derived from the project name (no override)
-- `GoldBull.NetTiller.Testing.Contracts`, `GoldBull.NetTiller.Profiles.Port` — a sub-folder of a package adds a segment,
+- `GoldBull.NetTiller.Testing.Contracts`, `GoldBull.NetTiller.Profiles.Port`: a sub-folder of a package adds a segment,
   as in the engine
-- `GoldBull.NetTiller.Workflow` — shared by `NetTiller.Workflow` and `NetTiller.Workflow.Abstractions`
+- `GoldBull.NetTiller.Workflow`: shared by `NetTiller.Workflow` and `NetTiller.Workflow.Abstractions`
   ([Rule 1](#rule-1-abstractions-project-namespace-trimming) and
   [Rule 2](#rule-2-msbuildprojectnamefornamespace-overrides)); `NetTiller.Workflow.Steps` keeps `GoldBull.NetTiller.Workflow.Steps`
 
@@ -181,9 +181,9 @@ the project body evaluates, so the value there silently does nothing (the deriva
 - **Sub-product default**: `NetTiller.Workflow` and `NetTiller.Workflow.Abstractions` → `GoldBull.NetTiller.Workflow`, set in
   `src/nettiller/Workflow/Directory.Build.props`, which leaves `NetTiller.Workflow.Steps` out so that it keeps its own
   `.Steps` segment.
-- **Test projects**: the three NetTiller integration test projects put `Integration` first —
+- **Test projects**: the three NetTiller integration test projects put `Integration` first:
   `NetTiller.Integration.Standalone.Tests` → `GoldBull.Integration.NetTiller.Standalone`, and likewise `...Workflow.Tests` and
-  `...DTFx.Tests` — each set in the `Directory.Build.props` of its own folder under `test/nettiller/Integration/`.
+  `...DTFx.Tests`. Each is set in the `Directory.Build.props` of its own folder under `test/nettiller/Integration/`.
 
 ### Rule 3: Global Usings for Public Folders
 
@@ -201,7 +201,7 @@ A Razor class library's `build/Project.props` also imports `Microsoft.AspNetCore
 ## Dependency & Layering Conventions
 
 **CRITICAL**: These rules are strictly enforced and MUST NEVER be violated. They are also **machine-checked**,
-not just documented — see [Enforcement](#enforcement) below.
+not just documented; see [Enforcement](#enforcement) below.
 
 ### Allowed Dependencies
 
@@ -302,9 +302,9 @@ projects are not judged. How to build on them is in [`shell.md`](../guide/ui/she
 - The server and browser halves of a host agree through `Ui.Abstractions` only (`UiHostEndpoints`,
   `UiRenderModeSetting`): the browser half lives in `Ui`, the server half in `Ui.Shell.Server`, and neither references
   the other. The browser never holds a token, and calls the APIs through the host's forwarder
-  ([sign-in and API calls](../guide/ui/shell.md#5-sign-in-and-api-calls)).
+  ([sign-in and API calls](../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
 - What the forwarder passes on, what several APIs behind one sign-in need and when a sign-in ends are behaviour of the
-  shell, described in [sign-in and API calls](../guide/ui/shell.md#5-sign-in-and-api-calls).
+  shell, described in [sign-in and API calls](../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls).
 - `Ui`, `Workflow.Ui` and `Workflow.Ui.Approvals` name no colour or font and build no theme, so any shell can style
   them; see the [theming contract](../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit) (`UiThemingRuleTests`).
 
@@ -313,7 +313,7 @@ the outer project, in `src/` and in `test/`.
 
 ### Package-Weight Budget
 
-- `Workflow.Abstractions`, `TextExtract` and `NetTiller.Protocol.Telnet` declare **zero** `PackageReference` —
+- `Workflow.Abstractions`, `TextExtract` and `NetTiller.Protocol.Telnet` declare **zero** `PackageReference`:
   all three must stay trivially embeddable regardless of a consumer's own package graph.
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules
   and shells share it, on the server and in the browser (`UiLayeringRuleTests`).
@@ -323,7 +323,7 @@ the outer project, in `src/` and in `test/`.
   SDKs share) are shared plumbing and are not counted.
 - `ServiceNow.Api.Client` never references the workflow or the DTFx product, keeping it usable without pulling in either
   engine.
-- `Workflow.Api.Client` declares **no** `ProjectReference` at all — a thin, independently publishable Refit client.
+- `Workflow.Api.Client` declares **no** `ProjectReference` at all: a thin, independently publishable Refit client.
 - `Logging.Abstractions` and `Compliance.Abstractions` each declare **exactly one** `PackageReference`
   (`Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.Compliance.Abstractions`) and **no**
   `ProjectReference` of their own, so the log-message generator's runtime support and the redaction taxonomy stay cheap to
@@ -399,7 +399,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `ProductArchitectureRuleTests` | The product/tier rules above: acyclic graph, foundation-as-sink, no unsanctioned cross-product edge (direct or transitive), the repository-wide package-weight budget, the isolation of the Durable Task and workflow families (`DTFxAndWorkflow_ShouldNeverReferenceEachOther`), that no Durable Task project is AOT-compatible, that an AOT-compatible library references only AOT-compatible projects, that no `src/` project depends on a sample, and that every `GBLOG` diagnostic is described in [`logging.md`](../guide/logging.md). |
 | `DTFxTracingScanTests` | No code of the DTFx projects, of the Durable Task layers of the products (`src/*/DTFx`) or of the samples names the engine's distributed-tracing correlation setting (`CorrelationSettings`, `EnableDistributedTracing`), so the setting stays off: the scan fails on any mention in code, ignores comments and strings, and checks that the scanned folders hold Durable Task sources. |
 | `BuildSystemInvariantTests` | Every centrally-injected `ProjectReference` (from `build/BeforeMicrosoftNETSdkTargets.props`) targets only `foundation/`; every declared reference resolves to a real file; `src/` on disk exactly matches the `.slnx` registration; each of the three solution filters equals the solution minus its declared exclusion set and references nothing in it; no project file under `test/` compiles a source file by link (shared test code goes through a test library, see [Project Naming Conventions](#project-naming-conventions)); `CodeTools` packs as an analyzer package with no dependency and ships its `.resx` target; every Razor class library with a `build/Project.props` imports its static web asset lists there. |
-| `NamespaceExportRuleTests` | Rule 3 above — every namespace containing a public type is exported via `build/Project.props`. |
+| `NamespaceExportRuleTests` | Rule 3 above: every namespace containing a public type is exported via `build/Project.props`. |
 | `CommittedReferenceRuleTests` | The committed-content boundary: tracked files (listed by `git ls-files`, never a disk walk) do not cite git-ignored or out-of-repo paths, paths of the pre-product-first layout or identifiers of local plans, and their relative Markdown links resolve. |
 | `PackageDescriptionRuleTests` | Every packable project overrides the generic solution-wide `Description` fallback with text specific to that project, and has a `README.md`. |
 | `PackageContentRuleTests` | `package-content.json` names every static file and read-me of the UI libraries as their projects hold them, and the CI workflow checks the packages before it uploads them. |
@@ -430,7 +430,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |
 | `CiTimeoutTests` | Every CI job that deploys real labs (`test-live`, and the matrix jobs `test-clab` and `test-clab-dtfx`) ends after a bound: a literal positive `timeout-minutes`, or an expression of the matrix whose every entry carries a positive whole number of minutes; and no other job selects the lab tier with `--filter-trait Category=ContainerLab` or `Lab=...`. The rule pins the shape, not the values. A second test pins the two legs of `test-live` (a `Lab=MikroTik` leg and a catch-all leg that excludes it), so that a router class is run by exactly one leg. The split rule also covers the families that CI never runs (`NeverSelectedFamilies`, today `Gated`): no leg selects one, and every catch-all leg excludes it. |
 | `CiTestSelectionTests` | No test step of the workflow selects a class of a family that CI never runs. The rule evaluates the filter of each step of the projects that hold lab classes (`LabTestProjects`, kept true to the sources by a second test) against a class with `Category=Docker`, `Category=ContainerLab` and `Lab=Gated`: repeated `--filter-trait` options are alternatives, a matching `--filter-not-trait` excludes, and a filter with no positive option (or none at all) selects what is not excluded; a step that reads the matrix is judged once per leg. A step whose project or filter cannot be resolved, or whose filter holds an option the rule does not evaluate, is reported. |
-| `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality — not part of the product/tier model. |
+| `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 
 The complete list of what the standalone rules pin is in
 [`nettiller/architecture.md`](nettiller/architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it).
@@ -450,7 +450,7 @@ the failure names every offending edge.
 
 ### Violation Examples
 
-❌ **A product reaching into another product directly**
+**Not allowed: a product reaching into another product directly**
 ```csharp
 // WRONG — only an engine layer of the nettiller or servicenow product may reach an engine
 using GoldBull.Workflow;
@@ -458,12 +458,12 @@ using GoldBull.Workflow;
 
 ### Correct Dependency Examples
 
-✅ **A product's Library referencing its own Contract**
+**Allowed: a product's Library referencing its own Contract**
 ```csharp
 using GoldBull.OpsRotaPlus;
 ```
 
-✅ **An implementation satisfying its own product's Contract**
+**Allowed: an implementation satisfying its own product's Contract**
 ```csharp
 using GoldBull.OpsRotaPlus;
 
@@ -481,7 +481,7 @@ internal sealed class OpsRotaPlusDataOperations(
 }
 ```
 
-✅ **Apps selecting an implementation**
+**Allowed: an App selecting an implementation**
 ```csharp
 // Registers the PostgreSQL implementation of IOpsRotaPlusDataOperations as a singleton.
 services.AddOpsRotaPlusPostgreSQL();
@@ -495,10 +495,10 @@ services.AddOpsRotaPlusPostgreSQL();
 
 ### Key Principles
 
-1. **Interfaces in a product's Contract project** — every repository/adapter interface a product exposes is
+1. **Interfaces in a product's Contract project**: every repository/adapter interface a product exposes is
    defined in that product's own `.Abstractions` project.
-2. **Implementations in that product's Library project(s)** — each is a separate, swappable adapter.
-3. **Apps select implementations** — applications wire up concrete implementations at startup.
+2. **Implementations in that product's Library project(s)**: each is a separate, swappable adapter.
+3. **Apps select implementations**: applications wire up concrete implementations at startup.
 
 ### Implementation Example
 
@@ -535,13 +535,13 @@ services.AddOpsRotaPlusPostgreSQL();
 
 ### The workflow engine's storage SPI
 
-The dependency rules above are product-scoped, not tier-scoped — a Contract project consumed by its own
+The dependency rules above are product-scoped, not tier-scoped: a Contract project consumed by its own
 product's Library project(s) is completely ordinary. The workflow product's storage SPI is the clearest example:
 `Workflow.Abstractions` declares `IWorkflowStore` (+ `IWorkflowStoreLifecycle`, `IWorkflowStoreMaintenance`); the
 engine (`Workflow`) consumes it; `Workflow.Store.PostgreSQL` implements it (`PostgreSqlWorkflowStore`); an
 `Apps.*` host selects it via `services.AddPostgreSqlWorkflowStore(...)`. Every property of the plug-in pattern
-still holds — the implementation is `internal sealed`, swappable, and selected by the App at startup — because
-`Workflow.Abstractions` and `Workflow` are both, simply, the workflow product.
+still holds: the implementation is `internal sealed`, swappable, and selected by the App at startup, because
+`Workflow.Abstractions` and `Workflow` are both the workflow product.
 
 ---
 
@@ -627,10 +627,10 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 
 ## Summary
 
-1. ✅ **Product-first structure** — one folder per product, not per layer
-2. ✅ **Pluggable implementations** for testability and flexibility
-3. ✅ **Strict, machine-checked dependency rules** preventing architectural violations
-4. ✅ **Centralized build configuration** for consistency across all projects
+1. **Product-first structure**: one folder per product, not per layer
+2. **Pluggable implementations** for testability and flexibility
+3. **Strict, machine-checked dependency rules** preventing architectural violations
+4. **Centralized build configuration** for consistency across all projects
 
 **Core Takeaways**:
 - Always verify product/tier dependencies before adding references

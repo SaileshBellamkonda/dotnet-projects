@@ -37,4 +37,4 @@ The step interfaces are `INetTillerCommandSteps`, `INetTillerConfigSteps` and `I
 
 ## Documentation
 
-[Workflow steps guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/11-workflow-steps.md)
+[Workflow steps guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/11a-registration-and-step-catalogue.html)

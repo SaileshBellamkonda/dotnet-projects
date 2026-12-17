@@ -107,7 +107,7 @@ General code quality follows the `dotnet:csharp` skill. This repository adds the
 
 - Infrastructure implementations are `internal`.
 - NetTiller features register as verbs on its feature builders, not as `Add{Feature}` service extensions:
-  [`nettiller/02-projects-and-packages.md`](../guide/nettiller/02-projects-and-packages.md#the-feature-model).
+  [`nettiller/02a-layering-and-feature-model.md`](../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model).
 - Where log methods live: [`logging.md`](logging.md#16-where-log-methods-live).
 
 ---
@@ -155,14 +155,14 @@ All workflows **MUST** inherit from `WorkflowBase<TInput, TResult>`.
 
 - Derived classes implement `protected override Task<TResult> ExecuteAsync(WorkflowRunContext context, TInput input)`.
 - **The body is replayed.** Every decision it makes must depend only on its input and on what it awaits from
-  `context` — never on the clock, a random number, a static field or ambient I/O. Use `context` for time and
+  `context`, never on the clock, a random number, a static field or ambient I/O. Use `context` for time and
   identifiers.
 - Override `OnEvent(string name, string? input)` to handle external events, and `OnGetStatus()` to project a
   custom status. Both are `protected virtual`.
 - Serialization of inputs, results, events and status is handled by the base class through the engine's
   `IPayloadSerializer` (default `JsonPayloadSerializer`; a consumer's own singleton registration replaces it
   everywhere user payloads are serialized, see
-  [Custom payload serializer](../guide/workflow/authoring-guide.md#custom-payload-serializer)). Do not serialize by hand.
+  [Custom payload serializer](../guide/workflow/authoring-guide-retries-entities-and-registration.md#custom-payload-serializer)). Do not serialize by hand.
 
 ---
 
@@ -199,7 +199,7 @@ Extension method classes are always declared `static partial class`.
 
 ### Telemetry Integration
 
-- **Never tag a metric with an instance id or an execution id — anywhere, including step bodies.** Put these ids on the
+- **Never tag a metric with an instance id or an execution id, anywhere, including step bodies.** Put these ids on the
   **span**. `TelemetryCardinalityRuleTests` enforces it.
 - A workflow or step name becomes a tag only once the registration catalog has resolved it.
 - The reasons and the engine's own instruments:
@@ -218,35 +218,35 @@ Extension method classes are always declared `static partial class`.
 ### Workflow Projects
 
 - The durable-workflow stack is **first-party** and spans two projects, both namespaced under `GoldBull.Workflow`:
-  - `Workflow.Abstractions` — the wire model, its `System.Text.Json` serialization (the `IPayloadSerializer`
+  - `Workflow.Abstractions`: the wire model, its `System.Text.Json` serialization (the `IPayloadSerializer`
     contract and its default `JsonPayloadSerializer`), and the storage SPI (`IWorkflowStore`). Declares zero
     `PackageReference`: a storage provider references this project alone.
-  - `Workflow` — the execution engine (replay, dispatch, the work-item pump, `WorkflowClient`) plus the authoring
+  - `Workflow`: the execution engine (replay, dispatch, the work-item pump, `WorkflowClient`) plus the authoring
     and hosting layer: base classes, the `StepResponse` envelope, and the worker-builder extensions. Its
     `ActivitySource` is named `GoldBull.Workflow.Engine` (see `EngineTracing.SOURCE_NAME`).
 
   Any product may reference the workflow product's projects across the product boundary only via `foundation/` or
-  one of the sanctioned cross-product exceptions below — within `workflow/` itself, Contract and Library tiers
+  one of the sanctioned cross-product exceptions below. Within `workflow/` itself, Contract and Library tiers
   freely reference each other. Step libraries live as single merged projects in `workflow/`:
   `Workflow.Steps.Data`, `Workflow.Steps.Http`, `Workflow.Steps.Mail`, `Workflow.Steps.Ssh`. The ServiceNow-specific steps moved out of
-  `workflow/` entirely into `servicenow/`, split into `ServiceNow.Workflow` + `ServiceNow.Workflow.Abstractions` —
+  `workflow/` entirely into `servicenow/`, split into `ServiceNow.Workflow` + `ServiceNow.Workflow.Abstractions`,
   one of the sanctioned cross-product exceptions, since both reference `Workflow` for `[Step]`/`StepResponse<T>`/
   worker-builder types. NetTiller's workflow layer (`nettiller/Workflow/`, `nettiller/Workflow/Abstractions/`,
   `nettiller/Workflow/Steps/`) is the other: `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, and
   `NetTiller.Workflow.Steps` each reference `Workflow` for the same reason, while `NetTiller.Core`, the
-  `NetTiller.Protocol.*` packages and `NetTiller.Templates.TextExtract` (the standalone product) stay clear of it entirely — see
-  [`docs/guide/nettiller/02-projects-and-packages.md`](../guide/nettiller/02-projects-and-packages.md#2-projects-packages-and-layering). Storage
+  `NetTiller.Protocol.*` packages and `NetTiller.Templates.TextExtract` (the standalone product) stay clear of it entirely; see
+  [`docs/guide/nettiller/02a-layering-and-feature-model.md`](../guide/nettiller/02a-layering-and-feature-model.md#2-projects-packages-and-layering). Storage
   providers live under `workflow/Store/` (e.g. `Workflow.Store.PostgreSQL`).
 - Payload serialization goes through the engine's `IPayloadSerializer`: take it from DI or from the run context;
   `JsonPayloadSerializer.Default` is the fallback where neither exists. A custom serializer must keep payloads JSON: see
-  [`workflow/authoring-guide.md`](../guide/workflow/authoring-guide.md#custom-payload-serializer).
+  [`workflow/authoring-guide.md`](../guide/workflow/authoring-guide-retries-entities-and-registration.md#custom-payload-serializer).
 - Document workflow names and versions in a constants class.
 
 ### OpsRotaPlus Domain
 
 - Follow the database schema design patterns for assignment groups, escalations, and automation rules.
 - Use proper enum types for actions, notifications, and tools.
-- Include comprehensive JSONB metadata support via `JsonNode`.
+- Include full JSONB metadata support via `JsonNode`.
 
 ---
 

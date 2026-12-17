@@ -14,7 +14,7 @@ namespace GoldBull.TextExtract.Semantics;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Usage", "xUnit1051:Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken", Justification = "The extraction under test is synchronous CPU-bound work that observes its token only every 64 lines; the tests of cancellation pass tokens of their own.")]
-public sealed class PatternMatchTests
+public sealed partial class PatternMatchTests
 {
 	/// <summary>D.14: a pattern matches from the start of the line and each alternative of a top-level alternation is anchored.</summary>
 	[Fact]
@@ -283,118 +283,6 @@ public sealed class PatternMatchTests
 			Stats(2, 1, 1, 1, 0));
 	}
 
-	/// <summary>The first alternative of an alternation is preferred, as in the backtracking engine, even when a later one is longer.</summary>
-	[Fact]
-	public void Extract_AlternationInFragment_PrefersTheFirstAlternative()
-	{
-		AssertVector(
-			"""
-			textextract 1
-
-			field A  `a|ab`
-
-			state Start
-					match `{{A}}` then emit
-			""",
-			"""
-			ab
-			""",
-			"""
-			{"A": "a"}
-			""",
-			Stats(1, 0, 1, 1, 0));
-	}
-
-	/// <summary>The alternative that lets the rest of the rule match is taken when the first one does not.</summary>
-	[Fact]
-	public void Extract_AlternationInFragment_FallsBackToTheLaterAlternativeWhenNeeded()
-	{
-		AssertVector(
-			"""
-			textextract 1
-
-			field A  `a|ab`
-
-			state Start
-					match `{{A}}c` then emit
-			""",
-			"""
-			abc
-			""",
-			"""
-			{"A": "ab"}
-			""",
-			Stats(1, 0, 1, 1, 0));
-	}
-
-	/// <summary>A lazy quantifier written in a field fragment is lazy: the captures follow backtracking semantics.</summary>
-	[Fact]
-	public void Extract_LazyFragmentFollowedByGreedyTail_CapturesTheShortestText()
-	{
-		AssertVector(
-			"""
-			textextract 1
-
-			field N  `\d+?`
-
-			state Start
-					match `x{{N}}\d*` then emit
-			""",
-			"""
-			x123
-			""",
-			"""
-			{"N": "1"}
-			""",
-			Stats(1, 0, 1, 1, 0));
-	}
-
-	/// <summary>A greedy quantifier takes as much as the rest of the rule allows.</summary>
-	[Fact]
-	public void Extract_GreedyFragmentFollowedByTail_CapturesTheLongestText()
-	{
-		AssertVector(
-			"""
-			textextract 1
-
-			field N  `\d+`
-
-			state Start
-					match `x{{N}}\d*` then emit
-			""",
-			"""
-			x123
-			""",
-			"""
-			{"N": "123"}
-			""",
-			Stats(1, 0, 1, 1, 0));
-	}
-
-	/// <summary>A lazy rule capture followed by optional trailing text takes the shortest text that lets the rule match.</summary>
-	[Fact]
-	public void Extract_LazyCaptureWithOptionalTrailingText_FollowsBacktrackingSemantics()
-	{
-		AssertVector(
-			"""
-			textextract 1
-
-			field NAME  `\S+?`
-
-			state Start
-					match `{{NAME}}(/\d+)?\s*$` then emit
-			""",
-			"""
-			10.192.0.129/27
-			RTR2
-			""",
-			"""
-			{"NAME": "10.192.0.129"}
-			{"NAME": "RTR2"}
-			""",
-			Stats(2, 0, 2, 2, 0));
-	}
-
 	/// <summary>The character classes <c>\d</c> and <c>\w</c> have the Unicode-aware meaning of the platform.</summary>
 	[Fact]
 	public void Extract_UnicodeDigitsAndLetters_MatchTheShorthandClasses()
@@ -513,27 +401,5 @@ public sealed class PatternMatchTests
 			CultureInfo.CurrentCulture = original;
 			CultureInfo.CurrentUICulture = originalUi;
 		}
-	}
-
-	/// <summary>A repeated group may hold a reference together with text after it: the last iteration decides the capture.</summary>
-	[Fact]
-	public void Extract_ReferenceInRepeatedGroupWithTail_CapturesTheLastIteration()
-	{
-		AssertVector(
-			"""
-			textextract 1
-
-			field D  `\d`
-
-			state Start
-					match `(?:{{D}},)+end` then emit
-			""",
-			"""
-			1,2,3,end
-			""",
-			"""
-			{"D": "3"}
-			""",
-			Stats(1, 0, 1, 1, 0));
 	}
 }

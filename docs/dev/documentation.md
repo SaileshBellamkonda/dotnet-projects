@@ -8,30 +8,33 @@ How the documentation of this repository is organized, linked and published.
 |---|---|---|
 | `docs/guide/` | people who use the libraries and tools | yes: GitHub Pages |
 | `docs/dev/` | contributors and maintainers | no, read in the repository |
-| `docs/README.md` | the landing page of the folder in the repository | no |
+| `docs/README.md` | the landing page of the folder in the repository and the index of its pages | no |
 | `docs/docfx.json` | the site configuration | n/a |
+| `docs/templates/goldbull/` | the site theme, `public/main.css` and `public/main.js`, layered on the `default` and `modern` templates | yes: part of the site |
 
-No other Markdown file belongs under `docs/`. Put a page in `docs/guide/` when somebody who only uses the packages needs
-it; put it in `docs/dev/` when it is about working on this repository: internals, design reasons, tests, CI and
-standards. A contributor page that receives sections from a guide page takes the guide page's name
-(`guide/ui/shell.md` and `dev/ui/shell.md`).
+Nothing else belongs under `docs/`, and the theme folder holds no Markdown. Put a page in `docs/guide/` when somebody who
+only uses the packages needs it; put it in `docs/dev/` when it is about working on this repository: internals, design
+reasons, tests, CI and standards. A contributor page that receives sections from a guide page takes the guide page's
+name (`guide/ui/shell.md` and `dev/ui/shell.md`).
 
 ## Links
 
 | From | To | Write |
 |---|---|---|
 | a guide page | another guide page | a relative link |
-| a guide page | anything else: contributor docs, source, samples, tests | an absolute URL: `https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/` and the repository path (`tree/` for a folder) |
+| a guide page | anything else: contributor docs, source, samples, tests | the repository path in backticks, not a link: `docs/dev/ci.md` |
+| a package read-me | a guide page | the address of the page on the published site: `https://saileshbellamkonda.github.io/dotnet-projects/` and the page path ending in `.html` |
 | a contributor page or any other file | a guide or contributor page | a relative link |
 
-The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there. In code
-comments, scripts and build files name a page by its repository path (`docs/dev/ci.md`).
+The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there, and the guide
+names such a file by its path instead. In code comments, scripts and build files name a page by its repository path
+(`docs/dev/ci.md`) as well.
 
 ## Package read-me files
 
 Every packable project has a `README.md` in its folder. The build packs it as the read-me of the package, so it is what
 nuget.org and GitHub Packages show: say what the package is for, how to install and register it, and link to its guide
-page with an absolute `https://github.com/…/blob/main/…` URL (nuget.org resolves no relative link and no image).
+page with its address on the published site (nuget.org resolves no relative link and no image).
 `PackageDescriptionRuleTests` and the package content check fail for a package without one.
 
 ## Headings and moved sections
@@ -40,13 +43,20 @@ Large documents are split by chapter, and every chapter keeps its number: `## 7.
 references ("section 7.1"), anchors and the code comments that cite section numbers and test-vector ids stay valid that
 way. Do not renumber headings, and treat a heading text as a public anchor: rename it only together with every link to it.
 
+A chapter that outgrows its page (about 600 lines) is cut at heading boundaries into pages in the same folder. The page
+file names carry the chapter number and a letter in reading order (`04a`, `04b`, ...), so a number is never used twice, and the
+`toc.yml` and the chapter list of the folder's `index.md` label each page with the sections it holds (`4.9-4.11`). The
+first page of a split chapter keeps the chapter's opening text and a pointer for every heading that moved.
+The guide chapters of NetTiller (`docs/guide/nettiller/`) are split this way; the Durable Task pages beside them use
+a `-` suffix instead of a letter, as they carry no chapter numbers.
+
 When a section moves from one page to another, the old page keeps a pointer: the identical heading line and one line
-with the link, for example:
+with the new place, for example:
 
 ```markdown
 ### 13.6 The standalone integration project (`test/nettiller/Integration/Standalone`)
 
-Contributor material, moved to [docs/dev/nettiller/integration-tiers.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone).
+Contributor material, moved to `docs/dev/nettiller/integration-tiers.md`.
 ```
 
 From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor).`
@@ -56,13 +66,14 @@ From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor
 1. Create the page with one `#` title.
 2. A guide page: add it to the `toc.yml` of its folder. The site navigation is built from those
    files.
-3. A contributor page: add it to the [contributor index](README.md).
-4. Add a new product or entry page to the index in `CLAUDE.md`.
+3. A contributor page: add it to the [page index](../README.md).
+4. A new product or entry page of the guide: add it to the [page index](../README.md) too.
 
 ## Changelog
 
-No changelog is kept until the 3.0.0 packages are published: until then the pages describe only how things behave. For
-the releases after that, the guide gets its `changelog.md` page again.
+The changelog is `CHANGELOG.md` at the repository root: one line per release, newest first, each linking to the notes
+of that release in `release-notes/<version>.md`. The published guide has no changelog page. When the files are written
+and what they cover: [Release notes and the changelog](ci.md#release-notes-and-the-changelog).
 
 ## Building the site
 
@@ -84,8 +95,9 @@ the site to GitHub Pages.
 ## Checks
 
 The architecture tests (`test/architecture`, `CommittedReferenceRuleTests`) check every tracked file: a relative Markdown
-link has to resolve, its `#anchor` included, and any `docs/` page path in any text file has to name a tracked page. Neither
-check follows the anchor of an absolute URL, so check those by hand when a heading changes. See
+link has to resolve, its `#anchor` included, and any `docs/` page path in any text file, like any published-site address of
+a guide page, has to name a tracked page. Neither check follows the `#anchor` of a published-site address, so check those
+by hand when a heading changes. See
 [Committed-content boundaries](development-process.md#committed-content-boundaries).
 
 ## Pages that code depends on

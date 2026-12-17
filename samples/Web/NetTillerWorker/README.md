@@ -55,7 +55,7 @@ worker.AddNetTillerSteps(configurationSectionName: "NetTiller:Lab", serviceKey: 
 ```
 
 Name the argument. A single positional string, `AddNetTillerSteps("NetTiller")`, is the **service key**, not a
-section name, and binds nothing. See [`docs/guide/nettiller/11-workflow-steps.md`](../../../docs/guide/nettiller/11-workflow-steps.md#111-registration) for both
+section name, and binds nothing. See [`docs/guide/nettiller/11a-registration-and-step-catalogue.md`](../../../docs/guide/nettiller/11a-registration-and-step-catalogue.md#111-registration) for both
 overloads.
 
 The one-call overload does not hand back the Core builder, so `Program.cs` adds the drivers, the SSH transport and the
@@ -80,11 +80,11 @@ The session protocol is chosen per domain: `Program.cs` selects SSH for each dom
 by default. It needs the `NetTiller.Protocol.Telnet` package, `UseTelnetProtocol()` in a keyed domain of its own (in the
 SSH domain it would replace SSH) and `TelnetOptions.Allow`; while `TelnetOptions.Allow` is off, a device of a Telnet
 domain is refused as `Unsupported`, not retried, before any socket opens
-([`docs/guide/nettiller/11-workflow-steps.md`](../../../docs/guide/nettiller/11-workflow-steps.md#116-request-override-policy)).
+([`docs/guide/nettiller/11a-registration-and-step-catalogue.md`](../../../docs/guide/nettiller/11b-conventions-failures-and-options.md#116-request-override-policy)).
 
 Because a step's engine-injected cancellation token means "the worker lost its lease or is shutting down" and NOT
 "the step timed out" (`NetTillerStepExecutor` keeps its own `StepTimeout`-based deadline separate from that token),
-the worker's `GracefulStopTimeout` must stay above every domain's `StepTimeout` — otherwise a graceful shutdown could
+the worker's `GracefulStopTimeout` must stay above every domain's `StepTimeout`, otherwise a graceful shutdown could
 cancel a step's engine token before its own timeout ever fires. This sample sets it to three minutes against a
 two-minute `StepTimeout`.
 
@@ -157,7 +157,7 @@ registered for it reads `sshd_config`, not the file the push edits, so the sampl
 The running-configuration command runs in the session's shell, as root for a domain that has a `PrivilegedModeSecret` (here `lab`, not
 the default domain). The backup is whatever the command prints: the session does not look at an exit status. `linux`
 still has no save command, so keep the push's save mode at `None` or `SaveIfSupported`. Details are in
-[`docs/guide/nettiller/07-driver-catalogue.md`](../../../docs/guide/nettiller/07-driver-catalogue.md#73-linux-sudo-and-runningconfigcommand).
+[`docs/guide/nettiller/07a-driver-catalogue.md`](../../../docs/guide/nettiller/07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand).
 
 ## Run it against a local OpenSSH container
 

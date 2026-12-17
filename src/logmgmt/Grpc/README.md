@@ -47,4 +47,4 @@ it, and do not expose it to a network you do not trust.
 
 ## Documentation
 
-[LogMgmt guide: hosting the log service](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logmgmt.md#3-hosting-the-log-service)
+[LogMgmt guide: hosting the log service](https://saileshbellamkonda.github.io/dotnet-projects/logmgmt/index.html#3-hosting-the-log-service)

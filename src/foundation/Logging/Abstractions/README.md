@@ -54,4 +54,4 @@ package.
 
 ## Documentation
 
-[Logging guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logging.md)
+[Logging guide](https://saileshbellamkonda.github.io/dotnet-projects/logging.html)

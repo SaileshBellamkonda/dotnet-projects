@@ -9,62 +9,6 @@ using System.Net;
 namespace GoldBull.Architecture;
 
 /// <summary>
-/// One rule of the committed-content boundary that <see cref="CommittedReferenceRules"/> enforces.
-/// </summary>
-internal enum CommittedReferenceRule
-{
-	/// <summary>
-	/// Rule 1: the text names a git-ignored local path (local plans, local memory, worktrees, test results, status notes).
-	/// </summary>
-	IgnoredLocalPath = 1,
-
-	/// <summary>
-	/// Rule 2: the text names a path outside the repository (an absolute or home-directory path, or a sibling clone).
-	/// </summary>
-	OutOfRepoPath = 2,
-
-	/// <summary>
-	/// Rule 3: the text names a path of the pre-product-first layout, which no longer exists.
-	/// </summary>
-	DanglingLayoutPath = 3,
-
-	/// <summary>
-	/// Rule 4: the text cites an identifier of a local plan (decision, ledger, mandate, milestone, work-package, phase,
-	/// task, plan-folder, group-key or group-folder id).
-	/// </summary>
-	PlanIdentifier = 4,
-
-	/// <summary>
-	/// Rule 5: a relative Markdown link whose target is neither a tracked file nor a directory holding tracked files, or
-	/// whose <c>#anchor</c> names no heading of the target page.
-	/// </summary>
-	BrokenMarkdownLink = 5,
-
-	/// <summary>
-	/// Rule 6: the text names a documentation page (a <c>docs/</c> path ending in <c>.md</c>, an own-repository URL of one
-	/// included) that is not a tracked file.
-	/// </summary>
-	DanglingDocPath = 6,
-}
-
-/// <summary>
-/// One finding of <see cref="CommittedReferenceRules"/>.
-/// </summary>
-/// <param name="FilePath">The tracked file the finding is in, relative to the repository root with forward slashes.</param>
-/// <param name="Line">The 1-based line of the finding.</param>
-/// <param name="Rule">The rule that fired.</param>
-/// <param name="Match">The matched text (for a Markdown link, the link target as written).</param>
-/// <param name="Reason">A one-line explanation of why the match is out of bounds.</param>
-internal sealed record CommittedReferenceViolation(string FilePath, int Line, CommittedReferenceRule Rule, string Match, string Reason)
-{
-	/// <summary>
-	/// Renders the finding as one line for an assertion message.
-	/// </summary>
-	/// <returns>The file, line, rule, matched text and reason.</returns>
-	public string Format() => $"{FilePath}:{Line}: {Rule} '{Match}' - {Reason}";
-}
-
-/// <summary>
 /// A path glob that is allowed to contain text one or more rules would otherwise flag.
 /// </summary>
 /// <param name="PathGlob">The glob over repository-relative paths: <c>*</c> stays within a folder, <c>**</c> crosses folders, <c>?</c> is one character.</param>
@@ -171,8 +115,8 @@ internal sealed record TrackedFiles(TrackedPaths Paths, ImmutableArray<string> S
 /// <c>&lt;a id&gt;</c> elements. Anchors into other file types and external URLs are not checked, and only <c>#</c>
 /// headings are read (not underlined ones).
 /// Rule 6 resolves every <c>docs/</c> page path in any text file against the same tracked paths, so a comment or message
-/// cannot keep naming a page that moved. It reads a path that starts a token or follows this repository's own
-/// <c>blob/main</c> or <c>tree/main</c> URL; a path below another folder or on another host is left alone.
+/// cannot keep naming a page that moved. It reads a path that starts a token; a path below another folder is left alone. It
+/// also resolves the published-site address of a guide page (<c>.../page.html</c>) against <c>docs/guide/page.md</c>.
 /// The exemption table is explicit, each row carries a reason, and a row that matches no tracked file is stale and
 /// reported by <see cref="FindStaleExemptions"/>.
 /// </para>
@@ -180,7 +124,7 @@ internal sealed record TrackedFiles(TrackedPaths Paths, ImmutableArray<string> S
 /// Commit messages cannot be scanned from the tree; a local commit hook and the written rule guard them.
 /// </para>
 /// </remarks>
-internal static class CommittedReferenceRules
+internal static partial class CommittedReferenceRules
 {
 	private const int REGEX_TIMEOUT_SECONDS = 1;
 	private const int GIT_TIMEOUT_SECONDS = 120;
@@ -194,6 +138,7 @@ internal static class CommittedReferenceRules
 	private const string ESCAPING_LINK_REASON = "relative link target leaves the repository";
 	private const string MISSING_ANCHOR_REASON = "link anchor names no heading of the target page";
 	private const string DANGLING_DOC_PATH_REASON = "documentation path that names no tracked file";
+	private const string DANGLING_SITE_PAGE_REASON = "published-site address of a guide page that is not a tracked file";
 
 	private const string ALL_RULES_EXEMPT_OWN_SOURCES_REASON = "The scan's own sources contain the patterns they detect.";
 	private const string DOCUMENTS_THE_RULE_REASON = "Documents the boundary rule, so it names the paths it forbids.";
@@ -231,7 +176,10 @@ internal static class CommittedReferenceRules
 
 	// The lookbehind sits after the literal prefix, so the engine can search for "docs/" before it checks what precedes it.
 	private static readonly Regex _documentationPath = Compile(
-		"""docs/(?<=(?:^|[^A-Za-z0-9_./\-]|https://github\.com/SaileshBellamkonda/dotnet-projects/(?:blob|tree)/main/)docs/)(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+\.md(?![A-Za-z0-9_])""");
+		"""docs/(?<=(?:^|[^A-Za-z0-9_./\-])docs/)(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+\.md(?![A-Za-z0-9_])""");
+
+	private static readonly Regex _publishedPage = Compile(
+		"""https://saileshbellamkonda\.github\.io/dotnet-projects/(?<page>(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+)\.html(?![A-Za-z0-9_])""");
 
 	private static readonly ImmutableArray<TextPattern> _textPatterns =
 	[
@@ -390,189 +338,6 @@ internal static class CommittedReferenceRules
 		];
 	}
 
-	/// <summary>
-	/// Lists the files git tracks and decides which of them can be scanned. Runs <c>git ls-files -z --eol</c> in the
-	/// repository root, so only tracked files are ever considered.
-	/// </summary>
-	/// <param name="repositoryRoot">The absolute repository root.</param>
-	/// <returns>
-	/// Every tracked path, plus the subset worth scanning: files whose working-tree copy git classifies as text and that are
-	/// at most 2 MiB. Binary files, symbolic links, files missing from the working tree and oversized files are not scanned.
-	/// </returns>
-	/// <remarks>
-	/// The classification uses the working-tree side of the <c>--eol</c> output, because that describes the bytes that are
-	/// read. The index side reports <c>none</c> both for an empty file and for an intent-to-add entry, which must be scanned.
-	/// </remarks>
-	/// <exception cref="InvalidOperationException">git exited with a non-zero code.</exception>
-	/// <exception cref="TimeoutException">git did not finish in time and was killed.</exception>
-	public static TrackedFiles GetTrackedFiles(string repositoryRoot)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
-
-		string output = RunGit(repositoryRoot, "ls-files", "-z", "--eol");
-		List<string> all = [];
-		List<string> scannable = [];
-
-		foreach (string entry in output.Split('\0', StringSplitOptions.RemoveEmptyEntries))
-		{
-			int tab = entry.IndexOf('\t', StringComparison.Ordinal);
-			if (tab < 0)
-			{
-				continue;
-			}
-
-			string path = entry[(tab + 1)..];
-			all.Add(path);
-
-			if (IsScannable(entry[..tab], Path.Combine(repositoryRoot, path.Replace('/', Path.DirectorySeparatorChar))))
-			{
-				scannable.Add(path);
-			}
-		}
-
-		return new TrackedFiles(new TrackedPaths(all, path => ReadIfPresent(repositoryRoot, path)), [.. scannable]);
-	}
-
-	/// <summary>
-	/// Scans every tracked text file in the repository.
-	/// </summary>
-	/// <param name="repositoryRoot">The absolute repository root.</param>
-	/// <returns>The findings in file order, then line order; empty when the tree is clean.</returns>
-	public static IReadOnlyList<CommittedReferenceViolation> FindViolations(string repositoryRoot)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
-
-		TrackedFiles tracked = GetTrackedFiles(repositoryRoot);
-		List<CommittedReferenceViolation> violations = [];
-
-		foreach (string path in tracked.Scannable)
-		{
-			string text = File.ReadAllText(Path.Combine(repositoryRoot, path.Replace('/', Path.DirectorySeparatorChar)), Encoding.UTF8);
-			violations.AddRange(Scan(path, text, tracked.Paths));
-		}
-
-		return violations;
-	}
-
-	/// <summary>
-	/// Lists the anchors a Markdown page offers: one slug for each <c>#</c> heading outside code fences, with <c>-1</c>,
-	/// <c>-2</c> and so on for repeats, and the ids of its <c>&lt;a id&gt;</c> and <c>&lt;a name&gt;</c> elements.
-	/// </summary>
-	/// <param name="markdown">The page text.</param>
-	/// <returns>The anchors, without the leading <c>#</c>.</returns>
-	public static IReadOnlySet<string> AnchorsOf(string markdown)
-	{
-		ArgumentNullException.ThrowIfNull(markdown);
-
-		HashSet<string> anchors = new(StringComparer.Ordinal);
-		Dictionary<string, int> repeats = new(StringComparer.Ordinal);
-
-		foreach ((int _, string line) in LinesOutsideFences(markdown))
-		{
-			foreach (Match element in _htmlAnchor.Matches(_codeSpan.Replace(line, string.Empty)))
-			{
-				anchors.Add(element.Groups["id"].Value);
-			}
-
-			Match heading = _heading.Match(line);
-
-			if (!heading.Success)
-			{
-				continue;
-			}
-
-			string slug = SlugOf(heading.Groups["text"].Value);
-			string unique = slug;
-
-			while (repeats.ContainsKey(unique))
-			{
-				repeats[slug]++;
-				unique = string.Create(CultureInfo.InvariantCulture, $"{slug}-{repeats[slug]}");
-			}
-
-			repeats[unique] = 0;
-			anchors.Add(unique);
-		}
-
-		return anchors;
-	}
-
-	private static string SlugOf(string heading)
-	{
-		List<string> code = [];
-		string text = _headingCodeSpan.Replace(heading, match =>
-		{
-			code.Add(match.Groups["code"].Value.Trim());
-
-			return string.Create(CultureInfo.InvariantCulture, $"\0{code.Count - 1}\0");
-		});
-
-		text = _headingLink.Replace(text, "${label}");
-		text = _htmlTag.Replace(text, string.Empty);
-		text = _underscoreEmphasis.Replace(text, "${body}");
-		text = WebUtility.HtmlDecode(text);
-		text = _protectedSpan.Replace(text, match => code[int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture)]);
-
-		StringBuilder slug = new(text.Length);
-
-		foreach (Rune rune in text.EnumerateRunes())
-		{
-			if (rune.Value == ' ')
-			{
-				slug.Append('-');
-			}
-			else if (rune.Value == '-' || IsSlugCharacter(Rune.GetUnicodeCategory(rune)))
-			{
-				slug.Append(Rune.ToLowerInvariant(rune).ToString());
-			}
-		}
-
-		return slug.ToString();
-	}
-
-	private static bool IsSlugCharacter(UnicodeCategory category) => category is
-		UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter or
-		UnicodeCategory.ModifierLetter or UnicodeCategory.OtherLetter or UnicodeCategory.NonSpacingMark or
-		UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark or UnicodeCategory.DecimalDigitNumber or
-		UnicodeCategory.LetterNumber or UnicodeCategory.OtherNumber or UnicodeCategory.ConnectorPunctuation;
-
-	private static string? ReadIfPresent(string repositoryRoot, string path)
-	{
-		string fullPath = Path.Combine(repositoryRoot, path.Replace('/', Path.DirectorySeparatorChar));
-
-		return File.Exists(fullPath) ? File.ReadAllText(fullPath, Encoding.UTF8) : null;
-	}
-
-	private static IEnumerable<(int Number, string Line)> LinesOutsideFences(string text)
-	{
-		string openingFence = string.Empty;
-		int lineNumber = 0;
-
-		foreach (string line in text.Split('\n'))
-		{
-			lineNumber++;
-			Match fence = _fence.Match(line);
-
-			if (openingFence.Length > 0)
-			{
-				if (fence.Success && IsClosingFence(openingFence, fence))
-				{
-					openingFence = string.Empty;
-				}
-
-				continue;
-			}
-
-			if (fence.Success)
-			{
-				openingFence = fence.Groups["marker"].Value;
-				continue;
-			}
-
-			yield return (lineNumber, line);
-		}
-	}
-
 	private static IEnumerable<TextPattern> Patterns(CommittedReferenceRule rule, string reason, params string[] patterns) =>
 		patterns.Select(pattern => new TextPattern(rule, Compile(pattern), reason));
 
@@ -628,241 +393,6 @@ internal static class CommittedReferenceRules
 	];
 
 	private static int LineOf(string text, int index) => text.AsSpan(0, index).Count('\n') + 1;
-
-	private static IEnumerable<CommittedReferenceViolation> ScanLinks(string relativePath, string text, TrackedPaths trackedPaths)
-	{
-		string directory = DirectoryOf(relativePath);
-		Lazy<IReadOnlySet<string>> ownAnchors = new(() => AnchorsOf(text));
-
-		foreach ((int lineNumber, string line) in LinesOutsideFences(text))
-		{
-			foreach (string target in LinkTargets(_codeSpan.Replace(line, string.Empty)))
-			{
-				CommittedReferenceViolation? violation = CheckLink(relativePath, directory, lineNumber, target, trackedPaths, ownAnchors);
-
-				if (violation is not null)
-				{
-					yield return violation;
-				}
-			}
-		}
-	}
-
-	private static IEnumerable<CommittedReferenceViolation> ScanDocumentationPaths(string relativePath, string text, TrackedPaths trackedPaths) =>
-		_documentationPath.Matches(text)
-			.Where(match => !trackedPaths.Contains(match.Value))
-			.Select(match => new CommittedReferenceViolation(relativePath, LineOf(text, match.Index), CommittedReferenceRule.DanglingDocPath, match.Value, DANGLING_DOC_PATH_REASON));
-
-	private static bool IsClosingFence(string openingFence, Match fence)
-	{
-		string marker = fence.Groups["marker"].Value;
-
-		return marker[0] == openingFence[0]
-			&& marker.Length >= openingFence.Length
-			&& string.IsNullOrWhiteSpace(fence.Groups["rest"].Value);
-	}
-
-	private static IEnumerable<string> LinkTargets(string line)
-	{
-		foreach (Match match in _inlineLink.Matches(line))
-		{
-			yield return TargetOf(match);
-		}
-
-		Match definition = _referenceDefinition.Match(line);
-
-		if (definition.Success)
-		{
-			yield return TargetOf(definition);
-		}
-	}
-
-	private static string TargetOf(Match match) =>
-		match.Groups["angle"].Success ? match.Groups["angle"].Value : match.Groups["bare"].Value;
-
-	private static CommittedReferenceViolation? CheckLink(
-		string relativePath, string directory, int line, string target, TrackedPaths trackedPaths, Lazy<IReadOnlySet<string>> ownAnchors)
-	{
-		if (target.Length == 0 || _externalTarget.IsMatch(target))
-		{
-			return null;
-		}
-
-		if (target[0] == '#')
-		{
-			string ownAnchor = Uri.UnescapeDataString(target[1..]);
-
-			return ownAnchor.Length == 0 || ownAnchors.Value.Contains(ownAnchor)
-				? null
-				: new(relativePath, line, CommittedReferenceRule.BrokenMarkdownLink, target, MISSING_ANCHOR_REASON);
-		}
-
-		int suffix = target.IndexOfAny(['#', '?']);
-		string path = Uri.UnescapeDataString(suffix < 0 ? target : target[..suffix]);
-
-		if (path.Length == 0)
-		{
-			return null;
-		}
-
-		string? resolved = Resolve(directory, path);
-
-		if (resolved is null)
-		{
-			return new(relativePath, line, CommittedReferenceRule.BrokenMarkdownLink, target, ESCAPING_LINK_REASON);
-		}
-
-		if (!trackedPaths.Contains(resolved))
-		{
-			return new(relativePath, line, CommittedReferenceRule.BrokenMarkdownLink, target, UNRESOLVED_LINK_REASON);
-		}
-
-		// A query such as ?plain=1 shows the source, where an anchor means a line number, not a heading.
-		bool headingAnchor = suffix >= 0 && target[suffix] == '#' && target.Length > suffix + 1
-			&& resolved.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
-
-		return headingAnchor && trackedPaths.AnchorsOf(resolved) is { } anchors && !anchors.Contains(Uri.UnescapeDataString(target[(suffix + 1)..]))
-			? new(relativePath, line, CommittedReferenceRule.BrokenMarkdownLink, target, MISSING_ANCHOR_REASON)
-			: null;
-	}
-
-	private static string? Resolve(string directory, string path)
-	{
-		List<string> segments = path[0] == '/' ? [] : [.. directory.Split('/', StringSplitOptions.RemoveEmptyEntries)];
-
-		foreach (string segment in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
-		{
-			if (segment == ".")
-			{
-				continue;
-			}
-
-			if (segment == "..")
-			{
-				if (segments.Count == 0)
-				{
-					return null;
-				}
-
-				segments.RemoveAt(segments.Count - 1);
-			}
-			else
-			{
-				segments.Add(segment);
-			}
-		}
-
-		return string.Join('/', segments);
-	}
-
-	private static string DirectoryOf(string relativePath)
-	{
-		int slash = relativePath.LastIndexOf('/');
-
-		return slash < 0 ? string.Empty : relativePath[..slash];
-	}
-
-	private static bool IsScannable(string classification, string fullPath)
-	{
-		string[] fields = classification.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-		string index = FieldValue(fields, "i/");
-		string workingTree = FieldValue(fields, "w/");
-
-		if (workingTree.Length == 0 || index == "-text" || workingTree == "-text")
-		{
-			return false;
-		}
-
-		FileInfo file = new(fullPath);
-
-		return file.Exists && file.LinkTarget is null && file.Length <= MAX_SCANNED_FILE_BYTES;
-	}
-
-	private static string FieldValue(string[] fields, string prefix) =>
-		fields.FirstOrDefault(field => field.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..] ?? string.Empty;
-
-	/// <summary>
-	/// Runs <c>git</c> in a directory and returns its standard output. The wait is bounded: git is killed if it does not
-	/// finish within two minutes.
-	/// </summary>
-	/// <param name="workingDirectory">The directory git runs in; it decides which repository is read.</param>
-	/// <param name="arguments">The git arguments, passed as separate arguments and never through a shell.</param>
-	/// <returns>The standard output, decoded as UTF-8.</returns>
-	/// <remarks>
-	/// The variables that redirect git to another repository (<c>GIT_DIR</c>, <c>GIT_INDEX_FILE</c>, <c>GIT_WORK_TREE</c>,
-	/// <c>GIT_PREFIX</c>) are removed from the child environment, so a test run from inside a git hook still reads the
-	/// repository that contains <paramref name="workingDirectory"/>.
-	/// </remarks>
-	/// <exception cref="InvalidOperationException">git exited with a non-zero code.</exception>
-	/// <exception cref="TimeoutException">git did not finish in time and was killed.</exception>
-	public static string RunGit(string workingDirectory, params string[] arguments)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(workingDirectory);
-		ArgumentNullException.ThrowIfNull(arguments);
-
-		ProcessStartInfo startInfo = new("git")
-		{
-			WorkingDirectory = workingDirectory,
-			RedirectStandardOutput = true,
-			RedirectStandardError = true,
-			StandardOutputEncoding = Encoding.UTF8,
-			StandardErrorEncoding = Encoding.UTF8,
-			UseShellExecute = false,
-			CreateNoWindow = true,
-		};
-
-		foreach (string argument in arguments)
-		{
-			startInfo.ArgumentList.Add(argument);
-		}
-
-		foreach (string variable in _repositoryRedirectingVariables)
-		{
-			startInfo.Environment.Remove(variable);
-		}
-
-		StringBuilder errors = new();
-		using Process process = new() { StartInfo = startInfo };
-		process.ErrorDataReceived += (_, e) =>
-		{
-			if (e.Data is not null)
-			{
-				errors.AppendLine(e.Data);
-			}
-		};
-
-		process.Start();
-		process.BeginErrorReadLine();
-
-		using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(GIT_TIMEOUT_SECONDS));
-		using CancellationTokenRegistration killOnTimeout = timeout.Token.Register(static state => KillQuietly((Process)state!), process);
-
-		// Standard output is drained to the end before waiting, so a listing larger than the pipe buffer cannot deadlock
-		// git; the kill registration bounds the wait by closing the pipe if git never finishes.
-		string output = process.StandardOutput.ReadToEnd();
-		process.WaitForExit();
-
-		if (timeout.IsCancellationRequested)
-		{
-			throw new TimeoutException($"git {string.Join(' ', arguments)} did not finish within {GIT_TIMEOUT_SECONDS} seconds.");
-		}
-
-		return process.ExitCode == 0
-			? output
-			: throw new InvalidOperationException($"git {string.Join(' ', arguments)} exited with code {process.ExitCode}: {errors}");
-	}
-
-	private static void KillQuietly(Process process)
-	{
-		try
-		{
-			process.Kill(entireProcessTree: true);
-		}
-		catch (InvalidOperationException)
-		{
-			// The process already exited.
-		}
-	}
 
 	private sealed record TextPattern(CommittedReferenceRule Rule, Regex Pattern, string Reason);
 }

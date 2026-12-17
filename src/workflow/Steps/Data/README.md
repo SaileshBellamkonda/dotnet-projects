@@ -49,4 +49,4 @@ StepResponse<JsonArray> rows = await db.ExecuteQueryV2Async(
 
 ## Documentation
 
-[Step libraries: Data](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/step-libraries.md#2-data)
+[Step libraries: Data](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html#2-data)

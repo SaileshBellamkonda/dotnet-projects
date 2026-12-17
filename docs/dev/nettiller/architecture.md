@@ -67,7 +67,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   `NetTiller.Protocol.Telnet` declares a package;
 - the test project of a protocol package references anything but that package and the shared test library
   `NetTiller.TestKit`, or its closure holds a workflow or Durable Task project or package;
-- a package breaks its [weight budget](../../guide/nettiller/02-projects-and-packages.md#package-weights);
+- a package breaks its [weight budget](../../guide/nettiller/02c-third-party-package-and-standalone-guarantee.md#package-weights);
 - a body of the workflow or Durable Task layers, built in or of a pack, reaches `NetTiller.Core`, the profiles package, a
   protocol package, the core of a pack, a template package or a step or activity layer, directly or through any chain of
   projects. A body is any `NetTiller` project with a `Workflow` or `DTFx` name segment that is not a step layer (`.Steps`)

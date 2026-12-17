@@ -57,5 +57,5 @@ Nothing beyond this package. `Refit`, `Microsoft.Extensions.Http` and the option
 
 ## Documentation
 
-[HTTP client logging](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logging.md)
+[HTTP client logging](https://saileshbellamkonda.github.io/dotnet-projects/logging.html)
 (section 18)

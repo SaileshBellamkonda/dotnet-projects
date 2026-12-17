@@ -36,7 +36,7 @@ the build if a filter ever drifts from the solution, or holds a project that ref
 
 Locally, `dotnet build dotnet-projects.slnx` still includes the SAP projects (`Sap.NCo` compiles only if
 `build/ref/sapnco31/` is populated). Any PR touching `src/foundation/Sap/**` must be built/tested locally before merge and noted in the PR
-description — CI cannot build `Sap.NCo` or test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
+description. CI cannot build `Sap.NCo` or test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
 Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
 8.00 and 8.10 before changing the supported range.
 
@@ -128,14 +128,14 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 
 The `build` job and the test jobs share three composite actions:
 
-- `.github/actions/upload-build` — packs one archive (a zstd tarball of the `bin/Release` and `obj` directories of the
+- `.github/actions/upload-build`: packs one archive (a zstd tarball of the `bin/Release` and `obj` directories of the
   projects that its list names, level 12), uploads it and deletes it before the next one is packed, so the runner's disk
   holds one archive at a time. Level 12 gives output about a tenth smaller than the default level for a few more minutes
   of the `build` job. Level 19 is smaller again but several times slower, too slow for the 30-minute limit.
 
-- `.github/actions/fetch-build` — restores the NuGet package cache, downloads the build-output artifacts whose name
+- `.github/actions/fetch-build`: restores the NuGet package cache, downloads the build-output artifacts whose name
   matches a pattern, and extracts them at the workspace root.
-- `.github/actions/dotnet-test` — runs `dotnet restore <project>`, then
+- `.github/actions/dotnet-test`: runs `dotnet restore <project>`, then
   `dotnet test --project <project> -c Release --no-build <filter>` with a TRX report under `artifacts/test-results`.
   With the input `coverage: true` it also writes a Cobertura file, `artifacts/coverage/<name>/<name>.cobertura.xml`
   (see [Coverage gate](#coverage-gate)).
@@ -241,6 +241,41 @@ Set up once, in the repository and on nuget.org:
 3. A [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) policy on nuget.org with
    the repository owner, the repository name, the workflow file `build-and-publish.yml` and the environment `publish`. nuget.org gives
    the job a key that lives for an hour, so no API key is stored.
+
+#### Version numbers
+
+A version is `major.minor.patch`, with a pre-release suffix until it is released (`3.0.0-alpha.2`). The open version is
+`MajorVersion`, `MinorVersion` and `PatchVersion` in `Directory.Build.props`; a release overrides them with its tag, as
+described above.
+
+- While `X.Y.Z` has only pre-releases, every change belongs to `X.Y.Z` and only the suffix moves (`alpha.2`, `alpha.3`,
+  `beta.1`, `rc.1`). The minor and patch versions do not change, not even for a breaking change.
+- Releasing `X.Y.Z` without a suffix closes it. The next change opens a new version: the next patch for a fix, the next
+  minor for a new feature.
+- The new version stays open until it is released. Later changes do not raise it again, except that a new feature turns
+  an open patch version into the next minor version.
+- A breaking change after a release needs a new major version.
+- A change to docs, CI or tests alone opens no new version.
+
+#### Release notes and the changelog
+
+Every release has one file, `release-notes/<version>.md`, and one line in `CHANGELOG.md` at the repository root (newest
+first) that links to it. The file is also the body of the GitHub release, which resolves no relative link, so it links to the guide by the address
+of the page on the published site. The published guide has no changelog page.
+
+The files are written once all of these hold:
+
+1. Every change planned for the release is implemented.
+2. Its unit and integration tests pass.
+3. The repository owner has run the `build-and-publish` workflow manually and confirmed that the notes should be created.
+
+The notes cover, in this order: highlights (in the owner's own words), breaking changes with what to do about each,
+upgrade steps (database included), then what was added, changed and fixed. The content comes from the commits since the
+previous release tag; changes to agent instructions (`CLAUDE.md` and `.claude/`) are left out. Both files are committed
+before the release is tagged.
+
+The owner creates the release, which starts the package publish:
+`gh release create v<version> --notes-file release-notes/<version>.md`, with `--prerelease` for an alpha or a beta.
 
 ### Native-AOT smoke host
 

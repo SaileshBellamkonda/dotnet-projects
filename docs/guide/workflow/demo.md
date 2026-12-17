@@ -1,6 +1,6 @@
 # Workflow demo
 
-[`samples/Web/WorkflowDemo`](https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/samples/Web/WorkflowDemo)
+`samples/Web/WorkflowDemo`
 runs the workflow product end to end on your machine, with a small online shop as the scenario. One process holds two web
 apps: one serves the [REST API](rest-api-and-clients.md) of three task hubs and runs their workers, the other serves the
 [workflow screens](../ui/workflow-screens.md) and calls the first. All data is in PostgreSQL. Every step is a fake that
@@ -114,7 +114,7 @@ has failed once, so after a restart on your own database the first rewind of an 
 
 ## Reading the code
 
-[`Program.cs`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/Web/WorkflowDemo/Program.cs) is
+`samples/Web/WorkflowDemo/Program.cs` is
 divided into `#region`s, one name for each purpose. A name appears where services are registered and, where there is
 something to map or resolve, again after `Build()`.
 

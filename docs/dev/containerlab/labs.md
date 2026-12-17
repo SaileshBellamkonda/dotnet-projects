@@ -48,7 +48,7 @@ skipped. A malformed override, any other pull error, or an image that is present
 fixture, as in [section 11.2](testing.md#112-skip-vs-fail-discipline). Adding the VyOS node switches the **whole lab's**
 management network to IPv6-auto (a requirement of the kind), and `Lab_RecordsTheImageThatRanAndWhatTheDeployCost`
 records the image id and digest, because `:latest` moves. Without the image three cases skip: the VyOS row of the
-redaction theory, the VyOS link test and the VyOS BGP test; the other tests that have a VyOS part simply run on four
+redaction theory, the VyOS link test and the VyOS BGP test; the other tests that have a VyOS part run on four
 nodes.
 
 **Class setup** (`PrepareAsync`, before any test). FRR gets its default route and `admin` password back
@@ -137,7 +137,7 @@ The Backup redaction theory plants a secret per vendor and removes it afterwards
 configuration carries distinct `$y$` and `$aes1$` secrets; FRR gets a `password` and an `enable password`; a Linux host
 gets an SNMP community, a hash and a password in its configuration file; VyOS gets an SNMP community and a trap
 community. `Fleet/Backup` never returns text (each entry holds hashes and a changed flag,
-[`nettiller/12-workflows.md` section 12.1](../../guide/nettiller/12-workflows.md#121-catalogue)), which is why redaction is asserted through a single
+[`nettiller/12a-catalogue-replay-and-push-flow.md` section 12.1](../../guide/nettiller/12a-catalogue-replay-and-push-flow.md#121-catalogue)), which is why redaction is asserted through a single
 `Config/Backup` with `IncludeText`. VyOS `show version` prints no host name, so the prompt is the one discriminator all
 four drivers share in the RunCommands group.
 
@@ -158,7 +158,7 @@ timers only), and only devices that are different overlap, so no device sees two
    `OperDown` (the carrier loss of some vendors lags the cause's commit).
 3. `Task.WhenAll` of two things: `Port/Down` **with remediation** on B (no hold-down, one bounce, a 20 s bounce delay, a
    60 s recovery window, a 5 s stabilization period), and, on the other device, A waiting for an external `restore`
-   event with `ReceiveEvent<string>` — raced against a 240 s durable timer, cancelled when the event wins — before it
+   event with `ReceiveEvent<string>`, raced against a 240 s durable timer and cancelled when the event wins, before it
    pushes "enable the port".
 
 The test thread raises `restore` with `NetTillerWorkerHost.RaiseEventAsync` only once B's **shutdown push has finished**
@@ -290,7 +290,7 @@ One hazard remains by design: on a test that has **already failed**, the repair 
 No cost of the mixed lab has been measured on the code as it stands ([section 10.5](integration-tier.md#105-measured-costs)); the class reports its own deploy
 and setup durations in the run log (Lab group). In the earlier measured run the class was the longest of the tier, the change-sensitivity test of the Backup group
 dominated its first groups, the VyOS legs were the slowest part of the Backup, LinkFault, Bgp and Push groups, and the slowest link rows were
-the ones where SR Linux bounces its own port — the trim candidates, in that order, if a CI limit bites.
+the ones where SR Linux bounces its own port. Those are the trim candidates, in that order, if a CI limit bites.
 
 **CI.** The ContainerLab tier is not run as one job: CI splits it by the `Lab` trait, running the heavy families
 (`VyOS`, `Mixed`, `SrLinux`, `MikroTik`) in jobs of their own and every other `Category=ContainerLab` class in one more, so the
@@ -338,7 +338,7 @@ after the SSH banner is seen; the Workflow and DTFx labs run the same code, [sec
 and quits. The second step cannot be left to NetTiller: the Enter that every session writes when it opens would answer
 the question with its default and the router would start paging the licence text. With a password set the forced
 password change is gone, and the first interactive login is the only one that asks about the licence
-([`nettiller/07-driver-catalogue.md` section 7.1](../../guide/nettiller/07-driver-catalogue.md#71-platform-notes-and-quirks)).
+([`nettiller/07a-driver-catalogue.md` section 7.1](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
 
 **The router throttles SSH logins** (measured on 7.23.8, on the reference box). About twenty logins from one address are
 accepted in a short time, while the time to open a session climbs from about 1.6 s to about 3.3 s; after that the router

@@ -15,7 +15,7 @@
 		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
 			<_Parameter1>GBNP0001</_Parameter1>
 			<Message>The Huawei drivers are not verified on a real device.</Message>
-			<UrlFormat>https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/07-driver-catalogue.md#74-experimental-drivers</UrlFormat>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/nettiller/07b-platform-notes-and-experimental-drivers.html#74-experimental-drivers</UrlFormat>
 		</AssemblyAttribute>
 	</ItemGroup>
 

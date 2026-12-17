@@ -227,13 +227,14 @@ change, confirm no layering violation, build from the root (through the gate) an
 ## Docs
 
 - `docs/guide/` = usage, published (GitHub Pages). `docs/dev/` = contributor, not published. Besides them `docs/` holds only
-  `README.md` and `docfx.json`.
-- Guide → guide: relative link. Guide → anything else: absolute `https://github.com/…/blob/main/…` URL
-  (`tree/` for a folder). Elsewhere: relative.
-- Split chapters keep their numbers; a heading text is a public anchor. A moved section leaves its heading + one link
+  `README.md`, `docfx.json` and the site theme in `templates/`.
+- Guide → guide: relative link. Guide → anything else: the repository path in backticks, not a link. Package read-me or
+  release notes → guide: the page's address on the published site. Elsewhere: relative. No link to the repository's own
+  GitHub address.
+- Split chapters keep their numbers; a heading text is a public anchor. A moved section leaves its heading + one pointer
   line behind.
-- New guide page → its folder's `toc.yml`; new dev page → `docs/dev/README.md`; new product or entry page → the index
-  below.
+- New guide page → its folder's `toc.yml`; new dev page, or new product or entry page → the page index
+  [`docs/README.md`](docs/README.md).
 - Check: `CommittedReferenceRuleTests` + `dotnet tool run docfx build docs/docfx.json --warningsAsErrors`.
 
 **Details** (stub format, publishing, pages code depends on):
@@ -252,37 +253,28 @@ change, confirm no layering violation, build from the root (through the gate) an
 
 ## Versions
 
-A version is `major.minor.patch`, with a pre-release suffix until it is released (`3.0.0-alpha.2`).
+A version is `major.minor.patch`, with a pre-release suffix until it is released (`3.0.0-alpha.2`). The open version is
+`MajorVersion`, `MinorVersion` and `PatchVersion` in `Directory.Build.props`.
 
-- While `X.Y.Z` has only pre-releases, every change belongs to `X.Y.Z` and only the suffix moves (`alpha.2`, `alpha.3`,
-  `beta.1`, `rc.1`). The minor and patch versions do not change, not even for a breaking change.
-- Releasing `X.Y.Z` without a suffix closes it. The next change opens a new version: the next patch for a fix, the next
-  minor for a new feature.
-- The new version stays open until it is released. Later changes do not raise it again, except that a new feature turns
-  an open patch version into the next minor version.
+- While `X.Y.Z` has only pre-releases, every change belongs to `X.Y.Z` and only the suffix moves (`alpha.3`, `beta.1`,
+  `rc.1`): the minor and patch versions do not change, not even for a breaking change.
 - A breaking change after a release needs a new major version: ask the user first.
 - A change to docs, CI or tests alone opens no new version.
-- The open version is `MajorVersion`, `MinorVersion` and `PatchVersion` in `Directory.Build.props`.
+
+**Details** (when a release opens a new patch or minor version): [`docs/dev/ci.md#version-numbers`](docs/dev/ci.md#version-numbers)
 
 ## Release notes
 
-Every release has one file, `release-notes/<version>.md`, and one line in `CHANGELOG.md` (newest first) that links to it.
-The file is also the body of the GitHub release, so its links are absolute URLs.
+Every release has `release-notes/<version>.md` and one line in `CHANGELOG.md` (newest first) linking to it; the file is the
+body of the GitHub release, so it links to the guide by the published-site address of a page. Write them only when every planned change is implemented, its
+unit and integration tests pass, and the user has run the `build-and-publish` workflow manually and confirmed that the
+notes should be created. Ask; never infer that confirmation. Commit both files before the release is tagged. Leave out
+changes to agent instructions (this file and `.claude/`).
 
-Write them only when all of these hold:
+The user creates the release, which starts the package publish; an agent never does.
 
-1. Every change planned for the release is implemented.
-2. Its unit and integration tests pass.
-3. The user has run the `build-and-publish` workflow manually and confirmed that the release notes should be created.
-   Ask; never infer that confirmation.
-
-Cover, in this order: highlights (the user's own words go here), breaking changes with what to do about each, upgrade
-steps (database included), then what was added, changed and fixed. Take the content from the commits since the previous
-release tag. Commit both files before the release is tagged. Leave out changes to agent
-instructions (this file and `.claude/`).
-
-The user creates the release, which starts the package publish; an agent never does:
-`gh release create v<version> --notes-file release-notes/<version>.md`, with `--prerelease` for an alpha or beta.
+**Details** (sections, order, source of the content, the release command):
+[`docs/dev/ci.md#release-notes-and-the-changelog`](docs/dev/ci.md#release-notes-and-the-changelog)
 
 ## Commit messages
 
@@ -373,51 +365,8 @@ coderag is an MCP server configured by `.mcp.json`. An agent without that server
 
 ## Documentation & AI instruction index
 
-### Usage guide (published)
-
-| Doc | Covers |
-|-----|--------|
-| [`docs/guide/index.md`](docs/guide/index.md) | Landing page: the products and where each starts |
-| [`docs/guide/getting-started.md`](docs/guide/getting-started.md) | Where the packages come from and which ones each product needs |
-| [`docs/guide/database-setup.md`](docs/guide/database-setup.md) | PostgreSQL schema scripts, their order and the extensions they need |
-| [`docs/guide/workflow/`](docs/guide/workflow/index.md) | Workflow engine, storage, REST API/client, step libraries and the demo sample (`demo.md`) — start at the folder's `index.md` |
-| [`docs/guide/dtfx/`](docs/guide/dtfx/index.md) | DTFx: the Durable Task Framework stack alongside the workflow engine — when to use which, project map, authoring activities and orchestrations, known constraints |
-| [`docs/guide/nettiller/index.md`](docs/guide/nettiller/index.md) | NetTiller: standalone network-device automation (core engine, vendor driver, SSH/Telnet, template and extension packages), its workflow steps and workflows, authoring third-party packages |
-| [`docs/guide/nettiller/durable-task/`](docs/guide/nettiller/durable-task/activities.md) | NetTiller on Durable Task: activities, then governance and telemetry, and orchestrations (same folder) |
-| [`docs/guide/textextract/index.md`](docs/guide/textextract/index.md) | TextExtract: the declarative text-to-records engine design — template syntax and semantics, `TX` diagnostics catalogue, public API, the NetTiller adapter, test vectors |
-| [`docs/guide/textextract/cli.md`](docs/guide/textextract/cli.md) | TextExtract converter: the legacy TextFSM importer (internal to the converter app, not in the package), the `textextract` .NET tool and its `convert`, `lint`, `import`, `run`, `schema`, `test`, `suggest` and `lsp` commands, the converted ntc-templates the vendor packages embed and their catalog notice |
-| [`docs/guide/containerlab/index.md`](docs/guide/containerlab/index.md) | ContainerLab: containerlab-driven multi-node network test labs via a Testcontainers helper container — topology builder, deploy/inspect/destroy lifecycle, host-port read-back, wait strategies, netem/exec, the NetTiller bridge (`NetTiller.ContainerLab`) and integration tier (real Linux/FRR/SR Linux/VyOS labs), testing (Docker auto-detection, skip-vs-fail), Rancher Desktop/WSL2 quirks, known limitations |
-| [`docs/guide/ui/shell.md`](docs/guide/ui/shell.md) | UI shell: a Blazor application on `Ui.Shell` — sign-in and API calls, modules and permissions, component kit and user preferences, custom host, theming and the appearance menu, third-party scripts, fonts, publishing the packages |
-| [`docs/guide/ui/design-tokens.md`](docs/guide/ui/design-tokens.md) | Color/typography/spacing tokens, status colours and their contrast checks, mapping to Lumeo variables and `--ui-*` properties |
-| [`docs/guide/ui/workflow-screens.md`](docs/guide/ui/workflow-screens.md) | Workflow Blazor screens (Server host): pages, actions, run graph, live updates, approvals inbox, configuration, auth, testing |
-| [`docs/guide/ui/webassembly.md`](docs/guide/ui/webassembly.md) | Workflow Blazor WebAssembly render mode: what differs from Server — hosting, config, streaming, auth narrowing, CORS, size, testing |
-| [`docs/guide/json.md`](docs/guide/json.md) | JSON: the JMESPath and JSON Logic engines of `GoldBull.Json` — querying, functions and operators, limits, writing your own through DI or a constructor, native AOT, where they differ from jmespath.org and jsonlogic.com |
-| [`docs/guide/itsm-ticket-dedup.md`](docs/guide/itsm-ticket-dedup.md) | ITSM ticket dedup: ordered assignment groups, scope defaults, JsonLogic comparison rule, description text operators and `DerivedFields`, result shape, resolve-by-default and overriding resolution, ServiceNow adapter, adding a product, limits and the comparison budget |
-| [`docs/guide/logging.md`](docs/guide/logging.md) | Logging: the `[LocalizedLoggerMessage]` source generator (culture-specific, redaction-aware, null-tolerant log messages), `.resx` translations (culture in the file name, baked at build time) and neutral texts, `UseLogging`, `LogException`/`AuditScope`, event-id ranges, the `GBLOG` diagnostics catalogue |
-| [`docs/guide/logmgmt.md`](docs/guide/logmgmt.md) | LogMgmt: the gRPC log service, the `ILogRepository` contract and its PostgreSQL store, the Serilog batching sink, audit scopes, limits |
-| [`docs/guide/opsrotaplus.md`](docs/guide/opsrotaplus.md) | OpsRotaPlus: the packages, registering the PostgreSQL store and the notification vendor adapters, domain model and data operations, adapter options, workflow-step contracts (no implementation yet), limits |
-| [`docs/guide/compliance.md`](docs/guide/compliance.md) | Compliance: the `GoldBull` data-classification taxonomy and masking redactors built on `Microsoft.Extensions.Compliance`, the redactor provider, redacting log arguments |
-
-### Contributor docs
-
-| Doc | Covers |
-|-----|--------|
-| [`docs/dev/README.md`](docs/dev/README.md) | Index of every contributor page |
-| [`docs/dev/architecture.md`](docs/dev/architecture.md) | Product/tier layout, dependency rules, naming, build/package management |
-| [`docs/dev/code-standards.md`](docs/dev/code-standards.md) | Repo additions to the `dotnet` skills: naming, code quality, implementation patterns, testing |
-| [`docs/dev/development-process.md`](docs/dev/development-process.md) | Before/during/after workflow, build & task quick reference, committed-content boundaries |
-| [`docs/dev/ci.md`](docs/dev/ci.md) | CI build scope, pipeline, native-AOT smoke host, coverage gate |
-| [`docs/dev/sql.md`](docs/dev/sql.md) | Repo additions to the `database:postgresql` skill: schemas, differences from its defaults, row-lock order, partitions |
-| [`docs/dev/documentation.md`](docs/dev/documentation.md) | Docs layout, link rules, DocFX site, publishing |
-| [`docs/dev/workflow/`](docs/dev/workflow/engine-and-storage.md) | Workflow internals: engine and storage; REST API and step libraries beside it |
-| [`docs/dev/dtfx/internals.md`](docs/dev/dtfx/internals.md) | DTFx internals: isolation rule, engine constraints, testing |
-| [`docs/dev/nettiller/`](docs/dev/nettiller/architecture.md) | NetTiller internals: architecture, design rules, testing, integration tiers, adding a driver |
-| [`docs/dev/containerlab/`](docs/dev/containerlab/testing.md) | ContainerLab testing, labs and the NetTiller integration tier |
-| [`docs/dev/textextract/`](docs/dev/textextract/spec-internals.md) | TextExtract specification internals, converter specification, test vectors, decisions |
-| [`docs/dev/ui/`](docs/dev/ui/shell.md) | UI internals: component rules, preferences, vendored scripts, shell, workflow screens, WebAssembly |
-| [`docs/dev/logging.md`](docs/dev/logging.md) | Logging contributor notes |
-| [`docs/dev/compliance.md`](docs/dev/compliance.md) | Compliance contributor rules |
-| [`docs/dev/itsm-ticket-dedup.md`](docs/dev/itsm-ticket-dedup.md) | ITSM ticket dedup contributor notes |
+[`docs/README.md`](docs/README.md) lists every usage-guide and contributor page with what it covers. Open it only when
+you need to find a page.
 
 Instruction files, all deferring to `docs/`:
 

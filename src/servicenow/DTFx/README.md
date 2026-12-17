@@ -43,6 +43,6 @@ Start the dedup orchestration by its name and version (`ServiceNowDTFxConstants.
 
 ## Documentation
 
-- [Ticket dedup guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/itsm-ticket-dedup.md)
+- [Ticket dedup guide](https://saileshbellamkonda.github.io/dotnet-projects/itsm-ticket-dedup/index.html)
   (section 16 covers Durable Task)
-- [DTFx overview](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/dtfx/index.md)
+- [DTFx overview](https://saileshbellamkonda.github.io/dotnet-projects/dtfx/index.html)

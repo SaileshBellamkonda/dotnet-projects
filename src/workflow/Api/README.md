@@ -63,4 +63,4 @@ Routes start at `/v1/api/{taskHub}`. A hub is created in the store when a worker
 
 ## Documentation
 
-[REST API and clients](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/rest-api-and-clients.md)
+[REST API and clients](https://saileshbellamkonda.github.io/dotnet-projects/workflow/rest-api-and-clients.html)

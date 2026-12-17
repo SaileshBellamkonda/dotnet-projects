@@ -48,5 +48,5 @@ add `GoldBull.Logging.Abstractions` and `GoldBull.CodeTools` and put the attribu
 
 ## Documentation
 
-- [Compliance guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/compliance.md)
-- [Logging guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logging.md)
+- [Compliance guide](https://saileshbellamkonda.github.io/dotnet-projects/compliance/index.html)
+- [Logging guide](https://saileshbellamkonda.github.io/dotnet-projects/logging.html)

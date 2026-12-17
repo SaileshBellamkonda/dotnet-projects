@@ -13,7 +13,7 @@ The FRRouting package (`src/nettiller/Drivers/Frr`) has one platform, FRRouting 
 
 | URL | What it documents | Source |
 |---|---|---|
-| none | no vendor page was read for this platform; the recording below is the only source | — |
+| none | no vendor page was read for this platform; the recording below is the only source | n/a |
 
 ## Scenarios: FRRouting 10.7.1
 

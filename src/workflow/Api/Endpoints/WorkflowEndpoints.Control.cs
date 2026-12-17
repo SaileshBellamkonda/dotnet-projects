@@ -1,0 +1,319 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+
+namespace GoldBull.Workflow.Api.Endpoints;
+
+internal static partial class WorkflowEndpoints
+{
+	private static void MapWorkflowControl(this RouteGroupBuilder group)
+	{
+		group.MapPost("/workflows", static async Task<Results<Created<StartWorkflowResponse>, NotFound, ProblemHttpResult>> (
+			HttpContext context,
+			string taskHub,
+			StartWorkflowRequest request,
+			CancellationToken cancellationToken) =>
+		{
+			if (context.ResolveClient(taskHub) is not { } client)
+			{
+				return TypedResults.NotFound();
+			}
+
+			if (string.IsNullOrWhiteSpace(request?.Name))
+			{
+				return TypedResults.Problem("A workflow name is required.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (IsEntityCallName(request.Name))
+			{
+				return TypedResults.Problem(
+					$"'{request.Name}' is reserved for entity calls; call the entity instead.",
+					statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (request.ReuseIfStatus is not null && string.IsNullOrWhiteSpace(request.InstanceId))
+			{
+				return TypedResults.Problem("ReuseIfStatus requires an explicit InstanceId.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (!string.IsNullOrWhiteSpace(request.InstanceId) && RefuseInstanceId(nameof(request.InstanceId), request.InstanceId) is { } refusal)
+			{
+				return refusal;
+			}
+
+			// Wrapped, not handed over as a bare string. The client serializes whatever object it is given, so a
+			// string of JSON would be re-encoded into a JSON string literal and the workflow would receive quoted,
+			// escaped text instead of its input.
+			PreSerializedPayload input = new(PayloadPassthrough.ToStoredText(request.Input));
+
+			// Generated here rather than through the client's own generate-id overload, so every path -- with or
+			// without tags/a deferred start/reuse/hiding -- goes through the one overload that accepts StartWorkflowOptions.
+			string instanceId = string.IsNullOrWhiteSpace(request.InstanceId) ? Guid.NewGuid().ToString("N") : request.InstanceId;
+			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
+				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
+				: null;
+
+			WorkflowInstanceId started;
+			try
+			{
+				started = await client.StartWorkflowAsync(instanceId, request.Name, request.Version, input, options, cancellationToken).ConfigureAwait(false);
+			}
+			catch (WorkflowInstanceAlreadyExistsException)
+			{
+				// A caller-chosen id that is already taken is the caller's problem to see, not a 500. Retrying a
+				// create is an ordinary client behaviour, so this has to read as a conflict rather than an outage.
+				return TypedResults.Problem(
+					$"A workflow instance with id '{request.InstanceId}' already exists.",
+					statusCode: StatusCodes.Status409Conflict);
+			}
+			catch (ArgumentException exception)
+			{
+				// StartWorkflowOptions validation (tag shape, a non-terminal ReuseIfStatus) throws ArgumentException
+				// from the client, before anything reached the store.
+				return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			return TypedResults.Created(
+				InstanceRouteFor(context, taskHub, started.InstanceId),
+				new StartWorkflowResponse { InstanceId = started.InstanceId, ExecutionId = started.ExecutionId });
+		})
+		.WithName("StartWorkflow")
+		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
+		.WithSummary("Starts a workflow instance.")
+		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE);
+
+		group.MapPost("/workflows/{instanceId}/terminate", static async Task<Results<Accepted, NotFound>> (
+			HttpContext context,
+			string taskHub,
+			string instanceId,
+			ControlRequest? request,
+			CancellationToken cancellationToken) =>
+		{
+			if (context.ResolveClient(taskHub) is not { } client || StoreCannotHold(instanceId))
+			{
+				return TypedResults.NotFound();
+			}
+
+			await client.TerminateAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
+
+			// Accepted, not Ok: termination is a queued message, not a synchronous state change. Reporting 200
+			// would tell a caller the instance has stopped when it may still be mid-turn.
+			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
+		})
+		.WithName("TerminateWorkflow")
+		.WithSummary("Requests termination of a workflow instance.")
+		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
+
+		group.MapPost("/workflows/{instanceId}/rewind", static async Task<Results<Accepted, NotFound>> (
+			HttpContext context,
+			string taskHub,
+			string instanceId,
+			ControlRequest? request,
+			CancellationToken cancellationToken) =>
+		{
+			if (context.ResolveClient(taskHub) is not { } client || StoreCannotHold(instanceId))
+			{
+				return TypedResults.NotFound();
+			}
+
+			await client.RewindAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
+			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
+		})
+		.WithName("RewindWorkflow")
+		.WithSummary("Rewinds a failed workflow instance so it can be retried.")
+		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
+
+		group.MapControl("/workflows/{instanceId}/suspend", "SuspendWorkflow", "Suspends a running workflow instance.",
+			WorkflowApiPolicies.WORKFLOWS_CONTROL, static (client, id, reason, ct) => client.SuspendAsync(id, reason, ct));
+		group.MapControl("/workflows/{instanceId}/resume", "ResumeWorkflow", "Resumes a suspended workflow instance.",
+			WorkflowApiPolicies.WORKFLOWS_CONTROL, static (client, id, reason, ct) => client.ResumeAsync(id, reason, ct));
+
+		group.MapPost("/workflows/{instanceId}/raiseEvent/{eventName}", static async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
+			HttpContext context,
+			string taskHub,
+			string instanceId,
+			string eventName,
+			JsonElement? input,
+			CancellationToken cancellationToken) =>
+		{
+			if (context.ResolveClient(taskHub) is not { } client)
+			{
+				return TypedResults.NotFound();
+			}
+
+			if (RefuseInstanceId(nameof(instanceId), instanceId) is { } refusal)
+			{
+				return refusal;
+			}
+
+			// An event raised at an entity is a signal: the client sends it with the instance row that creates the entity,
+			// and it chooses the entity and the operation. That is what the signal policy guards, so this route, which
+			// has only the raise-event policy, refuses it before anything is sent. The parse is the client's own, so an
+			// id the client would treat as an entity is refused here whatever its name.
+			if (EntityInstanceId.TryParse(instanceId, out _, out _))
+			{
+				return TypedResults.Problem(
+					$"'{instanceId}' is a durable entity, not a workflow: an event raised at it would create it and choose its operation without the signal policy. "
+					+ $"Signal it instead: POST /entities/{{entityName}}/signal/{{entityKey}}, policy {WorkflowApiPolicies.ENTITIES_SIGNAL}.",
+					statusCode: StatusCodes.Status409Conflict);
+			}
+
+			// The payload goes through as text, not as a deserialized object: the client serializes whatever it is
+			// given, so handing it a JsonElement would re-encode the caller's bytes on the way past.
+			await client.RaiseEventAsync(instanceId, eventName, new PreSerializedPayload(PayloadPassthrough.ToStoredText(input)), cancellationToken).ConfigureAwait(false);
+			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
+		})
+		.WithName("RaiseWorkflowEvent")
+		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
+		.WithSummary("Raises an external event into a workflow instance.")
+		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_RAISE_EVENT);
+
+		group.MapDelete("/workflows/{instanceId}", static async Task<Results<Ok<PurgeResponse>, NotFound, ProblemHttpResult>> (
+			HttpContext context,
+			string taskHub,
+			string instanceId,
+			CancellationToken cancellationToken) =>
+		{
+			if (context.ResolveState(taskHub) is not { } store)
+			{
+				return TypedResults.NotFound();
+			}
+
+			// Targeted by instance id, which is the only predicate that names an instance rather than describing one.
+			//
+			// TERMINAL STATUSES ONLY, and this is load-bearing rather than tidy. An EMPTY status list does not mean
+			// "no statuses" but "no status filter", which a store without its own guard reads as every instance -- so it
+			// would purge a RUNNING instance and destroy the history its next turn replays from. Naming the terminal set
+			// is what makes the filter say what it means.
+			//
+			// UnixEpoch rather than DateTime.MinValue: Npgsql infers the wire type from DateTime.Kind, and MinValue
+			// is Unspecified, so it would be sent as a plain timestamp and cast using the session time zone rather
+			// than as an explicit UTC instant. Nothing is created before 1970, so this is an unbounded floor.
+			WorkflowPurgeResult result = await store.PurgeInstancesAsync(
+				new WorkflowPurgeFilter
+				{
+					InstanceIds = [instanceId],
+					CreatedTimeFrom = DateTime.UnixEpoch,
+					RuntimeStatus = _terminalStatuses,
+				},
+				cancellationToken).ConfigureAwait(false);
+
+			if (result.DeletedInstanceCount > 0)
+			{
+				return TypedResults.Ok(new PurgeResponse { DeletedInstanceCount = result.DeletedInstanceCount });
+			}
+
+			// Zero now has two meanings, and telling them apart is the caller's whole question: the instance was
+			// never there, or it is still running and was deliberately spared. Reporting 404 for both would read as
+			// "already gone" for an instance that is very much alive.
+			WorkflowSnapshot? survivor = await store
+				.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken)
+				.ConfigureAwait(false);
+
+			// The status is deliberately NOT reported. This endpoint requires the purge policy, not the read policy,
+			// so naming the status would let a purge-only caller read instance state through DELETE -- state it is
+			// not authorized to query directly. "Not terminal" is the whole answer the caller is owed. It also
+			// sidesteps a race: the re-read is not atomic with the purge, so any status named here may already be
+			// stale by the time it is read.
+			return survivor is null
+				? TypedResults.NotFound()
+				: TypedResults.Problem(
+					$"Instance '{instanceId}' is not in a terminal state and was not purged. Terminate it first, or purge it once it completes.",
+					statusCode: StatusCodes.Status409Conflict);
+		})
+		.WithName("PurgeWorkflow")
+		.ProducesProblemCodes([StatusCodes.Status409Conflict])
+		.WithSummary("Purges a single workflow instance and its history.")
+		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_PURGE);
+
+		group.MapPost("/workflows/purge", static async Task<Results<Ok<PurgeResponse>, NotFound, ProblemHttpResult>> (
+			HttpContext context,
+			string taskHub,
+			WorkflowPurgeFilter filter,
+			CancellationToken cancellationToken) =>
+		{
+			if (context.ResolveState(taskHub) is not { } store)
+			{
+				return TypedResults.NotFound();
+			}
+
+			if (filter is null)
+			{
+				return TypedResults.Problem("A purge filter is required.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			// Same load-bearing rule as the single-instance purge above: an empty or missing status list means "no
+			// status filter" -- so a caller who forgot to set RuntimeStatus would silently purge more than they named,
+			// on a store without its own guard RUNNING instances too, instead of getting an empty result. Requiring
+			// every entry to be terminal closes that gap for the bulk route the same way naming the terminal set
+			// closes it for the single-instance one.
+			if (!IsTerminalOnly(filter.RuntimeStatus))
+			{
+				return TypedResults.Problem(
+					"RuntimeStatus must name at least one status, and every status must be terminal " +
+						$"({string.Join(", ", _terminalStatuses)}). An empty or missing list would purge running instances.",
+					statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (filter.Limit < 0)
+			{
+				return TypedResults.Problem("Limit must not be negative.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			// An empty list is a selection with nothing in it. Refused rather than answered with a count of zero, as the
+			// entity cleanup route does; leaving the property out is how a caller purges by the other predicates alone.
+			if (filter.InstanceIds is { Count: 0 })
+			{
+				return TypedResults.Problem(
+					"InstanceIds must name at least one instance when supplied. Leave it out to purge by the other predicates alone.",
+					statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			WorkflowPurgeResult result = await store.PurgeInstancesAsync(filter, cancellationToken).ConfigureAwait(false);
+			return TypedResults.Ok(new PurgeResponse { DeletedInstanceCount = result.DeletedInstanceCount });
+		})
+		.WithName("PurgeWorkflows")
+		.ProducesProblemCodes([StatusCodes.Status400BadRequest])
+		.WithSummary("Purges every workflow instance matching a filter.")
+		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_PURGE);
+
+		group.MapBulkControl();
+		group.MapWorkflowRestart();
+		group.MapWorkflowRerun();
+	}
+
+	/// <summary>Maps a control operation that queues a message and reports acceptance.</summary>
+	/// <remarks>202 rather than 200 throughout: every one of these is a queued message, and 200 would tell a
+	/// caller the instance has acted when it may still be mid-turn.</remarks>
+	private static void MapControl(
+		this RouteGroupBuilder group,
+		string pattern,
+		string name,
+		string summary,
+		string policy,
+		Func<IWorkflowClient, string, string, CancellationToken, Task> operation)
+		=> group.MapPost(pattern, async Task<Results<Accepted, NotFound>> (
+				HttpContext context,
+				string taskHub,
+				string instanceId,
+				ControlRequest? request,
+				CancellationToken cancellationToken) =>
+			{
+				if (context.ResolveClient(taskHub) is not { } client || StoreCannotHold(instanceId))
+				{
+					return TypedResults.NotFound();
+				}
+
+				await operation(client, instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
+				return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
+			})
+			.WithName(name)
+			.WithSummary(summary)
+			.RequireAuthorization(policy);
+}

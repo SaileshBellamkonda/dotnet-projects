@@ -39,4 +39,4 @@ engine.
 
 ## Documentation
 
-[Durable Task activities guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/durable-task/activities.md)
+[Durable Task activities guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/durable-task/activities.html)

@@ -2,7 +2,7 @@
 
 NetTiller drivers for Huawei VRP and VRPv8.
 
-**Experimental** — the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+**Experimental**: the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
 
 ## Install
 
@@ -15,7 +15,7 @@ dotnet add package GoldBull.NetTiller.Drivers.Huawei
 The assembly is marked `[Experimental]`: code that uses the package gets the error `GBNP0001` until you opt in, either for
 the project (`<NoWarn>$(NoWarn);GBNP0001</NoWarn>`) or around the calls (`#pragma warning disable GBNP0001`). The default verbs of the
 umbrella package `GoldBull.NetTiller.Drivers` do not add this package. See
-[experimental drivers](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/07-driver-catalogue.md#74-experimental-drivers).
+[experimental drivers](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/07b-platform-notes-and-experimental-drivers.html#74-experimental-drivers).
 
 ```csharp
 #pragma warning disable GBNP0001 // The package is experimental.
@@ -51,4 +51,4 @@ third-party notice.
 
 ## Documentation
 
-[Driver catalogue (including how far each platform is verified)](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/07-driver-catalogue.md)
+[Driver catalogue (including how far each platform is verified)](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/07a-driver-catalogue.html)

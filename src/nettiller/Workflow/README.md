@@ -38,4 +38,4 @@ Names and versions are the `WORKFLOW_*` constants of `NetTillerWorkflowConstants
 
 ## Documentation
 
-[Workflows guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/12-workflows.md)
+[Workflows guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/12a-catalogue-replay-and-push-flow.html)

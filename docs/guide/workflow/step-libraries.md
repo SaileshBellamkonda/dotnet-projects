@@ -2,13 +2,13 @@
 
 > **Scope**: the pre-built, reusable step libraries a workflow author plugs in to call HTTP, send mail, run generic
 > data operations, run remote commands/file transfers over SSH, integrate with ServiceNow, and automate network
-> devices via NetTiller — without writing that integration code themselves. Covers what exists in
+> devices via NetTiller, without writing that integration code themselves. Covers what exists in
 > `src/workflow/Steps/{Data,Http,Mail,Ssh}/`, `src/servicenow/Workflow/`, and `src/nettiller/Workflow/Steps/` today,
 > library by library, plus how to add a new one following the same pattern. NetTiller's own steps and workflows are
-> covered in full, catalogue and all, by [`nettiller/11-workflow-steps.md`](../nettiller/11-workflow-steps.md#11-workflow-steps); this doc only places
+> covered in full, catalogue and all, by [`nettiller/11a-registration-and-step-catalogue.md`](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
 > it in the cross-product-exception pattern.
 >
-> **Out of scope**: general workflow/step/entity authoring — see [`docs/guide/workflow/authoring-guide.md`](authoring-guide.md). Engine,
+> **Out of scope**: general workflow/step/entity authoring; see [`docs/guide/workflow/authoring-guide.md`](authoring-guide.md). Engine,
 > storage and the REST API are covered by the other docs in this folder.
 
 ## Table of Contents
@@ -27,19 +27,19 @@
 ## 1. The plug-in pattern
 
 Data, Http, Mail and SSH are each a single merged project, `Workflow.Steps.{X}` under `src/workflow/Steps/{X}/`
-(namespace `GoldBull.Workflow.Steps.{X}`) — one or more interfaces whose methods carry
+(namespace `GoldBull.Workflow.Steps.{X}`): one or more interfaces whose methods carry
 `[Step(Name = "...", Version = "...")]` plus their request/response DTOs, `internal sealed` implementation class(es)
 under `Internal/` wrapping whatever external dependency the library integrates (`DbProviderFactory`, `SmtpClient`,
-this repo's generic JSON `HttpClient` wrapper, `SSH.NET`), and the DI extension — all in one project, referencing
+this repo's generic JSON `HttpClient` wrapper, `SSH.NET`), and the DI extension, all in one project, referencing
 `Workflow` (the engine) directly. SSH is the only one of the four with two interfaces in its one project
-(`ISshSteps`/`ISftpSteps` — see [§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
+(`ISshSteps`/`ISftpSteps`, see [§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
 shape itself, each needing a sanctioned cross-product edge from its own product back to the workflow engine.
 ServiceNow splits across two projects, `ServiceNow.Workflow.Abstractions` (contracts) and `ServiceNow.Workflow`
-(implementation) — see [§5](#5-servicenow). NetTiller splits across three, because its workflow layer separates
+(implementation); see [§5](#5-servicenow). NetTiller splits across three, because its workflow layer separates
 *workflows* from *steps*: `NetTiller.Workflow.Abstractions` (contracts), `NetTiller.Workflow` (the product's own
-workflows), and `NetTiller.Workflow.Steps` (the step library proper, the thing this doc is otherwise about) — see
+workflows), and `NetTiller.Workflow.Steps` (the step library proper, the thing this doc is otherwise about); see
 [§7](#7-nettiller). The dependency rules in
-[`docs/dev/architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#dependency--layering-conventions) cover why these splits exist and Data/Http/Mail/SSH's
+`docs/dev/architecture.md` cover why these splits exist and Data/Http/Mail/SSH's
 doesn't.
 
 A host wires a library in with an `Add{Feature}Steps(this IWorkflowWorkerBuilder, ...)` extension method
@@ -48,13 +48,13 @@ if a `serviceKey` is supplied, for multi-tenant/multi-provider scenarios), and c
 `builder.AddAnnotatedStepsFromInterface<IXSteps>(serviceKey)`
 (`src/workflow/Workflow/WorkflowWorkerRegistrationExtensions.cs`) to reflect over the interface's
 `[Step]`-attributed methods and register each as a `MethodStep` (`src/workflow/Workflow/Engine/MethodStep.cs`). A
-workflow body never subclasses `StepBase<TInput, TResult>` to consume one of these — see
-[`docs/guide/workflow/authoring-guide.md`](authoring-guide.md) for that authoring path — it instead calls `context.CreateClient<IXSteps>()` (or
+workflow body never subclasses `StepBase<TInput, TResult>` to consume one of these (see
+[`docs/guide/workflow/authoring-guide.md`](authoring-guide.md) for that authoring path). It instead calls `context.CreateClient<IXSteps>()` (or
 `CreateRetryableClient<IXSteps>(policy)` for durable retry backed by workflow timers) on its `WorkflowRunContext`,
 and invokes methods on the returned proxy exactly as if it held a real `IXSteps` instance
 (`src/workflow/Workflow/WorkflowRunContextExtensions.cs`). Every call the proxy makes becomes a
-`WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version — no hand-written
-step name strings or manual parameter serialization at the call site.
+`WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
+with no hand-written step name strings or manual parameter serialization at the call site.
 
 There are six implemented libraries: Data, Http, Mail and SSH here, ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
@@ -62,7 +62,7 @@ ServiceNow's Table and Import Set API steps return `StepResponse` / `StepRespons
 `Data`. Every other step interface returns its own result records or primitives directly.
 Every implementation converts an unhandled exception into `StepFailureException` so the workflow observes a
 structured failure rather than an arbitrary CLR exception (a cancellation requested through the step's own
-`CancellationToken` — a lost lease, a worker abort or the attempt timeout — is the exception: it propagates as an
+`CancellationToken`, a lost lease, a worker abort or the attempt timeout, is the exception: it propagates as an
 `OperationCanceledException` so the engine can tell an abort or timeout from a failure), and every library instruments itself with
 `Meter`/`Counter`/`UpDownCounter`/`Histogram` via `WorkflowInfrastructureMeter`
 (`src/workflow/Abstractions/WorkflowInfrastructureMeter.cs`) or an injected `IMeterFactory`.
@@ -71,7 +71,7 @@ structured failure rather than an arbitrary CLR exception (a cancellation reques
 
 **`Workflow.Steps.Data`** (`GoldBull.Workflow.Steps.Data`, under `src/workflow/Steps/Data/`) is a single project
 combining the contract and the implementation. It defines `IDatabaseSteps`
-(`src/workflow/Steps/Data/IDatabaseSteps.cs`) — three provider-agnostic database operations, all parameterized
+(`src/workflow/Steps/Data/IDatabaseSteps.cs`): three provider-agnostic database operations, all parameterized
 to prevent SQL injection.
 
 **The command text is trusted input.** The parameterization covers parameter values only: each is bound through a
@@ -82,17 +82,17 @@ connection, so give the account of the connection string only the rights the wor
 
 The operations:
 
-- `ExecuteQueryV2Async(command, parameters?, commandType = Text)` → `StepResponse<JsonArray>` — one `JsonObject`
+- `ExecuteQueryV2Async(command, parameters?, commandType = Text)` → `StepResponse<JsonArray>`: one `JsonObject`
   per result row.
-- `ExecuteNonQueryV2Async(command, parameters?, commandType = Text)` → `StepResponse<int>` — rows affected.
-- `ExecuteScalarV2Async(command, parameters?, commandType = Text)` → `StepResponse<JsonNode>` — single-value result.
+- `ExecuteNonQueryV2Async(command, parameters?, commandType = Text)` → `StepResponse<int>`: rows affected.
+- `ExecuteScalarV2Async(command, parameters?, commandType = Text)` → `StepResponse<JsonNode>`: single-value result.
 
 It implements the interface in `DatabaseSteps` (`src/workflow/Steps/Data/Internal/DatabaseSteps.cs`), built on
-`System.Data.Common.DbProviderFactory` — provider-agnostic ADO.NET, configured by `DatabaseOptions`
-(`ConnectionString`, `ProviderName`, plus optional `ConfigureDbParameter`/`ConfigureDbCommand` hooks —
+`System.Data.Common.DbProviderFactory`, provider-agnostic ADO.NET, configured by `DatabaseOptions`
+(`ConnectionString`, `ProviderName`, plus optional `ConfigureDbParameter`/`ConfigureDbCommand` hooks, in
 `src/workflow/Steps/Data/DatabaseOptions.cs`). Parameter binding and result-row-to-JSON conversion are written
-in an AOT-safe style — explicit type switches (`ConvertParameterType`/`ToJsonNode`) rather than reflection-based
-(de)serialization — even though the workflow product currently builds with `IsAotCompatible=false` by default
+in an AOT-safe style: explicit type switches (`ConvertParameterType`/`ToJsonNode`) rather than reflection-based
+(de)serialization, even though the workflow product currently builds with `IsAotCompatible=false` by default
 (DispatchProxy-based step clients, reflection-based step/workflow scanning, and Refit's dynamic proxies run through
 most of the product; see `src/workflow/Directory.Build.props`).
 
@@ -126,19 +126,19 @@ StepResponse<JsonArray> result = await db.ExecuteQueryV2Async(
 
 **`Workflow.Steps.Http`** (`GoldBull.Workflow.Steps.Http`, under `src/workflow/Steps/Http/`) is a single project
 combining the contract and the implementation. It defines `IJsonHttpSteps`
-(`src/workflow/Steps/Http/IJsonHttpSteps.cs`) — `GetV1Async`/`PostV1Async`/`PutV1Async`/`PatchV1Async`/
+(`src/workflow/Steps/Http/IJsonHttpSteps.cs`): `GetV1Async`/`PostV1Async`/`PutV1Async`/`PatchV1Async`/
 `DeleteV1Async`, each taking a `JsonHttpRequestV1` (`Path`, optional JMESPath `PathExpression` to extract from the
-response, optional JSON `Body`, `Query`, `Headers`, and a `JsonHttpRequestOptions` flags value — `SkipContent`,
+response, optional JSON `Body`, `Query`, `Headers`, and a `JsonHttpRequestOptions` flags value: `SkipContent`,
 `OnErrorReturnContent`, `OnErrorRaiseException`) and returning a `JsonHttpResponseV1` (`StatusCode`, parsed
 `Content`, `Headers`, `RawContent`, `IsSuccessCode()`). The companion `HttpResultType` enum (`Raw`/`Json`/`Xml`/
 `None`) is defined in this project but not currently referenced by `IJsonHttpSteps` itself.
 
 It implements the interface in `JsonHttpSteps` (`src/workflow/Steps/Http/Internal/JsonHttpSteps.cs`), layered on
 `IJsonHttpClient` from this repo's generic HTTP infrastructure (the foundation `Http` project, registered via
-`AddJsonHttpClient` — `src/foundation/Http/HttpServiceCollectionExtensions.cs`), which in
+`AddJsonHttpClient`, in `src/foundation/Http/HttpServiceCollectionExtensions.cs`), which in
 turn is a Refit-generated client. Each verb method delegates to a shared `ExecuteAsync` that runs the JMESPath
 extraction with the registered `IJmesPathEngine` (so a function added with `AddJmesPathFunction` applies, see
-[JSON](../json.md#16-your-own-functions)) and applies the request's error-handling options.
+[JSON](../json/index.md#16-your-own-functions)) and applies the request's error-handling options.
 
 A request without a `Body` is sent without one: a GET has no content, and the other verbs send an empty body with
 `Content-Type: application/json`.
@@ -148,7 +148,7 @@ A request without a `Body` is sent without one: a GET has no content, and the ot
 parameters in `Query`.
 
 Register with `AddJsonHttpSteps(string serviceKey, jsonHttpClientServiceKey?, httpClientName?, RefitSettings? settings = null)`
-(`src/workflow/Steps/Http/WorkflowStepsHttpWorkerBuilderExtensions.cs`) — `serviceKey` is required here
+(`src/workflow/Steps/Http/WorkflowStepsHttpWorkerBuilderExtensions.cs`): `serviceKey` is required here
 (unlike Data/Mail/ServiceNow) because it doubles as the keyed HTTP client registration used to target a specific
 API:
 
@@ -177,12 +177,12 @@ JsonHttpResponseV1 response = await http.PostV1Async(new JsonHttpRequestV1(
 
 **`Workflow.Steps.Mail`** (`GoldBull.Workflow.Steps.Mail`, under `src/workflow/Steps/Mail/`) is a single project
 combining the contract and the implementation. It defines `IEmailSteps`
-(`src/workflow/Steps/Mail/IEmailSteps.cs`) — `SendEmailV1Async(EmailNotificationDataV1)` and
+(`src/workflow/Steps/Mail/IEmailSteps.cs`): `SendEmailV1Async(EmailNotificationDataV1)` and
 `EmailDataToTextV1Async(EmailNotificationDataV1)` (renders the same data as plain text, for audit logging/preview).
 `EmailNotificationDataV1` carries `From`, `To`, `Subject`, optional `Body`/`IsBodyHtml`, `Cc`, `ReplyTo`.
 
 It implements the interface in `SmtpEmailSteps` (`src/workflow/Steps/Mail/Internal/SmtpEmailSteps.cs`), built on
-`System.Net.Mail.SmtpClient`, configured by `SmtpSettings` (`Host`, `Port`, `UseSSL`, optional `Credential` — falls
+`System.Net.Mail.SmtpClient`, configured by `SmtpSettings` (`Host`, `Port`, `UseSSL`, optional `Credential`, falling
 back to Windows default credentials when unset and running on Windows). A `Credential` with a non-empty user name or
 password requires `UseSSL = true`: the registration refuses to resolve the steps otherwise (an options validation
 failure, and an `InvalidOperationException` from `SmtpEmailSteps`), so credentials never cross the wire in clear text. An
@@ -219,16 +219,16 @@ await mail.SendEmailV1Async(new EmailNotificationDataV1(
 Unlike Data, Http, Mail and SSH, this step library does not live under `src/workflow/Steps/`: it moved out of the workflow
 product entirely, into `src/servicenow/Workflow/`, because the step contracts and their implementation are
 ServiceNow-specific knowledge that belongs to the ServiceNow product, not to the engine. It stays split across two
-projects — contracts and implementation — because it needs the engine edge back to the workflow engine (`[Step]`,
+projects (contracts and implementation) because it needs the engine edge back to the workflow engine (`[Step]`,
 `StepResponse<T>`, `IWorkflowWorkerBuilder`, `AddAnnotatedStepsFromInterface`). The architecture rule decides that edge
 by the project's name and folder, not by a list
-([architecture](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#the-sanctioned-cross-product-exceptions)): `ServiceNow.Workflow` and
+(architecture, `docs/dev/architecture.md`): `ServiceNow.Workflow` and
 `ServiceNow.Workflow.Abstractions` qualify, as NetTiller's workflow-layer projects do ([§7](#7-nettiller)).
 
 **`ServiceNow.Workflow.Abstractions`** (`GoldBull.ServiceNow.Workflow`, under `src/servicenow/Workflow/Abstractions/`)
 defines two ServiceNow API interfaces (and the ticket-dedup contracts, below):
 
-- `IServiceNowTableApiSteps` (`src/servicenow/Workflow/Abstractions/IServiceNowTableApiSteps.cs`) — full
+- `IServiceNowTableApiSteps` (`src/servicenow/Workflow/Abstractions/IServiceNowTableApiSteps.cs`): full
   CRUD against a ServiceNow table: `GetV2Async<T>` (query), `CreateV2Async<TReq,TResp>`, `GetV2Async<TResp>` (by
   id), `UpdateV2Async<TReq,TResp>` (PATCH), `ReplaceV2Async<TReq,TResp>` (PUT), and `DeleteRecordV1Async` (the one
   delete, which takes the table and the `sys_id`). Every V2 method is generic over strongly-typed request/response
@@ -238,27 +238,27 @@ defines two ServiceNow API interfaces (and the ticket-dedup contracts, below):
   itself. Query parameters
   (field selection, display-value preference, domain separation, pagination) go through
   `ServiceNowParms`/`ServiceNowParmsExtended`.
-- `IServiceNowImportApiSteps` (`src/servicenow/Workflow/Abstractions/IServiceNowImportApiSteps.cs`) — posts
+- `IServiceNowImportApiSteps` (`src/servicenow/Workflow/Abstractions/IServiceNowImportApiSteps.cs`): posts
   to and reads from an import set staging table (`PostV2Async`, `GetV2Async`), returning
   `ServiceNowImportSetResponse` (`ImportSet`, `StagingTable`, a `Result` list of `ServiceNowImportSetResultItem`
   with per-record `Status`/`SysId`/`ErrorMessage`).
 
 `TicketId` (`TicketType` + `Id`, `src/servicenow/Workflow/Abstractions/TicketId.cs`) is also defined in this
-project but not yet referenced by either interface — a forward-looking cross-ITSM identifier, not currently wired
+project but not yet referenced by either interface; it is a forward-looking cross-ITSM identifier, not currently wired
 into a method signature.
 
 **`ServiceNow.Workflow`** (`GoldBull.ServiceNow.Workflow`, under `src/servicenow/Workflow/`) implements both in
 `ServiceNowTableApiSteps` (`src/servicenow/Workflow/Internal/ServiceNowTableApiSteps.cs`) and
 `ServiceNowImportApiSteps` (`src/servicenow/Workflow/Internal/ServiceNowImportApiSteps.cs`), layered on this
 repo's ServiceNow REST client, `ServiceNow.Api.Client` (`IServiceNowTableApiClient` / `IServiceNowImportApiClient`,
-Refit-generated, and itself never references the workflow product) rather than talking to ServiceNow directly —
-the step library is a thin, telemetry-and-`StepFailureException`-wrapped translation over that client. The step
+Refit-generated, and itself never references the workflow product) rather than talking to ServiceNow directly.
+The step library is a thin, telemetry-and-`StepFailureException`-wrapped translation over that client. The step
 signatures take the client's own `ServiceNowParms`/`ServiceNowParmsExtended` types (namespace
 `GoldBull.ServiceNow.Api.Client`).
 
 Register with `AddITSMServiceNowTableApiSteps(serviceKey?, tableApiClientServiceKey?, httpClientName?, RefitSettings? settings = null)`
 and `AddITSMServiceNowImportApiSteps(serviceKey?, importApiClientServiceKey?, httpClientName?, RefitSettings? settings = null)`
-(`src/servicenow/Workflow/WorkflowStepsServiceNowWorkerBuilderExtensions.cs`) — both default the
+(`src/servicenow/Workflow/WorkflowStepsServiceNowWorkerBuilderExtensions.cs`): both default the
 underlying HTTP client's service key to the `serviceKey` of the instance when that is given, and otherwise to `"ServiceNow"`, so two keyed instances
 never share a client:
 
@@ -295,7 +295,7 @@ takes the same parameters as `AddITSMServiceNowTableApiSteps` and registers the 
 two can share a client key. `AddITSMTicketDedupWorkflow<TWorkflow>()` registers a subclass of the base workflow (with
 its own `[Workflow]` name and version) instead of, or next to, the default. The inputs, the matching and comparison
 rule, the text operators, the result, resolution and its limits are in
-[`../itsm-ticket-dedup.md`](../itsm-ticket-dedup.md).
+[`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md).
 
 **HTTP retries.** Every ServiceNow step (Table API, Import API and ticket dedup) goes through the same ServiceNow
 client, which retries transient HTTP failures itself:
@@ -307,14 +307,14 @@ client, which retries transient HTTP failures itself:
 - Tune it with `services.Configure<HttpRetryStrategyOptions>("<http client name>", o => ...)` (the options name is the
   HTTP client name, or the service key when no `httpClientName` is passed). It is a retry strategy only, with no timeout
   or circuit breaker, installed once per client name; do not stack another retry handler on the same named client.
-  Details: [`../itsm-ticket-dedup.md`](../itsm-ticket-dedup.md#12-servicenow-specifics).
+  Details: [`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/09-resolving-servicenow-and-the-durable-task-adapter.md#12-servicenow-specifics).
 
 ## 6. SSH
 
 **`Workflow.Steps.Ssh`** (`GoldBull.Workflow.Steps.Ssh`, under `src/workflow/Steps/Ssh/`) is a single project
 combining the contract and the implementation, built on `SSH.NET`. Unlike Data/Http/Mail, it exposes **two**
-interfaces from the one project — `ISshSteps` for interactive command execution and `ISftpSteps` for file transfer
-— because SSH.NET represents the two through genuinely different client types (`SshClient` vs `SftpClient`), while
+interfaces from the one project: `ISshSteps` for interactive command execution and `ISftpSteps` for file transfer,
+because SSH.NET represents the two through genuinely different client types (`SshClient` vs `SftpClient`), while
 connection setup, authentication, and host-key verification are shared logic both interfaces' implementations call.
 
 Every method of both interfaces takes a trailing `CancellationToken cancellationToken = default`. The step proxy of a
@@ -323,16 +323,16 @@ surfaces as `OperationCanceledException`. A command that is running is asked to 
 the signal keeps running on the server.
 
 `ISshSteps` (`src/workflow/Steps/Ssh/ISshSteps.cs`):
-- `ExecuteCommandV1Async(SshCommandRequestV1, CancellationToken)` → `SshCommandResultV1` — runs a single command over
+- `ExecuteCommandV1Async(SshCommandRequestV1, CancellationToken)` → `SshCommandResultV1`: runs a single command over
   its own exec channel, returning exit status, stdout/stderr (each truncated to `SshOptions.MaxOutputLength`, flagged
   via `OutputTruncated`/`ErrorTruncated`), and `ExitSignal` when the remote process was killed by a signal instead of
   exiting normally. When `OnNonZeroExitRaiseException` raises, the failure message names the host and the exit status or
   signal, never the command line, because the message is persisted in the workflow history.
-- `ExecuteScriptV1Async(SshScriptRequestV1, CancellationToken)` → `SshScriptResultV1` — runs an ordered list of
+- `ExecuteScriptV1Async(SshScriptRequestV1, CancellationToken)` → `SshScriptResultV1`: runs an ordered list of
   commands, each in its own exec channel (SSH.NET does not multiplex a shared login shell across commands, so state like
   `cd` does not carry over between them), stopping at the first failing command unless `ContinueOnError` is set. A
   raised script failure names the host and the position of the first failing command, not its text.
-- `TestConnectionV1Async(SshConnectivityRequestV1, CancellationToken)` → `SshConnectivityResultV1` — connects and
+- `TestConnectionV1Async(SshConnectivityRequestV1, CancellationToken)` → `SshConnectivityResultV1`: connects and
   disconnects without running a command, to probe reachability, credentials, and host-key trust in isolation.
 
 A command that outlasts `SshOptions.CommandTimeout` fails the step, whatever the request options and `ContinueOnError`
@@ -341,32 +341,32 @@ say, with `Command on host '<host>' timed out after <timeout>.` or, in a script,
 line.
 
 `ISftpSteps` (`src/workflow/Steps/Ssh/ISftpSteps.cs`):
-- `UploadV1Async(SftpUploadRequestV1, CancellationToken)` → `SftpTransferResultV1` — uploads from a local path or inline
+- `UploadV1Async(SftpUploadRequestV1, CancellationToken)` → `SftpTransferResultV1`: uploads from a local path or inline
   base64 content, optionally creating the remote directory first and computing a SHA-256 of the uploaded bytes.
-- `DownloadV1Async(SftpDownloadRequestV1, CancellationToken)` → `SftpTransferResultV1` — downloads to a local path, or
+- `DownloadV1Async(SftpDownloadRequestV1, CancellationToken)` → `SftpTransferResultV1`: downloads to a local path, or
   returns the content inline as base64 subject to `SshOptions.MaxInlineTransferBytes`, which is checked against the
   reported file size and again while the content arrives. A download to a local path is written to a temporary file next
   to the target and moved over it only after the transfer succeeded, so a failed transfer leaves an existing target
   intact.
 
 **`LocalPath` is confined to `SshOptions.AllowedLocalRoots`, secure by default.** Both requests' `LocalPath` is step
-input, which can originate from a workflow start payload — unrestricted, it would let a caller read or write any
+input, which can originate from a workflow start payload. Unrestricted, it would let a caller read or write any
 file the worker process can reach. `SftpLocalPathPolicy`
 (`src/workflow/Steps/Ssh/Internal/SftpLocalPathPolicy.cs`) resolves and validates `LocalPath` against
 `AllowedLocalRoots` *before* `UploadV1Async`/`DownloadV1Async` open any connection: it requires an absolute path
 that resolves inside one of the configured roots, and walks every path segment below the matched root resolving
 (and re-validating) any symlink it finds, up to 40 hops. `AllowedLocalRoots` is empty by default, which rejects
-every `LocalPath` — a deployment that uses `LocalPath` at all must configure at least one directory. This is not a
+every `LocalPath`: a deployment that uses `LocalPath` at all must configure at least one directory. This is not a
 defense against every attacker with filesystem access: a symlink created after the check but before the transfer
 opens the file (a check-then-open race), or a hard link already present inside an allowed root, are both outside
-what a path check alone can close — both require write access to a directory the worker already trusts.
+what a path check alone can close; both require write access to a directory the worker already trusts.
 
-Both request families accept an optional `SshConnectionOverrideV1` (`Host`/`Port` only — never `Username`, so a
+Both request families accept an optional `SshConnectionOverrideV1` (`Host`/`Port` only, never `Username`, so a
 request can retarget which host it reaches but never widen its own credentials) to target a different host per
 call, honored only when `SshOptions.AllowRequestConnectionOverride` permits it. It defaults to `false`, so a request can
 reach only the configured host; `true` lets a request redirect the configured credentials to any host and port. Every result is its own record
 (`SshCommandResultV1`, `SshScriptResultV1`, `SshConnectivityResultV1`, `SftpTransferResultV1`) rather than
-`StepResponse<T>` — mirroring `IJsonHttpSteps`/`IEmailSteps`'s precedent of a self-describing result when the
+`StepResponse<T>`, mirroring `IJsonHttpSteps`/`IEmailSteps`'s precedent of a self-describing result when the
 operation already carries its own success/failure shape (an SSH exit status, an SFTP byte count, a connectivity
 boolean).
 
@@ -374,13 +374,14 @@ It implements both interfaces in `SshSteps`/`SftpSteps` (`src/workflow/Steps/Ssh
 `SshClient`/`SftpClient`, configured by `SshOptions` (`Host`, `Port = 22`, `Username` (`[Required]`), `Password`,
 `PrivateKey`/`PrivateKeyPath`/`PrivateKeyPassphrase`, `AllowKeyboardInteractive`, `ConnectionTimeout`,
 `CommandTimeout`, `KeepAliveInterval`, `SftpOperationTimeout`, `MaxOutputLength`, `MaxInlineTransferBytes`,
-`AllowedLocalRoots` (empty by default — see below), `HostKeyVerification` (`Strict`/`AcceptAny`),
+`AllowedLocalRoots` (empty by default, see below), `HostKeyVerification` (`Strict`/`AcceptAny`),
 `HostKeyFingerprints` (per-host trusted SHA-256 fingerprint, required when a host is used in `Strict` mode),
-`AllowRequestConnectionOverride`, and a final `ConfigureConnectionInfo` hook — `src/workflow/Steps/Ssh/SshOptions.cs`).
+`AllowRequestConnectionOverride`, and a final `ConfigureConnectionInfo` hook, in
+`src/workflow/Steps/Ssh/SshOptions.cs`).
 `SshConnectionFactory.Create`
 (`src/workflow/Steps/Ssh/SshConnectionFactory.cs`) is the shared, pure/hermetic connection-building logic both step
 classes call: it merges the request override with the configured target, validates host/username/port, builds the
-authentication method chain (private key, then password, then keyboard-interactive — whichever are configured; the
+authentication method chain (private key, then password, then keyboard-interactive, whichever are configured; the
 keyboard-interactive method answers with the password only a prompt containing "password" or "passcode", and gives every
 other prompt an empty answer),
 and constructs SSH.NET's `ConnectionInfo`. `SshConnectionContext`
@@ -431,7 +432,7 @@ step library that lets a workflow drive network devices (Cisco, Juniper, VyOS, L
 through the standalone `NetTiller` product, without a workflow author writing session, retry, or commit-safety logic
 by hand. It references `Workflow` (for `[Step]`/`StepResponse<T>`/`IWorkflowWorkerBuilder`),
 `NetTiller.Workflow.Abstractions` and the standalone `NetTiller.Core`, `NetTiller.Profiles` and
-`NetTiller.Templates.TextExtract` projects (never the other way around — `NetTiller.Core` itself stays clear of the
+`NetTiller.Templates.TextExtract` projects (never the other way around: `NetTiller.Core` itself stays clear of the
 workflow engine entirely, so it remains usable standalone in a plain ASP.NET Core or Generic Host app). It references no
 protocol package: the host selects the session protocol. Register with
 `AddNetTillerSteps(configurationSectionName, serviceKey?, validateOptionsOnStart?)`. Whatever that flag says, a host
@@ -445,20 +446,20 @@ A pack outside NetTiller ships its steps as a satellite and registers them with
 ([satellite guide](../nettiller/18-satellite-authoring.md#18-satellite-authoring-guide)).
 
 `NetTiller.Workflow` (`GoldBull.NetTiller.Workflow`, under `src/nettiller/Workflow/`) is a second, sibling library in
-the same product — not a step library at all, but the pre-built *workflows* (device run, fleet run, config backup,
+the same product. It is not a step library at all, but the pre-built *workflows* (device run, fleet run, config backup,
 config push, and their fleet/scheduled variants) that call `NetTiller.Workflow.Steps` internally. It is out of scope
 for this document; a workflow author who only wants NetTiller's steps as building blocks for their own workflow
 needs `NetTiller.Workflow.Steps` alone.
 
 Full catalogue (every step and workflow, request/response DTOs, the failure taxonomy, replay-safety rules, and the
-commit-model safety guarantees) lives in [`nettiller/index.md`](../nettiller/index.md) — start at
-[§11 Workflow steps](../nettiller/11-workflow-steps.md#11-workflow-steps) and [§12 Workflows](../nettiller/12-workflows.md#12-workflows). This doc
+commit-model safety guarantees) lives in [`nettiller/index.md`](../nettiller/index.md); start at
+[§11 Workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps) and [§12 Workflows](../nettiller/12a-catalogue-replay-and-push-flow.md#12-workflows). This doc
 does not duplicate it.
 
 ## 8. OpsRotaPlus step contracts — no implementation yet
 
-Contributor material, moved to [docs/dev/workflow/step-libraries.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/workflow/step-libraries.md#8-opsrotaplus-step-contracts--no-implementation-yet).
+Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 
 ## 9. Adding a new step library
 
-Contributor material, moved to [docs/dev/workflow/step-libraries.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/workflow/step-libraries.md#9-adding-a-new-step-library).
+Contributor material, moved to `docs/dev/workflow/step-libraries.md`.

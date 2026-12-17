@@ -17,7 +17,7 @@
   port the request names. Set it to `true` for a domain that must let a request redirect host, port, device type and Enter sequence. A
   request value equal to the resolved configuration is not an override, so workflows, which always send the host, port and
   device type of their target, still run against a domain that configures its host. A domain with no configured host
-  needs `true`, since its requests must name one ([section 11.6](11-workflow-steps.md#116-request-override-policy)).
+  needs `true`, since its requests must name one ([section 11.6](11b-conventions-failures-and-options.md#116-request-override-policy)).
 - **Host keys.** `SshOptions.HostKeyVerification` is `Strict` by default: an unpinned endpoint is refused before a
   socket is opened, and pins are per endpoint ([section 3](03-options.md#3-options-and-validation)). `AcceptAny` is for bootstrap
   and labs only and logs a warning containing the accepted (public) fingerprint. A jump host is pinned like a device,
@@ -44,7 +44,7 @@
   - **Cleartext.** Every byte crosses the network unencrypted: the user name, the password, the enable secret, every
     command, and every line of output. Telnet has no equivalent of SSH's encrypted channel; there is nothing this
     library can do about that beyond refusing it by default and logging a Warning (host and port only,
-    [event 1200](10-telemetry-and-logging.md#103-logging)) on every connection made, so an operator watching the log sees every device reached
+    [event 1200](10a-instruments-and-logging.md#103-logging)) on every connection made, so an operator watching the log sees every device reached
     this way.
   - **No host-key pinning.** Telnet has no host key, so there is nothing to pin and nothing that authenticates the
     device to the client; `SshOptions` is not consulted for a Telnet connection. A Telnet session has no protection
@@ -81,16 +81,16 @@
   failed attempt with the operation, code, device type and device (host and port) and, for a classified failure, the
   exception type name but never its message. A failure classified `Unknown` (or `UnknownAfterChange`) is logged at Error **together with the
   exception** (its message and stack trace), because nothing is known about it; treat that log sink as sensitive
-  ([section 10.3](10-telemetry-and-logging.md#103-logging)).
+  ([section 10.3](10a-instruments-and-logging.md#103-logging)).
 - **Three different masks.**
 
   | Where | Mask | What it covers |
   |---|---|---|
   | `ConfigRedactor`, `ConfigSnapshot.Text`, redacted command output | `<redacted>` | Secret lines and values of a configuration, of text you pass in and, with `RedactCommandOutput`, of the device text a session hands out. |
-  | Session transcript (`SessionLogDirectory`) | `********` | The login password, the enable secret, the private key and the key passphrase of the session (decoded from a [secret reference](01-standalone-use.md#secret-references) or literal), also when they arrive in pieces. Reads are logged after normalization, and a device echoes what it is sent, so configuration lines you type appear in the transcript. The commands the client sends are not recorded; the writes of the final logout are. Files are created exclusively and owner-only on Unix ([section 10.5](10-telemetry-and-logging.md#105-session-transcripts)). The same rule is public as `SecretMasker` (with `SecretMaskStream` for text in pieces), which the recording transport of the testing package uses too. |
+  | Session transcript (`SessionLogDirectory`) | `********` | The login password, the enable secret, the private key and the key passphrase of the session (decoded from a [secret reference](01-standalone-use.md#secret-references) or literal), also when they arrive in pieces. Reads are logged after normalization, and a device echoes what it is sent, so configuration lines you type appear in the transcript. The commands the client sends are not recorded; the writes of the final logout are. Files are created exclusively and owner-only on Unix ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)). The same rule is public as `SecretMasker` (with `SecretMaskStream` for text in pieces), which the recording transport of the testing package uses too. |
   | Workflow-step `SecretScrubber` (`NetTiller.Workflow.Steps.Internal`) | `***` | The secrets of the credential domain removed from every returned output and failure text: the device `Password`, `PrivilegedModeSecret`, `PrivateKey` and `PrivateKeyPassphrase` of `NetTillerOptions` and whatever the `ISecretsContributor` registrations of the domain return (the SSH package contributes the jump host password, key and passphrase, Telnet nothing; a secret of one to three characters only as a whole token, a longer one wherever it occurs; PEM keys also line by line, `\n`-escaped and unwrapped). **Provider-supplied credentials are not known to it, and neither is a value decoded from a [secret reference](01-standalone-use.md#secret-references): it knows the text of the options, which for a reference is the reference.** |
 
-  The recording transport (`RecordingTransport`, [section 13](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#13-testing)) holds back the end of a read that could begin
+  The recording transport (`RecordingTransport`, section 13 of `docs/dev/nettiller/testing.md`) holds back the end of a read that could begin
   a secret and records what is still held at close as the mask. Its masking knows only the secrets it was given: the
   enable secret of a credential that belongs to one target is recorded as typed, a secret of fewer than three characters
   is never masked and one of three to seven characters inside a longer word is not recognised there, so the refusal to
@@ -152,17 +152,17 @@
   capped by `NetTillerStepOptions.MaxInlineTransferBytes`; downloads never return content in a result.
 - **Untrusted targets.** NetTiller connects to whatever it is handed. Resolve inventory names to hosts server-side.
 - **Governance.** `INetTillerOperationFilter` is the place to allow and deny operations (the client cannot skip the
-  filters, [section 4.8](04c-sessions-and-governance.md#48-operation-filters); the rate limit is the token-bucket guard on connects of
-  `NetTiller.Resilience`, [section 4.12](04c-sessions-and-governance.md#412-the-connection-guard)), and an `IAuditSink` receives one event, without free
+  filters, [section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters); the rate limit is the token-bucket guard on connects of
+  `NetTiller.Resilience`, [section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)), and an `IAuditSink` receives one event, without free
   text, for every operation and for every refusal by a command policy, an approval hook or a write gate
-  ([section 10.7](10-telemetry-and-logging.md#107-audit-events)). An approval hook decides on the context of every operation and a command policy
+  ([section 10.7](10c-health-and-audit.md#107-audit-events)). An approval hook decides on the context of every operation and a command policy
   on the commands of a request, with the context of the call and the actor, both failing closed
-  ([section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)). Filters, hooks and the command policy judge the **call**. The
+  ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)). Filters, hooks and the command policy judge the **call**. The
   **session write gate** judges every write that a session makes for its caller, whatever path reached the session,
   `ExecuteAsync`, a leased session and the steps and activities of the product included: a command, a configuration
   line, the configuration-mode command the caller chose, raw text, a commit comment, the save, and the upload request
-  (as `WriteKind.FileTransfer`) ([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate)). A connection guard decides every attempt
-  to connect ([section 4.12](04c-sessions-and-governance.md#412-the-connection-guard)). Gates and guards are opt-in; `NetTiller.Core` ships the
+  (as `WriteKind.FileTransfer`) ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)). A connection guard decides every attempt
+  to connect ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)). Gates and guards are opt-in; `NetTiller.Core` ships the
   contracts, and the ready-made gates are in `NetTiller.Governance.PolicyEngine` and `NetTiller.Governance.DenyLists`.
   The commands of `ExecuteAsync` and of a leased session pass no filter, hook or command policy again, so an
   application that hands a session to less trusted code registers a write gate, or wraps the session. That includes the
@@ -170,7 +170,7 @@
   them (`Device/RunCommands`, `Fleet/RunCommands`, `Config/Push`, `Fleet/Push`, `Port/Down`): they run inside
   `ExecuteAsync`, so no command policy is asked for them and an approval hook and an audit sink see the kind `Execute`
   with a `CommandCount` of 0, while a write gate is asked about what they type (details in
-  [section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies), **The product's own steps and activities**). Limits of a
+  [section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies), **The product's own steps and activities**). Limits of a
   gate:
   - A text rule is not authorization: keep device AAA and command sets. A device accepts abbreviations and aliases a
     rule may not expect (`wr er`), and a prefix list does not reach a command after a shell separator, a command given
@@ -187,7 +187,7 @@
     `linux`, `nokia_srl` and `vyos` are exercised against a real device by an integration test.
 
   The actor that governance reads is asserted by the caller and never verified
-  ([section 4.10](04c-sessions-and-governance.md#410-the-actor-of-a-call)): authorization stays with the host and the device.
+  ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)): authorization stays with the host and the device.
 - **Extension points run in your process.** A package, a transport factory, a capability provider, an operation filter,
   a driver, a secret decoder, a gate or a lease coordinator runs with the privileges of the host and sees what its seam
   carries (a transport sees every credential and every byte). Nothing is discovered or loaded by name or from a
@@ -197,7 +197,7 @@
   `UseCustomProtocol` is usable once its factory is registered, with no further consent switch, so the selecting call is
   the decision; the cleartext gate of Telnet stays `TelnetOptions.Allow`.
 - **Pooled sessions share a shell.** With `SessionPoolEnabled`, callers with the same device and credentials share the
-  state of a shell ([section 4.7](04c-sessions-and-governance.md#47-connect-retry-and-the-session-pool)); leave the pool off where a command can
+  state of a shell ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)); leave the pool off where a command can
   leave something behind that another caller must not inherit.
 - **Regular expressions from requests.** A pattern is matched against text a device controls. Core compiles the
   patterns of a read with the linear-time engine first, which crafted output cannot make run long, falls back to the
@@ -208,7 +208,7 @@
   request's patterns before a session opens and refuse an invalid pattern (`[NT:Unsupported]`); they evaluate guard
   patterns and the error pattern of a command with a 1 second timeout, and a pattern that takes longer is
   `[NT:Unsupported]` as well, as is a request pattern that times out inside Core
-  ([section 11.2](11-workflow-steps.md#112-step-catalogue)). The workflows
+  ([section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)). The workflows
   evaluate their own verification and guard
   patterns with the linear-time engine only, so that a replay reaches the same decision, and reject the constructs it
-  does not support ([section 12.2](12-workflows.md#122-replay-safety)).
+  does not support ([section 12.2](12a-catalogue-replay-and-push-flow.md#122-replay-safety)).

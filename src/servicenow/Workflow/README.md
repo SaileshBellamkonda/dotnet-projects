@@ -51,5 +51,5 @@ several ServiceNow instances from one worker.
 
 ## Documentation
 
-- [Ticket dedup guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/itsm-ticket-dedup.md)
-- [Step libraries](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/step-libraries.md)
+- [Ticket dedup guide](https://saileshbellamkonda.github.io/dotnet-projects/itsm-ticket-dedup/index.html)
+- [Step libraries](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html)

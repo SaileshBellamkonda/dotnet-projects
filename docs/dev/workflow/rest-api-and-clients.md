@@ -4,30 +4,30 @@
 
 `test/workflow/Api/Goldens/OpenApiContract.txt` is a committed snapshot of the API's public contract, checked
 by `OpenApiContractSnapshotTests` (`test/workflow/Api/OpenApiContractSnapshotTests.cs`). It's deliberately
-a **shape snapshot, not a document snapshot** — one sorted line per operation:
+a **shape snapshot, not a document snapshot**: one sorted line per operation:
 
 ```
 GET    /v1/api/{taskHub}/workflows/{instanceId} -> GetWorkflow [200,401,403,404]
 POST   /v1/api/{taskHub}/workflows -> StartWorkflow [201,400,401,403,404,409]
 ```
 
-verb, path, `operationId`, and the sorted set of declared status codes — nothing else. Snapshotting the whole
+verb, path, `operationId`, and the sorted set of declared status codes, nothing else. Snapshotting the whole
 generated OpenAPI JSON would fail on every ASP.NET Core patch that reorders a key or tweaks a description: noise
 that trains people to regenerate the golden without reading it, which is worse than no gate at all. What's
 captured instead is exactly what breaks a generated client. When this test fails, the fix is to read the diff,
-not to regenerate blindly — a removed `operationId`, a changed path, or a dropped status code is a breaking
+not to regenerate blindly: a removed `operationId`, a changed path, or a dropped status code is a breaking
 change for every client consuming this API and needs a version bump.
 
 One implementation detail this golden caught: `TypedResults.Problem(..., statusCode: 501)` populates its OpenAPI
 metadata from a *static* member that can't see the `statusCode` passed at the call site, so an undecorated `501`
 response documents itself as `500`. `ProducesProblemCodes` (`WorkflowEndpoints.cs`) exists specifically to
-correct this — every endpoint that can answer `400`/`409`/`501`/`503` declares it explicitly via `.ProducesProblem(...)`,
+correct this: every endpoint that can answer `400`/`409`/`501`/`503` declares it explicitly via `.ProducesProblem(...)`,
 because otherwise a generated client can't tell "not implemented" from "server crashed."
 
 `Workflow.Api.Client`'s Refit interfaces lean on this same golden: `ClientContractParityTests`
 (`test/workflow/Api/ClientContractParityTests.cs`) reflects over every `IWorkflowApiClient` and
 `IWorkflowAdminApiClient` method and asserts each one's verb+route exists among the operations the server's OpenAPI
-document actually publishes, and that every control-plane and admin-plane operation has a method — an un-generated
+document actually publishes, and that every control-plane and admin-plane operation has a method. An un-generated
 client can otherwise drift from the server silently, surfacing as a `404` at runtime instead of a build failure.
 `IWorkflowApprovalApiClient` is held to the approval routes in the same way.
 

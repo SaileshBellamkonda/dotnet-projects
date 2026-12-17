@@ -1,13 +1,116 @@
 # GoldBull .NET Projects documentation
 
-[![Build and publish](https://github.com/SaileshBellamkonda/dotnet-projects/actions/workflows/build-and-publish.yml/badge.svg)](https://github.com/SaileshBellamkonda/dotnet-projects/actions/workflows/build-and-publish.yml)
+The index of every documentation page. The usage guide is for people who use the libraries and tools, and is also
+published at <https://saileshbellamkonda.github.io/dotnet-projects/>. The contributor documentation is for work on this
+repository. How the two trees are organized and published: [Documentation](dev/documentation.md).
 
-| You want to | Read |
+## Usage guide
+
+### Start here
+
+| Page | What it covers |
 |---|---|
-| use the libraries and tools | the [usage guide](guide/index.md), also published at <https://saileshbellamkonda.github.io/dotnet-projects/> |
-| work on this repository | the [contributor documentation](dev/README.md): standards, process, CI and internals |
+| [Overview](guide/index.md) | The products and where each starts |
+| [Getting started](guide/getting-started.md) | Where the packages come from and which ones each product needs |
+| [Database setup](guide/database-setup.md) | PostgreSQL schema scripts, their order, versions, upgrading and grants |
 
-How the two trees are organized and published: [Documentation](dev/documentation.md).
+### Products
+
+| Page | What it covers |
+|---|---|
+| [Workflow](guide/workflow/index.md) | Engine, storage, REST API and client, step libraries, the demo |
+| [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
+| [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |
+| [NetTiller on Durable Task](guide/nettiller/durable-task/activities.md) | Activities, governance and telemetry, orchestrations |
+| [TextExtract](guide/textextract/index.md) | Declarative text-to-records engine: template language, diagnostics, public API |
+| [TextExtract converter](guide/textextract/cli.md) | The `textextract` tool and the converted ntc-templates |
+| [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
+| [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
+| [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
+| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store and notification vendor adapters |
+
+### Libraries
+
+| Page | What it covers |
+|---|---|
+| [JSON](guide/json/index.md) | The JMESPath and JSON Logic engines |
+| [Logging](guide/logging.md) | The localized log-message generator, translations, `GBLOG` diagnostics |
+| [Compliance](guide/compliance/index.md) | Data-classification taxonomy and redactors |
+
+### User interface
+
+| Page | What it covers |
+|---|---|
+| [UI shell](guide/ui/shell.md) | A Blazor application on `Ui.Shell`: sign-in, modules, components, theming |
+| [Design tokens](guide/ui/design-tokens.md) | Colour, typography and spacing tokens |
+| [Workflow screens](guide/ui/workflow-screens.md) | The workflow Blazor screens of the Server host |
+| [WebAssembly render mode](guide/ui/webassembly.md) | How the WebAssembly host differs from Server |
+
+## Contributor documentation
+
+New to the code base? Read [Architecture](dev/architecture.md), then [Code standards](dev/code-standards.md), then the
+[Development process](dev/development-process.md).
+
+### Standards
+
+| Page | What it covers |
+|---|---|
+| [Architecture](dev/architecture.md) | Solution layout, tiers, dependency rules, naming, build and package management |
+| [Code standards](dev/code-standards.md) | Additions to the `dotnet` skills: naming, code quality, patterns, testing |
+| [SQL standards](dev/sql.md) | Additions to the `database:postgresql` skill: schemas, lock order, partitioning, adding a script |
+| [Documentation](dev/documentation.md) | How the docs are organized, linked and published |
+
+### Process and CI
+
+| Page | What it covers |
+|---|---|
+| [Development process](dev/development-process.md) | Writing code, build and test commands, Docker-backed tiers, committed-content boundaries |
+| [CI](dev/ci.md) | Build scope, pipeline, releases (version numbers, release notes and the changelog), native-AOT smoke host, coverage gate |
+
+### Workflow and DTFx internals
+
+| Page | What it covers |
+|---|---|
+| [Workflow engine and storage](dev/workflow/engine-and-storage.md) | Dispatch, replay, entities, the PostgreSQL provider |
+| [Workflow REST API](dev/workflow/rest-api-and-clients.md) | The OpenAPI shape golden |
+| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus step contracts, adding a step library |
+| [DTFx internals](dev/dtfx/internals.md) | Isolation rule, engine constraints, testing orchestrations |
+
+### NetTiller and ContainerLab internals
+
+| Page | What it covers |
+|---|---|
+| [NetTiller architecture](dev/nettiller/architecture.md) | The `Core*` library, the standalone guarantee, the core boundary |
+| [NetTiller design rules](dev/nettiller/design-rules.md) | Engine invariants, SSH carrier rules, engineering rules |
+| [NetTiller testing](dev/nettiller/testing.md) | Test projects and doubles, the replay harness, coverage |
+| [NetTiller integration tiers](dev/nettiller/integration-tiers.md) | Standalone and workflow integration projects, native-AOT smoke host |
+| [NetTiller on DTFx testing](dev/nettiller/dtfx-testing.md) | The orchestration harness and the integration project |
+| [Adding a NetTiller driver](dev/nettiller/adding-a-driver.md) | The steps inside the library |
+| [NetTiller driver pages](dev/nettiller/drivers/README.md) | Reference URLs and command scenarios per vendor: [Arista](dev/nettiller/drivers/arista.md), [Cisco](dev/nettiller/drivers/cisco.md), [Fortinet](dev/nettiller/drivers/fortinet.md), [FRR](dev/nettiller/drivers/frr.md), [Huawei](dev/nettiller/drivers/huawei.md), [Juniper](dev/nettiller/drivers/juniper.md), [Linux](dev/nettiller/drivers/linux.md), [MikroTik](dev/nettiller/drivers/mikrotik.md), [Nokia](dev/nettiller/drivers/nokia.md), [Palo Alto](dev/nettiller/drivers/paloalto.md), [VyOS](dev/nettiller/drivers/vyos.md) |
+| [ContainerLab testing](dev/containerlab/testing.md) | Environment variables, skip versus fail, running each tier, Rancher Desktop and WSL2 |
+| [ContainerLab labs](dev/containerlab/labs.md) | Mixed-NOS labs, router nodes, the gated tier |
+| [ContainerLab integration tier](dev/containerlab/integration-tier.md) | The NetTiller lab tier: shared labs, lab classes, images, costs |
+
+### TextExtract internals
+
+| Page | What it covers |
+|---|---|
+| [Specification internals](dev/textextract/spec-internals.md) | Purpose, importer, conversion notice, conformance, the bundle |
+| [Converter specification](dev/textextract/converter-spec.md) | The importer and the bundle writer |
+| [Conformance coverage](dev/textextract/conformance-appendix-a.md) | Appendix A: the census of the bundled collection |
+| [Design decisions](dev/textextract/design-decisions.md) | Appendix C |
+| [Test vectors](dev/textextract/test-vectors.md) | Appendices D and E |
+
+### Other internals
+
+| Page | What it covers |
+|---|---|
+| [UI shell](dev/ui/shell.md) | Samples and tests |
+| [Workflow screens](dev/ui/workflow-screens.md) | Project layout, the approvals demo, testing |
+| [WebAssembly render mode](dev/ui/webassembly.md) | Project layout, configuration, hosting, testing |
+| [Logging](dev/logging.md) | The in-repository quick start and where log methods live |
+| [Compliance](dev/compliance.md) | Rules for contributors |
+| [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
 
 ## AI assistant instructions
 

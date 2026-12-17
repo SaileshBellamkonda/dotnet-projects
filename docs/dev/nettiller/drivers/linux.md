@@ -13,7 +13,7 @@ The Linux package (`src/nettiller/Drivers/Linux`) has one platform, a Linux shel
 
 | URL | What it documents | Source |
 |---|---|---|
-| none | the sources of this project list no reference for the shell behaviour below | — |
+| none | the sources of this project list no reference for the shell behaviour below | n/a |
 
 ## Scenarios: Ubuntu 24.04.5 LTS
 

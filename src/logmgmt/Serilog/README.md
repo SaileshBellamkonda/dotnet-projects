@@ -51,4 +51,4 @@ sent too. Delivery is not guaranteed: events are held in memory, so flush Serilo
 
 ## Documentation
 
-[LogMgmt guide: sending logs with Serilog](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logmgmt.md#4-sending-logs-with-serilog)
+[LogMgmt guide: sending logs with Serilog](https://saileshbellamkonda.github.io/dotnet-projects/logmgmt/index.html#4-sending-logs-with-serilog)

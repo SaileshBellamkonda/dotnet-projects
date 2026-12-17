@@ -46,4 +46,4 @@ registered wins; pass a key to `AddOpsRotaPlusSmtp` to use more than one.
 
 ## Documentation
 
-[OpsRotaPlus guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/opsrotaplus.md)
+[OpsRotaPlus guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/index.html)

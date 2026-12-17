@@ -49,4 +49,4 @@ A server built with `GoldBull.Workflow.Api`.
 
 ## Documentation
 
-[REST API and clients: the Refit client](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/rest-api-and-clients.md#6-the-refit-client)
+[REST API and clients: the Refit client](https://saileshbellamkonda.github.io/dotnet-projects/workflow/rest-api-and-clients-hosting-and-the-refit-client.html#6-the-refit-client)

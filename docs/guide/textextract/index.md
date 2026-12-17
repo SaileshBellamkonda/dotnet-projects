@@ -10,44 +10,46 @@
 ## Chapters
 
 - [1. Purpose and scope](01-purpose.md)
-- [2. Template language](02-template-language.md)
+- [2a. Template language](02a-template-language.md)
+- [2b. Template language: directives to editor support](02b-directives-versioning-and-editor-support.md)
 - [3. Semantics](03-semantics.md)
 - [4. Regular expressions](04-regular-expressions.md)
 - [5. Typed values](05-typed-values.md)
 - [6. Diagnostics](06-diagnostics.md)
 - [7. Limits](07-limits.md)
-- [8. Public API](08-public-api.md)
+- [8a. Public API](08a-public-api.md)
+- [8b. Public API: templates, catalog and exceptions](08b-templates-catalog-and-exceptions.md)
 - [12. NetTiller adapter](12-nettiller-adapter.md)
 - [Sample template](sample-template.md)
 - [Command-line tool](cli.md)
 
 ## 9. The importer and the converter application
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#9-the-importer-and-the-converter-application).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ## 10. Conversion change notice
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#10-conversion-change-notice).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ## 11. Conformance
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#11-conformance).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ## Appendix A: coverage checklist of the bundled collection
 
-Contributor material, moved to [docs/dev/textextract/conformance-appendix-a.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/conformance-appendix-a.md#appendix-a-coverage-checklist-of-the-bundled-collection).
+Contributor material, moved to `docs/dev/textextract/conformance-appendix-a.md`.
 
 ## Appendix C: design decisions
 
-Contributor material, moved to [docs/dev/textextract/design-decisions.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/design-decisions.md#appendix-c-design-decisions).
+Contributor material, moved to `docs/dev/textextract/design-decisions.md`.
 
 ## Appendix D: semantic test vectors
 
-Contributor material, moved to [docs/dev/textextract/test-vectors.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/test-vectors.md#appendix-d-semantic-test-vectors).
+Contributor material, moved to `docs/dev/textextract/test-vectors.md`.
 
 ## Appendix E: diagnostic test vectors
 
-Contributor material, moved to [docs/dev/textextract/test-vectors.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/test-vectors.md#appendix-e-diagnostic-test-vectors).
+Contributor material, moved to `docs/dev/textextract/test-vectors.md`.
 
 ## References
 
@@ -56,7 +58,7 @@ Public documentation consulted for this design (no source code of any template e
 - .NET regular expressions: options and the non-backtracking engine
   (https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options),
   source generators (https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-source-generators),
-  best practices and backtracking
+  recommendations and backtracking
   (https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-regex,
   https://learn.microsoft.com/en-us/dotnet/standard/base-types/backtracking-in-regular-expressions),
   the `Regex` class (https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex), and the

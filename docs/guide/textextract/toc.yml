@@ -2,8 +2,10 @@
   href: index.md
 - name: 1. Purpose and scope
   href: 01-purpose.md
-- name: 2. Template language
-  href: 02-template-language.md
+- name: 2a. Template language
+  href: 02a-template-language.md
+- name: 2b. Template language, directives to editor support
+  href: 02b-directives-versioning-and-editor-support.md
 - name: 3. Semantics
   href: 03-semantics.md
 - name: 4. Regular expressions
@@ -14,8 +16,10 @@
   href: 06-diagnostics.md
 - name: 7. Limits
   href: 07-limits.md
-- name: 8. Public API
-  href: 08-public-api.md
+- name: 8a. Public API
+  href: 08a-public-api.md
+- name: 8b. Public API, templates, catalog and exceptions
+  href: 08b-templates-catalog-and-exceptions.md
 - name: 12. NetTiller adapter
   href: 12-nettiller-adapter.md
 - name: Sample template

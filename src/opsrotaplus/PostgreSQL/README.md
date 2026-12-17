@@ -56,5 +56,5 @@ the guide lists.
 
 ## Documentation
 
-- [OpsRotaPlus guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/opsrotaplus.md)
-- [Database setup](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/database-setup.md)
+- [OpsRotaPlus guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/index.html)
+- [Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html)

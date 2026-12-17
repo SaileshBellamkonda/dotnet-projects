@@ -1,30 +1,34 @@
-- name: Home
-  href: index.md
 - name: Getting started
-  href: getting-started.md
-- name: Database setup
-  href: database-setup.md
+  items:
+  - name: Getting started
+    href: getting-started.md
+  - name: Database setup
+    href: database-setup.md
 - name: Workflow
   href: workflow/
 - name: DTFx
   href: dtfx/
 - name: NetTiller
   href: nettiller/
-- name: TextExtract
-  href: textextract/
-- name: ContainerLab
+- name: Libraries
+  items:
+  - name: TextExtract
+    href: textextract/
+  - name: JSON
+    href: json/
+  - name: Logging
+    href: logging.md
+  - name: Compliance
+    href: compliance/
+- name: Services and UI
+  items:
+  - name: UI shell
+    href: ui/
+  - name: LogMgmt
+    href: logmgmt/
+  - name: OpsRotaPlus
+    href: opsrotaplus/
+  - name: ITSM ticket dedup
+    href: itsm-ticket-dedup/
+- name: Testing
   href: containerlab/
-- name: UI shell
-  href: ui/
-- name: JSON
-  href: json.md
-- name: ITSM ticket dedup
-  href: itsm-ticket-dedup.md
-- name: Logging
-  href: logging.md
-- name: LogMgmt
-  href: logmgmt.md
-- name: OpsRotaPlus
-  href: opsrotaplus.md
-- name: Compliance
-  href: compliance.md

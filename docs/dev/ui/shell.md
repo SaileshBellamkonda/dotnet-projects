@@ -5,7 +5,7 @@
 The kit (`Ui`), the shell, `Workflow.Ui` and `Workflow.Ui.Approvals` are built on Lumeo. What a contributor holds to:
 
 - **No utility class of Tailwind or Lumeo in our markup.** Only Lumeo's precompiled style sheets are served and no
-  Tailwind build runs, so a utility class that Lumeo's own components do not use simply does not exist. Our classes
+  Tailwind build runs, so a utility class that Lumeo's own components do not use does not exist. Our classes
   (`ui-*`, `ui-shell-*`, `wf-*`) are styled in our style sheets. A convention: no test enforces it.
 - **Colours and fonts** come from Lumeo's variables and the `--ui-*` properties of the
   [theming contract](../../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit)

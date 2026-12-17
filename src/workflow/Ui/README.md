@@ -183,5 +183,5 @@ The `CustomHost` sample of the repository is such a host: its own document, rout
 relative path is accepted, and both the routes and the links follow it. The module reads it once, when `AddWorkflowUi`
 registers it, and builds its routes then. At the empty base a page of the host that claims `hubs...` or `admin/hubs`,
 `admin/keys` or `admin/maintenance` collides with the module's, and `VerifyUiHost` names both pages. `Request.PathBase`
-is independent of the setting. The [guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/workflow-screens.md#the-base-path) has the details,
-and [Behind a reverse proxy](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/shell.md#behind-a-reverse-proxy) covers a path prefix of a proxy.
+is independent of the setting. The [guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/workflow-screens.html#the-base-path) has the details,
+and [Behind a reverse proxy](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html#behind-a-reverse-proxy) covers a path prefix of a proxy.

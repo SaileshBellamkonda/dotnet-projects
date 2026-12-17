@@ -2,7 +2,7 @@
 
 The schema scripts are under `database/postgresql/` in the repository, and each PostgreSQL store package carries the ones
 it needs in a `database/postgresql/` folder of its own ([Scripts in the packages](#scripts-in-the-packages)). They need PostgreSQL 16 or later; the reasons and the rules for the
-partitioned tables are under [Partitioned Tables](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/sql.md#partitioned-tables).
+partitioned tables are under Partitioned Tables (`docs/dev/sql.md`).
 
 ## Script Execution Order
 
@@ -206,7 +206,7 @@ GRANT EXECUTE ON PROCEDURE workflow.sp_revoke_api_key(TEXT, UUID) TO workflow_ke
 
 Set its password the way you set the application's. The role has to keep `INHERIT`, the default.
 
-A host that maps the admin API ([REST API](workflow/rest-api-and-clients.md#keys-of-the-postgresql-key-store)) revokes
+A host that maps the admin API ([REST API](workflow/rest-api-and-clients-planes-and-authorization.md#keys-of-the-postgresql-key-store)) revokes
 keys, both for `DELETE /admin/keys/{keyId}` and when it deletes a task hub. It connects its API key store as
 `workflow_key_admin`: pass that connection's data source to `AddPostgreSqlApiKeyStore` (the sample host reads it from
 `ApiKeyStore:ConnectionString`). Workers and every other host connect as `app_role`. A key store that connects as
@@ -273,8 +273,8 @@ DROP TABLE logging.logs_yyyy_mm;
 
 ## Extensions Used
 
-The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` — these are idempotent and safe to
-re-run. The `workflow` scripts create none:
+The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` (idempotent, so safe to
+re-run). The `workflow` scripts create none:
 
 | Extension | Purpose | Used In |
 |-----------|---------|---------|

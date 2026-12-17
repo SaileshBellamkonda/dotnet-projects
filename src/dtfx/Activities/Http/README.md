@@ -36,7 +36,7 @@ if (response.IsSuccessCode())
 }
 ```
 
-`JsonHttpRequestV1` also takes `Body`, `Query` and `Headers`. Register several keys to talk to several APIs. The JMESPath expression is evaluated with the JMESPath engine of the container (`AddJmesPath`, which the registration adds), so a function you register with `AddJmesPathFunction` applies there too; see the [JSON guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/json.md).
+`JsonHttpRequestV1` also takes `Body`, `Query` and `Headers`. Register several keys to talk to several APIs. The JMESPath expression is evaluated with the JMESPath engine of the container (`AddJmesPath`, which the registration adds), so a function you register with `AddJmesPathFunction` applies there too; see the [JSON guide](https://saileshbellamkonda.github.io/dotnet-projects/json/index.html).
 
 Headers and the request body are activity input, so they are stored in the orchestration history. Add credentials on
 the `HttpClient` (for example with `AddOAuth2TokenHandler` from `GoldBull.Http`) and not in the request.
@@ -48,5 +48,5 @@ the `HttpClient` (for example with `AddOAuth2TokenHandler` from `GoldBull.Http`)
 
 ## Documentation
 
-- [DTFx overview](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/dtfx/index.md)
-- [Authoring guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/dtfx/authoring.md)
+- [DTFx overview](https://saileshbellamkonda.github.io/dotnet-projects/dtfx/index.html)
+- [Authoring guide](https://saileshbellamkonda.github.io/dotnet-projects/dtfx/authoring.html)

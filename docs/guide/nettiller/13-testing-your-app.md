@@ -2,50 +2,50 @@
 
 ## 13. Testing
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#13-testing).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.1 Running the tests
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#131-running-the-tests).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.2 Test doubles (`NetTiller.TestKit` and `test/nettiller/Core/TestDoubles`)
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.3 Workflow step test doubles
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#133-workflow-step-test-doubles).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.4 The workflow replay harness (`test/nettiller/Workflow/Harness`)
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#134-the-workflow-replay-harness-testnettillerworkflowharness).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.5 Integration tests against a real SSH server
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#135-integration-tests-against-a-real-ssh-server).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.6 The standalone integration project (`test/nettiller/Integration/Standalone`)
 
-Contributor material, moved to [docs/dev/nettiller/integration-tiers.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone).
+Contributor material, moved to `docs/dev/nettiller/integration-tiers.md`.
 
 ### 13.7 The workflow integration project (`test/nettiller/Integration/Workflow`)
 
-Contributor material, moved to [docs/dev/nettiller/integration-tiers.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#137-the-workflow-integration-project-testnettillerintegrationworkflow).
+Contributor material, moved to `docs/dev/nettiller/integration-tiers.md`.
 
 ### 13.8 The native-AOT smoke host
 
-Contributor material, moved to [docs/dev/nettiller/integration-tiers.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#138-the-native-aot-smoke-host).
+Contributor material, moved to `docs/dev/nettiller/integration-tiers.md`.
 
 ### 13.9 The coverage gate
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#139-the-coverage-gate).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.
 
 ### 13.10 The public testing package (`NetTiller.Testing`)
 
 `GoldBull.NetTiller.Testing` (`src/nettiller/Testing`) is the test support that an application, a driver package or a
 protocol package adds to its own tests. It needs no test framework. It holds the replay and fake-device session
 protocols, the recording and fault-injection decorators, the manual clock they run on, and the
-[contract scenario sets](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#contract-suites) of the public seams. Its namespaces are `GoldBull.NetTiller.Testing` (types and
+contract scenario sets (`docs/dev/nettiller/testing.md`) of the public seams. Its namespaces are `GoldBull.NetTiller.Testing` (types and
 verbs) and `GoldBull.NetTiller.Testing.Contracts` (scenario sets); the package adds both as global usings (`build/` and
 `buildTransitive/` props).
 
@@ -67,7 +67,7 @@ verbs) and `GoldBull.NetTiller.Testing.Contracts` (scenario sets); the package a
 
 | Public type | Role |
 |---|---|
-| `ManualTimeProvider` | The manual clock ([section 13.2](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). |
+| `ManualTimeProvider` | The manual clock (section 13.2 of `docs/dev/nettiller/testing.md`). |
 | `RecordingTransport`, `ReplayTransport`, `FaultInjectingTransport` | The transports behind the verbs; each can also be constructed directly. |
 | `ReplayRecordings`, `ReplayMode`, `ReplayMismatchException`, `ReplayProtocol` | Which recording each host replays, how strictly, the failure of a write that differs, and the key and descriptor of the protocol. |
 | `FaultPlan` | The immutable description of the faults. |
@@ -260,8 +260,8 @@ container level, replay, fake device, fault injection, the scenario sets and
   `InternalsVisibleTo`, the types and static methods of the TestKit and of the enclosing test namespace), and checks that
   no referenced GoldBull package grants internals to the test project.
 - `Chaos/`: deterministic provocations of the races named by the engine invariants
-  ([section 17.1](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/design-rules.md#171-engine-invariants)), through the public surface, on the manual clock.
+  (section 17.1 of `docs/dev/nettiller/design-rules.md`), through the public surface, on the manual clock.
 
 ### 13.15 Vendor test projects and the aggregate checks
 
-Contributor material, moved to [docs/dev/nettiller/testing.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#1315-vendor-test-projects-and-the-aggregate-checks).
+Contributor material, moved to `docs/dev/nettiller/testing.md`.

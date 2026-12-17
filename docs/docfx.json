@@ -7,7 +7,8 @@
     "output": "obj/_site",
     "template": [
       "default",
-      "modern"
+      "modern",
+      "templates/goldbull"
     ],
     "globalMetadata": {
       "_appName": "GoldBull",

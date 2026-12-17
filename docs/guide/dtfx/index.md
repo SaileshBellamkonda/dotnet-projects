@@ -12,13 +12,13 @@
 |---|---|
 | Know what the stack is, which versions it is pinned to, and which constraints it carries | This page |
 | Write an activity, an orchestration, a worker registration, or the tests for them | [`authoring.md`](authoring.md) |
-| Run a Durable Task server with its REST API and UI, or a worker that hosts NetTiller | [`samples/Web/DTFx/README.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/Web/DTFx/README.md) · [`samples/Web/NetTillerDTFxWorker/README.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/Web/NetTillerDTFxWorker/README.md) |
+| Run a Durable Task server with its REST API and UI, or a worker that hosts NetTiller | `samples/Web/DTFx/README.md` · `samples/Web/NetTillerDTFxWorker/README.md` |
 | Compare with the Workflow engine, or write a workflow instead | [`../workflow/index.md`](../workflow/index.md) · [`../workflow/authoring-guide.md`](../workflow/authoring-guide.md) |
 | Drive NetTiller from Durable Task: its activities, orchestrations, governance and telemetry | [`nettiller/durable-task/activities.md`](../nettiller/durable-task/activities.md) |
 | Learn the NetTiller library that `NetTiller.DTFx.Activities` wraps (client, drivers, options) | [`nettiller/index.md`](../nettiller/index.md) |
-| Learn the ITSM ticket-dedup concepts that `ServiceNow.DTFx` implements on this stack (scope, comparison rule, result shape) | [`../itsm-ticket-dedup.md`](../itsm-ticket-dedup.md) |
-| Understand the dependency rules these projects follow | [`docs/dev/architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#dependency--layering-conventions) |
-| Follow naming, formatting and XML-documentation conventions | [`docs/dev/code-standards.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/code-standards.md) · the `dotnet:csharp` skill's XML documentation profile |
+| Learn the ITSM ticket-dedup concepts that `ServiceNow.DTFx` implements on this stack (scope, comparison rule, result shape) | [`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md) |
+| Understand the dependency rules these projects follow | `docs/dev/architecture.md` |
+| Follow naming, formatting and XML-documentation conventions | `docs/dev/code-standards.md` · the `dotnet:csharp` skill's XML documentation profile |
 
 ## What the stack is
 
@@ -61,7 +61,7 @@ build-time guarantee.
 
 ## The project family, at a glance
 
-Tiers are derived from the path and name ([`docs/dev/architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#tiers)): `.Abstractions` is a
+Tiers are derived from the path and name (`docs/dev/architecture.md`): `.Abstractions` is a
 Contract, everything else here is a Library. The root namespace of `DTFx.Core` is `GoldBull.DTFx.Core`; the
 `.Abstractions` projects of ServiceNow and NetTiller share their sibling's namespace (`GoldBull.ServiceNow.DTFx`,
 `GoldBull.NetTiller.DTFx`).
@@ -81,11 +81,11 @@ Contract, everything else here is a Library. The root namespace of `DTFx.Core` i
 
 ## Samples and tests
 
-Contributor material, moved to [docs/dev/dtfx/internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/dtfx/internals.md#samples-and-tests).
+Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 ## The isolation rule
 
-Contributor material, moved to [docs/dev/dtfx/internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/dtfx/internals.md#the-isolation-rule).
+Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 ## Known constraints
 
@@ -93,7 +93,7 @@ Each item says why it holds and where the repository enforces or demonstrates it
 
 ### 1. `DurableTask.Core` stays at the version the LLL packages require
 
-Contributor material, moved to [docs/dev/dtfx/internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/dtfx/internals.md#1-durabletaskcore-stays-at-the-version-the-lll-packages-require).
+Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 ### 2. The wire format is the typeless Newtonsoft converter
 
@@ -138,7 +138,7 @@ and `authoring.md` [section 5](authoring.md#5-writing-an-orchestration) shows th
 
 ### 5. The projects are not AOT compatible
 
-Contributor material, moved to [docs/dev/dtfx/internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/dtfx/internals.md#5-the-projects-are-not-aot-compatible).
+Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 ### 6. Castle proxies need `InternalsVisibleTo` for internal activity interfaces
 
@@ -149,7 +149,7 @@ if its assembly declares `InternalsVisibleTo Include="DynamicProxyGenAssembly2"`
 
 ### 7. Distributed-tracing correlation of the engine stays off
 
-Contributor material, moved to [docs/dev/dtfx/internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/dtfx/internals.md#7-distributed-tracing-correlation-of-the-engine-stays-off).
+Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 ### 8. A duplicate registration of the engine names no package
 

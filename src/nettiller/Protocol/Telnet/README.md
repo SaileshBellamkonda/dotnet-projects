@@ -39,4 +39,4 @@ dialog in the session; not every platform does.
 
 ## Documentation
 
-[Options guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/03-options.md)
+[Options guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/03-options.html)

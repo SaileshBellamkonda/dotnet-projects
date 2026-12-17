@@ -31,7 +31,7 @@ parsed or evaluated, or that exceeds any other limit, throws `JmesPathException`
 parsed or evaluated throws `JsonLogicException`.
 
 Register the engines with `AddJmesPath` and `AddJsonLogic`, and your own functions and operators with
-`AddJmesPathFunction` and `AddJsonLogicOperator`; the [JSON guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/json.md)
+`AddJmesPathFunction` and `AddJsonLogicOperator`; the [JSON guide](https://saileshbellamkonda.github.io/dotnet-projects/json/index.html)
 describes the behaviour, the limits and where the engines differ from the specifications.
 
 ## What you also need

@@ -48,4 +48,4 @@ This package is not marked as compatible with native AOT or trimming.
 
 ## Documentation
 
-[OpsRotaPlus guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/opsrotaplus.md)
+[OpsRotaPlus guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/index.html)

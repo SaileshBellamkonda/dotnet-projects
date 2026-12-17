@@ -51,4 +51,4 @@ reverse proxy are under `Ui:Proxy`.
 
 ## Documentation
 
-[UI shell guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/shell.md)
+[UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html)

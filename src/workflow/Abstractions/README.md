@@ -21,7 +21,7 @@ dotnet add package GoldBull.Workflow.Abstractions
 | `GoldBull.Workflow.ApiKeys` | `IWorkflowApiKeyStore` |
 | `GoldBull.Workflow.Store.Exceptions` | The exceptions a store throws, such as `LeaseLostException` |
 
-A store implements `IWorkflowStore`. The facets are optional: a store that does not offer entities or approvals simply
+A store implements `IWorkflowStore`. The facets are optional: a store that does not offer entities or approvals
 does not implement those interfaces.
 
 The package has no package or project dependencies of its own. It is not marked as compatible with native AOT or
@@ -35,4 +35,4 @@ trimming, because it serializes by reflection.
 
 ## Documentation
 
-[Store and observability](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/store-and-observability.md)
+[Store and observability](https://saileshbellamkonda.github.io/dotnet-projects/workflow/store-and-observability.html)

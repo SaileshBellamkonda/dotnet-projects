@@ -1,6 +1,10 @@
 - name: Activities
   href: activities.md
+- name: Activity conventions, failures and options
+  href: activities-conventions.md
 - name: Governance and telemetry
   href: governance-and-telemetry.md
 - name: Orchestrations
   href: orchestrations.md
+- name: Port-down orchestration, planners and limits
+  href: orchestrations-port-down-and-planners.md

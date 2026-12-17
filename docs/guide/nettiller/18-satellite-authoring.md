@@ -5,7 +5,7 @@
 A **satellite** is the engine layer that a pack outside NetTiller adds to its own pack core, so that a Workflow worker
 runs the pack's steps and workflows, or a Durable Task worker its activities and orchestrations. The pack core is a
 library on `NetTiller.Core` that supplies its drivers, protocols and other features with
-[feature verbs](02-projects-and-packages.md#the-feature-model), and it has no engine in its closure. A satellite builds on the public facade of
+[feature verbs](02a-layering-and-feature-model.md#the-feature-model), and it has no engine in its closure. A satellite builds on the public facade of
 `NetTiller.Workflow.Steps` or `NetTiller.DTFx.Activities` and needs no `InternalsVisibleTo` grant. A pack writes one
 satellite for each engine that it supports. NetTiller's own Durable Task activities and orchestrations are described in
 [`nettiller/durable-task/activities.md`](durable-task/activities.md), and how an activity or an orchestration is written in
@@ -38,7 +38,7 @@ orchestrations.
 
 Inside this repository `test/architecture` checks the reference list for the step and activity layers of packs under
 `src/nettiller` (there is none yet; the rule is exercised on fixtures), the body and protocol rules above
-([the standalone guarantee](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it)) and the folders. A pack keeps its `Workflow` and `DTFx` folders below the folder of its core
+(the standalone guarantee, `docs/dev/nettiller/architecture.md`) and the folders. A pack keeps its `Workflow` and `DTFx` folders below the folder of its core
 (`src/nettiller/<Pack>/Workflow`, `src/nettiller/<Pack>/DTFx`), never below `src/nettiller/Workflow` or
 `src/nettiller/DTFx`, which hold NetTiller's own layers only. A package in another repository is not checked; follow the
 same list there.
@@ -67,7 +67,7 @@ public static IWorkflowWorkerBuilder AddNetTillerSampleSteps(this IWorkflowWorke
    facade needs. Name the arguments: the overload that takes a configuration section name makes a `null` literal
    ambiguous. The call binds nothing.
 2. `RequireFeature` states what the pack needs from the domain
-   ([the start-up check](02-projects-and-packages.md#severities-the-catalog-and-the-start-up-check)). The contribution helpers add **no start-up
+   ([the start-up check](02a-layering-and-feature-model.md#severities-the-catalog-and-the-start-up-check)). The contribution helpers add **no start-up
    check of their own**: contributed steps and activities get neither the parser check nor the driver check that
    `AddNetTillerSteps` and `AddNetTillerActivities` make.
 3. The contribution call registers the work.
@@ -110,7 +110,7 @@ services.AddWorkflowWorker(worker => worker.AddNetTillerSampleSteps());
 
 The shape of a name, the reserved first segments, the version form, the accepted service keys and the rules of one
 owner for each pack and one name for each operation are in
-[names that packages contribute to the engine layers](02-projects-and-packages.md#names-that-packages-contribute-to-the-engine-layers). For the
+[names that packages contribute to the engine layers](02a-layering-and-feature-model.md#names-that-packages-contribute-to-the-engine-layers). For the
 helpers:
 
 - `pack` is the first segment of every name that the call registers.
@@ -123,22 +123,22 @@ helpers:
 - A step or activity whose derived operation is that of one of NetTiller's own is refused: `Command/Send` derives
   `command.send`, so a pack named `Command` cannot use that name.
 - A changed behaviour ships as a new version beside the released one, which stays registered while instances that use
-  it are in flight ([section 12.2](12-workflows.md#122-replay-safety)).
+  it are in flight ([section 12.2](12a-catalogue-replay-and-push-flow.md#122-replay-safety)).
 
 ### 18.5 Ownership, the feature log and policies
 
 A contribution is **not a feature**. `Contributions` keeps records of its own for the service collection: it adds no
 service and **writes nothing to the feature log**, so contributed names are not in `FeatureCatalog` and the start-up
 line does not count them. The catalog holds what the verbs of the pack on the builders of the core record (drivers,
-protocols, templates, governance and so on, [the feature model](02-projects-and-packages.md#the-feature-model)), and `RequireFeature` states a
+protocols, templates, governance and so on, [the feature model](02a-layering-and-feature-model.md#the-feature-model)), and `RequireFeature` states a
 requirement without recording a feature. Use one owner constant for those verbs and for the contributions, which take
 the same grammar, so that a clash message and a catalog entry name the same package.
 
 The calls that a body makes through `context.Client` are governed like any client call: the operation filters,
 approval hooks, command policies, session write gates, connection guards and audit sinks of the host apply
-([section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)). A pack that brings a policy of its own registers it with the
+([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)). A pack that brings a policy of its own registers it with the
 governance verbs of its pack core. The policy that the facade itself applies is the connection-override policy of the
-domain, in `ResolveTarget` ([section 11.6](11-workflow-steps.md#116-request-override-policy)).
+domain, in `ResolveTarget` ([section 11.6](11b-conventions-failures-and-options.md#116-request-override-policy)).
 
 ### 18.6 Writing a body
 
@@ -250,9 +250,9 @@ with `/` is an `ArgumentException`, and `ActivityTimeout` is at most 24 hours.
 
 | Sample | Shows |
 |---|---|
-| [`samples/NetTiller.Sample`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/NetTiller.Sample/NetTiller.Sample.csproj) | The pack core ([the sample](02-projects-and-packages.md#a-third-party-package-the-sample)). |
-| [`samples/NetTiller.Sample.Workflow`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/NetTiller.Sample.Workflow/Steps/SampleWorkflowStepsWorkerBuilderExtensions.cs) (`Abstractions`, `Steps`) | The `Sample/Echo` version `V1` step contract and `AddNetTillerSampleSteps`. |
-| [`samples/NetTiller.Sample.DTFx`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/NetTiller.Sample.DTFx/Activities/SampleDTFxActivitiesDurableTaskWorkerBuilderExtensions.cs) (`Abstractions`, `Activities`) | The `Sample/Echo` version `V1` activity contract and `AddNetTillerSampleActivities`. |
+| `samples/NetTiller.Sample` | The pack core ([the sample](02c-third-party-package-and-standalone-guarantee.md#a-third-party-package-the-sample)). |
+| `samples/NetTiller.Sample.Workflow` (`Abstractions`, `Steps`) | The `Sample/Echo` version `V1` step contract and `AddNetTillerSampleSteps`. |
+| `samples/NetTiller.Sample.DTFx` (`Abstractions`, `Activities`) | The `Sample/Echo` version `V1` activity contract and `AddNetTillerSampleActivities`. |
 
 Both satellites use the pack `Sample` and the owner `GoldBull.NetTiller.Sample`, require the sample transport, and
 build their body from `ResolveTarget`, `CreateFailure`, `RunAsync` (`ChangesDevice = false`) and `BoundOutput`.

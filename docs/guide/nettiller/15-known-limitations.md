@@ -17,8 +17,8 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
   an OpenSSH server (`lscr.io/linuxserver/openssh-server`, OpenSSH 10.3 on Alpine) and a BusyBox `telnetd`. These tests
   carry the trait `Category=Docker`. They run where a Docker engine answers and skip, with a reason, where none does;
   an engine that answers but cannot start the container fails them
-  ([development-process.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/development-process.md#docker-backed-test-tiers),
-  [section 13.5](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#135-integration-tests-against-a-real-ssh-server)).
+  (development-process.md, `docs/dev/development-process.md`,
+  section 13.5 of `docs/dev/nettiller/testing.md`).
 - **Live, committed (ContainerLab).** A committed test runs against a node that containerlab deploys: Nokia SR Linux
   26.7.2 (`ghcr.io/nokia/srlinux:26.7.2`), FRRouting 10.7.1 (`quay.io/frrouting/frr:containerlab-10.7.1`), VyOS
   (`ghcr.io/gold-bull/vyos-stream:latest`, whose id and digest a run records) and RouterOS 7.23.8
@@ -27,8 +27,8 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
   folder of `NetTiller.Integration.Workflow.Tests` run the workflows. Every such class carries
   `Category=ContainerLab` and one `Lab` trait; they skip, with a reason, where no engine answers or the VyOS image
   cannot be pulled (the VyOS and RouterOS images), and fail where an engine answers but a lab cannot be started
-  ([development-process.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/development-process.md#containerlab-tiers),
-  [containerlab/integration-tier.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/containerlab/integration-tier.md#10-the-nettiller-integration-tier)).
+  (development-process.md, `docs/dev/development-process.md`,
+  containerlab/integration-tier.md (`docs/dev/containerlab/integration-tier.md`)).
 - **Captured live, replayed.** The text of a real node (`VyosCaptures` from VyOS 2026.03, `NokiaSrlCaptures` from SR
   Linux 26.7.2, `FrrVtyshCaptures` from FRRouting 10.7.1, `MikroTikCaptures` from RouterOS 7.23.8) was captured over SSH
   and is committed with its provenance. Scripted tests replay it on scripted transports. RouterOS is also run live in
@@ -44,8 +44,8 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 |---|---|---|
 | `linux` over SSH | Live, committed (OpenSSH container) | Other SSH servers and builds (Dropbear, vendor SSH servers). Other userlands than the test image (bash with GNU coreutils, dash, other BusyBox builds) run on scripted devices only. fish is reasoned, not run; csh and tcsh are unsupported |
 | `vyos`, `nokia_srl`, `frr` | Live, committed (ContainerLab): sessions, rejected lines, commits with a comment, the refused trial commit, lines discarded when the session leaves configuration mode, cancellation, and detection without a hint run against one node of each image; the workflow classes add pushes with verification and rollback, save, backups and the Port/Down matrix. Captured live, replayed: `VyosCaptures`, `NokiaSrlCaptures`, `FrrVtyshCaptures` | VyOS releases other than the image of the run (`:latest` moves). The leave of configuration mode after a device ignored `exit` runs on a fake clock only. SR Linux: a router that is full of configuration candidates, and the clearing of abandoned ones (scripted only) |
-| `cisco_ios`, `cisco_xe`, `cisco_ioswlc` | Scripted only (no IOS device or image) | Prompts and rejection texts; the initial configuration dialog (its wording and the answers `no` and Enter); a further question before the first prompt (it ends in the read timeout); the save question; prompt variants (host names with spaces or a trailing dot, a wrapped prompt, a banner that ends in `#` or `>`, `(config-line)#`). AireOS controllers have no driver. The opt-in Gated test for Cisco IOL (`CiscoIosLiveTests`) has not run against a real image ([section 13.6](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) |
-| `cisco_nxos`, `arista_eos` | Scripted only in the tests; the `Invalid input` and `Incomplete` rejection texts of EOS were recorded on 4.37.0F. Recorded on a virtual NX-OS 7.3(0)D1(1) over a console server, not replayed: the prompts with a long host name, the `Invalid command` and `Incomplete command` rejections, an `Error:` line that refuses an interface, line ends of `CR CR LF CR` and `CR LF CR`, and a save that ends in `Copy complete.` | NX-OS over SSH or Telnet, on hardware and on other releases; the text of a failed save (a save is judged by its error text alone); the NX-OS basic configuration dialog (one row, answered `no`); whether an EOS release accepts paging and width as ordinary steps, the prompts of a pending configuration session and `commit` or `abort` of such a session. The opt-in Gated test for Arista cEOS (`AristaEosLiveTests`) has not run against a real image ([section 13.6](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) |
+| `cisco_ios`, `cisco_xe`, `cisco_ioswlc` | Scripted only (no IOS device or image) | Prompts and rejection texts; the initial configuration dialog (its wording and the answers `no` and Enter); a further question before the first prompt (it ends in the read timeout); the save question; prompt variants (host names with spaces or a trailing dot, a wrapped prompt, a banner that ends in `#` or `>`, `(config-line)#`). AireOS controllers have no driver. The opt-in Gated test for Cisco IOL (`CiscoIosLiveTests`) has not run against a real image (section 13.6 of `docs/dev/nettiller/integration-tiers.md`) |
+| `cisco_nxos`, `arista_eos` | Scripted only in the tests; the `Invalid input` and `Incomplete` rejection texts of EOS were recorded on 4.37.0F. Recorded on a virtual NX-OS 7.3(0)D1(1) over a console server, not replayed: the prompts with a long host name, the `Invalid command` and `Incomplete command` rejections, an `Error:` line that refuses an interface, line ends of `CR CR LF CR` and `CR LF CR`, and a save that ends in `Copy complete.` | NX-OS over SSH or Telnet, on hardware and on other releases; the text of a failed save (a save is judged by its error text alone); the NX-OS basic configuration dialog (one row, answered `no`); whether an EOS release accepts paging and width as ordinary steps, the prompts of a pending configuration session and `commit` or `abort` of such a session. The opt-in Gated test for Arista cEOS (`AristaEosLiveTests`) has not run against a real image (section 13.6 of `docs/dev/nettiller/integration-tiers.md`) |
 | `cisco_xr`, `cisco_asa` | Scripted only; recorded on IOS XR 25.3.1: a long host name whole in the prompt, the reply of a commit that confirms a trial commit, and what `?` does in a commit comment | The commit dialog of a release (the three questions, the line with the time that marks success, the reply of an empty commit, the text of a failed commit, `commit confirmed` apart from the confirming reply); whether every release accepts the width and paging commands in exec mode; the ASA preparation (the empty line after the first prompt, the `login` exchange, the width from configuration mode, `terminal pager 0`), its `ERROR:` texts, the text of a successful `write mem`, the prompts of several contexts and `changeto` |
 | `juniper_junos`, `paloalto_panos` | Junos: scripted only. PAN-OS: output recorded from a PAN-OS 12.1.4 virtual firewall, replayed; not run against a device | The timer text of `commit confirmed` and its unit; the Junos exit question and its answer; the PAN-OS commit job (the read to the prompt, the 120 s wait, the result marker); `show \| compare` and `rollback 0` (Junos) and `run show config diff` and `revert config` (PAN-OS) behind `DiscardCandidateOnError`; the context lines; the shell login detection; every rejection text. `configure private` and `configure exclusive` are not modeled |
 | `huawei`, `huawei_vrpv8` (experimental) | Scripted only in the tests. Recorded on a virtual CE12800 V200R005C10 and NE40E V800R011C00 over a console server, not replayed: the view marks `[~name]` and `[*name]`, the `Error:` lines of rejected commands, the save question and the text of a successful save, the question of `return` with uncommitted lines and, on the CE12800 only, `commit description` | VRP 5; SSH and Telnet, hardware and other releases; the `HRP_M` and `HRP_S` prefixes; the 5-minute wait of a save. No login question is answered. VRPv8: the user-view prompt as the success marker of the driver, the `Error:` line and the question of `return` as the marks of a refused commit, and the reading that the candidate is private to the session |
@@ -57,11 +57,11 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 | Jump host | Live, committed (an OpenSSH bastion, strict pins on both hops, SCP through it) | A bastion other than OpenSSH; a bastion in front of a network device |
 | Device type detection | The `linux` signature runs live (OpenSSH container, hinted and unhinted); the `vyos`, `frr` and `nokia_srl` signatures run live against a node without a hint (ContainerLab). The `mikrotik_routeros` signature is scripted with captured replies. The other signatures are scripted, with replies written from documented formats | A banner, a localized reply or a paged `show version` of a real device; the Huawei VRP v5 and v8 split; unhinted detection of a device that pages its output |
 | Configuration retrieval, normalization, redaction | Live, committed: a `RunningConfigCommand` on the OpenSSH container; `Config/Backup` on VyOS, FRRouting and SR Linux nodes (a hash that is stable until the node changes; on VyOS the redaction of a backup). Scripted: every other platform. The redaction rules run over a corpus of 17 samples, made up except the captured VyOS ones | Retrieval commands, rejection rules and timeouts of every other platform. Six volatile-line patterns have no captured output or vendor document behind them (the uptime comment of the core, the EOS `! Time:` line, the two FortiOS lines, the VRP timestamp line and the ASA `: Written by` line). The forms the redaction rules do not mask are listed in [section 5](05-configuration-utilities.md#5-configuration-utilities) |
-| Structured parsing | The conformance suite of the vendor templates: 112 curated fixtures over 12 platforms always run; the 1,168 fixtures of the platforms that have templates (of the 1,894 of the collection) run against a checkout of the collection at the tag of the templates (`v9.3.0`) ([section 4.4](04b-parsing.md#44-parsing-structured-output)). One live row parses `ip address show` from the OpenSSH container | The output of a live network device. A parser that blocks without observing its cancellation token (the time bound of the chain cannot interrupt it) |
+| Structured parsing | The conformance suite of the vendor templates: 112 curated fixtures over 12 platforms always run; the 1,168 fixtures of the platforms that have templates (of the 1,894 of the collection) run against a checkout of the collection at the tag of the templates (`v9.3.0`) ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)). One live row parses `ip address show` from the OpenSSH container | The output of a live network device. A parser that blocks without observing its cancellation token (the time bound of the chain cannot interrupt it) |
 | File transfer | Live, committed for `linux` (OpenSSH container): upload with verification, skip, download, refusal without `Overwrite`, permissions of a replaced file, long directories, awkward names, strict pins, jump host. Scripted for the IOS family | The IOS command set (`dir`, `verify /md5`, `delete /force`, `ip scp server enable`), the second connection of a single-channel device and the in-place replace of IOS. The abort and cleanup after a cancellation or a time limit (scripted, where the session survives; the abort is read from the source). What a real device sends when it rejects the exec request (the silent case is bounded by `FileTransferStartTimeout`). Telnet is refused, never run. Windows local paths |
 | Session pool, connect retry, leases | Fakes and scripted transports, fake clocks; the OpenSSH container for a transcript row and for leases | A pooled session on a real network device; a VTY idle timeout against `SessionPoolIdleTimeout`; a lease store shared between processes (none ships: the store of `NetTiller.Leasing.InMemory` and the coordinator over a store are checked against fake and real clocks, and a lost lease is proven with them, but no backend that crosses processes exists to run the store contract against); a container disposed while a lease is held (documented, not tested) |
-| Governance packages and the guards of `NetTiller.Resilience` | Scripted devices, fake clocks and contract suites. Live: every entry of the `linux` deny list is refused against the OpenSSH container, every entry of the `vyos` and `nokia_srl` lists in ContainerLab rows, and the lockout refusal has a row in the authentication matrix of the Docker tier | The other 11 library deny lists are marked `Unverified` (`mikrotik_routeros` among them: a RouterOS lab exists, but no test checks its list there) ([section 4.17](04d-governance-packages.md#417-dangerous-command-lists)). The lockout guard, the circuit breaker and the token bucket keep their state in memory, per process, and run on fake clocks ([section 4.20](04d-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) |
-| Telemetry, logging, transcripts, health (`NetTiller.Health`) | Fakes: in-process listeners, a recording logger, fake clocks | The owner-only file mode of a transcript is set and checked on Linux; on Windows the directory ACL applies and is not tested. The OpenTelemetry samples of [section 10](10-telemetry-and-logging.md#10-telemetry-and-logging) are not compiled |
+| Governance packages and the guards of `NetTiller.Resilience` | Scripted devices, fake clocks and contract suites. Live: every entry of the `linux` deny list is refused against the OpenSSH container, every entry of the `vyos` and `nokia_srl` lists in ContainerLab rows, and the lockout refusal has a row in the authentication matrix of the Docker tier | The other 11 library deny lists are marked `Unverified` (`mikrotik_routeros` among them: a RouterOS lab exists, but no test checks its list there) ([section 4.17](04h-governance-packages.md#417-dangerous-command-lists)). The lockout guard, the circuit breaker and the token bucket keep their state in memory, per process, and run on fake clocks ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) |
+| Telemetry, logging, transcripts, health (`NetTiller.Health`) | Fakes: in-process listeners, a recording logger, fake clocks | The owner-only file mode of a transcript is set and checked on Linux; on Windows the directory ACL applies and is not tested. The OpenTelemetry samples of [section 10](10a-instruments-and-logging.md#10-telemetry-and-logging) are not compiled |
 | Native AOT | The smoke host (17 steps, device sessions over scripted Telnet devices on loopback), published native by the CI job `aot-smoke` | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
 | Workflow layer | Hermetic: replay harnesses with fakes and scripted devices. Live: `NetTiller.Integration.Workflow.Tests` runs the workflows over the workflow engine and its PostgreSQL store against OpenSSH containers (Docker tier) and containerlab nodes (ContainerLab tier: Linux, FRRouting, SR Linux, VyOS, RouterOS and the mixed lab) | A real device of any other vendor through the steps |
 
@@ -69,7 +69,7 @@ The Durable Task layer has its own tiers; they are listed in [`dtfx/index.md`](.
 
 A reader who needs more than this table can run the Docker tier against an SSH host of their own: setting
 `NETTILLER_IT_HOST` and the variables that go with it names a bring-your-own host
-([section 13.5](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#135-integration-tests-against-a-real-ssh-server)). Only read-only rows run against it unless
+(section 13.5 of `docs/dev/nettiller/testing.md`). Only read-only rows run against it unless
 `NETTILLER_IT_ALLOW_WRITES=1` is set.
 
 ### 15.2 Transport, sessions and leases
@@ -95,7 +95,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   `FailurePolicy` of a lease request have no effect there, and its leases cannot be lost. Split the device's lines
   between the workers in the option, or keep the leases in a store that the workers share: `UseLeaseStore` puts a
   coordinator over an `IDeviceLeaseStore` in place of the in-process one, with the time-to-live, the heartbeat, the failure
-  policy and the lost lease ([section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)). **The only store that ships is
+  policy and the lost lease ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). **The only store that ships is
   `InMemoryLeaseStore`** of the package `NetTiller.Leasing.InMemory` (`UseInMemoryLeaseStore`), whose limit is local to
   the instance (two service providers of one process that share it limit the sessions together, two processes cannot),
   so the limit across processes needs a store from a package or the host
@@ -108,7 +108,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   and two credential sets that alternate it never hits. `NetTiller.Core` makes one connect attempt for each call; a
   repeat needs a policy, such as the one of `NetTiller.Resilience` (`UseConnectRetryPolicy`). A retry repeats the connect
   step of a call and nothing else: a command, a configuration line or a transfer that fails is never repeated
-  ([section 4.7](04c-sessions-and-governance.md#47-connect-retry-and-the-session-pool)).
+  ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
 - **A close can still hang inside the SSH library, and is then abandoned.** The teardown closes the client first,
   which takes neither of the two locks that can deadlock when the device closes the channel at the same instant, but a
   close that blocks anyway is waited for at most `NetTillerOptions.SessionCloseTimeout` (10 s). It is then abandoned:
@@ -116,8 +116,8 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   close keeps one thread-pool thread until the process ends. The rest of the connection is torn down from other
   threads, so the device normally sees the connection end. Keep an idle timeout on the lines of the device
   (`exec-timeout` on Cisco-like devices, `ClientAliveInterval` on OpenSSH), restart a worker whose counter climbs, and
-  raise `SessionCloseTimeout` for a device that is slow to log out ([section 10.3](10-telemetry-and-logging.md#103-logging),
-  [section 10.6](10-telemetry-and-logging.md#106-health-checks)).
+  raise `SessionCloseTimeout` for a device that is slow to log out ([section 10.3](10a-instruments-and-logging.md#103-logging),
+  [section 10.6](10c-health-and-audit.md#106-health-checks)).
 - **An interrupted operation ends without a logout.** A cancelled or failed operation leaves the state of the shell
   unknown, so the session closes the connection instead of writing the logout (the device slot is released as always).
   The device log shows a dropped connection. FortiOS is the exception: its cleanup restores the console output mode,
@@ -131,7 +131,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   none, and the close pays none when the session knows the base mode. A device that stays silent after its prompt
   costs the whole window. The windows are data of the platform descriptor (`TimingSpec.SetupSettle`,
   `TimingSpec.ModeCheckSettle`), not an option of `NetTillerOptions`; use the pool or a leased session to amortize
-  them ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)).
+  them ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
 - **A command's output is collected whole.** The read ends when the prompt or the reply end pattern is found, and the
   text is held in memory until then, up to `MaxBufferedOutputLength` (16 Mi characters). Nothing is streamed. A
   command that prints more fails with `DeviceOutputLimitExceededException`: raise the limit for that command or narrow
@@ -158,7 +158,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   dialog and is not scanned. A server that asks for the new password through keyboard-interactive (PAM) ends the login
   with `DeviceAuthenticationException` too, because only the first prompt is answered
   ([section 9](09-security-model.md#9-security-model)). The workflow steps report `[NT:AuthFailed]`
-  ([section 11](11-workflow-steps.md#11-workflow-steps)), so a poll such as `Device/WaitUntilReachable` stops at the first attempt.
+  ([section 11](11a-registration-and-step-catalogue.md#11-workflow-steps)), so a poll such as `Device/WaitUntilReachable` stops at the first attempt.
 - **A recording replays less than the live session** ([section 13.11](13-testing-your-app.md#1311-recording-and-replaying-a-session)). The
   `replay` protocol logs in at the transport, so a session over it runs no login dialog: a recording of an in-band login
   (the user name and password writes of Telnet) fails with a mismatch at the first write in the `Strict` and `Tolerant`
@@ -172,7 +172,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   `Documentation` pattern for a failed save), and `linux`, `generic`, `generic_termserver` and `terminal_server`
   declare none, so a rejected line is found only through `ConfigOptions.ErrorPattern`. A request that passes none
   reads a rejected line on those platforms as accepted, and the workflow steps and workflows inherit this
-  ([section 7](07-driver-catalogue.md#7-driver-catalogue), [section 7.3](07-driver-catalogue.md#73-linux-sudo-and-runningconfigcommand)).
+  ([section 7](07a-driver-catalogue.md#7-driver-catalogue), [section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)).
 - **A failed send can leave a partial candidate on Junos and PAN-OS.** The automatic rollback covers a committing
   send on a candidate that was clean; a staged send, a candidate that already held changes, a timeout or a lost
   connection leave the lines pending until any later commit by anyone activates them. The commands that read and discard
@@ -182,18 +182,18 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   `Abort Auto Provisioning and continue with normal setup ?(yes/no)[n]:`.
 - **Vendor commit options are not public.** IOS XR labels and `commit replace`, Junos `and-quit` and the PAN-OS forced
   and partial commits exist in internal records of their packages. A caller gets a comment, a timeout, a trial commit
-  and a check through `CommitRequest` ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)).
+  and a check through `CommitRequest` ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
 - **Some replies are judged by the absence of an error.** The save of the IOS family, ASA, NX-OS, EOS and Huawei has
   no success marker and is judged by its error text alone. On IOS XR the reply of a commit with nothing to commit, and
   the syslog line some releases print after a commit, read as failures until a capture shows otherwise.
 - **An EOS configuration session is never committed for you.** The default exit leaves it pending and the send still
-  returns normally; put `commit` or `abort` last ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)).
+  returns normally; put `commit` or `abort` last ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
 - **Fortinet has no configuration mode, commit or save,** and the driver selects no virtual domain: it enters
   `config global` only to change the console output mode. A configuration send writes its lines as ordinary commands.
 - **RouterOS 7 is covered from captures and one live node.** `mikrotik_routeros` was written from sessions captured on
   RouterOS 7.23.8, and the live tier runs it against one such router with no data link (so no link-down, no carrier, no
   second node); the workflow and Durable Task lab tiers run the Port/Down flow and a push on it. Detection is not run
-  live; the templated commands are, in the classification of [section 4.4](04b-parsing.md#44-parsing-structured-output). RouterOS 6
+  live; the templated commands are, in the classification of [section 4.4](04b-parsing-templates.md#44-parsing-structured-output). RouterOS 6
   was not captured and is not claimed to work (the detection signature asks for a `7.` version); the rejection texts are
   those of the captured release and the list may be incomplete. The platform has no configuration mode, commit or save:
   a send that fails part-way leaves the lines before the rejected one on the device. The driver answers only the two
@@ -203,14 +203,14 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   only. A caller that names `ReplyEndPattern` is not protected from either stop
   ([section 4.2](04a-client-and-sessions.md#42-command-options-and-results)).
 - **Platforms that have no driver.** `NetTiller.Core` holds the generic platform only, and the vendor packages add 15
-  more ([section 7](07-driver-catalogue.md#7-driver-catalogue)); a host that calls `AddNetTiller()` and no driver verb reaches no vendor
+  more ([section 7](07a-driver-catalogue.md#7-driver-catalogue)); a host that calls `AddNetTiller()` and no driver verb reaches no vendor
   platform. AireOS, SmartAX, ScreenOS, the `hp_procurve` and `dell_force10` families and every other platform need a
   descriptor and a driver of their own ([section 14](14-adding-a-platform.md#14-adding-a-driver)).
 - **A refused add verb is not undone as a whole.** The add verb of a vendor package puts its command set and
   configuration rules in force even when the driver itself is refused because another owner holds one of its keys.
 - **A commit that is running when the session drops** is aborted on VyOS when it is inside a pre-commit hook and lands
   when it is inside a post-commit hook, so "it may still complete" holds only once the change has been applied
-  ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)).
+  ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
 
 ### 15.4 Configuration, parsing and detection
 
@@ -242,12 +242,12 @@ A reader who needs more than this table can run the Docker tier against an SSH h
 - **The templates cover some platforms only.** The vendor packages embed the templates of their own platforms; a driver
   that a host registers for another platform of the upstream collection (`hp_procurve`, `hp_comware`, `dell_force10`,
   `brocade_fastiron`, `extreme_exos` and others) has no template (`TemplateNotFound`) until the host adds its own
-  ([section 4.4](04b-parsing.md#44-parsing-structured-output)). `Frr`, `Nokia` and `NetTiller.Core` ship none, so `frr`, `nokia_srl`
+  ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)). `Frr`, `Nokia` and `NetTiller.Core` ship none, so `frr`, `nokia_srl`
   and the generic keys have no catalog entries, and `vyos` has three: `ParseOutput` returns the raw output with
   `ParseError` set for most commands of those platforms unless a template directory or a pack adds them.
   `mikrotik_routeros` has 47 entries, but they were written for RouterOS 6 to 7.12 and read two of the commands captured
   from RouterOS 7.23.8. `cisco_xe`, `cisco_ioswlc` and `huawei_vrpv8` have none of their own and use those of
-  `cisco_ios` and `huawei_vrp`, with the gaps that [section 4.4](04b-parsing.md#44-parsing-structured-output) lists (VRPv8
+  `cisco_ios` and `huawei_vrp`, with the gaps that [section 4.4](04b-parsing-templates.md#44-parsing-structured-output) lists (VRPv8
   `display interface` and `display interface brief` fail). A rule whose pattern uses a construct the linear-time engine
   cannot run has no screen and runs on the backtracking engine only, and a match that exceeds `MatchTimeout` fails the
   extraction with `TX1005` and the parse with `Failed`.
@@ -255,7 +255,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   knows 15 platforms. A vendor without a signature gives an empty result, an IOS XE device is `cisco_ios`, `generic` is
   never returned, and two platforms with the same accuracy are a tie. A run costs one read per distinct probe command,
   bounded by `TotalTimeout` (60 s). A paging device needs a hint, because nothing is sent for an unhinted device
-  ([section 4.5](04b-parsing.md#45-device-type-detection)).
+  ([section 4.5](04d-structured-chain-and-detection.md#45-device-type-detection)).
 - **A router that needs a carriage return is not detected on its own.** A detection session is generic and starts with the
   Enter sequence of the host, then of the domain for the hint, then of the hinted driver, and otherwise a line feed. With no
   hint and no setting, a router that ignores a line feed (`mikrotik_routeros` on a RouterOS 7.17 image seen in a hosted
@@ -295,7 +295,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   link between the check and the open, and it does not detect hard links. Keep `FileTransferRoot` on a directory that
   only trusted principals can write.
 - **No transfer volume metric.** A transfer is a `nettiller.file.transfer` span and a `nettiller.command.*` run; no
-  instrument counts bytes or reports the throughput ([section 10.1](10-telemetry-and-logging.md#101-core-instruments)).
+  instrument counts bytes or reports the throughput ([section 10.1](10a-instruments-and-logging.md#101-core-instruments)).
 
 ### 15.6 Telemetry, transcripts and health
 
@@ -303,29 +303,29 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   provider that built them and are not shared, so a second process has its own, and the `nettiller-leases` check sees
   only its own provider. No metric is tagged by device or by credential domain: the tag allow-list is `device.type`
   and `outcome` (and `operation` on the instruments of the workflow steps)
-  ([section 10.1](10-telemetry-and-logging.md#101-core-instruments)).
+  ([section 10.1](10a-instruments-and-logging.md#101-core-instruments)).
 - **A transcript that cannot be kept fails the session.** A transcript is a record, so a session does not go on
   without one: an unusable directory fails every call of the domain until it is fixed or `SessionLogDirectory` is
   unset (Warning 9100 names the step). A lone sink that a package registers (`AddTranscriptSink`) has the same effect; in a
   composite of several sinks a failing one is left out and the call goes on, so a dead `SessionLogDirectory` next to a
   package sink fails nothing and only Warning 9100 reports it. The file sink of the DI client has fixed limits (4 files of
   4 MiB per session). The DI client does not record the writes of its commands.
-  NetTiller never cleans the directory ([section 10.5](10-telemetry-and-logging.md#105-session-transcripts)).
+  NetTiller never cleans the directory ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
 - **A host name reaches some logs.** `NetTiller.Core` keeps hosts out of Information and above (except event 1000), but
   the SSH and Telnet packages and the workflow step layer name the endpoint in their Warnings. A standalone consumer
   sees nothing above Debug for a failed operation unless it logs the exception it catches
-  ([section 10.3](10-telemetry-and-logging.md#103-logging)).
+  ([section 10.3](10a-instruments-and-logging.md#103-logging)).
 - **The health checks are a package, and the host registers them.** The checks are in `NetTiller.Health`, which
   references the health check abstractions only, so its `AddHealthChecks` verb adds no check to a `HealthCheckService`;
   the host adds the registrations. The stall condition of the liveness check is narrow: callers must wait for a slot for
   `GateStallAfter` (1 h) while no slot is granted or released anywhere. With the default `SessionAcquireTimeout` of 30 s
   waiters give up, and the clock restarts whenever a caller begins to wait while nobody waits, so a holder that never
   lets go mostly shows as busy rejections in the readiness check `nettiller-leases`
-  ([section 10.6](10-telemetry-and-logging.md#106-health-checks)).
+  ([section 10.6](10c-health-and-audit.md#106-health-checks)).
 
 ### 15.7 Extension seams and absent features
 
-Every seam in the table of [section 2](02-projects-and-packages.md#the-feature-model) is public and reached through a verb on the builder, for a
+Every seam in the table of [section 2](02a-layering-and-feature-model.md#the-feature-model) is public and reached through a verb on the builder, for a
 first-party package and a third-party one alike. `NetTiller.Core` grants `InternalsVisibleTo` to exactly one assembly,
 its own test project (a vendor package likewise grants only its own test project), and a package that stands on the
 public packages needs nothing else (the sample does exactly that, and the architecture suite keeps it to
@@ -336,7 +336,7 @@ the features that do not exist.
 
 - **A package cannot choose the template sources of the host.** `AddTemplateProvider` adds a provider to the sources of
   the host's `UseTextExtractTemplates`, in either call order; a host that adds a provider and never makes that call fails
-  to start, and a later call of it replaces the earlier one as a whole ([section 4.4](04b-parsing.md#44-parsing-structured-output)).
+  to start, and a later call of it replaces the earlier one as a whole ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)).
   A host that supplied its own `ICliOutputParser` or `ConfigNormalizer` keeps it: `UseOutputParser<T>()` wins over the
   template sources, and a registered normalizer ignores the volatile-line rules that packages added.
 - **A package has no default group.** The default groups are those of `NetTiller.Core`. A verb of a package claims its
@@ -345,7 +345,7 @@ the features that do not exist.
 - **The catalog is a record, not a check.** It lists what the verbs recorded, not what a package registered in the
   container behind them: a verb that registers a service and records nothing is invisible to it. The feature-verb contract
   suite compares the two only where the harness supplies a probe of the service collection (`FeatureVerbSet.Owns`)
-  ([checking a feature verb](02-projects-and-packages.md#checking-a-feature-verb)). A package runs in the process with the trust of the host, so a run
+  ([checking a feature verb](02c-third-party-package-and-standalone-guarantee.md#checking-a-feature-verb)). A package runs in the process with the trust of the host, so a run
   time check would be a consistency check and no boundary ([section 9](09-security-model.md#9-security-model)).
 - **A shared seam is registered again by a verb called from a second domain, unless the form recognizes what is held.** The
   sinks, hooks, gates, guards and capability providers recognize a type they hold, the inventory and state sources a type, and an
@@ -362,25 +362,25 @@ the features that do not exist.
   coordinator is present by default and the catalog lists it as the choice of the library, so
   `Has(FeatureSeams.LEASE_COORDINATOR, "InProcessDeviceLeaseCoordinator")` is `true` after a plain `AddNetTiller()` until
   another coordinator is selected; it is not listed when the host registered a coordinator before `AddNetTiller`
-  ([default groups](02-projects-and-packages.md#default-groups)).
+  ([default groups](02a-layering-and-feature-model.md#default-groups)).
 
 **What does not exist**
 
 - **No NETCONF.** The SSH transport refuses a subsystem channel (`OpenSubsystemAsync` throws
   `DeviceUnsupportedException` without touching the network). The transcript format has the kind `rpc`, for a session
   of structured request and reply messages, reserved for a message-protocol package that does not exist; a header that
-  says `netconf` is refused ([section 10.5](10-telemetry-and-logging.md#105-session-transcripts)).
+  says `netconf` is refused ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
 - **State sources carry a name only.** `IStateSource` has `Name` and nothing else and no state records (facts,
   interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform prefers and in which order,
   but nothing in the library calls a source, so a preference has an effect only where a host or a later state layer reads
-  the registry ([section 2](02-projects-and-packages.md#the-feature-model)).
+  the registry ([section 2](02a-layering-and-feature-model.md#the-feature-model)).
 - **Inventory has a seam and two simple sources.** `IDeviceInventorySource` has `FileDeviceInventorySource` (a confined
   JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the library merges no sources,
   caches no listing and calls no source by itself, and no NetBox, Nautobot or Consul adapter exists
-  ([section 2](02-projects-and-packages.md#the-feature-model), [section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)).
+  ([section 2](02a-layering-and-feature-model.md#the-feature-model), [section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)).
 - **Parsers have no host-level order.** The chain orders parsers by priority (the bands of `StructuredParserPriorities`)
   and, for equal priorities, by registration order; unlike state sources (`UpdateStateSourceOrder`) there is no verb that orders parsers, so only
-  the order of the calls that add them separates two parsers of one priority ([section 4.4](04b-parsing.md#44-parsing-structured-output)).
+  the order of the calls that add them separates two parsers of one priority ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)).
 - **A file-transfer command set is code, registered by name.** A descriptor names it and holds no delegate; the
   `FileTransferCommandSet` instance is registered with the driver, and a mismatch between the two is found at the
   transfer, not when the registry is built ([section 6](06-file-transfer.md#6-file-transfer)).
@@ -389,46 +389,46 @@ the features that do not exist.
   driver, filter or transport takes part only when the application references it and calls its verb.
 - **Port/Down reads the profile from the worker that runs the steps.** The profiles of the vendor platforms and of a
   platform a host or a package registers or attaches one to are served by `registry.GetPortStateProfile`
-  ([the profiles package](02-projects-and-packages.md#the-profiles-package)); the Port/Down workflow and orchestration read the profile of a
+  ([the profiles package](02c-third-party-package-and-standalone-guarantee.md#the-profiles-package)); the Port/Down workflow and orchestration read the profile of a
   platform through the `Port/Profile` step and activity, so a platform takes part in Port/Down only where the worker
   that runs the steps registers its driver, and a worker that does not know the platform ends the device `Unsupported`
-  ([section 12.7](12-workflows.md#127-port-down-diagnosis-and-remediation-portdown)). The profile is recorded in the history of each
+  ([section 12.7](12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)). The profile is recorded in the history of each
   run: a driver that changes its profile does not change a run in flight.
 - **Audit events are not a signed trail.** `IAuditSink` receives one event without free text for each operation of the
   pipeline and for each refusal by a command policy, an approval hook or a write gate
-  ([section 10.7](10-telemetry-and-logging.md#107-audit-events)). `NetTiller.Core` persists, chains and signs nothing (`Sequence` numbers the events
+  ([section 10.7](10c-health-and-audit.md#107-audit-events)). `NetTiller.Core` persists, chains and signs nothing (`Sequence` numbers the events
   of one container, has gaps and is no hash chain). The optional `NetTiller.Governance.AuditChain` writes a hash chain to
-  a stream of the host and has a verifier ([section 4.19](04d-governance-packages.md#419-the-hash-chained-audit)). Still absent: a signature or
+  a stream of the host and has a verifier ([section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)). Still absent: a signature or
   key, anchoring of the head, a sink for an external store or queue, verification of the actor, and an event for a
   refusal by a write gate after a lease was handed out. A request refused by the pre-flight writes no event, and neither
   does a call whose actor could not be determined (`actor.failed`). The actor is asserted by the caller
-  ([section 4.10](04c-sessions-and-governance.md#410-the-actor-of-a-call)).
+  ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)).
 - **A filter judges the call, not what happens inside a session.** The commands of `ExecuteAsync` and of a leased
   session pass no filter; a rule that must judge every command belongs where every command passes
-  ([section 4.8](04c-sessions-and-governance.md#48-operation-filters)), and that is a session write gate ([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate)),
+  ([section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters)), and that is a session write gate ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)),
   which the policy engine and the deny lists register.
 - **A write gate judges text, not everything, and it is not authorization.** The upload request of a file transfer is
   asked, but the text of an upload is not canonicalised and does not always name the file the device writes, and the
   commands and the file channel of a transfer are not asked. Nor is what the engine writes by itself or what a
   capability provider writes on its own channel, and of a commit the gate sees only what the committing code fills in. A
   device accepts abbreviations and aliases that a rule on text may not expect; a deny list matches the start of a line
-  and guards against a slip of the hand only ([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate),
-  [section 4.17](04d-governance-packages.md#417-dangerous-command-lists)).
+  and guards against a slip of the hand only ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate),
+  [section 4.17](04h-governance-packages.md#417-dangerous-command-lists)).
 - **The rules are optional packages, and some do not exist.** `NetTiller.Core` ships the contracts and the reference
   command policy. The policy engine, the dangerous-command lists, the callback approval, the hash-chained audit and the
   token bucket, circuit breaker and lockout guard of `NetTiller.Resilience` each come from a package with verbs of its
-  own; no single call registers them all ([section 4.15](04d-governance-packages.md#415-optional-governance-packages) to
-  [section 4.20](04d-governance-packages.md#420-the-connection-guards-of-nettillerresilience)). Still absent: a time-based rule (a change window;
+  own; no single call registers them all ([section 4.15](04h-governance-packages.md#415-optional-governance-packages) to
+  [section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)). Still absent: a time-based rule (a change window;
   a policy rule has no time condition), an approval that waits for a workflow event or a ticket system (the callback
   approval calls a delegate; nothing waits or persists), a guard state shared between processes, and deny lists for
   `generic` and `frr`.
 - **A lost lease needs a coordinator over a store.** The in-process coordinator cannot lose a lease, so `LostToken`, the
   `nettiller.lease.lost` counter and the lost-lease path of `DeviceSessionLease` run only with a coordinator over a lease
   store (`UseLeaseStore`, or `UseInMemoryLeaseStore` of `NetTiller.Leasing.InMemory`) or one you supply
-  ([section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)).
+  ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **There is no contract version.** A package binds to the public API of the `NetTiller.Core` it was built for: one built
   for another release fails when a method is bound or at its next build, and the version range of its package reference
-  is the guard ([section 2](02-projects-and-packages.md#the-feature-model)).
+  is the guard ([section 2](02a-layering-and-feature-model.md#the-feature-model)).
 
 ### 15.8 Native AOT and trimming
 
@@ -440,8 +440,8 @@ the umbrella package of the drivers (and through it every vendor package), `NetT
 protocol verbs, binds and validates options, resolves every device type, runs commands, configuration and detection
 against scripted Telnet devices, reads the embedded template packs, and exercises the parsers, health checks, telemetry,
 seams, leases and transcripts. It prints deterministic text, and the CI job `aot-smoke` publishes it native and compares
-the output with the managed build ([section 13.8](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#138-the-native-aot-smoke-host),
-[ci.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/ci.md#ci-pipeline)).
+the output with the managed build (section 13.8 of `docs/dev/nettiller/integration-tiers.md`,
+ci.md (`docs/dev/ci.md`)).
 
 What the host does not cover is stated there and repeated in the table of [section 15.1](#151-what-is-not-verified):
 the SSH carrier against a real server, file transfer beyond compilation and analysis, other operating systems and
@@ -459,8 +459,8 @@ and the like) need nothing.
 
 ### 15.9 The workflow layer
 
-The limits below belong to the steps of [section 11](11-workflow-steps.md#11-workflow-steps) and the workflows of
-[section 12](12-workflows.md#12-workflows); the reference there is authoritative.
+The limits below belong to the steps of [section 11](11a-registration-and-step-catalogue.md#11-workflow-steps) and the workflows of
+[section 12](12a-catalogue-replay-and-push-flow.md#12-workflows); the reference there is authoritative.
 
 - **Configuration lines are cleartext in workflow history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
   stored in the workflow input and the step request. Never put a secret in a command
@@ -498,6 +498,6 @@ The limits below belong to the steps of [section 11](11-workflow-steps.md#11-wor
   nodes, and the one of `mikrotik_routeros` against captured status text and the flags of a bridge and a VLAN on a live
   node (no live RouterOS class runs the flow); the status commands and wordings of the Cisco, Arista, Junos and Huawei
   profiles are not captures, and PAN-OS and Fortinet are diagnose-only because their link-state commands were not
-  verified against a device ([section 12](12-workflows.md#12-workflows)).
+  verified against a device ([section 12](12a-catalogue-replay-and-push-flow.md#12-workflows)).
 - **The workflows emit no telemetry,** by design (a workflow body is replayed): the steps do. Core logs a failure it
-  throws at Debug; the Warning comes from the step layer ([section 10.3](10-telemetry-and-logging.md#103-logging)).
+  throws at Debug; the Warning comes from the step layer ([section 10.3](10a-instruments-and-logging.md#103-logging)).

@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Core.Sessions;
 /// <para>
 /// A quiet window (<see cref="TimingSpec.SetupSettle"/>, <see cref="TimingSpec.ModeCheckSettle"/>: 200 ms) is what a session spends to be sure that a device has finished drawing before it writes again. The fake clock
 /// makes the cost exact, so a change that adds a window to a platform fails here instead of showing up as a slower connect on a live node. A change that removes a window passes; lower the budget with it, so that the
-/// saving cannot be given back unnoticed. The budgets are the numbers of the session-cost passage of <c>docs/guide/nettiller/07-driver-catalogue.md</c> (section 7.1).
+/// saving cannot be given back unnoticed. The budgets are the numbers of the session-cost passage of <c>docs/guide/nettiller/07a-driver-catalogue.md</c> (section 7.1).
 /// </para>
 /// <para>
 /// The first command of every platform costs no window (<see cref="TimingSpec.CommandSettle"/> is zero), and a platform without a configuration mode in the catalogue has no entry for entering and leaving it.

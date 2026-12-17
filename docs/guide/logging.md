@@ -42,7 +42,7 @@ exposes the structured properties. See [§11](#11-what-is-generated).
 
 ## 2. Quick start
 
-Contributor material, moved to [docs/dev/logging.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/logging.md#2-quick-start).
+Contributor material, moved to `docs/dev/logging.md`.
 
 ### Outside this repository
 
@@ -303,7 +303,7 @@ Text that is not an argument of a generated method, an exception message for exa
 logger.LogException($"Error sending SMS to {redactors.Redact(Taxonomy.PhoneNumber, phoneNumber)}", exception);
 ```
 
-See [`compliance.md`](compliance.md) for the taxonomy and the redactors.
+See [`compliance/index.md`](compliance/index.md) for the taxonomy and the redactors.
 
 ## 11. What is generated
 
@@ -372,7 +372,7 @@ library can derive from it to add facts of its own) and let `LogEventRangeValida
 Both return the violations as strings, so a test can assert on an empty list without a testing-framework dependency. NetTiller
 derives its ranges from `LogEventRange` and keeps its own rules (owner, secret-like parameter names) on top.
 
-**NetTiller's blocks.** [`nettiller/10-telemetry-and-logging.md` section 10.3](nettiller/10-telemetry-and-logging.md#103-logging) owns the table of NetTiller's blocks, their ids
+**NetTiller's blocks.** [`nettiller/10a-instruments-and-logging.md` section 10.3](nettiller/10a-instruments-and-logging.md#103-logging) owns the table of NetTiller's blocks, their ids
 and messages. In short: `NetTiller.Core` keeps some blocks for itself (its governance block, 11000-11999, holds among others
 11020 `GovernanceCallTimedOut`) and sets others aside for packages, such as the rows of the SSH and Telnet transport
 packages. `NetTiller.Resilience` (14000-14099) and the Fortinet (14100-14199) and Cisco (14200-14299) driver packages have
@@ -458,7 +458,7 @@ no arguments is legal here (an exception alone is a fine log entry), so there is
 
 ## 16. Where log methods live
 
-Contributor material, moved to [docs/dev/logging.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/logging.md#16-where-log-methods-live).
+Contributor material, moved to `docs/dev/logging.md`.
 
 ## 17. Moving from `[LoggerMessage]`
 

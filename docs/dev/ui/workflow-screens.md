@@ -12,7 +12,7 @@ src/workflow/Api/Client/      Workflow.Api.Client.csproj       hand-written Refi
 ```
 
 `Workflow.Ui` references exactly `Ui`, `Ui.Abstractions` and `Workflow.Api.Client`, and never reaches a shell, so any
-shell can host it. The host references the shell and the module — a composition root's own privileged reference
+shell can host it. The host references the shell and the module; that is a composition root's own privileged reference
 (`Apps.*` is exempt from the cross-product rule). No workflow-specific type appears in `Ui`. The rules are in
 [`architecture.md`](../architecture.md#blazor-ui-layering).
 
@@ -196,7 +196,7 @@ browser suites of both render modes (`test/apps/Workflow/Server/Selenium`, `test
 
 #### The workflow trail
 
-The [breadcrumb](../../guide/ui/workflow-screens.md#breadcrumb) is fed by `WorkflowTrail` (`Services/`) and drawn by
+The [breadcrumb](../../guide/ui/workflow-screens-detail-page-and-run-graph.md#breadcrumb) is fed by `WorkflowTrail` (`Services/`) and drawn by
 `WorkflowBreadcrumb`, which shows what it is given and calls no API.
 
 - **Memory only, one per tab.** The service is scoped: one for each circuit, one for each application in WebAssembly.

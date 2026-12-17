@@ -153,7 +153,7 @@ registered for it reads `sshd_config`, not the file the push edits, so the sampl
 The running-configuration command runs in the session's shell, as root for a domain that has a `PrivilegedModeSecret` (here `lab`, not
 the default domain). The backup is whatever the command prints: the session does not look at an exit status. `linux`
 still has no save command, so keep the push's save mode at `None` or `SaveIfSupported`. Details are in
-[`docs/guide/nettiller/07-driver-catalogue.md`](../../../docs/guide/nettiller/07-driver-catalogue.md#73-linux-sudo-and-runningconfigcommand).
+[`docs/guide/nettiller/07a-driver-catalogue.md`](../../../docs/guide/nettiller/07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand).
 
 The driver logs the outcome of the scenario it ran, shaped like this (the message templates of `SampleDriver.cs`; the
 values depend on your device):

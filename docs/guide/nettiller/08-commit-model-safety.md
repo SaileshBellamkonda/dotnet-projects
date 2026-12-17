@@ -35,7 +35,7 @@ how a commit is written and judged. The two tables below follow the platform des
 
 The trial commit and the check are reachable only through `CommitRequest`
 ([section 8.2](#82-commitafter-and-committimeout)). Behaviour of each commit dialog that the tables do not show
-(questions, success markers, jobs) is in [section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks).
+(questions, success markers, jobs) is in [section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks).
 
 ### 8.1 The guard rule
 
@@ -55,7 +55,7 @@ Where the guard runs:
   (control characters, patterns, negative timeouts; `[NT:Unsupported]`). `Config/Commit` is a commit-only
   `SendConfigAsync`, so it gets the refusals of the client (`[NT:Unsupported]` for a platform without a commit model),
   and it also refuses a platform whose candidate belongs to the session, because a commit in a new session commits
-  nothing ([section 11.2](11-workflow-steps.md#112-step-catalogue)).
+  nothing ([section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)).
 - **A host's own flow.** `DeviceDriver.ThrowIfConfigWouldNotPersist(deviceType, commands, options)` is public: resolve
   the driver with `DeviceDriverRegistry.Resolve` and call it to get the same refusal.
 - **A session** (`DeviceSession.SendConfigAsync`, inside `INetTillerClient.ExecuteAsync` or on an open session) runs
@@ -130,7 +130,7 @@ A send with `ConfigOptions.CommitAfter` runs these steps on one session:
    `DeviceConfigException` is thrown ([section 8.4](#84-what-callers-must-do)).
 3. **Commits while still in the configuration mode.** The commit line is written, its echo is read (up to 10 s, when
    echo verification is on), then the reply, answering the questions of the platform
-   ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)). The wait of the commit is `ConfigOptions.CommitTimeout`.
+   ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)). The wait of the commit is `ConfigOptions.CommitTimeout`.
 4. Judges the reply. A commit succeeds only when the reply carries the success marker of the platform, or is empty
    where the platform prints nothing for a commit that worked. A reply that matches a commit error pattern, a reply
    that has no marker, and a question that declines the commit (XR) are a `DeviceConfigException` (the session stays
@@ -164,7 +164,7 @@ an unknown outcome with `CommitConfirmed = true` ([section 8.3](#83-commitoutcom
   `commitTimeout` (`DeviceSession.CommitAsync(comment, commitTimeout)`) and `ReadTimeoutOverride`
   (`DeviceConnectionOptions.ReadTimeoutOverride`). The workflow steps refuse a negative `ReadTimeout` or
   `CommitTimeout` of their requests before a session opens (`[NT:Unsupported]`), and the push workflows refuse it
-  earlier still, in their input validation, before any step is scheduled ([section 12.1](12-workflows.md#121-catalogue)).
+  earlier still, in their input validation, before any step is scheduled ([section 12.1](12a-catalogue-replay-and-push-flow.md#121-catalogue)).
 - **A connection-wide `DeviceConnectionOptions.ReadTimeoutOverride` that is positive wins** over `ReadTimeout`,
   `CommitTimeout` and `CommitRequest.Timeout`: it replaces the time of every read of the session, the commit included.
 - **`CommitTimeout` does not bound entering the mode or sending the lines**; that is `ReadTimeout`.
@@ -203,14 +203,14 @@ as success silently. On the other candidate platforms the option is refused beca
 candidate is dropped by the device when the mode is left, and the `Persistent` candidate of `nokia_srl` is discarded
 by the engine on entry and on exit.
 
-**Step deadlines.** A workflow step carries two stop signals ([section 11.5](11-workflow-steps.md#115-nettillerstepoptions)): the token the
+**Step deadlines.** A workflow step carries two stop signals ([section 11.5](11b-conventions-failures-and-options.md#115-nettillerstepoptions)): the token the
 workflow engine injects, which fires when the worker loses its lease or shuts down and is never a per-attempt deadline,
 and the step's own `NetTillerStepOptions.StepTimeout`. When the engine token fires, the step rethrows an
 `OperationCanceledException` instead of an `[NT:]` failure, so that the engine redelivers the work item. When only
 `StepTimeout` elapses, the failure is `[NT:Timeout]` while no commit can have been sent (the deadline passed before
 the session was open or before the last line was written) and `[NT:CommitOutcomeUnknown]` once one may have been
-([section 11.4](11-workflow-steps.md#114-failure-taxonomy)); a command step whose commands are not declared as reading reports its limit as
-`[NT:TimeoutAfterChange]` instead ([section 11.2](11-workflow-steps.md#112-step-catalogue)). A step body that never looks at its token is
+([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)); a command step whose commands are not declared as reading reports its limit as
+`[NT:TimeoutAfterChange]` instead ([section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)). A step body that never looks at its token is
 abandoned once `NetTillerOptions.SessionCloseTimeout` has passed since the deadline, with the same failure; what the
 abandoned body raises later is observed and dropped. The steps refuse a confirmed commit (`ConfirmedCommitMinutes`) with
 `[NT:Unsupported]`.
@@ -255,10 +255,10 @@ Details:
   unknown outcome.
 - **`IsRetriable` is false** for both shapes, so a retry policy built on it does not repeat a commit. The workflow
   steps report both shapes with the failure code `[NT:CommitOutcomeUnknown]` (never retried, never rolled back) and
-  tell them apart by the failure reason ([section 11.4](11-workflow-steps.md#114-failure-taxonomy)).
+  tell them apart by the failure reason ([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)).
 - **The session gives up.** The failure comes from the channel, so `IsShellStateKnown` is false: the close skips the
   graceful logout and closes the transport, and a pool does not hand the session out again
-  ([section 4.7](04c-sessions-and-governance.md#47-connect-retry-and-the-session-pool)). A later step that the device answered completely (a save it
+  ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)). A later step that the device answered completely (a save it
   refused, a mode it would not leave) leaves the session usable.
 - **Platforms covered.** `CommitConfirmedFailureTests` pins the cases above for all six candidate platforms (`vyos`,
   `nokia_srl`, `huawei_vrpv8`, `cisco_xr`, `juniper_junos`, `paloalto_panos`).
@@ -280,7 +280,7 @@ Details:
   confirmed discard of a shared candidate), the number of lines before the rejected one on a platform that keeps accepted
   lines (immediate platforms, a shared candidate that was not discarded) or when the send stays in the mode, and `null`
   when it cannot be established (a discard or leaving the mode failed; a commit line among the lines of a send whose
-  candidate was dropped or discarded). `fortinet` counts by blocks ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)). The
+  candidate was dropped or discarded). `fortinet` counts by blocks ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)). The
   classification follows: 0 is `DeviceStateImpact.None`, more than 0 is `Changed`, `null` is `Unknown`. Undo only what
   the count says is on the device.
 - **Let the guard do its work.** Do not catch the refusals of [section 8.1](#81-the-guard-rule) and retry with other
@@ -290,8 +290,8 @@ Details:
   send; do not repeat the commit.
 - **Workflows follow the same rule.** The steps neither roll back nor retry a commit whose outcome is unknown;
   `Config/Push` and `Fleet/Push` read the configuration back on durable timers and end as `Applied`, `NotApplied`,
-  `Unknown` or `RolledBack` ([section 12.4](12-workflows.md#124-commit-model-flow-and-reconcile-outcomes),
-  [section 11.4](11-workflow-steps.md#114-failure-taxonomy)).
+  `Unknown` or `RolledBack` ([section 12.4](12b-commit-model-fleet-port-down-and-planners.md#124-commit-model-flow-and-reconcile-outcomes),
+  [section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)).
 
 The read-back as code:
 
@@ -349,13 +349,13 @@ outcome is unknown discard nothing.
 commit no longer activates the lines. An unconfirmed discard is never reported as `0`.
 
 **With and without rollback commands.** Rollback commands are the `RollbackCommands` of a
-[`Config/Send` step](11-workflow-steps.md#112-step-catalogue) or [activity](durable-task/activities.md#configsend); a
+[`Config/Send` step](11a-registration-and-step-catalogue.md#112-step-catalogue) or [activity](durable-task/activities.md#configsend); a
 direct `NetTiller.Core` caller has none. The table applies to a send that commits.
 
 | Request | After a failed send on Junos or PAN-OS |
 |---|---|
 | No rollback commands | The automatic rollback above applies. |
-| Rollback commands | The automatic rollback is off. When the device accepted at least one line and what it holds is known, the commands are sent in the same session **and committed**. A refused or unconfirmed rollback commit reads as `Unknown`; a confirmed one reads as `RolledBack`, also when a later step failed. When no rollback runs (the cases in [section 11.2](11-workflow-steps.md#112-step-catalogue): an unknown commit outcome or a deadline, for example), lines can stay pending. |
+| Rollback commands | The automatic rollback is off. When the device accepted at least one line and what it holds is known, the commands are sent in the same session **and committed**. A refused or unconfirmed rollback commit reads as `Unknown`; a confirmed one reads as `RolledBack`, also when a later step failed. When no rollback runs (the cases in [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue): an unknown commit outcome or a deadline, for example), lines can stay pending. |
 | Rollback commands and `DiscardCandidateOnError` | The discard stays and **no rollback command is sent**, also when the discard is unconfirmed or the failure is a read timeout, which discards nothing. |
 
 A send that does not commit (staged lines) is never rolled back automatically, and its rollback commands are not
