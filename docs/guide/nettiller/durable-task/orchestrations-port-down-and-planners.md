@@ -207,7 +207,7 @@ Contributor material, moved to `docs/dev/nettiller/dtfx-testing.md`.
 The limits below belong to the activities of [Activity catalogue](activities.md#activity-catalogue) and the orchestrations of [The
 push flow](orchestrations.md#the-push-flow-o6); the reference there is authoritative.
 
-- **Configuration lines are cleartext in orchestration history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
+- 🔒 **Configuration lines are cleartext in orchestration history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
   stored in the orchestration input and the activity request. Never put a secret in a command ([Secrets and output
   hygiene](governance-and-telemetry.md#secrets-and-output-hygiene), [Security model](../09-security-model.md#9-security-model)).
 - **A change activity is never retried by an orchestration.** A timeout or a lost connection during `Config/Send` can

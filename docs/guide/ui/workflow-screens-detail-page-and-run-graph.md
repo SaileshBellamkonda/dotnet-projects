@@ -303,13 +303,13 @@ choose mode, colour scheme, style, base colour and radius in the [appearance men
 
 ## 8. What's not here yet
 
-- **Push only on the detail page.** The detail page and the logs it holds follow an instance live (§6); an entity call
+- ⚠️ **Push only on the detail page.** The detail page and the logs it holds follow an instance live (§6); an entity call
   waits for its reply the same way. The lists and the dashboard read when opened and on Refresh.
 - **No definition preview.** The graph is of a run; workflows are code, so there is no graph before one.
-- **Task hubs** cannot be added from the UI: administration initializes and deletes the hubs the API is configured with.
+- ⚠️ **Task hubs** cannot be added from the UI: administration initializes and deletes the hubs the API is configured with.
 - **Restart** creates a new instance; there is no restart in place.
 - **The approval inbox** is not part of the shipped apps; a host adds it (§4).
-- **One node per user.** Sign-in tokens live in the memory of the server
+- ⚠️ **One node per user.** Sign-in tokens live in the memory of the server
   ([sign-in and API calls](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
 
 ## 9. Authentication

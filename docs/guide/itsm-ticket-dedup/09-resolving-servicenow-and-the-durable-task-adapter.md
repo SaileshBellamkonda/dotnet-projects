@@ -259,7 +259,7 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
 
 ## 14. Known limitations and what is unverified
 
-- **Not verified against a live ServiceNow instance.** The unit tests pin only the strings this feature generates and
+- ⚠️ **Not verified against a live ServiceNow instance.** The unit tests pin only the strings this feature generates and
   parses, against a stubbed HTTP handler. Unconfirmed: the `^^` escape for a literal caret in a value; dot-walking
   `assignment_group.name=<name>` for a group given by name; that an `^ORDERBY...` appended after the last `^NQ` segment
   orders the whole union; the `True` casing Refit sends for `sysparm_no_count` and `sysparm_exclude_reference_link`;
@@ -268,7 +268,7 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
 - **The steps depend on the transformer leaving the legacy methods enveloped.** `GetRecordsAsync` and `UpdateRecordAsync`
   read the `{"result": ...}` envelope themselves ([12](#12-servicenow-specifics)); the envelope tests of
   `ServiceNow.Api.Client.Tests` pin that `ServiceNowTransformingHandler` does not unwrap them.
-- **No timeout of its own.** The dedup input has no step-timeout option (compare NetTiller's `NetTillerStepOptions.StepTimeout`),
+- ⚠️ **No timeout of its own.** The dedup input has no step-timeout option (compare NetTiller's `NetTillerStepOptions.StepTimeout`),
   and the workflow schedules its steps without an attempt timeout. The step does observe the engine's cancellation token
   ([5.4](index.md#54-the-comparison-budget)), and the two budgets and the paging limits bound the work. The only time bound on
   the ServiceNow calls is `HttpClient.Timeout` of the named client (100 s by default), per HTTP call. A timed-out update
@@ -277,7 +277,7 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
   largest batch of 200. Lower `HttpClient.Timeout` on the named `HttpClient` (for example `client.Timeout =
   TimeSpan.FromSeconds(20)` in the `AddHttpClient` configure action) where that is too long, and keep it above the
   longest `Retry-After` you want the retry layer to wait out.
-- **Authentication is the host's job.** Nothing in `ServiceNow.Api.Client` attaches credentials. The host must add its
+- 🔒 **Authentication is the host's job.** Nothing in `ServiceNow.Api.Client` attaches credentials. The host must add its
   authentication (a delegating handler, for example `AddOAuth2TokenHandler` from the foundation `Http` project, or basic
   authentication) to the named `HttpClient`.
 - **The result is held in history, and can be large** (both adapters). Under `CrossGroup` and `All`, `Duplicates` and
@@ -288,7 +288,7 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
   for large runs (a `MaxTicketsPerGroup` below a group's size truncates the run, so nothing is resolved).
 - **A ticket returned for more than one group** (for example one that moved while the run was reading) is kept in the
   first group only ([5.2](index.md#52-order-claim-once-and-no-chains)).
-- **The matcher is quadratic within a bucket.** `ExactMatchFields` is the lever for large groups.
+- ⚡ **The matcher is quadratic within a bucket.** `ExactMatchFields` is the lever for large groups.
 - **One product.** The base class and the workflow live in the `servicenow` product, so a second ITSM product cannot
   reuse them without a new sanctioned architecture exception ([11](#11-adding-another-itsm-product)).
 

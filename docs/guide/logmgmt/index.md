@@ -127,9 +127,9 @@ program that hosts the service and sends its own audit entries to it.
 ## 6. Limits
 
 - **Write only.** The contract and the service store entries; they offer nothing to read or search them.
-- **No authentication.** `GrpcLogApi` accepts every caller and trusts the application id it sends. Require authorization
+- 🔒 **No authentication.** `GrpcLogApi` accepts every caller and trusts the application id it sends. Require authorization
   where you map the service, and do not expose it to a network you do not trust.
-- **A stream is not one transaction.** When a call fails, some of its entries can be stored already. Serilog sends the
+- ⚠️ **A stream is not one transaction.** When a call fails, some of its entries can be stored already. Serilog sends the
   failed batch again, so entries can be stored twice.
 - **Timestamps.** The PostgreSQL store holds an entry only in a month that has a partition. It creates missing partitions
   from the previous month to three months ahead (UTC), so an entry outside that window is stored only where the partition
@@ -140,7 +140,7 @@ program that hosts the service and sends its own audit entries to it.
   Serilog sends the same batch again until its retry time limit and then drops it. The service refuses an event whose
   rendered message is empty, and every event of an application id that is not a GUID. The events before the refused one
   are stored again on every attempt, and the refused one and those after it are not stored.
-- **Delivery is not guaranteed.** The batching sink holds events in memory: they are lost when the process ends before
+- ⚠️ **Delivery is not guaranteed.** The batching sink holds events in memory: they are lost when the process ends before
   they are sent, and Serilog drops events when its queue is full or its retries run out. Flush Serilog before the
   application stops, while the service can still be reached.
 - **Values are text.** A text or character property arrives as it is (`u-1`); every other property arrives as Serilog

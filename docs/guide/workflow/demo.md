@@ -6,8 +6,9 @@ apps: one serves the [REST API](rest-api-and-clients.md) of three task hubs and 
 [workflow screens](../ui/workflow-screens.md) and calls the first. All data is in PostgreSQL. Every step is a fake that
 calls nothing outside the process.
 
-**It is for Development only.** Nobody signs in, authorization is off and both apps listen on this machine only. Do not
-take its security settings into a host of your own.
+> [!WARNING]
+> It is for Development only. Nobody signs in, authorization is off and both apps listen on this machine only. Do not
+> take its security settings into a host of your own.
 
 ## Prerequisites
 

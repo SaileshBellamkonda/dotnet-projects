@@ -5,8 +5,8 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 
 ## Shared setup
 
-- [Getting started](getting-started.md): where the packages come from and which ones each product needs.
-- [Database setup](database-setup.md): the PostgreSQL schema scripts, their order and the extensions they need.
+- 📦 [Getting started](getting-started.md): where the packages come from and which ones each product needs.
+- 🔧 [Database setup](database-setup.md): the PostgreSQL schema scripts, their order and the extensions they need.
 
 ## Products
 

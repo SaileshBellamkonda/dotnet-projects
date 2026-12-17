@@ -74,7 +74,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
 
 ### 15.2 Transport, sessions and leases
 
-- **Telnet is cleartext and minimal.** It is off per credential domain until `TelnetOptions.Allow` is set. It has no
+- 🔒 **Telnet is cleartext and minimal.** It is off per credential domain until `TelnetOptions.Allow` is set. It has no
   host-key pinning, no jump host, no file transfer and no key-based login, and the codec refuses every Telnet option,
   so the terminal type and size are never negotiated: the setup commands of the platform turn paging off instead. The
   transport ends every line it writes with CR LF (a line feed that is not preceded by a carriage return is sent as CR LF,
@@ -462,7 +462,7 @@ and the like) need nothing.
 The limits below belong to the steps of [section 11](11a-registration-and-step-catalogue.md#11-workflow-steps) and the workflows of
 [section 12](12a-catalogue-replay-and-push-flow.md#12-workflows); the reference there is authoritative.
 
-- **Configuration lines are cleartext in workflow history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
+- 🔒 **Configuration lines are cleartext in workflow history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
   stored in the workflow input and the step request. Never put a secret in a command
   ([section 9](09-security-model.md#9-security-model)).
 - **A step that changes a device is never retried by a workflow.** A timeout or a lost connection during

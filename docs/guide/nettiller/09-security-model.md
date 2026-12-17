@@ -143,7 +143,7 @@
     caller passed in (`CommandResult.Command`, `PlannedText`, `FailureMatch`, `ConfigResult.PlannedLines`); an echo the
     device wraps or rewrites; and free-form text that quotes a secret in a form no rule knows. Redacted text cannot be
     restored to a device.
-- **Cleartext configuration commands in history.** The commands of a workflow push (and every command of a run) are
+- 🔒 **Cleartext configuration commands in history.** The commands of a workflow push (and every command of a run) are
   stored **verbatim** in the workflow input and history, and in the step inputs. Redaction applies to device *output*,
   not to these inputs. **Never put a secret in a command**; use a device-side secret mechanism (a file already on the
   device, a secret store of the device). The `secret:` marker of [secret references](01-standalone-use.md#secret-references) applies to
