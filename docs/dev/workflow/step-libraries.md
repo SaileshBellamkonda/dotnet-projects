@@ -3,7 +3,7 @@
 ## 8. OpsRotaPlus step contracts — no implementation yet
 
 **`OpsRotaPlus.Workflow.Abstractions`** (`GoldBull.OpsRotaPlus.Workflow`, under `src/opsrotaplus/Workflow/Abstractions/`)
-defines seven interfaces for OpsRotaPlus on-call/escalation automation as workflow steps. Every asynchronous method of
+defines eight interfaces for OpsRotaPlus on-call/escalation automation as workflow steps. Every asynchronous method of
 them takes a `CancellationToken cancellationToken = default` as its last parameter, which an implementation must observe
 (a reflection test in `OpsRotaPlus.Workflow.Abstractions.Tests` fails when a method lacks it):
 
@@ -11,13 +11,14 @@ them takes a `CancellationToken cancellationToken = default` as its last paramet
   `GetNextAvailableResourceAsync`, `GetApplicableEscalationMatrixIdAsync`).
 - `IOpsRotaPlusEmailNotificationSteps`, `IOpsRotaPlusPhoneCallNotificationSteps`,
   `IOpsRotaPlusPushNotificationSteps`, `IOpsRotaPlusSlackNotificationSteps`, `IOpsRotaPlusSmsNotificationSteps`,
-  `IOpsRotaPlusTeamsNotificationSteps`: one method each to send a notification over that channel (plus
-  `GetPhoneCallStatusAsync`/`GetSmsStatusAsync` status lookups for the two channels with async delivery). There is
+  `IOpsRotaPlusTeamsNotificationSteps`: one method each to send a notification over that channel (plus the
+  `GetPhoneCallStatusAsync` status lookup on the phone steps, and `IOpsRotaPlusSmsStatusSteps` with `GetSmsStatusAsync`,
+  its own interface because not every SMS vendor can report a status). There is
   no `IOpsRotaPlusWebhookNotificationSteps`, although there is a webhook notification service
   (`IOpsRotaPlusWebhookNotificationService`, see below).
 
 This project references `OpsRotaPlus.Abstractions` alone (for the `SmsStatus`/`PhoneCallStatus` enums two of the
-step signatures return) and not `Workflow`, the engine: none of these seven interfaces' methods carry a
+step signatures return) and not `Workflow`, the engine: none of these eight interfaces' methods carry a
 `[Step(Name = ..., Version = ...)]` attribute, use `StepResponse<T>`, or name any other engine type, so there was
 nothing in this project that actually needed the workflow-engine reference. That also means no `OpsRotaPlus` project
 has the engine edge: only a `nettiller` or `servicenow` project with a `Workflow` name segment below a `Workflow` folder

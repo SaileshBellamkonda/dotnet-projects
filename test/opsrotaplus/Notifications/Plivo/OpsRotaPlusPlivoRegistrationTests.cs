@@ -31,7 +31,35 @@ public sealed class OpsRotaPlusPlivoRegistrationTests
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		AssertRegistration<IOpsRotaPlusSmsNotificationService>(services, provider, serviceKey);
+		AssertRegistration<IOpsRotaPlusSmsStatusService>(services, provider, serviceKey);
 		AssertRegistration<IOpsRotaPlusPhoneCallNotificationService>(services, provider, serviceKey);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("tenant")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void AddOpsRotaPlusPlivo_WhenAnotherSendServiceWasRegisteredFirst_RegistersNoStatusService(string? serviceKey)
+	{
+		ServiceCollection services = new();
+		if (serviceKey is null)
+		{
+			services.AddSingleton<IOpsRotaPlusSmsNotificationService>(new OtherVendorSmsService());
+		}
+		else
+		{
+			services.AddKeyedSingleton<IOpsRotaPlusSmsNotificationService>(serviceKey, new OtherVendorSmsService());
+		}
+
+		services.AddOpsRotaPlusPlivo(serviceKey);
+
+		Assert.DoesNotContain(services, static descriptor => descriptor.ServiceType == typeof(IOpsRotaPlusSmsStatusService));
+	}
+
+	/// <summary>A send service of another vendor, which has no status lookup.</summary>
+	private sealed class OtherVendorSmsService : IOpsRotaPlusSmsNotificationService
+	{
+		public Task<string?> SendSmsAsync(string phoneNumber, string message, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
 	}
 
 	/// <summary>Asserts that the singleton service of the key is registered once and resolves.</summary>

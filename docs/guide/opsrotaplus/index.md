@@ -176,7 +176,8 @@ refused.
 | Contract | Methods | Implemented by |
 |---|---|---|
 | `IOpsRotaPlusEmailNotificationService` | `SendEmailAsync(toEmail, subject, body)` | Smtp, Gmail, Outlook |
-| `IOpsRotaPlusSmsNotificationService` | `SendSmsAsync(phoneNumber, message)`, `GetSmsStatusAsync(smsId)` | Twilio, Vonage, Plivo, Sinch, Telnyx |
+| `IOpsRotaPlusSmsNotificationService` | `SendSmsAsync(phoneNumber, message)` | Twilio, Vonage, Plivo, Sinch, Telnyx |
+| `IOpsRotaPlusSmsStatusService` | `GetSmsStatusAsync(smsId)` | Twilio, Plivo, Sinch, Telnyx |
 | `IOpsRotaPlusPhoneCallNotificationService` | `MakePhoneCallAsync(phoneNumber, message)`, `GetPhoneCallStatusAsync(callId)` | Twilio, Vonage, Plivo, Sinch, Telnyx |
 | `IOpsRotaPlusPushNotificationService` | `SendPushNotificationAsync(recipientId, message)` | AzureNotificationHubs |
 | `IOpsRotaPlusSlackNotificationService` | `SendSlackMessageAsync(channelId, message)` | Slack |
@@ -228,7 +229,8 @@ no workflow engine attributes.
 |---|---|
 | `IOpsRotaPlusCoreSteps` | `GetApplicableAutomationRuleAsync(ticketData, lastProcessedRuleOrder)`, `GetNextAvailableResourceAsync(assignmentGroupId, startTime, endTime, excludeResourceIds)`, `GetApplicableEscalationMatrixIdAsync(assignmentGroupId, ticketData, lastProcessedLevel)` |
 | `IOpsRotaPlusEmailNotificationSteps` | `SendEmailAsync(toEmail, subject, body)` |
-| `IOpsRotaPlusSmsNotificationSteps` | `SendSmsAsync(userId, message)`, `GetSmsStatusAsync(smsId)` |
+| `IOpsRotaPlusSmsNotificationSteps` | `SendSmsAsync(userId, message)` |
+| `IOpsRotaPlusSmsStatusSteps` | `GetSmsStatusAsync(smsId)` |
 | `IOpsRotaPlusPhoneCallNotificationSteps` | `MakePhoneCallAsync(userId, message)`, `GetPhoneCallStatusAsync(callId)` |
 | `IOpsRotaPlusPushNotificationSteps` | `SendPushNotificationAsync(recipientId, message)` |
 | `IOpsRotaPlusSlackNotificationSteps` | `SendSlackMessageAsync(channelId, message)` |
@@ -253,7 +255,7 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 - There is no in-memory store and no store for another database.
 - Numbers for SMS and calls must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
 - ⚠️ Delivery status differs by vendor:
-  - `GetSmsStatusAsync` of Vonage always throws `NotSupportedException`.
+  - Vonage has no `IOpsRotaPlusSmsStatusService`, because it reports SMS delivery only through its webhook.
   - `GetPhoneCallStatusAsync` of Telnyx answers only `InProgress` or `Unknown`.
   - `MakePhoneCallAsync` of Plivo returns a request id, which is not guaranteed to work with
     `GetPhoneCallStatusAsync`.

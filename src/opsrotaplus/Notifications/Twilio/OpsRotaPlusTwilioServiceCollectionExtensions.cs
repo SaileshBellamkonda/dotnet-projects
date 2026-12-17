@@ -22,8 +22,8 @@ public static class OpsRotaPlusTwilioServiceCollectionExtensions
 
 	/// <summary>
 	/// Registers infrastructure services required for OpsRotaPlus Twilio integration.
-	/// Enables dependency injection of <see cref="IOpsRotaPlusPhoneCallNotificationService"/> and
-	/// <see cref="IOpsRotaPlusSmsNotificationService"/> backed by the Twilio API.
+	/// Enables dependency injection of <see cref="IOpsRotaPlusPhoneCallNotificationService"/>,
+	/// <see cref="IOpsRotaPlusSmsNotificationService"/> and <see cref="IOpsRotaPlusSmsStatusService"/> backed by the Twilio API.
 	/// </summary>
 	/// <param name="serviceDescriptors">The <see cref="IServiceCollection"/> to add the services to. Must not be null.</param>
 	/// <param name="serviceKey">
@@ -98,11 +98,21 @@ public static class OpsRotaPlusTwilioServiceCollectionExtensions
 			sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
 			sp.GetService<IRedactorProvider>()));
 
-		TryAddService<IOpsRotaPlusSmsNotificationService>(serviceDescriptors, serviceKey, optionsName, (sp, twilioOptions) => new OpsRotaPlusSmsNotificationService(
+		// The one service class sends and looks up the status, so both contracts are built the same way.
+		Func<IServiceProvider, OpsRotaPlusTwilioOptions, OpsRotaPlusSmsNotificationService> createSmsService = (sp, twilioOptions) => new OpsRotaPlusSmsNotificationService(
 			sp.GetRequiredKeyedService<ITwilioRestClient>(clientKey),
 			twilioOptions,
 			sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
-			sp.GetService<IRedactorProvider>()));
+			sp.GetService<IRedactorProvider>());
+		// The status service goes in only together with the send service of this vendor: when another vendor's send service already holds the key,
+		// a status lookup of this vendor would be asked about message ids that it never sent.
+		bool sendServiceTaken = serviceDescriptors.Any(descriptor => descriptor.ServiceType == typeof(IOpsRotaPlusSmsNotificationService)
+			&& Equals(descriptor.ServiceKey, string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey));
+		TryAddService<IOpsRotaPlusSmsNotificationService>(serviceDescriptors, serviceKey, optionsName, createSmsService);
+		if (!sendServiceTaken)
+		{
+			TryAddService<IOpsRotaPlusSmsStatusService>(serviceDescriptors, serviceKey, optionsName, createSmsService);
+		}
 
 		return serviceDescriptors;
 	}

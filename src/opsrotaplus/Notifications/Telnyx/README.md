@@ -1,7 +1,8 @@
 # GoldBull.OpsRotaPlus.Notifications.Telnyx
 
-On-call SMS and voice alerts through Telnyx. It implements `IOpsRotaPlusSmsNotificationService` (Messaging API) and
-`IOpsRotaPlusPhoneCallNotificationService` (Call Control API).
+On-call SMS and voice alerts through Telnyx. It implements `IOpsRotaPlusSmsNotificationService`,
+`IOpsRotaPlusSmsStatusService` (both on the Messaging API) and `IOpsRotaPlusPhoneCallNotificationService` (Call Control
+API).
 
 **A phone call needs a webhook of yours.** This package only dials. The message travels as the call's Base64
 `client_state`, and your endpoint at `WebhookUrl` must read it on `call.answered` and send the speak command.

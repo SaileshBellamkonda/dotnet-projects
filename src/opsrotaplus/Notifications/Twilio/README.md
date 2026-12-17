@@ -1,8 +1,8 @@
 # GoldBull.OpsRotaPlus.Notifications.Twilio
 
-On-call SMS and voice alerts through Twilio. It implements `IOpsRotaPlusSmsNotificationService` and
-`IOpsRotaPlusPhoneCallNotificationService`; a phone call reads the message out with inline TwiML, so no callback
-endpoint of your own is needed.
+On-call SMS and voice alerts through Twilio. It implements `IOpsRotaPlusSmsNotificationService`,
+`IOpsRotaPlusSmsStatusService` and `IOpsRotaPlusPhoneCallNotificationService`; a phone call reads the message out with
+inline TwiML, so no callback endpoint of your own is needed.
 
 ## Install
 
@@ -36,7 +36,7 @@ pass that key as `twilioServiceKey`; only `FromPhoneNumber` is then required.
 
 - Numbers must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
 - The send methods return `null` when Twilio reports the message or call as failed or canceled.
-- `GetSmsStatusAsync` and `GetPhoneCallStatusAsync` query the current status by id.
+- `IOpsRotaPlusSmsStatusService.GetSmsStatusAsync` and `GetPhoneCallStatusAsync` query the current status by id.
 
 Without a service key, the first SMS provider and the first phone provider registered win.
 

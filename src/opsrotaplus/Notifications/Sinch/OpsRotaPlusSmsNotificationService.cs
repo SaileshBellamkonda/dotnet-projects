@@ -40,7 +40,7 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 	OpsRotaPlusSinchOptions sinchOptions,
 	ILogger<OpsRotaPlusSmsNotificationService>? logger,
 	IRedactorProvider? redactorProvider = null
-	) : IOpsRotaPlusSmsNotificationService
+	) : IOpsRotaPlusSmsNotificationService, IOpsRotaPlusSmsStatusService
 {
 	private readonly IRedactorProvider _redactors = redactorProvider ?? RedactorProvider.Default;
 
