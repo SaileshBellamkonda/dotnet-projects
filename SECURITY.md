@@ -4,10 +4,12 @@
 
 | Version | Security fixes |
 |---|---|
-| The latest release and `main` | Yes |
-| Earlier releases | No |
+| The latest stable release | Yes |
+| `main` | Yes |
+| The newest pre-release (`-alpha`, `-beta` or `-rc`) | Yes, until the stable release of its version |
+| Every other release | No |
 
-Until the first release, report against `main`.
+A fix ships as a new patch release of the latest stable version. A report may name a pre-release or `main`.
 
 ## Reporting a vulnerability
 

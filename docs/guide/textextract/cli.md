@@ -60,7 +60,7 @@ What follows from that placement:
 **Installing the tool.** The application is packed as a .NET tool:
 
 ```bash
-dotnet tool install --global GoldBull.Apps.Cli.TextExtract   # add --prerelease for a release-candidate version
+dotnet tool install --global GoldBull.Apps.Cli.TextExtract   # add --prerelease for a pre-release version
 textextract lint --catalog my-templates
 ```
 

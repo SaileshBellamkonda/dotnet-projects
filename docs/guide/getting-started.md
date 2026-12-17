@@ -8,8 +8,9 @@ Every library is a NuGet package whose id equals its assembly name and root name
 
 ```bash
 dotnet add package GoldBull.Workflow
-dotnet add package GoldBull.Workflow --prerelease   # includes alpha, beta and rc versions
 ```
+
+Add `--prerelease` to take the newest pre-release (alpha, beta or release candidate) instead of the newest stable version.
 
 Take every `GoldBull.*` package at the same version. GitHub Packages needs a signed-in feed even for a public repository,
 so nuget.org is the simpler source.
