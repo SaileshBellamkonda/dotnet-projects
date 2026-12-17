@@ -6,10 +6,9 @@
 > `src/workflow/Steps/{Data,Http,Mail,Ssh}/`, `src/servicenow/Workflow/`, and `src/nettiller/Workflow/Steps/` today,
 > library by library, plus how to add a new one following the same pattern. NetTiller's own steps and workflows are
 > covered in full, catalogue and all, by [NetTiller workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
-> it in the cross-product-exception pattern.
->
-> **Out of scope**: general workflow/step/entity authoring; see [Workflow authoring guide](authoring-guide.md). Engine,
-> storage and the REST API are covered by the other docs in this folder.
+> it in the cross-product-exception pattern. General workflow/step/entity authoring is in
+> [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
+> this folder.
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)

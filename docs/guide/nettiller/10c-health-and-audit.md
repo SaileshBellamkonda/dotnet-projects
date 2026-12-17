@@ -242,7 +242,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   a caller does with a leased session after `Open` is not seen, as for the filters ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **`Denied`: a refusal by governance is audited.** A call that a **command policy**, an **approval hook** or a **session write gate**
   refused is recorded as `Denied` with the reason code of the first refusal, whatever the call came to afterwards: the filter reads
-  the note that the refusal left on the context of the call and not the exception that left the operation, because a step of the
+  the note the refusal left on the context of the call and not the exception that left the operation, because a step of the
   product can catch the refusal of one write and go on, and the event is still written once, for the refusal that happened. The
   three controls share one bucket so that a trail is read for refusals in one place, and the reason code says which control refused
   and why; the event carries no command text. An upload that a write gate refuses is recorded the same way, once for the call

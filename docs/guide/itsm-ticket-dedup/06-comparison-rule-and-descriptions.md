@@ -276,7 +276,7 @@ public record TicketTextStepV1(TicketTextOp Op)
   and is fetched for you).
 - The steps run in order, each on the result of the previous one. At most 8 fields and 8 steps per field.
 - Derived values are computed **once per ticket** before matching and are **never returned** in the result.
-- **`SkipIfEmpty`** (default `true`): a ticket whose derived value is empty is left out of the matching entirely: never
+- **`SkipIfEmpty`** (default `true`): a ticket whose derived value is empty is left out of the matching entirely. It is never
   compared, never a primary, never a duplicate. It is counted in the group summary's `Skipped`. Set it to `false` to let
   empty equal empty on purpose.
 

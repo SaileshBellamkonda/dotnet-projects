@@ -112,7 +112,7 @@ serviceKey)` adds a health check of a registered store.
   source generator can't satisfy a `required` member), an optional `HubName` (the name recorded in storage,
   when it needs to differ from the public route segment), and an optional `LeaseDuration` (overrides the storage
   provider's own default for this hub only).
-- `Authentication`: a `WorkflowApiAuthenticationOptions` (§3): `Authority`, `Audience`,
+- `Authentication`: a `WorkflowApiAuthenticationOptions` (§3) holding `Authority`, `Audience`,
   `RequireHttpsMetadata`, `DisableAuthorization`, and `ApiKeys`.
 - `EnableStore`: defaults to `false`. Whether the host should also call `MapWorkflowStoreApi` (§2). Read by the
   host itself, not by `AddWorkflowApi`/`MapWorkflowApi`; mapping the store plane is always a separate,

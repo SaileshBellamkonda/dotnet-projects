@@ -30,7 +30,7 @@ what an `HttpWorkflowStore` (a worker that can't reach the backing database dire
 `workflow.store` policy, pinned to API-key authentication only (§3); SPI types travel on the wire directly rather
 than through a human-facing DTO, since this is a faithful proxy to the storage SPI, not a caller-facing shape.
 
-- **Claim**: `POST /store/claim/workflow`, `POST /store/claim/step`. Long-poll: waits up to a caller-supplied
+- **Claim**: `POST /store/claim/workflow`, `POST /store/claim/step`. Long-poll. Waits up to a caller-supplied
   `receiveTimeout`, server-clamped to 60 seconds (`WorkflowStoreEndpoints._maxReceiveTimeout`) regardless of what
   the caller requests, since the SPI already documents a claim as "wait up to" and the dispatchers' own default
   fetch timeout is 30 seconds.
@@ -91,8 +91,8 @@ bearer authentication only (§3); an API key, including one this plane just issu
 - `DELETE /admin/keys/{keyId}`: revokes an API key. The PostgreSQL key store needs the
   [key admin role](../database-setup.md#workflow-api-key-admin-role) for it.
 - `GET /admin/keys`: lists a hub's API keys.
-- `POST /admin/maintenance`: runs one round of the hub's store maintenance and answers when it ends: `204`, `409`
-  while another round is already running, `501` for a store without maintenance. PostgreSQL partitions are shared by
+- `POST /admin/maintenance`: runs one round of the hub's store maintenance and answers when it ends with `204`, `409`
+  while another round is already running, or `501` for a store without maintenance. PostgreSQL partitions are shared by
   every hub in the database, so a round reaches beyond `{taskHub}`; one round runs at a time per database, scheduled
   rounds included. Canceling the request stops the round. A round the database refuses to detach or drop a partition for
   ([the maintenance role](../database-setup.md#workflow-partition-maintenance-role)) does the rest of its work and then

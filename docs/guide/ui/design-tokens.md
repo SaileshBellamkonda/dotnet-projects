@@ -327,7 +327,7 @@ Two places need a rule of their own, because Lumeo's choice falls short:
   italic font is shipped. §7.4 says when these copies apply.
 - Both are licensed under the SIL Open Font License 1.1: the folder of each family holds its `OFL.txt`, and the package
   carries the notice (section "Fonts" of `THIRD-PARTY-NOTICES.md`).
-- Corners: `--ui-radius-surface` is Lumeo's `--radius-lg`, which equals `--radius`: 8px by default, and what the user
+- Corners: `--ui-radius-surface` is Lumeo's `--radius-lg`, which equals `--radius`, 8px by default, and what the user
   chose otherwise (0, 0.3, 0.5, 0.75 or 1 rem, unless the host offers other values).
 - Hairlines instead of shadows (§4).
 

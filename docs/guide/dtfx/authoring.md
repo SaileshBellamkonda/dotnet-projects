@@ -263,8 +263,8 @@ item that outlives the storage's lock timeout is handed to a second dispatcher
 ([known constraints](index.md#3-the-work-item-lock-timeout-must-be-set-for-long-activities), constraint 3). Set the timeouts
 above your longest activity, and still design for the second run:
 
-- **Retry only what is read-only.** The contracts say it. `ISshActivities`: "Execution over SSH is not idempotent: a
-  DTFx retry of a failed activity re-runs the command". The ticket-resolve activity: "the orchestration never retries
+- **Retry only what is read-only.** The contracts say it. `ISshActivities` says "Execution over SSH is not idempotent: a
+  DTFx retry of a failed activity re-runs the command". The ticket-resolve activity says "the orchestration never retries
   this activity; resolving the same ticket twice must therefore be harmless".
 - **Put the guard inside the activity.** A NetTiller configuration push runs its guard in the activity's session before
   the first line. A redelivered activity sends no line twice when the change has a guard whose skip pattern matches the

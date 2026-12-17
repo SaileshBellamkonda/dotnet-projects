@@ -95,6 +95,6 @@ Contributor material, moved to `docs/dev/ui/webassembly.md`.
 
 ## 9. Related docs
 
-- [Workflow UI](workflow-screens.md): pages, control actions, the run graph and logs: identical in this mode.
+- [Workflow UI](workflow-screens.md): pages, control actions, the run graph and logs are identical in this mode.
 - [UI shell](shell.md): the shell, sign-in, the forwarder, theming and publishing.
 - `docs/dev/architecture.md#blazor-ui-layering`: the layering rules this project layout follows.

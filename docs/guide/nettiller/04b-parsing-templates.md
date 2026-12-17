@@ -31,7 +31,7 @@ use it (see Matching below).
 
 - **Structured.** The outcome is `Parsed` with at least one record: `CommandResult.Parsed` holds the records,
   `ParseError` is `null`, and `Output` still holds the raw output.
-- **Empty.** The outcome is `Empty`: the template fits the output and found no row. It is a success: `CommandResult.Parsed`
+- **Empty.** The outcome is `Empty`: the template fits the output and found no row. It is a success, so `CommandResult.Parsed`
   is an empty list, `ParseError` is `null` and `ThrowOnParseError` throws nothing (**Result shape and outcomes**, below).
 - **No parser registered.** `ParseError` says that no output parser is configured, `Parsed` is `null` and `Output`
   holds the raw output. With `ThrowOnParseError` the session throws a `DeviceReadException` that says the same. A parser

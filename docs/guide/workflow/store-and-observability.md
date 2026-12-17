@@ -74,10 +74,10 @@ Grouped by concern:
   checkpoint continuing from a `Completed` or `Terminated` execution succeeds; one with no state and no history only
   consumes messages; and a purge keeps an instance whose revival is still waiting. The interface's XML documentation
   states the rules and the conformance kit's rerun cases check them (skipped for a store that does not claim it).
-- **Checkpoint** (`IWorkflowStore` itself): `CheckpointWorkflowAsync` is the one all-or-nothing act: append
-  history, consume the claimed messages that produced it, enqueue whatever the turn decided to send (split three
-  ways: workflow/timer/step, since stores route them to queues with different visibility rules), and publish
-  (or, for a discarded batch, deliberately skip) a `WorkflowSnapshot`, with the lease fence checked *before* any
+- **Checkpoint** (`IWorkflowStore` itself): `CheckpointWorkflowAsync` is the one all-or-nothing act. It appends
+  history, consumes the claimed messages that produced it, enqueues whatever the turn decided to send (split three
+  ways: workflow/timer/step, since stores route them to queues with different visibility rules), and publishes
+  (or, for a discarded batch, deliberately skips) a `WorkflowSnapshot`, with the lease fence checked *before* any
   other effect, so a worker whose lease already expired can never partially apply a checkpoint.
   `CompleteStepAsync` is its step-sized analogue. `CreateWorkflowAsync` atomically creates an instance and its
   start message, honoring `CreateWorkflowRequest.DedupeStatuses` for which existing-instance statuses may be

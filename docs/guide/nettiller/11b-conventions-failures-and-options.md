@@ -88,7 +88,7 @@ Which failures carry a token follows the operation. Only the three steps that ca
   `[NT:Rollback=Unknown]` when the session was already open and the failure is a commit of unknown outcome or has no
   classification of the library (a defect), and no token otherwise (a failure to connect or authenticate, a refused
   option, a failure to enter configuration mode).
-- **Config/Save and Config/Commit** go through the executor's default rule: a failure that the executor classifies (an
+- **Config/Save** and **Config/Commit** go through the executor's default rule: a failure that the executor classifies (an
   exception of the library or of the runtime, or the step timeout) carries `[NT:Rollback=Unknown]` unless the library
   says that the failure left the device untouched (`DeviceStateImpact.None`). The refusals of the step itself carry no
   token: request validation, and a commit on a platform whose candidate belongs to the session.

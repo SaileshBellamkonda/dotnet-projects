@@ -324,7 +324,7 @@ lsp [--stdio]
 `--stdio`, which changes nothing. It offers diagnostics only: no completion, hover or other feature, and the repository ships
 no editor extension.
 
-- Requests: `initialize` and `shutdown`. Notifications: `exit`, `textDocument/didOpen`, `didChange` (full-text synchronisation
+- Requests are `initialize` and `shutdown`. Notifications are `exit`, `textDocument/didOpen`, `didChange` (full-text synchronisation
   only) and `didClose`, which publishes an empty list. Other notifications are ignored.
 - For each opened or changed document it publishes `textDocument/publishDiagnostics`. A document whose URI ends with
   `.textextract-catalog` gets the diagnostics of reading the catalog; every other document is read as a template and, when it
