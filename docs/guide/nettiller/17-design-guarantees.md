@@ -289,9 +289,10 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   steps exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), but there is no API that loads, compares, commits, confirms and
   rolls back a candidate as one object; the three-state rollback outcome belongs to the workflow and Durable Task
   layers.
-- **State sources carry a name only.** There are no getters and no state records, and a platform is data that only code
-  builds: no declarative loader exists, and no code is discovered by name or from a directory, so there is no runtime
-  plugin loading ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
+- **State sources carry a name only.** There are no getters and no state records, and the seam is experimental
+  (`GBNP0002`, [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)). A platform is
+  data that only code builds: no declarative loader exists, and no code is discovered by name or from a directory, so
+  there is no runtime plugin loading ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
 - **Output is collected whole.** A read ends at a prompt or a reply end pattern and the text is held in memory up to
   `MaxBufferedOutputLength`; nothing is streamed ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases)).
 - **Only the connect is repeated.** `NetTiller.Core` makes one connect attempt for each call; a policy, such as the one

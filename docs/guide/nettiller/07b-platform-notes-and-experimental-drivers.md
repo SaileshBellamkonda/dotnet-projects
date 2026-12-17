@@ -450,6 +450,7 @@ shares, the workflow steps included.
 | Package | Diagnostic id |
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
+| `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
 
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**
 until the project opts in. A `using` directive alone raises nothing. Opt in for a whole project:
@@ -471,6 +472,20 @@ drivers.AddHuaweiDrivers();
 
 To keep the reminder in the build without failing it, list the id in `WarningsNotAsErrors` instead: it is then
 reported as a warning.
+
+**The state-source seam of `GoldBull.NetTiller.Core` is experimental too.** The rest of the package is not. `IStateSource`,
+`StateSourceRegistry`, `AddStateSource<TSource>()`, `RemoveStateSource<TSource>()` and `UpdateStateSourceOrder(...)`, the
+contract scenarios of `GoldBull.NetTiller.Testing` for it (`StateSourceContractScenarios`, `IStateSourceContractHarness`)
+and `FeatureSeams.STATE_SOURCE` carry `GBNP0002`. The seam has no state records yet, so it may change, or go, in a minor
+release ([the state-source limitation](15-known-limitations.md#157-extension-seams-and-absent-features)). Opt in the same
+way as above, with the id `GBNP0002`:
+
+```csharp
+#pragma warning disable GBNP0002 // The state-source seam is experimental.
+services.AddNetTiller("NetTiller")
+    .ConfigureState(static state => state.AddStateSource<MyStateSource>());
+#pragma warning restore GBNP0002
+```
 
 **The umbrella package leaves it out.** `AddDefaultDrivers` and `AddDefaultTemplates` of
 `GoldBull.NetTiller.Drivers` do not add the package: no `huawei`, `huawei_vrp` or `huawei_vrpv8` driver, detection

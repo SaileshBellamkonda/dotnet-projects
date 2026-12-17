@@ -370,10 +370,14 @@ the features that do not exist.
   `DeviceUnsupportedException` without touching the network). The transcript format has the kind `rpc`, for a session
   of structured request and reply messages, reserved for a message-protocol package that does not exist; a header that
   says `netconf` is refused ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
-- **State sources carry a name only.** `IStateSource` has `Name` and nothing else and no state records (facts,
-  interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform prefers and in which order,
-  but nothing in the library calls a source, so a preference has an effect only where a host or a later state layer reads
-  the registry ([section 2](02a-layering-and-feature-model.md#the-feature-model)).
+- **State sources carry a name only, and the seam is experimental.** `IStateSource` has `Name` and nothing else and no
+  state records (facts, interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform
+  prefers and in which order, but nothing in the library calls a source, so a preference has an effect only where a host
+  or a later state layer reads the registry ([section 2](02a-layering-and-feature-model.md#the-feature-model)). The seam
+  (`IStateSource`, `StateSourceRegistry`, `AddStateSource`, `RemoveStateSource`, `UpdateStateSourceOrder`, the contract
+  scenarios of the testing package and `FeatureSeams.STATE_SOURCE`) carries the diagnostic `GBNP0002`, so using it is a
+  compile error until a project opts in, and it may change, or go, in a minor release
+  ([experimental packages](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
 - **Inventory has a seam and two simple sources.** `IDeviceInventorySource` has `FileDeviceInventorySource` (a confined
   JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the library merges no sources,
   caches no listing and calls no source by itself, and no NetBox, Nautobot or Consul adapter exists

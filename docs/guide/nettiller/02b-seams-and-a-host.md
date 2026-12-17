@@ -249,7 +249,9 @@ of a device type, so a host overrides what a package set by calling it after the
 device type wins, whoever made it). A name that no registered source answers to is skipped when the list is used, and a
 device type without a list tries every registered source in registration order; the verb reports a problem only when the
 container holds no state source at all. The contract carries a name only; the records a source returns are not part of
-this release.
+this release. **The state-source seam is experimental** (diagnostic `GBNP0002`): code that uses `IStateSource`,
+`StateSourceRegistry` or one of the three verbs gets the id as a compile error until the project opts in, and the seam may
+change, or go, in a minor release ([experimental packages](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
 
 A host reads the outcome from `StateSourceRegistry` (namespace `GoldBull.NetTiller.Core.State`), a public sealed singleton
 with an internal constructor, shared by every credential domain: `All` lists the sources in registration order, one per
