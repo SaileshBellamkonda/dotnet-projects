@@ -70,7 +70,41 @@ The service has two calls:
 An entry needs an application id (a GUID other than the zero GUID), a timestamp, a message that is not empty and a level
 from `Trace` to `Critical`. A trace id has at most 127 characters and a span id at most 63. An entry with the level `None`
 is accepted and dropped. Any other invalid entry fails the call with `InvalidArgument`; on `Stream` the message gives the
-position of the entry, and the entries before it are stored. What the service cannot check is under [Limits](#6-limits).
+position of the entry, and the entries before it are stored. An entry dated outside the window of the stored months is not
+an invalid entry: see [Limits](#6-limits).
+
+**Authorizing callers.** Implement `ILogCallAuthorizer` (`ValueTask<LogCallIdentity?> AuthorizeAsync(ServerCallContext)`),
+register it, and add the interceptor to the gRPC pipeline yourself, because the host owns `AddGrpc`:
+
+```csharp
+builder.Services.AddLogCallAuthorization<ApiKeyAuthorizer>();
+builder.Services.AddGrpc(options => options.Interceptors.Add<LogCallAuthorizationInterceptor>());
+```
+
+The authorizer is a singleton and runs once per call, not per streamed entry. It returns the `LogCallIdentity` (an
+application id) of an accepted caller, or `null` to refuse it with `Unauthenticated`. With an identity, the service stores
+every entry under that application id and refuses an entry that names another with `PermissionDenied`. A host with no
+interceptor accepts every caller and trusts the application id of each entry; the first such call logs one warning, unless
+`AllowAnonymous` is `true` (for a host on a trusted network). The `x-api-key` composition of the sample, which compares a
+request header with a configured key and answers with the application id of the sample, is in `samples/Web/GrpcTest`.
+
+**Bounds.** The options are bound from the `LogMgmt:Grpc` section of the configuration, or set in code with
+`AddGrpcLogApiOptions`. A bound that is zero or negative, or a negative month count, fails when the service is created.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `MaximumMessageLength` | 32768 | Characters of a message that are stored |
+| `MaximumExceptionLength` | 65536 | Characters of an exception text that are stored |
+| `MaximumPropertyValueLength` | 4096 | Characters of a property value that are stored |
+| `MaximumPropertyCount` | 64 | Properties an entry may carry |
+| `MaximumPropertyKeyLength` | 128 | Characters of a property key |
+| `TimestampMonthsBack` | 1 | Months before the current UTC month an entry may be dated (`null`: no check on this side) |
+| `TimestampMonthsAhead` | 3 | Months after the current UTC month an entry may be dated (`null`: no check on this side) |
+| `AllowAnonymous` | `false` | Accept calls with no identity without the warning |
+
+A message, an exception or a property value over its bound is **truncated**: it is cut to the bound minus one character and
+ends with `…`, so it is never longer than the bound. An entry with too many properties or a property key that is too long
+is **rejected** with `InvalidArgument`, because a cut key could collide with another key.
 
 ### Your own store
 
@@ -122,20 +156,27 @@ using (logger.AuditScope())
 ## 5. Sample
 
 `samples/Web/GrpcTest` is one
-program that hosts the service and sends its own audit entries to it.
+program that hosts the service and sends its own audit entries to it. It authorizes the calls with an `x-api-key` header
+(see [section 3](#3-hosting-the-log-service)).
 
 ## 6. Limits
 
 - **Write only.** The contract and the service store entries; they offer nothing to read or search them.
-- 🔒 **No authentication.** `GrpcLogApi` accepts every caller and trusts the application id it sends. Require authorization
-  where you map the service, and do not expose it to a network you do not trust.
+- 🔒 **Authorization is the host's duty.** Without the interceptor of [section 3](#3-hosting-the-log-service) `GrpcLogApi`
+  accepts every caller and trusts the application id it sends. The seam gives you the check per call and the application id of
+  the caller; transport security (TLS) and the authorizer itself, including where its keys live, stay yours. Do not expose
+  the service to a network you do not trust.
 - ⚠️ **A stream is not one transaction.** When a call fails, some of its entries can be stored already. Serilog sends the
   failed batch again, so entries can be stored twice.
 - **Timestamps.** The PostgreSQL store holds an entry only in a month that has a partition. It creates missing partitions
-  from the previous month to three months ahead (UTC), so an entry outside that window is stored only where the partition
-  of its month already exists ([log partitions](../database-setup.md#log-partitions)). The service does not check this: the
-  call fails with another status than `InvalidArgument`, and on `Stream` the whole group that holds the entry, up to 500
-  entries, is not stored.
+  from the previous month to three months ahead (UTC) ([log partitions](../database-setup.md#log-partitions)). The service
+  checks that window itself: it runs from the first instant of the month `TimestampMonthsBack` back up to the end of the
+  month `TimestampMonthsAhead` ahead. `Write` fails with `InvalidArgument` for an entry outside it. `Stream` skips the entry,
+  stores the others and still ends with OK; it reports the skipped ones in the response trailers
+  `x-logmgmt-rejected-entries` (the count) and `x-logmgmt-rejected-indexes` (the zero-based positions of the first 20), and
+  logs one warning per call. Because the call succeeds, the Serilog sink does not send a skipped entry again and does not
+  read the trailers, so a sender that must know reads them from its own call. A store without partitions sets a month count
+  to `null` to switch that side off.
 - **One bad event fails its batch.** The sink does not check what it sends and treats a refusal like any other failure:
   Serilog sends the same batch again until its retry time limit and then drops it. The service refuses an event whose
   rendered message is empty, and every event of an application id that is not a GUID. The events before the refused one
