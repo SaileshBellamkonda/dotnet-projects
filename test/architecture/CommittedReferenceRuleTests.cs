@@ -48,6 +48,8 @@ public partial class CommittedReferenceRuleTests
 		"README.md",
 		"docs/guide.md",
 		"docs/sub/page.md",
+		"docs/guide/page.md",
+		"docs/guide/sub/page.md",
 		"docs/img/logo.png",
 		"src/app/App.cs",
 	]);

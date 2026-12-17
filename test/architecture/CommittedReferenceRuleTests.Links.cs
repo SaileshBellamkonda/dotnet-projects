@@ -134,7 +134,7 @@ public partial class CommittedReferenceRuleTests
 	}
 
 	/// <summary>
-	/// Rule 6 negative probes: a tracked page, with or without an anchor, directly or behind this repository's own URL, and
+	/// Rule 6 negative probes: a tracked page, with or without an anchor, directly or as an address on the published site, and
 	/// the paths the rule deliberately leaves alone (another host or repository, or a folder of the same name further down).
 	/// </summary>
 	/// <param name="text">The source text, scanned as <c>src/app/App.cs</c> against the synthetic tracked tree.</param>
@@ -142,8 +142,10 @@ public partial class CommittedReferenceRuleTests
 	[InlineData("see docs/guide.md.")]
 	[InlineData("// docs/sub/page.md#a-heading")]
 	[InlineData("`docs/guide.md`")]
-	[InlineData("https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide.md#x")]
-	[InlineData("https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/docs/sub/page.md")]
+	[InlineData("https://saileshbellamkonda.github.io/dotnet-projects/page.html#x")]
+	[InlineData("https://saileshbellamkonda.github.io/dotnet-projects/sub/page.html")]
+	[InlineData("https://saileshbellamkonda.github.io/dotnet-projects/")]
+	[InlineData("https://example.github.io/dotnet-projects/missing.html")]
 	[InlineData("https://example.com/docs/missing.md")]
 	[InlineData("https://github.com/other/repository/blob/main/docs/missing.md")]
 	[InlineData("src/app/docs/missing.md")]
@@ -168,8 +170,8 @@ public partial class CommittedReferenceRuleTests
 	[InlineData("docs/missing.md#a-heading", "docs/missing.md")]
 	[InlineData("(docs/gui.md)", "docs/gui.md")]
 	[InlineData("\"docs/sub/other.md\"", "docs/sub/other.md")]
-	[InlineData("https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/missing.md#x", "docs/missing.md")]
-	[InlineData("https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/docs/sub/missing.md", "docs/sub/missing.md")]
+	[InlineData("https://saileshbellamkonda.github.io/dotnet-projects/missing.html#x", "https://saileshbellamkonda.github.io/dotnet-projects/missing.html")]
+	[InlineData("https://saileshbellamkonda.github.io/dotnet-projects/sub/missing.html", "https://saileshbellamkonda.github.io/dotnet-projects/sub/missing.html")]
 	public void Scan_WithADocumentationPathThatNamesNoTrackedFile_ShouldReportIt(string text, string expectedMatch)
 	{
 		// Arrange & Act

@@ -148,10 +148,18 @@ internal static partial class CommittedReferenceRules
 		}
 	}
 
-	private static IEnumerable<CommittedReferenceViolation> ScanDocumentationPaths(string relativePath, string text, TrackedPaths trackedPaths) =>
-		_documentationPath.Matches(text)
+	private static IEnumerable<CommittedReferenceViolation> ScanDocumentationPaths(string relativePath, string text, TrackedPaths trackedPaths)
+	{
+		IEnumerable<CommittedReferenceViolation> paths = _documentationPath.Matches(text)
 			.Where(match => !trackedPaths.Contains(match.Value))
 			.Select(match => new CommittedReferenceViolation(relativePath, LineOf(text, match.Index), CommittedReferenceRule.DanglingDocPath, match.Value, DANGLING_DOC_PATH_REASON));
+
+		IEnumerable<CommittedReferenceViolation> sitePages = _publishedPage.Matches(text)
+			.Where(match => !trackedPaths.Contains($"docs/guide/{match.Groups["page"].Value}.md"))
+			.Select(match => new CommittedReferenceViolation(relativePath, LineOf(text, match.Index), CommittedReferenceRule.DanglingDocPath, match.Value, DANGLING_SITE_PAGE_REASON));
+
+		return paths.Concat(sitePages);
+	}
 
 	private static bool IsClosingFence(string openingFence, Match fence)
 	{

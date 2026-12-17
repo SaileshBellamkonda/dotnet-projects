@@ -115,8 +115,8 @@ internal sealed record TrackedFiles(TrackedPaths Paths, ImmutableArray<string> S
 /// <c>&lt;a id&gt;</c> elements. Anchors into other file types and external URLs are not checked, and only <c>#</c>
 /// headings are read (not underlined ones).
 /// Rule 6 resolves every <c>docs/</c> page path in any text file against the same tracked paths, so a comment or message
-/// cannot keep naming a page that moved. It reads a path that starts a token or follows this repository's own
-/// <c>blob/main</c> or <c>tree/main</c> URL; a path below another folder or on another host is left alone.
+/// cannot keep naming a page that moved. It reads a path that starts a token; a path below another folder is left alone. It
+/// also resolves the published-site address of a guide page (<c>.../page.html</c>) against <c>docs/guide/page.md</c>.
 /// The exemption table is explicit, each row carries a reason, and a row that matches no tracked file is stale and
 /// reported by <see cref="FindStaleExemptions"/>.
 /// </para>
@@ -138,6 +138,7 @@ internal static partial class CommittedReferenceRules
 	private const string ESCAPING_LINK_REASON = "relative link target leaves the repository";
 	private const string MISSING_ANCHOR_REASON = "link anchor names no heading of the target page";
 	private const string DANGLING_DOC_PATH_REASON = "documentation path that names no tracked file";
+	private const string DANGLING_SITE_PAGE_REASON = "published-site address of a guide page that is not a tracked file";
 
 	private const string ALL_RULES_EXEMPT_OWN_SOURCES_REASON = "The scan's own sources contain the patterns they detect.";
 	private const string DOCUMENTS_THE_RULE_REASON = "Documents the boundary rule, so it names the paths it forbids.";
@@ -175,7 +176,10 @@ internal static partial class CommittedReferenceRules
 
 	// The lookbehind sits after the literal prefix, so the engine can search for "docs/" before it checks what precedes it.
 	private static readonly Regex _documentationPath = Compile(
-		"""docs/(?<=(?:^|[^A-Za-z0-9_./\-]|https://github\.com/SaileshBellamkonda/dotnet-projects/(?:blob|tree)/main/)docs/)(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+\.md(?![A-Za-z0-9_])""");
+		"""docs/(?<=(?:^|[^A-Za-z0-9_./\-])docs/)(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+\.md(?![A-Za-z0-9_])""");
+
+	private static readonly Regex _publishedPage = Compile(
+		"""https://saileshbellamkonda\.github\.io/dotnet-projects/(?<page>(?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_.\-]+)\.html(?![A-Za-z0-9_])""");
 
 	private static readonly ImmutableArray<TextPattern> _textPatterns =
 	[
