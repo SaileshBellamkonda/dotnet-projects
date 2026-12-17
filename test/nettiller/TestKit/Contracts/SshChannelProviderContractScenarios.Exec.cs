@@ -18,7 +18,6 @@ public static partial class SshChannelProviderContractScenarios
 		ContractCheck.Equal(first, second, "Capabilities read twice (they do not change during the life of the lease)");
 		ContractCheck.Equal(ROOMY_BUDGET, first.MaxConcurrentChannels, "MaxConcurrentChannels (the budget the connection was configured with, the shell included)");
 		ContractCheck.Equal(first.SupportsExec, first.Supports(SshChannelKind.Exec), "Supports(Exec) against SupportsExec");
-		ContractCheck.Equal(first.SupportsSubsystem, first.Supports(SshChannelKind.Subsystem), "Supports(Subsystem) against SupportsSubsystem");
 		ContractCheck.Equal(first.SupportsDirectTcpIp, first.Supports(SshChannelKind.DirectTcpIp), "Supports(DirectTcpIp) against SupportsDirectTcpIp");
 	}
 

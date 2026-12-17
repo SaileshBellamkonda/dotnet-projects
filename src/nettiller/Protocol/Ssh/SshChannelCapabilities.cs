@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <remarks>
 /// <para>
 /// Not every SSH library can open every kind of channel as a stream, and the provider must say so instead of failing late. A consumer reads these flags before it relies on a channel kind: the
-/// NETCONF package checks <see cref="SupportsSubsystem"/> and falls back or refuses with a clear message, and the SCP code checks <see cref="SupportsExec"/>.
+/// SCP code checks <see cref="SupportsExec"/>.
 /// </para>
 /// <para>
 /// <see cref="MaxConcurrentChannels"/> is the number of channels the connection allows to be open at once, <b>counting the CLI shell channel</b> that the engine owns. A provider that reports 10
@@ -23,10 +23,6 @@ public sealed record SshChannelCapabilities
 	/// <summary>Gets whether <see cref="ISshChannelProvider.OpenExecAsync"/> works.</summary>
 	/// <value><see langword="true"/> by default.</value>
 	public bool SupportsExec { get; init; } = true;
-
-	/// <summary>Gets whether <see cref="ISshChannelProvider.OpenSubsystemAsync"/> works.</summary>
-	/// <value><see langword="false"/> by default.</value>
-	public bool SupportsSubsystem { get; init; }
 
 	/// <summary>Gets whether <see cref="ISshChannelProvider.OpenDirectTcpIpAsync"/> works.</summary>
 	/// <value><see langword="false"/> by default.</value>
@@ -42,7 +38,6 @@ public sealed record SshChannelCapabilities
 	public bool Supports(SshChannelKind kind) => kind switch
 	{
 		SshChannelKind.Exec => SupportsExec,
-		SshChannelKind.Subsystem => SupportsSubsystem,
 		SshChannelKind.DirectTcpIp => SupportsDirectTcpIp,
 		_ => false,
 	};

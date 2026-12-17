@@ -91,7 +91,7 @@ public sealed record PlatformDescriptor
 	/// <value>A name under the same rules as <see cref="Name"/>, or <see langword="null"/> (the default) when the platform has no file transfer.</value>
 	public string? FileTransferPlatform { get; init; }
 
-	/// <summary>Gets whether the device accepts further channels (an exec channel for SCP, a subsystem) on the connection that carries the CLI shell.</summary>
+	/// <summary>Gets whether the device accepts further channels (an exec channel for SCP) on the connection that carries the CLI shell.</summary>
 	/// <value><see langword="false"/> by default, which makes the client charge a second connection slot for a file transfer. Linux hosts multiplex; most network operating systems do not.</value>
 	public bool SupportsMultipleChannels { get; init; }
 

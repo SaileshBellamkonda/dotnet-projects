@@ -24,7 +24,6 @@ public sealed class SshChannelProviderTests
 
 		// Assert
 		Assert.True(capabilities.Supports(SshChannelKind.Exec));
-		Assert.False(capabilities.Supports(SshChannelKind.Subsystem));
 		Assert.False(capabilities.Supports(SshChannelKind.DirectTcpIp));
 		Assert.False(capabilities.Supports((SshChannelKind)9));
 		Assert.Equal(1, capabilities.MaxConcurrentChannels);
@@ -53,16 +52,45 @@ public sealed class SshChannelProviderTests
 	}
 
 	/// <summary>
-	/// Verifies that a carrier that cannot open a raw subsystem says so with an unsupported failure and opens nothing.
+	/// Verifies that the kinds of channel are exec and a forwarded TCP connection, with the values they always had, so that no kind of the contract is one that a provider can never open.
 	/// </summary>
 	[Fact]
-	public async Task OpenSubsystem_WhenTheCarrierCannot_ThrowsUnsupported()
+	public void ChannelKinds_AreExecAndDirectTcpIp_WithTheirNumbersUnchanged()
+	{
+		// Act
+		SshChannelKind[] kinds = Enum.GetValues<SshChannelKind>();
+
+		// Assert
+		Assert.Equal([SshChannelKind.Exec, SshChannelKind.DirectTcpIp], kinds);
+		Assert.Equal([0, 2], [.. kinds.Select(static kind => (int)kind)]);
+	}
+
+	/// <summary>
+	/// Verifies that the provider contract opens the two kinds of channel and the capabilities state the same two, so that no member of the contract is one that always refuses.
+	/// </summary>
+	[Fact]
+	public void Contract_OpensExecAndDirectTcpIpOnly_AndTheCapabilitiesStateTheSame()
+	{
+		// Act
+		string[] methods = [.. typeof(ISshChannelProvider).GetMethods().Where(static method => !method.IsSpecialName).Select(static method => method.Name).Order(StringComparer.Ordinal)];
+		string[] flags = [.. typeof(SshChannelCapabilities).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly).Where(static property => property.PropertyType == typeof(bool)).Select(static property => property.Name).Order(StringComparer.Ordinal)];
+
+		// Assert
+		Assert.Equal(["OpenDirectTcpIpAsync", "OpenExecAsync"], methods);
+		Assert.Equal(["SupportsDirectTcpIp", "SupportsExec"], flags);
+	}
+
+	/// <summary>
+	/// Verifies that a carrier that cannot forward a connection says so with an unsupported failure and opens nothing.
+	/// </summary>
+	[Fact]
+	public async Task OpenDirectTcpIp_WhenTheCarrierCannot_ThrowsUnsupported()
 	{
 		// Arrange
-		FakeSshChannelProvider provider = new(new SshChannelCapabilities { SupportsExec = true, SupportsSubsystem = false, MaxConcurrentChannels = 4 });
+		FakeSshChannelProvider provider = new(new SshChannelCapabilities { SupportsExec = true, SupportsDirectTcpIp = false, MaxConcurrentChannels = 4 });
 
 		// Act
-		DeviceUnsupportedException exception = await Assert.ThrowsAsync<DeviceUnsupportedException>(async () => await provider.OpenSubsystemAsync("netconf", cancellationToken: Ct));
+		DeviceUnsupportedException exception = await Assert.ThrowsAsync<DeviceUnsupportedException>(async () => await provider.OpenDirectTcpIpAsync("10.0.0.1", 830, cancellationToken: Ct));
 
 		// Assert
 		Assert.Equal(NetTillerFailureKind.Unsupported, exception.FailureKind);
@@ -112,14 +140,14 @@ public sealed class SshChannelProviderTests
 	public async Task Channel_HasStreamsAnExitStatusAndCompletesWriting()
 	{
 		// Arrange
-		FakeSshChannelProvider provider = new(new SshChannelCapabilities { SupportsSubsystem = true, MaxConcurrentChannels = 5 });
+		FakeSshChannelProvider provider = new(new SshChannelCapabilities { SupportsDirectTcpIp = true, MaxConcurrentChannels = 5 });
 		await using ISshChannel exec = await provider.OpenExecAsync("cat", cancellationToken: Ct);
-		await using ISshChannel subsystem = await provider.OpenSubsystemAsync("netconf", cancellationToken: Ct);
+		await using ISshChannel forwarded = await provider.OpenDirectTcpIpAsync("10.0.0.1", 830, cancellationToken: Ct);
 
 		// Act
 		await exec.CompleteWritingAsync(Ct);
 		SshChannelExit execExit = await exec.WaitForExitAsync(Ct);
-		SshChannelExit subsystemExit = await subsystem.WaitForExitAsync(Ct);
+		SshChannelExit forwardedExit = await forwarded.WaitForExitAsync(Ct);
 
 		// Assert
 		Assert.Equal(SshChannelKind.Exec, exec.Kind);
@@ -127,9 +155,9 @@ public sealed class SshChannelProviderTests
 		Assert.True(((FakeSshChannel)exec).WritingCompleted);
 		Assert.Equal(7, execExit.ExitStatus);
 		Assert.Null(execExit.ExitSignal);
-		Assert.Equal(SshChannelKind.Subsystem, subsystem.Kind);
-		Assert.Null(subsystem.ErrorStream);
-		Assert.Null(subsystemExit.ExitStatus);
+		Assert.Equal(SshChannelKind.DirectTcpIp, forwarded.Kind);
+		Assert.Null(forwarded.ErrorStream);
+		Assert.Null(forwardedExit.ExitStatus);
 	}
 
 	/// <summary>

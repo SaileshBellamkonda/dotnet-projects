@@ -11,8 +11,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <remarks>
 /// <para>
 /// The provider belongs to one connection and is handed out by the shell transport of that connection, so a channel shares the authentication, the host-key decision and the device
-/// connection slot of the lease. It reports what the SSH library behind it can do: a command and a forwarded connection, but no raw subsystem channel (the library only offers a typed
-/// NETCONF client, not a byte stream), so <see cref="OpenSubsystemAsync"/> throws a <see cref="DeviceUnsupportedException"/> without touching the network.
+/// connection slot of the lease. It reports what the SSH library behind it can do: a command and a forwarded connection.
 /// </para>
 /// <para>
 /// <b>Budget.</b> <see cref="SshChannelCapabilities.MaxConcurrentChannels"/> counts the interactive shell. The library blocks for ever on the channel after the last one the server allows, so
@@ -35,7 +34,6 @@ internal sealed class SshChannelProvider : ISshChannelProvider
 		Capabilities = new SshChannelCapabilities
 		{
 			SupportsExec = true,
-			SupportsSubsystem = false,
 			SupportsDirectTcpIp = true,
 			MaxConcurrentChannels = connection.ChannelBudget,
 		};
@@ -57,17 +55,6 @@ internal sealed class SshChannelProvider : ISshChannelProvider
 
 		Reserve("exec");
 		return await SshExecChannel.OpenAsync(_connection, command, effective, cancellationToken).ConfigureAwait(false);
-	}
-
-	/// <inheritdoc/>
-	/// <exception cref="DeviceUnsupportedException">Always: the SSH library behind this transport cannot open a raw subsystem channel.</exception>
-	public ValueTask<ISshChannel> OpenSubsystemAsync(string subsystem, SshChannelOptions? options = null, CancellationToken cancellationToken = default)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(subsystem);
-		_ = Validate(options);
-		cancellationToken.ThrowIfCancellationRequested();
-
-		throw new DeviceUnsupportedException("This SSH transport cannot open a subsystem channel: the SSH library behind it offers no byte stream for a subsystem. Use a transport that does.");
 	}
 
 	/// <inheritdoc/>

@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="Stream"/> is duplex: reading returns what the remote side sends (the standard output of a command, the data of a subsystem or a TCP connection) and writing sends to its standard
+/// <see cref="Stream"/> is duplex: reading returns what the remote side sends (the standard output of a command, the data of a TCP connection) and writing sends to its standard
 /// input. A read returns zero bytes when the remote side has ended its stream. <see cref="CompleteWritingAsync"/> ends the writing direction (the end-of-file that tells <c>cat</c> or an SCP sink
 /// that the input is complete) without closing the reading direction. <see cref="ErrorStream"/> carries the standard error of a command and is <see langword="null"/> for the other kinds.
 /// </para>
