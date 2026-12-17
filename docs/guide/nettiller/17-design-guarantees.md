@@ -249,9 +249,9 @@ areas that have been checked against real devices are listed in [section 15.1](1
 limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features).
 
 - **One wire family.** NetTiller drives the interactive command line over SSH and Telnet. It has no NETCONF, RESTCONF,
-  SNMP or gNMI client, and the SSH transport refuses a subsystem channel (`OpenSubsystemAsync` throws a
-  `DeviceUnsupportedException` without touching the network) because the SSH library offers no raw subsystem stream
-  ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
+  SNMP or gNMI client. The SSH package opens exec and direct-TCP channels only: NETCONF over SSH needs a service
+  channel, which the SSH library offers no raw byte stream for, so it waits for a protocol-neutral channel contract in a
+  later release ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
 - **One SSH carrier, one thread per shell session.** `NetTiller.Protocol.Ssh` has a single carrier on SSH.NET: no
   asynchronous carrier, no second carrier inside the package and no public seam for one. A different SSH stack replaces
   the whole `ssh` transport through `UseCustomProtocol`. No limit on the sessions of a process exists in the code, and
@@ -338,8 +338,8 @@ Test-framework integration is out of scope.
 
 - **NETCONF over SSH and TLS.** A session type with get, get-config, edit-config, locking, confirmed commit, schema
   retrieval and notifications, a framed codec, vendor profiles and a lease capability. Intended home:
-  `NetTiller.Protocol.NetConf`. The lease capability seam exists; the SSH package refuses subsystem channels today, which
-  NETCONF over SSH needs.
+  `NetTiller.Protocol.NetConf`. The lease capability seam exists; NETCONF over SSH needs a service channel that the SSH package
+  does not open yet, so the first NETCONF support is over TLS.
 - **SNMP, RESTCONF and gNMI/gNOI.** One package each, as lease capabilities and as additional state sources, under
   `src/nettiller/Protocol/`. The capability seam and the state-source seam exist.
 - **More SSH carriers.** A public seam for a second SSH implementation (a system `ssh` process, optionally a dev-tunnel

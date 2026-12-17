@@ -16,7 +16,7 @@ A connection guard also fails closed, but it refuses a connect with other except
 
 | | Approval hook (`IApprovalHook`) | Command policy (`ICommandPolicy`) |
 |---|---|---|
-| Decides on | The context of the operation: `Kind`, `Host`, `DeviceType`, `CredentialDomain`, `Actor` and the rest of `DeviceOperationContext` (no command text) | The commands or configuration lines of the request, with a `PolicyContext`: the `Kind`, the device, the credential domain, the transport and the actor |
+| Decides on | The context of the operation: `Kind`, `Host`, `DeviceType`, `CredentialDomain`, `Actor`, and for a typed operation of a management protocol `OperationName`, `Access` and `Protocol`, and the rest of `DeviceOperationContext` (no command text) | The commands or configuration lines of the request, with a `PolicyContext`: the `Kind`, the device, the credential domain, the transport and the actor |
 | Answers with | `ApprovalDecision`: allow, deny, or allow and confirm the reason codes under which a policy asked for approval | `CommandPolicyDecision`: allow, deny, or require approval |
 | Asked | In the pipeline, in a filter that runs first among the filters, for **every** kind of operation | Before the pipeline, next to the pre-flight, for the members that send a command of the caller |
 | A denial is | An audited operation (`Denied`, with the reason code) with a failed span | A refusal before the operation exists: no span, no filter and no hook, and one `Denied` audit event when a sink is registered; the refused call is a faulted task |
@@ -29,7 +29,9 @@ internal sealed class ChangeWindowHook(TimeProvider time) : IApprovalHook
     public ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken)
     {
         // Execute carries the batch and configuration steps of the product, so a change window that leaves it out leaves the workflow push open.
-        bool write = context.Kind is DeviceOperationKind.SendConfig or DeviceOperationKind.TransferFile or DeviceOperationKind.Execute;
+        bool write = context.Kind is DeviceOperationKind.SendConfig or DeviceOperationKind.TransferFile or DeviceOperationKind.Execute
+            // An operation of a management protocol carries its access. Unspecified counts as a write; the command-line kinds above carry no access.
+            || (context.Kind is DeviceOperationKind.Management && context.Access is not (DeviceOperationAccess.Read or DeviceOperationAccess.Subscribe));
         bool open = time.GetUtcNow().Hour is >= 2 and < 4;
         return ValueTask.FromResult(write && !open ? ApprovalDecision.Deny("change-window.closed") : ApprovalDecision.Allow());
     }
@@ -50,7 +52,13 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
 - **Contract.** `ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken)`.
   The hook is a singleton, called concurrently, and decides on what the context holds. It sees every `DeviceOperationKind`,
   reads and probes included; `context.CredentialDomain` says which domain the call belongs to. A hook that wants to
-  gate only writes tests `context.Kind`.
+  gate only writes tests `context.Kind`, and for `DeviceOperationKind.Management` also `context.Access`. A typed operation of a
+  management protocol sets `OperationName` (a bounded name, never free text), `Access` (`Read`, `Write`, `Control`, `Subscribe`, or
+  `Unspecified`, the default) and `Protocol`; the operations of the command line leave them unset.
+- **Kinds that grow.** The sets of operation kinds, write kinds, failure kinds, access values, `error.type` values,
+  `network.transport` values and transcript kinds grow in minor releases, and a number is never reused. A consumer that decides
+  on one of them must have a default arm: a kind it does not know is a write (for a policy or a hook) or unknown (for a
+  dashboard), never absent. `DeviceOperationAccess.Unspecified` is a write for the same reason.
 - **Position and order.** The pipeline is, outermost first: the telemetry filter, the audit filter (when an audit sink is
   registered), the approval filter (when a hook is registered), then the filters you registered in registration order. So a
   denied operation never reaches a slower filter of yours, and a denial is an audited operation with a failed span: the
@@ -341,6 +349,7 @@ duration of a command):
 | `WriteAsync` | `Raw` (4) | The text exactly as it will reach the device |
 | The save of a send with `SaveAfter` | `Save` (5) | Empty |
 | An upload: `TransferFileAsync` with the direction `Put` (asked by the client, not by a session) | `FileTransfer` (6) | `Put <remote path>` |
+| A typed write of a management protocol that has no command text of its own | `Operation` (7) | No command line: the text does not hold one |
 
 The text is what the session writes, without the line terminator that the engine appends (it depends on the platform and the
 transport, and the engine does not show it), so a gate that judges the text judges what reaches the device; a gate cannot match on wire

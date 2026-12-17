@@ -451,6 +451,11 @@ shares, the workflow steps included.
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
+| Reserved: the endpoint model and the operation runner | `GBNP0003` |
+| Reserved: streams | `GBNP0004` |
+| Reserved: the protocol-neutral channel contract | `GBNP0005` |
+
+The last three ids are reserved for surfaces of a later minor release. No type carries them yet, so there is nothing to opt in to today.
 
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**
 until the project opts in. A `using` directive alone raises nothing. Opt in for a whole project:

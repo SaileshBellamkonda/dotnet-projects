@@ -61,8 +61,9 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
 
 **Failure.** A failed span has the status `Error` whose description is the bounded `error.type` value, the attributes
 `goldbull.nettiller.outcome` and `error.type`, and one `exception` event. The message, the stack trace, a command,
-output and a credential are never recorded. A successful span keeps the unset status. `error.type` is one of nineteen
-values: one for each `NetTillerFailureKind` (seventeen), `canceled`, and `_OTHER` (a failure that is not a NetTiller failure).
+output and a credential are never recorded. A successful span keeps the unset status. `error.type` is one of twenty-one
+values: one for each `NetTillerFailureKind` (nineteen), `canceled`, and `_OTHER` (a failure that is not a NetTiller failure).
+The set grows in minor releases, so a consumer keeps a default arm for a value it does not know ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)).
 
 | `error.type` | Failure |
 |---|---|
@@ -83,6 +84,8 @@ values: one for each `NetTillerFailureKind` (seventeen), `canceled`, and `_OTHER
 | `file_transfer_failed` | `NetTillerFailureKind.FileTransferFailed` |
 | `lease_store_unavailable` | `NetTillerFailureKind.LeaseStoreUnavailable` (the lease store could not be reached) |
 | `lockout_guard` | `NetTillerFailureKind.LockoutGuard` (a connection guard refused the attempt to protect the account from a lockout). The `outcome` of such a failure stays `auth`, because the exception is a `DeviceAuthenticationException` |
+| `authorization_denied` | `NetTillerFailureKind.AuthorizationDenied` (the device authenticated the user and refused the operation; it counts as an answer, not as a failed login) |
+| `protocol_error` | `NetTillerFailureKind.ProtocolError` (the device sent something that breaks the rules of the protocol: a malformed message, a reply that violates the schema or an unexpected message) |
 | `canceled` | a canceled operation (`OperationCanceledException`) |
 | `_OTHER` | a failure that is not a NetTiller failure; also the fallback of the attribute |
 
@@ -235,7 +238,7 @@ host, device name or user is part of a name or of the header.
 | Part | Form | Content |
 |---|---|---|
 | file name | `{start}-{sessionId}-{n}.ndjson` | `start` is the UTC time of the first write (`yyyyMMddTHHmmssZ`), `sessionId` is the GUID without dashes, `n` is the one-based number of the file |
-| header (line 1) | `{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"...","segment":1}` | `schema` is `goldbull.nettiller.transcript/1`; `kind` is `cli` (an interactive command-line session) or `rpc` (a session of structured request and reply messages, reserved for the package of a message protocol), and any other value is refused; `deviceType` is the bounded device type; `sessionId` is the GUID without dashes; `segment` is the number of the file |
+| header (line 1) | `{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"...","segment":1}` | `schema` is `goldbull.nettiller.transcript/1`; `kind` is `cli` (an interactive command-line session), the only kind there is, and any other value, `rpc` and `netconf` included, is refused (a session of structured messages needs a new schema revision, because it must carry a correlation and an operation name); `deviceType` is the bounded device type; `sessionId` is the GUID without dashes; `segment` is the number of the file |
 | event (every other line) | `{"t":12.345,"d":"read","x":"text"}` | `t` is the offset from the start of the session in milliseconds (3 decimals), `d` is `write`, `read`, `close`, `error`, `x` is the scrubbed text (left out when empty), `cut` is the original length in characters (only when the text was cut) |
 | end marker (last line) | `{"end":"size-limit"}` | written when the last permitted file is full; later entries are dropped |
 | encoding | UTF-8, no byte order mark, LF line ends | all text is JSON-escaped and non-ASCII characters are escaped, so a file is plain ASCII; unpaired surrogates become U+FFFD |

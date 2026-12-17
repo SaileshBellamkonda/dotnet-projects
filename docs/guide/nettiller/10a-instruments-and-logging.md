@@ -66,7 +66,9 @@ used.
 instruments on the same meter (so they land next to the engine's), and bounds a device type the way the engine does.
 `NetTillerTelemetry.BoundErrorType(NetTillerFailureKind)` bounds an `error.type` value, and the observer of a connect
 retry policy counts a repeat with `ConnectRetried(deviceType, failure)` of the hub. A package never tags a metric with a
-host, a port, a user, a command or a session identifier. The names, units, tag keys and closed values of the Core
+host, a port, a user, a command or a session identifier. The closed sets (`error.type`, `network.transport`) grow in minor
+releases: a dashboard or an alert rule keeps a default arm for a value it does not know ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)).
+The names, units, tag keys and closed values of the Core
 instruments, spans, attributes and events are public constants and sets of `NetTillerTelemetryNames`. A package that logs
 keeps its event ids in a block of its own ([section 10.3](#103-logging)).
 

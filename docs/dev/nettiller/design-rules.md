@@ -74,6 +74,11 @@ configuration line or a credential; what a caller may need sits in dedicated, sc
 with the impact `Unknown`), and output beyond the limit is not retriable
 ([section 4.1](../../guide/nettiller/04a-client-and-sessions.md#41-client-api-versus-session-api)).
 
+The sets of operation kinds, write kinds, failure kinds, access values, `error.type` values, `network.transport` values
+and transcript kinds grow in minor releases. A consumer that decides on one of them must have a default arm: a kind it does
+not know is a write (for a policy or a hook) or unknown (for a dashboard), never absent. An author of a new member gives it
+the next number: a numeric value is never reused, and an existing one never changes meaning.
+
 **Enforced by** `FailureClassificationTests` (one row per exception class, the properties of each type, the retriability
 rules), `DeviceExceptionSanitizerTests` (an exception from a library is reported by its type name alone),
 `ChaosScenarioTests` (a cancellation while the answer to a commit is late stays a cancellation, and the device has

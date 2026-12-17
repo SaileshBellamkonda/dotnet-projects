@@ -72,7 +72,7 @@ the limit of the local process because its store was down, `FailOpen`, see **The
   facilities of the same lease. `null` means no package offers it. A provider failure is a `NetTillerException` with
   fixed text; a cancellation passes through. With `NetTillerOptions.RedactCommandOutput` on, a lease hands out no
   facility: `GetCapabilityAsync` throws a `DeviceUnsupportedException`, because a facility could return text as the
-  device printed it. The SSH package offers `ISshChannelProvider` (exec, subsystem and direct-TCP channels on the
+  device printed it. The SSH package offers `ISshChannelProvider` (exec and direct-TCP channels on the
   connection of the lease; the channel types are public types of `NetTiller.Protocol.Ssh`; a channel beyond
   `SshOptions.MaxConcurrentChannels` fails at once with `DeviceBusyException`) and `IFileTransferProvider` (the SCP
   transfer); the exec channel and the shell share the one connection of the lease, and so does the SCP exchange of a
