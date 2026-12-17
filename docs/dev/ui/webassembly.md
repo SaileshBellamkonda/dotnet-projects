@@ -30,7 +30,7 @@ builder.Services.AddWorkflowUi(builder.Configuration);
 
 ## 3. Configuration
 
-The host (`appsettings.json` of `Apps.Workflow.Server`) holds what [`workflow-screens.md`](../../guide/ui/workflow-screens.md#3-configuration)
+The host (`appsettings.json` of `Apps.Workflow.Server`) holds what [the workflow screens configuration](../../guide/ui/workflow-screens.md#3-configuration)
 lists, with `Ui:RenderMode` set to `WebAssembly`. The launch profile "Apps.Workflow.Server (WebAssembly)" sets it:
 
 ```bash
@@ -64,7 +64,7 @@ Publish and run the host; its output includes the browser application:
 dotnet publish src/apps/Workflow/Server -c Release
 ```
 
-Everything in [`shell.md`](../../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls) about one node serving a user applies: the host is a
+Everything in [the shell guide](../../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls) about one node serving a user applies: the host is a
 real server in this mode too. Both projects set `IsAotCompatible` to `false`: neither is trimming or NativeAOT safe.
 
 **Trimming.** The publish trims with the defaults of the WebAssembly SDK (no trimmer roots, `TrimMode=partial`), which

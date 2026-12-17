@@ -389,7 +389,7 @@ set needs a guard or suite class of its own, because the checks of `ContractSuit
 A lab that NetTiller code or a NetTiller test deploys publishes a Docker-assigned port and adds no bind mount, because
 on a Docker engine that runs in a virtual machine a bind source that is missing turns into a private tmpfs; labs are
 deployed one at a time under a machine-wide lock, and every CI job that selects the lab tier ends after a timeout
-([`containerlab/integration-tier.md`](../containerlab/integration-tier.md#101-shared-labs-one-collection-one-deploy-lock)).
+([shared labs and the deploy lock](../containerlab/integration-tier.md#101-shared-labs-one-collection-one-deploy-lock)).
 
 **Enforced by** `LabBindMountScanTests.NetTillerCodeAndTests_ShouldAddNoBindMountToALab` (it scans `src/nettiller` and
 `test/nettiller`), `CiTimeoutTests.LabJobs_OfTheWorkflow_HaveATimeout` and `ContainerLabDeployLock`

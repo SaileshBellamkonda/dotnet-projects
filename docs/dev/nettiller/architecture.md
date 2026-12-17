@@ -4,7 +4,7 @@
 
 NetTiller follows the product-first layout of the repository: one folder, `src/nettiller/`, owns the contracts,
 implementations and extension packages of the product, and a small set of dependency rules, not a layer stack, keeps it
-apart from the other products ([`architecture.md`](../architecture.md#product-first-architecture--solution-structure)).
+apart from the other products ([the repository architecture](../architecture.md#product-first-architecture--solution-structure)).
 `NetTiller.Core` and the extension packages around it (profiles, protocols, templates, drivers, governance, resilience,
 health, leasing, testing and ContainerLab) are the engine-agnostic Library tier of the product. Beyond the product itself
 they reach only foundation projects and never the workflow product, so they run in any host, exactly as
@@ -17,7 +17,7 @@ The workflow layer is split Contract/Library the same way `src/servicenow/Workfl
 project `NetTiller.Workflow.Abstractions`, implementations in the Library-tier projects `NetTiller.Workflow` and
 `NetTiller.Workflow.Steps`. All three need the workflow engine's `[Step]` and `[Workflow]` attributes, `StepResponse<T>`
 and worker-builder types, which live in another product (`workflow/`); their three edges into it are among the
-sanctioned cross-product exceptions ([`architecture.md`](../architecture.md#the-sanctioned-cross-product-exceptions)). The
+sanctioned cross-product exceptions ([the sanctioned cross-product exceptions](../architecture.md#the-sanctioned-cross-product-exceptions)). The
 Durable Task layer is built the same way on the Durable Task base library.
 
 Namespaces follow the project names (`GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, ...). The
@@ -40,7 +40,7 @@ testing and ContainerLab). The list is derived from the project files, so a new 
 anyone editing a list, and a rule requires that a project's folder and name agree on whether it belongs to an engine
 layer (`Workflow` or `DTFx`).
 
-The product rules ([`architecture.md`](../architecture.md#dependency--layering-conventions)) forbid cross-product
+The product rules ([dependency and layering conventions](../architecture.md#dependency--layering-conventions)) forbid cross-product
 references except to `foundation/` and the sanctioned edges. The standalone guarantee is narrower and is checked by
 name: it covers the product's own workflow and Durable Task layers, which belong to the same product as `NetTiller.Core`,
 and it covers ASP.NET Core and the concrete host. It is enforced by `test/architecture/NetTillerStandaloneRuleTests`

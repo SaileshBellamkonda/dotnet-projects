@@ -1,7 +1,7 @@
 ﻿# SQL Database Standards
 
 > **Scope**: This repository's additions to, and differences from, the `database:postgresql` skill, for the `.pgsql`
-> schema scripts in [`database/postgresql/`](../../database/postgresql/) and the C# that calls them.
+> schema scripts in [the PostgreSQL scripts folder](../../database/postgresql/) and the C# that calls them.
 
 General PostgreSQL conventions (casing, naming, header blocks, dependency checks, data types, constraints, indexes,
 audit columns, routines, comments and security) come from the `database:postgresql` skill of the `database` plugin
@@ -222,7 +222,7 @@ The rules are the skill's partitioning reference. These tables are partitioned b
 
 ## Script Execution Order
 
-Moved to [database-setup.md](../guide/database-setup.md#script-execution-order).
+Moved to [the script execution order](../guide/database-setup.md#script-execution-order).
 
 ## Adding a Script
 
@@ -254,7 +254,7 @@ a throwaway script of the version tests, shows the shape. In this order:
 ## Security
 
 - A script grants `EXECUTE` to no one; the deployer grants it to the application role
-  (see [database-setup.md](../guide/database-setup.md#routine-privileges)).
+  (see [the routine privileges](../guide/database-setup.md#routine-privileges)).
 - `workflow.sp_revoke_api_key` is kept from the application role: it belongs to the
   [key admin role](../guide/database-setup.md#workflow-api-key-admin-role).
 - A routine that receives a secret as a parameter exposes it to statement and parameter logging, so none receives an
@@ -264,8 +264,8 @@ a throwaway script of the version tests, shows the shape. In this order:
 
 ## Extensions Used
 
-Moved to [database-setup.md](../guide/database-setup.md#extensions-used).
+Moved to [the extensions used](../guide/database-setup.md#extensions-used).
 
 ---
 
-*For application-layer repository patterns that use these tables, see [`docs/dev/code-standards.md`](code-standards.md#infrastructure-implementation-patterns)*
+*For application-layer repository patterns that use these tables, see [the infrastructure implementation patterns](code-standards.md#infrastructure-implementation-patterns)*

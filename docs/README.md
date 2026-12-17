@@ -114,6 +114,6 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 
 ## AI assistant instructions
 
-AI assistants share one set of instruction files, all deferring to these docs. [`CLAUDE.md`](../CLAUDE.md) is the
+AI assistants share one set of instruction files, all deferring to these docs. [The agent guide](../CLAUDE.md) is the
 canonical repository-wide guide, and [`.claude/rules/`](../.claude/rules/) holds the path-scoped rules. General C#,
 Razor, MSBuild and planning guidance comes from plugin skills.

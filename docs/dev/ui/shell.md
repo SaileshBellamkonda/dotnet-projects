@@ -44,7 +44,7 @@ The kit (`Ui`), the shell, `Workflow.Ui` and `Workflow.Ui.Approvals` are built o
 - **`UiUnauthorizedView` words.** The view renders the page's one `h1`, the forbidden state, the links the caller passes and
   the way to another account, and knows nothing of what is denied: the caller passes `Title` and `Message`. `ShellAccessDenied`
   says "Access denied" and "You do not have permission to open this page."; the workflow module's own pages and words are in
-  [`workflow-screens.md`](workflow-screens.md#the-hub-gate).
+  [the workflow hub gate](workflow-screens.md#the-hub-gate).
 
 ## Preferences
 
@@ -119,7 +119,7 @@ Tests: `test/foundation/Ui/` (kit, clients, browser sign-in, contracts, preferen
 identity provider, sign-in and forwarder), the browser suites `test/samples/Ui/ShellApp` and
 `test/samples/Ui/CustomHost`, and the rules `UiLayeringRuleTests`, `UiThemingRuleTests` and `UiLibraryRuleTests` in
 `test/architecture`. `ShellThemeTests` reads the token table of
-[`design-tokens.md`](../../guide/ui/design-tokens.md#71-color-tokens).
+[the color tokens](../../guide/ui/design-tokens.md#71-color-tokens).
 
 The browser suites need Chrome; the approval demo of the shell sample also needs a container engine
 (`Category=Docker`). Run them one project at a time. A skipped browser or container test is not a pass.

@@ -58,7 +58,7 @@ package pinned here (`1.6.1`) is not validated with it switched on, so it stays 
 projects, of the Durable Task layers of the products or of the samples names it. `DTFxTracingScanTests` fails on any mention
 of the setting or of its settings type in code under `src/dtfx`, `src/nettiller/DTFx`, `src/servicenow/DTFx` and `samples`.
 The NetTiller activities record their own spans and instruments (see the telemetry section of
-[`nettiller/durable-task/governance-and-telemetry.md`](../../guide/nettiller/durable-task/governance-and-telemetry.md#telemetry)); that is how they are observed, not through the engine's correlation.
+[NetTiller on DTFx: governance and telemetry](../../guide/nettiller/durable-task/governance-and-telemetry.md#telemetry)); that is how they are observed, not through the engine's correlation.
 
 ## 9. Testing
 

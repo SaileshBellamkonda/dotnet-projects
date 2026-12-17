@@ -565,7 +565,7 @@ before it asks, because `SP_APPLY_ENTITY_CLEANUP` itself reads a `NULL` list as 
 
 ## 5. The IWorkflowStore SPI
 
-Moved to [workflow/store-and-observability.md](../../guide/workflow/store-and-observability.md#5-the-iworkflowstore-spi).
+Moved to [the IWorkflowStore SPI](../../guide/workflow/store-and-observability.md#5-the-iworkflowstore-spi).
 
 ## 6. The PostgreSQL provider
 
@@ -861,18 +861,18 @@ The rule, the hot-path exemption and how the `workflow` scripts apply both are i
 
 ## 7. The HTTP store provider
 
-Moved to [workflow/store-and-observability.md](../../guide/workflow/store-and-observability.md#7-the-http-store-provider).
+Moved to [the HTTP store provider](../../guide/workflow/store-and-observability.md#7-the-http-store-provider).
 
 ## 8. Observability
 
-Moved to [workflow/store-and-observability.md](../../guide/workflow/store-and-observability.md#8-observability).
+Moved to [the observability chapter](../../guide/workflow/store-and-observability.md#8-observability).
 
 ## 9. Related docs
 
-- [`docs/guide/workflow/authoring-guide.md`](../../guide/workflow/authoring-guide.md): writing workflows, steps, and entities from a
+- [Workflow authoring guide](../../guide/workflow/authoring-guide.md): writing workflows, steps, and entities from a
   consumer's point of view (`WorkflowBase`/`StepBase`/`EntityBase`, `WorkflowRunContext`, entity extension
   methods).
-- [`docs/guide/workflow/rest-api-and-clients.md`](../../guide/workflow/rest-api-and-clients.md): `Workflow.Api` and
+- [Workflow REST API and clients](../../guide/workflow/rest-api-and-clients.md): `Workflow.Api` and
   `Workflow.Api.Client`, the layer built on top of `IWorkflowClient`/`IWorkflowStore`.
-- [`docs/guide/ui/workflow-screens.md`](../../guide/ui/workflow-screens.md): the Blazor screens.
-- [`docs/dev/sql.md`](../sql.md): repo-wide PostgreSQL conventions the `workflow` scripts follow.
+- [Workflow UI](../../guide/ui/workflow-screens.md): the Blazor screens.
+- [SQL database standards](../sql.md): repo-wide PostgreSQL conventions the `workflow` scripts follow.

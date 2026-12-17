@@ -199,7 +199,7 @@ RouterOS class skip, not fail.
 
 Every job has a `timeout-minutes`, and no job may run longer than 30 minutes
 ([which job runs which project](#which-job-runs-which-project)). The lab values (the first six rows) are starting points, to be tuned from measured
-runs ([`containerlab/integration-tier.md`](containerlab/integration-tier.md#105-measured-costs)); `CiTimeoutTests` pins their shape (a positive whole
+runs ([the measured costs of the ContainerLab tier](containerlab/integration-tier.md#105-measured-costs)); `CiTimeoutTests` pins their shape (a positive whole
 number, literal or taken from the matrix; it covers `test-live`, `test-clab` and `test-clab-dtfx` only) and not the
 numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 
@@ -288,7 +288,7 @@ that it serves on the loopback interface (no Docker, no external process). What 
 risky under trimming and ahead-of-time compilation (dependency injection of the client and the verbs, options bound and
 validated by source generators, the driver registry, regular expressions, health checks, the parser chain, telemetry,
 JSON, the feature catalog, leases) behave in a native binary exactly as they do in managed code. The steps are listed in
-[`nettiller/integration-tiers.md`](nettiller/integration-tiers.md#138-the-native-aot-smoke-host); the workflow engine, the Durable Task layer and the
+[the NetTiller native-AOT smoke host](nettiller/integration-tiers.md#138-the-native-aot-smoke-host); the workflow engine, the Durable Task layer and the
 template-parsing projects (`NetTiller.Templates.TextExtract` and `TextExtract`) are outside the host by design.
 `NetTillerAotSmokeRuleTests` keeps them out, pins the exact set of NetTiller references and requires the vendor packages to
 arrive through the umbrella only.
@@ -500,10 +500,10 @@ the GitHub Actions, composite actions included. The groups and ignore rules of t
 comments of `Directory.Packages.props` explain; change both together. A new major of the .NET runtime band is not
 proposed: it comes with a framework move.
 
-The NuGet updates read [`build/dependabot/`](../../build/dependabot/DependabotDiscovery.csproj), not the solution.
+The NuGet updates read [`DependabotDiscovery.csproj`](../../build/dependabot/DependabotDiscovery.csproj), not the solution.
 Dependabot evaluates every project it finds again before each group, and GitHub stops a job after 55 minutes, a limit that
 cannot be raised. The one project there references every package of `Directory.Packages.props` and is never built.
 A new package goes into both files; `DependabotDiscoveryRuleTests` fails when they differ.
 
-[`SECURITY.md`](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
+[The security policy](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
 only with private vulnerability reporting enabled in the repository settings.

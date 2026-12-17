@@ -76,10 +76,10 @@ notice: a section of `THIRD-PARTY-NOTICES.md` and a target in `build/PackageThir
 ## Namespace Configuration Rules
 
 The solution configures namespaces centrally through MSBuild properties; the mechanism is in
-[`architecture.md`](architecture.md#namespace-conventions). Check these rules before creating files.
+[the namespace conventions](architecture.md#namespace-conventions). Check these rules before creating files.
 
 1. **Abstractions trimming**: `.Abstractions` is trimmed from the root namespace by
-   [`build/AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) (`OpsRotaPlus.Abstractions` →
+   [`AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) (`OpsRotaPlus.Abstractions` →
    `GoldBull.OpsRotaPlus`).
 2. **Namespace override**: override `MSBuildProjectNameForNamespace` in a `Directory.Build.props`, **never**
    `RootNamespace` and **never** in the `.csproj` body, where it has no effect (`OpsRotaPlus.PostgreSQL` →
@@ -107,8 +107,8 @@ General code quality follows the `dotnet:csharp` skill. This repository adds the
 
 - Infrastructure implementations are `internal`.
 - NetTiller features register as verbs on its feature builders, not as `Add{Feature}` service extensions:
-  [`nettiller/02a-layering-and-feature-model.md`](../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model).
-- Where log methods live: [`logging.md`](logging.md#16-where-log-methods-live).
+  [the NetTiller feature model](../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model).
+- Where log methods live: [the logging notes](logging.md#16-where-log-methods-live).
 
 ---
 
@@ -212,7 +212,7 @@ Extension method classes are always declared `static partial class`.
 ### DTFx Projects
 
 - Activities, orchestrations, the serialization boundary (Newtonsoft at the edge) and the replay rules for orchestration
-  bodies follow [`dtfx/authoring.md`](../guide/dtfx/authoring.md); the DTFx projects set `IsAotCompatible=false`, and an
+  bodies follow [the DTFx authoring guide](../guide/dtfx/authoring.md); the DTFx projects set `IsAotCompatible=false`, and an
   orchestration body stays deterministic and awaits as [Async Patterns](#async-patterns) says for replayed bodies.
 
 ### Workflow Projects
@@ -235,11 +235,11 @@ Extension method classes are always declared `static partial class`.
   `nettiller/Workflow/Steps/`) is the other: `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, and
   `NetTiller.Workflow.Steps` each reference `Workflow` for the same reason, while `NetTiller.Core`, the
   `NetTiller.Protocol.*` packages and `NetTiller.Templates.TextExtract` (the standalone product) stay clear of it entirely; see
-  [`docs/guide/nettiller/02a-layering-and-feature-model.md`](../guide/nettiller/02a-layering-and-feature-model.md#2-projects-packages-and-layering). Storage
+  [the NetTiller projects and packages guide](../guide/nettiller/02a-layering-and-feature-model.md#2-projects-packages-and-layering). Storage
   providers live under `workflow/Store/` (e.g. `Workflow.Store.PostgreSQL`).
 - Payload serialization goes through the engine's `IPayloadSerializer`: take it from DI or from the run context;
   `JsonPayloadSerializer.Default` is the fallback where neither exists. A custom serializer must keep payloads JSON: see
-  [`workflow/authoring-guide.md`](../guide/workflow/authoring-guide-retries-entities-and-registration.md#custom-payload-serializer).
+  [the workflow authoring guide](../guide/workflow/authoring-guide-retries-entities-and-registration.md#custom-payload-serializer).
 - Document workflow names and versions in a constants class.
 
 ### OpsRotaPlus Domain
@@ -278,13 +278,13 @@ This repository has no KeyVault or cloud secret-manager wiring, so do not refere
 
 | File | Purpose |
 |------|---------|
-| [`src/foundation/Http/Options/OAuth2ClientOptions.cs`](../../src/foundation/Http/Options/OAuth2ClientOptions.cs) | Options pattern, XML docs example |
-| [`src/foundation/Http/Handlers/OAuth2TokenHandler.cs`](../../src/foundation/Http/Handlers/OAuth2TokenHandler.cs) | Handler pattern, semaphore, dispose |
-| [`src/foundation/Http/CoreHttpServiceCollectionExtensions.cs`](../../src/foundation/Http/CoreHttpServiceCollectionExtensions.cs) | Service registration pattern |
-| [`src/workflow/Workflow/WorkflowConstants.cs`](../../src/workflow/Workflow/WorkflowConstants.cs) | Workflow naming constants |
-| [`src/opsrotaplus/PostgreSQL/OpsRotaPlusDataOperations.cs`](../../src/opsrotaplus/PostgreSQL/OpsRotaPlusDataOperations.cs) | Repository implementation reference |
+| [`OAuth2ClientOptions.cs`](../../src/foundation/Http/Options/OAuth2ClientOptions.cs) | Options pattern, XML docs example |
+| [`OAuth2TokenHandler.cs`](../../src/foundation/Http/Handlers/OAuth2TokenHandler.cs) | Handler pattern, semaphore, dispose |
+| [`CoreHttpServiceCollectionExtensions.cs`](../../src/foundation/Http/CoreHttpServiceCollectionExtensions.cs) | Service registration pattern |
+| [`WorkflowConstants.cs`](../../src/workflow/Workflow/WorkflowConstants.cs) | Workflow naming constants |
+| [`OpsRotaPlusDataOperations.cs`](../../src/opsrotaplus/PostgreSQL/OpsRotaPlusDataOperations.cs) | Repository implementation reference |
 
 ---
 
-*For architectural layer rules and dependency conventions, see [`architecture.md`](architecture.md)*  
+*For architectural layer rules and dependency conventions, see [the architecture page](architecture.md)*  
 *XML documentation follows the `dotnet:csharp` skill's XML documentation profile.*

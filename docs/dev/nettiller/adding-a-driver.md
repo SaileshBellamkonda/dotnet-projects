@@ -105,8 +105,8 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
      `ContainerLab/` folder in `NetTiller.Integration.Workflow.Tests` (the workflows on real nodes); every such class
      carries `Category=ContainerLab` and exactly one `Lab` trait, and a class of the `Live/` folder carries
      `Category=Docker` as well
-     ([`containerlab/integration-tier.md`](../containerlab/integration-tier.md#10-the-nettiller-integration-tier),
-     [`development-process.md`](../development-process.md#containerlab-tiers)).
+     ([the NetTiller integration tier](../containerlab/integration-tier.md#10-the-nettiller-integration-tier),
+     [the ContainerLab tiers](../development-process.md#containerlab-tiers)).
 9. **Update the guards that list every platform.** Most of them read `AllDrivers.Registry`, the registry of
    `AddEveryDriver` of the TestKit (the default drivers and the experimental ones), and fail loudly when a platform of it is missing from their data:
    - `BuiltInDriverContractTests` (and its harness, `BuiltInDriverHarness`): the driver contract suite

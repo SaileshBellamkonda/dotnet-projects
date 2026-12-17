@@ -297,7 +297,7 @@ the ones where SR Linux bounces its own port. Those are the trim candidates, in 
 longest family decides the wall-clock time instead of the sum of all of them. `LabTraitCoverageTests` keeps every live
 class inside exactly one of those filters, and each leg has a `timeout-minutes` of its own
 ([section 10.5](integration-tier.md#105-measured-costs)). The pipeline itself is described in
-[`ci.md`](../ci.md#ci-pipeline); no run of the tier on a hosted runner is recorded here.
+[the CI pipeline](../ci.md#ci-pipeline); no run of the tier on a hosted runner is recorded here.
 
 **Not established.** Any run on the code as it stands; the ping-proxy TTL behaviour off Rancher Desktop; the FRR-to-VyOS carrier
 direction by a test; whether SR Linux locks `admin` after bad passwords (the wrong-key test avoids it) and how two
@@ -338,7 +338,7 @@ after the SSH banner is seen; the Workflow and DTFx labs run the same code, [sec
 and quits. The second step cannot be left to NetTiller: the Enter that every session writes when it opens would answer
 the question with its default and the router would start paging the licence text. With a password set the forced
 password change is gone, and the first interactive login is the only one that asks about the licence
-([`nettiller/07a-driver-catalogue.md` section 7.1](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
+([platform notes and quirks, section 7.1](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)).
 
 **The router throttles SSH logins** (measured on 7.23.8, on the reference box). About twenty logins from one address are
 accepted in a short time, while the time to open a session climbs from about 1.6 s to about 3.3 s; after that the router
@@ -377,7 +377,7 @@ Mode and RouterOS 6.
 (`--filter-trait Lab=MikroTik`) and `other` (`--filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated`, the
 FRR, SR Linux and VyOS classes; the Gated tier of [section 10.10](#1010-the-gated-tier-ceos-and-cisco-iol) is excluded). The `mikrotik` leg first pulls the RouterOS image and says in the job summary when that
 fails, because the class then skips. Both legs share the job's one literal `timeout-minutes` of 25
-([`ci.md`](../ci.md#timeouts-of-the-lab-jobs)). No run on a hosted runner is recorded.
+([the lab job timeouts](../ci.md#timeouts-of-the-lab-jobs)). No run on a hosted runner is recorded.
 
 ```bash
 export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # Rancher Desktop/WSL2 only

@@ -12,7 +12,7 @@ the test library grants it access to the test library's own internals. `Architec
 nine projects stays exactly as it is and that no workflow-engine or Durable Task project or package is reachable through
 any of them. It runs in
 the default `dotnet test` and in CI (the `test-nettiller-standalone` job runs its hermetic part and its Docker tier as
-separate steps and `test-live` runs its live tier; see [`ci.md`](../ci.md#ci-pipeline)).
+separate steps and `test-live` runs its live tier; see [the CI pipeline](../ci.md#ci-pipeline)).
 
 | Folder | Content |
 |---|---|
@@ -145,7 +145,7 @@ connects to its resource reaper (Ryuk) at the wrong host and fails after 60 seco
 without the fix the Docker tests **fail** (after that 60 second wait) and everything else still passes. Set
 `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment that runs the tests; the failure message names it. Rancher
 also forwards only Docker-assigned host ports to WSL, which the lab fixtures account for
-([`containerlab/testing.md`](../containerlab/testing.md#151-only-docker-assigned-host-ports-are-forwarded)).
+([forwarded host ports](../containerlab/testing.md#151-only-docker-assigned-host-ports-are-forwarded)).
 
 ```bash
 export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
@@ -389,8 +389,8 @@ in one lab and one run) and the explicit `PerfBaselineContainerLabTests`. Each c
 cross-vendor link-fault parent (`LinkFaultWorkflow`) receives its external event with
 `WorkflowRunContext.ReceiveEvent<T>`, which races a durable timer. The helper container needs `--privileged` plus host
 network and host PID; the fixtures, the scenarios and the run commands are in
-[`containerlab/integration-tier.md`](../containerlab/integration-tier.md#10-the-nettiller-integration-tier) and
-[`containerlab/testing.md`](../containerlab/testing.md#11-testing).
+[the NetTiller integration tier](../containerlab/integration-tier.md#10-the-nettiller-integration-tier) and
+[ContainerLab testing](../containerlab/testing.md#11-testing).
 
 **Environment and run commands.** No environment variable switches a Docker tier of this project: the engine probe
 decides ([section 13.6](#136-the-standalone-integration-project-testnettillerintegrationstandalone)). The variables are
@@ -398,7 +398,7 @@ those of the standalone project for the OpenSSH side (`NETTILLER_IT_HOST` and it
 `OpenSshWorkflowTests.cs`, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `NETTILLER_IT_VYOS_IMAGE` for the VyOS image
 of the labs) plus `NETTILLER_IT_POSTGRES_IMAGE` (default `postgres:16-alpine`). On WSL2 with Rancher Desktop, set
 `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` (every failure reason names it; the code never sets it); see also
-[`development-process.md`](../development-process.md#testcontainers-and-docker).
+[Testcontainers and Docker](../development-process.md#testcontainers-and-docker).
 
 ```bash
 export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
@@ -453,7 +453,7 @@ The project is not part of the Linux solution filter; the `aot-smoke` job builds
 zlib headers exist, publishes the host native for `linux-x64` with `-p:ContinuousIntegrationBuild=true` (every trimming
 or AOT warning is an error), runs it with `expect-native`, builds and runs the same program as managed code
 (`-p:PublishAot=false`), and compares both outputs with the expected file and with each other, which tells a stale
-expected file from a divergence of the native build ([`ci.md`](../ci.md#ci-pipeline)).
+expected file from a divergence of the native build ([the CI pipeline](../ci.md#ci-pipeline)).
 The expected file is stored with CRLF line endings, so a local comparison ignores the carriage returns:
 
 ```bash
