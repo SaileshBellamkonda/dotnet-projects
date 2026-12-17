@@ -90,6 +90,13 @@
 		<PackageVersion Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</PackageVersion>
 		<PackageVersion Condition="'$(VersionSuffix)' == ''">$(Version)</PackageVersion>
 		<EnablePackageValidation Condition=" '$(EnablePackageValidation)' == '' ">true</EnablePackageValidation>
+		<!--
+			Package validation compares each package with its published baseline, so a breaking change after the stable release fails
+			the pack. The baseline is ApiBaselineVersion of Directory.Build.props, empty until that version is published. Only a
+			continuous integration build uses it: the SDK restores the baseline package from nuget.org, which a local Release build
+			(it packs) must not need. A project with no package at the baseline version sets DisablePackageBaselineValidation to true.
+		-->
+		<PackageValidationBaselineVersion Condition=" '$(PackageValidationBaselineVersion)' == '' And '$(ApiBaselineVersion)' != '' And '$(ContinuousIntegrationBuild)' == 'true' ">$(ApiBaselineVersion)</PackageValidationBaselineVersion>
 
 		<EmbedAllSources Condition=" '$(EmbedAllSources)' == '' ">false</EmbedAllSources>
 		<EmbedUntrackedSources Condition=" '$(EmbedUntrackedSources)' == '' ">true</EmbedUntrackedSources>
