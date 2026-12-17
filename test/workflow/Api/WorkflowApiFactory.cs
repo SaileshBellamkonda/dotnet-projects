@@ -46,10 +46,10 @@ namespace GoldBull.Workflow.Api;
 	Justification = "Reused from Workflow.Store.Http.Tests and the workflow Selenium projects via ProjectReference.")]
 public sealed class WorkflowApiFactory : WebApplicationFactory<Program>
 {
-	/// <summary>A connection string that parses but is never opened.</summary>
+	/// <summary>A connection string that parses and reaches nothing: the startup schema check fails on it at once, with no network wait.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
 		Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
-	public const string UNUSED_CONNECTION_STRING = "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused";
+	public const string UNUSED_CONNECTION_STRING = "Host=/nonexistent/unused;Database=unused;Username=unused;Password=unused";
 
 	private const string ENVIRONMENT_VARIABLE = "ASPNETCORE_ENVIRONMENT";
 

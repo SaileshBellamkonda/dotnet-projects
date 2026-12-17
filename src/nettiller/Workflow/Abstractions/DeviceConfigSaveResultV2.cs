@@ -17,4 +17,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceConfigSaveRequestV2"/>
-public record DeviceConfigSaveResultV2(bool Saved, TimeSpan Duration = default) : BaseResult;
+public sealed record DeviceConfigSaveResultV2(bool Saved, TimeSpan Duration = default) : BaseResult;

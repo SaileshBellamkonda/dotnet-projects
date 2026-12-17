@@ -591,10 +591,6 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 
 ### Package Management Rules
 
-- `NuGet_AotSmoke_ILCompilerPack_Version` (10.0.14) is a property in `Directory.Packages.props`, not a `PackageVersion`
-  item. The `PinIlCompilerPack` target of the native-AOT smoke host reads it to raise the compiler pack that the SDK
-  bundles when that one is older. A later SDK keeps its own pack, which matches its runtime pack; the compiler refuses a
-  newer runtime. Remove the property and the target when the SDK floor of `global.json` bundles 10.0.14 or later.
 - `Release` builds are packable and pack on build (`GeneratePackageOnBuild`); `Debug` and `ReleaseLocal` do not.
 - A package carries the portable PDB of each of its assemblies beside it, with the generated (untracked) sources
   embedded and a SourceLink map for the rest; no symbol package (`.snupkg`) is produced. A project that packs an assembly
@@ -612,13 +608,14 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 - The `README.md` in a packable project's folder is packed as the package's read-me
   (`build/BeforeMicrosoftNETSdkTargets.props`); a project that sets `PackageReadmeFile` itself packs its own item.
   `PackageDescriptionRuleTests` and `Test-PackageContent.ps1` fail for a package without one.
-- The three PostgreSQL store packages carry their schema scripts under `database/postgresql/`, linked from the
-  repository's folder by their project files and listed in `package-content.json`.
+- The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
+  schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
 - Internal `GoldBull.*` package dependencies generated from a `ProjectReference` are bounded to
-  `[currentVersion,nextMajor.0.0-0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the
-  mechanism and the build-failing guard); it needs no per-project changes, and all packable projects share one
-  solution-wide version.
+  `[currentVersion,nextMajor.0.0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the
+  mechanism and the build-failing guard); the upper bound is stable, because nuget.org rejects a prerelease one (the pack fails on it), so
+  the range also admits prereleases of the next major. It needs no per-project changes, and all packable projects share
+  one solution-wide version.
 - `CodeTools` (the log-message generator) is an **analyzer package**, `GoldBull.CodeTools`: a development dependency whose
   assembly and PDB are packed to `analyzers/dotnet/cs` (no `lib/`), with no dependency of its own, and with its
   `build/Project.targets` packed as `build/GoldBull.CodeTools.targets`. Inside this repository it reaches every project as the

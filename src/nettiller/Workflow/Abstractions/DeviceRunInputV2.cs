@@ -16,7 +16,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// fails with a retriable code is run again according to <see cref="Retry"/>; whether a failure after a command was sent is
 /// retriable depends on what the spec declares (<see cref="CommandRunSpecV2.Intent"/>).
 /// </remarks>
-public record DeviceRunInputV2(DeviceTargetV2 Target, CommandRunSpecV2 Spec) : BaseInput
+public sealed record DeviceRunInputV2(DeviceTargetV2 Target, CommandRunSpecV2 Spec) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the retry policy for the batch step.

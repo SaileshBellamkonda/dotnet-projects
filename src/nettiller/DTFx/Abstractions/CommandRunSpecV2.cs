@@ -16,7 +16,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// Every command is persisted verbatim in the DTFx orchestration history, so never interpolate a secret into a command.
 /// </para>
 /// </remarks>
-public record CommandRunSpecV2(IReadOnlyList<string> Commands)
+public sealed record CommandRunSpecV2(IReadOnlyList<string> Commands)
 {
 	/// <summary>
 	/// Gets or sets flags controlling parsing, output capture, and failure behavior, applied to every command.

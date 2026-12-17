@@ -22,7 +22,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// The workflow returns a <see cref="ConfigPushResultV2"/> and never faults on a device-level failure.
 /// </para>
 /// </remarks>
-public record ConfigPushInputV2(DeviceTargetV2 Target, ConfigChangeV2 Change) : BaseInput
+public sealed record ConfigPushInputV2(DeviceTargetV2 Target, ConfigChangeV2 Change) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the retry policy for the read-only steps.

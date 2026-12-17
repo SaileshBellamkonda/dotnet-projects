@@ -18,4 +18,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceConfigCommitRequestV2"/>
-public record DeviceConfigCommitResultV2(bool Committed, TimeSpan Duration = default) : BaseResult;
+public sealed record DeviceConfigCommitResultV2(bool Committed, TimeSpan Duration = default) : BaseResult;

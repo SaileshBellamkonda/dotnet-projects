@@ -6,12 +6,12 @@
 namespace GoldBull.OpsRotaPlus.Store;
 
 /// <summary>
-/// Starts a real PostgreSQL 16 container once per test collection and applies <c>core.pgsql</c> then
-/// <c>opsrotaplus.pgsql</c>, exposing an <see cref="NpgsqlDataSource"/> every test in the collection shares.
+/// Starts a real PostgreSQL 16 container once per test collection and applies the <c>core</c> scripts and then the
+/// <c>opsrotaplus</c> scripts, exposing an <see cref="NpgsqlDataSource"/> every test in the collection shares.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>opsrotaplus.pgsql</c> self-validates at load time that <c>core.pgsql</c> already ran (checks for the
+/// The <c>opsrotaplus</c> scripts self-validate at load time that the <c>core</c> scripts already ran (check for the
 /// <c>core</c> schema, <c>core.update_audit_columns()</c>, <c>core.users</c>, etc.) - order matters here, not just
 /// completeness.
 /// </para>
@@ -24,7 +24,7 @@ namespace GoldBull.OpsRotaPlus.Store;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "Test fixture consumed via xUnit's ICollectionFixture, which requires a public type.")]
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-	Justification = "The executed text is this repo's own core.pgsql/opsrotaplus.pgsql schema scripts, read from disk, never user input.")]
+	Justification = "The executed text is this repo's own core and opsrotaplus schema scripts, read from disk, never user input.")]
 public sealed class OpsRotaPlusPostgreSqlContainerFixture : IAsyncLifetime
 {
 	private const string SOLUTION_FILE_NAME = "dotnet-projects.slnx";
@@ -83,24 +83,20 @@ public sealed class OpsRotaPlusPostgreSqlContainerFixture : IAsyncLifetime
 		_container = _containerFactory();
 		await _container.StartAsync().ConfigureAwait(false);
 
-		string coreSql = await ReadSchemaScriptAsync("core.pgsql").ConfigureAwait(false);
-		string opsRotaPlusSql = await ReadSchemaScriptAsync("opsrotaplus.pgsql").ConfigureAwait(false);
-
 		NpgsqlConnection setupConnection = new(_container.GetConnectionString());
 		await using (setupConnection.ConfigureAwait(false))
 		{
 			await setupConnection.OpenAsync().ConfigureAwait(false);
-
-			NpgsqlCommand coreCommand = new(coreSql, setupConnection);
-			await using (coreCommand.ConfigureAwait(false))
+			foreach (string schema in new[] { "core", "opsrotaplus" })
 			{
-				await coreCommand.ExecuteNonQueryAsync().ConfigureAwait(false);
-			}
-
-			NpgsqlCommand opsRotaPlusCommand = new(opsRotaPlusSql, setupConnection);
-			await using (opsRotaPlusCommand.ConfigureAwait(false))
-			{
-				await opsRotaPlusCommand.ExecuteNonQueryAsync().ConfigureAwait(false);
+				foreach (string script in await ReadSchemaScriptsAsync(schema).ConfigureAwait(false))
+				{
+					NpgsqlCommand command = new(script, setupConnection);
+					await using (command.ConfigureAwait(false))
+					{
+						await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+					}
+				}
 			}
 		}
 
@@ -118,12 +114,27 @@ public sealed class OpsRotaPlusPostgreSqlContainerFixture : IAsyncLifetime
 		_dataSource = dataSourceBuilder.Build();
 	}
 
-	/// <summary>Reads a schema script from the repository's <c>database/postgresql</c> directory.</summary>
-	/// <param name="fileName">The file name of the script, for example <c>opsrotaplus.pgsql</c>.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns the text of the script.</returns>
-	public static Task<string> ReadSchemaScriptAsync(string fileName, CancellationToken cancellationToken = default)
-		=> File.ReadAllTextAsync(Path.Combine(FindRepositoryRoot(), "database", "postgresql", fileName), cancellationToken);
+	/// <summary>Reads the scripts of one schema of this repository, in the order of their numbers.</summary>
+	/// <param name="schema">The schema's folder name under <c>database/postgresql</c>.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the text of each script, lowest number first.</returns>
+	public static async Task<IReadOnlyList<string>> ReadSchemaScriptsAsync(string schema, CancellationToken cancellationToken = default)
+	{
+		string folder = Path.Combine(FindRepositoryRoot(), "database", "postgresql", schema);
+		string[] paths = [.. Directory.GetFiles(folder, "*.pgsql").OrderBy(static path => int.Parse(Path.GetFileName(path).Split('-')[0], CultureInfo.InvariantCulture))];
+		if (paths.Length == 0)
+		{
+			throw new InvalidOperationException($"No schema script in '{folder}'.");
+		}
+
+		List<string> scripts = [];
+		foreach (string path in paths)
+		{
+			scripts.Add(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
+		}
+
+		return scripts;
+	}
 
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()

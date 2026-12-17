@@ -45,13 +45,6 @@
 		<NuGet_Refit_Version>18.2.1</NuGet_Refit_Version>
 		<NuGet_Roslynator_Version>5.1.0</NuGet_Roslynator_Version>
 		<NuGet_XUnit_V3_Version>4.0.4</NuGet_XUnit_V3_Version>
-		<!--
-			Microsoft.DotNet.ILCompiler pack version for the native-AOT smoke host only (read by its PinIlCompilerPack
-			target, which applies it when the SDK bundles an older one). The pack of SDK 10.0.401 (10.0.12) raises NU1903
-			(GHSA-p3jp-9v83-76w9), and a PackageVersion item for the pack fails restore (NU1009), so that project overrides
-			the SDK's pack metadata instead. Remove this property and the target when the SDK floor of global.json bundles 10.0.14 or later.
-		-->
-		<NuGet_AotSmoke_ILCompilerPack_Version>10.0.14</NuGet_AotSmoke_ILCompilerPack_Version>
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
@@ -102,12 +95,13 @@
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Http" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(NuGet_Microsoft_Extensions_Version)" />
-		<PackageVersion Include="Microsoft.Graph" Version="6.7.0" />
+		<PackageVersion Include="Microsoft.Graph" Version="6.12.0" />
 		<PackageVersion Include="Npgsql" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.DependencyInjection" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />

@@ -2,13 +2,14 @@
 -- OpsRotaPlus Schema - On-Call Rotation, Escalation and Automation System
 -- Purpose:        Assignment groups, shift rosters, escalation matrices and automation rules for on-call rotation and
 --                 incident management.
--- Version:        2.5.0
--- Dependencies:   core.pgsql (schema core, role goldbull_owner, core.get_actor(),
---                 core.update_audit_columns(), core.users, core.groups). It creates the
+-- Version:        2.6.0
+-- Dependencies:   the core scripts, database/postgresql/core, at core version 1 or later (schema core, role
+--                 goldbull_owner, core.get_actor(), core.update_audit_columns(), core.get_version(),
+--                 core.schema_versions, core.users, core.groups). It creates the
 --                 uuid-ossp (uuid_generate_v4() keys) and btree_gist (shift overlap exclusion) extensions.
 --                 Run it as a superuser, or as a role that is already a member of goldbull_owner and may create schemas
 --                 in the database and extensions.
--- Last Updated:   2026-12-08
+-- Last Updated:   2026-12-16
 -- ====================================================================================================
 
 -- ====================================================================================================
@@ -24,20 +25,47 @@ BEGIN
 
 	IF to_regnamespace('core') IS NULL
 		OR to_regrole('goldbull_owner') IS NULL THEN
-		RAISE EXCEPTION 'The opsrotaplus schema requires the core schema and its owner role. Run core.pgsql first.'
-			USING ERRCODE = 'undefined_object';
+		RAISE EXCEPTION 'The opsrotaplus schema requires the core schema and its owner role. Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
 	END IF;
 
 	IF to_regprocedure('core.get_actor()') IS NULL
 		OR to_regprocedure('core.update_audit_columns()') IS NULL THEN
-		RAISE EXCEPTION 'The opsrotaplus schema requires core.get_actor() and core.update_audit_columns(). Run core.pgsql first.'
-			USING ERRCODE = 'undefined_function';
+		RAISE EXCEPTION 'The opsrotaplus schema requires core.get_actor() and core.update_audit_columns(). Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
 	END IF;
 
 	IF to_regclass('core.users') IS NULL
 		OR to_regclass('core.groups') IS NULL THEN
-		RAISE EXCEPTION 'The opsrotaplus schema requires the tables core.users and core.groups. Run core.pgsql first.'
-			USING ERRCODE = 'undefined_table';
+		RAISE EXCEPTION 'The opsrotaplus schema requires the tables core.users and core.groups. Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
+	END IF;
+
+	-- Existence has its own IF: an expression that names a missing function fails.
+	IF to_regprocedure('core.get_version()') IS NULL
+		OR to_regclass('core.schema_versions') IS NULL THEN
+		RAISE EXCEPTION 'The opsrotaplus schema requires core version 1 or later, and core records no version. Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
+	END IF;
+
+	IF core.get_version() < 1 THEN
+		RAISE EXCEPTION 'The opsrotaplus schema requires core version 1 or later, not %. Run the core scripts (database/postgresql/core) first.', core.get_version()
+			USING ERRCODE = 'SV002';
+	END IF;
+END
+$BODY$;
+
+-- ====================================================================================================
+-- Order Verification
+-- ====================================================================================================
+-- A newer schema is refused, because this script would replace its routines with older ones
+DO $BODY$
+BEGIN
+	IF to_regprocedure('opsrotaplus.get_version()') IS NOT NULL THEN
+		IF opsrotaplus.get_version() NOT IN (0, 1) THEN
+			RAISE EXCEPTION 'Script opsrotaplus/00001-baseline.pgsql is out of order: the opsrotaplus schema is at version %.', opsrotaplus.get_version()
+				USING ERRCODE = 'SV001';
+		END IF;
 	END IF;
 END
 $BODY$;
@@ -51,6 +79,26 @@ CREATE SCHEMA IF NOT EXISTS opsrotaplus AUTHORIZATION goldbull_owner;
 ALTER SCHEMA opsrotaplus OWNER TO goldbull_owner;
 COMMENT ON SCHEMA opsrotaplus
 	IS 'OpsRotaPlus: assignment groups, shift rosters, escalation matrices and automation rules.';
+
+-- ====================================================================================================
+-- Function	:opsrotaplus.get_version
+-- Purpose	:The version of the opsrotaplus schema: the highest script number recorded for it in core.schema_versions.
+-- Usage	:Checked by the order guard of each opsrotaplus script and by a client that needs a version. SECURITY DEFINER,
+-- 			 so that a caller needs no right on core.
+-- Returns	:The version (INTEGER), 0 when no script is recorded.
+-- ====================================================================================================
+CREATE OR REPLACE FUNCTION opsrotaplus.get_version()
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = opsrotaplus, pg_temp
+AS $BODY$
+	SELECT COALESCE(max(sv.version), 0) FROM core.schema_versions AS sv WHERE sv.schema_name = 'opsrotaplus';
+$BODY$;
+
+COMMENT ON FUNCTION opsrotaplus.get_version()
+	IS 'The highest opsrotaplus script number recorded in core.schema_versions, 0 when none is.';
 
 -- ====================================================================================================
 -- Extension	:uuid-ossp
@@ -809,9 +857,9 @@ COMMENT ON TRIGGER tr_automation_rules_audit_columns
 -- ====================================================================================================
 -- Ownership and privileges	:the opsrotaplus routines
 -- Purpose	:Gives every routine of the opsrotaplus schema to goldbull_owner, and revokes EXECUTE from PUBLIC on each
--- 			 SECURITY DEFINER one (see core.pgsql). The schema has none today: the escalation target trigger function is
--- 			 SECURITY INVOKER. The routine list comes from pg_proc, so a routine added above is covered, and re-running the
--- 			 script is harmless.
+-- 			 SECURITY DEFINER one (see the core scripts). get_version() is the only one: the escalation target trigger
+-- 			 function is SECURITY INVOKER. The routine list comes from pg_proc, so a routine added above is covered, and
+-- 			 re-running the script is harmless.
 -- 			 The only dynamic text is the catalog's own routine signature, never caller input.
 -- ====================================================================================================
 DO $BODY$
@@ -837,3 +885,10 @@ BEGIN
 	END LOOP;
 END;
 $BODY$;
+
+-- ====================================================================================================
+-- Version history	:the last statement of the script, so that a run that fails partway records nothing.
+-- ====================================================================================================
+INSERT INTO core.schema_versions (schema_name, version, script)
+VALUES ('opsrotaplus', 1, '00001-baseline.pgsql')
+ON CONFLICT DO NOTHING;

@@ -34,8 +34,8 @@
 
 	<!-- The scripts the demo applies to the container it starts. It runs none against a database it is given. -->
 	<ItemGroup Label="Schema scripts">
-		<None Include="..\..\..\database\postgresql\core.pgsql" Link="database\core.pgsql" CopyToOutputDirectory="PreserveNewest" />
-		<None Include="..\..\..\database\postgresql\workflow.pgsql" Link="database\workflow.pgsql" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\database\postgresql\core\*.pgsql" Link="database\core\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\database\postgresql\workflow\*.pgsql" Link="database\workflow\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

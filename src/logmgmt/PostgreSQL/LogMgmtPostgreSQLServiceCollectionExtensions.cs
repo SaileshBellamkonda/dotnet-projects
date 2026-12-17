@@ -79,6 +79,11 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 	/// <b>Usage:</b> Call this method during application startup after registering <see cref="NpgsqlDataSource"/>.
 	/// For keyed scenarios, ensure the data source is registered with the same service key.
 	/// </para>
+	/// <para>
+	/// Also registers a check that runs when the host starts, once per data source: a <c>logging</c> schema older than the log store
+	/// needs fails the start with an <see cref="InvalidOperationException"/>. A database that cannot be asked, for example one that
+	/// is unreachable or a role without the grant, only logs a warning. A process without a generic host is not checked.
+	/// </para>
 	/// </remarks>
 	/// <example>
 	/// <para><b>Non-Keyed Registration:</b></para>
@@ -135,6 +140,8 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 		{
 			services.TryAddSingleton<ILogRepository, LogRepository>();
 		}
+
+		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);
 
 		return services;
 	}

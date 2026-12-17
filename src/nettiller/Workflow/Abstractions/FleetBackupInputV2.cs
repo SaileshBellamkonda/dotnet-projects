@@ -17,7 +17,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// Each device runs in its own child workflow (<see cref="NetTillerWorkflowConstants.WORKFLOW_CONFIG_BACKUP_NAME"/>). The
 /// fleet result carries hashes and a changed flag per device, never configuration text.
 /// </remarks>
-public record FleetBackupInputV2(IReadOnlyList<DeviceTargetV2> Targets) : BaseInput
+public sealed record FleetBackupInputV2(IReadOnlyList<DeviceTargetV2> Targets) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets which configurations to read on every device.

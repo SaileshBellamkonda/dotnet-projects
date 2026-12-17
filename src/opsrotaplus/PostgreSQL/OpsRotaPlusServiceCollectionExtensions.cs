@@ -37,6 +37,11 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 	/// tool columns are text, read and written as the label strings, and the JSONB columns map to <see cref="JsonNode"/>, which Npgsql
 	/// reads and writes without <c>EnableDynamicJson</c>.
 	/// </para>
+	/// <para>
+	/// Also registers a check that runs when the host starts, once per data source: a <c>opsrotaplus</c> schema older than the rota store
+	/// needs fails the start with an <see cref="InvalidOperationException"/>. A database that cannot be asked, for example one that
+	/// is unreachable or a role without the grant, only logs a warning. A process without a generic host is not checked.
+	/// </para>
 	/// </remarks>
 	/// <example>
 	/// <code>
@@ -80,6 +85,8 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 		{
 			serviceDescriptors.TryAddSingleton<IOpsRotaPlusDataOperations, OpsRotaPlusDataOperations>();
 		}
+
+		SchemaVersionCheck.Register(serviceDescriptors, npgsqlDataSourceServiceKey);
 
 		// Return the service collection for method chaining
 		return serviceDescriptors;

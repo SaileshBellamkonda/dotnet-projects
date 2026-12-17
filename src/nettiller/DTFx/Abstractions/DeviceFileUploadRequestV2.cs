@@ -18,7 +18,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceFileTransferResultV2"/>
-public record DeviceFileUploadRequestV2(string RemotePath, DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceFileUploadRequestV2(string RemotePath, DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the source path on the worker's file system, relative to the worker's configured transfer root.

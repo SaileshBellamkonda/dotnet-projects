@@ -17,7 +17,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// The devices that were not attempted are exactly the input targets after the first <c>Devices.Count</c> ones.
 /// </para>
 /// </remarks>
-public record FleetSummaryV2(int Total, IReadOnlyList<FleetDeviceEntryV2> Devices)
+public sealed record FleetSummaryV2(int Total, IReadOnlyList<FleetDeviceEntryV2> Devices)
 {
 	/// <summary>
 	/// Gets or sets the number of devices whose entry is not failed.

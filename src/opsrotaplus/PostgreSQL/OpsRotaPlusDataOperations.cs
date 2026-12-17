@@ -2951,7 +2951,7 @@ internal sealed class OpsRotaPlusDataOperations(
 	/// Maps a <see cref="NotificationType"/> to the label <c>opsrotaplus.escalation_matrix.notification_type</c> stores.
 	/// </summary>
 	/// <remarks>
-	/// The labels are the lowercase snake_case spellings of the members (see <c>opsrotaplus.pgsql</c>).
+	/// The labels are the lowercase snake_case spellings of the members (see the opsrotaplus schema scripts).
 	/// </remarks>
 	private static string ToPostgresLabel(NotificationType notificationType) => notificationType switch
 	{

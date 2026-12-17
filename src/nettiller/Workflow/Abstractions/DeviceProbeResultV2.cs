@@ -26,7 +26,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <see cref="HostKeyFingerprintSha256"/> is public key material and is safe to persist in the workflow history.
 /// </remarks>
 /// <seealso cref="DeviceProbeRequestV2"/>
-public record DeviceProbeResultV2(
+public sealed record DeviceProbeResultV2(
 	bool Connected,
 	string Host,
 	int Port,

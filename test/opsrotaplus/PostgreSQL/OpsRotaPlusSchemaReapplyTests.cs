@@ -6,7 +6,7 @@
 namespace GoldBull.OpsRotaPlus.Store;
 
 /// <summary>
-/// Applies <c>core.pgsql</c> and then <c>opsrotaplus.pgsql</c> a second time to the database the fixture built, as an
+/// Applies the <c>core</c> scripts and then the <c>opsrotaplus</c> scripts a second time to the database the fixture built, as an
 /// operator who runs the setup again does: both scripts are written to be re-run, and the fixture builds an empty
 /// database once.
 /// </summary>
@@ -32,14 +32,9 @@ public sealed class OpsRotaPlusSchemaReapplyTests(OpsRotaPlusPostgreSqlContainer
 		string[] before = await ReadShapeAsync(cancellationToken).ConfigureAwait(true);
 		Assert.NotEmpty(before);
 
-		foreach (string fileName in new[] { "core.pgsql", "opsrotaplus.pgsql" })
+		foreach (string schema in new[] { "core", "opsrotaplus" })
 		{
-			string script = await OpsRotaPlusPostgreSqlContainerFixture.ReadSchemaScriptAsync(fileName, cancellationToken).ConfigureAwait(true);
-			NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
-			await using (apply.ConfigureAwait(false))
-			{
-				_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(true);
-			}
+			await SchemaScripts.ReapplyAsync(fixture.DataSource, schema, cancellationToken).ConfigureAwait(true);
 		}
 
 		string[] after = await ReadShapeAsync(cancellationToken).ConfigureAwait(true);

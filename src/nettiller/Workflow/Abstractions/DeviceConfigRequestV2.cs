@@ -24,7 +24,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <seealso cref="DeviceConfigResultV2"/>
 /// <seealso cref="DeviceConfigOptions"/>
 /// <seealso cref="DeviceConfigGuardV2"/>
-public record DeviceConfigRequestV2(IReadOnlyList<string> Commands, DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets flags controlling saving, committing, output capture, and failure behavior.

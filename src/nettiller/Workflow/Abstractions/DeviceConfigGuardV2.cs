@@ -35,4 +35,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceConfigRequestV2"/>
-public record DeviceConfigGuardV2(string Command, string? SkipIfMatches = null, string? RequireMatches = null);
+public sealed record DeviceConfigGuardV2(string Command, string? SkipIfMatches = null, string? RequireMatches = null);

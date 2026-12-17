@@ -13,4 +13,4 @@ namespace GoldBull.NetTiller.DTFx;
 /// <c>GoldBull.NetTiller.Core.Detection.DeviceTypeMatch</c>.
 /// </remarks>
 /// <seealso cref="DeviceDetectResultV2"/>
-public record DeviceTypeCandidateV2(string DeviceType, int Accuracy);
+public sealed record DeviceTypeCandidateV2(string DeviceType, int Accuracy);

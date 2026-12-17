@@ -6,12 +6,12 @@
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// Applies <c>workflow.pgsql</c> a second time to the database the fixture built, as an operator who runs the setup again
-/// does: the script is written to be re-run, and nothing else in the suite re-applies it, because the fixture builds an
+/// Applies the <c>workflow</c> scripts numbered at or above the recorded version a second time to the database the fixture built, as an operator who runs the setup again
+/// does: the scripts are written to be re-run, and nothing else in the suite re-applies it, because the fixture builds an
 /// empty database once.
 /// </summary>
 /// <remarks>
-/// The script carries no statements that upgrade a database from an earlier version, so re-running the version a
+/// The scripts carry no statements that upgrade a database from an earlier version, so re-running the version a
 /// database already has must change nothing. A routine whose signature changes without a <c>DROP</c> of the old one
 /// would leave a second overload behind, which is why the test compares the routines by their signatures and not by their
 /// number alone.
@@ -22,25 +22,20 @@ namespace GoldBull.Workflow.Store;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-	Justification = "The executed text is this repo's own workflow.pgsql, read from disk, and fixed literals; nothing is user input.")]
+	Justification = "The executed text is this repo's own workflow schema scripts, read from disk, and fixed literals; nothing is user input.")]
 public sealed class PostgreSqlSchemaReapplyTests(PostgreSqlContainerFixture fixture)
 {
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task WorkflowScript_AppliedASecondTime_Succeeds_AndLeavesTheSchemaAsItWas()
+	public async Task WorkflowScripts_AppliedASecondTime_Succeed_AndLeaveTheSchemaAsItWas()
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
-		string script = await PostgreSqlContainerFixture.ReadSchemaScriptAsync("workflow.pgsql", ct).ConfigureAwait(true);
 		SchemaShape before = await ReadShapeAsync(ct).ConfigureAwait(true);
 		Assert.NotEmpty(before.Routines);
 		Assert.NotEmpty(before.Relations);
 		Assert.NotEmpty(before.Columns);
 
-		NpgsqlCommand apply = fixture.DataSource.CreateCommand(script);
-		await using (apply.ConfigureAwait(false))
-		{
-			_ = await apply.ExecuteNonQueryAsync(ct).ConfigureAwait(true);
-		}
+		await SchemaScripts.ReapplyAsync(fixture.DataSource, "workflow", ct).ConfigureAwait(true);
 
 		SchemaShape after = await ReadShapeAsync(ct).ConfigureAwait(true);
 		Assert.Equal(before.Routines, after.Routines);

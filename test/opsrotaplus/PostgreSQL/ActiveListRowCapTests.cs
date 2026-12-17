@@ -111,7 +111,7 @@ public sealed class ActiveListRowCapTests(OpsRotaPlusPostgreSqlContainerFixture 
 				[.. (await dataOperations.GetActiveAutomationRulesAsync(cancellationToken).ConfigureAwait(false)).Select(rule => rule.Id)],
 		};
 
-	/// <summary>Creates an empty database in the shared container and applies the two schema scripts to it.</summary>
+	/// <summary>Creates an empty database in the shared container and applies the scripts of the two schemas to it.</summary>
 	private async Task<NpgsqlDataSource> CreateDatabaseAsync(CancellationToken cancellationToken)
 	{
 		string database = $"row_cap_{Guid.NewGuid():N}";
@@ -123,13 +123,15 @@ public sealed class ActiveListRowCapTests(OpsRotaPlusPostgreSqlContainerFixture 
 
 		NpgsqlConnectionStringBuilder connectionString = new(fixture.ConnectionString) { Database = database };
 		NpgsqlDataSource dataSource = new NpgsqlDataSourceBuilder(connectionString.ConnectionString).Build();
-		foreach (string fileName in new[] { "core.pgsql", "opsrotaplus.pgsql" })
+		foreach (string schema in new[] { "core", "opsrotaplus" })
 		{
-			string script = await OpsRotaPlusPostgreSqlContainerFixture.ReadSchemaScriptAsync(fileName, cancellationToken).ConfigureAwait(false);
-			NpgsqlCommand apply = dataSource.CreateCommand(script);
-			await using (apply.ConfigureAwait(false))
+			foreach (string script in await OpsRotaPlusPostgreSqlContainerFixture.ReadSchemaScriptsAsync(schema, cancellationToken).ConfigureAwait(false))
 			{
-				_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+				NpgsqlCommand apply = dataSource.CreateCommand(script);
+				await using (apply.ConfigureAwait(false))
+				{
+					_ = await apply.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+				}
 			}
 		}
 

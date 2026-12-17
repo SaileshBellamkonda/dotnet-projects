@@ -28,7 +28,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// input is rejected.
 /// </para>
 /// </remarks>
-public record FleetPushInputV2(IReadOnlyList<DeviceTargetV2> Targets, ConfigChangeV2 Change) : BaseInput
+public sealed record FleetPushInputV2(IReadOnlyList<DeviceTargetV2> Targets, ConfigChangeV2 Change) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the number of devices changed one at a time before the first wave.

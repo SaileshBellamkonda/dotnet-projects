@@ -19,6 +19,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 - [Row-Lock Order](#row-lock-order)
 - [Partitioned Tables](#partitioned-tables)
 - [Script Execution Order](#script-execution-order)
+- [Adding a Script](#adding-a-script)
 - [Security](#security)
 - [Extensions Used](#extensions-used)
 
@@ -26,7 +27,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 
 | Schema | Holds |
 |--------|-------|
-| `core` | Shared objects: extensions, the audit functions and the row-access table, `users`, `groups`, `group_members`, `applications` |
+| `core` | Shared objects: extensions, the audit functions and the row-access table, the schema version history, `users`, `groups`, `group_members`, `applications` |
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
 | `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers |
@@ -45,7 +46,7 @@ exception: a name that is a reserved word and had to be quoted may be renamed.
 **Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
 `uuidv7()` is not used while 16 is the minimum.
 
-**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. `core.pgsql` creates it
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. The core scripts create it
 behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
 neither create it nor grant it anything.
 
@@ -94,6 +95,7 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 
 | Table | Notes |
 |-------|-------|
+| `core.schema_versions` | One row for each script that ran; `applied_at` and `applied_by` stand in for `created_at` and `created_by` |
 | `logging.logs` | A trigger rejects `UPDATE` and `DELETE`, for the owner too; the application role needs `INSERT` and `SELECT` only. Retention removes whole partitions |
 | `workflow.log_entries` | Rows are removed with their `workflow.log_streams` row |
 | `workflow.history` | Also [hot-path](#hot-path-runtime-tables) |
@@ -108,7 +110,7 @@ The exemption, its criteria and where it must be declared are the skill's "Hot-p
 exhaustive: adding a table to it requires the same review as changing this document. `SqlStandardsConformanceTests` holds
 a copy of this list, of the audited tables and of the append-only tables, so they change together.
 
-**How `workflow.pgsql` applies row-access auditing** (its schema header says the same):
+**How the `workflow` scripts apply row-access auditing** (the schema header says the same):
 
 - The hot-path tables are exempt on their own runtime-dispatch read and write path only. Every field of theirs that a
   person or an API can read is also reachable through an audited `fn_*` function.
@@ -221,6 +223,33 @@ The rules are the skill's partitioning reference. These tables are partitioned b
 ## Script Execution Order
 
 Moved to [database-setup.md](../guide/database-setup.md#script-execution-order).
+
+## Adding a Script
+
+A schema lives in `database/postgresql/<schema>/`, one folder per schema, as numbered scripts. From the stable 3.0.0 a
+published script is frozen; until then a baseline may be edited. What an operator sees of the version history, its
+functions and its errors is in [database setup](../guide/database-setup.md#schema-versions).
+
+A change is a new file `nnnnn-<slug>.pgsql` with the next number, without a gap, and the usual header, which names the
+`core` version it needs. [`next-script.pgsql`](../../test/workflow/Store/PostgreSQL/SchemaVersions/next-script.pgsql),
+a throwaway script of the version tests, shows the shape. In this order:
+
+1. **Dependency guard**, `SV002`: `core.get_version()` and `core.schema_versions` exist, then `core.get_version()` is at
+   least the version needed. Test existence in an `IF` of its own, before the expression that reads the object.
+2. **Order guard**, `SV001`, before the first change: `<schema>.get_version()` exists and returns the previous number or
+   the script's own.
+3. **The change**, re-runnable and without `BEGIN` or `COMMIT`. A script that creates routines repeats the ownership and
+   `REVOKE` block: the baseline's block does not run again.
+4. **History row**, the last statement, so that a run that fails partway records nothing:
+
+   ```sql
+   INSERT INTO core.schema_versions (schema_name, version, script)
+   VALUES ('<schema>', 2, '00002-<slug>.pgsql')
+   ON CONFLICT DO NOTHING;
+   ```
+
+`<schema>.get_version()` reads the history, so a new script does not redefine it. List the new file in
+`package-content.json`, under each package that carries the schema; the store projects pick it up by `*.pgsql`.
 
 ## Security
 

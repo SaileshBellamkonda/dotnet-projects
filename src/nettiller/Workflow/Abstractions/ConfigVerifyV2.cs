@@ -36,7 +36,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// output of <see cref="Commands"/> small (for example <c>show running-config | include ntp</c>) or raise the worker's limits.
 /// </para>
 /// </remarks>
-public record ConfigVerifyV2(IReadOnlyList<string> Commands, IReadOnlyList<string> ExpectPatterns)
+public sealed record ConfigVerifyV2(IReadOnlyList<string> Commands, IReadOnlyList<string> ExpectPatterns)
 {
 	/// <summary>
 	/// Gets or sets regular expressions that must not match the combined output.

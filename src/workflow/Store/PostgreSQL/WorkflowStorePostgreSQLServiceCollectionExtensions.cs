@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Store.Internal;
+
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
@@ -59,11 +61,16 @@ public static class WorkflowStorePostgreSQLServiceCollectionExtensions
 	/// <remarks>
 	/// <para>
 	/// Prerequisite: an <see cref="NpgsqlDataSource"/> must already be registered in the DI container (either as
-	/// default or keyed), and the target database must already have <c>workflow.pgsql</c> applied.
+	/// default or keyed), and the target database must already have the workflow scripts applied.
 	/// </para>
 	/// <para>
 	/// The options are checked when the store is resolved: a value <see cref="PostgreSqlWorkflowStoreOptions"/> documents as
 	/// refused throws an <see cref="InvalidOperationException"/> that names the property.
+	/// </para>
+	/// <para>
+	/// Also registers a check that runs when the host starts, once per data source: a <c>workflow</c> schema older than the store
+	/// needs fails the start with a <see cref="WorkflowStoreConfigurationException"/>. A database that cannot be asked, for example one
+	/// that is unreachable or a role without the grant, only logs a warning. A process without a generic host is not checked.
 	/// </para>
 	/// </remarks>
 	/// <example>
@@ -122,6 +129,8 @@ public static class WorkflowStorePostgreSQLServiceCollectionExtensions
 			services.TryAddSingleton(sp => CreateStore(sp, sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IOptions<PostgreSqlWorkflowStoreOptions>>().Value, serviceKey: null));
 			services.TryAddSingleton<IWorkflowStore>(sp => sp.GetRequiredService<PostgreSqlWorkflowStore>());
 		}
+
+		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);
 
 		return services;
 	}

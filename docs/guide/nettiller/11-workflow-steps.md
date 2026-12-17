@@ -435,8 +435,8 @@ patterns):
   carry no version suffix (`DeviceCommandOptions`, `DeviceConfigOptions`, `DeviceConfigSource`, `DeviceFailureKind`,
   `NetTillerRollbackOutcome`, `DeviceErrorCodes`).
 - Top-level step requests derive `GoldBull.Workflow.BaseInput`, results derive `GoldBull.Workflow.BaseResult`; shared
-  parts (`DeviceTargetV2`, `DeviceConfigGuardV2`, `ConfigChangeV2`, and so on) are plain positional records. Records
-  are not sealed.
+  parts (`DeviceTargetV2`, `DeviceConfigGuardV2`, `ConfigChangeV2`, and so on) are plain positional records. All
+  `V2` records are sealed.
 - Positional records for required members, `init` properties for optional ones. **No member typed `object`, an
   interface or an abstract type** (apart from the `AdditionalData` bag of the base types): every DTO must round-trip
   through the engine's default `IPayloadSerializer`, `JsonPayloadSerializer` (asserted for every DTO by

@@ -290,7 +290,7 @@ internal sealed record PostgreSqlResolution(NpgsqlDataSource? DataSource, bool I
 /// <summary>The real server: a throwaway PostgreSQL container of the chosen image with the core and workflow schemas applied, plus one warm-up host.</summary>
 /// <param name="image">The container image reference.</param>
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-	Justification = "The executed text is this repo's own core.pgsql/workflow.pgsql schema scripts, read from disk, never user input.")]
+	Justification = "The executed text is this repo's own core and workflow schema scripts, read from disk, never user input.")]
 internal sealed class ContainerPostgreSqlServer(string image) : IPostgreSqlServer
 {
 	private const string SOLUTION_FILE_NAME = "dotnet-projects.slnx";
@@ -313,25 +313,35 @@ internal sealed class ContainerPostgreSqlServer(string image) : IPostgreSqlServe
 		await container.StartAsync(cancellationToken).ConfigureAwait(false);
 
 		string repositoryRoot = FindRepositoryRoot();
-		string coreSql = await File.ReadAllTextAsync(Path.Combine(repositoryRoot, "database", "postgresql", "core.pgsql"), cancellationToken).ConfigureAwait(false);
-		string workflowSql = await File.ReadAllTextAsync(Path.Combine(repositoryRoot, "database", "postgresql", "workflow.pgsql"), cancellationToken).ConfigureAwait(false);
+		List<string> scripts = [];
+		foreach (string schema in new[] { "core", "workflow" })
+		{
+			// The number before the first '-' is the order of a schema's scripts.
+			string[] paths = [.. Directory.GetFiles(Path.Combine(repositoryRoot, "database", "postgresql", schema), "*.pgsql")
+				.OrderBy(static path => int.Parse(Path.GetFileName(path).Split('-')[0], CultureInfo.InvariantCulture))];
+			if (paths.Length == 0)
+			{
+				throw new InvalidOperationException($"No script for the schema '{schema}'.");
+			}
+
+			foreach (string path in paths)
+			{
+				scripts.Add(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
+			}
+		}
 
 		string connectionString = container.GetConnectionString();
 		NpgsqlConnection setupConnection = new(connectionString);
 		await using (setupConnection.ConfigureAwait(false))
 		{
 			await setupConnection.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-			NpgsqlCommand coreCommand = new(coreSql, setupConnection);
-			await using (coreCommand.ConfigureAwait(false))
+			foreach (string script in scripts)
 			{
-				_ = await coreCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-			}
-
-			NpgsqlCommand workflowCommand = new(workflowSql, setupConnection);
-			await using (workflowCommand.ConfigureAwait(false))
-			{
-				_ = await workflowCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+				NpgsqlCommand command = new(script, setupConnection);
+				await using (command.ConfigureAwait(false))
+				{
+					_ = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+				}
 			}
 		}
 

@@ -24,7 +24,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// Failure text on this record is short and bounded and never contains device output.
 /// </para>
 /// </remarks>
-public record PortDownResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
+public sealed record PortDownResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
 {
 	/// <summary>Gets or sets the device type the orchestration used.</summary>
 	/// <value>The resolved device type key, or <see langword="null"/> when it could not be resolved.</value>

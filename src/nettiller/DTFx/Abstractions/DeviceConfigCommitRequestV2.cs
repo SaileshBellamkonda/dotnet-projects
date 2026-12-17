@@ -20,7 +20,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceConfigCommitResultV2"/>
-public record DeviceConfigCommitRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceConfigCommitRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets a comment recorded with the commit.

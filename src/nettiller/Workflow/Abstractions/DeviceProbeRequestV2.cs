@@ -17,4 +17,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceProbeResultV2"/>
-public record DeviceProbeRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;
+public sealed record DeviceProbeRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;

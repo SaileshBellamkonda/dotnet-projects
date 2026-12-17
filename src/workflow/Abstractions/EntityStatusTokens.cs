@@ -21,7 +21,7 @@ namespace GoldBull.Workflow;
 /// </para>
 /// <para>
 /// <strong>These constants are the writer's half of a contract whose reader is SQL.</strong> The entity routines in
-/// <c>database/postgresql/workflow.pgsql</c> read the custom status as JSON and look for these three fields of the
+/// <c>database/postgresql/workflow</c> read the custom status as JSON and look for these three fields of the
 /// object: <c>entityExists</c> the boolean <c>true</c>, <c>lockedBy</c> a string, <c>backlogQueueSize</c> a number.
 /// The compiler cannot check that coupling, so the script names this type and <c>EntityStatusTokensTests</c> pins the
 /// spellings. Changing one without the other silently makes every entity invisible to every query. A status that is

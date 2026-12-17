@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// The result is a value, not an exception: a device that is unreachable, rejects a command, or times out is reported
 /// as <see cref="DeviceOutcome.Failed"/> with an <see cref="ErrorCode"/>.
 /// </remarks>
-public record DeviceRunResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
+public sealed record DeviceRunResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
 {
 	/// <summary>
 	/// Gets or sets the <see cref="DeviceErrorCodes"/> value describing the failure.

@@ -29,7 +29,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <see cref="DeviceErrorCodes.UNSUPPORTED"/>.
 /// </para>
 /// </remarks>
-public record DeviceConnectionOverrideV2(string? Host = null, int? Port = null, string? DeviceType = null)
+public sealed record DeviceConnectionOverrideV2(string? Host = null, int? Port = null, string? DeviceType = null)
 {
 	/// <summary>Gets the key that the session sends for Enter.</summary>
 	/// <value><c>CR</c>, <c>LF</c> or <c>CRLF</c> (any case), or one or two carriage return or line feed characters, or <see langword="null"/> (the default) to use the configured one.</value>

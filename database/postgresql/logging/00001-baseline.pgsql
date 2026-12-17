@@ -9,10 +9,12 @@
 --                 A stored entry cannot be updated or deleted: a trigger rejects both for every role, the owner
 --                 included. The application role needs INSERT and SELECT on logging.logs only. Detaching or dropping a
 --                 partition is not a row operation, so the trigger does not stand in the way of retention.
--- Version:        2.3.0
--- Dependencies:   core.pgsql (schema core, role goldbull_owner, core.get_actor()). Run it as a superuser, or as a role
---                 that is already a member of goldbull_owner and may create schemas in the database and extensions.
--- Last Updated:   2026-12-08
+-- Version:        2.4.0
+-- Dependencies:   the core scripts, database/postgresql/core, at core version 1 or later (schema core, role
+--                 goldbull_owner, core.get_actor(), core.get_version(), core.schema_versions). Run it as a superuser,
+--                 or as a role that is already a member of goldbull_owner and may create schemas in the database and
+--                 extensions.
+-- Last Updated:   2026-12-16
 -- ====================================================================================================
 
 -- ====================================================================================================
@@ -29,8 +31,35 @@ BEGIN
 	IF to_regnamespace('core') IS NULL
 		OR to_regrole('goldbull_owner') IS NULL
 		OR to_regprocedure('core.get_actor()') IS NULL THEN
-		RAISE EXCEPTION 'The logging schema requires the core schema, its owner role and core.get_actor(). Run core.pgsql first.'
-			USING ERRCODE = 'undefined_object';
+		RAISE EXCEPTION 'The logging schema requires the core schema, its owner role and core.get_actor(). Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
+	END IF;
+
+	-- Existence has its own IF: an expression that names a missing function fails.
+	IF to_regprocedure('core.get_version()') IS NULL
+		OR to_regclass('core.schema_versions') IS NULL THEN
+		RAISE EXCEPTION 'The logging schema requires core version 1 or later, and core records no version. Run the core scripts (database/postgresql/core) first.'
+			USING ERRCODE = 'SV002';
+	END IF;
+
+	IF core.get_version() < 1 THEN
+		RAISE EXCEPTION 'The logging schema requires core version 1 or later, not %. Run the core scripts (database/postgresql/core) first.', core.get_version()
+			USING ERRCODE = 'SV002';
+	END IF;
+END
+$BODY$;
+
+-- ====================================================================================================
+-- Order Verification
+-- ====================================================================================================
+-- A newer schema is refused, because this script would replace its routines with older ones
+DO $BODY$
+BEGIN
+	IF to_regprocedure('logging.get_version()') IS NOT NULL THEN
+		IF logging.get_version() NOT IN (0, 1) THEN
+			RAISE EXCEPTION 'Script logging/00001-baseline.pgsql is out of order: the logging schema is at version %.', logging.get_version()
+				USING ERRCODE = 'SV001';
+		END IF;
 	END IF;
 END
 $BODY$;
@@ -44,6 +73,26 @@ CREATE SCHEMA IF NOT EXISTS logging AUTHORIZATION goldbull_owner;
 ALTER SCHEMA logging OWNER TO goldbull_owner;
 COMMENT ON SCHEMA logging
 	IS 'Centralized structured application logging.';
+
+-- ====================================================================================================
+-- Function	:logging.get_version
+-- Purpose	:The version of the logging schema: the highest script number recorded for it in core.schema_versions.
+-- Usage	:Checked by the order guard of each logging script and by a client that needs a version. SECURITY DEFINER, so
+-- 			 that a caller needs no right on core.
+-- Returns	:The version (INTEGER), 0 when no script is recorded.
+-- ====================================================================================================
+CREATE OR REPLACE FUNCTION logging.get_version()
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = logging, pg_temp
+AS $BODY$
+	SELECT COALESCE(max(sv.version), 0) FROM core.schema_versions AS sv WHERE sv.schema_name = 'logging';
+$BODY$;
+
+COMMENT ON FUNCTION logging.get_version()
+	IS 'The highest logging script number recorded in core.schema_versions, 0 when none is.';
 
 -- ====================================================================================================
 -- Extension	:uuid-ossp
@@ -336,3 +385,10 @@ $BODY$;
 -- The partitions of the previous month, the current one and the next three, so that the table can be written at once.
 -- ====================================================================================================
 CALL logging.sp_ensure_partitions();
+
+-- ====================================================================================================
+-- Version history	:the last statement of the script, so that a run that fails partway records nothing.
+-- ====================================================================================================
+INSERT INTO core.schema_versions (schema_name, version, script)
+VALUES ('logging', 1, '00001-baseline.pgsql')
+ON CONFLICT DO NOTHING;

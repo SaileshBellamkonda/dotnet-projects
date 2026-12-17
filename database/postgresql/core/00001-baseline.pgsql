@@ -2,11 +2,13 @@
 -- Core Schema
 -- Purpose:        Shared database objects including extensions, common functions, and core entity tables
 --                 (users, groups, group_members, applications) that are reusable across multiple application domains.
--- Version:        2.4.0
+--                 It also creates core.schema_versions, the history in which the scripts of every schema record
+--                 themselves, and core.get_version().
+-- Version:        2.5.0
 -- Dependencies:   PostgreSQL 16 or later; no other script, because this is the first one. It creates the goldbull_owner
 --                 role and the uuid-ossp extension. Run it as a superuser, or as a role that is already a member of
 --                 goldbull_owner and may create schemas in the database and extensions.
--- Last Updated:   2026-12-08
+-- Last Updated:   2026-12-16
 -- ====================================================================================================
 
 -- ====================================================================================================
@@ -18,6 +20,23 @@ BEGIN
 	IF current_setting('server_version_num')::INTEGER < 160000 THEN
 		RAISE EXCEPTION 'The core schema requires PostgreSQL 16 or later.'
 			USING ERRCODE = 'feature_not_supported';
+	END IF;
+END
+$BODY$;
+
+-- ====================================================================================================
+-- Order Verification
+-- ====================================================================================================
+-- A newer schema is refused, because this script would replace its routines with older ones
+DO $BODY$
+BEGIN
+	-- No history means version 0. Existence has its own IF: an expression that names a missing function fails.
+	IF to_regprocedure('core.get_version()') IS NOT NULL
+		AND to_regclass('core.schema_versions') IS NOT NULL THEN
+		IF core.get_version() NOT IN (0, 1) THEN
+			RAISE EXCEPTION 'Script core/00001-baseline.pgsql is out of order: the core schema is at version %.', core.get_version()
+				USING ERRCODE = 'SV001';
+		END IF;
 	END IF;
 END
 $BODY$;
@@ -44,7 +63,7 @@ CREATE SCHEMA IF NOT EXISTS core AUTHORIZATION goldbull_owner;
 -- IF NOT EXISTS leaves the owner of an existing schema as it is.
 ALTER SCHEMA core OWNER TO goldbull_owner;
 COMMENT ON SCHEMA core
-	IS 'Shared objects: extensions, audit functions, row-access auditing, users, groups, group members and applications.';
+	IS 'Shared objects: extensions, audit functions, row-access auditing, schema version history, users, groups, group members and applications.';
 
 -- ====================================================================================================
 -- Extension	:uuid-ossp
@@ -102,6 +121,67 @@ $BODY$;
 
 COMMENT ON FUNCTION core.update_audit_columns()
 	IS 'Automatically sets updated_at and updated_by to current timestamp and the audit actor before row update.';
+
+-- ====================================================================================================
+-- Table	:core.schema_versions
+-- Purpose	:The numbered schema scripts applied to this database, for all four schemas. Append-only: each script adds its
+-- 			 row as its last statement, and <schema>.get_version() returns the highest version of its schema.
+-- Columns:
+-- 		schema_name	:Schema the script belongs to
+-- 		version		:Script number, the leading digits of its file name
+-- 		script		:File name of the script
+-- 		applied_at	:When the script was first applied
+-- 		applied_by	:Audit actor of that run (core.get_actor())
+-- Constraints:
+-- 		pk_schema_versions							:Primary key on (schema_name, version)
+-- 		chk_schema_versions_schema_name_length		:Limits schema_name to 63 characters
+-- 		chk_schema_versions_version					:version is 1 or greater
+-- 		chk_schema_versions_script_length			:Limits script to 255 characters
+-- 		chk_schema_versions_applied_by_length		:Limits applied_by to 255 characters
+-- ====================================================================================================
+CREATE TABLE IF NOT EXISTS core.schema_versions (
+	schema_name	TEXT			NOT NULL,							-- Schema the script belongs to
+	version		INTEGER			NOT NULL,							-- Script number
+	script		TEXT			NOT NULL,							-- File name of the script
+	applied_at	TIMESTAMPTZ		NOT NULL DEFAULT CURRENT_TIMESTAMP,	-- When the script was first applied
+	applied_by	TEXT			NOT NULL DEFAULT core.get_actor(),	-- Audit actor of that run
+
+	CONSTRAINT pk_schema_versions						PRIMARY KEY (schema_name, version),
+	CONSTRAINT chk_schema_versions_schema_name_length	CHECK (char_length(schema_name) <= 63),
+	CONSTRAINT chk_schema_versions_version				CHECK (version >= 1),
+	CONSTRAINT chk_schema_versions_script_length		CHECK (char_length(script) <= 255),
+	CONSTRAINT chk_schema_versions_applied_by_length	CHECK (char_length(applied_by) <= 255)
+);
+ALTER TABLE core.schema_versions OWNER TO goldbull_owner;
+
+COMMENT ON TABLE core.schema_versions
+	IS 'Append-only history of the numbered schema scripts applied to this database.';
+COMMENT ON COLUMN core.schema_versions.version
+	IS 'Script number, the leading digits of its file name.';
+COMMENT ON COLUMN core.schema_versions.applied_at
+	IS 'When the script was first applied; running it again changes nothing.';
+COMMENT ON COLUMN core.schema_versions.applied_by
+	IS 'Audit actor of that run, see core.get_actor().';
+
+-- ====================================================================================================
+-- Function	:core.get_version
+-- Purpose	:The version of the core schema: the highest script number recorded for it.
+-- Usage	:Checked by the order guard of each core script and by every script and store that depends on core. SECURITY
+-- 			 DEFINER, so that a caller needs no right on core.schema_versions.
+-- Returns	:The version (INTEGER), 0 when no script is recorded.
+-- ====================================================================================================
+CREATE OR REPLACE FUNCTION core.get_version()
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = core, pg_temp
+AS $BODY$
+	SELECT COALESCE(max(sv.version), 0) FROM core.schema_versions AS sv WHERE sv.schema_name = 'core';
+$BODY$;
+
+COMMENT ON FUNCTION core.get_version()
+	IS 'The highest core script number recorded in core.schema_versions, 0 when none is.';
 
 -- ====================================================================================================
 -- Table	:core.audit_table_row_last_accessed
@@ -1040,3 +1120,10 @@ BEGIN
 	END LOOP;
 END;
 $BODY$;
+
+-- ====================================================================================================
+-- Version history	:the last statement of the script, so that a run that fails partway records nothing.
+-- ====================================================================================================
+INSERT INTO core.schema_versions (schema_name, version, script)
+VALUES ('core', 1, '00001-baseline.pgsql')
+ON CONFLICT DO NOTHING;

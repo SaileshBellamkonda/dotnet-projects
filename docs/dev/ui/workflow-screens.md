@@ -111,8 +111,8 @@ environment variables, never in `launchSettings.json` or an `appsettings` file.
    ```bash
    docker run --rm -d --name workflow-demo -p 5432:5432 -e POSTGRES_PASSWORD=demo postgres:16-alpine
    until docker exec workflow-demo pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
-   docker exec -i workflow-demo psql -U postgres -v ON_ERROR_STOP=1 < database/postgresql/core.pgsql
-   docker exec -i workflow-demo psql -U postgres -v ON_ERROR_STOP=1 < database/postgresql/workflow.pgsql
+   docker exec -i workflow-demo psql -U postgres -v ON_ERROR_STOP=1 < database/postgresql/core/00001-baseline.pgsql
+   docker exec -i workflow-demo psql -U postgres -v ON_ERROR_STOP=1 < database/postgresql/workflow/00001-baseline.pgsql
    ```
 
 3. Make up the API key the worker will use (`openssl rand -hex 32`), and give it to both. Start the API, then the

@@ -23,7 +23,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// history is not a secrets store.
 /// </para>
 /// </remarks>
-public record ConfigBackupResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
+public sealed record ConfigBackupResultV2(string DeviceName, DeviceOutcome Outcome) : BaseResult
 {
 	/// <summary>
 	/// Gets or sets the <see cref="DeviceErrorCodes"/> value describing the failure.

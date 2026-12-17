@@ -17,4 +17,4 @@ namespace GoldBull.NetTiller.DTFx;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceConfigSaveResultV2"/>
-public record DeviceConfigSaveRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;
+public sealed record DeviceConfigSaveRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;

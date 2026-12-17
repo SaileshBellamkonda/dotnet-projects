@@ -24,7 +24,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </remarks>
 /// <seealso cref="DeviceFileUploadRequestV2"/>
 /// <seealso cref="DeviceFileDownloadRequestV2"/>
-public record DeviceFileTransferResultV2(
+public sealed record DeviceFileTransferResultV2(
 	string RemotePath,
 	string? LocalPath,
 	long ByteCount,

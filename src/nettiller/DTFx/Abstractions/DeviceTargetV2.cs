@@ -29,7 +29,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// mutable, because it is the shape that is serialized, and the hash code follows its content: do not change the tags while the target is in a set or is a key.
 /// </para>
 /// </remarks>
-public record DeviceTargetV2(
+public sealed record DeviceTargetV2(
 	string Name,
 	string Host,
 	int? Port = null,
@@ -51,7 +51,7 @@ public record DeviceTargetV2(
 	/// <summary>Determines whether another target describes the same device with the same labels.</summary>
 	/// <param name="other">The other target, or <see langword="null"/>.</param>
 	/// <returns><see langword="true"/> when every member is equal and both hold the same tags, in any order.</returns>
-	public virtual bool Equals(DeviceTargetV2? other) =>
+	public bool Equals(DeviceTargetV2? other) =>
 		ReferenceEquals(this, other)
 		|| (other is not null
 			&& EqualityContract == other.EqualityContract

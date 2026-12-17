@@ -16,7 +16,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// workflow history.
 /// </remarks>
 /// <seealso cref="DeviceFileTransferResultV2"/>
-public record DeviceFileDownloadRequestV2(string RemotePath, string LocalPath, DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceFileDownloadRequestV2(string RemotePath, string LocalPath, DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets the device file system to use, for example <c>flash:</c>.

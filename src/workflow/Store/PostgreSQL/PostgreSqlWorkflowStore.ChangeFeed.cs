@@ -8,9 +8,9 @@ using GoldBull.Workflow.Store.Internal;
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// This provider's <see cref="IWorkflowChangeFeed"/> surface: the routines of <c>workflow.pgsql</c> that change an instance
-/// <c>NOTIFY</c> a channel of their own (<c>WORKFLOW.FN_CHANGE_CHANNEL</c>), and one dedicated connection per store listens
-/// on it for every watcher.
+/// This provider's <see cref="IWorkflowChangeFeed"/> surface: the routines of the workflow scripts that change an
+/// instance <c>NOTIFY</c> a channel of their own (<c>WORKFLOW.FN_CHANGE_CHANNEL</c>), and one dedicated connection per
+/// store listens on it for every watcher.
 /// </summary>
 /// <remarks>
 /// <para>

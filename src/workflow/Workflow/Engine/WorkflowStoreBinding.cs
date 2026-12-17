@@ -243,7 +243,7 @@ public sealed class WorkflowStoreBinding
 	/// without knowing what is already there risks corrupting it further for no benefit — a poisoned instance is
 	/// not going to be usefully rewound regardless. <see cref="WorkflowSnapshot.Name"/> is a placeholder; the store
 	/// leaves the real, already-persisted name alone for an execution row that already exists (confirmed against
-	/// <c>SP_CHECKPOINT_WORKFLOW</c> in <c>workflow.pgsql</c> — its insert column list is only load-bearing the
+	/// <c>SP_CHECKPOINT_WORKFLOW</c> in the workflow scripts — its insert column list is only load-bearing the
 	/// first time a given execution is ever checkpointed, which an already-claimable instance never is). The
 	/// same holds for the input and the parent linkage, which this state leaves <see langword="null"/>: the
 	/// conflict branch fills them only while they are still <c>NULL</c>, so the persisted values stay. The custom

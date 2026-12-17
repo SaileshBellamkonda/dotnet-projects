@@ -20,4 +20,4 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceDetectResultV2"/>
-public record DeviceDetectRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;
+public sealed record DeviceDetectRequestV2(DeviceConnectionOverrideV2? Connection = null) : BaseInput;

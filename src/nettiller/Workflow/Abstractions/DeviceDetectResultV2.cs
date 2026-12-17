@@ -27,7 +27,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceDetectRequestV2"/>
-public record DeviceDetectResultV2(
+public sealed record DeviceDetectResultV2(
 	bool Connected,
 	string Host,
 	int Port,

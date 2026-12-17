@@ -6,53 +6,121 @@ partitioned tables are under [Partitioned Tables](https://github.com/SaileshBell
 
 ## Script Execution Order
 
-Schema scripts have dependencies. Run in this order:
+Each schema has a folder of numbered scripts. Run every script of a folder in number order, and the folders in this
+order:
 
 ```
-1. core.pgsql        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
-2. logging.pgsql     → Requires: core.pgsql
-3. opsrotaplus.pgsql → Requires: core.pgsql
-4. workflow.pgsql    → Requires: core.pgsql
+1. core/        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
+2. logging/     → Requires: core/
+3. opsrotaplus/ → Requires: core/
+4. workflow/    → Requires: core/
 ```
 
-Each script self-validates dependencies at the top using a `DO $$ BEGIN ... END $$;` block.
+A script is named `nnnnn-<slug>.pgsql`: `00001-baseline.pgsql` creates the schema, and a later change is the next number.
+Each script checks its dependencies and the version of its schema before it changes anything
+([Schema versions](#schema-versions)).
 
 Run the scripts as a superuser, or as a role that was already granted `goldbull_owner` and may create schemas in the
-database and extensions. `core.pgsql` creates `goldbull_owner` (`NOLOGIN`) when it is missing, but `CREATEROLE` alone is
-not enough on PostgreSQL 16, because the creator of a role is not a member of it. For a runner that is not a superuser, an
-administrator therefore creates and grants the role first:
+database and extensions. The core scripts create `goldbull_owner` (`NOLOGIN`) when it is missing, but `CREATEROLE` alone
+is not enough on PostgreSQL 16, because the creator of a role is not a member of it. For a runner that is not a
+superuser, an administrator therefore creates and grants the role first:
 
 ```sql
 CREATE ROLE goldbull_owner NOLOGIN;
 GRANT goldbull_owner TO deployer;
 ```
 
-Run the scripts with `psql`, in that order:
+Run every script with `psql`, in that order, with `-v ON_ERROR_STOP=1 --single-transaction`: it then applies whole or
+not at all, and a failed run records no version. The scripts contain no `BEGIN` or `COMMIT` of their own.
 
 ```bash
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core.pgsql
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging.pgsql
-psql -X -v ON_ERROR_STOP=1 -f database/postgresql/opsrotaplus.pgsql
-psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 ```
-
-`--single-transaction` runs `workflow.pgsql` as one transaction, so a failed run leaves nothing behind.
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
 mounted `.pgsql` file needs a small `.sh` wrapper that runs the `psql` commands above on each file in order, adding
 `--username "$POSTGRES_USER" --dbname "$POSTGRES_DB"`.
 
-A database built from an earlier version of a script is rebuilt, not migrated. Over such a database `workflow.pgsql` can
-stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`: create a new database and run the
-scripts on it.
+## Schema versions
+
+`core.schema_versions` is the history of the scripts that ran: one row for each schema and script number, with the file
+name, the time and the actor. A script adds its row as its last statement, and running it again adds none. The actor is
+the one of [Audit actor](#audit-actor), so a plain `psql` run records `psql`; set `PGAPPNAME` to record who ran it.
+
+Each schema has a function that returns the highest script number recorded for it:
+
+```sql
+SELECT core.get_version();
+SELECT logging.get_version();
+SELECT opsrotaplus.get_version();
+SELECT workflow.get_version();
+```
+
+A script runs only on a schema at the previous number or at its own. It checks this before its first change and stops
+with one of these SQLSTATEs:
+
+| SQLSTATE | Meaning |
+|---|---|
+| `SV001` | Wrong order: the schema is newer than the script, or a script before it has not run |
+| `SV002` | A schema that the script depends on is missing or too old |
+
+## Upgrading
+
+Until the stable 3.0.0 is published a baseline script may still change without a new number, so a database built from a
+prerelease is rebuilt, not upgraded: create a new database and run the scripts on it. Over an old database the workflow
+script can, for example, stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`. From
+3.0.0 a published script no longer changes, and a change comes as a new numbered script.
+
+To upgrade, take the scripts of the new package version and, for `core` first and then each schema that you use:
+
+1. Read `<schema>.get_version()`. A schema or function that does not exist means 0.
+2. Run every file of the folder numbered above that value, in ascending order, with the `psql` options above.
+3. [Grant again](#routine-privileges): a new routine is not covered by an earlier grant.
+
+To apply a schema again, run the files numbered at or above its version: only the newest script that already ran can run
+a second time.
+
+## Startup check
+
+Each PostgreSQL store checks the version of its schema when the host starts, before any hosted service starts:
+
+| Registration | Schema checked |
+|---|---|
+| `AddPostgreSqlWorkflowStore`, `AddPostgreSqlApiKeyStore` | `workflow` |
+| `AddLogManagementPostgreSqlInfrastructure` | `logging` |
+| `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
+
+The check reads `<schema>.get_version()` through the data source of the registration. The start fails when the schema or
+that function does not exist, which counts as version 0, or when the version is older than the store needs:
+
+```text
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 1. Run the scripts ...
+```
+
+The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
+a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To
+fix it, run the scripts of `core/` and then of the named schema that are numbered above what each schema reports (every
+script where it reports none), as under [Upgrading](#upgrading). A database built from a prerelease is rebuilt instead.
+
+A database that cannot be asked does not stop the start: when it is unreachable, the login fails or a
+[grant](#routine-privileges) is missing, the host logs the warning `The version of the <schema> schema could not be read,
+so it is not checked.` with the cause, and goes on. A database that drops packets delays the start by the connect timeout
+(`Timeout` in the connection string, 15 seconds by default) for each data source checked. A `HostOptions.StartupTimeout`
+that is shorter than that cancels the start instead.
+
+Only a process with a generic host runs the check. One that builds a service provider and uses a store directly is not
+checked.
 
 ## Scripts in the packages
 
-| Package | Scripts, in the order to run them |
+| Package | Script folders, in the order to run them |
 |---|---|
-| `GoldBull.Workflow.Store.PostgreSQL` | `core.pgsql`, `workflow.pgsql` |
-| `GoldBull.LogMgmt.PostgreSQL` | `core.pgsql`, `logging.pgsql` |
-| `GoldBull.OpsRotaPlus.PostgreSQL` | `core.pgsql`, `opsrotaplus.pgsql` |
+| `GoldBull.Workflow.Store.PostgreSQL` | `core/`, `workflow/` |
+| `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
+| `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 
 Installing a package adds nothing to your project or your build output. After a restore the files are in the global
 packages folder (`dotnet nuget locals global-packages --list` names it):
@@ -62,7 +130,7 @@ packages folder (`dotnet nuget locals global-packages --list` names it):
 ```
 
 A `.nupkg` is also a zip file, so a downloaded package can be unpacked directly. Take the scripts from the same version as
-the packages you run, and run `core.pgsql` once when you use more than one store.
+the packages you run, and run the core scripts once when you use more than one store.
 
 ## OpsRotaPlus data source
 
@@ -78,8 +146,8 @@ automation rules return at most 100,000 rows, and throw `InvalidOperationExcepti
 ## Routine privileges
 
 PostgreSQL makes a routine executable by every role (`PUBLIC`) when it is created, and a `SECURITY DEFINER` routine runs
-with the rights of its owner. `core.pgsql`, `logging.pgsql` and `workflow.pgsql` therefore revoke `EXECUTE` from `PUBLIC`
-on every `SECURITY DEFINER` routine of their schema and grant it to no one. The objects of all four schemas belong to
+with the rights of its owner. The scripts therefore revoke `EXECUTE` from `PUBLIC` on every `SECURITY DEFINER` routine
+of their schema, the `get_version()` functions included, and grant it to no one. The objects of all four schemas belong to
 `goldbull_owner`, and so do the monthly partitions the `workflow` and `logging` routines create. Any other role, the
 application's own role included, needs an explicit grant:
 
@@ -95,18 +163,24 @@ The first `REVOKE` keeps revoking API keys from the application: that is the wor
 `SECURITY DEFINER` routines that record an access call that procedure as their owner, and no package calls it. Run both
 again after every grant on all routines, which gives the routines back.
 
-A role that writes logs needs these grants on the `logging` schema, and no others there:
+The statements above include `core.get_version()` and `workflow.get_version()`. A role that uses another schema needs
+`USAGE` on it and `EXECUTE` on its version function, and the same for `core`; it needs no right on
+`core.schema_versions`.
+
+A role that writes logs needs these grants, and no others on the `logging` schema:
 
 ```sql
-GRANT USAGE ON SCHEMA logging TO app_role;
+GRANT USAGE ON SCHEMA core, logging TO app_role;
+GRANT EXECUTE ON FUNCTION core.get_version(), logging.get_version() TO app_role;
 GRANT INSERT, SELECT ON logging.logs TO app_role;
 GRANT EXECUTE ON PROCEDURE logging.sp_ensure_partitions(INTEGER, INTEGER) TO app_role;
 ```
 
-A role that uses the OpsRotaPlus store needs these privileges on the `core` and `opsrotaplus` tables:
+A role that uses the OpsRotaPlus store needs these privileges in the `core` and `opsrotaplus` schemas:
 
 ```sql
 GRANT USAGE ON SCHEMA core, opsrotaplus TO app_role;
+GRANT EXECUTE ON FUNCTION core.get_version(), opsrotaplus.get_version() TO app_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON core.users, core.groups TO app_role;
 GRANT SELECT, INSERT, DELETE ON core.group_members TO app_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotaplus.shift_roster,
@@ -181,9 +255,9 @@ The value is a label for the audit trail, not authentication, and may be at most
 
 ## Log partitions
 
-`logging.logs` is partitioned by month on `timestamp`; it needs no `pg_partman` or other extension. `logging.pgsql`
-creates the previous month, the current one and the next three. Schedule this monthly, so that the months ahead exist
-(the LogMgmt PostgreSQL writer also calls it once after a write finds no partition):
+`logging.logs` is partitioned by month on `timestamp`; it needs no `pg_partman` or other extension. The `logging`
+scripts create the previous month, the current one and the next three. Schedule this monthly, so that the months ahead
+exist (the LogMgmt PostgreSQL writer also calls it once after a write finds no partition):
 
 ```sql
 CALL logging.sp_ensure_partitions(1, 3);
@@ -199,7 +273,8 @@ DROP TABLE logging.logs_yyyy_mm;
 
 ## Extensions Used
 
-The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` — these are idempotent and safe to re-run. `workflow.pgsql` creates none:
+The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` — these are idempotent and safe to
+re-run. The `workflow` scripts create none:
 
 | Extension | Purpose | Used In |
 |-----------|---------|---------|

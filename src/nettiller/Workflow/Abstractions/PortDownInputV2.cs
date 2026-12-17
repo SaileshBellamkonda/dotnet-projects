@@ -41,7 +41,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// <see cref="AllowPatterns"/> is set and the interface matches one of its patterns.
 /// </para>
 /// </remarks>
-public record PortDownInputV2(DeviceTargetV2 Target, IReadOnlyList<string> Interfaces) : BaseInput
+public sealed record PortDownInputV2(DeviceTargetV2 Target, IReadOnlyList<string> Interfaces) : BaseInput
 {
 	/// <summary>Gets or sets what the workflow does.</summary>
 	/// <value>A <see cref="PortDownActions"/> value. Defaults to <see cref="PortDownActions.DiagnoseAndRemediate"/>.</value>

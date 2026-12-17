@@ -21,7 +21,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </para>
 /// </remarks>
 /// <seealso cref="DeviceCommandBatchResultV2"/>
-public record DeviceCommandBatchRequestV2(IReadOnlyList<string> Commands, DeviceConnectionOverrideV2? Connection = null) : BaseInput
+public sealed record DeviceCommandBatchRequestV2(IReadOnlyList<string> Commands, DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
 	/// <summary>
 	/// Gets or sets flags controlling parsing, output capture, and failure behavior, applied to every command.

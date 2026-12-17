@@ -17,7 +17,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// describe the redacted text, and <see cref="Text"/> is filled only when the backup was asked to include it (<see cref="ConfigBackupInputV2.IncludeText"/>).
 /// </para>
 /// </remarks>
-public record ConfigBackupSnapshotV2(DeviceConfigSource Source, string Sha256)
+public sealed record ConfigBackupSnapshotV2(DeviceConfigSource Source, string Sha256)
 {
 	/// <summary>
 	/// Gets or sets the length of the redacted configuration text, in characters.

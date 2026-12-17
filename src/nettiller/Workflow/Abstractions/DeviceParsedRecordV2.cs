@@ -15,6 +15,6 @@ namespace GoldBull.NetTiller.Workflow;
 /// abstract-typed members, so the record round-trips through the workflow engine's System.Text.Json-based payload serializer.
 /// </remarks>
 /// <seealso cref="DeviceCommandResultV2"/>
-public record DeviceParsedRecordV2(
+public sealed record DeviceParsedRecordV2(
 	Dictionary<string, string> Values,
 	Dictionary<string, List<string>> ListValues);

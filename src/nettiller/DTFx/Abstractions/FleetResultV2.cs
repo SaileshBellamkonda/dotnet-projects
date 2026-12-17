@@ -13,4 +13,4 @@ namespace GoldBull.NetTiller.DTFx;
 /// A fleet orchestration does not fault because devices failed: inspect <see cref="FleetSummaryV2.Failed"/> and
 /// <see cref="FleetSummaryV2.Aborted"/>.
 /// </remarks>
-public record FleetResultV2(FleetSummaryV2 Summary) : BaseResult;
+public sealed record FleetResultV2(FleetSummaryV2 Summary) : BaseResult;

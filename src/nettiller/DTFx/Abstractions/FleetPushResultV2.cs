@@ -23,4 +23,4 @@ namespace GoldBull.NetTiller.DTFx;
 /// share exceeded <see cref="FleetPushInputV2.MaxFailurePercent"/>.
 /// </para>
 /// </remarks>
-public record FleetPushResultV2(FleetSummaryV2 Summary, bool CanaryHalted) : BaseResult;
+public sealed record FleetPushResultV2(FleetSummaryV2 Summary, bool CanaryHalted) : BaseResult;

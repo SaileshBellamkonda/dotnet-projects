@@ -21,7 +21,7 @@ namespace GoldBull.NetTiller.DTFx;
 /// Failure text on this record is short and bounded and never contains device output; the diagnostic commands' own results are in <see cref="Diagnostics"/>.
 /// </para>
 /// </remarks>
-public record PortDownInterfaceResultV2(string Interface, PortState InitialState, PortDownOutcome Outcome) : BaseResult
+public sealed record PortDownInterfaceResultV2(string Interface, PortState InitialState, PortDownOutcome Outcome) : BaseResult
 {
 	/// <summary>Gets or sets the interface name as the device itself reports it in the status output.</summary>
 	/// <value>The name (for example <c>GigabitEthernet0/1</c> for an input of <c>Gi0/1</c>), or <see langword="null"/> when the platform does not report one or the output could not be read.</value>

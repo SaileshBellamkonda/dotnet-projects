@@ -11,7 +11,7 @@ namespace GoldBull.Workflow;
 /// <remarks>
 /// Member spellings and order are a deliberate wire-format carve-out: the PostgreSQL store keeps a status as its member
 /// name in a text column, and the <c>CHECK</c> constraints <c>chk_instances_run_status</c> and
-/// <c>chk_executions_run_status</c> (<c>database/postgresql/workflow.pgsql</c>) allow these exact names, so a rename
+/// <c>chk_executions_run_status</c> (<c>database/postgresql/workflow</c>) allow these exact names, so a rename
 /// here is a persisted-schema-breaking change, not just a code-style choice. The enum type's own name is not
 /// pinned; only the eight member spellings are.
 /// The type-level <see cref="JsonConverterAttribute"/> makes the string contract self-declared, so any caller

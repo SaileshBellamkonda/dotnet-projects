@@ -24,7 +24,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// result with <see cref="ErrorDetected"/> set. Output has been scrubbed of the worker's configured secrets.
 /// </remarks>
 /// <seealso cref="DeviceConfigRequestV2"/>
-public record DeviceConfigResultV2(
+public sealed record DeviceConfigResultV2(
 	bool Applied,
 	bool Skipped = false,
 	bool ErrorDetected = false,
