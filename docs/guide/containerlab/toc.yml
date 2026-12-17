@@ -1,4 +1,6 @@
 - name: Overview
   href: index.md
+- name: 8-11 Crash-safe cleanup, the NetTiller bridge and testing
+  href: crash-safe-cleanup-bridge-and-integration-tier.md
 - name: Troubleshooting
   href: troubleshooting.md

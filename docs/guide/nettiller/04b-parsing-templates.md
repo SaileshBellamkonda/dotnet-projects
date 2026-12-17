@@ -148,7 +148,7 @@ constructor throws `DirectoryNotFoundException` when the directory does not exis
 3. the providers added with `AddTemplateProvider`, in the order they were added;
 4. the template packs that TextExtract reads, in the order they were added.
 
-Each directory and pack source is a template library ([`textextract/08-public-api.md` section 8.7](../textextract/08-public-api.md#87-catalog-and-library)):
+Each directory and pack source is a template library ([`textextract/08-public-api.md` section 8.7](../textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)):
 a catalog plus the templates it names, parsed lazily on first use and cached. A directory source reads the text of every
 named template together with the catalog (above); a pack source reads a template when a lookup first needs it. The first source that has an entry for the
 platform and command decides, even when its templates are broken, so an override is never replaced silently by a later

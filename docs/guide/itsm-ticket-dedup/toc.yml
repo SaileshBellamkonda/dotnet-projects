@@ -1,2 +1,6 @@
 - name: Overview
   href: index.md
+- name: 6-8 The comparison rule, descriptions and the result
+  href: 06-comparison-rule-and-descriptions.md
+- name: 9-16 Resolving, ServiceNow, limits and the Durable Task adapter
+  href: 09-resolving-servicenow-and-the-durable-task-adapter.md

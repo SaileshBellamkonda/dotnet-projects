@@ -36,16 +36,16 @@ and `Sap.GuiScripting` drives SAP GUI for Windows), so they are not published ei
 | NetTiller on Durable Task | `GoldBull.NetTiller.DTFx.Activities`, `GoldBull.NetTiller.DTFx` | [Activities](nettiller/durable-task/activities.md) |
 | TextExtract | `GoldBull.TextExtract`; the command-line tool is `GoldBull.Apps.Cli.TextExtract` | [TextExtract overview](textextract/index.md) |
 | ContainerLab | `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab` | [ContainerLab overview](containerlab/index.md) |
-| UI shell | `GoldBull.Ui.Shell`, `GoldBull.Ui.Shell.Server` (see [Publishing the packages](ui/shell.md#11-publishing-the-packages)) | [UI shell](ui/shell.md) |
+| UI shell | `GoldBull.Ui.Shell`, `GoldBull.Ui.Shell.Server` (see [Publishing the packages](ui/shell-sign-in-modules-and-theming.md#11-publishing-the-packages)) | [UI shell](ui/shell.md) |
 | Workflow screens | `GoldBull.Workflow.Ui`, `GoldBull.Workflow.Ui.Approvals` | [Workflow screens](ui/workflow-screens.md) |
 | ITSM ticket dedup | `GoldBull.ServiceNow.Workflow`, `GoldBull.ServiceNow.DTFx` | [ITSM ticket dedup](itsm-ticket-dedup/index.md) |
 | Logging | `GoldBull.CodeTools` and `GoldBull.Logging.Abstractions` | [Logging](logging.md#outside-this-repository) |
 | LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt/index.md) |
 | OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store) and `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus/index.md) |
 | Compliance | `GoldBull.Compliance.Abstractions` | [Compliance](compliance/index.md) |
-| ServiceNow REST client | `GoldBull.ServiceNow.Api.Client` | [Package read-me](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/src/servicenow/Api/Client/README.md) |
+| ServiceNow REST client | `GoldBull.ServiceNow.Api.Client` | Package read-me (`src/servicenow/Api/Client/README.md`) |
 | JSON | `GoldBull.Json` | [JSON](json/index.md) |
-| Shared libraries | `GoldBull.Http`, `GoldBull.PostgreSQL`, `GoldBull.Utils`, `GoldBull.Cli`, `GoldBull.WinNative` | The read-me of each package ([sources](https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/src/foundation)) |
+| Shared libraries | `GoldBull.Http`, `GoldBull.PostgreSQL`, `GoldBull.Utils`, `GoldBull.Cli`, `GoldBull.WinNative` | The read-me of each package (sources, `src/foundation`) |
 
 The database-backed packages need their schema scripts first: see [Database setup](database-setup.md).
 

@@ -10,7 +10,7 @@
 
 ## 1. Purpose and place in the repository
 
-The TextExtract engine reads two languages of its own, the template language and the catalog language ([spec §2](02-template-language.md#2-the-template-language), [spec §8.7](08-public-api.md#87-catalog-and-library)).
+The TextExtract engine reads two languages of its own, the template language and the catalog language ([spec §2](02a-template-language.md#2-the-template-language), [spec §8.7](08b-templates-catalog-and-exceptions.md#87-catalog-and-library)).
 The collection that the network automation of this repository was built around, `ntc-templates`, is written in another
 format, the line-oriented legacy format. The importer and the converter application bring the collection over:
 
@@ -41,21 +41,21 @@ What follows from that placement:
   (§3.8), so a converted file is valid exactly when the engine accepts it.
 - **A few engine helpers are shared.** The importer reuses internal helpers of `GoldBull.TextExtract` (the diagnostic bag and
   factory, the name and keyword rules, the pattern-syntax scanner and the text cutter). They stay internal to the engine,
-  which makes its internals visible to the converter application ([spec §8.1](08-public-api.md#81-packaging-and-constraints)).
-  The list of reserved words ([spec §2.3.8](02-template-language.md#238-reserved-words)) is one of the shared pieces, and format version 2
+  which makes its internals visible to the converter application ([spec §8.1](08a-public-api.md#81-packaging-and-constraints)).
+  The list of reserved words ([spec §2.3.8](02a-template-language.md#238-reserved-words)) is one of the shared pieces, and format version 2
   added no word to it: `as` was reserved already, and `example`, `input` and `expect` are keywords of the files of version 2
   only. The importer therefore accepts and refuses the same value and state names as before (a legacy value or state named
-  `example` still converts), and every file it writes keeps the header `textextract 1` ([spec §2.8](02-template-language.md#28-format-versioning)).
+  `example` still converts), and every file it writes keeps the header `textextract 1` ([spec §2.8](02b-directives-versioning-and-editor-support.md#28-format-versioning)).
   The linter reports such a name in a converted file as the info TX0606, and the bundle has none.
 - **The importer's tests belong to the application.** They live with the converter's own tests in
-  `test/apps/Cli/TextExtract` ([spec §12.8](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#128-tests-and-gates)).
+  `test/apps/Cli/TextExtract` (spec §12.8, `docs/dev/textextract/spec-internals.md`).
 - **`convert` is built for the `ntc-templates` collection.** It needs the collection's `index` and `LICENSE` and a release
-  tag, and it writes the change notice of [spec §10](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#10-conversion-change-notice), which names that project, into every file (§4). A legacy template of your own is
+  tag, and it writes the change notice of spec §10 (`docs/dev/textextract/spec-internals.md`), which names that project, into every file (§4). A legacy template of your own is
   converted with `import` (§6), which writes no notice. Templates are otherwise written in the TextExtract language
   ([spec §12.5](12-nettiller-adapter.md#125-adding-templates-as-a-consumer)).
 - **Refreshing the bundle** is done with `scripts/pwsh/Sync-NtcTemplates.ps1`, which stages a collection and runs the
   converter once for each vendor, with a platform file that it writes from its vendor table, so that each vendor folder keeps
-  only the platforms of that vendor's drivers (§4, [spec §12.7](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#127-refreshing-the-bundle)).
+  only the platforms of that vendor's drivers (§4, spec §12.7, `docs/dev/textextract/spec-internals.md`).
 
 **Installing the tool.** The application is packed as a .NET tool:
 
@@ -70,15 +70,15 @@ keeps its licence notice.
 
 ## 2. The importer's entry points
 
-Contributor material, moved to [docs/dev/textextract/converter-spec.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#2-the-importers-entry-points).
+Contributor material, moved to `docs/dev/textextract/converter-spec.md`.
 
 ## 3. The importer
 
-Contributor material, moved to [docs/dev/textextract/converter-spec.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#3-the-importer).
+Contributor material, moved to `docs/dev/textextract/converter-spec.md`.
 
 ## 4. The converter application and the bundle
 
-Contributor material, moved to [docs/dev/textextract/converter-spec.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#4-the-converter-application-and-the-bundle).
+Contributor material, moved to `docs/dev/textextract/converter-spec.md`.
 
 ## 5. The lint command
 

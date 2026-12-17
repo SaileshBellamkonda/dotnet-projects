@@ -1,7 +1,7 @@
 # Design tokens
 
 The token spec for this solution's presentation projects (`Ui`, `Ui.Shell`, `Workflow.Ui`, `Workflow.Ui.Approvals`; see
-[`architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#blazor-ui-layering)). One hand-authored source of truth, implemented with
+`docs/dev/architecture.md#blazor-ui-layering`). One hand-authored source of truth, implemented with
 [Lumeo](https://github.com/Brain2k-0005/Lumeo) variables and a few `--ui-*` custom properties, and kept in step with the
 code by tests rather than codegen, a deliberate choice.
 
@@ -15,7 +15,7 @@ It has two sides, kept apart:
 Sections 1 to 4 are the validated reference values that §7 takes its status colours, chart lane colours, type scale and
 shape from; the surfaces and action colours of §1.1 and §1.2 are the reference's own, which the shell replaces with
 slate and indigo. Using, changing or replacing the theme, and where the fonts come from, is in
-[`shell.md`](shell.md#9-theming).
+[`shell.md`](shell-sign-in-modules-and-theming.md#9-theming).
 
 This repo has no pre-existing brand palette, so the values of sections 1 to 4 are a validated, brand-neutral default,
 adopted as-is rather than re-derived. If a brand palette replaces them, swap the values in this file and check the new
@@ -32,8 +32,8 @@ Reference palette values, not the shell theme. The reference surfaces and ink th
 
 | Role | Light | Dark | Light contrast vs surface | Dark contrast vs surface |
 |---|---|---|---|---|
-| Surface (cards, chart background) | `#fcfcfb` | `#1a1a19` | — | — |
-| Page background | `#f9f9f7` | `#0d0d0d` | — | — |
+| Surface (cards, chart background) | `#fcfcfb` | `#1a1a19` | n/a | n/a |
+| Page background | `#f9f9f7` | `#0d0d0d` | n/a | n/a |
 | Text primary | `#0b0b0b` | `#ffffff` | 19.6:1 | 18.1:1 |
 | Text secondary | `#52514e` | `#c3c2b7` | 7.3:1 | 10.2:1 |
 | Text muted (axis/labels/placeholders) | `#898781` | `#898781` | 3.9:1 | 2.3:1 (large text / icons only) |
@@ -56,8 +56,8 @@ under white text on a filled button (about 4.4:1). Slot 1 keeps it, because char
 | Role | Light | Dark | Usage |
 |---|---|---|---|
 | Primary | `#1a63bd` | `#3987e5` | Primary buttons, links, focus ring, active nav |
-| Secondary | `#4a3aa7` | `#9085e9` | Secondary actions, sparingly — never for identity/data |
-| Info | `#1a63bd` | `#3987e5` | Same as Primary — no separate info hue needed at this scale |
+| Secondary | `#4a3aa7` | `#9085e9` | Secondary actions, sparingly, never for identity/data |
+| Info | `#1a63bd` | `#3987e5` | Same as Primary; no separate info hue needed at this scale |
 
 ### 1.3 Status (fixed — never themed, never reused for anything else)
 
@@ -82,7 +82,7 @@ and a chip without an icon of its own gets one from its tone, so a status never 
 
 **Never reused for UI chrome, brand, or status.** Eight hues, fixed order. The Blazor run graph gives each node kind
 one slot as an accent. Validated for colour-vision deficiency (CVD): worst adjacent CVD
-ΔE 9.1 light / 8.4 dark (target ≥ 8), worst adjacent normal-vision ΔE 19.6 light / 19.3 dark (floor ≥ 15) — all
+ΔE 9.1 light / 8.4 dark (target ≥ 8), worst adjacent normal-vision ΔE 19.6 light / 19.3 dark (floor ≥ 15); all
 hard gates pass in both modes on the *adjacent*-pairs check, which is the right check here because **colour is only a
 secondary, redundant channel**: identity is carried by an icon and words in the run graph. These figures are measured,
 not eyeballed.
@@ -101,7 +101,7 @@ not eyeballed.
 **If a view ever needs to compare lanes side-by-side without x-position as the primary channel** (e.g. a
 legend swatch grid, a bubble/scatter view of workflow instances), that is an *all-pairs* context, and this palette
 only clears the all-pairs floor for its **first three slots** (worst pair CVD ΔE 9.2 light / 9.4 dark). Cap such a
-view at 3 concurrent series, fold the rest into "Other," or facet — do not extend past 3 in an all-pairs form.
+view at 3 concurrent series, fold the rest into "Other," or facet. Do not extend past 3 in an all-pairs form.
 
 Three light-mode slots (magenta, yellow, aqua) sit below 3:1 contrast on the light surface, so a lane using one
 carries a direct label (the step/lane name) or a table view.
@@ -110,7 +110,7 @@ carries a direct label (the step/lane name) or a table view.
 
 ## 2. Typography
 
-Sans throughout — no display or serif face. The reference stack is `system-ui, -apple-system, "Segoe UI",
+Sans throughout, with no display or serif face. The reference stack is `system-ui, -apple-system, "Segoe UI",
 sans-serif`, the same stack for charts and for the page, so a chart's labels and the surrounding page never look
 like they came from different type systems. The default theme puts its own families first (§7.3).
 
@@ -118,7 +118,7 @@ The reference scale. No style sheet declares these names; they say which sizes a
 
 | Token | Size / line-height | Weight | Usage |
 |---|---|---|---|
-| `display` | 40px / 48px | 600 | Page hero (rare — this is an operational UI, not marketing) |
+| `display` | 40px / 48px | 600 | Page hero (rare; this is an operational UI, not marketing) |
 | `heading-1` | 28px / 36px | 600 | Page title (e.g. "Workflows") |
 | `heading-2` | 22px / 28px | 600 | Section heading (e.g. a detail-view card title) |
 | `heading-3` | 17px / 24px | 600 | Subsection heading, table group header |
@@ -178,7 +178,7 @@ workflow list/detail UI.
   `--ui-*` properties of §6; `shell.css` for the layout; `fonts.css` and `ShellFonts` for the fonts. `ShellDocument`
   links the style sheets and writes the user's appearance into the page. The workflow app uses it.
 - **The categorical palette (§1.4)** reaches the Blazor run graph and timeline as the contract's `--ui-chart-lane-*`
-  properties ([`workflow-screens.md`](workflow-screens.md#7-theming)).
+  properties ([`workflow-screens.md`](workflow-screens-detail-page-and-run-graph.md#7-theming)).
 
 ---
 
@@ -212,7 +212,7 @@ uses), font families other than the generic ones, `@font-face`, font files and a
 `currentColor` and `transparent` are fine.
 
 A host links Lumeo's `lumeo.css` and `lumeo-utilities.css`, the kit's `_content/GoldBull.Ui/ui.css`, and the style
-sheets of its modules (`UiModule.StyleSheets`); [A custom host](shell.md#8-a-custom-host) shows the whole document.
+sheets of its modules (`UiModule.StyleSheets`); [A custom host](shell-sign-in-modules-and-theming.md#8-a-custom-host) shows the whole document.
 
 ---
 
@@ -326,7 +326,7 @@ Two places need a rule of their own, because Lumeo's choice falls short:
   declares them with `font-display: swap`, so text shows in the next family of the list until a font has loaded. No
   italic font is shipped. §7.4 says when these copies apply.
 - Both are licensed under the SIL Open Font License 1.1: the folder of each family holds its `OFL.txt`, and the package
-  carries the notice (section "Fonts" of [`THIRD-PARTY-NOTICES.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/THIRD-PARTY-NOTICES.md)).
+  carries the notice (section "Fonts" of `THIRD-PARTY-NOTICES.md`).
 - Corners: `--ui-radius-surface` is Lumeo's `--radius-lg`, which equals `--radius`: 8px by default, and what the user
   chose otherwise (0, 0.3, 0.5, 0.75 or 1 rem, unless the host offers other values).
 - Hairlines instead of shadows (§4).
@@ -353,5 +353,5 @@ font).
   under `font-src`. A policy without them gets the copies, and the browser reports the violation. `fonts.js` is a file of
   the application (`script-src 'self'`) and `ShellFonts` has nothing inline. This is about the fonts only: the shell's
   document has inline scripts and inline styles of its own, which a policy has to allow as well
-  ([Theming](shell.md#9-theming)).
+  ([Theming](shell-sign-in-modules-and-theming.md#9-theming)).
 - **Other fonts.** The switch does not follow `UiShellOptions.Appearance`: a scheme with other fonts leaves it off.

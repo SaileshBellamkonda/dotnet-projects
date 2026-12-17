@@ -46,6 +46,6 @@ picks a template by platform and command.
 
 ## Documentation
 
-- [TextExtract overview](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/textextract/index.md)
-- [Template language](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/textextract/02-template-language.md)
-- [Public API](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/textextract/08-public-api.md)
+- [TextExtract overview](https://saileshbellamkonda.github.io/dotnet-projects/textextract/index.html)
+- [Template language](https://saileshbellamkonda.github.io/dotnet-projects/textextract/02a-template-language.html)
+- [Public API](https://saileshbellamkonda.github.io/dotnet-projects/textextract/08a-public-api.html)

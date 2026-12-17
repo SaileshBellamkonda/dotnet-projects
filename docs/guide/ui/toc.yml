@@ -1,7 +1,11 @@
 - name: UI shell
   href: shell.md
+- name: UI shell 5-13 Sign-in, modules and theming
+  href: shell-sign-in-modules-and-theming.md
 - name: Workflow screens
   href: workflow-screens.md
+- name: Workflow screens 5-11 Detail page and run graph
+  href: workflow-screens-detail-page-and-run-graph.md
 - name: WebAssembly render mode
   href: webassembly.md
 - name: Design tokens

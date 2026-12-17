@@ -4,9 +4,9 @@
 
 The `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests` (`test/nettiller/Integration/Workflow/ContainerLab`,
 namespace `GoldBull.Integration.NetTiller.ContainerLab[.Fixtures]`, trait `Category=ContainerLab`) runs the real
-`NetTiller.Workflow`/`NetTiller.Workflow.Steps` **workflows** — `Port/Down`, `Config/Push`, `Config/Backup`, the fleet
+`NetTiller.Workflow`/`NetTiller.Workflow.Steps` **workflows** (`Port/Down`, `Config/Push`, `Config/Backup`, the fleet
 workflows (`Fleet/RunCommands`, `Fleet/Push`, `Fleet/Backup`, `Fleet/ScheduledBackup`), `Device/RunCommands` and
-`Device/WaitUntilReachable`, plus the `Device/Detect` step through a test-only workflow — against real
+`Device/WaitUntilReachable`, plus the `Device/Detect` step through a test-only workflow) against real
 containerlab-deployed nodes: OpenSSH Linux servers, plain Alpine peers, and real FRRouting, Nokia SR Linux, VyOS and
 MikroTik RouterOS routers, singly and, in Part M, several vendors in one lab ([section 10.7](labs.md#107-mixed-nos-labs-part-m)). Not a mock,
 not a scripted SSH server. The names and versions come from `NetTillerWorkflowConstants` in
@@ -24,7 +24,7 @@ without either engine ([`nettiller/integration-tiers.md` section 13.6](../nettil
 CI runs it as `test-live`, one leg per lab family ([section 10.8](labs.md#108-the-routeros-node-of-the-standalone-live-tier)).
 
 **Status.** With an earlier state of the code the lab classes were observed passing on the reference dev box
-([section 15](testing.md#15-rancher-desktop-and-wsl2)) once the two environment causes that had blocked them were fixed — the
+([section 15](testing.md#15-rancher-desktop-and-wsl2)) once the two environment causes that had blocked them were fixed: the
 helper-container "mount race" (absent bind sources, [section 15](testing.md#15-rancher-desktop-and-wsl2)) and the unreachable
 published port ([section 5](../../guide/containerlab/index.md#5-reaching-deployed-nodes)). No run of the tier on the code as it stands is recorded in this
 document, locally or in CI, and no cost of it has been measured ([section 10.5](#105-measured-costs)).
@@ -39,9 +39,9 @@ deployed per test:
   for SSH, set addresses). Nothing is deployed until a test calls `RequireAsync()`; the first caller deploys, the rest
   share the result, and the fixture disposes the lab when the class is done. The deploy and the preparation run on their
   own ten-minute token, not the first test's, so one cancelled test cannot poison the lab for the others.
-- **Tests share state, so each owns disjoint resources**: its own link (`n1:ethK`—`n2:ethK`, one per test), its own
+- **Tests share state, so each owns disjoint resources**: its own link (`n1:ethK` to `n2:ethK`, one per test), its own
   files, its own interface. A test never depends on another's order and restores what it changed.
-- **One non-parallel collection.** Every test class of the `ContainerLab/` folder — the self-tests too — carries
+- **One non-parallel collection.** Every test class of the `ContainerLab/` folder (the self-tests too) carries
   `[Collection(ContainerLabCollectionDefinition.NAME)]` (`"NetTiller ContainerLab"`), and that collection disables
   parallelization, so lab fixtures are created and disposed one class at a time. `CollectionCoverageTests` fails a
   class of the folder that forgets the attribute. The rest of the assembly is deliberately not in that collection: the
@@ -86,7 +86,7 @@ cannot be used.
 The layer gives the lab tests the shape they need: credential domains described by full NetTiller options
 (`NetTillerDomain(Key, Core)`, copied property by property by `CopyOptions`; the SSH settings kept for them in
 `LabSshSettings`, host-key policy, pins and jump host included, are copied by `CopySshOptions`,
-[section 9](../../guide/containerlab/index.md#9-the-nettiller-bridge)) rather than by a user name and a password, test-only workflows, a `linux`
+[section 9](../../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#9-the-nettiller-bridge)) rather than by a user name and a password, test-only workflows, a `linux`
 running-configuration command, reads of a whole workflow tree by instance id, and a secrecy scan that covers every
 child workflow.
 
@@ -110,7 +110,7 @@ themselves register every driver without templates.
   `NetTiller/Command/SendBatch`.
 
 Timeouts, each for a reason: `StepTimeout` is **180 s** (the harness default, `WorkflowHostOptions.StepTimeout`, is
-60 s), above the 120 s commit read timeout of the config steps — a shorter one would turn a cut-off commit into
+60 s), above the 120 s commit read timeout of the config steps; a shorter one would turn a cut-off commit into
 `CommitOutcomeUnknown` instead of its real result; `WorkflowDeadline` (the host's `RunDeadline`) is **300 s**, above
 that, so a cut-off step surfaces as a Failed workflow rather than the host's own timeout. The host raises no work-item
 lock timeout, because the store renews the lease of a work item while its step or turn runs.
@@ -132,7 +132,7 @@ shared collection.
 | `FleetContainerLabTests` | `Fleet` | `FleetLab`: three published OpenSSH nodes, no links, one shared login | `Fleet/RunCommands` with a closed port, retries (three attempts, a retry timer between attempts), waves; `Fleet/Push` canary-then-wave; a rejecting canary halting the rollout; `Fleet/Backup` change detection |
 | `FleetPinsContainerLabTests` | `FleetPins` | `FleetPinsLab`: four published OpenSSH nodes (`n4` reserved for host-key rotation) | Strict host-key pins per `host:port` endpoint, a wrong or missing pin failing only that node (`HostKeyRejected`, non-retriable), backups and scheduled backups, a canary rejecting a push in a strict domain, host keys rotated on one node |
 | `SshdRestartContainerLabTests` | `SshdRestart` | `SshdRestartLab`: four OpenSSH nodes | `sshd` taken down and brought back **while a workflow runs**: `WaitUntilReachable` recovering, `Config/Push` verification polling through the refusals (applied), a verification that never passes (rolled back on the live device), `sshd` down past the window (`Failed`, change still on the device), and the fleet failure budget (33 percent stops the rollout, 34 percent continues) |
-| `NokiaSrlContainerLabTests` | `SrLinux` | `NokiaSrlLab`: a real SR Linux `srl1` plus an Alpine `peer`, one data link per port (`srl1:e1-N` — `peer:ethN` is `ethernet-1/N`) | Reachability and identity, command output and rejected commands, device-type detection, `Config/Push` with commit, rejected set, refused commit, staged changes discarded at session end, lines another operator left in the shared candidate neither committed nor discarded, save to the startup configuration, backups, and the PortDown matrix on a real router |
+| `NokiaSrlContainerLabTests` | `SrLinux` | `NokiaSrlLab`: a real SR Linux `srl1` plus an Alpine `peer`, one data link per port (`srl1:e1-N` linked to `peer:ethN`; the pair is `ethernet-1/N`) | Reachability and identity, command output and rejected commands, device-type detection, `Config/Push` with commit, rejected set, refused commit, staged changes discarded at session end, lines another operator left in the shared candidate neither committed nor discarded, save to the startup configuration, backups, and the PortDown matrix on a real router |
 | `FrrContainerLabTests` | `Frr` | `FrrLab`: a real FRRouting `frr1` plus an Alpine `peer`, one data link per port (`eth0` is the management interface) | Reachability, command output and real error texts, detection (no candidate), `Config/Push` including the "applied with notes" line, rollback and partial apply, save to the saved configuration files, backups, and the PortDown matrix including the management-interface deny rule |
 | `NokiaSrlGovernanceContainerLabTests` | `SrLinux` | `NokiaSrlLab` | The default dangerous-command list of `nokia_srl` against the real node (below) |
 | `VyosGovernanceContainerLabTests` | `VyOS` | `VyosLab` | The default dangerous-command list of `vyos` against the real node (below) |

@@ -30,8 +30,8 @@ image overrides); they are documented in
 
 Every Docker-backed fixture asks the same question first. `DockerEngineProbe` (the test library `ContainerLab.Testing`,
 `test/foundation/ContainerLab/Testing`, which the Docker-backed test projects reference directly or through
-`NetTiller.TestKit`) pings the Docker engine with a 5-second limit through `new DockerClientBuilder().Build()` — the same
-client `ContainerLabOrphanSweeper` and the port read-back use, so they all look at the same endpoint — and caches the
+`NetTiller.TestKit`) pings the Docker engine with a 5-second limit through `new DockerClientBuilder().Build()` (the same
+client `ContainerLabOrphanSweeper` and the port read-back use, so they all look at the same endpoint) and caches the
 answer per process, keyed by `DOCKER_HOST`. It never throws; every failure is a status, and when no engine answers the
 status carries a reason that names the endpoint and the `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` hint. The skip-or-fail
 rule it feeds is that of [Docker-backed test tiers](../development-process.md#docker-backed-test-tiers); the cases of this
@@ -48,7 +48,7 @@ library:
 How the fixtures apply it:
 
 - **`ContainerLabFixture`** (`ContainerLab.Tests`) probes the engine and then runs `ContainerLabEnvironment.ValidateAsync`
-  on a trivial one-node topology — a helper container and `containerlab validate`, never a full `deploy`; a failure
+  on a trivial one-node topology: a helper container and `containerlab validate`, never a full `deploy`; a failure
   there is a *failure* of every test that asks. Tests deploy through `ContainerLabFixture.DeployAsync`, which is
   `ContainerLabEnvironment.DeployAsync` under the machine-wide deploy lock ([section 10.1](integration-tier.md#101-shared-labs-one-collection-one-deploy-lock)).
 - **`ClabLabFixture`** (`NetTiller.Integration.Workflow.Tests`, `ContainerLab/` folder) probes the engine, then deploys
@@ -77,12 +77,12 @@ How the fixtures apply it:
 
 ### 11.3 Running each tier
 
-`ContainerLab.Tests`' Docker tests carry `[Trait("Category","Docker")]` — **the same trait name** NetTiller's own
+`ContainerLab.Tests`' Docker tests carry `[Trait("Category","Docker")]`: **the same trait name** NetTiller's own
 Docker-tier classes (the kernel-backed Port/Down tier included) use elsewhere in this solution, so
 `dotnet test --filter-trait "Category=Docker"` run from the repository root matches several unrelated tiers at once;
 scope to one project's `.csproj` to run just one. The NetTiller ContainerLab integration tier's live classes instead
 carry their own `[Trait("Category","ContainerLab")]`, deliberately separate, because its helper container needs
-`--privileged` plus host network and host PID — strictly more permissive than the plain Docker tier — and one
+`--privileged` plus host network and host PID (strictly more permissive than the plain Docker tier) and one
 `[Trait("Lab", ...)]` naming their lab family ([section 10.3](integration-tier.md#103-the-lab-classes)). The self-tests of that folder carry
 no trait.
 
@@ -113,7 +113,7 @@ Excluding the ContainerLab classes does not make `NetTiller.Integration.Workflow
 of the project needs its PostgreSQL container, and skips without an engine like the lab classes do.
 
 There is no rule left against running the tiers at the same time against one Docker daemon: the orphan sweeper only
-removes labs whose helper is gone ([section 8](../../guide/containerlab/index.md#8-crash-safe-cleanup)), and a machine-wide deploy lock keeps separate
+removes labs whose helper is gone ([section 8](../../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)), and a machine-wide deploy lock keeps separate
 test processes from deploying at the same moment ([section 10.1](integration-tier.md#101-shared-labs-one-collection-one-deploy-lock)).
 Tiers that run together still compete for CPU, which stretches every time ([section 10.5](integration-tier.md#105-measured-costs)).
 
@@ -142,7 +142,7 @@ and inherits the limitation. Details are in
 ### 15.2 Bind sources must exist on the host
 
 This is the root cause of the "helper-container mount race". On Rancher Desktop/WSL2 a
-bind mount whose **host source does not exist** — `/var/run/netns`, `/var/lib/docker/containers`, an uncreated workdir —
+bind mount whose **host source does not exist** (`/var/run/netns`, `/var/lib/docker/containers`, an uncreated workdir)
 is turned into a private per-container `tmpfs` instead of a shared directory (two containers bound to the same absent
 path never see each other's files), and it also makes the container's *other* binds, `docker.sock` and the workdir,
 fail intermittently. In the measurement, a helper with those sources absent had working `docker.sock` and workdir
@@ -151,7 +151,7 @@ sources created first, had them in every start measured.
 
 A delay between creating and starting the container did not help. The fix is `ContainerLabHelperContainer.EnsureHostDirectoriesAsync`
 ([section 4](../../guide/containerlab/index.md#4-deploy-validate-inspect-and-destroy), step 3): a throwaway container binds the always-existing
-top-level directories (`/tmp`, `/run`, `/var`) — one reliable bind each — and creates the missing directories through
+top-level directories (`/tmp`, `/run`, `/var`), one reliable bind each, and creates the missing directories through
 them, so the helper's real binds all have existing sources. The helper binds the workdir's *parent* and creates the
 per-lab directory from inside. The workdir matters beyond the helper: the node containers of vendor kinds bind files
 the helper wrote (SR Linux's `topology.yml`, VyOS's config directory), so those sources must be real host paths too.
@@ -166,7 +166,7 @@ Docker](../development-process.md#testcontainers-and-docker). In this library th
 failure, which the tests report as a **failure** ([section 11.2](#112-skip-vs-fail-discipline)). With the override, the
 helper's `Hostname`, and so the `Host` of every `GetNodeEndpoint`, is `127.0.0.1` ([section
 11.1](#111-environment-variables)). Disabling Ryuk instead (`TESTCONTAINERS_RYUK_DISABLED=true`) also removes what
-[section 8](../../guide/containerlab/index.md#8-crash-safe-cleanup) relies on — with no reaper, the helper of a crashed process (`sleep infinity`) keeps
+[section 8](../../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup) relies on: with no reaper, the helper of a crashed process (`sleep infinity`) keeps
 running, so the sweeper keeps treating its lab as live.
 
 ### 15.4 Also seen on this setup

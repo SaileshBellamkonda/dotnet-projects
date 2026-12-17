@@ -64,7 +64,7 @@ Publish and run the host; its output includes the browser application:
 dotnet publish src/apps/Workflow/Server -c Release
 ```
 
-Everything in [`shell.md`](../../guide/ui/shell.md#5-sign-in-and-api-calls) about one node serving a user applies: the host is a
+Everything in [`shell.md`](../../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls) about one node serving a user applies: the host is a
 real server in this mode too. Both projects set `IsAotCompatible` to `false`: neither is trimming or NativeAOT safe.
 
 **Trimming.** The publish trims with the defaults of the WebAssembly SDK (no trimmer roots, `TrimMode=partial`), which
@@ -85,20 +85,20 @@ The component tests of `test/workflow/Ui/` cover the screens for both modes. Wha
 `test/apps/Workflow/Wasm/Selenium/` (Chrome), which runs `Apps.Workflow.Server` with `Ui:RenderMode` set to
 `WebAssembly` against an API over a fake store, both on real ports:
 
-- `WasmWorkflowBrowserTests` — click-through round trips with the screens running in the browser;
-- `WasmOidcBrowserTests` — a sign-in through a test identity provider, and browser calls that reach a secured API with
+- `WasmWorkflowBrowserTests`: click-through round trips with the screens running in the browser;
+- `WasmOidcBrowserTests`: a sign-in through a test identity provider, and browser calls that reach a secured API with
   the user's token through the forwarder;
-- `WasmScreenAccessibilityTests` — axe-core on every screen at phone and desktop width, in light and dark;
-- `WasmKeyboardTests` — the navigation, selecting and closing a step of the run graph, a confirmed action and a bulk
+- `WasmScreenAccessibilityTests`: axe-core on every screen at phone and desktop width, in light and dark;
+- `WasmKeyboardTests`: the navigation, selecting and closing a step of the run graph, a confirmed action and a bulk
   action with the keyboard alone;
-- `WasmRunScreenTests` — selecting a step, and the logs of an execution and of a step;
-- `WasmLiveUpdateTests` — a change pushed over the events stream, shown with no refresh (which is also what proves that the
+- `WasmRunScreenTests`: selecting a step, and the logs of an execution and of a step;
+- `WasmLiveUpdateTests`: a change pushed over the events stream, shown with no refresh (which is also what proves that the
   browser streams the response), polling when the stream is cut and the stream coming back, the choice of an interval and
   its being remembered, a hidden tab, and the default interval of 5 seconds without a stream;
-- `WasmRunGraphPreviewTests` — the step preview on hover and focus, and its dismissal (WCAG 1.4.13);
-- `WasmRunGraphMinimapTests` — the minimap frame following pan and zoom;
-- `WasmRunExportTests` — the history as JSON and the graph as SVG, saved as files;
-- `WasmShellScreenTests` — the navigation at phone and desktop width, and no approval page or entry in a host that did not
+- `WasmRunGraphPreviewTests`: the step preview on hover and focus, and its dismissal (WCAG 1.4.13);
+- `WasmRunGraphMinimapTests`: the minimap frame following pan and zoom;
+- `WasmRunExportTests`: the history as JSON and the graph as SVG, saved as files;
+- `WasmShellScreenTests`: the navigation at phone and desktop width, and no approval page or entry in a host that did not
   opt in.
 
 The forwarder itself is tested in `test/foundation/Ui/Shell/Server/`.

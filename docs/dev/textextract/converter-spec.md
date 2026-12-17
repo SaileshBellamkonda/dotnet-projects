@@ -69,7 +69,7 @@ This section is self-contained: it defines the legacy format as the importer mus
 templates, release v9.3.0) and observation of how that collection behaves. In this section "the bundled collection" is the whole
 collection that the converter reads, before the committed bundle is trimmed to the platforms of its platform files (§4): the
 importer must handle all 979 templates, whether or not the bundle keeps them. A *word* in this section is a non-empty run of
-ASCII letters, digits and `_` (unlike the word of the template language, [spec §2.3.4](../../guide/textextract/02-template-language.md#234-words-and-names), it does not include `-`); *blanks* are spaces and
+ASCII letters, digits and `_` (unlike the word of the template language, [spec §2.3.4](../../guide/textextract/02a-template-language.md#234-words-and-names), it does not include `-`); *blanks* are spaces and
 tabs.
 
 ### 3.1 The legacy template format, as read by the importer
@@ -117,9 +117,9 @@ or `Value` alone, is TX3003. An option list with an unknown or empty option (`Re
 a repeated option TX3005. The regex must end with `)`, its **first group** must be balanced, and the first group must be a
 plain capturing group (the character after its `(` is not `?`), otherwise TX3006. The first group runs from its opening `(`
 to the matching `)` (backslash pairs are skipped; inside a character class parentheses are ordinary characters; a class
-starts at `[`, an optional `^` and a `]` that comes first are members, and it ends at the next unescaped `]`, as in [spec §2.6](../../guide/textextract/02-template-language.md#26-field-references-and-escaping-inside-patterns)). Its content
+starts at `[`, an optional `^` and a `]` that comes first are members, and it ends at the next unescaped `]`, as in [spec §2.6](../../guide/textextract/02b-directives-versioning-and-editor-support.md#26-field-references-and-escaping-inside-patterns)). Its content
 is the value's **body**; any text after it is the value's **suffix** (empty for 10,997 of the 10,998 bundled values; the
-other one is a look-ahead). The name must be a valid field name of the engine ([spec §2.3.4](../../guide/textextract/02-template-language.md#234-words-and-names), at most 64 characters, not
+other one is a look-ahead). The name must be a valid field name of the engine ([spec §2.3.4](../../guide/textextract/02a-template-language.md#234-words-and-names), at most 64 characters, not
 reserved), otherwise TX3008 (the importer applies the limit of 64 itself, whatever `Limits.MaxNameChars` says; a lower limit is
 applied by the verification parse to the produced text, as TX0103 or TX0202, E.IMPORT-6); two names equal ignoring case are TX3007 (the engine's field names are unique ignoring case).
 A body or suffix with an untranslatable construct (§3.4) is TX3029. The checks of a Value line are made in this order and
@@ -189,7 +189,7 @@ directly before `$$` is copied and the `$$` is processed as above (`\$$` is a li
 regular expression text in the dialect of Python's `re` module (§3.4).
 
 **States.** The header line (trailing blanks removed) is the state name: a word of at most 64 characters (the same fixed limit)
-that is not a reserved word of the engine ([spec §2.3.8](../../guide/textextract/02-template-language.md#238-reserved-words)), otherwise TX3011; two headers with one name are TX3012. A header is checked for its
+that is not a reserved word of the engine ([spec §2.3.8](../../guide/textextract/02a-template-language.md#238-reserved-words)), otherwise TX3011; two headers with one name are TX3012. A header is checked for its
 separation from the previous block (TX3010) and then for its name (TX3011, TX3012), but it yields **one error**: when it
 breaks the separation rule only TX3010 is reported, the name problems appear once the blank line is added; the name still
 decides what the header opens (an ordinary state, an invalid one, or the reserved `EOF` or `End`). A template needs a state named
@@ -295,7 +295,7 @@ Scan the pattern text left to right and produce the pattern literal:
    The platform and command patterns of the index have no reference syntax and get no such escape.
 5. `{,m}` (`m` a run of digits) outside a character class → `{0,m}` (§3.4; TX3051). A character class starts at `[`; an
    optional `^` and a `]` that comes first are members; it ends at the next unescaped `]`; a backslash and the character after
-   it are skipped everywhere, so an escaped `[` opens no class (the class rule of [spec §2.6](../../guide/textextract/02-template-language.md#26-field-references-and-escaping-inside-patterns); E.TX3051.e to E.TX3051.g). The same rewrite is
+   it are skipped everywhere, so an escaped `[` opens no class (the class rule of [spec §2.6](../../guide/textextract/02b-directives-versioning-and-editor-support.md#26-field-references-and-escaping-inside-patterns); E.TX3051.e to E.TX3051.g). The same rewrite is
    applied to every regular expression text the importer writes: a value body and its suffix, a rule pattern, and the
    platform and command patterns of the index.
 6. Every other character is copied unchanged.
@@ -332,7 +332,7 @@ about two seconds or more on a few of their pairs.
 | Literal space, tab, `#`, `-`, braces and brackets outside classes | Unchanged. |
 | Top-level alternation in a rule (10 rules) | Unchanged; the implicit `\A(?: )` wrapper anchors every alternative, as Python's start-anchored matching did (the stand-alone check of [spec §4.2](../../guide/textextract/04-regular-expressions.md#42-building-the-regex-of-a-rule) makes sure the wrapper cannot be escaped). |
 | Nested unbounded quantifiers (169 rules, 86 values) | Unchanged; the screen of [spec §4.3](../../guide/textextract/04-regular-expressions.md#43-matching-a-line-screening-then-extraction) protects against exponential time. |
-| A quantifier after a value reference, `${X}?`, `${X}*` (99 occurrences, 32 templates) | `{{X}}?`, `{{X}}*`: the quantifier applies to the capture group ([spec §2.6](../../guide/textextract/02-template-language.md#26-field-references-and-escaping-inside-patterns)). |
+| A quantifier after a value reference, `${X}?`, `${X}*` (99 occurrences, 32 templates) | `{{X}}?`, `{{X}}*`: the quantifier applies to the capture group ([spec §2.6](../../guide/textextract/02b-directives-versioning-and-editor-support.md#26-field-references-and-escaping-inside-patterns)). |
 | Value references `${NAME}` outside a character class (inside one: untranslatable, below) | `{{NAME}}` (§3.3). |
 
 **Reported as untranslatable (TX3029 / TX3106)**, because they have no .NET spelling with the same meaning or none that the
@@ -346,12 +346,12 @@ engine can accept (none occurs in the bundled collection):
 - atomic groups `(?>...)`, conditional groups `(?(...)...)`, possessive quantifiers (`*+`, `++`, `?+`, `{n,m}+`);
 - a POSIX class `[[:alpha:]]`, a `[` nested inside a character class, and the set operators `&&`, `||`, `~~`, `--` inside one
   (in .NET `-[` inside a class means subtraction, which would silently change the meaning);
-- in a rule pattern only (an index pattern has no references), a field reference `${NAME}` inside a character class: [spec §2.6](../../guide/textextract/02-template-language.md#26-field-references-and-escaping-inside-patterns)
+- in a rule pattern only (an index pattern has no references), a field reference `${NAME}` inside a character class: [spec §2.6](../../guide/textextract/02b-directives-versioning-and-editor-support.md#26-field-references-and-escaping-inside-patterns)
   reads `{{` inside a class as ordinary characters, so the converted `[{{NAME}}]` would silently mean a class of the
   characters `{`, `}` and those of the name, not the capture.
 
 The scan that finds these constructs reads the pattern once, from left to right, a backslash and the character after it as
-one pair (so `\\N` is an escaped backslash followed by `N` and is not refused), and knows character classes as [spec §2.6](../../guide/textextract/02-template-language.md#26-field-references-and-escaping-inside-patterns) describes
+one pair (so `\\N` is an escaped backslash followed by `N` and is not refused), and knows character classes as [spec §2.6](../../guide/textextract/02b-directives-versioning-and-editor-support.md#26-field-references-and-escaping-inside-patterns) describes
 them. Inside a class only, it refuses the POSIX form, a nested `[`, the doubled `&&`, `||`, `~~` and `--` and, in a rule
 pattern, a field reference; outside a class only, the numbered back-references `\1` to `\9` and the group openings `(?P`,
 `(?>`, `(?(` and the inline flag groups; anywhere, `\Z`, `\U` and `\N`. Whether a `${NAME}` is a field reference is decided
@@ -390,12 +390,12 @@ entry `PLATFORM` `COMMAND` uses NAME[, NAME ...]
 | Legacy | Catalog |
 |---|---|
 | Template field `a.textfsm` | name `a` (a trailing `.textfsm` is removed). |
-| Template field `a:b:c` (6 entries, 15 templates) | `uses a, b, c`, in the order written: a **template set** ([spec §3.11](../../guide/textextract/03-semantics.md#311-template-sets)). The suffix is removed from **every** element (`a.textfsm:b.textfsm:c.textfsm` → `a, b, c`). Each name must be a valid template name ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)), otherwise TX3104. The elements are cut at the colons and not trimmed: a blank beside a colon belongs to the name and makes it invalid (`x.textfsm : y.textfsm` is TX3104, and the message quotes `x.textfsm `, blank included); only the whole field is trimmed. |
+| Template field `a:b:c` (6 entries, 15 templates) | `uses a, b, c`, in the order written: a **template set** ([spec §3.11](../../guide/textextract/03-semantics.md#311-template-sets)). The suffix is removed from **every** element (`a.textfsm:b.textfsm:c.textfsm` → `a, b, c`). Each name must be a valid template name ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)), otherwise TX3104. The elements are cut at the colons and not trimmed: a blank beside a colon belongs to the name and makes it invalid (`x.textfsm : y.textfsm` is TX3104, and the message quotes `x.textfsm `, blank included); only the whole field is trimmed. |
 | Hostname field | `.*` and `.*^` are accepted and dropped (both match any host; 970 of 970 entries of the collection). Any other value: TX3103. |
-| Platform field (a regular expression; 3 of 57 values are not plain names) | The pattern, with the translation of §3.4. It is matched against the **whole** platform name ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)). No `[[ ]]` group is expanded in it: a `[[` whose first bracket is not escaped puts a `[` inside a character class, which is TX3106. |
-| Command field | The pattern after expanding `[[...]]` groups, then the translation of §3.4. It is matched from the **start** of the command ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)). |
+| Platform field (a regular expression; 3 of 57 values are not plain names) | The pattern, with the translation of §3.4. It is matched against the **whole** platform name ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)). No `[[ ]]` group is expanded in it: a `[[` whose first bracket is not escaped puts a `[` inside a character class, which is TX3106. |
+| Command field | The pattern after expanding `[[...]]` groups, then the translation of §3.4. It is matched from the **start** of the command ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)). |
 | `pq[[rst]]` command completion (875 entries, 2,302 groups, up to 7 per command) | Expanded to `pq(r(s(t)?)?)?`, that is: each character of the bracketed text opens an optional group nested in the previous one, so any left-to-right prefix of the text may be typed. The text inside is taken literally (it is not escaped). An empty, nested or unbalanced `[[ ]]` is TX3105. |
-| Entry order | Preserved. **First match wins** ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)). |
+| Entry order | Preserved. **First match wins** ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)). |
 | Comment lines and blank lines | Preserved. |
 
 **Completion groups.** The command is scanned once, from left to right, before anything else is done with it, and the scan
@@ -411,7 +411,7 @@ The checks of an entry line are made in this order and only the first failure is
 template names (TX3104), hostname (TX3103), completion groups (TX3105), then the platform and the command patterns for
 untranslatable constructs (TX3106; the platform pattern is examined first, and only the first failure is reported). A `]]` with no `[[` before it is the same error as an unclosed `[[` (TX3105).
 
-In the converted catalog the platform is matched whole, not as a prefix, and there is no hostname ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)).
+In the converted catalog the platform is matched whole, not as a prefix, and there is no hostname ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)).
 
 ### 3.6 Recovery model and diagnostics contract
 
@@ -464,7 +464,7 @@ entry-line      = "entry " , literal , " " , literal , " uses " , name , { ", " 
 ```
 
 Both headers are version 1 of their formats: the converter writes version 1, which the engine still reads (it reads versions 1 to 3 of templates
-and version 1 of catalogs, [spec §2.8](../../guide/textextract/02-template-language.md#28-format-versioning)), and a bundle it writes is therefore read by every reader of version 1.
+and version 1 of catalogs, [spec §2.8](../../guide/textextract/02b-directives-versioning-and-editor-support.md#28-format-versioning)), and a bundle it writes is therefore read by every reader of version 1.
 
 The rules that go with the grammar:
 
@@ -545,7 +545,7 @@ convert <source-directory> <output-directory> [--tag <tag>] [--source-prefix <pr
 
 | Source file | Output file | Notes |
 |---|---|---|
-| `NAME.textfsm` | `NAME.textextract` | Converted by `LegacyTemplateImporter` with the notice. `NAME` must be a valid template name ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)), otherwise the file is reported with TX3104 (no position) and is not converted. |
+| `NAME.textfsm` | `NAME.textextract` | Converted by `LegacyTemplateImporter` with the notice. `NAME` must be a valid template name ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)), otherwise the file is reported with TX3104 (no position) and is not converted. |
 | `index` (required) | `index.textextract-catalog` | Converted by `LegacyIndexImporter` with the catalog wording of the notice. The extension cannot collide with a template (`NAME.textextract`). With `--platforms`, only the entries of the listed platforms are written, and the second line of the notice says so. |
 | `LICENSE` (required) | `LICENSE` | Copied byte for byte: the notices point to it. |
 | `NTC_TEMPLATES_VERSION` | `NTC_TEMPLATES_VERSION` | Written as the tag followed by a line feed. |
@@ -637,9 +637,9 @@ the message names the line.
 **Report.** One item per line on standard output (UTF-8, LF), in this order:
 
 1. the diagnostics of every file, files in ordinal order of the source name and the index last, each as `<file>: ` followed by
-   `Diagnostic.ToString()` ([spec §8.2](../../guide/textextract/08-public-api.md#82-diagnostics)). `<file>` is the legacy file name for the importer's own diagnostics (TX3xxx, whose
+   `Diagnostic.ToString()` ([spec §8.2](../../guide/textextract/08a-public-api.md#82-diagnostics)). `<file>` is the legacy file name for the importer's own diagnostics (TX3xxx, whose
    positions refer to it) and the output file name for the diagnostics of the verification parse (whose positions refer to
-   the converted text). A template file whose name is not valid ([spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library)) is reported as
+   the converted text). A template file whose name is not valid ([spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)) is reported as
    `bad name.textfsm: TX3104 Error: 'bad name' is not a valid template name.`, that is without a position and with the file
    name without `.textfsm` in the message, and is not converted. With `--platforms`, the problems of the platform file follow the
    diagnostics of the index, one line each as `<file>: line <n>: <message>`, where `<file>` is the name of the platform file without
@@ -877,7 +877,7 @@ entry `cisco_ios` `show c` uses cisco_show_c
 **Using a bundle.** The harness of the gate ([spec §11](spec-internals.md#11-conformance)) opens a bundle by parsing `index.textextract-catalog` with
 `TemplateCatalog.Parse` and building a `TemplateLibrary` whose source returns the text of `<name>.textextract` in the bundle
 directory, or `null` when there is no such file. Names reach the source only when they have passed the template-name syntax of
-[spec §8.7](../../guide/textextract/08-public-api.md#87-catalog-and-library), so a path cannot be built from them that leaves the directory. The gate
+[spec §8.7](../../guide/textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library), so a path cannot be built from them that leaves the directory. The gate
 of the repository opens the nine folders and runs a fixture against the first folder whose catalog has an entry for it
 ([spec §11.2](spec-internals.md#112-gate-a-fixtures-reproduce)); an architecture test requires every vendor folder to be listed
 in the test projects that read them.

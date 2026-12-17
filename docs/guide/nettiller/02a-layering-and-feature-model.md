@@ -3,7 +3,7 @@
 ## 2. Projects, packages and layering
 
 NetTiller is a product of this repository (`src/nettiller/`): a project's tier follows from its path and name and is never
-declared ([`architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#tiers)). It has 32 projects, all packable: the 29 of the table below and
+declared (`docs/dev/architecture.md#tiers`). It has 32 projects, all packable: the 29 of the table below and
 the three of the Durable Task layer. The package ID, assembly name and root namespace of a project are
 `GoldBull.<project name>`; `NetTiller.Workflow.Abstractions` trims `.Abstractions` and uses the namespace
 `GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project and every other project of the
@@ -39,7 +39,7 @@ umbrella declare no package either.
 
 The parsing engine is not a NetTiller project. `TextExtract` (`src/foundation/TextExtract`, package
 `GoldBull.TextExtract`) is a foundation project with no package and no project reference
-([`textextract/08-public-api.md`](../textextract/08-public-api.md#81-packaging-and-constraints)), which keeps the template package free of third-party
+([`textextract/08a-public-api.md`](../textextract/08a-public-api.md#81-packaging-and-constraints)), which keeps the template package free of third-party
 dependencies. The Durable Task layer (`NetTiller.DTFx.Abstractions`, `NetTiller.DTFx` and `NetTiller.DTFx.Activities` under
 `src/nettiller/DTFx`) binds the same client to the Durable Task Framework; it is documented in
 [`dtfx/index.md`](../dtfx/index.md) and not in this guide. The workflow layer and the Durable Task layer never reference
@@ -58,7 +58,7 @@ The 39 projects under `test/nettiller` mirror the sources:
 - `NetTiller.Acme.Tests`, which has no source counterpart: it stands in for an external package;
 - `NetTiller.Sample.Tests`, `NetTiller.Sample.Workflow.Steps.Tests` and `NetTiller.Sample.DTFx.Activities.Tests`
   (`test/nettiller/Samples`, the tests of the samples under `samples/`);
-- four integration projects (`test/nettiller/Integration`, [section 13](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#13-testing));
+- four integration projects (`test/nettiller/Integration`, section 13 of `docs/dev/nettiller/testing.md`);
 - `NetTiller.TestKit`, a library shared by the tests (the transcript simulators, the scripted SSH server, xUnit
   adapters of some of the contract scenario sets and three further sets).
 
@@ -70,11 +70,11 @@ and `NetTiller.Drivers.Huawei` also packs `THIRD-PARTY-NOTICES.Oxidized.md` for 
 extracts both from the `THIRD-PARTY-NOTICES.md` of the repository (names and licences are in that file). No other
 NetTiller package carries a notice. A vendor project may embed a `templates` folder (logical names `templates/...`); the
 `templates/NTC_TEMPLATES_VERSION` file in it is what makes the build add the ntc-templates notice. Packing needs `pwsh`
-on the `PATH` ([`development-process.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/development-process.md#standard-commands)).
+on the `PATH` (`docs/dev/development-process.md#standard-commands`).
 
 ### Why the device library is `NetTiller.Core*`
 
-Contributor material, moved to [docs/dev/nettiller/architecture.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/architecture.md#why-the-device-library-is-nettillercore).
+Contributor material, moved to `docs/dev/nettiller/architecture.md`.
 
 ### The feature model
 
@@ -117,7 +117,7 @@ sample, the protocol, driver, profile, template and governance packages included
 from the core, and none is needed: `TransportPrimitivesSurfaceTests` (`NetTiller.Core.Tests`) pins the public members of
 the primitives and fails when a wire-protocol package or its tests appear among the grants, and the architecture suite
 pins the references of the sample to the public packages
-([the standalone guarantee](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it)).
+(the standalone guarantee, `docs/dev/nettiller/architecture.md`).
 
 #### Builders and scopes
 
@@ -254,7 +254,7 @@ no verb removes it). A host adds the drivers of the vendors it talks to. Each ve
 | Huawei | `AddHuaweiDriver`, `AddHuaweiVrpv8Driver`; `AddHuaweiDrivers` for both |
 | Linux | `AddLinuxDriver`; also `UpdateLinuxDriver(configure)` |
 
-**Experimental** (Huawei drivers) — the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+**Experimental** (Huawei drivers): the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
 Using the package is a compile error until you opt in with `GBNP0001`:
 [experimental drivers](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 
@@ -380,7 +380,7 @@ items of its partition. `History` lists every record in call order, `Findings` e
 findings that fail the options validation), `KindOf(seam)` the kind of a seam, and `Has(seam, key, domain = null)` asks
 whether a feature is in force: a feature of the whole container satisfies any domain, a feature of a domain only that
 domain (`null` is the default domain). The native-AOT smoke host prints its catalog
-([section 13.8](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#138-the-native-aot-smoke-host)).
+(section 13.8 of `docs/dev/nettiller/integration-tiers.md`).
 
 **`RequireFeature(seam, key)`** is how a package that sits on top of another says what it needs (`AddTemplateProvider`
 requires the template engine this way). It registers nothing for the feature and records nothing in the history: it states

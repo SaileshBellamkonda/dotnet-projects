@@ -4,8 +4,14 @@
   href: demo.md
 - name: Authoring guide
   href: authoring-guide.md
+- name: Authoring guide 4-8 Retries, entities and registration
+  href: authoring-guide-retries-entities-and-registration.md
 - name: REST API and clients
   href: rest-api-and-clients.md
+- name: REST API 2 (continued) and 3 Planes and authorization
+  href: rest-api-and-clients-planes-and-authorization.md
+- name: REST API 4-7 Hosting and the Refit client
+  href: rest-api-and-clients-hosting-and-the-refit-client.md
 - name: Step libraries
   href: step-libraries.md
 - name: Store and observability
