@@ -86,7 +86,8 @@ machine-written and are left out:
 - A bold lead-in phrase in Title Case. Use sentence case, and bold only the term itself.
 - A blockquote that says `Not covered here` and nothing else. Put the pointer in the sentence where the topic belongs.
 - A list item that chains two colons (`- **Term**: what it is: detail`). Use a comma or a full stop for the second.
-- A table cell that runs on for a sentence or more. Keep a cell to a short phrase and explain below the table.
+- A table cell that holds a paragraph. Keep a cell to a short phrase and explain below the table. A reference table
+  whose rows each need a full sentence, such as a list of diagnostics, may keep its sentences.
 
 Three exceptions stay as they are, because changing them would change a public anchor or a quotation:
 
