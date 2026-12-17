@@ -457,7 +457,7 @@ Contributor material, moved to `docs/dev/ui/shell.md`.
 
 ## 13. Related docs
 
-- [`workflow-screens.md`](workflow-screens.md): the workflow screens.
-- [`webassembly.md`](webassembly.md): what differs in the WebAssembly render mode.
-- [`design-tokens.md`](design-tokens.md): the theming contract and the default colour scheme.
+- [Workflow UI](workflow-screens.md): the workflow screens.
+- [WebAssembly render mode](webassembly.md): what differs in the WebAssembly render mode.
+- [Design tokens](design-tokens.md): the theming contract and the default colour scheme.
 - `docs/dev/architecture.md#blazor-ui-layering`: layering rules of these projects.

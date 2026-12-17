@@ -6,7 +6,7 @@
 > writes the bundle, the converted templates that the NetTiller vendor packages embed. The application also lints, runs and
 > tests templates, prints record schemas, suggests templates from samples and serves editor diagnostics, and ships as the .NET
 > tool `textextract`. The importer and the application are not part of the `GoldBull.TextExtract` package.
-> The engine that reads the converted text, its languages, its diagnostics and its API are specified in [`textextract/index.md`](index.md).
+> The engine that reads the converted text, its languages, its diagnostics and its API are specified in [the TextExtract guide](index.md).
 
 ## 1. Purpose and place in the repository
 
@@ -305,7 +305,7 @@ suggest <sample>... [--no-types] [--output <file>]
 ```
 
 `suggest` writes a starting template from 1 to 16 sample outputs of one command with the suggester of the NetTiller adapter
-([`nettiller/04b-parsing-templates.md`](../nettiller/04c-parsing-matching-and-results.md#suggesting-a-template-from-a-sample-templatesuggester)), which also lists its limits; review the
+([the template suggester](../nettiller/04c-parsing-matching-and-results.md#suggesting-a-template-from-a-sample-templatesuggester)), which also lists its limits; review the
 template before you keep it. A sample is a UTF-8 file of at most 262,144 characters; a leading byte-order mark is not part of
 it. `--no-types` writes a template of format version 1 with text columns only. The template goes to standard output, or to
 `--output`, which is never written over. The diagnostics go to standard error, with

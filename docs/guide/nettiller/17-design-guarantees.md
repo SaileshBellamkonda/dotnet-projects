@@ -12,7 +12,7 @@ one of `NetTiller.Testing.Tests` drives engine rules of 17.1 on the manual clock
 to `SshFaultTests`, drives carrier rules of 17.2 over a real SSH connection to an in-process server. Where a topic has a
 section of its own, the rule is stated in a sentence or two and the section is linked. The rules of the workflow layer
 are in [section 11](11a-registration-and-step-catalogue.md#11-workflow-steps) and [section 12](12a-catalogue-replay-and-push-flow.md#12-workflows), those of the Durable Task layer in
-[`nettiller/durable-task/activities.md`](durable-task/activities.md), with the replay rules of the engine in [`dtfx/index.md`](../dtfx/index.md).
+[NetTiller on DTFx](durable-task/activities.md), with the replay rules of the engine in [the DTFx guide](../dtfx/index.md).
 
 ### 17.1 Engine invariants
 
@@ -226,7 +226,7 @@ rules of a template) is first tried with the linear-time engine, which crafted o
 that needs a construct that engine lacks (a look-around, a back reference) falls back to the backtracking engine with
 a match timeout, 5 s in the read engine, and a timeout is a `DeviceReadException`. The TextExtract engine applies the
 same order to the rules of a template: a linear-time screen decides whether a rule matches before the backtracking
-extractor runs ([`textextract/04-regular-expressions.md`](../textextract/04-regular-expressions.md#43-matching-a-line-screening-then-extraction)).
+extractor runs ([TextExtract line matching](../textextract/04-regular-expressions.md#43-matching-a-line-screening-then-extraction)).
 
 **Enforced by** `PatternCacheTests` for the read engine and, for templates, by the screening in the TextExtract engine
 described in the section linked above.

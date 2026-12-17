@@ -224,7 +224,7 @@ bool isInteger = row.TypedValues["value"].TryGetInteger(out long value);  // tru
 - **Engine.** TextExtract (`GoldBull.TextExtract`) is a foundation library of this repository with no package or
   project dependency. A template is declarative data in the TextExtract template language: no scripting and no
   callbacks, every template is validated when it is read, and every resource is bounded by a documented limit. The
-  language, its semantics, the diagnostics and the limits are specified in [`textextract/index.md`](../textextract/index.md) and are
+  language, its semantics, the diagnostics and the limits are specified in [the TextExtract guide](../textextract/index.md) and are
   not repeated here.
 - **Vendor folders.** Each folder `src/nettiller/Drivers/<Vendor>/templates` holds the converted templates of its vendor
   (`NAME.textextract`), the converted index as a catalog (`index.textextract-catalog`), the licence of the collection,

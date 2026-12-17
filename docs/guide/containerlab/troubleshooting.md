@@ -3,7 +3,7 @@
 ## 12. Failure taxonomy
 
 `ContainerLabException` carries a bounded `[CLAB:Code] message` reason, mirroring NetTiller's own `[NT:Code]`
-convention ([`nettiller/11a-registration-and-step-catalogue.md` section 11.4](../nettiller/11b-conventions-failures-and-options.md#114-failure-taxonomy)) with its own, independent
+convention ([NetTiller failure taxonomy (section 11.4)](../nettiller/11b-conventions-failures-and-options.md#114-failure-taxonomy)) with its own, independent
 `ContainerLabErrorCodes`. `ContainerLab` is a foundation project and cannot reference NetTiller's failure type
 directly, so this is a self-contained mirror, not a shared base.
 

@@ -62,7 +62,7 @@ An override takes the tickets to change from `CreateResolveItems` or `Duplicates
 extra input: derive your input from `TicketDedupInputV1` and pass it as `TInput`.
 
 **Rules for an override.** It runs inside the workflow body, which is replayed from the start on every turn, so it must
-be deterministic and replay-safe (see [`workflow/authoring-guide.md`](../workflow/authoring-guide.md#the-determinism-rule)):
+be deterministic and replay-safe (see [the determinism rule](../workflow/authoring-guide.md#the-determinism-rule)):
 
 - Read time only from the context (`CurrentUtcDateTime`), wait only with its durable timers, create ids only with its
   `NewGuid`. No system clock, random numbers, thread sleeps, I/O, environment variables or static mutable state.

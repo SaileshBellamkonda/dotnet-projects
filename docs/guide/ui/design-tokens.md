@@ -15,7 +15,7 @@ It has two sides, kept apart:
 Sections 1 to 4 are the validated reference values that §7 takes its status colours, chart lane colours, type scale and
 shape from; the surfaces and action colours of §1.1 and §1.2 are the reference's own, which the shell replaces with
 slate and indigo. Using, changing or replacing the theme, and where the fonts come from, is in
-[`shell.md`](shell-sign-in-modules-and-theming.md#9-theming).
+[theming in the UI shell](shell-sign-in-modules-and-theming.md#9-theming).
 
 This repo has no pre-existing brand palette, so the values of sections 1 to 4 are a validated, brand-neutral default,
 adopted as-is rather than re-derived. If a brand palette replaces them, swap the values in this file and check the new
@@ -178,7 +178,7 @@ workflow list/detail UI.
   `--ui-*` properties of §6; `shell.css` for the layout; `fonts.css` and `ShellFonts` for the fonts. `ShellDocument`
   links the style sheets and writes the user's appearance into the page. The workflow app uses it.
 - **The categorical palette (§1.4)** reaches the Blazor run graph and timeline as the contract's `--ui-chart-lane-*`
-  properties ([`workflow-screens.md`](workflow-screens-detail-page-and-run-graph.md#7-theming)).
+  properties ([theming the workflow screens](workflow-screens-detail-page-and-run-graph.md#7-theming)).
 
 ---
 

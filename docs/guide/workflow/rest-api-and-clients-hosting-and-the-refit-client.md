@@ -208,7 +208,7 @@ No authentication is attached inside `AddWorkflowApiClient` itself; how a creden
 caller (interactive OIDC for a browser-backed host, a service's own credentials for a daemon), so
 `configureClient` and the returned `IHttpClientBuilder` are the seam for attaching one. `Workflow.Ui` does not use this
 registration: `AddUiApiClient` builds its clients in the user's scope and attaches the user's credential
-([`docs/guide/ui/shell.md`](../ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
+([UI shell sign-in and API calls](../ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
 
 **These clients write no request records.** The three registrations (`AddWorkflowApiClient` and the two below) remove the
 loggers of `IHttpClientFactory`, whose records hold header values, the bearer token among them
@@ -287,7 +287,7 @@ and otherwise only when the token is cancelled: a reader opens it again after a 
 first item. A refusal (`404`, `501`, `401`, `403`) is an `HttpRequestException` whose `StatusCode` says which, and so is
 a `200` that is not `text/event-stream`, as a proxy's own page would be. Reading is not bound by `HttpClient.Timeout`,
 which covers the wait for the headers only. **In Blazor WebAssembly** .NET 10 streams response bodies by default, which
-`WasmLiveUpdateTests` shows in a browser ([`webassembly.md`](../ui/webassembly.md)); the client sets nothing,
+`WasmLiveUpdateTests` shows in a browser ([WebAssembly render mode](../ui/webassembly.md)); the client sets nothing,
 because `SetBrowserResponseStreamingEnabled` is in the `Microsoft.AspNetCore.Components.WebAssembly` package, which this
 client does not reference. A WebAssembly host that must force it sets it on the request itself, in a handler of its own
 `HttpClient`. Offer a live view only where `EntrypointResponse.Features` reports `workflow.events`, and read on a timer
@@ -355,7 +355,7 @@ the control plane's `pending/steps` does not, and reports the steps as unknown i
 
 ## Related docs
 
-- [`docs/guide/ui/workflow-screens.md`](../ui/workflow-screens.md): the Blazor screens consuming this API, and their authentication (§9).
+- [Workflow UI guide](../ui/workflow-screens.md): the Blazor screens consuming this API, and their authentication (§9).
 - `docs/dev/code-standards.md`: the repo-wide Refit client pattern this interface follows.
 - `docs/dev/architecture.md`: Dependency & layering conventions; why `Workflow.Api` may not choose
   a storage provider and `Workflow.Api.Client` may not share the server's DTOs.

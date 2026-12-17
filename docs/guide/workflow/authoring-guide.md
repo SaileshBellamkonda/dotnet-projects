@@ -4,10 +4,10 @@
 > engine (`Workflow`, `src/workflow/Workflow/`; the storage SPI and wire model live in `Workflow.Abstractions`),
 > a from-scratch engine, independently named from `Microsoft.DurableTask.Core` and deliberately under 10%
 > API-shape overlap with it. Not covered here: the REST API and the Refit client
-> ([`docs/guide/workflow/rest-api-and-clients.md`](rest-api-and-clients.md)), engine/dispatcher/storage internals
+> ([Workflow REST API and clients](rest-api-and-clients.md)), engine/dispatcher/storage internals
 > (`docs/dev/workflow/engine-and-storage.md`), the Blazor screens
-> ([`docs/guide/ui/workflow-screens.md`](../ui/workflow-screens.md)), and the `Workflow.Steps.*` step libraries
-> ([`docs/guide/workflow/step-libraries.md`](step-libraries.md)), whose steps are the annotated interface methods of §2.
+> ([Workflow UI guide](../ui/workflow-screens.md)), and the `Workflow.Steps.*` step libraries
+> ([Workflow step libraries](step-libraries.md)), whose steps are the annotated interface methods of §2.
 
 ## Table of Contents
 1. [The mental model](#1-the-mental-model)

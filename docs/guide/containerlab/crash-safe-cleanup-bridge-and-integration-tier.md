@@ -74,7 +74,7 @@ lab. See [section 2](index.md#2-projects-packages-and-layering) for why this is 
 **Host keys.** The host-key policy is an option of the SSH transport package, not of the core: `SshOptions` in
 `NetTiller.Protocol.Ssh` holds `HostKeyVerification` (`Strict` by default, which refuses an endpoint that has no pin
 before a socket is opened, or `AcceptAny`), `HostKeyFingerprints` (SHA-256 pins keyed `host:port`, `host@port` or the bare
-host) and `JumpHost` ([`nettiller/03-options.md`](../nettiller/03-options.md#sshoptions), [host-key pins](../nettiller/03-options.md#host-key-pins)). The bridge
+host) and `JumpHost` ([SSH options](../nettiller/03-options.md#sshoptions), [host-key pins](../nettiller/03-options.md#host-key-pins)). The bridge
 references `NetTiller.Core` only, so it sets none of them; a caller registers the SSH package (`UseSshProtocol`) with the policy
 it wants. A lab node generates its host key when it starts, and every node of a lab is reached through the helper's one
 host name, so the lab fixtures either read the key inside the node and pin it under `host:port`, or accept any key:

@@ -228,7 +228,7 @@ services.AddOpenTelemetry()
     .WithMetrics(metrics => metrics.AddMeter(NetTillerTelemetryNames.METER_NAME, DTFxMeter.METER_NAME));
 ```
 
-`GoldBull.DTFx` is the shared meter of the DTFx product ([`authoring.md`](../../dtfx/authoring.md#3-writing-an-activity)): it is
+`GoldBull.DTFx` is the shared meter of the DTFx product ([writing an activity](../../dtfx/authoring.md#3-writing-an-activity)): it is
 created from the container's `IMeterFactory` when there is one, and otherwise `DTFxMeter.Instance` is used. A host that
 uses the Core client alone subscribes to `GoldBull.NetTiller` only.
 

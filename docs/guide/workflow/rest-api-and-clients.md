@@ -2,9 +2,9 @@
 
 > **Scope**: `Workflow.Api` (the packaged REST API library) and `Workflow.Api.Client` (the hand-written
 > Refit client that consumes it). Not covered here: authoring workflows/steps/entities
-> ([`docs/guide/workflow/authoring-guide.md`](authoring-guide.md)), engine/storage internals
+> ([Workflow authoring guide](authoring-guide.md)), engine/storage internals
 > (`docs/dev/workflow/engine-and-storage.md`), or the
-> Blazor screens and their sign-in ([`docs/guide/ui/workflow-screens.md`](../ui/workflow-screens.md)).
+> Blazor screens and their sign-in ([Workflow UI guide](../ui/workflow-screens.md)).
 
 ## Table of Contents
 1. [What this library is and isn't](#1-what-this-library-is-and-isnt)
@@ -213,7 +213,7 @@ five methods:
   problem, when the hub's store has no change feed (`workflow.events`). It requires `workflow.workflows.read`: a stream
   carries ids and kinds only, no more than the read it replaces. **Send `Accept: text/event-stream`**: the UI's forwarder
   exempts only a request that accepts it from its 100-second activity timeout
-  ([`docs/guide/ui/shell.md`](../ui/shell.md#4-settings)), and the client's
+  ([UI shell settings](../ui/shell.md#4-settings)), and the client's
   `WatchWorkflowEventsAsync` does (§6).
 - `GET /workflows/{instanceId}`: current execution, hidden or not.
 - `GET /workflows/{instanceId}/executions`: every execution generation (the PostgreSQL store returns the newest 1000). Both carry `failureDetails` when the

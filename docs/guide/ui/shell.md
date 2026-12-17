@@ -2,7 +2,7 @@
 
 > **Scope**: building a Blazor application on the shared UI shell (`Ui.Shell` and `Ui.Shell.Server`), hosting UI
 > modules in a host of your own, user preferences, theming, fonts, and publishing the packages. The workflow screens themselves are in
-> [`workflow-screens.md`](workflow-screens.md); the dependency rules these projects follow are in
+> [the workflow screens guide](workflow-screens.md); the dependency rules these projects follow are in
 > `docs/dev/architecture.md#blazor-ui-layering`.
 
 ## Table of Contents
@@ -222,7 +222,7 @@ Then:
   one, the same `WorkflowUi:BasePath`. It needs no `WorkflowApi:BaseAddress`: its calls go to the host.
 
 `AddUiShellWebAssembly` is `AddUiBrowserSignIn` of the component kit, which a shell of your own can call directly. What
-behaves differently is in [`webassembly.md`](webassembly.md).
+behaves differently is in [the WebAssembly render mode guide](webassembly.md).
 
 **Known limit.** On a fresh browser start the WebAssembly mode can fail to download some of the framework files: the
 browser rebuilds its certificate verifier while many requests wait on one HTTP/2 connection, and the requests that

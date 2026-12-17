@@ -150,7 +150,7 @@ implements it) and, when `WorkflowStoreMaintenanceOptions.TerminalRetention` is 
 `PurgeInstancesAsync` loop over terminal instances, every configured `Interval`, via a `PeriodicTimer` on
 `TimeProvider`. Never registered implicitly by `AddWorkflowWorker`/`AddWorkflowClient`; a host opts in explicitly.
 A maintenance half that finds another round running is skipped, not failed. The REST API's admin plane can run one
-round on demand ([`rest-api-and-clients.md`](rest-api-and-clients-planes-and-authorization.md#admin-plane-opt-in)).
+round on demand ([admin plane of the REST API](rest-api-and-clients-planes-and-authorization.md#admin-plane-opt-in)).
 The two halves of a round fail independently, and a failed round never blocks the next scheduled one.
 **Retention counts from completion, not creation**: an instance is kept for `TerminalRetention` after its current
 execution finished, however long it ran. A purge of your own does the same with `WorkflowPurgeFilter.CompletedTimeTo`;
@@ -207,7 +207,7 @@ check them (skipped for a store without the facet). The PostgreSQL provider (§6
   checks nothing about who is asking. A `Deny` cannot be built without a reason (`ApprovalResult`). `Accepted` means
   recorded and queued, not applied: a concurrent cancel (the workflow withdrawing the approval) or a terminate can still
   discard the decision. Without the facet every call throws `NotSupportedException`. Over HTTP, the opt-in approval
-  routes check the caller ([`rest-api-and-clients.md`](rest-api-and-clients-planes-and-authorization.md#approval-routes-opt-in)).
+  routes check the caller ([approval routes of the REST API](rest-api-and-clients-planes-and-authorization.md#approval-routes-opt-in)).
 - **Timing out.** The engine alone times an approval out: its delayed message answers the workflow `TimeOut` at the
   expiry and records the approval as `TimedOut`, which tells the gate the approval is closed (below). Resolving an
   approval as `TimeOut` is `NotAllowed`, and a decision after its expiry is `Expired`, whether or not the message has
@@ -324,7 +324,7 @@ that clears the providers afterwards, or uses a logger factory that ignores prov
   the formatted message, the exception, and the step's task id and name; no scopes or structured properties. The capture
   logs no input or output of its own.
 - Redaction happens before the store: a classified parameter of a `[LocalizedLoggerMessage]` method reaches every
-  provider already redacted ([`logging.md`](../logging.md)). Exception messages are kept as they are.
+  provider already redacted ([logging guide](../logging.md)). Exception messages are kept as they are.
 - Reading logs over the REST API needs `workflow.logs.read`, which `workflow.workflows.read` does not include: grant it
   to whoever should read them, API keys included. A store-plane key reads them too.
 - A workflow's lines are kept once: nothing while the body replays or while a replay only analyzes a history, and only

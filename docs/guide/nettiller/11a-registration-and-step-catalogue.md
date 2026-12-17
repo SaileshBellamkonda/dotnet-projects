@@ -11,7 +11,7 @@ cap output, and map failures to `[NT:Code]` reasons and to failure data in the r
 credential resolution, prompts and modes live in Core ([section 4](04a-client-and-sessions.md#4-sessions-the-client-api-and-parsing)). The
 workflows of [section 12](12a-catalogue-replay-and-push-flow.md#12-workflows) call the steps through `INetTillerCommandSteps` and `INetTillerConfigSteps`
 only; the file steps are for workflows of your own. The Durable Task layer over the same client has activities of its
-own and is documented in [`dtfx/index.md`](../dtfx/index.md). A package of your own adds steps and workflows beside
+own and is documented in [the DTFx guide](../dtfx/index.md). A package of your own adds steps and workflows beside
 these with the helpers of [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).
 
 ### 11.1 Registration

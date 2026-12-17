@@ -10,7 +10,7 @@ reference **only** the step interfaces ([section 11](11a-registration-and-step-c
 pick the credential domain from `DeviceTargetV2.ServiceKey`. A workflow does not fault on what a device does: a device
 failure is a value in the result (`Outcome`, `ErrorCode`) and the instance completes; it faults for an input that is
 wrong ([input checks](#input-checks)). The Durable Task versions of these orchestrations (`NetTiller.DTFx*`) are a
-separate layer, documented in [`dtfx/index.md`](../dtfx/index.md) and [`dtfx/authoring.md`](../dtfx/authoring.md), not here.
+separate layer, documented in [the DTFx guide](../dtfx/index.md) and [the DTFx authoring guide](../dtfx/authoring.md), not here.
 
 A repeat of `AddNetTillerWorkflows()` on the same worker builder registers nothing (the engine refuses a name and version
 that is registered twice when the worker is built); another worker builder (another worker key) registers its own. A

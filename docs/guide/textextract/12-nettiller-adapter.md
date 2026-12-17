@@ -87,7 +87,7 @@ template ([the structured chain](../nettiller/04d-structured-chain-and-detection
 
 `TextExtractCliOutputParser.TryParse(platform, command, rawOutput, hostname, templateName, cancellationToken)` returns a
 `ParseOutcome`: a `ParseStatus`, the records and an error text, and the `Failure`, `Warnings`, `Statistics` and `KeyFields`
-that [`nettiller/04b-parsing-templates.md`](../nettiller/04c-parsing-matching-and-results.md#matching-platform-names-and-results) describes. The token is handed to the engine: a parse
+that [NetTiller parsing and matching](../nettiller/04c-parsing-matching-and-results.md#matching-platform-names-and-results) describes. The token is handed to the engine: a parse
 that it stops throws `OperationCanceledException`. Nothing is thrown for a problem of a template, a catalog or a template
 source, nor for a catalog match that times out. (A `TemplateDirectory` that does not exist is not such a problem: the provider of the
 container cannot be created, so the first parse throws `DirectoryNotFoundException`, §12.4; with `ValidateOnStart` the start of
@@ -348,4 +348,4 @@ header that looks like data, or a borrowed header that may be data, makes it fal
 of a table, for one, is not judged. The shapes it looks for (a table, read by its words or by fixed column positions, key and
 value lines, or one record per non-blank line), the check it makes on its own text and its limits are described, with an example,
 in
-[`nettiller/04b-parsing-templates.md`, suggesting a template](../nettiller/04c-parsing-matching-and-results.md#suggesting-a-template-from-a-sample-templatesuggester).
+[NetTiller parsing, suggesting a template](../nettiller/04c-parsing-matching-and-results.md#suggesting-a-template-from-a-sample-templatesuggester).

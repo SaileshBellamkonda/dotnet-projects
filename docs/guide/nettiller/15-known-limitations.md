@@ -6,7 +6,7 @@ Everything here is documented behaviour or a known gap, not an accident. [Sectio
 says how far each platform and area has been checked against real devices. Sections 15.2 to 15.8 list the limits of
 the engine and the features that are absent, each with its consequence and the way around it;
 [section 15.9](#159-the-workflow-layer) lists the limits that belong to the workflow layer. The Durable Task layer
-documents its own limits in [`dtfx/index.md`](../dtfx/index.md). [Section 16](16-troubleshooting.md#16-troubleshooting) maps symptoms to
+documents its own limits in [the DTFx guide](../dtfx/index.md). [Section 16](16-troubleshooting.md#16-troubleshooting) maps symptoms to
 causes.
 
 ### 15.1 What is not verified
@@ -65,7 +65,7 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 | Native AOT | The smoke host (17 steps, device sessions over scripted Telnet devices on loopback), published native by the CI job `aot-smoke` | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
 | Workflow layer | Hermetic: replay harnesses with fakes and scripted devices. Live: `NetTiller.Integration.Workflow.Tests` runs the workflows over the workflow engine and its PostgreSQL store against OpenSSH containers (Docker tier) and containerlab nodes (ContainerLab tier: Linux, FRRouting, SR Linux, VyOS, RouterOS and the mixed lab) | A real device of any other vendor through the steps |
 
-The Durable Task layer has its own tiers; they are listed in [`dtfx/index.md`](../dtfx/index.md).
+The Durable Task layer has its own tiers; they are listed in [the DTFx guide](../dtfx/index.md).
 
 A reader who needs more than this table can run the Docker tier against an SSH host of their own: setting
 `NETTILLER_IT_HOST` and the variables that go with it names a bring-your-own host
@@ -447,7 +447,7 @@ What the host does not cover is stated there and repeated in the table of [secti
 the SSH carrier against a real server, file transfer beyond compilation and analysis, other operating systems and
 architectures, the template and testing packages (analyzed in their builds; the host references neither), and the
 reading of a port-state profile. The Durable Task projects opt out of AOT compatibility
-([`dtfx/index.md`](../dtfx/index.md)). A type you pass to a generic verb that the container constructs
+([the DTFx guide](../dtfx/index.md)). A type you pass to a generic verb that the container constructs
 (`UseOutputParser<T>`, `UseCredentialProvider<T>`, `UseLeaseCoordinator<T>`, `UseLeaseStore<T>`,
 `UseActorProvider<T>`, `UseConnectRetryPolicy<T>`, `UseSessionFactory<T>`, `UseDeviceTypeDetector<T>`,
 `AddOperationFilter<T>`, `AddStructuredOutputParser<T>`, `AddCapabilityProvider`, `AddStateSource<T>`,

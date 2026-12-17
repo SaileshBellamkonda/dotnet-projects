@@ -16,14 +16,14 @@ The same flows exist as workflows in `NetTiller.Workflow` ([Workflows](../12a-ca
 never reference each other (the isolation rule, `docs/dev/dtfx/internals.md`), so each has its own DTOs, planners and
 bodies, and the bodies differ only in the engine API they call. Where a flow behaves the same in both, this guide
 describes what is specific to the Durable Task version and links to the workflow section for the rest. The engine, the
-replay rules and the way an orchestration is written and registered are in [`dtfx/index.md`](../../dtfx/index.md) and
-[`authoring.md`](../../dtfx/authoring.md).
+replay rules and the way an orchestration is written and registered are in [the DTFx guide](../../dtfx/index.md) and
+[the DTFx authoring guide](../../dtfx/authoring.md).
 
 An orchestration does not fault on what a device does: a device failure is a value in the result (`Outcome`,
 `ErrorCode`), and the instance completes. It faults for an input that is wrong ([Input checks](#input-checks)). A client
 starts one with the constants and reads the result with the typeless JSON converter that the activities and
 orchestrations use (the `TaskHubClient` is built with it too, see
-[`authoring.md`](../../dtfx/authoring.md#2-the-serialization-boundary)):
+[the serialization boundary](../../dtfx/authoring.md#2-the-serialization-boundary)):
 
 ```csharp
 using DurableTask.Core;
@@ -191,7 +191,7 @@ an `InvalidOperationException`.
 
 An orchestration body is re-executed from the start on every replay and must take the same decisions every time. The
 rules themselves (the clock, identifiers, no I/O, no logging, `ConfigureAwait(true)`, linear-time regular expressions,
-never retry a call that changes state) are in [`authoring.md`](../../dtfx/authoring.md#6-replay-rules); this section is how the
+never retry a call that changes state) are in [the replay rules](../../dtfx/authoring.md#6-replay-rules); this section is how the
 project applies and enforces them. `SourceHygieneTests` in `NetTiller.DTFx.Tests` scans every `.cs` file under
 `src/nettiller/DTFx` except the nested `Activities` project (so the orchestrations, the planners, the worker-builder
 extension and the `Abstractions/` contracts), comments stripped:

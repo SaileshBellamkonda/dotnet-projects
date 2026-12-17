@@ -434,7 +434,7 @@ in the sections of the telemetry chapter; this section lists what is specific to
 - **What is not recorded.** A request that fails validation or is refused by the override policy ends before the
   executor starts ([section 11.7](#117-request-validation)): the step layer records no span, no measurement and no log
   line for it (the engine records the failed step itself, see
-  [`workflow/store-and-observability.md`](../workflow/store-and-observability.md#8-observability)). A request pattern that is not a
+  [workflow observability](../workflow/store-and-observability.md#8-observability)). A request pattern that is not a
   regular expression is refused inside the run, and so is logged once and counted as a failure. A
   `StepFailureException` that an operation raises itself passes through the executor unlogged; the push paths that
   raise one for a failed attempt (a guard precondition that was not met, a push that was under way) log it where they

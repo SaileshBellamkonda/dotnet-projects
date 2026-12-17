@@ -2,8 +2,8 @@
 
 > **Scope**: what differs when the workflow screens run in the browser: the host project and its browser half
 > `Apps.Workflow.Wasm`, configuration, sign-in, API calls, deployment and tests. Pages, control actions, the run graph,
-> logs and theming are the same in both render modes and are documented once, in [`workflow-screens.md`](workflow-screens.md).
-> Building your own application in this mode: [`shell.md`](shell.md#3-webassembly-render-mode).
+> logs and theming are the same in both render modes and are documented once, in [the workflow screens guide](workflow-screens.md).
+> Building your own application in this mode: [the UI shell guide](shell.md#3-webassembly-render-mode).
 
 ## Table of Contents
 1. [Overview](#1-overview)
@@ -26,7 +26,7 @@ signs users in, renders each page ahead, serves the browser application and forw
 not supported.
 
 `Ui:RenderMode` chooses the mode, for every page of the host: `Server` (default) or `WebAssembly`. Setting the mode up
-in an application of your own is in [`shell.md`](shell.md#3-webassembly-render-mode).
+in an application of your own is in [the UI shell guide](shell.md#3-webassembly-render-mode).
 
 ## 2. Project layout
 
@@ -51,7 +51,7 @@ component kit, so a shell of your own can use the same browser half.
 The browser calls `_api/workflow/...` on its own host with the anti-forgery header `X-UI-CSRF`. The forwarder accepts
 only a signed-in user, adds the user's token and calls the workflow API at `WorkflowApi:BaseAddress`. It passes on only
 the request headers an API call needs and does not buffer the answer
-([`shell.md`](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
+([sign-in and API calls](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
 
 **The workflow API needs no CORS for this**, since no browser calls it. `WorkflowApi:Cors:AllowedOrigins` of the API is
 only for a browser client of your own that calls the API directly; the API refuses to start with `*` in it
@@ -79,7 +79,7 @@ Contributor material, moved to `docs/dev/ui/webassembly.md`.
   and the root component of the shell that only the server's document names.
 - **Headers.** A request header a client adds reaches the API only if the forwarder passes it on
   (`UiShellServerOptions.ForwarderAdditionalRequestHeaders`).
-- **Live updates** ([`workflow-screens.md`](workflow-screens-detail-page-and-run-graph.md#live-updates)) work as on the server, with the same choice in the
+- **Live updates** ([the workflow screens](workflow-screens-detail-page-and-run-graph.md#live-updates)) work as on the server, with the same choice in the
   toolbar and the same chip. The differences: the events stream is a response body that the browser's `HttpClient` reads as
   it arrives, which .NET 10 does by default, so no handler is registered
   (`SetBrowserResponseStreamingEnabled` is not called; `WasmLiveUpdateTests` shows that it is not needed, since a pushed
@@ -95,6 +95,6 @@ Contributor material, moved to `docs/dev/ui/webassembly.md`.
 
 ## 9. Related docs
 
-- [`workflow-screens.md`](workflow-screens.md): pages, control actions, the run graph and logs: identical in this mode.
-- [`shell.md`](shell.md): the shell, sign-in, the forwarder, theming and publishing.
+- [Workflow UI](workflow-screens.md): pages, control actions, the run graph and logs: identical in this mode.
+- [UI shell](shell.md): the shell, sign-in, the forwarder, theming and publishing.
 - `docs/dev/architecture.md#blazor-ui-layering`: the layering rules this project layout follows.

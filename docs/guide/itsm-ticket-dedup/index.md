@@ -201,10 +201,10 @@ if (snapshot is { Status: WorkflowStatus.Completed, Output: { } output })
 the input through the registered `IPayloadSerializer` and the output is read back through the same one. By default that
 is `JsonPayloadSerializer`, the engine's System.Text.Json options (camelCase member names, enums as names, null members
 left out); a replacement must keep the payload JSON
-([`workflow/authoring-guide.md`](../workflow/authoring-guide-retries-entities-and-registration.md#custom-payload-serializer)). The rule travels as a
+([the custom payload serializer](../workflow/authoring-guide-retries-entities-and-registration.md#custom-payload-serializer)). The rule travels as a
 `System.Text.Json.Nodes.JsonObject`, built here with `TicketComparisonRules.Parse` ([6.1](06-comparison-rule-and-descriptions.md#61-building-the-rule)). A
 remote caller can start the same run over the REST API (`POST /v1/api/{taskHub}/workflows`, see
-[`workflow/rest-api-and-clients.md`](../workflow/rest-api-and-clients.md)) by posting the input as plain JSON, with the
+[the workflow REST API guide](../workflow/rest-api-and-clients.md)) by posting the input as plain JSON, with the
 rule as a nested object:
 
 ```json

@@ -19,7 +19,7 @@ Everything the library needs (`Redactor`, `IRedactorProvider`, `IRedactionBuilde
 package `Microsoft.Extensions.Compliance.Abstractions`, so the project declares exactly that `PackageReference` and no
 `ProjectReference` (enforced by `ProductArchitectureRuleTests`). Redaction is not a logging concern: exception messages, metric
 tags and HTTP traces need it too. And `Logging.Abstractions` stays free of compliance weight, because the generated log methods
-use only Microsoft's types ([`logging.md`](../logging.md), §10). Only a composition root adds `Microsoft.Extensions.Compliance.Redaction`,
+use only Microsoft's types ([the logging guide](../logging.md), §10). Only a composition root adds `Microsoft.Extensions.Compliance.Redaction`,
 which supplies `AddRedaction` and the built-in provider.
 
 ## 2. The taxonomy

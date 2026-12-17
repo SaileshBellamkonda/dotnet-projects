@@ -147,7 +147,7 @@ How to read the columns:
   test run (`LinuxDriverSshIntegrationTests`, `ScpSshIntegrationTests`, `RealTelnetTests`), and the ContainerLab tier
   runs the `vyos`, `nokia_srl`, `frr` and `mikrotik_routeros` drivers against real nodes (`VyosLiveTests`, `SrlLiveTests`,
   `FrrLiveTests` and `MikroTikLiveTests` in `NetTiller.Integration.Standalone.Tests`, and the classes of the `ContainerLab/` folders of the
-  workflow and Durable Task integration projects, see [`containerlab/index.md`](../containerlab/index.md)); the
+  workflow and Durable Task integration projects, see [the ContainerLab guide](../containerlab/index.md)); the
   scripted tests of the repository replay what those nodes printed. `scripted transcript only` means no device or image of the platform was
   available: its prompts, pagers and rejection texts come from vendor documentation or recorded sessions replayed by a
   scripted transport ([section 15](15-known-limitations.md#15-known-limitations-and-leftovers)).
