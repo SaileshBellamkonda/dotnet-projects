@@ -431,9 +431,9 @@ modes](../12b-commit-model-fleet-port-down-and-planners.md#126-configchangev2-co
   `[NT:ConfigRejected]`, both before any connection ([Config/Send](activities.md#configsend)); the push ends `Failed` with that code.
 - A configuration push to a device type whose driver has no configuration command also needs `BackupBeforeChange =
   false`, or the backup step fails `Unsupported` and ends the push.
-- A `linux` push that has neither an `ErrorPattern` nor a `Verify` cannot tell a failed write from a successful one: the
-  driver has no default error pattern, so a write the shell refuses (`echo v1 > /path` onto a directory) is reported
-  `Applied`. Give the change an `ErrorPattern` or a verification command. For `linux` and `generic` set
+- A `linux` push has no default error pattern to fall back on, so it is refused as `[NT:Unsupported]` before a line is sent
+  unless the change has an `ErrorPattern` or sets `NoDefaultErrorPattern`. With the opt-out and no `Verify`, a write the
+  shell refuses (`echo v1 > /path` onto a directory) is reported `Applied`, so add a verification command. For `linux` and `generic` set
   `BackupBeforeChange` and `CaptureAfterChange` to `false` unless a `RunningConfigCommand` is registered ([Linux, sudo
   and `RunningConfigCommand`](../07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)).
 - With `SaveIfSupported` the orchestration still calls `Config/Save`, which fails as `[NT:Unsupported]` (the activity

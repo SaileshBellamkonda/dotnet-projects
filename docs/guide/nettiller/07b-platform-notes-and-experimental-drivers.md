@@ -413,8 +413,21 @@ leaves the question with Ctrl-C, so the secret is still typed once. A login as `
 shell: a configuration send neither enters nor leaves a mode, and the close only logs out. Otherwise the close leaves
 the root shell (`exit`) and then logs out. A shell has no save and no commit model, and no error pattern: `SaveAfter`
 and `CommitAfter` are refused before connecting, and a rejected command is detected only through
-`ConfigOptions.ErrorPattern`. Verified live on an OpenSSH container: the elevation works on every new connection (the
+`ConfigOptions.ErrorPattern`: a configuration send with lines and no pattern is refused before anything is written, in a
+dry run too (a send with no lines is not). Verified live on an OpenSSH container: the elevation works on every new connection (the
 first sudo prints a lecture), and without a secret the session stays the login user.
+
+Two ways out of the refusal. A pattern for a shell names what the shell prints for a refused line; the opt-out is an
+explicit empty string, and the consequence is that a refused line then reads as accepted, so something else (a
+verification command) has to tell. On the steps and the fleet push the opt-out is `NoDefaultErrorPattern`.
+
+```csharp
+// A pattern of your own: the shell's usual refusals.
+ConfigOptions withPattern = new() { ErrorPattern = "Permission denied|No such file or directory|Is a directory|command not found" };
+
+// The explicit opt-out: no rejection can be detected, so a refused line reads as accepted.
+ConfigOptions noDetection = new() { ErrorPattern = "" };
+```
 
 A user prompt ends in `$` and a root prompt in `#`. A `#` that nothing but blanks precede counts only at the start of a
 line, so the first-sudo lecture line `    #1) Respect the privacy of others.` cut mid-buffer is not mistaken for a root

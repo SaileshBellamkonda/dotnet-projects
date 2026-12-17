@@ -170,10 +170,10 @@ How to read the columns:
   retrieval. `Capture` patterns come from a lab image of the platform; `Transcript` patterns come from recorded
   sessions of a device that is not available for testing and are unverified against a live device (of EOS, the
   `Invalid input` and `Incomplete` texts were recorded on 4.37.0F). `generic` and
-  `linux` declare none (a shell's replies vary too much to bind), so a rejected line is detected only when the caller
-  passes `ConfigOptions.ErrorPattern`; `fortinet` and `mikrotik_routeros` keep their pattern for a configuration line
+  `linux` declare none (a shell's replies vary too much to bind), so a configuration send to them with no
+  `ConfigOptions.ErrorPattern` is refused before anything is written; `fortinet` and `mikrotik_routeros` keep their pattern for a configuration line
   in the driver (`DefaultErrorPattern`; the descriptor of RouterOS has no configuration part to scope it to). A request
-  `ErrorPattern` always wins; an empty string turns detection off.
+  `ErrorPattern` always wins; an explicit empty string turns detection off, which is also the way to accept a platform without a default.
 - **Detection signatures.** The probes of device type detection ([section 4.5](04d-structured-chain-and-detection.md#45-device-type-detection)); `generic`
   has none and is never detected.
 

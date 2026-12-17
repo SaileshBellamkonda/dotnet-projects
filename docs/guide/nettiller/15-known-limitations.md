@@ -170,8 +170,10 @@ A reader who needs more than this table can run the Docker tier against an SSH h
 - **Most rejection patterns come from transcripts.** Only `vyos`, `nokia_srl`, `frr` and `mikrotik_routeros` carry
   `Capture` patterns (NX-OS has one too, for its `Error:` line). The other platforms use `Transcript` patterns (the IOS family, NX-OS and EOS add one
   `Documentation` pattern for a failed save), and `linux`, `generic`, `generic_termserver` and `terminal_server`
-  declare none, so a rejected line is found only through `ConfigOptions.ErrorPattern`. A request that passes none
-  reads a rejected line on those platforms as accepted, and the workflow steps and workflows inherit this
+  declare none, so a rejected line is found only through `ConfigOptions.ErrorPattern`. A send with lines that passes
+  none is refused as `DeviceUnsupportedException` (`[NT:Unsupported]` in the steps) before anything is written, because a
+  rejected line would read as accepted; the workflow steps and workflows inherit this. Pass a pattern of your own, or
+  opt out explicitly ([section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand) shows both)
   ([section 7](07a-driver-catalogue.md#7-driver-catalogue), [section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)).
 - **A failed send can leave a partial candidate on Junos and PAN-OS.** The automatic discard covers a committing
   send on a candidate that was clean, also when the request has rollback commands: a push that fails before a commit

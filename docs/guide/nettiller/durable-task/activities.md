@@ -360,9 +360,10 @@ orchestration](orchestrations-port-down-and-planners.md#the-port-down-orchestrat
 - **A rejected line** returns `ErrorDetected = true`, with `ErrorLine`, or is raised as `[NT:ConfigRejected]` when
   `OnErrorRaiseException` is set. Without a request `ErrorPattern`, Core applies the default pattern of the platform
   where it has one ([section 7](../07a-driver-catalogue.md#7-driver-catalogue)); `NoDefaultErrorPattern` turns that off, and the
-  flag applies to the in-session rollback too. A change on a platform without a default pattern (`linux`, `generic`,
-  `generic_termserver`, `terminal_server`; [section 4.2](../04a-client-and-sessions.md#42-command-options-and-results)) detects a
-  rejection only through the request's own `ErrorPattern`. `DiscardCandidateOnError` needs a pattern of the request:
+  flag applies to the in-session rollback too. A change with lines on a platform without a default pattern (`linux`, `generic`,
+  `generic_termserver`, `terminal_server`; [section 4.2](../04a-client-and-sessions.md#42-command-options-and-results)) that has
+  neither its own `ErrorPattern` nor `NoDefaultErrorPattern` is refused as `[NT:Unsupported]` before a line is sent;
+  with `NoDefaultErrorPattern` and no pattern, no rejection is detected. `DiscardCandidateOnError` needs a pattern of the request:
   the worker does not fall back to the default for a discard.
 - **`Committed` and `Saved`** report what happened. `SaveAfter` saves in the same session.
 - **`RequireSaveSupport`** (`bool`, default `false`) is for a caller that saves in a later call. A send that commits

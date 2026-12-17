@@ -65,9 +65,10 @@ instance ids are not used ([section 15.9](15-known-limitations.md#159-the-workfl
 A configuration push to a device type whose driver has no configuration command also needs `BackupBeforeChange = false`,
 or the backup step fails `Unsupported` and ends the push.
 
-A `linux` push that has neither an `ErrorPattern` nor a `Verify` cannot tell a failed write from a successful one: the
-driver has no default error pattern, so a write the shell refuses (`echo v1 > /path` onto a directory) is reported
-`Applied`. Give the change an `ErrorPattern` (the live fleet tests use `Is a directory`) or a verification command. With
+A `linux` push has no default error pattern to fall back on, so it is refused as `[NT:Unsupported]` before a line is sent
+unless the change has an `ErrorPattern` (the live fleet tests use `Is a directory`) or sets `NoDefaultErrorPattern`. With the
+opt-out and no `Verify`, a write the shell refuses (`echo v1 > /path` onto a directory) is reported `Applied`, so add a
+verification command. With
 `SaveIfSupported` the workflow still calls `Config/Save`, which fails as `[NT:Unsupported]` before the result records
 `SaveUnsupported = true`; the outcome stays `Applied`.
 
@@ -220,7 +221,8 @@ applies decides (`PortDownPolicy`):
 4. `AllowPatterns`: when supplied, the interface has to match one of them;
 5. Linux needs an explicit allow: a `linux` target with no `AllowPatterns` ends `SkippedByPolicy` for every interface
    (Linux has no reliable way to tell a data interface from the one the workflow itself depends on, and bouncing it
-   needs root);
+   needs root; the remediation push opts out of rejection detection for Linux on purpose, because the state read back by the
+   verification decides, not the reply to a line);
 6. the shared-candidate opt-in (`SkippedRequiresOptIn` for Junos without `AllowSharedCandidateCommit`: committing the
    candidate could commit someone else's pending, unrelated change as well). PAN-OS shares its candidate too, but never
    reaches this check: its profile has no state patterns, so every interface classifies as `Unknown` and ends as

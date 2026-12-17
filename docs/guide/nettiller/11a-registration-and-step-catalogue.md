@@ -270,8 +270,11 @@ Behaviour worth knowing:
   that predates the member ignores it.
 - **Rejection detection.** A rejected line is detected by default: without a request `ErrorPattern`, Core applies the
   device type driver's own default pattern (most vendor drivers have one; four platform families whose replies
-  cannot be bound reliably still have none: `linux`, `generic`, `generic_termserver`, `terminal_server`). Set
-  `NoDefaultErrorPattern` on `Options` to detect rejections only through a request `ErrorPattern`. The flag applies to
+  cannot be bound reliably have none: `linux`, `generic`, `generic_termserver`, `terminal_server`). A send with lines to
+  one of those four that has neither a request `ErrorPattern` nor `NoDefaultErrorPattern` is refused as `[NT:Unsupported]`
+  before anything is written ([section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)
+  shows the pattern and the opt-out). Set `NoDefaultErrorPattern` on `Options` to detect rejections only through a
+  request `ErrorPattern`, or on those four platforms to accept that none is detected. The flag applies to
   the in-session rollback too. `ConfigChangeV2` (the fleet push, [section 12](12a-catalogue-replay-and-push-flow.md#12-workflows)) has its own
   `NoDefaultErrorPattern` property with the same effect on both the apply and the rollback.
 - **Redacted command output.** On a domain with `NetTillerOptions.RedactCommandOutput`

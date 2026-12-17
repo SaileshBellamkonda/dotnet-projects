@@ -352,7 +352,9 @@ pattern when `ErrorPattern` names none. `ConfigChangeV2.NoDefaultErrorPattern` (
 of that default, the same as `DeviceConfigOptions.NoDefaultErrorPattern` does for `Config/Send`; the config-push
 workflow ORs the flag into the fixed `DeviceConfigOptions` combination it builds when the property is set, applying to
 both the apply request and its in-session rollback. A fleet push onto a platform with a default pattern detects a
-rejection unless its own `ErrorPattern` matches nothing on purpose, or `NoDefaultErrorPattern` is set.
+rejection unless its own `ErrorPattern` matches nothing on purpose, or `NoDefaultErrorPattern` is set. A push to a platform
+with no default pattern (`linux`, `generic`, `generic_termserver`, `terminal_server`) needs one of the two and is refused
+as `[NT:Unsupported]` before a line is sent otherwise.
 
 **When the device goes away during a push** (pinned by `SshdRestartContainerLabTests`, with an `sshd` that is stopped
 and started again). A refused or reset connection is `[NT:ConnectFailed]`, a retriable fault, so verification keeps

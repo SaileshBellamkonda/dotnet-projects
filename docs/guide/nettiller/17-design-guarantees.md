@@ -113,7 +113,7 @@ that names the capture, transcript or document it came from. The platforms that 
 lock, whose text comes from a public forum post), as does `mikrotik_routeros`, captured from a RouterOS 7.23.8 Cloud
 Hosted Router (its pattern for a configuration line is in the driver); the platforms with no evidence at all (`linux`,
 `generic`, `generic_termserver`, `terminal_server`) declare none, so a rejected line there is found only through
-`ConfigOptions.ErrorPattern` ([section 15.3](15-known-limitations.md#153-drivers-and-platforms)).
+`ConfigOptions.ErrorPattern`, and a send with lines that passes none is refused ([section 15.3](15-known-limitations.md#153-drivers-and-platforms)).
 
 **Enforced by** `VyosDataTests`, `FrrDataTests` and `MikroTikPlatformTests` (the origins of those platforms),
 `CiscoPlatformTests` (the `Transcript` origin of `cisco_ios`) and `DefaultErrorPatternTests`. No test pins the origins
