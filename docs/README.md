@@ -1,7 +1,5 @@
 # GoldBull .NET Projects documentation
 
-[![Build and publish](https://github.com/SaileshBellamkonda/dotnet-projects/actions/workflows/build-and-publish.yml/badge.svg)](https://github.com/SaileshBellamkonda/dotnet-projects/actions/workflows/build-and-publish.yml)
-
 The index of every documentation page. The usage guide is for people who use the libraries and tools, and is also
 published at <https://saileshbellamkonda.github.io/dotnet-projects/>. The contributor documentation is for work on this
 repository. How the two trees are organized and published: [Documentation](dev/documentation.md).
@@ -67,7 +65,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | Page | What it covers |
 |---|---|
 | [Development process](dev/development-process.md) | Writing code, build and test commands, Docker-backed tiers, committed-content boundaries |
-| [CI](dev/ci.md) | Build scope, pipeline, releases, native-AOT smoke host, coverage gate |
+| [CI](dev/ci.md) | Build scope, pipeline, releases (version numbers, release notes and the changelog), native-AOT smoke host, coverage gate |
 
 ### Workflow and DTFx internals
 

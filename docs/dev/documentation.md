@@ -22,17 +22,19 @@ name (`guide/ui/shell.md` and `dev/ui/shell.md`).
 | From | To | Write |
 |---|---|---|
 | a guide page | another guide page | a relative link |
-| a guide page | anything else: contributor docs, source, samples, tests | an absolute URL: `https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/` and the repository path (`tree/` for a folder) |
+| a guide page | anything else: contributor docs, source, samples, tests | the repository path in backticks, not a link: `docs/dev/ci.md` |
+| a package read-me | a guide page | the address of the page on the published site: `https://saileshbellamkonda.github.io/dotnet-projects/` and the page path ending in `.html` |
 | a contributor page or any other file | a guide or contributor page | a relative link |
 
-The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there. In code
-comments, scripts and build files name a page by its repository path (`docs/dev/ci.md`).
+The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there, and the guide
+names such a file by its path instead. In code comments, scripts and build files name a page by its repository path
+(`docs/dev/ci.md`) as well.
 
 ## Package read-me files
 
 Every packable project has a `README.md` in its folder. The build packs it as the read-me of the package, so it is what
 nuget.org and GitHub Packages show: say what the package is for, how to install and register it, and link to its guide
-page with an absolute `https://github.com/…/blob/main/…` URL (nuget.org resolves no relative link and no image).
+page with its address on the published site (nuget.org resolves no relative link and no image).
 `PackageDescriptionRuleTests` and the package content check fail for a package without one.
 
 ## Headings and moved sections
@@ -49,12 +51,12 @@ The guide chapters of NetTiller (`docs/guide/nettiller/`) are split this way; th
 a `-` suffix instead of a letter, as they carry no chapter numbers.
 
 When a section moves from one page to another, the old page keeps a pointer: the identical heading line and one line
-with the link, for example:
+with the new place, for example:
 
 ```markdown
 ### 13.6 The standalone integration project (`test/nettiller/Integration/Standalone`)
 
-Contributor material, moved to [docs/dev/nettiller/integration-tiers.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone).
+Contributor material, moved to `docs/dev/nettiller/integration-tiers.md`.
 ```
 
 From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor).`
@@ -69,8 +71,9 @@ From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor
 
 ## Changelog
 
-No changelog is kept until the 3.0.0 packages are published: until then the pages describe only how things behave. For
-the releases after that, the guide gets its `changelog.md` page again.
+The changelog is `CHANGELOG.md` at the repository root: one line per release, newest first, each linking to the notes
+of that release in `release-notes/<version>.md`. The published guide has no changelog page. When the files are written
+and what they cover: [Release notes and the changelog](ci.md#release-notes-and-the-changelog).
 
 ## Building the site
 
@@ -92,8 +95,9 @@ the site to GitHub Pages.
 ## Checks
 
 The architecture tests (`test/architecture`, `CommittedReferenceRuleTests`) check every tracked file: a relative Markdown
-link has to resolve, its `#anchor` included, and any `docs/` page path in any text file has to name a tracked page. Neither
-check follows the anchor of an absolute URL, so check those by hand when a heading changes. See
+link has to resolve, its `#anchor` included, and any `docs/` page path in any text file, like any published-site address of
+a guide page, has to name a tracked page. Neither check follows the `#anchor` of a published-site address, so check those
+by hand when a heading changes. See
 [Committed-content boundaries](development-process.md#committed-content-boundaries).
 
 ## Pages that code depends on

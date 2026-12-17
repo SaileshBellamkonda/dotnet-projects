@@ -228,9 +228,10 @@ change, confirm no layering violation, build from the root (through the gate) an
 
 - `docs/guide/` = usage, published (GitHub Pages). `docs/dev/` = contributor, not published. Besides them `docs/` holds only
   `README.md`, `docfx.json` and the site theme in `templates/`.
-- Guide → guide: relative link. Guide → anything else: absolute `https://github.com/…/blob/main/…` URL
-  (`tree/` for a folder). Elsewhere: relative.
-- Split chapters keep their numbers; a heading text is a public anchor. A moved section leaves its heading + one link
+- Guide → guide: relative link. Guide → anything else: the repository path in backticks, not a link. Package read-me or
+  release notes → guide: the page's address on the published site. Elsewhere: relative. No link to the repository's own
+  GitHub address.
+- Split chapters keep their numbers; a heading text is a public anchor. A moved section leaves its heading + one pointer
   line behind.
 - New guide page → its folder's `toc.yml`; new dev page, or new product or entry page → the page index
   [`docs/README.md`](docs/README.md).
@@ -252,37 +253,28 @@ change, confirm no layering violation, build from the root (through the gate) an
 
 ## Versions
 
-A version is `major.minor.patch`, with a pre-release suffix until it is released (`3.0.0-alpha.2`).
+A version is `major.minor.patch`, with a pre-release suffix until it is released (`3.0.0-alpha.2`). The open version is
+`MajorVersion`, `MinorVersion` and `PatchVersion` in `Directory.Build.props`.
 
-- While `X.Y.Z` has only pre-releases, every change belongs to `X.Y.Z` and only the suffix moves (`alpha.2`, `alpha.3`,
-  `beta.1`, `rc.1`). The minor and patch versions do not change, not even for a breaking change.
-- Releasing `X.Y.Z` without a suffix closes it. The next change opens a new version: the next patch for a fix, the next
-  minor for a new feature.
-- The new version stays open until it is released. Later changes do not raise it again, except that a new feature turns
-  an open patch version into the next minor version.
+- While `X.Y.Z` has only pre-releases, every change belongs to `X.Y.Z` and only the suffix moves (`alpha.3`, `beta.1`,
+  `rc.1`): the minor and patch versions do not change, not even for a breaking change.
 - A breaking change after a release needs a new major version: ask the user first.
 - A change to docs, CI or tests alone opens no new version.
-- The open version is `MajorVersion`, `MinorVersion` and `PatchVersion` in `Directory.Build.props`.
+
+**Details** (when a release opens a new patch or minor version): [`docs/dev/ci.md#version-numbers`](docs/dev/ci.md#version-numbers)
 
 ## Release notes
 
-Every release has one file, `release-notes/<version>.md`, and one line in `CHANGELOG.md` (newest first) that links to it.
-The file is also the body of the GitHub release, so its links are absolute URLs.
+Every release has `release-notes/<version>.md` and one line in `CHANGELOG.md` (newest first) linking to it; the file is the
+body of the GitHub release, so it links to the guide by the published-site address of a page. Write them only when every planned change is implemented, its
+unit and integration tests pass, and the user has run the `build-and-publish` workflow manually and confirmed that the
+notes should be created. Ask; never infer that confirmation. Commit both files before the release is tagged. Leave out
+changes to agent instructions (this file and `.claude/`).
 
-Write them only when all of these hold:
+The user creates the release, which starts the package publish; an agent never does.
 
-1. Every change planned for the release is implemented.
-2. Its unit and integration tests pass.
-3. The user has run the `build-and-publish` workflow manually and confirmed that the release notes should be created.
-   Ask; never infer that confirmation.
-
-Cover, in this order: highlights (the user's own words go here), breaking changes with what to do about each, upgrade
-steps (database included), then what was added, changed and fixed. Take the content from the commits since the previous
-release tag. Commit both files before the release is tagged. Leave out changes to agent
-instructions (this file and `.claude/`).
-
-The user creates the release, which starts the package publish; an agent never does:
-`gh release create v<version> --notes-file release-notes/<version>.md`, with `--prerelease` for an alpha or beta.
+**Details** (sections, order, source of the content, the release command):
+[`docs/dev/ci.md#release-notes-and-the-changelog`](docs/dev/ci.md#release-notes-and-the-changelog)
 
 ## Commit messages
 
