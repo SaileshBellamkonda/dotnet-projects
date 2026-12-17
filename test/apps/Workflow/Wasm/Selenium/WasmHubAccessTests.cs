@@ -168,11 +168,13 @@ public sealed class WasmHubAccessTests
 
 		page.Open("/hubs/default/instances");
 
+		// Read once the runtime has taken the page over: the prerendered page is replaced under the reader before that, and a
+		// heading or text read from it can be gone, or empty for a moment, when it is asserted.
+		page.WaitForHeading("Access denied");
+		page.WaitUntilInteractive();
 		string text = page.WaitForUnauthorizedView("Access denied");
 		Assert.Equal(["Access denied"], page.Headings);
 		Assert.Contains("You do not have permission to open this page.", text, StringComparison.Ordinal);
-		// Read once the runtime has taken the page over: the prerendered page is replaced under the reader before that.
-		page.WaitUntilInteractive();
 		By back = By.CssSelector("[data-testid='back-link']");
 		page.WaitUntil(() => page.IsShown(back), "the way back to the dashboard");
 		Assert.Equal("hubs/default", page.WaitForAttribute(back, "href"));
