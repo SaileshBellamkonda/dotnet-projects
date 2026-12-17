@@ -608,6 +608,9 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 - The `README.md` in a packable project's folder is packed as the package's read-me
   (`build/BeforeMicrosoftNETSdkTargets.props`); a project that sets `PackageReadmeFile` itself packs its own item.
   `PackageDescriptionRuleTests` and `Test-PackageContent.ps1` fail for a package without one.
+- Every packable project also packs `build/package-icon.png` as its package icon (`PackageIcon`, set in the same props
+  file); a project that sets `PackageIcon` itself packs its own file. `PackageIconRuleTests` guards the file and the
+  wiring, and `Test-PackageContent.ps1` fails for a package without the icon.
 - The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
   schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.

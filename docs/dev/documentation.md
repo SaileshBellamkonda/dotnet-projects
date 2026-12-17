@@ -99,6 +99,19 @@ nuget.org and GitHub Packages show: say what the package is for, how to install 
 page with its address on the published site (nuget.org resolves no relative link and no image).
 `PackageDescriptionRuleTests` and the package content check fail for a package without one.
 
+## The logo
+
+The logo is one abstract mark, two nested upward chevrons in gold on indigo. It was drawn for this repository from plain
+polygons: no font, no letters and no animal. The same mark is the site logo and favicon
+(`docs/templates/goldbull/public/logo.svg` and `favicon.svg`, wired in `docs/docfx.json`) and, as a 128 by 128 PNG, the
+icon of every package (`build/package-icon.png`). Change the mark in all three places together.
+
+`GoldBull.Ui.Shell` does not use it. The shell links a neutral icon of its own, and an application replaces that icon
+with `UiShellOptions.FaviconPath`.
+
+Nobody has searched the trademark registers for this mark, and nothing here says it is cleared. Search the registers of
+the relevant offices before a release that ships a changed mark.
+
 ## Headings and moved sections
 
 Large documents are split by chapter, and every chapter keeps its number: `## 7.` stays `## 7.` on its own page. Prose
