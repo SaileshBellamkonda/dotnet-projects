@@ -198,6 +198,11 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Test-PackageContent.ps1 -SelfTest
 
+      # The frozen-script manifest script checks itself against temporary script trees.
+      - name: Self-test the frozen script manifest
+        shell: pwsh
+        run: ./scripts/pwsh/Update-FrozenScripts.ps1 -SelfTest
+
       - name: Restore
         run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release
 
