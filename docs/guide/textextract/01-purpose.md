@@ -15,7 +15,7 @@ Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
   template set from a platform name and a command (§8.7).
 - The conversion change notice that the converter application writes into every converted file (§10). The importer for the
   legacy template file format, the converter application and the contract of the bundle it writes are specified in a
-  document of their own, [`textextract/cli.md`](cli.md); they are not part of the `GoldBull.TextExtract` package (§8.8).
+  document of their own, [the TextExtract converter guide](cli.md); they are not part of the `GoldBull.TextExtract` package (§8.8).
 - The conformance procedure that proves that the engine reproduces the recorded outputs from the converted collection (§11).
 - The NetTiller adapter that makes the engine available to a host, the template packs of the NetTiller vendor packages that
   ship the converted collection, the ways in which a consumer adds templates, and the procedure that refreshes the

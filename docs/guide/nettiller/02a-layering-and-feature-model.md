@@ -39,10 +39,10 @@ umbrella declare no package either.
 
 The parsing engine is not a NetTiller project. `TextExtract` (`src/foundation/TextExtract`, package
 `GoldBull.TextExtract`) is a foundation project with no package and no project reference
-([`textextract/08a-public-api.md`](../textextract/08a-public-api.md#81-packaging-and-constraints)), which keeps the template package free of third-party
+([TextExtract packaging and constraints](../textextract/08a-public-api.md#81-packaging-and-constraints)), which keeps the template package free of third-party
 dependencies. The Durable Task layer (`NetTiller.DTFx.Abstractions`, `NetTiller.DTFx` and `NetTiller.DTFx.Activities` under
 `src/nettiller/DTFx`) binds the same client to the Durable Task Framework; it is documented in
-[`dtfx/index.md`](../dtfx/index.md) and not in this guide. The workflow layer and the Durable Task layer never reference
+[the DTFx guide](../dtfx/index.md) and not in this guide. The workflow layer and the Durable Task layer never reference
 each other (`ProductArchitectureRuleTests`). A pack outside this repository adds its own engine layers as a satellite
 (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) on the facade of `NetTiller.Workflow.Steps` and
 `NetTiller.DTFx.Activities`; see [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).

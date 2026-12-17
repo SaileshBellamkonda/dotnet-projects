@@ -163,12 +163,12 @@ is registered by `AddWorkflowUi` and can be replaced by registering another befo
   stream is open. A reply that an entity call waits for is read at the default interval even when the user chose Off.
 - **Tokens in a circuit.** The stream and the timer read through the same client as a click does, whose credential comes
   from the circuit's authentication state and the server's token store at each request, never from the HTTP request that
-  began the circuit ([`shell.md`](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)): a timer a day later gets a fresh token. A stream
+  began the circuit ([sign-in and API calls](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)): a timer a day later gets a fresh token. A stream
   carries the credential it was opened with, which the API checks when the stream starts and not again, so the stream is
   not closed when that access token expires; the service closes it when the sign-in ends (`UiSessionState`, or the
   authentication state turning anonymous), and a stream that is opened again asks for a fresh credential.
 - **The forwarder** (WebAssembly) drops its activity timeout for a request that accepts `text/event-stream`
-  ([`webassembly.md`](webassembly.md#7-what-behaves-differently)). A connection that dies without telling anyone is
+  ([what behaves differently in WebAssembly](webassembly.md#7-what-behaves-differently)). A connection that dies without telling anyone is
   noticed when the operating system says so; hiding and showing the tab resyncs.
 
 **Model** (`Workflow.Ui.History`, no UI framework type): `RunGraphBuilder` reads the history of one execution into
@@ -299,25 +299,25 @@ the dashboard's trend charts take the status colours.
 A host links Lumeo's style sheets, `_content/GoldBull.Ui/ui.css` and `_content/GoldBull.Workflow.Ui/workflow-ui.css`; a
 shell links all of them (the last through `UiModule.StyleSheets`). `Apps.Workflow.Server` uses the shell, so its users
 choose mode, colour scheme, style, base colour and radius in the [appearance menu](shell-sign-in-modules-and-theming.md#the-appearance-menu);
-`samples/Ui/CustomHost` shows the same screens in another look ([`shell.md`](shell-sign-in-modules-and-theming.md#8-a-custom-host)).
+`samples/Ui/CustomHost` shows the same screens in another look ([a custom host](shell-sign-in-modules-and-theming.md#8-a-custom-host)).
 
 ## 8. What's not here yet
 
-- **Push only on the detail page.** The detail page and the logs it holds follow an instance live (§6); an entity call
+- ⚠️ **Push only on the detail page.** The detail page and the logs it holds follow an instance live (§6); an entity call
   waits for its reply the same way. The lists and the dashboard read when opened and on Refresh.
 - **No definition preview.** The graph is of a run; workflows are code, so there is no graph before one.
-- **Task hubs** cannot be added from the UI: administration initializes and deletes the hubs the API is configured with.
+- ⚠️ **Task hubs** cannot be added from the UI: administration initializes and deletes the hubs the API is configured with.
 - **Restart** creates a new instance; there is no restart in place.
 - **The approval inbox** is not part of the shipped apps; a host adds it (§4).
-- **One node per user.** Sign-in tokens live in the memory of the server
-  ([`shell.md`](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
+- ⚠️ **One node per user.** Sign-in tokens live in the memory of the server
+  ([sign-in and API calls](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
 
 ## 9. Authentication
 
 The screens hold no sign-in of their own. A host supplies a signed-in user and an `IApiCredentialProvider` for the calls
 to the API. `Ui.Shell.Server` does both; `Apps.Workflow.Server` configures it under `Authentication`, where `Mode` is
 required (`Oidc`, or `Development` for one fixed user). The modes, the sign-in endpoints, the session lifetime and the
-forwarder of the WebAssembly render mode are described in [`shell.md`](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls).
+forwarder of the WebAssembly render mode are described in [sign-in and API calls](shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls).
 
 **Scopes.** An identity provider that issues scopes has to grant the ones for what a user is to do, as the API's
 policy names (`workflow.discovery.read`, `workflow.workflows.list`, `workflow.workflows.read`, ...; see
@@ -331,7 +331,7 @@ so an API key does not do, and a token without the scope is refused, which the s
 ([Access to a hub](workflow-screens.md#access-to-a-hub)). A token without a `workflow_hub` claim lists every hub; a claim restricts the list to the hubs it names.
 
 What the API checks does not depend on the screens; see
-[`workflow/rest-api-and-clients.md`](../workflow/rest-api-and-clients-planes-and-authorization.md#3-authorization-model).
+[the authorization model](../workflow/rest-api-and-clients-planes-and-authorization.md#3-authorization-model).
 
 ## 10. Testing strategy
 
@@ -339,9 +339,9 @@ Contributor material, moved to `docs/dev/ui/workflow-screens.md`.
 
 ## 11. Related docs
 
-- [`shell.md`](shell.md): building an application on the shell, theming, fonts and publishing.
-- [`webassembly.md`](webassembly.md): the WebAssembly render mode (`Apps.Workflow.Wasm`).
-- [`design-tokens.md`](design-tokens.md): the theming contract the screens follow and the default colour scheme of the
+- [UI shell](shell.md): building an application on the shell, theming, fonts and publishing.
+- [WebAssembly render mode](webassembly.md): the WebAssembly render mode (`Apps.Workflow.Wasm`).
+- [Design tokens](design-tokens.md): the theming contract the screens follow and the default colour scheme of the
   shared shell.
-- [`workflow/rest-api-and-clients.md`](../workflow/rest-api-and-clients.md): the API the screens call.
+- [Workflow REST API and Clients](../workflow/rest-api-and-clients.md): the API the screens call.
 - `docs/dev/architecture.md`: the product/tier model and dependency rules this project layout follows.

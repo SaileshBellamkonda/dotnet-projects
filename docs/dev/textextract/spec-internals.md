@@ -25,7 +25,7 @@ ahead-of-time compilation are supported).
 ## 9. The importer and the converter application
 
 The importer for the legacy template format, the converter application and the contract of the bundle it writes are
-specified in [`textextract/cli.md`](../../guide/textextract/cli.md). They are not part of the engine, of its API or of the
+specified in [the TextExtract converter guide](../../guide/textextract/cli.md). They are not part of the engine, of its API or of the
 `GoldBull.TextExtract` package.
 
 The importer's diagnostics (TX3002 to TX3106) are in the catalogue of §6.5, and its test vectors in Appendix E.6.

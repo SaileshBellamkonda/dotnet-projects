@@ -2,8 +2,8 @@
 
 > **Scope**: how to write activities, orchestrations, worker registrations and their tests on the Durable Task stack of
 > this repository (`DTFx.Core`, `src/dtfx/Core/`, over `DurableTask.Core` and the `LLL.DurableTask` worker). Not covered
-> here: what the stack is, its pinned versions and its constraints ([`dtfx/index.md`](index.md)), the Workflow engine
-> ([`../workflow/authoring-guide.md`](../workflow/authoring-guide.md)), and the contents of the NetTiller and ServiceNow
+> here: what the stack is, its pinned versions and its constraints ([DTFx overview](index.md)), the Workflow engine
+> ([Workflow authoring guide](../workflow/authoring-guide.md)), and the contents of the NetTiller and ServiceNow
 > orchestrations, which appear only as examples. Naming and formatting rules are in
 > `docs/dev/code-standards.md`; the `dotnet:csharp` skill's XML documentation profile covers XML
 > documentation.
@@ -123,7 +123,7 @@ activity in the repository is the sample `TestClassTask`, which its tests drive 
 
 `AddAnnotatedActivitiesFromInterface<T>(serviceKey)` registers every `[Activity]` method of an interface and of the
 interfaces it extends, so register a base interface or the one that extends it, not both. It first runs
-the LLL compatibility check ([`dtfx/index.md`](index.md#known-constraints), constraint 1), rejects a `ValueTask` method,
+the LLL compatibility check ([known constraints](index.md#known-constraints), constraint 1), rejects a `ValueTask` method,
 resolves the implementation from the container (keyed when a key is given), and prefixes the activity name with
 `"{serviceKey}/"`. The client must use the same key: `context.CreateClient<T>(serviceKey)` prefixes the same way. The
 key is how one worker hosts several credential or tenant domains; the SSH and NetTiller contracts keep credentials in the
@@ -180,7 +180,7 @@ identifiers; `IsReplaying`; `BaseContext` for the plain `OrchestrationContext`. 
 and `SubOrchestrationFailedException`.
 
 **Waiting for an external event.** Do not await `WaitForEventAsync`
-([`dtfx/index.md`](index.md#4-waitforeventasync-does-not-resume-an-orchestrationbase-orchestration), constraint 4).
+([known constraints](index.md#4-waitforeventasync-does-not-resume-an-orchestrationbase-orchestration), constraint 4).
 Override `OnEvent`, complete a `TaskCompletionSource` from it, await the source's task, and race it against a durable
 timer so the wait ends. The shape of `LinkFaultOrchestration`
 (source, `test/nettiller/Integration/DTFx/ContainerLab/LinkFaultOrchestration.cs`), trimmed:
@@ -260,11 +260,11 @@ raises one failure with all problems (bounded by `MAX_VALIDATION_MESSAGES` and `
 
 An activity can run more than once: a retry re-runs a failed call, a crashed worker's message is redelivered, and a work
 item that outlives the storage's lock timeout is handed to a second dispatcher
-([`dtfx/index.md`](index.md#3-the-work-item-lock-timeout-must-be-set-for-long-activities), constraint 3). Set the timeouts
+([known constraints](index.md#3-the-work-item-lock-timeout-must-be-set-for-long-activities), constraint 3). Set the timeouts
 above your longest activity, and still design for the second run:
 
-- **Retry only what is read-only.** The contracts say it. `ISshActivities`: "Execution over SSH is not idempotent: a
-  DTFx retry of a failed activity re-runs the command". The ticket-resolve activity: "the orchestration never retries
+- **Retry only what is read-only.** The contracts say it. `ISshActivities` says "Execution over SSH is not idempotent: a
+  DTFx retry of a failed activity re-runs the command". The ticket-resolve activity says "the orchestration never retries
   this activity; resolving the same ticket twice must therefore be harmless".
 - **Put the guard inside the activity.** A NetTiller configuration push runs its guard in the activity's session before
   the first line. A redelivered activity sends no line twice when the change has a guard whose skip pattern matches the
@@ -340,8 +340,8 @@ the second key to show the keys are independent.
 
 ## 11. Related docs
 
-- [`dtfx/index.md`](index.md): the stack, the project map, the isolation rule and the known constraints.
-- [`../workflow/authoring-guide.md`](../workflow/authoring-guide.md): the Workflow engine's counterpart of this guide.
+- [DTFx overview](index.md): the stack, the project map, the isolation rule and the known constraints.
+- [Workflow authoring guide](../workflow/authoring-guide.md): the Workflow engine's counterpart of this guide.
 - `docs/dev/architecture.md`: the dependency rules these projects
   follow.
 - `docs/dev/code-standards.md`: conventions for every file you add (the `dotnet:csharp` skill's XML

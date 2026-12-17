@@ -248,11 +248,11 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 
 ## Limits
 
-- The queries that list all active rows return at most 100,000 rows and throw `InvalidOperationException` beyond that.
+- ⚠️ The queries that list all active rows return at most 100,000 rows and throw `InvalidOperationException` beyond that.
   There is no paging.
 - There is no in-memory store and no store for another database.
 - Numbers for SMS and calls must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
-- Delivery status differs by vendor:
+- ⚠️ Delivery status differs by vendor:
   - `GetSmsStatusAsync` of Vonage always throws `NotSupportedException`.
   - `GetPhoneCallStatusAsync` of Telnyx answers only `InProgress` or `Unknown`.
   - `MakePhoneCallAsync` of Plivo returns a request id, which is not guaranteed to work with

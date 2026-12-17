@@ -11,12 +11,12 @@
 | I want to... | Read |
 |---|---|
 | Know what the stack is, which versions it is pinned to, and which constraints it carries | This page |
-| Write an activity, an orchestration, a worker registration, or the tests for them | [`authoring.md`](authoring.md) |
+| Write an activity, an orchestration, a worker registration, or the tests for them | [DTFx authoring guide](authoring.md) |
 | Run a Durable Task server with its REST API and UI, or a worker that hosts NetTiller | `samples/Web/DTFx/README.md` · `samples/Web/NetTillerDTFxWorker/README.md` |
-| Compare with the Workflow engine, or write a workflow instead | [`../workflow/index.md`](../workflow/index.md) · [`../workflow/authoring-guide.md`](../workflow/authoring-guide.md) |
-| Drive NetTiller from Durable Task: its activities, orchestrations, governance and telemetry | [`nettiller/durable-task/activities.md`](../nettiller/durable-task/activities.md) |
-| Learn the NetTiller library that `NetTiller.DTFx.Activities` wraps (client, drivers, options) | [`nettiller/index.md`](../nettiller/index.md) |
-| Learn the ITSM ticket-dedup concepts that `ServiceNow.DTFx` implements on this stack (scope, comparison rule, result shape) | [`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md) |
+| Compare with the Workflow engine, or write a workflow instead | [Workflow overview](../workflow/index.md) · [Workflow authoring guide](../workflow/authoring-guide.md) |
+| Drive NetTiller from Durable Task: its activities, orchestrations, governance and telemetry | [NetTiller on DTFx](../nettiller/durable-task/activities.md) |
+| Learn the NetTiller library that `NetTiller.DTFx.Activities` wraps (client, drivers, options) | [NetTiller overview](../nettiller/index.md) |
+| Learn the ITSM ticket-dedup concepts that `ServiceNow.DTFx` implements on this stack (scope, comparison rule, result shape) | [ITSM ticket dedup guide](../itsm-ticket-dedup/index.md) |
 | Understand the dependency rules these projects follow | `docs/dev/architecture.md` |
 | Follow naming, formatting and XML-documentation conventions | `docs/dev/code-standards.md` · the `dotnet:csharp` skill's XML documentation profile |
 
@@ -43,7 +43,7 @@ comes from the `Castle.Core` package (`5.2.1`), which `DTFx.Core` references.
 
 ## Why it co-exists with the Workflow engine
 
-The Workflow engine ([`../workflow/index.md`](../workflow/index.md)) is first-party and independently named. The
+The Workflow engine ([Workflow overview](../workflow/index.md)) is first-party and independently named. The
 Durable Task stack serves work that needs the framework itself. The two families never reference each other: a product
 that offers both keeps each layer on its own engine (`NetTiller.Workflow*` next to `NetTiller.DTFx*`,
 `ServiceNow.Workflow*` next to `ServiceNow.DTFx*`), and [the isolation rule](#the-isolation-rule) makes that a
@@ -126,7 +126,7 @@ id), and the next replay fails. Set both `EFCoreOrchestrationOptions.Orchestrati
 `ActivtyLockTimeout` (the misspelling is the package's) well above the longest activity. The integration hosts expose
 this as `DtfxHostOptions.WorkItemLockTimeout`; the port-down fixtures and the container-lab worker host use ten minutes.
 `samples/Web/DTFx/Backend` keeps the defaults. Activities must also be safe to run twice; see the
-[idempotency section of `authoring.md`](authoring.md#8-idempotency-and-lock-timeout-redispatch).
+[idempotency section of the authoring guide](authoring.md#8-idempotency-and-lock-timeout-redispatch).
 
 ### 4. `WaitForEventAsync` does not resume an `OrchestrationBase` orchestration
 

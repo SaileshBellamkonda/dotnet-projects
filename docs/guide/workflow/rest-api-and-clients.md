@@ -2,9 +2,9 @@
 
 > **Scope**: `Workflow.Api` (the packaged REST API library) and `Workflow.Api.Client` (the hand-written
 > Refit client that consumes it). Not covered here: authoring workflows/steps/entities
-> ([`docs/guide/workflow/authoring-guide.md`](authoring-guide.md)), engine/storage internals
+> ([Workflow authoring guide](authoring-guide.md)), engine/storage internals
 > (`docs/dev/workflow/engine-and-storage.md`), or the
-> Blazor screens and their sign-in ([`docs/guide/ui/workflow-screens.md`](../ui/workflow-screens.md)).
+> Blazor screens and their sign-in ([Workflow UI guide](../ui/workflow-screens.md)).
 
 ## Table of Contents
 1. [What this library is and isn't](#1-what-this-library-is-and-isnt)
@@ -192,7 +192,7 @@ five methods:
   so a page can hold fewer than `pageSize` rows, even none, and still carry a token. A child is listed from its creation,
   before it has run a turn. Hidden children are always listed. `404` for an unknown instance; `400` for a token issued for another list; `501` without the insights facet.
   Requires **both** `workflow.workflows.list` and `workflow.workflows.read`.
-- `GET /workflows/{instanceId}/events`: one instance's changes as **server-sent events**, in place of polling: the
+- `GET /workflows/{instanceId}/events`: one instance's changes as **server-sent events**, in place of polling. The
   response is `Content-Type: text/event-stream` with `Cache-Control: no-store`, stays open, and every frame is flushed as
   it is written. The hub's stream is not a control-plane route: a worker's store reads it on the store plane,
   `GET /store/changes` (below). Two kinds of frame: `event: resync` with the data `{}`, and `event: change` with the data
@@ -213,7 +213,7 @@ five methods:
   problem, when the hub's store has no change feed (`workflow.events`). It requires `workflow.workflows.read`: a stream
   carries ids and kinds only, no more than the read it replaces. **Send `Accept: text/event-stream`**: the UI's forwarder
   exempts only a request that accepts it from its 100-second activity timeout
-  ([`docs/guide/ui/shell.md`](../ui/shell.md#4-settings)), and the client's
+  ([UI shell settings](../ui/shell.md#4-settings)), and the client's
   `WatchWorkflowEventsAsync` does (§6).
 - `GET /workflows/{instanceId}`: current execution, hidden or not.
 - `GET /workflows/{instanceId}/executions`: every execution generation (the PostgreSQL store returns the newest 1000). Both carry `failureDetails` when the
@@ -246,7 +246,8 @@ five methods:
   execution; `501` when the hub's store keeps no logs (`workflow.logs`). Entries exist only where a worker captures them
   (`engine-and-storage.md`). Policy `workflow.logs.read`, its own: `workflow.workflows.read` does not include it, and a
   caller with that alone gets `403`.
-- `GET /workflows/{instanceId}/pending`: what the current execution is waiting for: `{events, timers: [{timerId,
+- `GET /workflows/{instanceId}/pending`: what the current execution is waiting for, as
+  `{events, timers: [{timerId,
   fireAt, eventName?, isExecutionDeadline}]}`. `timers` are those its history records as created and not fired, in
   creation order, and is empty once the instance has finished. `eventName` marks the time limit of a receive for that
   event, and of the execution deadlines only the last one set is listed. A history records no cancellation, so a
@@ -360,10 +361,10 @@ five methods:
   Rewind and rerun repeat a call already made and stay under `workflow.workflows.control`.
 
 **Workers and definitions** (`MapRegistryReads`):
-- `GET /workers`: every worker of the hub, stale ones included: `{workerId, heartbeatInterval, registeredAt,
+- `GET /workers`: every worker of the hub, stale ones included, as `{workerId, heartbeatInterval, registeredAt,
   lastHeartbeatAt, isStale, definitions: [{kind, name, version?}]}`. A worker is stale after three missed heartbeat
   intervals. Worker ids name hosts by default, hence a policy of its own: `workflow.workers.read`.
-- `GET /definitions`: what the workers that are not stale can run: `{kind, name, version?, inputSchema?,
+- `GET /definitions`: what the workers that are not stale can run, as `{kind, name, version?, inputSchema?,
   workerCount}`, one per kind, name and version, with the schema of the worker that registered last. The entity call
   workflow is left out. Policy `workflow.workflows.create`.
 

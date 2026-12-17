@@ -77,16 +77,16 @@ Fixed by this specification and not configurable:
 - Cancellation is observed before the first line and after every 64th line read (§8.9).
 - The input of the importer (internal to the converter application, §8.8) is bounded by the limits of its options: a legacy template longer than `Limits.MaxTemplateChars`, or an
   index longer than `CatalogLimits.MaxCatalogChars`, is rejected up front with TX0001.
-- The strict admission options (`TemplateOptions.RequireScreens`, `RejectBacktrackingRisk`, §8.4) only refuse templates while
+- ⚠️ The strict admission options (`TemplateOptions.RequireScreens`, `RejectBacktrackingRisk`, §8.4) only refuse templates while
   they are read. They bound no match and are not a sandbox, and the backtracking-risk check is a heuristic over the shape of a
   pattern; the match timeout still bounds each match.
 
 Not bounded by a number, by design:
 
-- The number of diagnostics. Read-time diagnostics are not truncated; their number is bounded by the template size limits. A
+- ⚠️ The number of diagnostics. Read-time diagnostics are not truncated; their number is bounded by the template size limits. A
   failed extraction reports exactly one error diagnostic, preceded in a failed template set by the warnings of the templates
   that ran before it; a successful one reports at most one TX1010 per template and at most one TX1101 per typed field.
-- The cache of a library, which keeps one result per distinct valid template name it was asked for and never evicts (create
+- ⚠️ The cache of a library, which keeps one result per distinct valid template name it was asked for and never evicts (create
   one library per trusted source, and a new one to refresh), and `Find`, which evaluates the entries one after another (no
 index is built), at most `MaxEntries` of them, each
   bounded by the catalog timeout. `Parse` and `Find` take no cancellation token: their work is bounded by the

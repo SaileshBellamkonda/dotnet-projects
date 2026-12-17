@@ -54,7 +54,7 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
 eleven vendors), `Health`, `Resilience`, `Leasing/InMemory`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
 `Testing`, `ContainerLab`, and the engine-facing layers under `Workflow/` and `DTFx/`. What each package does is in
-[`nettiller/index.md`](../guide/nettiller/index.md). The tests of the samples are in `test/nettiller/Samples`.
+[the NetTiller guide](../guide/nettiller/index.md). The tests of the samples are in `test/nettiller/Samples`.
 
 ---
 
@@ -99,7 +99,7 @@ Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area
 `NetTiller.Templates.<Format>`. The layout of the vendor driver projects is pinned by a test (`VendorDriverRuleTests`).
 A pack outside the core names its engine layers `NetTiller.<Pack>.Workflow.Abstractions`,
 `NetTiller.<Pack>.Workflow.Steps`, `NetTiller.<Pack>.DTFx.Abstractions` and `NetTiller.<Pack>.DTFx.Activities`; the
-satellite authoring guide is section 18 of [`nettiller/index.md`](../guide/nettiller/index.md).
+satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettiller/index.md).
 
 **Test Projects**: Mirror the source project name with a `.Tests` suffix.
 - Example: `Utils` → `Utils.Tests`
@@ -110,8 +110,8 @@ satellite authoring guide is section 18 of [`nettiller/index.md`](../guide/netti
   `ContainerLab.Testing` (`test/foundation/ContainerLab/Testing`, namespace `GoldBull.ContainerLab.Testing`); the DTFx
   product has `DTFx.Testing` (`test/dtfx/Testing`) and the ServiceNow product has `ServiceNow.Testing`
   (`test/servicenow/Testing`). What they hold and who uses them:
-  [`nettiller/testing.md`](nettiller/testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles) and
-  [`containerlab/index.md`](../guide/containerlab/index.md#2-projects-packages-and-layering). In the foundation,
+  [the NetTiller test doubles](nettiller/testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles) and
+  [the ContainerLab projects and layering](../guide/containerlab/index.md#2-projects-packages-and-layering). In the foundation,
   `Logging.Testing` (`test/foundation/Logging/Testing`) holds the logging test doubles that `CodeTools.Tests` and
   `Logging.Abstractions.Tests` share.
 - `NetTiller.Testing` (`src/nettiller/Testing`) is a shipped `src/` package, not a test library: test support for hosts
@@ -124,7 +124,7 @@ satellite authoring guide is section 18 of [`nettiller/index.md`](../guide/netti
   the samples; `Integration/` holds the standalone, workflow and DTFx integration test projects and the smoke host.
 - `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is an executable, not a test project: the
   native-AOT smoke host that the CI `aot-smoke` job publishes and runs
-  ([`ci.md`](ci.md#native-aot-smoke-host)).
+  ([the native-AOT smoke host in CI](ci.md#native-aot-smoke-host)).
 
 **Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
 `test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the
@@ -132,7 +132,7 @@ satellite authoring guide is section 18 of [`nettiller/index.md`](../guide/netti
 `Directory.Build.targets` make each project an executable that is not packed and give it BenchmarkDotNet. Every project is
 in the solution and in the solution filters, so CI compiles it; CI never runs one. Its assembly name is the project name,
 without the `GoldBull.` prefix, because BenchmarkDotNet looks for a project file named after the assembly. `BenchmarkLayoutRuleTests` enforces the
-layout. How to run them: [`development-process.md`](development-process.md#benchmarks).
+layout. How to run them: [the benchmarks section](development-process.md#benchmarks).
 
 ---
 
@@ -162,7 +162,7 @@ layout. How to run them: [`development-process.md`](development-process.md#bench
 
 A project ending in `.Abstractions` has "Abstractions" trimmed from its root namespace: `Workflow.Abstractions` has the
 root namespace `GoldBull.Workflow`, *not* `GoldBull.Workflow.Abstractions`.
-[`build/AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) does this, and strips `.Tests` and
+[`AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) does this, and strips `.Tests` and
 `.Benchmarks` the same way.
 
 ### Rule 2: `MSBuildProjectNameForNamespace` Overrides
@@ -200,7 +200,7 @@ A Razor class library's `build/Project.props` also imports `Microsoft.AspNetCore
 
 ## Dependency & Layering Conventions
 
-**CRITICAL**: These rules are strictly enforced and MUST NEVER be violated. They are also **machine-checked**,
+These rules are strictly enforced; no code may violate them. They are also **machine-checked**,
 not just documented; see [Enforcement](#enforcement) below.
 
 ### Allowed Dependencies
@@ -261,7 +261,7 @@ The workflow engine and the Durable Task Framework stack are alternatives, so a 
 (`NetTiller.Workflow` next to `NetTiller.DTFx`, `ServiceNow.Workflow` next to `ServiceNow.DTFx`) keeps each layer on its
 own engine: no project whose name has a `DTFx` segment reaches a project whose name has a `Workflow` segment, and the
 other way round, directly or through any chain of projects (composition roots excepted). The two families therefore
-carry parallel copies of the contracts they share conceptually; see [`dtfx/index.md`](../guide/dtfx/index.md) for how to
+carry parallel copies of the contracts they share conceptually; see [the DTFx guide](../guide/dtfx/index.md) for how to
 choose between the engines.
 
 `ProductArchitectureRuleTests` in `test/architecture` holds the rules:
@@ -288,7 +288,7 @@ a protocol package `NetTiller.Protocol.<X>` may be referenced only by the `Apps.
 `src/foundation/Ui` holds the component kit (`Ui`), the contracts that UI modules and shells share
 (`Ui.Abstractions`), the default shell (`Ui.Shell`) and the server half of that shell (`Ui.Shell.Server`). These
 rules apply to them, to `Workflow.Ui` and to `Workflow.Ui.Approvals` (`UiLayeringRuleTests`); the workflow API
-projects are not judged. How to build on them is in [`shell.md`](../guide/ui/shell.md).
+projects are not judged. How to build on them is in [the UI shell guide](../guide/ui/shell.md).
 
 - `Ui`, `Ui.Abstractions`, `Workflow.Ui` and `Workflow.Ui.Approvals` never reach `Ui.Shell` or a project below it, so
   any shell can host a UI module.
@@ -396,7 +396,7 @@ sources, build files, test and sample projects or the CI workflow:
 
 | Test class | Guards |
 |------------|--------|
-| `ProductArchitectureRuleTests` | The product/tier rules above: acyclic graph, foundation-as-sink, no unsanctioned cross-product edge (direct or transitive), the repository-wide package-weight budget, the isolation of the Durable Task and workflow families (`DTFxAndWorkflow_ShouldNeverReferenceEachOther`), that no Durable Task project is AOT-compatible, that an AOT-compatible library references only AOT-compatible projects, that no `src/` project depends on a sample, and that every `GBLOG` diagnostic is described in [`logging.md`](../guide/logging.md). |
+| `ProductArchitectureRuleTests` | The product/tier rules above: acyclic graph, foundation-as-sink, no unsanctioned cross-product edge (direct or transitive), the repository-wide package-weight budget, the isolation of the Durable Task and workflow families (`DTFxAndWorkflow_ShouldNeverReferenceEachOther`), that no Durable Task project is AOT-compatible, that an AOT-compatible library references only AOT-compatible projects, that no `src/` project depends on a sample, and that every `GBLOG` diagnostic is described in [the logging guide](../guide/logging.md). |
 | `DTFxTracingScanTests` | No code of the DTFx projects, of the Durable Task layers of the products (`src/*/DTFx`) or of the samples names the engine's distributed-tracing correlation setting (`CorrelationSettings`, `EnableDistributedTracing`), so the setting stays off: the scan fails on any mention in code, ignores comments and strings, and checks that the scanned folders hold Durable Task sources. |
 | `BuildSystemInvariantTests` | Every centrally-injected `ProjectReference` (from `build/BeforeMicrosoftNETSdkTargets.props`) targets only `foundation/`; every declared reference resolves to a real file; `src/` on disk exactly matches the `.slnx` registration; each of the three solution filters equals the solution minus its declared exclusion set and references nothing in it; no project file under `test/` compiles a source file by link (shared test code goes through a test library, see [Project Naming Conventions](#project-naming-conventions)); `CodeTools` packs as an analyzer package with no dependency and ships its `.resx` target; every Razor class library with a `build/Project.props` imports its static web asset lists there. |
 | `NamespaceExportRuleTests` | Rule 3 above: every namespace containing a public type is exported via `build/Project.props`. |
@@ -433,7 +433,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 
 The complete list of what the standalone rules pin is in
-[`nettiller/architecture.md`](nettiller/architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it).
+[the NetTiller standalone guarantee](nettiller/architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it).
 
 Adding a vendor driver project means changing these in the same commit: a reference from the umbrella (the smoke host
 reaches the vendors only through it), the vendor count in `NetTillerAotSmokeRuleTests`, `BannedApiScanTests` and
@@ -555,12 +555,12 @@ Build settings are centralized in these files; a `.csproj` carries neither packa
 | File | Purpose |
 |------|---------|
 | [`Directory.Build.props`](../../Directory.Build.props) | Root namespace prefix, shared properties |
-| [`build/AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) | Post-SDK property overrides (namespace trimming, etc.) |
-| [`build/AfterMicrosoftCommonProps.targets`](../../build/AfterMicrosoftCommonProps.targets) | Targets-side counterpart: imports the generated `ProjectReferenceImports.g.props`/`.g.targets` |
-| [`build/AfterMicrosoftNetSdkProps.props`](../../build/AfterMicrosoftNetSdkProps.props) | Versioning (time-stamped `FileVersion` in `Release` only), per-configuration defaults (`GeneratePackageOnBuild`, package resolution of `Debug`/`ReleaseLocal`), package metadata and audit settings, the notice-family properties |
-| [`build/BeforeMicrosoftNETSdkTargets.props`](../../build/BeforeMicrosoftNETSdkTargets.props) | Target frameworks, centrally injected references and analyzers, SourceLink, `appsettings` copying, the Razor static-web-assets switches |
-| [`build/PackageInternalDependencyRanges.targets`](../../build/PackageInternalDependencyRanges.targets) | Bounded version ranges for internal `GoldBull.*` package dependencies |
-| [`build/PackageThirdPartyNotices.targets`](../../build/PackageThirdPartyNotices.targets) | Per-package third-party notice extraction ([`development-process.md`](development-process.md#configurations)) |
+| [`AfterMicrosoftCommonProps.props`](../../build/AfterMicrosoftCommonProps.props) | Post-SDK property overrides (namespace trimming, etc.) |
+| [`AfterMicrosoftCommonProps.targets`](../../build/AfterMicrosoftCommonProps.targets) | Targets-side counterpart: imports the generated `ProjectReferenceImports.g.props`/`.g.targets` |
+| [`AfterMicrosoftNetSdkProps.props`](../../build/AfterMicrosoftNetSdkProps.props) | Versioning (time-stamped `FileVersion` in `Release` only), per-configuration defaults (`GeneratePackageOnBuild`, package resolution of `Debug`/`ReleaseLocal`), package metadata and audit settings, the notice-family properties |
+| [`BeforeMicrosoftNETSdkTargets.props`](../../build/BeforeMicrosoftNETSdkTargets.props) | Target frameworks, centrally injected references and analyzers, SourceLink, `appsettings` copying, the Razor static-web-assets switches |
+| [`PackageInternalDependencyRanges.targets`](../../build/PackageInternalDependencyRanges.targets) | Bounded version ranges for internal `GoldBull.*` package dependencies |
+| [`PackageThirdPartyNotices.targets`](../../build/PackageThirdPartyNotices.targets) | Per-package third-party notice extraction ([the configurations](development-process.md#configurations)) |
 | [`Directory.Packages.props`](../../Directory.Packages.props) | Centralized NuGet package version management |
 | [`Directory.Build.targets`](../../Directory.Build.targets) | Build targets and clean behavior |
 
@@ -581,13 +581,13 @@ A package keeps the claim only where it was measured clean:
   `TrimmerSingleWarn=false` and a `TrimmerRootAssembly` item that names the referencing library, and read the warnings.
   The missing marker alone (`VerifyReferenceAotCompatibility`, IL3058) shows neither a defect nor its absence.
 - `Ui` and `Ui.Shell` keep the claim although that analysis reports warnings from Lumeo and Blazor
-  ([`ui/shell.md`](../guide/ui/shell.md#1-projects)).
+  ([the UI shell projects](../guide/ui/shell.md#1-projects)).
 
 ### Build Commands
 
 The build, test and pack commands, and the configurations (`Debug` and `ReleaseLocal` for local builds, `Release` for
-publish, pack and CI): [`development-process.md#build-commands`](development-process.md#build-commands) and
-[`#configurations`](development-process.md#configurations).
+publish, pack and CI): [the build commands](development-process.md#build-commands) and
+[the configurations](development-process.md#configurations).
 
 ### Package Management Rules
 
@@ -608,6 +608,9 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 - The `README.md` in a packable project's folder is packed as the package's read-me
   (`build/BeforeMicrosoftNETSdkTargets.props`); a project that sets `PackageReadmeFile` itself packs its own item.
   `PackageDescriptionRuleTests` and `Test-PackageContent.ps1` fail for a package without one.
+- Every packable project also packs `build/package-icon.png` as its package icon (`PackageIcon`, set in the same props
+  file); a project that sets `PackageIcon` itself packs its own file. `PackageIconRuleTests` guards the file and the
+  wiring, and `Test-PackageContent.ps1` fails for a package without the icon.
 - The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
   schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
@@ -621,7 +624,7 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
   `build/Project.targets` packed as `build/GoldBull.CodeTools.targets`. Inside this repository it reaches every project as the
   injected `Analyzer` reference and never as a package; the injected reference declares no package dependency, so no other
   `GoldBull.*` package depends on it. A project outside the repository references it with `PrivateAssets="all"` next to
-  `GoldBull.Logging.Abstractions` ([`logging.md`](../guide/logging.md#outside-this-repository)). `BuildSystemInvariantTests` pins the layout.
+  `GoldBull.Logging.Abstractions` ([logging outside this repository](../guide/logging.md#outside-this-repository)). `BuildSystemInvariantTests` pins the layout.
 
 ---
 
@@ -640,4 +643,4 @@ publish, pack and CI): [`development-process.md#build-commands`](development-pro
 
 ---
 
-*For implementation patterns and code quality standards, see [`code-standards.md`](code-standards.md)*
+*For implementation patterns and code quality standards, see [the code standards](code-standards.md)*

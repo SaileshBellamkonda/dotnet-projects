@@ -33,7 +33,7 @@ Tier is derived from a project's path and name, never hand-declared per project:
 
 ### 3. Verify Dependencies
 
-**CRITICAL**: Check product/tier dependency rules before adding any `using` statements or project references:
+Check the product/tier dependency rules before adding any `using` statements or project references:
 
 ```
 foundation/     → foundation/ only                    ✅  the dependency sink; never reaches back into a product
@@ -79,9 +79,9 @@ Follow existing patterns for consistency:
 
 - **Workflows**: Inherit from `WorkflowBase<TInput, TResult>`
 - **Steps**: Annotate interface methods with `[Step]` and implement the interface
-- **HTTP Clients**: Use Refit generated clients
+- **HTTP clients**: Use Refit generated clients
 - **Repositories**: Use primary constructors with DI
-- **Extension Methods**: Use `static partial class` with proper naming
+- **Extension methods**: Use `static partial class` with proper naming
 
 See [Code Standards > Implementation Patterns](code-standards.md#implementation-patterns).
 
@@ -91,7 +91,7 @@ See [Code Standards > Implementation Patterns](code-standards.md#implementation-
 
 ### 1. Validate Layering Dependencies
 
-**CRITICAL**: Review all added `using` statements and project references:
+Review every added `using` statement and project reference:
 
 - No cross-product reference except to `foundation/` or one of
   [the sanctioned cross-product exceptions](architecture.md#the-sanctioned-cross-product-exceptions).
@@ -220,7 +220,7 @@ tests are red.
 For a developer running all the tests by hand. Agents do not run it: they use `dotnet test` as described in
 [Skills for these commands](#skills-for-these-commands).
 
-[`scripts/pwsh/Invoke-Tests.ps1`](../../scripts/pwsh/Invoke-Tests.ps1) (PowerShell 7) builds `dotnet-projects.linux.slnf` once, runs the test
+[`Invoke-Tests.ps1`](../../scripts/pwsh/Invoke-Tests.ps1) (PowerShell 7) builds `dotnet-projects.linux.slnf` once, runs the test
 projects of a tier with the filters of the CI steps (`dotnet test --project <project> --no-build`) and prints a summary. Exit code: 0 all
 runs passed, 1 the build or a run failed, 2 the environment is missing something (no container engine for an Integration run, `dotnet`).
 
@@ -418,19 +418,19 @@ dotnet package add <package-name> --project <project>
 
 ### CI Build Scope
 
-Moved to [ci.md](ci.md#ci-build-scope).
+Moved to [the CI build scope](ci.md#ci-build-scope).
 
 ### CI pipeline
 
-Moved to [ci.md](ci.md#ci-pipeline).
+Moved to [the CI pipeline](ci.md#ci-pipeline).
 
 ### Native-AOT smoke host
 
-Moved to [ci.md](ci.md#native-aot-smoke-host).
+Moved to [the native-AOT smoke host](ci.md#native-aot-smoke-host).
 
 ### Coverage gate
 
-Moved to [ci.md](ci.md#coverage-gate).
+Moved to [the coverage gate](ci.md#coverage-gate).
 
 ## Committed-content boundaries
 
@@ -539,7 +539,7 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
    (`BuildSystemInvariantTests`; [CI Build Scope](#ci-build-scope))
 4. A Durable Task project (`DTFx.*`, or a `*.DTFx*` project of another product) needs no `IsAotCompatible` setting:
    `Directory.Build.props` forces it to `false` by name segment (see
-   [`dtfx/index.md`](../guide/dtfx/index.md#known-constraints))
+   [the DTFx known constraints](../guide/dtfx/index.md#known-constraints))
 5. A new NetTiller vendor driver project (`NetTiller.Drivers.<Vendor>`) follows
    [`nettiller/adding-a-driver.md` section 14.2](nettiller/adding-a-driver.md#142-steps-in-the-library) and also updates the pins that count the vendors: the
    vendor count in `NetTillerAotSmokeRuleTests`, `BannedApiScanTests` and `ReflectionScanTests`, the project list of
@@ -556,5 +556,5 @@ See [Code Standards > Namespace Configuration Rules](code-standards.md#namespace
 
 ---
 
-*For architecture details, see [`architecture.md`](architecture.md)*  
-*For code patterns, see [`code-standards.md`](code-standards.md)*
+*For architecture details, see [the architecture page](architecture.md)*  
+*For code patterns, see [the code standards](code-standards.md)*

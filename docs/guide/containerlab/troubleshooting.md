@@ -3,7 +3,7 @@
 ## 12. Failure taxonomy
 
 `ContainerLabException` carries a bounded `[CLAB:Code] message` reason, mirroring NetTiller's own `[NT:Code]`
-convention ([`nettiller/11a-registration-and-step-catalogue.md` section 11.4](../nettiller/11b-conventions-failures-and-options.md#114-failure-taxonomy)) with its own, independent
+convention ([NetTiller failure taxonomy (section 11.4)](../nettiller/11b-conventions-failures-and-options.md#114-failure-taxonomy)) with its own, independent
 `ContainerLabErrorCodes`. `ContainerLab` is a foundation project and cannot reference NetTiller's failure type
 directly, so this is a self-contained mirror, not a shared base.
 
@@ -42,27 +42,27 @@ Everything here is a confirmed, real gap in the shipped source or its test tiers
 
 ### 13.1 Library and tier limitations
 
-- **Explicit `host:container` ports are not forwarded on Rancher Desktop/WSL2** ([section 5](index.md#5-reaching-deployed-nodes),
+- ⚠️ **Explicit `host:container` ports are not forwarded on Rancher Desktop/WSL2** ([section 5](index.md#5-reaching-deployed-nodes),
   section 15 of `docs/dev/containerlab/testing.md`). They are accepted and passed through, but a node published that way is
   not reachable from the test process on such a setup; use a bare port number.
 - **The helper-container retry budget is insurance for a cause that is fixed.** The mount race was root-caused to absent
   bind sources and the fix was measured on Rancher Desktop/WSL2 only
   (section 15 of `docs/dev/containerlab/testing.md`); no other Docker setup was re-measured, and neither were parallel deploys
   on one daemon, which is one reason the deploy lock stays (section 10.1 of `docs/dev/containerlab/integration-tier.md`).
-- **The `/etc/hosts` bind mount is best-effort, and its own warning never actually logs.** On the reference box the
+- ⚠️ **The `/etc/hosts` bind mount is best-effort, and its own warning never actually logs.** On the reference box the
   single-file bind for `/etc/hosts` fails; the helper retries without it, and inter-node hostname resolution via
   containerlab's own `/etc/hosts` entries then does not reach the host's file (nodes remain reachable by IP or
   published port). The fallback *is* designed to log a warning (`ContainerLabRunnerLog.EtcHostsBindMountUnavailable`)
   but `ContainerLabEnvironment.DeployAsync`/`ValidateAsync` always call `ContainerLabHelperContainer.StartAsync`
   with `logger: null`, and no public API (`ContainerLabHostOptions` included) lets a caller supply one, so that
   warning never fires for any caller of this library today (confirmed in the source).
-- **No reaper piggy-back** ([section 8](crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)): Ryuk reaps only the helper container.
+- ⚠️ **No reaper piggy-back** ([section 8](crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)): Ryuk reaps only the helper container.
   `ContainerLabOrphanSweeper.SweepOrphansAsync` is the real backstop instead, but it must be invoked explicitly; nothing
   in this library calls it automatically. It removes only labs whose helper is gone, so a lab whose process was killed
   is swept only after Ryuk has removed that helper.
 - **The sweeper does not remove shared-workdir directories** under `SharedWorkdirBasePath`, nor a caller-supplied `Mgmt`
   network ([section 8](crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)).
-- **Netem depends on the host kernel** ([section 7](index.md#7-netem-and-exec)): on the reference box it failed to load in an
+- ⚠️ **Netem depends on the host kernel** ([section 7](index.md#7-netem-and-exec)): on the reference box it failed to load in an
   earlier measurement and loaded in a later one; the live tests probe and skip when it cannot be had.
 - **The topology model covers only a fixed field subset** (no `binds`, startup-config, `groups`, `kinds`, or
   `defaults`); the lab classes deploy `linux`, `nokia_srlinux` and `vyosnetworks_vyos`, and the Gated tier

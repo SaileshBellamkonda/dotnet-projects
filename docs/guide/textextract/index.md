@@ -4,7 +4,7 @@
 > language (format versions 1, 2 and 3), its public API and its diagnostics, the conformance procedure, and an account of how the
 > repository uses the engine in NetTiller (§12). The importer that converts the line-oriented template files of the
 > `ntc-templates` collection into that language, and the converter application that applies it to the whole collection, are
-> not part of the engine or of its package: they are specified in [`textextract/cli.md`](cli.md). This document is written to
+> not part of the engine or of its package: they are specified in [the TextExtract converter guide](cli.md). This document is written to
 > be implemented from, and tested against, without access to any other parser.
 
 ## Chapters

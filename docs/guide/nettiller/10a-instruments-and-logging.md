@@ -27,8 +27,8 @@ services.AddOpenTelemetry()
 records on it are described in [section 10.2](#102-workflow-step-instruments). A host that uses the Core client alone
 subscribes to `GoldBull.NetTiller` only. The step layer starts its spans on the same source as the Core client, so one
 `AddSource` call covers both. The workflow engine records its own instruments and spans, described in
-[`workflow/store-and-observability.md`](../workflow/store-and-observability.md#8-observability); the Durable Task layer over the
-same client is a separate document ([`dtfx/index.md`](../dtfx/index.md)) and its instruments are not described here.
+[workflow observability](../workflow/store-and-observability.md#8-observability); the Durable Task layer over the
+same client is a separate document ([the DTFx guide](../dtfx/index.md)) and its instruments are not described here.
 
 **Tag policy.** A metric of `NetTiller.Core` has at most two tag keys, `device.type` and `outcome`; a metric of the
 workflow step layer at most three, `device.type`, `operation` and `outcome`; a counter of `NetTiller.Resilience` at most
@@ -361,7 +361,7 @@ reserves the block it logs in.
 Id 1002 is retired and is not reused.
 
 **Reserving a block.** A package that logs names its block as a `LogEventRange` (area, first id, last id;
-[`logging.md`](../logging.md#13-event-id-ranges)) with an owner, the constant that its verbs pass as their owner. Its test
+[the logging event id ranges](../logging.md#13-event-id-ranges)) with an owner, the constant that its verbs pass as their owner. Its test
 calls `LogEventBlocks.Check(owner, block)` (`GoldBull.NetTiller.Core.Telemetry`), which returns an empty list and reserves
 the block, or returns why it refuses it, in fixed text:
 

@@ -88,8 +88,7 @@ found and ends the interface as `SkippedAdminDown` for an operator to review, in
 no-shutdown push that does not confirm gets one guarded retry before it ends as `LeftShutdown`. Interfaces run one at a
 time (a device holds one session by default). The workflow follows the replay rules of
 [section 12.2](12a-catalogue-replay-and-push-flow.md#122-replay-safety) and never faults on a device- or interface-level failure - only invalid input (an
-`ArgumentException`) fails it before any step runs; everything the device does is a value in the result. Most of this
-section is about what it refuses to do.
+`ArgumentException`) fails it before any step runs; everything the device does is a value in the result.
 
 **Input defaults and limits.** Every time value is non-negative and at most 366 days
 (`NetTillerWorkflowConstants.MAX_TIMER_DAYS`):

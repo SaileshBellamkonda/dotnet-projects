@@ -357,6 +357,9 @@ public sealed class WorkflowApiFactory : WebApplicationFactory<Program>
 		}
 	}
 
+	/// <summary>
+	/// Makes the bearer scheme validate tokens against a local signing key instead of the configured authority.
+	/// </summary>
 	/// <remarks>
 	/// Also overrides <see cref="JwtBearerOptions.ConfigurationManager"/>, not just <see cref="JwtBearerOptions.Configuration"/>.
 	/// Setting <c>Configuration</c> alone is not enough: <c>AddJwtBearer</c>'s own

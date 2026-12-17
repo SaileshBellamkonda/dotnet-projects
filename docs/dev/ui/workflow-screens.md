@@ -14,7 +14,7 @@ src/workflow/Api/Client/      Workflow.Api.Client.csproj       hand-written Refi
 `Workflow.Ui` references exactly `Ui`, `Ui.Abstractions` and `Workflow.Api.Client`, and never reaches a shell, so any
 shell can host it. The host references the shell and the module; that is a composition root's own privileged reference
 (`Apps.*` is exempt from the cross-product rule). No workflow-specific type appears in `Ui`. The rules are in
-[`architecture.md`](../architecture.md#blazor-ui-layering).
+[Blazor UI layering](../architecture.md#blazor-ui-layering).
 
 ```
 src/workflow/Ui/
@@ -238,4 +238,4 @@ The [breadcrumb](../../guide/ui/workflow-screens-detail-page-and-run-graph.md#br
 | Real-store round trips | `test/workflow/Api/Integration/` | API level, no rendered page: a real worker and PostgreSQL prove the actions the buttons send change an instance |
 
 None of them substitutes for the others. How CI runs them is in
-[`ci.md`](../ci.md#ci-pipeline).
+[the CI pipeline](../ci.md#ci-pipeline).

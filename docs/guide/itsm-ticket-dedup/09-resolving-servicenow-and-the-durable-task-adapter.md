@@ -62,7 +62,7 @@ An override takes the tickets to change from `CreateResolveItems` or `Duplicates
 extra input: derive your input from `TicketDedupInputV1` and pass it as `TInput`.
 
 **Rules for an override.** It runs inside the workflow body, which is replayed from the start on every turn, so it must
-be deterministic and replay-safe (see [`workflow/authoring-guide.md`](../workflow/authoring-guide.md#the-determinism-rule)):
+be deterministic and replay-safe (see [the determinism rule](../workflow/authoring-guide.md#the-determinism-rule)):
 
 - Read time only from the context (`CurrentUtcDateTime`), wait only with its durable timers, create ids only with its
   `NewGuid`. No system clock, random numbers, thread sleeps, I/O, environment variables or static mutable state.
@@ -259,16 +259,16 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
 
 ## 14. Known limitations and what is unverified
 
-- **Not verified against a live ServiceNow instance.** The unit tests pin only the strings this feature generates and
+- ⚠️ **Not verified against a live ServiceNow instance.** The unit tests pin only the strings this feature generates and
   parses, against a stubbed HTTP handler. Unconfirmed: the `^^` escape for a literal caret in a value; dot-walking
   `assignment_group.name=<name>` for a group given by name; that an `^ORDERBY...` appended after the last `^NQ` segment
   orders the whole union; the `True` casing Refit sends for `sysparm_no_count` and `sysparm_exclude_reference_link`;
   that reference fields come back as plain strings with `exclude_reference_link=true`; that `sysparm_fields` on the PATCH
   trims the response to `sys_id,number`.
-- **The steps depend on the transformer leaving the legacy methods enveloped.** `GetRecordsAsync` and `UpdateRecordAsync`
+- ⚠️ **The steps depend on the transformer leaving the legacy methods enveloped.** `GetRecordsAsync` and `UpdateRecordAsync`
   read the `{"result": ...}` envelope themselves ([12](#12-servicenow-specifics)); the envelope tests of
   `ServiceNow.Api.Client.Tests` pin that `ServiceNowTransformingHandler` does not unwrap them.
-- **No timeout of its own.** The dedup input has no step-timeout option (compare NetTiller's `NetTillerStepOptions.StepTimeout`),
+- ⚠️ **No timeout of its own.** The dedup input has no step-timeout option (compare NetTiller's `NetTillerStepOptions.StepTimeout`),
   and the workflow schedules its steps without an attempt timeout. The step does observe the engine's cancellation token
   ([5.4](index.md#54-the-comparison-budget)), and the two budgets and the paging limits bound the work. The only time bound on
   the ServiceNow calls is `HttpClient.Timeout` of the named client (100 s by default), per HTTP call. A timed-out update
@@ -277,19 +277,19 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
   largest batch of 200. Lower `HttpClient.Timeout` on the named `HttpClient` (for example `client.Timeout =
   TimeSpan.FromSeconds(20)` in the `AddHttpClient` configure action) where that is too long, and keep it above the
   longest `Retry-After` you want the retry layer to wait out.
-- **Authentication is the host's job.** Nothing in `ServiceNow.Api.Client` attaches credentials. The host must add its
+- 🔒 **Authentication is the host's job.** Nothing in `ServiceNow.Api.Client` attaches credentials. The host must add its
   authentication (a delegating handler, for example `AddOAuth2TokenHandler` from the foundation `Http` project, or basic
   authentication) to the named `HttpClient`.
-- **The result is held in history, and can be large** (both adapters). Under `CrossGroup` and `All`, `Duplicates` and
+- ⚠️ **The result is held in history, and can be large** (both adapters). Under `CrossGroup` and `All`, `Duplicates` and
   `Primaries` together can hold every ticket read (up to `MAX_TOTAL_TICKETS`, 10,000), even in a dry run or when nothing
   duplicates, and they are stored both in the find's result and in the run's output. On the Durable Task adapter a large
   result may exceed a backend's message limit (4 MB is a common gRPC default; the limit that applies was not verified).
   No payload limit of the Workflow engine was verified either. List only the `Fields` needed, and narrow `TicketFilter`
   for large runs (a `MaxTicketsPerGroup` below a group's size truncates the run, so nothing is resolved).
-- **A ticket returned for more than one group** (for example one that moved while the run was reading) is kept in the
+- ⚠️ **A ticket returned for more than one group** (for example one that moved while the run was reading) is kept in the
   first group only ([5.2](index.md#52-order-claim-once-and-no-chains)).
-- **The matcher is quadratic within a bucket.** `ExactMatchFields` is the lever for large groups.
-- **One product.** The base class and the workflow live in the `servicenow` product, so a second ITSM product cannot
+- ⚡ **The matcher is quadratic within a bucket.** `ExactMatchFields` is the lever for large groups.
+- ⚠️ **One product.** The base class and the workflow live in the `servicenow` product, so a second ITSM product cannot
   reuse them without a new sanctioned architecture exception ([11](#11-adding-another-itsm-product)).
 
 ## 15. Testing

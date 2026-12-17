@@ -273,7 +273,7 @@ processes pointed at the same store and task hub, not one. `samples/Web/Workflow
 control-plane side: it wires `AddWorkflowApi`/`AddPostgreSqlWorkflowStore`/`AddWorkflowClient` (per configured
 task hub) but never calls `AddWorkflowWorker`. `Apps.Workflow.Server/Program.cs` is neither host: it wires the UI
 shell and the workflow screens (`AddUiShell`, `AddUiShellServer`, `AddWorkflowUi`,
-[`workflow-screens.md`](../ui/workflow-screens.md)) and talks to a REST API deployment as an HTTP client, never touching a storage
+[Workflow UI guide](../ui/workflow-screens.md)) and talks to a REST API deployment as an HTTP client, never touching a storage
 provider directly. The registration sequence of `samples/Web/WorkflowApi/Program.cs` is shown in [hosting the REST API](rest-api-and-clients-hosting-and-the-refit-client.md#5-hosting-it).
 
 `samples/Web/WorkflowWorker/Program.cs` is the real worker host, closing the loop `Web.WorkflowApi` starts. It
@@ -461,11 +461,11 @@ a workflow whose caller only cares that it completed.
 
 ## 8. Related docs
 
-- [`docs/guide/workflow/rest-api-and-clients.md`](rest-api-and-clients.md): the REST API a client uses to start/observe/
+- [Workflow REST API and clients](rest-api-and-clients.md): the REST API a client uses to start/observe/
   control a workflow instance and read (never signal or call) an entity, and the Refit client that consumes it.
 - `docs/dev/workflow/engine-and-storage.md`: dispatcher/executor internals, the storage
   provider, and the SQL schema this authoring surface ultimately persists to.
-- [`docs/guide/ui/workflow-screens.md`](../ui/workflow-screens.md): the Blazor screens, including the run graph whose lock nodes
+- [Workflow UI guide](../ui/workflow-screens.md): the Blazor screens, including the run graph whose lock nodes
   depend on `await using` (§6).
 - `docs/dev/architecture.md`: the product/tier dependency rules `Workflow` and its consumers
   follow.

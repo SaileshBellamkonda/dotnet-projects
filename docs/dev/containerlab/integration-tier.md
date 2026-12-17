@@ -18,7 +18,7 @@ engine over the real PostgreSQL-backed store every other test of the project use
 The lab classes run on the workflow engine, through a thin layer over this project's workflow harness
 ([section 10.2](#102-the-workflow-host)). The `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`
 mirrors this one with the same lab families, over a Durable Task host instead of the workflow engine
-([`dtfx/index.md`](../../guide/dtfx/index.md)); CI runs it as `test-clab-dtfx`. A smaller, separate live tier, the `Live/` folder of
+([the DTFx guide](../../guide/dtfx/index.md)); CI runs it as `test-clab-dtfx`. A smaller, separate live tier, the `Live/` folder of
 `NetTiller.Integration.Standalone.Tests`, deploys one real router per class and drives it through the public NetTiller API
 without either engine ([`nettiller/integration-tiers.md` section 13.6](../nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone));
 CI runs it as `test-live`, one leg per lab family ([section 10.8](labs.md#108-the-routeros-node-of-the-standalone-live-tier)).
@@ -233,7 +233,7 @@ The CI timeouts of the lab jobs are starting values, to be tuned from real runs,
 `test-clab` and `test-clab-dtfx` allow 30 minutes to the VyOS, Mixed and SR Linux legs and to the `other` leg, and 25
 to the RouterOS leg (the Workflow class took 7 min 14 s and 7 min 35 s, and the Durable Task class 7 min 1 s and 6 min 55 s, on the reference box, boot of the lab included,
 [section 10.9](labs.md#109-the-routeros-node-of-the-workflow-and-durable-task-lab-tiers); the limit is double that plus the image
-pulls), and `test-live` allows 25 to each of its two legs ([`ci.md`](../ci.md#timeouts-of-the-lab-jobs)).
+pulls), and `test-live` allows 25 to each of its two legs ([the lab job timeouts](../ci.md#timeouts-of-the-lab-jobs)).
 
 ### 10.6 Writing a new live test
 

@@ -14,7 +14,7 @@ calls the chain: it is the entry point for consumers that want documents (state 
 comparison of two outputs with `StructuredDiff`, below) and it holds the `ICliOutputParser` of the credential domain as
 its last member. The Durable
 Task layer (`NetTiller.DTFx.*`) parses the output of its own command activities with the same `ICliOutputParser`; it is
-documented in [`dtfx/index.md`](../dtfx/index.md).
+documented in [the DTFx guide](../dtfx/index.md).
 
 **How `ParseOutput` behaves.**
 
@@ -31,7 +31,7 @@ use it (see Matching below).
 
 - **Structured.** The outcome is `Parsed` with at least one record: `CommandResult.Parsed` holds the records,
   `ParseError` is `null`, and `Output` still holds the raw output.
-- **Empty.** The outcome is `Empty`: the template fits the output and found no row. It is a success: `CommandResult.Parsed`
+- **Empty.** The outcome is `Empty`: the template fits the output and found no row. It is a success, so `CommandResult.Parsed`
   is an empty list, `ParseError` is `null` and `ThrowOnParseError` throws nothing (**Result shape and outcomes**, below).
 - **No parser registered.** `ParseError` says that no output parser is configured, `Parsed` is `null` and `Output`
   holds the raw output. With `ThrowOnParseError` the session throws a `DeviceReadException` that says the same. A parser
@@ -135,7 +135,7 @@ set of an entry) it throws `InvalidOperationException`, whose message names file
 and the provider keeps what it held. It does not watch the files and does not lock the directory, so change the files first and
 reload afterwards. A file that no entry names is not checked by `Reload()` or by `ValidateOnStart`; run
 `textextract lint --catalog <directory>` in your delivery pipeline
-([`textextract/cli.md`](../textextract/cli.md#5-the-lint-command)). It reads every template file of the directory and
+([the TextExtract lint command](../textextract/cli.md#5-the-lint-command)). It reads every template file of the directory and
 fails for a file that does not read, for an error of the catalog and for an entry that names a missing file; a file that no
 entry names is reported as a warning (`CAT001`), which does not fail the run by itself. The provider keeps the `TemplateOptions` that its
 constructor got, so pass a match timeout there; the `MatchTimeout` of `TextExtractTemplateOptions` does not apply to it. The
@@ -148,7 +148,7 @@ constructor throws `DirectoryNotFoundException` when the directory does not exis
 3. the providers added with `AddTemplateProvider`, in the order they were added;
 4. the template packs that TextExtract reads, in the order they were added.
 
-Each directory and pack source is a template library ([`textextract/08-public-api.md` section 8.7](../textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)):
+Each directory and pack source is a template library ([TextExtract catalog and library](../textextract/08b-templates-catalog-and-exceptions.md#87-catalog-and-library)):
 a catalog plus the templates it names, parsed lazily on first use and cached. A directory source reads the text of every
 named template together with the catalog (above); a pack source reads a template when a lookup first needs it. The first source that has an entry for the
 platform and command decides, even when its templates are broken, so an override is never replaced silently by a later

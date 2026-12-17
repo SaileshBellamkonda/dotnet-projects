@@ -2,7 +2,7 @@
 
 ### DTO conventions
 
-The contracts follow the conventions of [`authoring.md`](../../dtfx/authoring.md#1-the-mental-model) (activity interface names,
+The contracts follow the conventions of [the DTFx authoring guide](../../dtfx/authoring.md#1-the-mental-model) (activity interface names,
 `V<N>` suffixes, constants for names and versions) and its serialization boundary
 ([section 2](../../dtfx/authoring.md#2-the-serialization-boundary)): every payload is Newtonsoft JSON written by
 `TypelessJsonDataConverter`, which emits no `$type`.

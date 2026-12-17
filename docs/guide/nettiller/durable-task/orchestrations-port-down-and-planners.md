@@ -207,18 +207,18 @@ Contributor material, moved to `docs/dev/nettiller/dtfx-testing.md`.
 The limits below belong to the activities of [Activity catalogue](activities.md#activity-catalogue) and the orchestrations of [The
 push flow](orchestrations.md#the-push-flow-o6); the reference there is authoritative.
 
-- **Configuration lines are cleartext in orchestration history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
+- 🔒 **Configuration lines are cleartext in orchestration history.** `ConfigChangeV2.Commands` and `RollbackCommands` are
   stored in the orchestration input and the activity request. Never put a secret in a command ([Secrets and output
   hygiene](governance-and-telemetry.md#secrets-and-output-hygiene), [Security model](../09-security-model.md#9-security-model)).
-- **A change activity is never retried by an orchestration.** A timeout or a lost connection during `Config/Send` can
+- ⚠️ **A change activity is never retried by an orchestration.** A timeout or a lost connection during `Config/Send` can
   leave a partial change. A connection that closes after a line was written fails the activity as
   `ConnectionLostAfterChange` or `ReadIncomplete` (neither retriable) with the partial token, no rollback takes effect,
   and the orchestration does not repeat it. The result says so with `PartiallyApplied`; read the device (`BeforeSha256` is the reference) before sending again ([The push
   flow](orchestrations.md#the-push-flow-o6)).
-- **Rollback lines are sent whole.** The count of lines the device holds only decides whether the rollback runs. The
+- ⚠️ **Rollback lines are sent whole.** The count of lines the device holds only decides whether the rollback runs. The
   rollback lines are never trimmed to it, so they must be safe to run when only a prefix of the change is on the device
   ([Config/Send](activities.md#configsend)).
-- **A skip after a cut guard output cannot say whose change it is.** When the guard output was cut by the output limit,
+- ⚠️ **A skip after a cut guard output cannot say whose change it is.** When the guard output was cut by the output limit,
   the applying activity's own guard decides, and its skip ends the push as `AlreadyApplied` without verification or
   save. Equal `BeforeSha256` and `AfterSha256` mean the change was there before the push. Different hashes mean the
   device changed meanwhile (an earlier delivery of the activity, or anyone else), so read it and save it if it should
@@ -228,7 +228,7 @@ push flow](orchestrations.md#the-push-flow-o6); the reference there is authorita
   observed only through a single `Config/Backup` with `IncludeText`.
 - **The hashes are plain SHA-256.** The keyed hash (`ConfigRetrievalOptions.KeyedHash`) is a Core option that no V2
   request carries.
-- **Concurrent rollouts that include one device are not serialized** by the orchestrations (a duplicate name inside one
+- ⚠️ **Concurrent rollouts that include one device are not serialized** by the orchestrations (a duplicate name inside one
   input is refused), and the device limit is kept by the lease coordinator of the container, shared by its credential
   domains. By default that coordinator counts in process, so two workers do not share it. A host can keep the leases in
   a store (`UseLeaseStore`), which workers that reach the same store share; the only store of the product is the
@@ -242,7 +242,7 @@ push flow](orchestrations.md#the-push-flow-o6); the reference there is authorita
   and the content of a key file that an option names by path, are protected by Core's own scrubbing only. Supply such
   secrets as option values where the worker must not rely on that ([Secrets and output
   hygiene](governance-and-telemetry.md#secrets-and-output-hygiene)).
-- **Port/Down reads its profile from the worker that runs the activities.** The profiles of the vendor drivers that the
+- ⚠️ **Port/Down reads its profile from the worker that runs the activities.** The profiles of the vendor drivers that the
   worker added, and of a platform that a host or a package registers or attaches one to, are served by
   `registry.GetPortStateProfile`; a
   platform takes part in Port/Down once the worker registers its driver, and a worker that does not know the platform

@@ -11,14 +11,14 @@
 
 | I want to... | Read |
 |---|---|
-| Try the engine, the REST API and the screens on one machine | [`demo.md`](demo.md) |
-| Write a workflow, a step, or a durable entity | [`authoring-guide.md`](authoring-guide.md) |
+| Try the engine, the REST API and the screens on one machine | [Workflow demo](demo.md) |
+| Write a workflow, a step, or a durable entity | [Workflow authoring guide](authoring-guide.md) |
 | Understand how the engine dispatches/replays work, or how the PostgreSQL provider persists it | `docs/dev/workflow/engine-and-storage.md` |
-| Implement or consume the store contract, or watch the engine's telemetry | [`store-and-observability.md`](store-and-observability.md) |
-| Call the REST API, host it, or consume it from .NET code | [`rest-api-and-clients.md`](rest-api-and-clients.md) |
-| Use a pre-built step (HTTP, mail, generic data, ServiceNow, NetTiller) instead of writing one | [`step-libraries.md`](step-libraries.md) |
-| Work on the UI, including the run graph, logs and the approval inbox | [`ui/workflow-screens.md`](../ui/workflow-screens.md) · [`ui/webassembly.md`](../ui/webassembly.md) (WebAssembly render mode) |
-| Host the screens in an application of your own: shell, sign-in, theming, packages | [`ui/shell.md`](../ui/shell.md) |
+| Implement or consume the store contract, or watch the engine's telemetry | [Workflow store and observability](store-and-observability.md) |
+| Call the REST API, host it, or consume it from .NET code | [Workflow REST API and clients](rest-api-and-clients.md) |
+| Use a pre-built step (HTTP, mail, generic data, ServiceNow, NetTiller) instead of writing one | [Workflow step libraries](step-libraries.md) |
+| Work on the UI, including the run graph, logs and the approval inbox | [Workflow UI guide](../ui/workflow-screens.md) · [WebAssembly render mode](../ui/webassembly.md) (WebAssembly render mode) |
+| Host the screens in an application of your own: shell, sign-in, theming, packages | [UI shell guide](../ui/shell.md) |
 | Understand the dependency rules these projects follow | `docs/dev/architecture.md` |
 | Follow naming/formatting/testing conventions when editing Workflow code | `docs/dev/code-standards.md` |
 
@@ -34,10 +34,10 @@
 | Library | `Workflow.Store.ConformanceKit` | The shared test-only suite that runs the same behavioural contract against every storage provider. |
 | Library | `Workflow.Api.Client` | The hand-written Refit client for the REST API. Declares no `ProjectReference` at all. |
 | Library | `Workflow.Steps.Data`, `Workflow.Steps.Http`, `Workflow.Steps.Mail`, `Workflow.Steps.Ssh` | Pre-built step libraries a workflow can plug in instead of writing its own integration. |
-| Contract / Library | `ServiceNow.Workflow.Abstractions`, `ServiceNow.Workflow` (in `servicenow/`) | The ServiceNow step library and the ITSM ticket-dedup workflow ([`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md)), one of the sanctioned cross-product exceptions that references `Workflow` for `[Step]`/`StepResponse<T>`/worker-builder types. |
-| Contract / Library | `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow`, `NetTiller.Workflow.Steps` (in `nettiller/`) | The NetTiller workflow layer (steps and workflows over the standalone `NetTiller` network-device automation library), the other sanctioned cross-product exception. See [`nettiller/index.md`](../nettiller/index.md). |
+| Contract / Library | `ServiceNow.Workflow.Abstractions`, `ServiceNow.Workflow` (in `servicenow/`) | The ServiceNow step library and the ITSM ticket-dedup workflow ([ITSM ticket dedup guide](../itsm-ticket-dedup/index.md)), one of the sanctioned cross-product exceptions that references `Workflow` for `[Step]`/`StepResponse<T>`/worker-builder types. |
+| Contract / Library | `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow`, `NetTiller.Workflow.Steps` (in `nettiller/`) | The NetTiller workflow layer (steps and workflows over the standalone `NetTiller` network-device automation library), the other sanctioned cross-product exception. See [NetTiller overview](../nettiller/index.md). |
 | Library | `Workflow.Ui` | The Blazor screens as a UI module for any shell: pages, components, the run graph. |
-| Library | `Workflow.Ui.Approvals` | The Blazor approval inbox, added only by a host that asks for it ([`ui/workflow-screens.md`](../ui/workflow-screens.md#approval-inbox-opt-in)). |
+| Library | `Workflow.Ui.Approvals` | The Blazor approval inbox, added only by a host that asks for it ([approval inbox](../ui/workflow-screens.md#approval-inbox-opt-in)). |
 | Foundation | `Ui`, `Ui.Abstractions` (`src/foundation/Ui/`) | The reusable component kit the Workflow UI projects build on, and the contracts that modules and shells share. |
 | Foundation | `Ui.Shell`, `Ui.Shell.Server` (`src/foundation/Ui/Shell/`) | The default shell: layout and theme and, on the server, sign-in and the forwarding of the browser's API calls. |
 | App | `Apps.Workflow.Server`, `Apps.Workflow.Wasm` | The runnable host and its browser half. |

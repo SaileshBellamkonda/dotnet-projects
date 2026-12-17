@@ -5,7 +5,7 @@
 > workflow steps and workflows built on it. Coding standards are not restated here; see
 > `docs/dev/code-standards.md`. Layering rules are in
 > `docs/dev/architecture.md`. The Durable Task layer over the same client is documented in
-> [`dtfx/index.md`](../dtfx/index.md).
+> [the DTFx guide](../dtfx/index.md).
 
 NetTiller opens a shell to a device over a wire-protocol package (SSH or Telnet), detects the prompt, disables paging,
 walks the platform's mode machine (enable, configuration, commit), sends commands and configuration, reads the output,

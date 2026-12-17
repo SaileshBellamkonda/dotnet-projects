@@ -55,7 +55,7 @@ worker.AddNetTillerSteps(configurationSectionName: "NetTiller:Lab", serviceKey: 
 ```
 
 Name the argument. A single positional string, `AddNetTillerSteps("NetTiller")`, is the **service key**, not a
-section name, and binds nothing. See [`docs/guide/nettiller/11a-registration-and-step-catalogue.md`](../../../docs/guide/nettiller/11a-registration-and-step-catalogue.md#111-registration) for both
+section name, and binds nothing. See [the registration chapter](../../../docs/guide/nettiller/11a-registration-and-step-catalogue.md#111-registration) for both
 overloads.
 
 The one-call overload does not hand back the Core builder, so `Program.cs` adds the drivers, the SSH transport and the
@@ -80,7 +80,7 @@ The session protocol is chosen per domain: `Program.cs` selects SSH for each dom
 by default. It needs the `NetTiller.Protocol.Telnet` package, `UseTelnetProtocol()` in a keyed domain of its own (in the
 SSH domain it would replace SSH) and `TelnetOptions.Allow`; while `TelnetOptions.Allow` is off, a device of a Telnet
 domain is refused as `Unsupported`, not retried, before any socket opens
-([`docs/guide/nettiller/11a-registration-and-step-catalogue.md`](../../../docs/guide/nettiller/11b-conventions-failures-and-options.md#116-request-override-policy)).
+([request-override policy](../../../docs/guide/nettiller/11b-conventions-failures-and-options.md#116-request-override-policy)).
 
 Because a step's engine-injected cancellation token means "the worker lost its lease or is shutting down" and NOT
 "the step timed out" (`NetTillerStepExecutor` keeps its own `StepTimeout`-based deadline separate from that token),
@@ -128,7 +128,7 @@ plane, the same shape `samples/Web/WorkflowWorker` uses. The placeholder address
 `Web.WorkflowApi (approvals demo)` launch profile of `samples/Web/WorkflowApi` listens (the profile without a name has no
 address of its own, and `https://localhost:9001` is the port of the DTFx sample's backend). That API has no settings file: it needs at least
 one task hub with a connection string, named like the worker's `HubName`, and the authentication keys of the first terminal below; the
-step-by-step recipe with a PostgreSQL container is in [`docs/dev/ui/workflow-screens.md`](../../../docs/dev/ui/workflow-screens.md).
+step-by-step recipe with a PostgreSQL container is in [the workflow screens contributor notes](../../../docs/dev/ui/workflow-screens.md).
 
 The sample's own settings live in the `Sample` section:
 
@@ -157,7 +157,7 @@ registered for it reads `sshd_config`, not the file the push edits, so the sampl
 The running-configuration command runs in the session's shell, as root for a domain that has a `PrivilegedModeSecret` (here `lab`, not
 the default domain). The backup is whatever the command prints: the session does not look at an exit status. `linux`
 still has no save command, so keep the push's save mode at `None` or `SaveIfSupported`. Details are in
-[`docs/guide/nettiller/07a-driver-catalogue.md`](../../../docs/guide/nettiller/07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand).
+[Linux, sudo and `RunningConfigCommand`](../../../docs/guide/nettiller/07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand).
 
 ## Run it against a local OpenSSH container
 

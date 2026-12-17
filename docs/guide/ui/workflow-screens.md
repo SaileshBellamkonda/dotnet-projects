@@ -3,8 +3,8 @@
 > **Scope**: the Blazor screens for the workflow REST API: the `Workflow.Ui` Razor Class Library, the opt-in approval
 > inbox `Workflow.Ui.Approvals` and their host `Apps.Workflow.Server`. Covers configuration, pages, control actions,
 > the run graph, logs and sign-in, which are the same in both render modes (see
-> [`webassembly.md`](webassembly.md) for the WebAssembly one). Building an application on the shell, theming
-> and publishing the packages are in [`shell.md`](shell.md).
+> [the WebAssembly render mode guide](webassembly.md) for the WebAssembly one). Building an application on the shell, theming
+> and publishing the packages are in [the UI shell guide](shell.md).
 
 ## Table of Contents
 1. [Overview](#1-overview)
@@ -69,7 +69,7 @@ Contributor material, moved to `docs/dev/ui/workflow-screens.md`.
 | `WorkflowUi:DefaultTaskHub` | Required: 1 to 255 characters, not `.` or `..`, without `/`, `\` or control characters. Validated when the host starts. |
 | `WorkflowUi:BasePath` | Where the screens are mounted: empty by default, which is the application base. Any relative path is accepted; see [the base path](#the-base-path). |
 
-The other keys are the shell's ([`shell.md`](shell.md#4-settings)). `AddWorkflowUi` also takes a delegate that
+The other keys are the shell's ([shell settings](shell.md#4-settings)). `AddWorkflowUi` also takes a delegate that
 sets `WorkflowUiOptions` after the configuration is bound.
 
 **Task hubs.** The REST API is multi-tenant by route (`{taskHub}`), and so are the screens: the hub is in the address,
@@ -96,7 +96,7 @@ already knows it); a hub whose document could not be read is not remembered. The
 #### The hub switcher
 
 The header of the shell carries a **Task hub** choice (`WorkflowHubSwitcher`), which the module puts there through
-`UiModule.HeaderItems` ([`shell.md`](shell-sign-in-modules-and-theming.md#6-modules-navigation-and-permissions)). It lists the hubs the API gives for
+`UiModule.HeaderItems` ([modules, navigation and permissions](shell-sign-in-modules-and-theming.md#6-modules-navigation-and-permissions)). It lists the hubs the API gives for
 the user and shows only when that is more than one. It does not show for one hub, for none, for a user who is not signed
 in, where the user cannot list hubs or the API has no hub list ([below](#access-to-a-hub)), and on the **Task hubs**
 administration page, which is about the hubs themselves. A host without the shell puts `<WorkflowHubSwitcher />` in its
@@ -296,7 +296,7 @@ query of the address the list had, so only its filter values are kept.
 
 A module offers commands in `UiModule.Commands` (`UiCommand`): a title, where it leads, keywords and the permissions it
 takes, all of them. The workflow module offers starting a workflow, the running and the failed instances, and entity
-cleanup. The shell renders the palette ([`shell.md`](shell-sign-in-modules-and-theming.md#6-modules-navigation-and-permissions)); a shell of
+cleanup. The shell renders the palette ([modules, navigation and permissions](shell-sign-in-modules-and-theming.md#6-modules-navigation-and-permissions)); a shell of
 its own may ignore the commands.
 
 ### Approval inbox (opt-in)

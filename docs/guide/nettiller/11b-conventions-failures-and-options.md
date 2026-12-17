@@ -88,7 +88,7 @@ Which failures carry a token follows the operation. Only the three steps that ca
   `[NT:Rollback=Unknown]` when the session was already open and the failure is a commit of unknown outcome or has no
   classification of the library (a defect), and no token otherwise (a failure to connect or authenticate, a refused
   option, a failure to enter configuration mode).
-- **Config/Save and Config/Commit** go through the executor's default rule: a failure that the executor classifies (an
+- **Config/Save** and **Config/Commit** go through the executor's default rule: a failure that the executor classifies (an
   exception of the library or of the runtime, or the step timeout) carries `[NT:Rollback=Unknown]` unless the library
   says that the failure left the device untouched (`DeviceStateImpact.None`). The refusals of the step itself carry no
   token: request validation, and a commit on a platform whose candidate belongs to the session.
@@ -434,7 +434,7 @@ in the sections of the telemetry chapter; this section lists what is specific to
 - **What is not recorded.** A request that fails validation or is refused by the override policy ends before the
   executor starts ([section 11.7](#117-request-validation)): the step layer records no span, no measurement and no log
   line for it (the engine records the failed step itself, see
-  [`workflow/store-and-observability.md`](../workflow/store-and-observability.md#8-observability)). A request pattern that is not a
+  [workflow observability](../workflow/store-and-observability.md#8-observability)). A request pattern that is not a
   regular expression is refused inside the run, and so is logged once and counted as a failure. A
   `StepFailureException` that an operation raises itself passes through the executor unlogged; the push paths that
   raise one for a failed attempt (a guard precondition that was not met, a push that was under way) log it where they

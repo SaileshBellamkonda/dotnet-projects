@@ -692,7 +692,7 @@ kept 549 templates and 544 index entries; dropped 430 templates and 426 index en
 converted 979 templates and 970 index entries; 0 errors, 9 warnings, 66 infos.
 ```
 
-A small example. The source directory holds the files below; note that the extension decides the order of
+A small example. The source directory holds the files below; the extension decides the order of
 `cisco_show_a-detail.textfsm` and `cisco_show_a.textfsm`, and that the template `cisco_show_b` is not in the index while the
 index names `cisco_show_c`, which has no file.
 

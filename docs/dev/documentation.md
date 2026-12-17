@@ -30,12 +30,90 @@ The published site holds the guide only, so a relative link that leaves `docs/gu
 names such a file by its path instead. In code comments, scripts and build files name a page by its repository path
 (`docs/dev/ci.md`) as well.
 
+## Link labels, icons and prose
+
+Three rules for how a page reads. They apply to the guide, the contributor pages and the read-me files.
+
+### Link labels
+
+The text of a link describes the page it opens, in words that make sense in the sentence around it. Take them from the
+heading of the target page and from the sentence the link sits in. A file name or a path is not a label: write
+`[the TextExtract guide](textextract/index.md)`, not `[textextract/index.md](textextract/index.md)`. A label may hold a
+code span when the page is about that package, type or command, as in ``[`textextract`](index.md)``, but never when the
+code span is only the name of the file. A link to a file that is not a page (a props file, a script, a source
+file) may carry the bare file name in a code span when the name is the subject, as in a table of build files, but never
+the folders in front of it. Rewriting a label leaves the link target alone: path and anchor stay as they were.
+
+After a chapter is split, an old label can name a page the link no longer reaches (a label `04b-...md` on a link that
+now points to `04c-...md`). Do not copy the old label. Open the target, read its heading, and write the label from that.
+
+A link to a file of the repository that is not a page of the guide is no link: it is a repository path in backticks, as
+[Links](#links) says.
+
+### Icons
+
+A small set of symbols marks status and kind. Each has one meaning, and a page uses the symbol only for that meaning.
+
+| Icon | Meaning | Icon | Meaning |
+|---|---|---|---|
+| ✅ | Supported, done, available | 💡 | Tip |
+| ❌ | Not supported, not available | ℹ️ | Note |
+| ⚠️ | Caution, limitation | 🔒 | Security |
+| ⚡ | Performance | 🧪 | Preview, experimental |
+| 📦 | Package | 🔧 | Configuration |
+
+They may appear in these places and nowhere else:
+
+- Callout blocks use the DocFX alerts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`).
+  DocFX draws an icon for each, so add none beside them.
+- Status and support-matrix cells, always together with the word: `✅ Supported`, `❌ Not supported`. An icon alone
+  fails for a reader with a screen reader or without colour vision.
+- Labels on index and landing pages, such as the kind of a package in a list.
+- The start of a bullet in an overview or a list of features, and of an "at a glance" line.
+
+Never put an icon in a heading (heading texts are public anchors), in link text, in code or in a table of contents. A
+page keeps to one icon per concept, and an icon is never repeated as decoration.
+
+### Prose
+
+Write the way a developer writes down what the code does: plain, direct, one fact at a time. These habits read as
+machine-written and are left out:
+
+- An em dash (`—`) as a pause. Use a comma, a colon, parentheses or two sentences.
+- Shouting words in capitals, such as `CRITICAL`, `MUST NEVER` or `ALWAYS`. Say what is required and why.
+- Filler openers: `Note that`, `It is worth noting`, `In order to`. Start with the fact. Likewise `simply`,
+  `additionally`, `furthermore`, `moreover`, `robust`, `seamless`, `leverage` and similar words.
+- A bold lead-in phrase in Title Case. Use sentence case, and bold only the term itself.
+- A blockquote that says `Not covered here` and nothing else. Put the pointer in the sentence where the topic belongs.
+- A list item that chains two colons (`- **Term**: what it is: detail`). Use a comma or a full stop for the second.
+- A table cell that holds a paragraph. Keep a cell to a short phrase and explain below the table. A reference table
+  whose rows each need a full sentence, such as a list of diagnostics, may keep its sentences.
+
+Three exceptions stay as they are, because changing them would change a public anchor or a quotation:
+
+- A heading, and the lines that repeat its text to link to it (a list of contents).
+- Text quoted word for word from the XML documentation of the code, in quotation marks and with its source named.
+- Code, comments and strings inside code fences and code spans, which show the source as it is.
+
 ## Package read-me files
 
 Every packable project has a `README.md` in its folder. The build packs it as the read-me of the package, so it is what
 nuget.org and GitHub Packages show: say what the package is for, how to install and register it, and link to its guide
 page with its address on the published site (nuget.org resolves no relative link and no image).
 `PackageDescriptionRuleTests` and the package content check fail for a package without one.
+
+## The logo
+
+The logo is one abstract mark, two nested upward chevrons in gold on indigo. It was drawn for this repository from plain
+polygons: no font, no letters and no animal. The same mark is the site logo and favicon
+(`docs/templates/goldbull/public/logo.svg` and `favicon.svg`, wired in `docs/docfx.json`) and, as a 128 by 128 PNG, the
+icon of every package (`build/package-icon.png`). Change the mark in all three places together.
+
+`GoldBull.Ui.Shell` does not use it. The shell links a neutral icon of its own, and an application replaces that icon
+with `UiShellOptions.FaviconPath`.
+
+Nobody has searched the trademark registers for this mark, and nothing here says it is cleared. Search the registers of
+the relevant offices before a release that ships a changed mark.
 
 ## Headings and moved sections
 
@@ -89,8 +167,13 @@ The warnings-as-errors build fails on a broken file link or heading anchor betwe
 
 ## Publishing
 
-`.github/workflows/docs.yml` builds the site on every pull request that touches the docs. On `main` it also deploys
-the site to GitHub Pages.
+`.github/workflows/docs.yml` builds the site on every pull request and every push to `main` that touches the docs; a
+broken link or anchor fails the build. It deploys to GitHub Pages only when a release is published (the build checks out
+the release tag), so the site shows the guide of the latest release and no older version. A change to the guide reaches
+the site with the next release. To publish a tag by hand, run the workflow from that tag with `workflow_dispatch`.
+
+The `github-pages` environment has to accept deployments from the tags `v*` (Settings, Environments, Deployment branches
+and tags); by default it accepts `main` only, and a release-triggered deploy then fails on the environment rule.
 
 ## Checks
 

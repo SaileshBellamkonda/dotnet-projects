@@ -3,9 +3,9 @@
 > **Scope**: the Durable Task layer of the NetTiller product: the activity contracts and implementations
 > (`NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`), the orchestrations and planners (`NetTiller.DTFx`), their
 > options, failure model, telemetry and tests. It wraps the same `INetTillerClient` facade as the workflow layer, so the
-> device semantics (sessions, modes, commit safety, drivers) are documented once, in [`nettiller/index.md`](../index.md).
-> The engine, replay rules, serialization boundary and test harness are in [`dtfx/index.md`](../../dtfx/index.md) and
-> [`authoring.md`](../../dtfx/authoring.md). The two engines never reference each other; this page documents only the Durable Task
+> device semantics (sessions, modes, commit safety, drivers) are documented once, in [the NetTiller guide](../index.md).
+> The engine, replay rules, serialization boundary and test harness are in [the DTFx guide](../../dtfx/index.md) and
+> [the DTFx authoring guide](../../dtfx/authoring.md). The two engines never reference each other; this page documents only the Durable Task
 > side.
 
 ## Durable Task activities
@@ -17,14 +17,14 @@ interfaces, their request and result DTOs, the failure vocabulary and the reques
 `GoldBull.NetTiller.DTFx`. The activities are thin
 wrappers over `INetTillerClient` (all but `Port/Profile`, which reads the driver registry and opens no connection): they check the request, apply the override policy, map the DTOs, cap and scrub the
 output, record telemetry and map failures to `[NT:Code]` reasons. Connection building, credential resolution, prompts
-and modes stay in `NetTiller.Core` ([`nettiller/index.md`](../index.md)), and so does the governance that a host registers on the
+and modes stay in `NetTiller.Core` ([the NetTiller guide](../index.md)), and so does the governance that a host registers on the
 client: the activities run under it with no change to them ([Governance](governance-and-telemetry.md#governance)). The activity registration adds
 no wire protocol, no output parser and no driver beyond the generic one: the host chooses them
 ([Registration](#registration)), with `UseSshProtocol` for every credential domain and `UseTelnetProtocol` in a domain of
 its own where Telnet is allowed.
 
 What the stack is, the replay rules, the serialization boundary and the way an activity is written, registered and
-tested are in [`dtfx/index.md`](../../dtfx/index.md) and [`authoring.md`](../../dtfx/authoring.md) and are not repeated here. The orchestrations
+tested are in [the DTFx guide](../../dtfx/index.md) and [the DTFx authoring guide](../../dtfx/authoring.md) and are not repeated here. The orchestrations
 that schedule these activities are described in [Orchestrations](orchestrations.md#orchestrations).
 
 ### Registration
@@ -126,7 +126,7 @@ that `AddNetTiller` registers for the port, so register `UseSshProtocol` under t
 
 **Service keys.** A keyed registration prefixes the runtime activity name with the service key
 (`prod-core/NetTiller/Command/Send`), so the key selects the credential domain an orchestration reaches
-([`authoring.md`](../../dtfx/authoring.md#4-registering-activities-and-orchestrations)). The orchestrations schedule their
+([registering activities and orchestrations](../../dtfx/authoring.md#4-registering-activities-and-orchestrations)). The orchestrations schedule their
 activity proxies with `CreateClient<T>(target.ServiceKey)`, so an inventory device with `"ServiceKey": "prod-core"` is
 routed to those credentials. Register the activities once for every key that a `DeviceTargetV2.ServiceKey` can name.
 
@@ -286,7 +286,7 @@ carry nothing to check but the override, so they go through the policy first, wh
   the records are dropped and the result carries `ParsedTruncated = true`.
 - **Parse failure text.** The error text of a parse failure is the message of the parser (`ParseOutcome.Error`). For the
   TextExtract parser it is fixed wording, the template name, `TX` codes with their names and, for a problem in a template or
-  a catalog, a line and column ([`textextract/06-diagnostics.md`](../../textextract/06-diagnostics.md#6-diagnostics)); it never holds a line of the
+  a catalog, a line and column ([TextExtract diagnostics](../../textextract/06-diagnostics.md#6-diagnostics)); it never holds a line of the
   output. The activity scrubs the secrets of the credential domain from it, reduces it to one line and cuts it at 1,024
   characters. A parser of your own may quote a line of device output, so treat the `Error` of a parse failure as
   sensitive as the output itself, like `CommandResult.ParseError`

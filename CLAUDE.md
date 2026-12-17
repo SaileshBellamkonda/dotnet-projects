@@ -266,10 +266,11 @@ A version is `major.minor.patch`, with a pre-release suffix until it is released
 ## Release notes
 
 Every release has `release-notes/<version>.md` and one line in `CHANGELOG.md` (newest first) linking to it; the file is the
-body of the GitHub release, so it links to the guide by the published-site address of a page. Write them only when every planned change is implemented, its
-unit and integration tests pass, and the user has run the `build-and-publish` workflow manually and confirmed that the
-notes should be created. Ask; never infer that confirmation. Commit both files before the release is tagged. Leave out
-changes to agent instructions (this file and `.claude/`).
+body of the GitHub release, so it links to the guide by the published-site address of a page. Write them once every change
+of the plan is implemented and the build and tests have passed locally. A fix for an issue that the CI runs find before the
+release is created belongs to the same release: update the same release notes, never add a second file. Once the release is
+created, do not touch its notes. Commit both files before the release is tagged. Leave out changes to agent instructions
+(this file and `.claude/`).
 
 The user creates the release, which starts the package publish; an agent never does.
 

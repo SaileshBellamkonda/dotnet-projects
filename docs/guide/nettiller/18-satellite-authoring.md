@@ -8,8 +8,8 @@ library on `NetTiller.Core` that supplies its drivers, protocols and other featu
 [feature verbs](02a-layering-and-feature-model.md#the-feature-model), and it has no engine in its closure. A satellite builds on the public facade of
 `NetTiller.Workflow.Steps` or `NetTiller.DTFx.Activities` and needs no `InternalsVisibleTo` grant. A pack writes one
 satellite for each engine that it supports. NetTiller's own Durable Task activities and orchestrations are described in
-[`nettiller/durable-task/activities.md`](durable-task/activities.md), and how an activity or an orchestration is written in
-[`dtfx/authoring.md`](../dtfx/authoring.md).
+[NetTiller on DTFx](durable-task/activities.md), and how an activity or an orchestration is written in
+[the DTFx authoring guide](../dtfx/authoring.md).
 
 ### 18.1 Projects and references
 

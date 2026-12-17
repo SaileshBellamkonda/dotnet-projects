@@ -5,11 +5,10 @@
 > devices via NetTiller, without writing that integration code themselves. Covers what exists in
 > `src/workflow/Steps/{Data,Http,Mail,Ssh}/`, `src/servicenow/Workflow/`, and `src/nettiller/Workflow/Steps/` today,
 > library by library, plus how to add a new one following the same pattern. NetTiller's own steps and workflows are
-> covered in full, catalogue and all, by [`nettiller/11a-registration-and-step-catalogue.md`](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
-> it in the cross-product-exception pattern.
->
-> **Out of scope**: general workflow/step/entity authoring; see [`docs/guide/workflow/authoring-guide.md`](authoring-guide.md). Engine,
-> storage and the REST API are covered by the other docs in this folder.
+> covered in full, catalogue and all, by [NetTiller workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
+> it in the cross-product-exception pattern. General workflow/step/entity authoring is in
+> [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
+> this folder.
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -49,7 +48,7 @@ if a `serviceKey` is supplied, for multi-tenant/multi-provider scenarios), and c
 (`src/workflow/Workflow/WorkflowWorkerRegistrationExtensions.cs`) to reflect over the interface's
 `[Step]`-attributed methods and register each as a `MethodStep` (`src/workflow/Workflow/Engine/MethodStep.cs`). A
 workflow body never subclasses `StepBase<TInput, TResult>` to consume one of these (see
-[`docs/guide/workflow/authoring-guide.md`](authoring-guide.md) for that authoring path). It instead calls `context.CreateClient<IXSteps>()` (or
+[Workflow authoring guide](authoring-guide.md) for that authoring path). It instead calls `context.CreateClient<IXSteps>()` (or
 `CreateRetryableClient<IXSteps>(policy)` for durable retry backed by workflow timers) on its `WorkflowRunContext`,
 and invokes methods on the returned proxy exactly as if it held a real `IXSteps` instance
 (`src/workflow/Workflow/WorkflowRunContextExtensions.cs`). Every call the proxy makes becomes a
@@ -113,7 +112,7 @@ builder.AddDatabaseSteps();          // default, single database
 builder.AddDatabaseSteps("Reports"); // keyed, e.g. a second database/tenant
 ```
 
-Usage inside a workflow (see [`docs/guide/workflow/authoring-guide.md`](authoring-guide.md) for `WorkflowBase<TInput, TResult>` itself):
+Usage inside a workflow (see [Workflow authoring guide](authoring-guide.md) for `WorkflowBase<TInput, TResult>` itself):
 
 ```csharp
 IDatabaseSteps db = context.CreateClient<IDatabaseSteps>();
@@ -276,7 +275,7 @@ StepResponse<Dictionary<string, object>> incident = await snow.CreateV2Async<Dic
     new Dictionary<string, object> { ["short_description"] = "Order fulfillment failed" });
 ```
 
-**ITSM ticket dedup.** The same two projects also hold a ready-made workflow and its steps for finding and closing
+**ITSM ticket dedup.** The same two projects also hold a workflow and its steps for finding and closing
 duplicate tickets: the workflow `ITSM/Ticket/Dedup` `V1` schedules the steps `ITSM/Ticket/FindDuplicates` and
 `ITSM/Ticket/ResolveDuplicates`, declared by `ITicketDedupSteps` in `ServiceNow.Workflow.Abstractions`. Unlike the two
 interfaces above, its methods take one request DTO plus the engine's `CancellationToken` and return result DTOs
@@ -295,7 +294,7 @@ takes the same parameters as `AddITSMServiceNowTableApiSteps` and registers the 
 two can share a client key. `AddITSMTicketDedupWorkflow<TWorkflow>()` registers a subclass of the base workflow (with
 its own `[Workflow]` name and version) instead of, or next to, the default. The inputs, the matching and comparison
 rule, the text operators, the result, resolution and its limits are in
-[`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md).
+[ITSM ticket dedup guide](../itsm-ticket-dedup/index.md).
 
 **HTTP retries.** Every ServiceNow step (Table API, Import API and ticket dedup) goes through the same ServiceNow
 client, which retries transient HTTP failures itself:
@@ -307,7 +306,7 @@ client, which retries transient HTTP failures itself:
 - Tune it with `services.Configure<HttpRetryStrategyOptions>("<http client name>", o => ...)` (the options name is the
   HTTP client name, or the service key when no `httpClientName` is passed). It is a retry strategy only, with no timeout
   or circuit breaker, installed once per client name; do not stack another retry handler on the same named client.
-  Details: [`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/09-resolving-servicenow-and-the-durable-task-adapter.md#12-servicenow-specifics).
+  Details: [ServiceNow specifics of ITSM ticket dedup](../itsm-ticket-dedup/09-resolving-servicenow-and-the-durable-task-adapter.md#12-servicenow-specifics).
 
 ## 6. SSH
 
@@ -349,7 +348,7 @@ line.
   to the target and moved over it only after the transfer succeeded, so a failed transfer leaves an existing target
   intact.
 
-**`LocalPath` is confined to `SshOptions.AllowedLocalRoots`, secure by default.** Both requests' `LocalPath` is step
+**`LocalPath` is confined to `SshOptions.AllowedLocalRoots` by default.** Both requests' `LocalPath` is step
 input, which can originate from a workflow start payload. Unrestricted, it would let a caller read or write any
 file the worker process can reach. `SftpLocalPathPolicy`
 (`src/workflow/Steps/Ssh/Internal/SftpLocalPathPolicy.cs`) resolves and validates `LocalPath` against
@@ -452,7 +451,7 @@ for this document; a workflow author who only wants NetTiller's steps as buildin
 needs `NetTiller.Workflow.Steps` alone.
 
 Full catalogue (every step and workflow, request/response DTOs, the failure taxonomy, replay-safety rules, and the
-commit-model safety guarantees) lives in [`nettiller/index.md`](../nettiller/index.md); start at
+commit-model safety guarantees) lives in [NetTiller guide](../nettiller/index.md); start at
 [§11 Workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps) and [§12 Workflows](../nettiller/12a-catalogue-replay-and-push-flow.md#12-workflows). This doc
 does not duplicate it.
 

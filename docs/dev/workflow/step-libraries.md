@@ -45,7 +45,7 @@ Data, Http, Mail and SSH are the default pattern to follow; ServiceNow's two-pro
 three-project one, [§7](../../guide/workflow/step-libraries.md#7-nettiller)) is the exception, taken only when a library needs a sanctioned cross-product
 edge back to the workflow engine.
 
-1. **Default: one merged project**: `Workflow.Steps.{X}` under `src/workflow/Steps/{X}/`, referencing `Workflow`
+1. **Default, one merged project**: `Workflow.Steps.{X}` under `src/workflow/Steps/{X}/`, referencing `Workflow`
    directly (which itself carries `Workflow.Abstractions` transitively, for `WorkflowInfrastructureMeter`,
    and the foundation `Logging.Abstractions` project, for the `LogException` logging extension) plus whatever external client the library wraps (a new foundation
    project, or an existing one like `Http`). Everything (the interface, its DTOs, the `Internal/` implementation

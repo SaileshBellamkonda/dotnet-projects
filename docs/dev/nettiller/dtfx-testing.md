@@ -3,7 +3,7 @@
 ## Testing
 
 The Durable Task layer of NetTiller has three test projects, listed with the rest of the stack in
-[`dtfx/internals.md`](../dtfx/internals.md#samples-and-tests). The integration project uses the traits (`Docker`, `Slow`, `ContainerLab`,
+[the DTFx samples and tests](../dtfx/internals.md#samples-and-tests). The integration project uses the traits (`Docker`, `Slow`, `ContainerLab`,
 `Lab`, `Perf`) and the skip-or-fail rule of the other NetTiller integration projects, which [Running the
 tests](testing.md#131-running-the-tests) and [Docker-backed test
 tiers](../development-process.md#docker-backed-test-tiers) describe; this section is what is specific to the Durable
@@ -211,7 +211,7 @@ releases the instance is one its own shutdown cancels. The restart tests therefo
 of a test: the storage lets an activity's lock run out at the same setting, and an activity that outlives it is run
 twice, which can corrupt the history of its orchestration. That is behaviour of the LLL storage, not of NetTiller, and a
 production worker whose activity outlives the storage lock may meet the same thing
-([`dtfx/index.md`](../../guide/dtfx/index.md#3-the-work-item-lock-timeout-must-be-set-for-long-activities)); the port-down and lab hosts
+([the work-item lock timeout](../../guide/dtfx/index.md#3-the-work-item-lock-timeout-must-be-set-for-long-activities)); the port-down and lab hosts
 therefore set the lock timeouts to ten minutes (`PortDownFixture` and `KernelPortDownFixture` through
 `WorkItemLockTimeout`, `NetTillerWorkerHost` on the storage options directly).
 The classes of the slow drivers and the commit-lost classes carry `[Trait("Category", "Slow")]`; `--filter-not-trait
@@ -235,7 +235,7 @@ The environment variables are those of the standalone project (`NETTILLER_IT_HOS
 tests, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `TESTCONTAINERS_HOST_OVERRIDE`; [the standalone integration
 project](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) plus
 `NETTILLER_IT_POSTGRES_IMAGE` (default `postgres:16-alpine`), `NETTILLER_IT_VYOS_IMAGE` and
-`NETTILLER_IT_MIKROTIK_IMAGE` ([`containerlab/testing.md`](../containerlab/testing.md#11-testing)). `PostgresFixture` starts one
+`NETTILLER_IT_MIKROTIK_IMAGE` ([ContainerLab testing](../containerlab/testing.md#11-testing)). `PostgresFixture` starts one
 PostgreSQL container per test run,
 only when a Docker-tagged test asks for a database (the container carries the label
 `goldbull.nettiller.it=dtfx-postgres-tests` and the Testcontainers reaper removes it), creates a database per host, and

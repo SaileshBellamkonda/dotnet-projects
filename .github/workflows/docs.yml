@@ -1,8 +1,10 @@
 name: Docs
 
-# Builds the usage guide (docs/guide) with DocFX, failing on any warning such as a broken link or heading anchor. On
-# main it also deploys the built site to GitHub Pages. See docs/docfx.json; DocFX is the local tool pinned in
-# .config/dotnet-tools.json.
+# Builds the usage guide (docs/guide) with DocFX, failing on any warning such as a broken link or heading anchor. A pull
+# request and a push to main only build. The site is deployed to GitHub Pages when a release is published (the build then
+# checks out the release tag), or by a manual run started from a tag, and it shows the guide of that release only. The
+# github-pages environment has to accept deployments from the tags v*. See docs/docfx.json; DocFX is the local tool pinned
+# in .config/dotnet-tools.json.
 on:
   pull_request:
     paths:
@@ -16,6 +18,9 @@ on:
       - 'docs/**'
       - '.config/dotnet-tools.json'
       - '.github/workflows/docs.yml'
+  release:
+    types:
+      - published
   workflow_dispatch:
 
 permissions:
@@ -42,7 +47,7 @@ jobs:
         run: dotnet tool run docfx build docs/docfx.json --warningsAsErrors
 
       - name: Upload the site
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag')
         uses: actions/upload-pages-artifact@v5
         with:
           path: docs/obj/_site
@@ -50,7 +55,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

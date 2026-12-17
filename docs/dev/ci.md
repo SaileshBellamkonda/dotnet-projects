@@ -88,7 +88,7 @@ pack ─► publish   (a published release only)
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
 | `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers` and `test-nettiller-engines`, whose hermetic legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
-| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me in every package) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
+| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
 #### Which job runs which project
@@ -199,7 +199,7 @@ RouterOS class skip, not fail.
 
 Every job has a `timeout-minutes`, and no job may run longer than 30 minutes
 ([which job runs which project](#which-job-runs-which-project)). The lab values (the first six rows) are starting points, to be tuned from measured
-runs ([`containerlab/integration-tier.md`](containerlab/integration-tier.md#105-measured-costs)); `CiTimeoutTests` pins their shape (a positive whole
+runs ([the measured costs of the ContainerLab tier](containerlab/integration-tier.md#105-measured-costs)); `CiTimeoutTests` pins their shape (a positive whole
 number, literal or taken from the matrix; it covers `test-live`, `test-clab` and `test-clab-dtfx` only) and not the
 numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 
@@ -263,11 +263,8 @@ Every release has one file, `release-notes/<version>.md`, and one line in `CHANG
 first) that links to it. The file is also the body of the GitHub release, which resolves no relative link, so it links to the guide by the address
 of the page on the published site. The published guide has no changelog page.
 
-The files are written once all of these hold:
-
-1. Every change planned for the release is implemented.
-2. Its unit and integration tests pass.
-3. The repository owner has run the `build-and-publish` workflow manually and confirmed that the notes should be created.
+Create the release notes and add the changelog line once every change planned for the release is implemented and the
+build, the unit tests and the integration tests pass in CI.
 
 The notes cover, in this order: highlights (in the owner's own words), breaking changes with what to do about each,
 upgrade steps (database included), then what was added, changed and fixed. The content comes from the commits since the
@@ -288,7 +285,7 @@ that it serves on the loopback interface (no Docker, no external process). What 
 risky under trimming and ahead-of-time compilation (dependency injection of the client and the verbs, options bound and
 validated by source generators, the driver registry, regular expressions, health checks, the parser chain, telemetry,
 JSON, the feature catalog, leases) behave in a native binary exactly as they do in managed code. The steps are listed in
-[`nettiller/integration-tiers.md`](nettiller/integration-tiers.md#138-the-native-aot-smoke-host); the workflow engine, the Durable Task layer and the
+[the NetTiller native-AOT smoke host](nettiller/integration-tiers.md#138-the-native-aot-smoke-host); the workflow engine, the Durable Task layer and the
 template-parsing projects (`NetTiller.Templates.TextExtract` and `TextExtract`) are outside the host by design.
 `NetTillerAotSmokeRuleTests` keeps them out, pins the exact set of NetTiller references and requires the vendor packages to
 arrive through the umbrella only.
@@ -500,10 +497,10 @@ the GitHub Actions, composite actions included. The groups and ignore rules of t
 comments of `Directory.Packages.props` explain; change both together. A new major of the .NET runtime band is not
 proposed: it comes with a framework move.
 
-The NuGet updates read [`build/dependabot/`](../../build/dependabot/DependabotDiscovery.csproj), not the solution.
+The NuGet updates read [`DependabotDiscovery.csproj`](../../build/dependabot/DependabotDiscovery.csproj), not the solution.
 Dependabot evaluates every project it finds again before each group, and GitHub stops a job after 55 minutes, a limit that
 cannot be raised. The one project there references every package of `Directory.Packages.props` and is never built.
 A new package goes into both files; `DependabotDiscoveryRuleTests` fails when they differ.
 
-[`SECURITY.md`](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
+[The security policy](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
 only with private vulnerability reporting enabled in the repository settings.

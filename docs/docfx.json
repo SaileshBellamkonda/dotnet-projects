@@ -13,6 +13,8 @@
     "globalMetadata": {
       "_appName": "GoldBull",
       "_appTitle": "GoldBull",
+      "_appLogoPath": "public/logo.svg",
+      "_appFaviconPath": "public/favicon.svg",
       "_enableSearch": true
     }
   }
