@@ -169,8 +169,10 @@ The warnings-as-errors build fails on a broken file link or heading anchor betwe
 
 `.github/workflows/docs.yml` builds the site on every pull request and every push to `main` that touches the docs; a
 broken link or anchor fails the build. It deploys to GitHub Pages only when a release is published (the build checks out
-the release tag), so the site shows the guide of the latest release and no older version. A change to the guide reaches
-the site with the next release. To publish a tag by hand, run the workflow from that tag with `workflow_dispatch`.
+the release tag), so the site shows the guide of the latest release and no older version. A stable release always
+deploys. A pre-release deploys only while the repository has no stable release, so a later pre-release never replaces
+the stable guide. A change to the guide reaches the site with the next release. To publish a tag by hand, run the
+workflow from that tag with `workflow_dispatch`: that always deploys, the pre-release rule aside.
 
 The `github-pages` environment has to accept deployments from the tags `v*` (Settings, Environments, Deployment branches
 and tags); by default it accepts `main` only, and a release-triggered deploy then fails on the environment rule.
