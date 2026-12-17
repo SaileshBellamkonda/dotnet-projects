@@ -17,6 +17,7 @@
 	- The major version differs from MajorVersion of Directory.Build.props of the checked-out commit, which is the commit the release tags.
 	- The version has a suffix other than 'rc' or 'rc.<something>' and the release is not marked as a pre-release. A release candidate may be marked either way.
 	- The title of the release names a version with a suffix that is not the version of the tag. A title without such a version is not read further.
+	- The version has no suffix (a stable release) and database/postgresql/frozen-scripts.json is not marked frozen, or does not exist. A suffix, 'rc' included, is not checked.
 
 	EXIT CODE
 	0 when the release fits its version; 1 otherwise.
@@ -32,6 +33,9 @@
 
 .PARAMETER PropsPath
 	The file that declares MajorVersion. Default: Directory.Build.props at the repository root.
+
+.PARAMETER FrozenManifestPath
+	The manifest of the published database scripts. Default: database/postgresql/frozen-scripts.json at the repository root. A missing file counts as not frozen.
 
 .PARAMETER OutputPath
 	The file the outputs are appended to, one name=value line each. Default: the file GITHUB_OUTPUT names; without one the outputs are only printed.
@@ -55,6 +59,7 @@ param(
 	[ValidateSet('true', 'false')]
 	[string]$Prerelease = 'false',
 	[string]$PropsPath,
+	[string]$FrozenManifestPath,
 	[string]$OutputPath,
 	[switch]$SelfTest
 );
@@ -83,13 +88,27 @@ function Get-DeclaredMajor {
 	return $nodes[0].InnerText.Trim();
 }
 
+# Whether the manifest of the published database scripts is marked frozen; a missing file is not.
+function Get-ManifestFrozen {
+	param([Parameter(Mandatory)][string]$Path)
+
+	if (-not (Test-Path -LiteralPath $Path)) {
+		return $false;
+	}
+
+	$manifest = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable;
+
+	return ($manifest -is [System.Collections.IDictionary]) -and ($manifest['frozen'] -is [bool]) -and $manifest['frozen'];
+}
+
 # The version of a release, or the reason it does not fit: Problems is empty exactly when Version is set.
 function Resolve-Release {
 	param(
 		[Parameter(Mandatory)][AllowEmptyString()][string]$Tag,
 		[AllowEmptyString()][string]$ReleaseName,
 		[Parameter(Mandatory)][bool]$IsPrerelease,
-		[Parameter(Mandatory)][string]$DeclaredMajor
+		[Parameter(Mandatory)][string]$DeclaredMajor,
+		[Parameter(Mandatory)][bool]$ManifestFrozen
 	)
 
 	$problems = [System.Collections.Generic.List[string]]::new();
@@ -114,6 +133,10 @@ function Resolve-Release {
 
 	if ($version.suffix -and $version.suffix -notmatch '^rc(\.|\z)' -and -not $IsPrerelease) {
 		$problems.Add("'$text' carries the suffix '$($version.suffix)': mark the release as a pre-release (only a release candidate, rc.*, may be a full release)");
+	}
+
+	if (-not $version.suffix -and -not $ManifestFrozen) {
+		$problems.Add("the release is stable, and database/postgresql/frozen-scripts.json is not frozen: run scripts/pwsh/Update-FrozenScripts.ps1 -Freeze and commit it");
 	}
 
 	foreach ($named in [regex]::Matches([string]$ReleaseName, $titlePattern)) {
@@ -144,13 +167,19 @@ function Invoke-SelfTest {
 		@{ Tag = '3.0.0-01'; Name = ''; Pre = $true; Version = $null }
 		@{ Tag = "3.0.0`n"; Name = ''; Pre = $false; Version = $null }
 		@{ Tag = ''; Name = ''; Pre = $false; Version = $null }
+		@{ Tag = '3.0.0'; Name = ''; Pre = $false; Frozen = $false; Version = $null }
+		@{ Tag = 'v3.1.2'; Name = ''; Pre = $false; Frozen = $false; Version = $null }
+		@{ Tag = '3.0.0'; Name = ''; Pre = $false; Frozen = $true; Version = '3.0.0' }
+		@{ Tag = '3.0.0-alpha.1'; Name = ''; Pre = $true; Frozen = $false; Version = '3.0.0-alpha.1' }
+		@{ Tag = '3.0.0-rc.1'; Name = ''; Pre = $false; Frozen = $false; Version = '3.0.0-rc.1' }
 	);
 
 	$failed = 0;
 	foreach ($case in $cases) {
-		$result = Resolve-Release -Tag $case.Tag -ReleaseName $case.Name -IsPrerelease $case.Pre -DeclaredMajor '3';
+		$frozen = if ($case.ContainsKey('Frozen')) { $case.Frozen } else { $true };
+		$result = Resolve-Release -Tag $case.Tag -ReleaseName $case.Name -IsPrerelease $case.Pre -DeclaredMajor '3' -ManifestFrozen $frozen;
 		$got = if ($null -ne $result.Version) { $result.Version['version'] } else { $null };
-		$label = "tag '$($case.Tag)', title '$($case.Name)', pre-release $($case.Pre)";
+		$label = "tag '$($case.Tag)', title '$($case.Name)', pre-release $($case.Pre), manifest frozen $frozen";
 		if ($got -cne $case.Version -or ($null -eq $case.Version -and $result.Problems.Count -eq 0)) {
 			Write-Host "FAIL $label : got '$got', expected '$($case.Version)'. $($result.Problems -join '; ')";
 			$failed++;
@@ -178,7 +207,11 @@ if (-not $PropsPath) {
 	$PropsPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Directory.Build.props';
 }
 
-$result = Resolve-Release -Tag ([string]$Tag) -ReleaseName $ReleaseName -IsPrerelease ($Prerelease -eq 'true') -DeclaredMajor (Get-DeclaredMajor -Path $PropsPath);
+if (-not $FrozenManifestPath) {
+	$FrozenManifestPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'database/postgresql/frozen-scripts.json';
+}
+
+$result = Resolve-Release -Tag ([string]$Tag) -ReleaseName $ReleaseName -IsPrerelease ($Prerelease -eq 'true') -DeclaredMajor (Get-DeclaredMajor -Path $PropsPath) -ManifestFrozen (Get-ManifestFrozen -Path $FrozenManifestPath);
 if ($result.Problems.Count -gt 0) {
 	foreach ($problem in $result.Problems) {
 		Write-Host "::error title=Release version::$problem";
