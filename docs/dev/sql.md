@@ -231,8 +231,21 @@ the release that publishes it: the stable 3.0.0 for the baselines, and for a scr
 such as 3.1.0-alpha.1, that release. A mistake in a published script is fixed by a new numbered script. What an
 operator sees of the version history, its functions and its errors is in [database setup](../guide/database-setup.md#schema-versions).
 
+`database/postgresql/frozen-scripts.json` enforces the rule once the stable release is out. Its `frozen` switch is `false`,
+and `scripts` is empty, until then. For the stable release, `scripts/pwsh/Update-FrozenScripts.ps1 -Freeze` sets the switch
+and lists every script with its hash: the SHA-256, in upper-case hex, of the script text without a byte-order mark and with
+LF line ends, so that a checkout with other line ends gives the same value. From then on `FrozenScriptRuleTests` fails for:
+
+- a listed script that was changed or removed;
+- an unlisted script at a number that a listed script of its schema has, or below the highest listed one;
+- a schema whose numbers have a gap.
+
+A script above the highest listed number is the next one in development and fails nothing. The release that publishes it lists
+it, by running `Update-FrozenScripts.ps1` without a switch ([release checklist](ci.md#release-checklist)).
+
 A change is a new file `nnnnn-<slug>.pgsql` with the next number, without a gap, and the usual header, which names the
-`core` version it needs. [`next-script.pgsql`](../../test/workflow/Store/PostgreSQL/SchemaVersions/next-script.pgsql),
+`core` version it needs. The `Version` line of the header names the release that first ships the script: the baselines say
+3.0.0. [`next-script.pgsql`](../../test/workflow/Store/PostgreSQL/SchemaVersions/next-script.pgsql),
 a throwaway script of the version tests, shows the shape. In this order:
 
 1. **Dependency guard**, `SV002`: `core.get_version()` and `core.schema_versions` exist, then `core.get_version()` is at

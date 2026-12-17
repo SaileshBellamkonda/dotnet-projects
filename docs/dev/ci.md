@@ -80,7 +80,7 @@ pack ─► publish   (a published release only)
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
 | `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
-| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`) and the package content check (`Test-PackageContent.ps1 -SelfTest`), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
+| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`) and the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
 | `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests` with `dotnet-test` and uploads the reports. The other legs test and upload nothing. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
@@ -227,7 +227,9 @@ fails a test publishes nothing.
 - its major version differs from `MajorVersion` of `Directory.Build.props` in the tagged commit;
 - it has a suffix other than `rc` or `rc.<something>` and the release is not marked as a pre-release (a release candidate
   may be marked either way);
-- the release title names a version with a suffix that differs from the tag.
+- the release title names a version with a suffix that differs from the tag;
+- the tag has no suffix (a stable release) and `database/postgresql/frozen-scripts.json` is not frozen
+  ([release checklist](#release-checklist)). A tag with a suffix, `rc` included, is not checked.
 
 **Publishing** is the `publish` job, in the GitHub environment `publish`. It pushes to GitHub Packages first, with the
 workflow's own token, and then to nuget.org. A version that is on a feed already is skipped, so a failed job can be run
@@ -273,6 +275,31 @@ before the release is tagged.
 
 The owner creates the release, which starts the package publish:
 `gh release create v<version> --notes-file release-notes/<version>.md`, with `--prerelease` for an alpha or a beta.
+
+#### Release checklist
+
+Two guards of the repository protect what a release has published: the frozen database scripts and the API baseline. A step
+of a release arms each of them, and nothing arms them by itself. Do the steps in this order.
+
+1. **Before tagging the stable release**, run `pwsh scripts/pwsh/Update-FrozenScripts.ps1 -Freeze` and commit
+   `database/postgresql/frozen-scripts.json`. `release-version` refuses a stable tag while the manifest is not frozen. From
+   that commit on, a published script is never edited ([Adding a Script](sql.md#adding-a-script)).
+2. **Before tagging any later release**, a pre-release of the next version included, run the script without a switch and
+   commit the manifest. It lists the scripts the release adds and fails, naming the script, when a listed one changed or
+   vanished. `-Check` prints what would change and writes nothing.
+3. **After the stable release is on nuget.org**, set `ApiBaselineVersion` in `Directory.Build.props` to that version and
+   commit. Leave it empty before that: the baseline has to be a published package, so it cannot be part of the commit that
+   is released. From then on the `build` job, which has `ContinuousIntegrationBuild=true` and packs in Release, validates
+   every package against its published one, and a breaking change fails the build. A local build is not affected, so an
+   offline Release build keeps working. The `Restore` step of the `build` job must then run with
+   `-p:ContinuousIntegrationBuild=true` too, so that the baseline package is downloaded before the build compares with it,
+   and the first CI run after the change needs to be watched. After each later stable release, move `ApiBaselineVersion` to
+   that release, the newest stable one. A minor or major release with an intended breaking change does this in the release
+   that is allowed to break, not before it.
+
+A packable project that has no package at that version, because it was added after the baseline or because it is built but
+never published, fails its restore with NU1101. Set `<DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>`
+in its project file until its first release, then remove it. The rest of its package validation keeps running.
 
 ### Native-AOT smoke host
 
