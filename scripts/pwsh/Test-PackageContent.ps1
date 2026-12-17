@@ -5,7 +5,7 @@
 
 <#
 .SYNOPSIS
-	Package content check: opens the packed .nupkg files and fails when a file that package-content.json lists is missing or empty, when a package has no read-me, or when a GoldBull assembly has no PDB.
+	Package content check: opens the packed .nupkg files and fails when a file that package-content.json lists is missing or empty, when a package has no read-me or no icon, or when a GoldBull assembly has no PDB.
 
 .DESCRIPTION
 	The UI packages carry files that nothing compiles: fonts and their licence files, style sheets, scripts, the MSBuild files that make a consumer serve them, the font
@@ -17,6 +17,7 @@
 	- A listed file is not in the package, or is empty.
 	- The list names a read-me and the package lacks it, or its .nuspec does not declare it.
 	- In any package of the directory, listed or not: the .nuspec declares no read-me, or the package lacks the one it declares, or it is empty.
+	- In any package of the directory, listed or not: the .nuspec does not declare the icon package-icon.png (the logo of the repository), or the package lacks it, or it is empty.
 	- In any package of the directory, listed or not: a lib/**/GoldBull.*.dll or analyzers/**/GoldBull.*.dll has no .pdb of the same name beside it, or the .pdb is empty.
 	Symbols ship in the package (portable PDB, no symbol package). A third-party assembly and a satellite assembly (*.resources.dll, which has no PDB) are not checked.
 
@@ -86,6 +87,9 @@ function Read-Manifest {
 	return $manifest;
 }
 
+# The entry, and the .nuspec value, of the icon that every package carries.
+$iconEntry = 'package-icon.png';
+
 # Everything a package must hold: its listed files and, where the list names one, its read-me.
 function Get-RequiredFiles {
 	param([Parameter(Mandatory)]$Expected)
@@ -98,7 +102,7 @@ function Get-RequiredFiles {
 	return $files;
 }
 
-# Reads the id and the declared read-me from the .nuspec of a package, and the length of each of its entries.
+# Reads the id and the declared read-me and icon from the .nuspec of a package, and the length of each of its entries.
 function Read-Package {
 	param([Parameter(Mandatory)][string]$Path)
 
@@ -131,10 +135,12 @@ function Read-Package {
 		$metadata = "/*[local-name()='package']/*[local-name()='metadata']";
 		$id = $document.SelectSingleNode("$metadata/*[local-name()='id']");
 		$readme = $document.SelectSingleNode("$metadata/*[local-name()='readme']");
+		$icon = $document.SelectSingleNode("$metadata/*[local-name()='icon']");
 
 		return [pscustomobject]@{
 			Id = $(if ($null -ne $id) { $id.InnerText.Trim() } else { '' });
 			Readme = $(if ($null -ne $readme) { $readme.InnerText.Trim() } else { '' });
+			Icon = $(if ($null -ne $icon) { $icon.InnerText.Trim() } else { '' });
 			Entries = $entries;
 		};
 	}
@@ -199,6 +205,7 @@ function Invoke-Check {
 	$assemblies = 0;
 	$before = $problems.Count;
 	$readmes = [System.Collections.Generic.List[string]]::new();
+	$icons = [System.Collections.Generic.List[string]]::new();
 	foreach ($archive in @($archives | Sort-Object -Property Name)) {
 		$package = Read-Package -Path $archive.FullName;
 
@@ -208,6 +215,14 @@ function Invoke-Check {
 		}
 		elseif (-not $package.Entries.ContainsKey($package.Readme) -or $package.Entries[$package.Readme] -eq 0) {
 			$readmes.Add("$($package.Id): the read-me '$($package.Readme)' is missing or empty");
+		}
+
+		# Every package, listed or not, carries the logo of the repository as its icon.
+		if ($package.Icon -cne $iconEntry) {
+			$icons.Add("$($package.Id): the .nuspec declares $(if ($package.Icon) { "the icon '$($package.Icon)'" } else { 'no icon' }), not '$iconEntry'");
+		}
+		elseif (-not $package.Entries.ContainsKey($iconEntry) -or $package.Entries[$iconEntry] -eq 0) {
+			$icons.Add("$($package.Id): the icon '$iconEntry' is missing or empty");
 		}
 
 		foreach ($name in @($package.Entries.Keys | Sort-Object)) {
@@ -237,6 +252,13 @@ function Invoke-Check {
 		$problems.AddRange($readmes);
 	}
 
+	if ($icons.Count -eq 0) {
+		$passed.Add("ok   $($archives.Count) package(s) have the icon '$iconEntry'");
+	}
+	else {
+		$problems.AddRange($icons);
+	}
+
 	return [pscustomobject]@{ Problems = $problems; Passed = $passed };
 }
 
@@ -264,18 +286,26 @@ function New-FixturePackage {
 		[string]$Version = '1.0.0',
 		[AllowEmptyString()][string]$Readme = 'README.md',
 		[string]$EmptyFile,
+		[AllowEmptyString()][string]$Icon = $iconEntry,
 		# The read-me is one of -Files already, or is to be missing.
-		[switch]$NoReadmeEntry
+		[switch]$NoReadmeEntry,
+		# The icon is one of -Files already, or is to be missing.
+		[switch]$NoIconEntry
 	)
 
 	if ($Readme -and -not $NoReadmeEntry -and $Files -cnotcontains $Readme) {
 		$Files = @($Files) + $Readme;
 	}
 
+	if ($Icon -and -not $NoIconEntry -and $Files -cnotcontains $Icon) {
+		$Files = @($Files) + $Icon;
+	}
+
 	$archive = [System.IO.Compression.ZipFile]::Open((Join-Path $Directory "$Id.$Version.nupkg"), [System.IO.Compression.ZipArchiveMode]::Create);
 	try {
 		$declared = if ($Readme) { "<readme>$Readme</readme>" } else { '' };
-		$nuspec = "<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>$Id</id><version>$Version</version>$declared</metadata></package>";
+		$declaredIcon = if ($Icon) { "<icon>$Icon</icon>" } else { '' };
+		$nuspec = "<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>$Id</id><version>$Version</version>$declared$declaredIcon</metadata></package>";
 		Add-FixtureEntry -Archive $archive -Name "$Id.nuspec" -Content $nuspec;
 		foreach ($file in $Files) {
 			Add-FixtureEntry -Archive $archive -Name $file -Content $(if ($file -ceq $EmptyFile) { '' } else { 'x' });
@@ -386,6 +416,18 @@ function Invoke-SelfTest {
 			$directory = New-FixtureDirectory -Manifest $Manifest -Root $work;
 			New-FixturePackage -Directory $directory -Id 'GoldBull.Fixture.Readme' -Files @('other.txt') -Readme $readmeCase['Readme'] -EmptyFile $readmeCase['Empty'] -NoReadmeEntry:$readmeCase['Omit'];
 			$cases.Add(@{ Name = $readmeCase['Name']; Directory = $directory; Message = $readmeCase['Message'] });
+		}
+
+		$iconCases = @(
+			@{ Name = 'a package that declares no icon fails'; Icon = ''; Empty = ''; Omit = $false; Message = 'the .nuspec declares no icon' },
+			@{ Name = 'a package that declares another icon fails'; Icon = 'logo.png'; Empty = ''; Omit = $false; Message = "the .nuspec declares the icon 'logo.png'" },
+			@{ Name = 'a package without the icon it declares fails'; Icon = $iconEntry; Empty = ''; Omit = $true; Message = "the icon '$iconEntry' is missing or empty" },
+			@{ Name = 'a package with an empty icon fails'; Icon = $iconEntry; Empty = $iconEntry; Omit = $false; Message = "the icon '$iconEntry' is missing or empty" }
+		);
+		foreach ($iconCase in $iconCases) {
+			$directory = New-FixtureDirectory -Manifest $Manifest -Root $work;
+			New-FixturePackage -Directory $directory -Id 'GoldBull.Fixture.Icon' -Files @('other.txt') -Icon $iconCase['Icon'] -EmptyFile $iconCase['Empty'] -NoIconEntry:$iconCase['Omit'];
+			$cases.Add(@{ Name = $iconCase['Name']; Directory = $directory; Message = $iconCase['Message'] });
 		}
 
 		$cases.Add(@{ Name = 'a missing directory fails'; Directory = (Join-Path $work 'nowhere'); Message = 'does not exist' });
