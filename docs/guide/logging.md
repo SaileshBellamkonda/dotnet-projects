@@ -303,7 +303,7 @@ Text that is not an argument of a generated method, an exception message for exa
 logger.LogException($"Error sending SMS to {redactors.Redact(Taxonomy.PhoneNumber, phoneNumber)}", exception);
 ```
 
-See [`compliance.md`](compliance.md) for the taxonomy and the redactors.
+See [`compliance/index.md`](compliance/index.md) for the taxonomy and the redactors.
 
 ## 11. What is generated
 

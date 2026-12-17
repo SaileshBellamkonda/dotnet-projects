@@ -27,17 +27,17 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [TextExtract](guide/textextract/index.md) | Declarative text-to-records engine: template language, diagnostics, public API |
 | [TextExtract converter](guide/textextract/cli.md) | The `textextract` tool and the converted ntc-templates |
 | [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
-| [ITSM ticket dedup](guide/itsm-ticket-dedup.md) | Comparison rules, resolution, the ServiceNow adapter |
-| [LogMgmt](guide/logmgmt.md) | gRPC log service, PostgreSQL store, Serilog sink |
-| [OpsRotaPlus](guide/opsrotaplus.md) | On-call rota store and notification vendor adapters |
+| [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
+| [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
+| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store and notification vendor adapters |
 
 ### Libraries
 
 | Page | What it covers |
 |---|---|
-| [JSON](guide/json.md) | The JMESPath and JSON Logic engines |
+| [JSON](guide/json/index.md) | The JMESPath and JSON Logic engines |
 | [Logging](guide/logging.md) | The localized log-message generator, translations, `GBLOG` diagnostics |
-| [Compliance](guide/compliance.md) | Data-classification taxonomy and redactors |
+| [Compliance](guide/compliance/index.md) | Data-classification taxonomy and redactors |
 
 ### User interface
 

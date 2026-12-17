@@ -14,7 +14,7 @@ writes them to a database that is kept apart from the ordinary console and file 
 ## 1. Packages
 
 The package ids are `GoldBull.LogMgmt.<Component>`; the public types are in the namespace `GoldBull.LogMgmt`, and the
-generated gRPC messages and stubs in `GoldBull.Core.Logging`. Where the packages come from: [Getting started](getting-started.md).
+generated gRPC messages and stubs in `GoldBull.Core.Logging`. Where the packages come from: [Getting started](../getting-started.md).
 
 | Package | Holds |
 |---|---|
@@ -34,7 +34,7 @@ reference them where no other package brings them (the `Serilog` package brings 
 ## 2. The database
 
 The PostgreSQL store needs the `core` and `logging` schema scripts before the service starts to write: see
-[Database setup](database-setup.md) for the scripts, their order and the extensions they need.
+[Database setup](../database-setup.md) for the scripts, their order and the extensions they need.
 
 ## 3. Hosting the log service
 
@@ -107,7 +107,7 @@ The filter keeps everything but the audit entries away from the service. Keep a 
 client that sends the entries logs too, and without one its entries are sent as well, which creates more of them.
 
 Mark the entries of an audited action with the `AuditScope` extension of `GoldBull.Logging.Abstractions`
-(see [Logging](logging.md)); everything logged inside the scope carries `Audit = true`:
+(see [Logging](../logging.md)); everything logged inside the scope carries `Audit = true`:
 
 ```csharp
 using (logger.AuditScope())
@@ -121,7 +121,7 @@ using (logger.AuditScope())
 
 ## 5. Sample
 
-[`samples/Web/GrpcTest`](https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/samples/Web/GrpcTest) is one
+`samples/Web/GrpcTest` is one
 program that hosts the service and sends its own audit entries to it.
 
 ## 6. Limits
@@ -133,7 +133,7 @@ program that hosts the service and sends its own audit entries to it.
   failed batch again, so entries can be stored twice.
 - **Timestamps.** The PostgreSQL store holds an entry only in a month that has a partition. It creates missing partitions
   from the previous month to three months ahead (UTC), so an entry outside that window is stored only where the partition
-  of its month already exists ([log partitions](database-setup.md#log-partitions)). The service does not check this: the
+  of its month already exists ([log partitions](../database-setup.md#log-partitions)). The service does not check this: the
   call fails with another status than `InvalidArgument`, and on `Stream` the whole group that holds the entry, up to 500
   entries, is not stored.
 - **One bad event fails its batch.** The sink does not check what it sends and treats a refusal like any other failure:
@@ -146,4 +146,4 @@ program that hosts the service and sends its own audit entries to it.
 - **Values are text.** A text or character property arrives as it is (`u-1`); every other property arrives as Serilog
   renders it, so a list or an object keeps the Serilog notation, quotes included. The message is rendered by Serilog too,
   where a text value keeps its double quotes unless the template says `{UserId:l}`. Both are formatted with the invariant
-  culture, not that of the sending thread (see [Logging](logging.md) for localized messages).
+  culture, not that of the sending thread (see [Logging](../logging.md) for localized messages).

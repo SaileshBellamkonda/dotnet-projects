@@ -49,4 +49,4 @@ also needs `Grpc.Net.Client`.
 
 ## Documentation
 
-[LogMgmt guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logmgmt.md)
+[LogMgmt guide](https://saileshbellamkonda.github.io/dotnet-projects/logmgmt/index.html)

@@ -45,4 +45,4 @@ public sealed class SmsSteps(IOpsRotaPlusDataOperations data, IOpsRotaPlusSmsNot
 
 ## Documentation
 
-[OpsRotaPlus guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/opsrotaplus.md)
+[OpsRotaPlus guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/index.html)

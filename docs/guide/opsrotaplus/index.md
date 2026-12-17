@@ -9,7 +9,7 @@ decides who to alert and when, and uses these packages to look that up and to se
 
 ## Packages
 
-[Getting started](getting-started.md) says where the packages come from. Take them all at the same version.
+[Getting started](../getting-started.md) says where the packages come from. Take them all at the same version.
 
 | Package | What it is for |
 |---|---|
@@ -217,7 +217,7 @@ and an example.
   accept the message or call. `SendSlackMessageAsync` returns `false` when Slack answers `ok: false`.
 - Other failures, including transport and authentication errors, throw.
 - A successful result means that the provider accepted the request, not that a person received it.
-- The adapters mask recipients in their log messages ([Compliance](compliance.md)).
+- The adapters mask recipients in their log messages ([Compliance](../compliance/index.md)).
 
 ## Workflow step contracts
 
@@ -237,14 +237,14 @@ no workflow engine attributes.
 **No package implements them yet.** `GoldBull.OpsRotaPlus.Workflow` has no types. Implement the interfaces in your own
 code on top of the store and the notification services. An implementation is expected to observe the
 `CancellationToken` that every method takes. The methods carry no `[Step]` attribute, so to run them on the
-[Workflow engine](workflow/index.md), declare steps of your own that call your implementation.
+[Workflow engine](../workflow/index.md), declare steps of your own that call your implementation.
 
 ## Database
 
 The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrotaplus` scripts, which the
-`GoldBull.OpsRotaPlus.PostgreSQL` package carries. [Database setup](database-setup.md) describes how to run them, the
-[grants the application role needs](database-setup.md#routine-privileges) and the
-[data source](database-setup.md#opsrotaplus-data-source).
+`GoldBull.OpsRotaPlus.PostgreSQL` package carries. [Database setup](../database-setup.md) describes how to run them, the
+[grants the application role needs](../database-setup.md#routine-privileges) and the
+[data source](../database-setup.md#opsrotaplus-data-source).
 
 ## Limits
 

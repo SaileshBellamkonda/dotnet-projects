@@ -7,7 +7,7 @@
 > not restated here; see [`code-standards.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/code-standards.md) and the `dotnet:csharp` skill's XML documentation
 > profile.
 > Layering rules are in [`architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md). The engine itself is described in
-> [`workflow/`](workflow/index.md). Sections 1 to 15 describe the feature on the Workflow engine;
+> [`workflow/`](../workflow/index.md). Sections 1 to 15 describe the feature on the Workflow engine;
 > [16](#16-the-durable-task-adapter) covers the Durable Task Framework adapter.
 
 A run reads the tickets of each assignment group from the ITSM product, compares them pair by pair with the rule, and
@@ -94,7 +94,7 @@ schedules two steps, `ITSM/Ticket/FindDuplicates` and `ITSM/Ticket/ResolveDuplic
 
 | Project | Path | Package ID / namespace | Tier | Holds |
 |---|---|---|---|---|
-| `Json` | `src/foundation/Json` | `GoldBull.Json`, namespace `GoldBull.Json.Logic` for the rule engine | Foundation | The JSON Logic engine the comparison rule runs on ([JSON](json.md#2-json-logic)), with the text operators (`excludeLines`, `includeLines`, `extract`, `extractAll`, `replace`) and `JsonLogicTextTransforms` |
+| `Json` | `src/foundation/Json` | `GoldBull.Json`, namespace `GoldBull.Json.Logic` for the rule engine | Foundation | The JSON Logic engine the comparison rule runs on ([JSON](../json/index.md#2-json-logic)), with the text operators (`excludeLines`, `includeLines`, `extract`, `extractAll`, `replace`) and `JsonLogicTextTransforms` |
 | `ServiceNow.Workflow.Abstractions` | `src/servicenow/Workflow/Abstractions` | `GoldBull.ServiceNow.Workflow.Abstractions`, namespace `GoldBull.ServiceNow.Workflow` | Contract | The step contract `ITicketDedupSteps`, `ServiceNowWorkflowConstants`, all DTOs, `TicketDedupValidation`, `TicketDedupScopes`, `TicketResolutionTemplate`, `TicketComparisonRules`, the abstract `TicketDedupStepsBase`, and (internal, in `Planning/`) the matcher, rule analysis and derived-field engine |
 | `ServiceNow.Workflow` | `src/servicenow/Workflow` | `GoldBull.ServiceNow.Workflow` (+ `.Workflows`, `.Internal`) | Library | `TicketDedupWorkflowBase<TInput>` and `TicketDedupWorkflowBase` (in `Workflows/`), the default `TicketDedupWorkflow` (internal), `TicketDedupWorkflowSupport` (internal), `ServiceNowTicketDedupSteps` (internal), `ServiceNowTicketQueryBuilder` (internal), `AddITSMTicketDedupWorkflow` and `AddITSMServiceNowTicketDedupSteps` |
 | `ServiceNow.DTFx.Abstractions` | `src/servicenow/DTFx/Abstractions` | `GoldBull.ServiceNow.DTFx.Abstractions`, namespace `GoldBull.ServiceNow.DTFx` | Contract | The Durable Task copy of the contract ([16](#16-the-durable-task-adapter)): `ITicketDedupActivities`, `ServiceNowDTFxConstants`, all DTOs, `TicketDedupValidation`, `TicketDedupScopes`, `TicketResolutionTemplate`, `TicketComparisonRules`, the abstract `TicketDedupActivitiesBase`, the contracts of the Table and Import API activities, and (internal, in `Planning/`) the matcher, rule analysis and derived-field engine |
@@ -133,7 +133,7 @@ services.AddWorkflowWorker(worker =>
 ```
 
 The host also registers a workflow store and, to start runs from code, `AddWorkflowClient()`; see
-[`workflow/authoring-guide.md` section 6](workflow/authoring-guide.md#6-registration).
+[`workflow/authoring-guide.md` section 6](../workflow/authoring-guide.md#6-registration).
 
 | Method | Parameters | Effect |
 |---|---|---|
@@ -201,10 +201,10 @@ if (snapshot is { Status: WorkflowStatus.Completed, Output: { } output })
 the input through the registered `IPayloadSerializer` and the output is read back through the same one. By default that
 is `JsonPayloadSerializer`, the engine's System.Text.Json options (camelCase member names, enums as names, null members
 left out); a replacement must keep the payload JSON
-([`workflow/authoring-guide.md`](workflow/authoring-guide.md#custom-payload-serializer)). The rule travels as a
+([`workflow/authoring-guide.md`](../workflow/authoring-guide.md#custom-payload-serializer)). The rule travels as a
 `System.Text.Json.Nodes.JsonObject`, built here with `TicketComparisonRules.Parse` ([6.1](#61-building-the-rule)). A
 remote caller can start the same run over the REST API (`POST /v1/api/{taskHub}/workflows`, see
-[`workflow/rest-api-and-clients.md`](workflow/rest-api-and-clients.md)) by posting the input as plain JSON, with the
+[`workflow/rest-api-and-clients.md`](../workflow/rest-api-and-clients.md)) by posting the input as plain JSON, with the
 rule as a nested object:
 
 ```json
@@ -400,7 +400,7 @@ The operators are those of JsonLogic as [jsonlogic.com](https://jsonlogic.com/) 
 for comparing and converting values (so `"1" == 1`, and `{"in": ["", "abc"]}` is true), plus `~=` (alias `regex`; a
 boolean regex test), `toUpperCase` and the text operators of [7](#7-comparing-descriptions), and the aliases `eq`, `ne`,
 `gt`, `ge`, `lt`, `le`, `not`, `&&`, `||`, `add` and so on. Where the engine differs from jsonlogic.com (decimal arithmetic,
-content equality of arrays and objects, limits) is in [JSON](json.md#25-where-it-differs-from-jsonlogiccom).
+content equality of arrays and objects, limits) is in [JSON](../json/index.md#25-where-it-differs-from-jsonlogiccom).
 
 **`in` with an empty needle.** `in` is as jsonlogic.com defines it, so an empty text is found in any text:
 `{"in": ["", "abc"]}` is true. A rule that uses `in` on fields that can be empty (`{"in": [{"var": "primary.short_description"},
@@ -814,7 +814,7 @@ An override takes the tickets to change from `CreateResolveItems` or `Duplicates
 extra input: derive your input from `TicketDedupInputV1` and pass it as `TInput`.
 
 **Rules for an override.** It runs inside the workflow body, which is replayed from the start on every turn, so it must
-be deterministic and replay-safe (see [`workflow/authoring-guide.md`](workflow/authoring-guide.md#the-determinism-rule)):
+be deterministic and replay-safe (see [`workflow/authoring-guide.md`](../workflow/authoring-guide.md#the-determinism-rule)):
 
 - Read time only from the context (`CurrentUtcDateTime`), wait only with its durable timers, create ids only with its
   `NewGuid`. No system clock, random numbers, thread sleeps, I/O, environment variables or static mutable state.
@@ -1058,7 +1058,7 @@ input faults the instance (`Failed`) with an `ArgumentException` named `input` b
 resolve is a `Completed` instance whose result has `Succeeded = false`. The input, the result, the error codes, the limits and
 the matching rules are those of [4](#4-inputs-and-defaults) to [9](#9-resolving-duplicates) and [13](#13-limits);
 [16.3](#163-differences-from-the-workflow-adapter) lists what differs. The stack itself is described in
-[`dtfx/`](dtfx/index.md).
+[`dtfx/`](../dtfx/index.md).
 
 ### 16.1 Projects and layering
 
@@ -1125,7 +1125,7 @@ stays registered while instances of it run. A state-changing call uses `CreateCl
 The framework stores the orchestration input and output and every activity request and result in its history as JSON from
 `TypelessJsonDataConverter` (Newtonsoft) and replays running instances from it, so the DTOs are a wire contract: renaming a
 member or changing its type breaks an instance that started before the change (see also the
-[constraint](dtfx/index.md#2-the-wire-format-is-the-typeless-newtonsoft-converter) in the DTFx documentation).
+[constraint](../dtfx/index.md#2-the-wire-format-is-the-typeless-newtonsoft-converter) in the DTFx documentation).
 Those history entries can be large; see the note on result size in [14](#14-known-limitations-and-what-is-unverified).
 
 - **Shape.** camelCase member names, enums as their names (`"CrossGroup"`, `"Failed"`), a `TimeSpan` as `"00:00:05"`, no

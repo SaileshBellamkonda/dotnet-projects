@@ -53,5 +53,5 @@ logging.sp_ensure_partitions(1, 3);` monthly. The store also calls it once when 
 
 ## Documentation
 
-- [Database setup](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/database-setup.md)
-- [LogMgmt guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/logmgmt.md)
+- [Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html)
+- [LogMgmt guide](https://saileshbellamkonda.github.io/dotnet-projects/logmgmt/index.html)

@@ -138,7 +138,7 @@ It implements the interface in `JsonHttpSteps` (`src/workflow/Steps/Http/Interna
 `AddJsonHttpClient` — `src/foundation/Http/HttpServiceCollectionExtensions.cs`), which in
 turn is a Refit-generated client. Each verb method delegates to a shared `ExecuteAsync` that runs the JMESPath
 extraction with the registered `IJmesPathEngine` (so a function added with `AddJmesPathFunction` applies, see
-[JSON](../json.md#16-your-own-functions)) and applies the request's error-handling options.
+[JSON](../json/index.md#16-your-own-functions)) and applies the request's error-handling options.
 
 A request without a `Body` is sent without one: a GET has no content, and the other verbs send an empty body with
 `Content-Type: application/json`.
@@ -295,7 +295,7 @@ takes the same parameters as `AddITSMServiceNowTableApiSteps` and registers the 
 two can share a client key. `AddITSMTicketDedupWorkflow<TWorkflow>()` registers a subclass of the base workflow (with
 its own `[Workflow]` name and version) instead of, or next to, the default. The inputs, the matching and comparison
 rule, the text operators, the result, resolution and its limits are in
-[`../itsm-ticket-dedup.md`](../itsm-ticket-dedup.md).
+[`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md).
 
 **HTTP retries.** Every ServiceNow step (Table API, Import API and ticket dedup) goes through the same ServiceNow
 client, which retries transient HTTP failures itself:
@@ -307,7 +307,7 @@ client, which retries transient HTTP failures itself:
 - Tune it with `services.Configure<HttpRetryStrategyOptions>("<http client name>", o => ...)` (the options name is the
   HTTP client name, or the service key when no `httpClientName` is passed). It is a retry strategy only, with no timeout
   or circuit breaker, installed once per client name; do not stack another retry handler on the same named client.
-  Details: [`../itsm-ticket-dedup.md`](../itsm-ticket-dedup.md#12-servicenow-specifics).
+  Details: [`../itsm-ticket-dedup/index.md`](../itsm-ticket-dedup/index.md#12-servicenow-specifics).
 
 ## 6. SSH
 

@@ -171,7 +171,7 @@ packages differ:
 
 The repository adds operators of its own and aliases: the text operators `~=` (alias `regex`), `toUpperCase`,
 `includeLines`, `excludeLines`, `extract`, `extractAll` and `replace`, described with their arguments in the
-[ITSM ticket dedup guide](itsm-ticket-dedup.md#73-operator-reference), and the alias names `eq`, `ne`, `gt`, `ge`, `lt`,
+[ITSM ticket dedup guide](../itsm-ticket-dedup/index.md#73-operator-reference), and the alias names `eq`, `ne`, `gt`, `ge`, `lt`,
 `le`, `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `add`, `subtract`, `multiply`, `divide`, `mod`,
 `not`, `&&`, `||` and `?:`. An alias behaves exactly as the operator it names.
 
@@ -189,7 +189,7 @@ A rule or an evaluation that exceeds a limit fails with a `JsonLogicException`. 
 The text operators also refuse a text longer than 1,000,000 characters, and every regular expression has a one-second match
 timeout. `includeLines`, `excludeLines`, `extract`, `extractAll` and `replace` build non-backtracking expressions, so a pattern
 cannot cause catastrophic backtracking, but it cannot use look-ahead or look-behind, back-references or atomic groups
-([Regular-expression limits](itsm-ticket-dedup.md#76-regular-expression-limits)); `~=` keeps the backtracking engine.
+([Regular-expression limits](../itsm-ticket-dedup/index.md#76-regular-expression-limits)); `~=` keeps the backtracking engine.
 
 ### 2.4 Your own operators
 
@@ -265,8 +265,8 @@ The constructors reject a null, unnamed or duplicate entry, and a limit below on
 
 The workflow HTTP steps and the Durable Task HTTP activities register `AddJmesPath` themselves and evaluate the
 `PathExpression` of a request with the registered engine, so a function you add with `AddJmesPathFunction` applies there too
-(see [Workflow step libraries](workflow/step-libraries.md)). The ITSM ticket dedup registrations do the same with the JSON
-Logic engine and its operators ([ITSM ticket dedup](itsm-ticket-dedup.md#62-custom-operators)).
+(see [Workflow step libraries](../workflow/step-libraries.md)). The ITSM ticket dedup registrations do the same with the JSON
+Logic engine and its operators ([ITSM ticket dedup](../itsm-ticket-dedup/index.md#62-custom-operators)).
 
 ## 4. Trimming and native AOT
 

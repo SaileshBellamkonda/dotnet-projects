@@ -839,7 +839,7 @@ which task hubs exist.
 Refit attributes. Refit generates the implementation; the interface is not generated from the API's OpenAPI document,
 because no OpenAPI generator in use here (NSwag, Kiota) emits Refit, and a generated client would be a second client
 style in a code base that requires one. `IWorkflowApiClient`
-(`src/workflow/Api/Client/IWorkflowApiClient.cs`) is that hand-written interface for the control plane, and
+(`IWorkflowApiClient*.cs` in `src/workflow/Api/Client/`) is that hand-written interface for the control plane, and
 `IWorkflowAdminApiClient` the separate one for the admin plane — both kept honest by the same contract golden described
 in §4, plus `ClientContractParityTests`.
 

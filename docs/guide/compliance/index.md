@@ -19,7 +19,7 @@ Everything the library needs (`Redactor`, `IRedactorProvider`, `IRedactionBuilde
 package `Microsoft.Extensions.Compliance.Abstractions`, so the project declares exactly that `PackageReference` and no
 `ProjectReference` (enforced by `ProductArchitectureRuleTests`). Redaction is not a logging concern: exception messages, metric
 tags and HTTP traces need it too. And `Logging.Abstractions` stays free of compliance weight, because the generated log methods
-use only Microsoft's types ([`logging.md`](logging.md), §10). Only a composition root adds `Microsoft.Extensions.Compliance.Redaction`,
+use only Microsoft's types ([`logging.md`](../logging.md), §10). Only a composition root adds `Microsoft.Extensions.Compliance.Redaction`,
 which supplies `AddRedaction` and the built-in provider.
 
 ## 2. The taxonomy
@@ -67,7 +67,7 @@ so they mask correctly in a process that never configured redaction.
 
 Mark a parameter of a `[LocalizedLoggerMessage]` method with its classification attribute and the generator redacts it;
 text outside such a method, an exception message for example, goes through `redactors.Redact(...)`. The rules and
-examples are in [redacting classified parameters](logging.md#10-redacting-classified-parameters).
+examples are in [redacting classified parameters](../logging.md#10-redacting-classified-parameters).
 
 ## 6. Registering the redactors
 
@@ -89,4 +89,4 @@ when none is registered.
 
 ## 7. Rules
 
-Contributor material, moved to [docs/dev/compliance.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/compliance.md#7-rules).
+Contributor material, moved to `docs/dev/compliance.md`.

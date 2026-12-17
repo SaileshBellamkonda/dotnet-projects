@@ -15,20 +15,20 @@
   - name: TextExtract
     href: textextract/
   - name: JSON
-    href: json.md
+    href: json/
   - name: Logging
     href: logging.md
   - name: Compliance
-    href: compliance.md
+    href: compliance/
 - name: Services and UI
   items:
   - name: UI shell
     href: ui/
   - name: LogMgmt
-    href: logmgmt.md
+    href: logmgmt/
   - name: OpsRotaPlus
-    href: opsrotaplus.md
+    href: opsrotaplus/
   - name: ITSM ticket dedup
-    href: itsm-ticket-dedup.md
+    href: itsm-ticket-dedup/
 - name: Testing
   href: containerlab/

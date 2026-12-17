@@ -40,8 +40,8 @@ All namespaces are `GoldBull.ServiceNow.DTFx`.
 
 ## What you also need
 
-`GoldBull.DTFx.Core`, `GoldBull.ServiceNow.Api.Client` and `GoldBull.Json` are installed with this package. The rules run on the JSON Logic engine of `GoldBull.Json`; register your own operators with `AddJsonLogicOperator` ([JSON guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/json.md)).
+`GoldBull.DTFx.Core`, `GoldBull.ServiceNow.Api.Client` and `GoldBull.Json` are installed with this package. The rules run on the JSON Logic engine of `GoldBull.Json`; register your own operators with `AddJsonLogicOperator` ([JSON guide](https://saileshbellamkonda.github.io/dotnet-projects/json/index.html)).
 
 ## Documentation
 
-[Ticket dedup guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/itsm-ticket-dedup.md)
+[Ticket dedup guide](https://saileshbellamkonda.github.io/dotnet-projects/itsm-ticket-dedup/index.html)

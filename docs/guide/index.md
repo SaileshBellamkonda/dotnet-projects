@@ -22,18 +22,18 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 | Product | What it does |
 |---|---|
 | [TextExtract](textextract/index.md) | A declarative text-to-records engine with its own template language, and a command-line tool. |
-| [JSON](json.md) | The JMESPath query engine and the JSON Logic rule engine of `GoldBull.Json`, with custom functions and operators. |
+| [JSON](json/index.md) | The JMESPath query engine and the JSON Logic rule engine of `GoldBull.Json`, with custom functions and operators. |
 | [Logging](logging.md) | A source generator for localized, redaction-aware log messages. |
-| [Compliance](compliance.md) | A data-classification taxonomy and masking redactors on `Microsoft.Extensions.Compliance`. |
+| [Compliance](compliance/index.md) | A data-classification taxonomy and masking redactors on `Microsoft.Extensions.Compliance`. |
 
 ### Services and UI
 
 | Product | What it does |
 |---|---|
 | [UI shell](ui/shell.md) | A Blazor application shell with sign-in, navigation, permissions, a component kit and theming. |
-| [LogMgmt](logmgmt.md) | Central log storage: a gRPC log service, a PostgreSQL store and a Serilog sink, for audit trails. |
-| [OpsRotaPlus](opsrotaplus.md) | The data and notification layer of an on-call rota: shift rosters, escalation matrices, a PostgreSQL store and notification vendor adapters. |
-| [ITSM ticket dedup](itsm-ticket-dedup.md) | A workflow that finds duplicate ITSM tickets and closes them, with a ServiceNow adapter. |
+| [LogMgmt](logmgmt/index.md) | Central log storage: a gRPC log service, a PostgreSQL store and a Serilog sink, for audit trails. |
+| [OpsRotaPlus](opsrotaplus/index.md) | The data and notification layer of an on-call rota: shift rosters, escalation matrices, a PostgreSQL store and notification vendor adapters. |
+| [ITSM ticket dedup](itsm-ticket-dedup/index.md) | A workflow that finds duplicate ITSM tickets and closes them, with a ServiceNow adapter. |
 
 ### Testing
 
@@ -47,4 +47,4 @@ their package read-me files; [Getting started](getting-started.md#which-package-
 ## Contributing
 
 Standards, internals and the development process are in the repository, not on this site:
-[contributor documentation](https://github.com/SaileshBellamkonda/dotnet-projects/tree/main/docs/dev).
+contributor documentation (`docs/dev`).

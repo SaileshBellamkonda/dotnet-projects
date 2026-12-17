@@ -39,9 +39,9 @@ All namespaces are `GoldBull.ServiceNow.Workflow`.
 
 ## What you also need
 
-`GoldBull.Workflow`, `GoldBull.ServiceNow.Api.Client` and `GoldBull.Json` are installed with this package. The rules run on the JSON Logic engine of `GoldBull.Json`; register your own operators with `AddJsonLogicOperator` ([JSON guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/json.md)).
+`GoldBull.Workflow`, `GoldBull.ServiceNow.Api.Client` and `GoldBull.Json` are installed with this package. The rules run on the JSON Logic engine of `GoldBull.Json`; register your own operators with `AddJsonLogicOperator` ([JSON guide](https://saileshbellamkonda.github.io/dotnet-projects/json/index.html)).
 
 ## Documentation
 
-- [Ticket dedup guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/itsm-ticket-dedup.md)
-- [Step libraries](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/step-libraries.md)
+- [Ticket dedup guide](https://saileshbellamkonda.github.io/dotnet-projects/itsm-ticket-dedup/index.html)
+- [Step libraries](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html)
