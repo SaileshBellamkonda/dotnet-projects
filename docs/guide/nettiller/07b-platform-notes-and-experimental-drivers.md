@@ -88,7 +88,7 @@ from a real node or container, and everything not marked comes from scripted tra
   `set cli screen-width 511`. Context lines (`[edit]`, `{master:0}`) belong to the prompt. The candidate is **shared**
   (plain `configure`, not private or exclusive): leaving the mode with uncommitted changes answers
   `Exit with uncommitted changes?` with `yes`, leaving them pending and inactive until *any* later commit, by any
-  administrator, activates them. A committing send that fails discards its own lines first ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). A commit is a success only on `commit complete` (a trial commit:
+  administrator, activates them. A committing send that fails before its commit is known to have succeeded discards its own lines first, also when the request has rollback commands ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). A commit is a success only on `commit complete` (a trial commit:
   `commit confirmed will be automatically rolled back in`; a check: `configuration check succeeds`); a failed commit
   prints a report no pattern lists, and the missing marker fails it. A trial commit takes whole minutes (a delay is
   rounded up). With `ConfigOptions.DiscardCandidateOnError` the candidate is read with `show | compare` (an empty

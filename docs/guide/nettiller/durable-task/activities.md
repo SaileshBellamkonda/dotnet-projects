@@ -425,10 +425,14 @@ when it is exactly the built-in redaction of that line and of no other line sent
 step was refused, so no rollback runs and the device may hold part of the change (a private candidate that was not
 committed holds nothing either way). Core refuses a configuration line that holds `<redacted>` before anything is sent.
 
-**Junos and PAN-OS.** A request with `RollbackCommands` turns the automatic rollback off, and the lines of a push that
-commits are sent **and committed**; a refused or unconfirmed commit of them is `Unknown`. With
-`DiscardCandidateOnError` the discard stays and no rollback line is sent. A request without `RollbackCommands` is
-discarded by the driver. The conditions, the ways to turn it off and the risks are in
+**Junos and PAN-OS.** The automatic rollback stays on when the request has `RollbackCommands`. A push that fails before
+any commit of it is known to have succeeded never sends or commits the inverse lines: when Core discarded the candidate
+the rollback is `NotNeeded`; when it did not (an unclean candidate, a read timeout, a refused commit without a confirmed
+discard) the outcome is `Unknown` with `RollbackAttempted = false`, and the message says to read and discard the
+candidate. The lines are sent **and committed** only after a commit that succeeded, or when a commit line is among the
+pushed lines; a refused or unconfirmed commit of them is `Unknown`. With `DiscardCandidateOnError` the discard stays and
+no rollback line is sent. A request without `RollbackCommands` on an unclean candidate keeps the generic partial text.
+A commit whose outcome is unknown bypasses the in-session rollback. This is verified by scripted tests only. The conditions, the ways to turn it off and the risks are in
 [section 8.5](../08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os).
 
 On every other commit-model platform the rollback lines are sent without a commit, on purpose (after a rejected line

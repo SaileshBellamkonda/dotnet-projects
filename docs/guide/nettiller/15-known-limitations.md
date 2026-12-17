@@ -173,10 +173,13 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   declare none, so a rejected line is found only through `ConfigOptions.ErrorPattern`. A request that passes none
   reads a rejected line on those platforms as accepted, and the workflow steps and workflows inherit this
   ([section 7](07a-driver-catalogue.md#7-driver-catalogue), [section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)).
-- **A failed send can leave a partial candidate on Junos and PAN-OS.** The automatic rollback covers a committing
-  send on a candidate that was clean; a staged send, a candidate that already held changes, a timeout or a lost
-  connection leave the lines pending until any later commit by anyone activates them. The commands that read and discard
-  the candidate are unverified against a device, and a rollback commit activates whatever else is pending
+- **A failed send can leave a partial candidate on Junos and PAN-OS.** The automatic discard covers a committing
+  send on a candidate that was clean, also when the request has rollback commands: a push that fails before a commit
+  of it is known to have succeeded never sends or commits the inverse lines. A staged send, a candidate that already
+  held changes, a read timeout or a lost connection leave the lines pending until any later commit by anyone activates
+  them; the result then says `Rollback = Unknown` and asks you to read and discard the candidate. The commands that read
+  and discard the candidate, and this whole behavior, are verified by scripted tests only, not against a device, and a
+  rollback commit after a successful commit activates whatever else is pending
   ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)).
 - **NX-OS asks a question the driver does not answer.** A virtual NX-OS 7.3(0)D1(1), erased, asked
   `Abort Auto Provisioning and continue with normal setup ?(yes/no)[n]:`.
@@ -478,7 +481,8 @@ The limits below belong to the steps of [section 11](11a-registration-and-step-c
   and the workflow does not repeat it. The result says so with `PartiallyApplied`; read the device (`BeforeSha256` is the reference) before sending again.
 - **Rollback lines are sent whole.** The count of lines the device holds only decides whether the rollback runs. The
   rollback lines are never trimmed to it, so they must be safe to run when only a prefix of the change is on the
-  device. On Junos and PAN-OS they are committed, so a needless inverse line deletes live configuration
+  device. That holds on platforms with no candidate, where the lines are live. On Junos and PAN-OS they are sent and
+  committed only after a commit that succeeded, so a needless inverse line is a risk only for the post-commit rollback
   ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)).
 - **A skip after a cut guard output cannot say whose change it is.** When the guard output was cut by the output
   limit, the applying step's own guard decides, and its skip ends the push as `AlreadyApplied` without verification or

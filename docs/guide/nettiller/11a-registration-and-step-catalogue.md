@@ -349,10 +349,16 @@ Behaviour worth knowing:
     what the platform does with an uncommitted candidate, not confirmed against the device the way a Junos discard is.
     Only a rejection that carries neither value (a returned error pattern, the refusal of a commit or a save, which
     comes after every line was accepted and takes nothing off) is told from the command the exception names.
-  - *On Junos and PAN-OS* a push that brings `RollbackCommands` turns the automatic rollback off, and the lines of a
-    committing push are sent **and committed**; a refused or unconfirmed commit of them is `Rollback = Unknown`. With
-    `DiscardCandidateOnError` the discard stays and no rollback line is sent. A push without `RollbackCommands` is
-    discarded by the driver ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os), with the risks of both).
+  - *On Junos and PAN-OS* the automatic rollback stays on when the push brings `RollbackCommands`. A push that fails
+    before any commit of it is known to have succeeded never sends or commits the inverse lines: when Core discarded the
+    candidate the rollback is `NotNeeded`; when it did not (an unclean candidate, a read timeout, a refused commit
+    without a confirmed discard) the result is `Rollback = Unknown` with `RollbackAttempted = false`, and the message says
+    to read and discard the candidate. The lines are sent **and committed** only after a commit that succeeded, or when a
+    commit line is among the pushed lines (the lines before it are live); a refused or unconfirmed commit of them is
+    `Rollback = Unknown`. With `DiscardCandidateOnError` the discard stays and no rollback line is sent. A push without
+    `RollbackCommands` on an unclean candidate keeps the generic partial text. A commit whose outcome is unknown
+    bypasses the in-session rollback. The verification-failure rollback of the push workflow is unchanged. This is verified
+    by scripted tests only ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os), with the risks of both).
   - *On every other commit-model platform* the rollback lines are sent without a commit, so they reach only the
     candidate: the rollback is reported as attempted but not in effect (`RolledBack = false`, `Rollback = Unknown`, and
     `RollbackError` says that the lines were applied to the candidate only), so a result never claims a rollback that is

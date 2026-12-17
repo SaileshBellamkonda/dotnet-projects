@@ -355,7 +355,7 @@ direct `NetTiller.Core` caller has none. The table applies to a send that commit
 | Request | After a failed send on Junos or PAN-OS |
 |---|---|
 | No rollback commands | The automatic rollback above applies. |
-| Rollback commands | The automatic rollback is off. When the device accepted at least one line and what it holds is known, the commands are sent in the same session **and committed**. A refused or unconfirmed rollback commit reads as `Unknown`; a confirmed one reads as `RolledBack`, also when a later step failed. When no rollback runs (the cases in [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue): an unknown commit outcome or a deadline, for example), lines can stay pending. |
+| Rollback commands | The automatic discard applies as well, and the commands are sent only after a commit that succeeded. A push that fails before any commit of it is known to have succeeded never sends or commits them: when Core discarded the candidate the rollback reads as `NotNeeded`; when it did not (the candidate already held changes, a read timeout, a refused commit whose discard is not confirmed) the result is `Rollback = Unknown` with `RollbackAttempted = false`, and its message says to read the candidate and discard it. After a commit that succeeded, or when a commit line is among the pushed lines (the lines before it are live), the commands are sent in the same session **and committed**: a refused or unconfirmed rollback commit reads as `Unknown`, a confirmed one as `RolledBack`, also when a later step failed. When no rollback runs (the cases in [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue): an unknown commit outcome or a deadline, for example), lines can stay pending. |
 | Rollback commands and `DiscardCandidateOnError` | The discard stays and **no rollback command is sent**, also when the discard is unconfirmed or the failure is a read timeout, which discards nothing. |
 
 A send that does not commit (staged lines) is never rolled back automatically, and its rollback commands are not
@@ -375,9 +375,12 @@ committed.
 **Risks.**
 
 - **The rollback commit activates everything pending in the shared candidate**: the changes of other administrators
-  (deletions included) and accepted lines of the failed send that the rollback commands do not undo.
-- **Rollback commands are sent whole.** The inverse of a line that was never sent can delete configuration that was
-  there before, and a command that deletes a changed value removes it instead of restoring it.
+  (deletions included) and accepted lines of the send that the rollback commands do not undo. It happens only after a
+  commit that succeeded (or with a commit line among the pushed lines), never after a failure before the commit.
+- **Rollback commands are sent whole.** On a platform with no candidate, where the accepted lines are live, the inverse
+  of a line that was never sent can delete configuration that was there before. On Junos and PAN-OS the same holds only
+  for the post-commit rollback of a change that was fully applied, and a command that deletes a changed value removes it
+  instead of restoring it.
 - **Changes another administrator makes after the clean read are discarded** with the send. The shared candidate has
   no lock.
 - **PAN-OS may report a rollback commit that changes nothing** against the running configuration ("no changes") as

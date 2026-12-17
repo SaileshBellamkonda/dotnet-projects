@@ -217,7 +217,7 @@ push flow](orchestrations.md#the-push-flow-o6); the reference there is authorita
   flow](orchestrations.md#the-push-flow-o6)).
 - ⚠️ **Rollback lines are sent whole.** The count of lines the device holds only decides whether the rollback runs. The
   rollback lines are never trimmed to it, so they must be safe to run when only a prefix of the change is on the device
-  ([Config/Send](activities.md#configsend)).
+  (on Junos and PAN-OS they are sent only after a commit that succeeded; [Config/Send](activities.md#configsend)).
 - ⚠️ **A skip after a cut guard output cannot say whose change it is.** When the guard output was cut by the output limit,
   the applying activity's own guard decides, and its skip ends the push as `AlreadyApplied` without verification or
   save. Equal `BeforeSha256` and `AfterSha256` mean the change was there before the push. Different hashes mean the
