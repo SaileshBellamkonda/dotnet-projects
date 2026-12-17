@@ -52,7 +52,7 @@ with one is just another name.
 **Scoping by device family.** `NetTiller.Core` holds **one** built-in volatile-line pattern, `common.uptime-comment`,
 which applies to every device type (it drops `!`, `#` or `;` comment lines that carry an uptime). Every other
 platform-specific pattern is data of the vendor package of the platform: a volatile-line rule of a **config family**,
-put in force by the add verb of the package ([Vendor packages](07-driver-catalogue.md#vendor-packages)). A family is a name,
+put in force by the add verb of the package ([Vendor packages](07a-driver-catalogue.md#vendor-packages)). A family is a name,
 `ConfigFamilyId`: `FromName(name)` (lower-case letters, digits and underscores, starting with a letter), `None` (only
 the patterns that every platform shares) and `All` (the default of a description: the patterns of every family in
 force). A device type resolves to a family in this order:
@@ -109,7 +109,7 @@ lines of a platform that nothing else covers. All rules are plain records.
 | `AddSecretLineRule(SecretLineRule)` | `RemoveSecretLineRule` | `Pattern` (read-only); `Evidence`; built from a pattern or from a compiled `Regex` (`Expression`, for example a `[GeneratedRegex]`). A line that matches is masked, with the semantics of `SecretLinePatterns` (a named group `secret` is the masked part, otherwise the whole line). The rule sees the line as the built-in and stateful rules left it, without its terminator but with its trailing white space, so end an anchored pattern with `\s*$` and do not require a value that a built-in rule masks first. It never changes the hash, which covers the unredacted text. |
 | `AddStatefulSecretLineRule(StatefulSecretLineRule)` | `RemoveStatefulSecretLineRule` | `Name` (1 to 64 letters, digits, dots, hyphens or underscores); `Begin`, which makes one `IStatefulSecretLineScan` per redaction call. The scan sees each scanned line once (`Observe(line, indent)`) and may mask it (`Redact(line, indent)`), after the built-in rules and before the secret-line rules and patterns, for secrets that only earlier lines make recognizable. |
 | `AddConfigFamilyName(deviceType, family)`, `AddConfigFamilyPrefix(prefix, family)` | none | A name or prefix switch of the family resolution above. `All` is accepted. |
-| `AddBuiltInVolatileLineRules()` | `RemoveBuiltInVolatileLineRules()` | The group of the built-in volatile-line pattern ([default groups](02-projects-and-packages.md#default-groups)); removing it leaves every contributed rule in force. The group of the built-in redaction rules has no verb of its own and cannot be removed. |
+| `AddBuiltInVolatileLineRules()` | `RemoveBuiltInVolatileLineRules()` | The group of the built-in volatile-line pattern ([default groups](02a-layering-and-feature-model.md#default-groups)); removing it leaves every contributed rule in force. The group of the built-in redaction rules has no verb of its own and cannot be removed. |
 
 ```csharp
 services.AddNetTiller("NetTiller")

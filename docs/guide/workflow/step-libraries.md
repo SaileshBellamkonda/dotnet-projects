@@ -5,7 +5,7 @@
 > devices via NetTiller — without writing that integration code themselves. Covers what exists in
 > `src/workflow/Steps/{Data,Http,Mail,Ssh}/`, `src/servicenow/Workflow/`, and `src/nettiller/Workflow/Steps/` today,
 > library by library, plus how to add a new one following the same pattern. NetTiller's own steps and workflows are
-> covered in full, catalogue and all, by [`nettiller/11-workflow-steps.md`](../nettiller/11-workflow-steps.md#11-workflow-steps); this doc only places
+> covered in full, catalogue and all, by [`nettiller/11a-registration-and-step-catalogue.md`](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
 > it in the cross-product-exception pattern.
 >
 > **Out of scope**: general workflow/step/entity authoring — see [`docs/guide/workflow/authoring-guide.md`](authoring-guide.md). Engine,
@@ -452,7 +452,7 @@ needs `NetTiller.Workflow.Steps` alone.
 
 Full catalogue (every step and workflow, request/response DTOs, the failure taxonomy, replay-safety rules, and the
 commit-model safety guarantees) lives in [`nettiller/index.md`](../nettiller/index.md) — start at
-[§11 Workflow steps](../nettiller/11-workflow-steps.md#11-workflow-steps) and [§12 Workflows](../nettiller/12-workflows.md#12-workflows). This doc
+[§11 Workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps) and [§12 Workflows](../nettiller/12a-catalogue-replay-and-push-flow.md#12-workflows). This doc
 does not duplicate it.
 
 ## 8. OpsRotaPlus step contracts — no implementation yet

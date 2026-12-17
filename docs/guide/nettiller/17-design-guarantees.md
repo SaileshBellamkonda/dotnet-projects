@@ -6,31 +6,31 @@ The rules below are the invariants that `NetTiller.Core` and the protocol packag
 short statement, and the place where it is enforced: a test class, a scan in `test/architecture`, an analyzer or the
 code path itself; a rule that no test pins says so. Test classes are named without their namespace. The scenario sets
 that several implementations share ship in `NetTiller.Testing`, and three of them stay in `NetTiller.TestKit`
-([contract suites](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#contract-suites)). Two classes named `ChaosScenarioTests` provoke the races behind these rules: the
+(contract suites, `docs/dev/nettiller/testing.md`). Two classes named `ChaosScenarioTests` provoke the races behind these rules: the
 one of `NetTiller.Testing.Tests` drives engine rules of 17.1 on the manual clock
 ([section 13.14](13-testing-your-app.md#1314-using-the-testing-package-in-your-own-tests)), and the one of `NetTiller.Protocol.Ssh.Tests`, next
 to `SshFaultTests`, drives carrier rules of 17.2 over a real SSH connection to an in-process server. Where a topic has a
 section of its own, the rule is stated in a sentence or two and the section is linked. The rules of the workflow layer
-are in [section 11](11-workflow-steps.md#11-workflow-steps) and [section 12](12-workflows.md#12-workflows), those of the Durable Task layer in
+are in [section 11](11a-registration-and-step-catalogue.md#11-workflow-steps) and [section 12](12a-catalogue-replay-and-push-flow.md#12-workflows), those of the Durable Task layer in
 [`nettiller/durable-task/activities.md`](durable-task/activities.md), with the replay rules of the engine in [`dtfx/index.md`](../dtfx/index.md).
 
 ### 17.1 Engine invariants
 
-Contributor material, moved to [docs/dev/nettiller/design-rules.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/design-rules.md#171-engine-invariants).
+Contributor material, moved to `docs/dev/nettiller/design-rules.md`.
 
 ### 17.2 SSH carrier rules
 
-Contributor material, moved to [docs/dev/nettiller/design-rules.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/design-rules.md#172-ssh-carrier-rules).
+Contributor material, moved to `docs/dev/nettiller/design-rules.md`.
 
 ### 17.3 Engineering rules
 
-Contributor material, moved to [docs/dev/nettiller/design-rules.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/design-rules.md#173-engineering-rules).
+Contributor material, moved to `docs/dev/nettiller/design-rules.md`.
 
 ### 17.4 Behaviour invariants
 
 These are behaviours of the engine and its drivers that a caller can rely on. Those that belong to a platform alone
 (the prompts, pagers and questions of a family) are data of the platform descriptor and are described in
-[section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks); the behaviours that follow from the rules in 17.1 and 17.2 (settle
+[section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks); the behaviours that follow from the rules in 17.1 and 17.2 (settle
 windows, prompt assembly, client-first teardown, keep-alive, identity, pre-flight) are not repeated.
 
 #### A truncated read proves nothing
@@ -76,7 +76,7 @@ prompt counts only at the end of the text, so a banner that mentions the word is
 
 **Enforced by** `DialogLoginSafetyTests` (a password prompt that reappears is never answered again),
 `DialogLoginStateMachineTests`, `DialogLoginFlowTests`, `DialogLoginWindowTests` and by the live Telnet tier described
-in [section 13.6](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone).
+in section 13.6 of `docs/dev/nettiller/integration-tiers.md`.
 
 #### An expired password ends the open at once
 
@@ -96,7 +96,7 @@ password change of MikroTik RouterOS (`new password>`) is one of those questions
 The enable secret is typed once, and only when the question for it matched `EnableSpec.SecretPattern`, which must be
 anchored to the end of a line or of the text; a descriptor with an unanchored pattern is invalid. A lecture that merely
 mentions the word, such as the `sudo` text that says the password will not be visible, is therefore never taken for the
-question ([section 7.2](07-driver-catalogue.md#72-enable-secrets)). A device that asks again has refused the secret: the
+question ([section 7.2](07b-platform-notes-and-experimental-drivers.md#72-enable-secrets)). A device that asks again has refused the secret: the
 session leaves the question with the interrupt sequence of the terminal and reports the mode failure. When no prompt
 comes back, nothing more is written on that session. A question the session has no secret for is left the same way.
 
@@ -167,7 +167,7 @@ The workflow layer reports what is left on a device after a failed configuration
 had been applied, the inverse lines were sent and accepted, or the state is unknown. The value is derived from what
 the library reports (the lines the device accepted and still holds, whether the commit was confirmed, the impact of
 the failure) and never from message text, and a rollback that was sent and failed is unknown, not rolled back
-([section 11.4](11-workflow-steps.md#114-failure-taxonomy)).
+([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)).
 
 **Enforced by** `NetTillerConfigRollbackTests` in `NetTiller.Workflow.Steps.Tests` and `NetTillerFailureTests` in `NetTiller.Workflow.Tests`.
 
@@ -202,7 +202,7 @@ a package adds can only mask, and a redaction of command output that fails masks
 built-in rules know the forms of each platform family, some of them by the block a line sits in, and no verb takes them
 out; the hash covers the unredacted text, so a keyed hash (HMAC) is available as an opt-in
 ([section 5](05-configuration-utilities.md#5-configuration-utilities), [section 4.3](04a-client-and-sessions.md#43-configuration-snapshots), [section 9](09-security-model.md#9-security-model),
-[default groups](02-projects-and-packages.md#default-groups)).
+[default groups](02a-layering-and-feature-model.md#default-groups)).
 
 **Enforced by** `ConfigRedactorTests` (a corpus of samples is idempotent; lines that grow past the scan limit),
 `ConfigRedactorPlatformTests`, `ConfigSnapshotBuilderTests`, `ConfigHashKeyedTests` and `CommandOutputRedactionTests` (a
@@ -214,7 +214,7 @@ A structured parse failure is data: a reason and the fixed sentence of that reas
 the command or the exception of the parser; the chain adds the reasons only it can give (no parser registered, a
 parser that threw, input too large, a time bound). The `Error` of a CLI parser can quote a line of output, so the
 session keeps it in `CommandResult.ParseError` and never puts it in an exception message
-([section 4.4](04b-parsing.md#44-parsing-structured-output)).
+([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)).
 
 **Enforced by** `StructuredParseOutcomeTests`, `StructuredOutputParserChainTests` and the parser contract scenarios
 that `CliOutputParserAdapterContractTests` runs.
@@ -237,7 +237,7 @@ Device type detection sends only the read-only commands of the platform signatur
 the session setup of the hinted platform (paging, width) when the caller named one, and writes no configuration line;
 no setup is sent for a device that was not hinted, because a setup command of one platform means something else on
 another. The signatures are data of the registered platforms, every read and the whole run are bounded in time and in
-characters, and no message of the detector holds device text ([section 4.5](04b-parsing.md#45-device-type-detection)).
+characters, and no message of the detector holds device text ([section 4.5](04d-structured-chain-and-detection.md#45-device-type-detection)).
 
 **Enforced by** `SignatureDeviceTypeDetectorTests` and `BuiltInDetectionTests`, and by the code path of
 `SignatureDeviceTypeDetector`, which writes nothing but the signature commands and that setup.
@@ -256,7 +256,7 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   asynchronous carrier, no second carrier inside the package and no public seam for one. A different SSH stack replaces
   the whole `ssh` transport through `UseCustomProtocol`. No limit on the sessions of a process exists in the code, and
   no test measures a ceiling, so the number of reader threads is whatever a worker holds
-  ([section 17.2](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/design-rules.md#172-ssh-carrier-rules)).
+  (section 17.2 of `docs/dev/nettiller/design-rules.md`).
 - **No device limit shared between processes.** The coordinator that is the default counts the sessions of one service
   provider; the lease of another process is invisible to it, and its leases cannot be lost. A package or the host
   replaces it with `UseLeaseCoordinator`, or keeps the leases in an `IDeviceLeaseStore` with `UseLeaseStore`: the store
@@ -264,27 +264,27 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   scenario sets for both in `NetTiller.Testing`. The only store that ships, `InMemoryLeaseStore` of
   `NetTiller.Leasing.InMemory` (`UseInMemoryLeaseStore`), holds its leases in the process, so a limit that two processes
   share needs a store from a package or the host ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases),
-  [section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)).
+  [section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **Core ships seams and a reference policy; the rules are optional packages.** `NetTiller.Core` ships the contracts of
   the operation filter, the approval hook, the command policy (with the context and the actor of the call), the session
   write gate, the connection guard and the audit sink, a dry run for the command and configuration calls, and a
   reference command policy, a list of patterns without a built-in list of commands. A policy engine, dangerous-command
   lists, a callback approval, a hash-chained audit, a token bucket, a circuit breaker and a lockout guard come from
-  packages that a host adds one by one ([section 4.15](04d-governance-packages.md#415-optional-governance-packages)). Their limits are by design:
+  packages that a host adds one by one ([section 4.15](04h-governance-packages.md#415-optional-governance-packages)). Their limits are by design:
   - A text policy, a deny list and a rule engine are not authorisation. They judge the text that a caller sends, and a
-    device accepts abbreviations and aliases that a rule may not expect ([section 4.17](04d-governance-packages.md#417-dangerous-command-lists)).
+    device accepts abbreviations and aliases that a rule may not expect ([section 4.17](04h-governance-packages.md#417-dangerous-command-lists)).
   - The operation filter, the hook and the policy judge the call and the commands of its request, not what a caller does
     on an open session or inside `ExecuteAsync`. The write gate does, and it is asked once about an upload, but it does
     not see the commands and the channel of a file transfer, a download, what a capability provider writes on its own
-    channels, or everything a commit does ([section 4.8](04c-sessions-and-governance.md#48-operation-filters),
-    [section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate)).
-  - The actor is asserted by the caller and not verified ([section 4.10](04c-sessions-and-governance.md#410-the-actor-of-a-call)).
+    channels, or everything a commit does ([section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters),
+    [section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)).
+  - The actor is asserted by the caller and not verified ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)).
   - The audit events of the core are no chain: their sequence number has gaps. `NetTiller.Governance.AuditChain` chains
     the records it writes to a stream of the host, but a chain only shows that the lines the verifier reads agree with
-    one another; there is no signature, and the head has to be kept elsewhere ([section 10.7](10-telemetry-and-logging.md#107-audit-events),
-    [section 4.19](04d-governance-packages.md#419-the-hash-chained-audit)).
+    one another; there is no signature, and the head has to be kept elsewhere ([section 10.7](10c-health-and-audit.md#107-audit-events),
+    [section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)).
   - The guards of `NetTiller.Resilience` keep their state in memory, per process
-    ([section 4.20](04d-governance-packages.md#420-the-connection-guards-of-nettillerresilience)).
+    ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)).
 - **No configuration transaction in Core.** The commit models, candidate lifetimes and the commit, save and discard
   steps exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), but there is no API that loads, compares, commits, confirms and
   rolls back a candidate as one object; the three-state rollback outcome belongs to the workflow and Durable Task
@@ -296,7 +296,7 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   `MaxBufferedOutputLength`; nothing is streamed ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases)).
 - **Only the connect is repeated.** `NetTiller.Core` makes one connect attempt for each call; a policy, such as the one
   of `NetTiller.Resilience`, can repeat the connect, and a command, a configuration line or a transfer that fails is
-  never repeated by the library ([section 4.7](04c-sessions-and-governance.md#47-connect-retry-and-the-session-pool)).
+  never repeated by the library ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
 - **No inventory service, secret store or configuration archive.** The seams are `DeviceTarget`,
   `IDeviceInventorySource` (a file source and a configuration source ship; nothing merges sources),
   `IDeviceCredentialProvider`, `ISecretDecoder` and the configuration snapshot with its hash; the application resolves
@@ -327,7 +327,7 @@ Test-framework integration is out of scope.
 - **Quality tooling.** A property-testing library (a few tests draw seeded random input by hand today) and mutation
   testing, each to be tried first on the test runner of this repository; a metric collector for the tests of the
   instruments, which listen with hand-written listeners today; and a coverage gate on the changed lines with a floor of
-  90 percent, where the gate that exists is a ratchet on per-package minimums ([section 13.9](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#139-the-coverage-gate)).
+  90 percent, where the gate that exists is a ratchet on per-package minimums (section 13.9 of `docs/dev/nettiller/testing.md`).
   Three shared seams would also serve NETCONF and governance: one policy for the library's regular expressions (the
   linear-time engine and the length bounds are applied in several places today), a pin verifier for TLS certificates
   (the host-key pins are a detail of the SSH package) and a generic bounded inbox for messages (`TransportInbox` bounds
@@ -363,9 +363,9 @@ Test-framework integration is out of scope.
   environment variables and files only, and `NetTiller.Core` ships none. The same `ISecretDecoder` seam of
   `NetTiller.Core` would serve both; a vault decoder is one of the packages below.
 - **Packages with verbs on the seams.** Vendor driver and template packages, health checks, resilience, an in-memory
-  lease store, the governance features and the testing package ship ([section 2](02-projects-and-packages.md#2-projects-packages-and-layering)).
+  lease store, the governance features and the testing package ship ([section 2](02a-layering-and-feature-model.md#2-projects-packages-and-layering)).
   The following do not exist; each would be a package under `src/nettiller/` whose verbs supply one seam of
-  [the feature model](02-projects-and-packages.md#the-feature-model):
+  [the feature model](02a-layering-and-feature-model.md#the-feature-model):
   - secret decoders for Key Vault and Vault;
   - inventory sources for NetBox and Nautobot (REST), each implementing `IDeviceInventorySource` and reading its token
     from its own options, never from the entry;
@@ -382,7 +382,7 @@ Test-framework integration is out of scope.
 - **Drivers for other platforms.** AireOS, SmartAX, ScreenOS and the `hp_procurve` and `dell_force10` families have no
   driver; a package or a host can add one ([section 14](14-adding-a-platform.md#14-adding-a-driver)).
 - **A contribution path for the built-in redaction rows.** The built-in redaction rows of the vendor families stay in
-  `NetTiller.Core` (the exceptions of the [Core boundary](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/architecture.md#core-boundary)), because no public path reproduces their
+  `NetTiller.Core` (the exceptions of the Core boundary, `docs/dev/nettiller/architecture.md`), because no public path reproduces their
   output. A package adds rules of its own, which run next to the built-in ones.
 
 **Coordination**
@@ -391,7 +391,7 @@ Test-framework integration is out of scope.
   lives outside the process: PostgreSQL and Redis stores, and configuration steps that take a fail-closed lease and
   return the fence. The store contract (`IDeviceLeaseStore`), the coordinator over it (a renewing heartbeat, fail closed
   for changes and open for reads, the lost lease), `UseLeaseStore` and `AddStoreBackedCoordinator` are in
-  `NetTiller.Core` ([section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)), the contract suite for stores is in
+  `NetTiller.Core` ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)), the contract suite for stores is in
   `NetTiller.Testing`, and `InMemoryLeaseStore` (`UseInMemoryLeaseStore`) is in `NetTiller.Leasing.InMemory`. So a backend
   is a class that passes the store scenarios; no backend that crosses processes and no step that returns the fence
   exists. Intended homes: `NetTiller.Leasing.PostgreSQL` and `NetTiller.Leasing.Redis`.
@@ -399,8 +399,8 @@ Test-framework integration is out of scope.
 **Governance**
 
 - **Rules and integrations that no package has.** The governance packages and the guards of `NetTiller.Resilience` ship
-  ([section 4.15](04d-governance-packages.md#415-optional-governance-packages) to
-  [section 4.20](04d-governance-packages.md#420-the-connection-guards-of-nettillerresilience)). Missing are a time condition for a change window;
+  ([section 4.15](04h-governance-packages.md#415-optional-governance-packages) to
+  [section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)). Missing are a time condition for a change window;
   an approval that waits for a workflow event or a ticket system (the callback approval calls a delegate, and nothing
   waits or persists); signing of an audit chain and anchoring of its head outside the destination; guard state that
   processes share; deny lists for `generic` and `frr`; and a check of the library deny lists marked `Unverified`. A new

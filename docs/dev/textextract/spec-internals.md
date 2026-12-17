@@ -161,7 +161,7 @@ read into one model: a record is an ordered list of cells; a cell is a text or a
    is how the recorded outputs, and the converted templates (`placeholder "None"`), represent it. This mapping is part of the
    definition, not a test-side adjustment.
 6. In a template-set result a column may be a list in some records and an empty string in others (rows without a partner,
-   §3.11); the comparison simply follows rules 3 and 5.
+   §3.11); the comparison follows rules 3 and 5.
 
 ### 12.1 The package and its place in the layering
 
@@ -210,7 +210,7 @@ converter, never by hand: the refresh script (§12.7) passes it a platform file 
 
 - **Location and embedding.** Every file of a vendor folder except `.gitattributes` is embedded in the vendor package as a
   resource `templates/<name>`, which the template packs of the package read through `EmbeddedTemplateSource`. The packs,
-  their ids and their verbs are in [`nettiller/04b-parsing.md`, template packs](../../guide/nettiller/04b-parsing.md#template-packs).
+  their ids and their verbs are in [`nettiller/04b-parsing-templates.md`, template packs](../../guide/nettiller/04b-parsing-templates.md#template-packs).
 - **Platform files.** `bundle-platforms.txt` inside each vendor folder lists the template platforms of the drivers of that
   vendor, one per line, with `#` comments; a name for which the collection has no entry is marked `no-templates`
   (`cisco_xe` and `cisco_ioswlc` fall back to `cisco_ios`, and `huawei_vrpv8` to `huawei_vrp`). The shared

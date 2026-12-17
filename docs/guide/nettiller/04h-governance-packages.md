@@ -14,13 +14,13 @@ without them.
 | `NetTiller.Governance.DenyLists` | `AddDangerousCommandLists`, `UpdateDangerousCommandLists`, `RemoveDangerousCommandLists` (`IDriversBuilder`) | A list per platform, a command policy and a session write gate | `extension.<platform>.dangerous-commands`; `NetTiller:Governance:DenyLists` | [4.17](#417-dangerous-command-lists) |
 | `NetTiller.Governance.Approval` | `AddCallbackApproval`, `RemoveCallbackApproval` (`IGovernanceBuilder`) | An approval hook over a delegate of the host | `callback-approval`; none | [4.18](#418-callback-approval) |
 | `NetTiller.Governance.AuditChain` | `AddHashChainedAudit`, `RemoveHashChainedAudit` (`IGovernanceBuilder`) | A hash-chained audit sink | `hash-chained-audit`; `NetTiller:Governance:AuditChain` | [4.19](#419-the-hash-chained-audit) |
-| `NetTiller.Resilience` | `Add...`, `Update...`, `Remove...` for `TokenBucket`, `CircuitBreaker` and `LockoutGuard` (`IGovernanceBuilder`); `UseConnectRetryPolicy`, `UpdateConnectRetry` (`INetTillerBuilder`) | Three connection guards, and the connect retry | `token-bucket`, `circuit-breaker`, `lockout-guard`; no section for the guards | [4.20](#420-the-connection-guards-of-nettillerresilience), [4.7](04c-sessions-and-governance.md#47-connect-retry-and-the-session-pool) |
+| `NetTiller.Resilience` | `Add...`, `Update...`, `Remove...` for `TokenBucket`, `CircuitBreaker` and `LockoutGuard` (`IGovernanceBuilder`); `UseConnectRetryPolicy`, `UpdateConnectRetry` (`INetTillerBuilder`) | Three connection guards, and the connect retry | `token-bucket`, `circuit-breaker`, `lockout-guard`; no section for the guards | [4.20](#420-the-connection-guards-of-nettillerresilience), [4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool) |
 
 Every governance and guard verb belongs to the whole container, so a call from the builder of a keyed domain applies to every
 credential domain, which the feature log records as information. The connect retry verbs are the exception: they belong to a
 credential domain. A feature is added once. For the verbs on `IGovernanceBuilder`, a `Remove` of something that is not in force is
 information and an `Update` of something that is not in force is a problem that fails the start of the host
-([section 2](02-projects-and-packages.md#2-projects-packages-and-layering)). The owner recorded in the feature log is the name of the package
+([section 2](02a-layering-and-feature-model.md#2-projects-packages-and-layering)). The owner recorded in the feature log is the name of the package
 (`GoldBull.NetTiller.Resilience` for the guards).
 
 ```csharp
@@ -45,8 +45,8 @@ platform; the policy and gate of the deny lists stay registered and allow a plat
 `NetTiller.Governance.PolicyEngine` (namespace `GoldBull.NetTiller.Governance.PolicyEngine`) decides by role, device type, site,
 operation and command text whether a command is allowed, denied or allowed only after approval. `AddPolicyEngine()` registers one
 rule set as both a command policy and a session write gate, so the same rules judge the client calls
-([section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)) and the text a session writes
-([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate)). `UpdatePolicyEngine` changes the options and `RemovePolicyEngine` takes out what
+([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)) and the text a session writes
+([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)). `UpdatePolicyEngine` changes the options and `RemovePolicyEngine` takes out what
 the other two registered.
 
 ```csharp
@@ -111,7 +111,7 @@ session that no client call serves) meets restrictions (deny, require approval) 
 does not meet allowances that have one.
 
 **Approval.** A require-approval verdict at the pre-flight goes to the approval hooks, which must confirm the code
-([section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)). The write gate then allows a write that needs approval only when the code
+([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)). The write gate then allows a write that needs approval only when the code
 of its rule is among the approved codes of the call, and otherwise refuses it with `policy.approval-not-granted`; a denial is
 reported before a missing approval. A require-approval write is therefore always refused where no policy asked first: in
 `ExecuteAsync` (which stands for a step of the product), on a session opened by hand or leased, and for an upload, which is gated
@@ -196,7 +196,7 @@ public delegate ValueTask<ApprovalDecision?> ApprovalCallback(DeviceOperationCon
 
 `AddCallbackApproval(callback)` and `RemoveCallbackApproval()` are on `IGovernanceBuilder`. There are no options and no
 configuration section; the time limit is `NetTillerOptions.ApprovalTimeout`. The hook behaves as any approval hook
-([section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)):
+([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)):
 
 - The callback is asked for every operation kind, reads included, with an empty `ApprovalReasonCodes` when no policy asked for
   approval. `Execute` is asked once with no command counted, and work on an open session is not asked. It sees no command text, so
@@ -221,7 +221,7 @@ replace its callback.
 ### 4.19 The hash-chained audit
 
 `NetTiller.Governance.AuditChain` (namespace `GoldBull.NetTiller.Governance.AuditChain`) is an audit sink
-([section 10.7](10-telemetry-and-logging.md#107-audit-events)) that writes each event as one line of a chain of hashes, so that an edit of the file can be
+([section 10.7](10c-health-and-audit.md#107-audit-events)) that writes each event as one line of a chain of hashes, so that an edit of the file can be
 found.
 
 ```csharp
@@ -300,7 +300,7 @@ in-memory count.
 
 ### 4.20 The connection guards of NetTiller.Resilience
 
-`NetTiller.Resilience` ships three connection guards ([section 4.12](04c-sessions-and-governance.md#412-the-connection-guard)), each added, tuned and removed with
+`NetTiller.Resilience` ships three connection guards ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)), each added, tuned and removed with
 its own verbs on `IGovernanceBuilder`, in the namespaces `GoldBull.NetTiller.Resilience.TokenBucket`, `.CircuitBreaker` and
 `.Lockout`. A refusal is an ordinary guard refusal, and several guards are asked in the order they were added. The guards have **no
 configuration section**: set their options with the `Update` verb or `services.Configure<TOptions>`; they are validated when the host
@@ -416,4 +416,4 @@ changes a decision and never loses a state change: counting and logging are sepa
 the other (only `OutOfMemoryException` is not caught).
 
 The connection guard scenarios of `NetTiller.TestKit` run against all three guards
-([section 13.2](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)).
+(section 13.2 of `docs/dev/nettiller/testing.md`).

@@ -48,4 +48,4 @@ it, removal of the last records cannot be detected. Use one writer for each dest
 
 ## Documentation
 
-[Governance packages guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/04d-governance-packages.md)
+[Governance packages guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/04h-governance-packages.html)

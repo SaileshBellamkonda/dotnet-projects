@@ -38,4 +38,4 @@ This package contains no templates. Without a pack, a directory or a provider, n
 
 ## Documentation
 
-[Parsing guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/04b-parsing.md)
+[Parsing guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/04b-parsing-templates.html)

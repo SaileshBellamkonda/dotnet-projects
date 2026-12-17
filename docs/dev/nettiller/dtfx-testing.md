@@ -65,7 +65,7 @@ that pin the harness and the replay:
 
 The other classes of the project: `OrchestrationCatalogTests` (names, versions, conventions and registration),
 `OrchestrationDtoSerializationTests` and `DeviceDtoSerializationTests` (round trips through the typeless converter and
-the shape rule of [DTO conventions](../../guide/nettiller/durable-task/activities.md#dto-conventions)), `NetTillerActivityContractTests`, `NetTillerFailureTests`,
+the shape rule of [DTO conventions](../../guide/nettiller/durable-task/activities-conventions.md#dto-conventions)), `NetTillerActivityContractTests`, `NetTillerFailureTests`,
 `NetTillerFailureSurfacingTests`, `DeviceRequestValidationTests`, `CommitPushDtoTests`, `CommitTimeoutContractTests`,
 `OrchestrationRepeatedRegistrationTests`, the
 orchestration classes of `Orchestrations/` (device and fleet runs, push, push output limit and rollback states, the

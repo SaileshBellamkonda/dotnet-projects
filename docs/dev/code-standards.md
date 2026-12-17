@@ -107,7 +107,7 @@ General code quality follows the `dotnet:csharp` skill. This repository adds the
 
 - Infrastructure implementations are `internal`.
 - NetTiller features register as verbs on its feature builders, not as `Add{Feature}` service extensions:
-  [`nettiller/02-projects-and-packages.md`](../guide/nettiller/02-projects-and-packages.md#the-feature-model).
+  [`nettiller/02a-layering-and-feature-model.md`](../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model).
 - Where log methods live: [`logging.md`](logging.md#16-where-log-methods-live).
 
 ---
@@ -235,7 +235,7 @@ Extension method classes are always declared `static partial class`.
   `nettiller/Workflow/Steps/`) is the other: `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, and
   `NetTiller.Workflow.Steps` each reference `Workflow` for the same reason, while `NetTiller.Core`, the
   `NetTiller.Protocol.*` packages and `NetTiller.Templates.TextExtract` (the standalone product) stay clear of it entirely — see
-  [`docs/guide/nettiller/02-projects-and-packages.md`](../guide/nettiller/02-projects-and-packages.md#2-projects-packages-and-layering). Storage
+  [`docs/guide/nettiller/02a-layering-and-feature-model.md`](../guide/nettiller/02a-layering-and-feature-model.md#2-projects-packages-and-layering). Storage
   providers live under `workflow/Store/` (e.g. `Workflow.Store.PostgreSQL`).
 - Payload serialization goes through the engine's `IPayloadSerializer`: take it from DI or from the run context;
   `JsonPayloadSerializer.Default` is the fallback where neither exists. A custom serializer must keep payloads JSON: see

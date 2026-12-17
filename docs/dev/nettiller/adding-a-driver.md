@@ -48,10 +48,10 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
    (`AristaDriverExtensions`); family name and prefix switches stay, because no verb removes one.
    `test/nettiller/Acme/AcmeConfigData.cs` contributes such data from an assembly that `NetTiller.Core` grants nothing.
    Then reference the project from the umbrella package and add the verbs to
-   `AddDefaultDrivers` and `RemoveDefaultDrivers` ([the umbrella package](../../guide/nettiller/02-projects-and-packages.md#the-umbrella-package)), unless the package is
-   [experimental](../../guide/nettiller/07-driver-catalogue.md#74-experimental-drivers): then the default verbs leave it out. Templates, when the
+   `AddDefaultDrivers` and `RemoveDefaultDrivers` ([the umbrella package](../../guide/nettiller/02a-layering-and-feature-model.md#the-umbrella-package)), unless the package is
+   [experimental](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers): then the default verbs leave it out. Templates, when the
    platform has them, are a folder `templates` of the project with verbs of their own on `ITemplatesBuilder`
-   ([template packs](../../guide/nettiller/04b-parsing.md#template-packs)).
+   ([template packs](../../guide/nettiller/04b-parsing-templates.md#template-packs)).
 
    The device type keys are **derived** from the descriptor: the name and every alias are registered, and nothing else.
    A key names a platform and no protocol; the protocols that reach it are those whose login style its `AcceptedLogins`
@@ -71,7 +71,7 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
    | Commit | a configuration mode needs a commit model other than `None`; `None` and `Immediate` carry no candidate settings; a candidate platform declares a lifetime, a commit command and a positive success marker (a pattern, or an empty reply that means success); the comment, trial and check features are declared exactly when their templates (or check markers) are set; `DiscardsAll` needs a session-private candidate or a discard on exit; a discard on entry or exit needs a discard command unless the candidate is session-private; the block-aware reject model does not belong to a candidate platform |
    | Error patterns | `Origin` and `Source` are mandatory; the scope must exist on the platform (`ConfigLine` needs a configuration mode, `Commit` a candidate model, `Save` a save) |
    | Save | a save that runs in a configuration mode needs one; a confirmation needs its question pattern |
-   | Extensions | a key follows the grammar of [the feature model](../../guide/nettiller/02-projects-and-packages.md#the-feature-model), no value is `null`, each value reports the key it is held under and validates itself under `Extensions[<key>]`. The port-state profile (`PortStateProfile`, [the profiles package](../../guide/nettiller/02-projects-and-packages.md#the-profiles-package)) checks that the status command and every diagnostic command are one line and contain the placeholder `{interface}`, and the first diagnostic command is the status command; every shutdown and no-shutdown line is one line and at least one of each list contains the placeholder; a profile that supports remediation lists both; every pattern compiles with the options of the linear-time engine (non-backtracking, anchors at every line, invariant culture; so no lookaround or backreference) and does not match the empty string; the name pattern has a group called `name`; each device type in `ExceptDeviceTypes` is non-blank, carries no `_ssh` or `_telnet` suffix (ignoring case) and is listed once. That the diagnostics are read-only is a check of the tests of the profiles package |
+   | Extensions | a key follows the grammar of [the feature model](../../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model), no value is `null`, each value reports the key it is held under and validates itself under `Extensions[<key>]`. The port-state profile (`PortStateProfile`, [the profiles package](../../guide/nettiller/02c-third-party-package-and-standalone-guarantee.md#the-profiles-package)) checks that the status command and every diagnostic command are one line and contain the placeholder `{interface}`, and the first diagnostic command is the status command; every shutdown and no-shutdown line is one line and at least one of each list contains the placeholder; a profile that supports remediation lists both; every pattern compiles with the options of the linear-time engine (non-backtracking, anchors at every line, invariant culture; so no lookaround or backreference) and does not match the empty string; the name pattern has a group called `name`; each device type in `ExceptDeviceTypes` is non-blank, carries no `_ssh` or `_telnet` suffix (ignoring case) and is listed once. That the diagnostics are read-only is a check of the tests of the profiles package |
    | Timing, detection | waiting times are positive and settle times lie between zero and 10 s; a detection priority is 1 to 99 |
 
 7. **Write the detection signatures and the error patterns.** A `DetectionSignature` is a `Command` and a `Pattern`
@@ -80,7 +80,7 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
    system of the same host kind prints. The highest priority that matched scores the platform, and a score at or above
    `DeviceTypeDetectionOptions.EarlyStopAccuracy` (90 by default, `SPECIFIC_PRIORITY`) ends detection. The pattern must not be fooled by the
    prompt that ends the reply. The detector reads the signatures of every registered platform
-   ([section 4.5](../../guide/nettiller/04b-parsing.md#45-device-type-detection)), so a platform without signatures is never detected. An `ErrorPattern` is
+   ([section 4.5](../../guide/nettiller/04d-structured-chain-and-detection.md#45-device-type-detection)), so a platform without signatures is never detected. An `ErrorPattern` is
    evaluated case-exactly against the reply of the command its scope names, with the echo and the prompt taken away:
    anchor it to the start of a line (`^`, `RegexOptions.Multiline`) and name the rejection, not the word "error". Name
    the evidence in `Source` and its quality in `Origin`: `Capture` (taken from a real device or lab image),
@@ -156,9 +156,9 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
     a `templates` folder that holds `NTC_TEMPLATES_VERSION` packs the ntc-templates notice automatically; list the folder
     in `ThirdPartyNoticeRules.VendoredTemplateFolders` and add the vendor to the table of
     `scripts/pwsh/Sync-NtcTemplates.ps1`.
-11. **Update the documentation.** Add the platform to the catalogue and the [vendor packages](../../guide/nettiller/07-driver-catalogue.md#vendor-packages) table of
-    [section 7](../../guide/nettiller/07-driver-catalogue.md#7-driver-catalogue) (with the counts), its quirks to
-    [section 7.1](../../guide/nettiller/07-driver-catalogue.md#71-platform-notes-and-quirks), its commit rows to [section 8](../../guide/nettiller/08-commit-model-safety.md#8-commit-model-safety) for a
-    candidate platform, and its pack to [template packs](../../guide/nettiller/04b-parsing.md#template-packs). For Port/Down the profile on the descriptor is
+11. **Update the documentation.** Add the platform to the catalogue and the [vendor packages](../../guide/nettiller/07a-driver-catalogue.md#vendor-packages) table of
+    [section 7](../../guide/nettiller/07a-driver-catalogue.md#7-driver-catalogue) (with the counts), its quirks to
+    [section 7.1](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks), its commit rows to [section 8](../../guide/nettiller/08-commit-model-safety.md#8-commit-model-safety) for a
+    candidate platform, and its pack to [template packs](../../guide/nettiller/04b-parsing-templates.md#template-packs). For Port/Down the profile on the descriptor is
     all that is needed: the workflow and the orchestration read it through the `Port/Profile` step and activity from the
-    driver registry of the worker ([section 12.7](../../guide/nettiller/12-workflows.md#127-port-down-diagnosis-and-remediation-portdown)).
+    driver registry of the worker ([section 12.7](../../guide/nettiller/12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)).

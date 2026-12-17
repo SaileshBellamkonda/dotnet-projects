@@ -316,7 +316,7 @@ workflow after one attempt, a server that is merely full does not, and the faile
 independent witness of how often the worker tried).
 
 **The `Port/Down` matrices.** Two suites run the real `NetTiller/Port/Down` workflow, the real steps and drivers and a
-real SSH server ([section 12.7](../../guide/nettiller/12-workflows.md#127-port-down-diagnosis-and-remediation-portdown)); they differ in where the interface
+real SSH server ([section 12.7](../../guide/nettiller/12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)); they differ in where the interface
 state lives.
 
 - *Simulated devices* (`Fixtures/Ports`, the `PortDown/PortDownSimulated*Tests` classes; no container beyond the shared

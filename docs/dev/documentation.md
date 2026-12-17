@@ -41,6 +41,13 @@ Large documents are split by chapter, and every chapter keeps its number: `## 7.
 references ("section 7.1"), anchors and the code comments that cite section numbers and test-vector ids stay valid that
 way. Do not renumber headings, and treat a heading text as a public anchor: rename it only together with every link to it.
 
+A chapter that outgrows its page (about 600 lines) is cut at heading boundaries into pages in the same folder. The page
+file names carry the chapter number and a letter in reading order (`04a`, `04b`, ...), so a number is never used twice, and the
+`toc.yml` and the chapter list of the folder's `index.md` label each page with the sections it holds (`4.9-4.11`). The
+first page of a split chapter keeps the chapter's opening text and a pointer for every heading that moved.
+The guide chapters of NetTiller (`docs/guide/nettiller/`) are split this way; the Durable Task pages beside them use
+a `-` suffix instead of a letter, as they carry no chapter numbers.
+
 When a section moves from one page to another, the old page keeps a pointer: the identical heading line and one line
 with the link, for example:
 

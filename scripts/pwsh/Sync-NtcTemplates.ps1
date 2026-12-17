@@ -38,7 +38,7 @@
 	as they are). The curated set itself is not changed: fixtures that upstream adds are not picked up. A fixture that
 	does not exist at the tag any more stops the script before anything is written; -DropMissingFixtures removes it (both
 	files of the raw/yml pair) instead, and -SkipFixtures leaves the fixtures alone. After a tag bump run the full
-	conformance set (NTC_TEMPLATES_TESTS_DIR=<clone>/tests, see docs/guide/nettiller/04b-parsing.md): every fixture has to pass.
+	conformance set (NTC_TEMPLATES_TESTS_DIR=<clone>/tests, see docs/guide/nettiller/04b-parsing-templates.md): every fixture has to pass.
 
 	After the staging the script runs the converter application (src/apps/Cli/TextExtract) over the staged directory and
 	writes the bundles of the TextExtract engine, the converted templates, the catalog, the licence and the version file

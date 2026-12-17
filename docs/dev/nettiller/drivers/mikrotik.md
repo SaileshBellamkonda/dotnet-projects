@@ -10,7 +10,7 @@ The MikroTik package (`src/nettiller/Drivers/MikroTik`) has one platform, Router
 | RouterOS 6 and hardware routers | none | references only |
 
 The driver was also built against captures of RouterOS 7.23.8; those are kept with the test kit and are described in the
-[driver catalogue](../../../guide/nettiller/07-driver-catalogue.md). This page shows the 7.24.8 recording only.
+[driver catalogue](../../../guide/nettiller/07a-driver-catalogue.md). This page shows the 7.24.8 recording only.
 
 ## References
 

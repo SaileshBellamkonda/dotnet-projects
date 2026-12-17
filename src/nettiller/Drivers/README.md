@@ -5,9 +5,9 @@ Huawei, Juniper, Linux, MikroTik, Nokia, Palo Alto Networks and VyOS) and adds o
 excepted, with one call. Choose it
 for a mixed fleet; to keep an application small, reference only the vendor packages you need.
 
-**Experimental** (Huawei drivers) — the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+**Experimental** (Huawei drivers): the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
 The default verbs leave them out. Add them with `AddHuaweiDrivers` (templates: `AddHuaweiTemplates`), which raise
-`GBNP0001` until you opt in: [experimental drivers](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/07-driver-catalogue.md#74-experimental-drivers).
+`GBNP0001` until you opt in: [experimental drivers](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/07b-platform-notes-and-experimental-drivers.html#74-experimental-drivers).
 
 ## Install
 
@@ -40,4 +40,4 @@ Drivers do not add templates: call `AddDefaultTemplates` if you parse output.
 
 ## Documentation
 
-[Driver catalogue (including how far each platform is verified)](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/07-driver-catalogue.md)
+[Driver catalogue (including how far each platform is verified)](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/07a-driver-catalogue.html)

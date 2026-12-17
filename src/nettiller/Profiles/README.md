@@ -44,4 +44,4 @@ builder.Services
 
 ## Documentation
 
-[Projects and packages guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/02-projects-and-packages.md)
+[Projects and packages guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/02a-layering-and-feature-model.html)

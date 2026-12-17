@@ -50,4 +50,4 @@ third-party notice.
 
 ## Documentation
 
-[Driver catalogue (including how far each platform is verified)](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/07-driver-catalogue.md)
+[Driver catalogue (including how far each platform is verified)](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/07a-driver-catalogue.html)

@@ -6,7 +6,7 @@ A platform is data. Adding one means writing a `PlatformDescriptor`, a `DeviceDr
 base class, and a verb that registers the two. The driver overrides something only for the behaviour that data cannot
 express. Everything else (session setup, modes, rejection detection, commit, save, configuration retrieval, detection,
 the login dialog) is run by the engine from the descriptor. `NetTiller.Core` ships the generic platform only; every other
-platform that NetTiller ships comes from a vendor package ([Vendor packages](07-driver-catalogue.md#vendor-packages)).
+platform that NetTiller ships comes from a vendor package ([Vendor packages](07a-driver-catalogue.md#vendor-packages)).
 
 ### 14.1 What a descriptor expresses and what needs a hook
 
@@ -27,7 +27,7 @@ platform that NetTiller ships comes from a vendor package ([Vendor packages](07-
 | Save, with or without a confirmation question | `SaveSpec` | `cisco_ios`, `huawei` |
 | The commands that read the configuration, and the lines of the reply that are no part of it | `ConfigRetrievalSpec` | `cisco_ios`, `mikrotik_routeros` |
 | Waiting times | `TimingSpec` | no vendor platform changes the default waits for configuration retrieval, save, preparation and commit |
-| Typed data of a use case built on NetTiller, which Core carries, validates and merges but does not read: what the port-down flow needs of a platform (the commands that read and change the state of an interface, the patterns that read their output, the aliases the profile does not apply to) | `Extensions` (`IPlatformExtension` values under their keys; `WithExtension`, `TryGetExtension<T>`); the port-state profile is a `PortStateProfile` of `NetTiller.Profiles` under `port-state` ([The profiles package](02-projects-and-packages.md#the-profiles-package)) | each of the 15 vendor platforms carries a profile (`huawei_vrpv8` the one of `huawei`); `generic` carries none, and the profile of `cisco_ios` does not apply to `cisco_ioswlc` (`ExceptDeviceTypes`) |
+| Typed data of a use case built on NetTiller, which Core carries, validates and merges but does not read: what the port-down flow needs of a platform (the commands that read and change the state of an interface, the patterns that read their output, the aliases the profile does not apply to) | `Extensions` (`IPlatformExtension` values under their keys; `WithExtension`, `TryGetExtension<T>`); the port-state profile is a `PortStateProfile` of `NetTiller.Profiles` under `port-state` ([The profiles package](02c-third-party-package-and-standalone-guarantee.md#the-profiles-package)) | each of the 15 vendor platforms carries a profile (`huawei_vrpv8` the one of `huawei`); `generic` carries none, and the profile of `cisco_ios` does not apply to `cisco_ioswlc` (`ExceptDeviceTypes`) |
 | Detection probes | `DetectionSignature` | every platform except `generic` |
 
 `PlatformDescriptor.Validate()` reports every problem with a fixed text under the member path. The members that
@@ -95,7 +95,7 @@ use is open to a host and to a third-party package too; `DriverSpiSurfaceTests` 
 
 The static building blocks and wrappers that take a `CancellationToken` take it last, with `= default`
 (`SendLineAsync(context, line, stops, timeout, forceEcho = false, cancellationToken = default)`).
-`CommitWithAsync` asks the [session write gate](04c-sessions-and-governance.md#411-the-session-write-gate) about the commit, with its comment and the
+`CommitWithAsync` asks the [session write gate](04f-approval-actor-and-write-gate.md#411-the-session-write-gate) about the commit, with its comment and the
 `CommitDetail` the driver passes; `RunDriverAsync<T>` asks no gate, and with `NetTillerOptions.RedactCommandOutput` on it
 refuses an operation whose result is not a `string`. From the first write of such an operation that holds more than white
 space, no failure of it is retriable, because the session cannot tell which write changes the device.
@@ -126,7 +126,7 @@ partial commits) this way; the option records are internal to those packages, so
 
 ### 14.2 Steps in the library
 
-Contributor material, moved to [docs/dev/nettiller/adding-a-driver.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/adding-a-driver.md#142-steps-in-the-library).
+Contributor material, moved to `docs/dev/nettiller/adding-a-driver.md`.
 
 ### 14.3 Adding a platform from a host application
 
@@ -182,7 +182,7 @@ internal static class AcmeOsPlatform
 
 The registration goes in the host's startup code and registers the key `acme_os`. The descriptor names no login style,
 so it has the default, `[TransportAuthenticated]`, and SSH reaches it. `AddDefaultDrivers` is optional here; it is the
-verb of the [umbrella package](02-projects-and-packages.md#the-umbrella-package) that adds the shipped vendor drivers, the
+verb of the [umbrella package](02a-layering-and-feature-model.md#the-umbrella-package) that adds the shipped vendor drivers, the
 experimental ones excepted:
 
 ```csharp
@@ -212,39 +212,39 @@ constructor call (the minimal descriptor that the driver of `NetTillerParsePlatf
   (the validation of the options reports them), command sets included. The builder of the registry is internal, so such
   a registry is in practice `DeviceDriverRegistry.Default`, which holds the generic platform only.
 - **Workers.** `AddNetTillerSteps` and `AddNetTillerActivities` do not return the NetTiller builder, so a worker host also
-  calls `AddNetTiller(...).ConfigureDrivers(...)` ([section 11](11-workflow-steps.md#11-workflow-steps)). Both make the host fail at start
+  calls `AddNetTiller(...).ConfigureDrivers(...)` ([section 11](11a-registration-and-step-catalogue.md#11-workflow-steps)). Both make the host fail at start
   when only the generic drivers are registered; a platform of the host counts as a driver beyond them.
 - **Telnet.** Add `InBandDialog` to `AcceptedLogins` (`[TransportLoginStyle.TransportAuthenticated,
   TransportLoginStyle.InBandDialog]` keeps SSH) and describe the login in `DialogLogin`; without a `DialogLogin` the
   platform is reached raw. There is no second key: a credential domain that selected `UseTelnetProtocol` reaches the
-  platform as `acme_os` over Telnet, and the Telnet gate of [section 7](07-driver-catalogue.md#7-driver-catalogue) applies.
+  platform as `acme_os` over Telnet, and the Telnet gate of [section 7](07a-driver-catalogue.md#7-driver-catalogue) applies.
 - **A transport of a package.** The platform keeps its one key and accepts the transport when `AcceptedLogins` holds the
   login style of its `TransportDescriptor`. The package selects its transport with
   `UseCustomProtocol(owner, descriptor, factory)`, which is all it takes to use it; the port is given by the caller
-  unless a default is declared, and no Telnet gate applies ([the seams](02-projects-and-packages.md#the-seams),
-  [A host, end to end](02-projects-and-packages.md#a-host-end-to-end)).
+  unless a default is declared, and no Telnet gate applies ([the seams](02b-seams-and-a-host.md#the-seams),
+  [A host, end to end](02b-seams-and-a-host.md#a-host-end-to-end)).
 - **File transfer** names a command set by `FileTransferPlatform`: `linux` or `cisco_ios`, which the Linux and Cisco IOS
   add verbs register, or one the host registers in the same callback as the driver with
   `drivers.AddFileTransferCommandSet(new AcmeOsFileTransferCommandSet())` ([section 6](06-file-transfer.md#6-file-transfer), **A command set
   for another platform**).
 - **Templates.** `TemplatePlatform` names the platform whose templates the driver uses and `TemplateFallbackPlatforms`
   the platforms tried after it; a driver that wants other fallbacks overrides `DeviceDriver.GetTemplatePlatforms`
-  ([section 4.4](04b-parsing.md#44-parsing-structured-output)). The shipped packs cover the shipped platforms only, so a host that
+  ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)). The shipped packs cover the shipped platforms only, so a host that
   registers a driver for another one (`hp_procurve`, `dell_force10`, ...) brings its own templates to
-  `UseTextExtractTemplates`: a [template pack](04b-parsing.md#template-packs), or `TemplateDirectory` or `Providers`
-  ([template engines and template sources](04b-parsing.md#template-engines-and-template-sources) says which platforms each source
+  `UseTextExtractTemplates`: a [template pack](04b-parsing-templates.md#template-packs), or `TemplateDirectory` or `Providers`
+  ([template engines and template sources](04b-parsing-templates.md#template-engines-and-template-sources) says which platforms each source
   serves). A converted collection is made with `convert <source> <bundle> --platforms <file>`
-  ([`textextract/converter-spec.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#4-the-converter-application-and-the-bundle)).
+  (`docs/dev/textextract/converter-spec.md`).
 - **Port state.** The profile of Port/Down is not a member of the descriptor: it is a `PortStateProfile` of
   `NetTiller.Profiles` (command templates with the placeholder `{interface}`, and patterns, as text) that the descriptor
   holds as an extension (`descriptor.WithExtension(profile)`) or that the host attaches to the platform with
-  `AddPortStateProfile` ([The profiles package](02-projects-and-packages.md#the-profiles-package)), and it is readable through
+  `AddPortStateProfile` ([The profiles package](02c-third-party-package-and-standalone-guarantee.md#the-profiles-package)), and it is readable through
   `registry.GetPortStateProfile`. A shipped vendor platform already carries one, so a host replaces it with
   `UpdatePortStateProfile` after the driver verb; `AddPortStateProfile` with a different profile, called after the driver
   verb, is a start-up problem. The Port/Down workflow
   and orchestration read the profile through the `Port/Profile` step and activity, from the registry of the worker that
   runs the steps, so a host platform takes part in Port/Down once the worker registers its driver
-  ([section 12.7](12-workflows.md#127-port-down-diagnosis-and-remediation-portdown)). Keep the descriptor in a static, as the example
+  ([section 12.7](12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)). Keep the descriptor in a static, as the example
   above does: the patterns of a profile are compiled to check them, about a millisecond for each, once for each
   `PortStateProfile` instance, so a driver that builds a new descriptor with a new profile for every session pays that
   every time.

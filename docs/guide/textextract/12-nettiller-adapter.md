@@ -9,11 +9,11 @@ NetTiller parser seam, the ways in which a consumer adds templates, the converte
 ship as template packs, and the procedure that refreshes them. It is informative; nothing in sections 2 to 11 depends on it.
 TextExtract is the only template engine of NetTiller. The registration verb, the
 template packs and the behaviour of the parser in a host are specified in
-[`nettiller/04b-parsing.md` section 4.4](../nettiller/04b-parsing.md#44-parsing-structured-output); this section summarizes them and links there.
+[`nettiller/04b-parsing-templates.md` section 4.4](../nettiller/04b-parsing-templates.md#44-parsing-structured-output); this section summarizes them and links there.
 
 ### 12.1 The package and its place in the layering
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#121-the-package-and-its-place-in-the-layering).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ### 12.2 Registration and options
 
@@ -59,9 +59,9 @@ The engine holds no template: a call that gives it no directory, provider or pac
 then a missing template. A second call replaces the first as a whole (packs, sources and options). In a host with the default
 drivers, `templates.AddDefaultTemplates()` adds the packs of eight of the nine vendor packages that embed templates, which offer
 511 of the 549 templates of the bundle (§12.6); `AddHuaweiTemplates()` adds the others, those of
-the [experimental package](../nettiller/07-driver-catalogue.md#74-experimental-drivers). The parameters, the
+the [experimental package](../nettiller/07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers). The parameters, the
 exceptions and the other rules of the verb are in
-[`nettiller/04b-parsing.md`, template engines and template sources](../nettiller/04b-parsing.md#template-engines-and-template-sources).
+[`nettiller/04b-parsing-templates.md`, template engines and template sources](../nettiller/04b-parsing-templates.md#template-engines-and-template-sources).
 
 **The parser of the container.** The verb registers TextExtract as a template engine under the format `textextract`, and the
 `ICliOutputParser` of the container is a router of `NetTiller.Core` that sends each platform to the engine that claims it. A
@@ -77,17 +77,17 @@ parser chosen with `UseOutputParser<T>()` of `NetTiller.Core` wins over the rout
 - A pack that has no variant in a format that the engine reads, for a platform that no pack it reads covers, is a start-up
   problem too.
 
-The full rules are in [`nettiller/04b-parsing.md`, several engines](../nettiller/04b-parsing.md#several-engines-and-writing-an-engine).
+The full rules are in [`nettiller/04b-parsing-templates.md`, several engines](../nettiller/04b-parsing-templates.md#several-engines-and-writing-an-engine).
 
 No `IStructuredOutputParser` is registered. `NetTiller.Core` adapts the `ICliOutputParser` into its structured chain
 (`StructuredOutputParserChain`) itself, so a command run with `ParseOutput` and the chain present the same rows of the same
-template ([the structured chain](../nettiller/04b-parsing.md#the-structured-chain-and-comparisons)).
+template ([the structured chain](../nettiller/04d-structured-chain-and-detection.md#the-structured-chain-and-comparisons)).
 
 ### 12.3 What the parser returns and how failures are reported
 
 `TextExtractCliOutputParser.TryParse(platform, command, rawOutput, hostname, templateName, cancellationToken)` returns a
 `ParseOutcome`: a `ParseStatus`, the records and an error text, and the `Failure`, `Warnings`, `Statistics` and `KeyFields`
-that [`nettiller/04b-parsing.md`](../nettiller/04b-parsing.md#matching-platform-names-and-results) describes. The token is handed to the engine: a parse
+that [`nettiller/04b-parsing-templates.md`](../nettiller/04c-parsing-matching-and-results.md#matching-platform-names-and-results) describes. The token is handed to the engine: a parse
 that it stops throws `OperationCanceledException`. Nothing is thrown for a problem of a template, a catalog or a template
 source, nor for a catalog match that times out. (A `TemplateDirectory` that does not exist is not such a problem: the provider of the
 container cannot be created, so the first parse throws `DirectoryNotFoundException`, §12.4; with `ValidateOnStart` the start of
@@ -109,7 +109,7 @@ how often real error replies do that has not been measured.
 - **Lookup.** The platform is looked up as it is given and the command as the caller trimmed it, by the matching rules of the
   catalog (§8.7). A `templateName` that is not blank skips the catalog: the named template runs as a set of one template.
 - **Records.** One `ParsedRecord` per record of the result. The key of an entry is the field name in lower case with the
-  invariant culture (the shipped templates declare their fields in upper case, [converter §3.3](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#33-converting-a-template), and the records of NetTiller have always had
+  invariant culture (the shipped templates declare their fields in upper case, converter §3.3, `docs/dev/textextract/converter-spec.md`, and the records of NetTiller have always had
   lower-case keys). A scalar field goes to `ParsedRecord.Values`, a `collect` field to `ParsedRecord.ListValues`. The kind is
   a property of the value and not of the column: a joined set (§3.11) that has a list in one row and the empty text in another
   puts each in the dictionary that matches its kind.
@@ -123,17 +123,17 @@ how often real error replies do that has not been measured.
   template of a later version without a typed field, give records without typed values. The parser extracts in the default
   mode (§5.2), so the warning TX1101 is not part of the outcome. The shipped templates are in format version 1 and declare no
   type; typed values come from the templates of a consumer (§12.5) and from the suggester (§12.9). How the structured chain
-  writes them as JSON, and where they stop, is in [`nettiller/04b-parsing.md` section 4.4](../nettiller/04b-parsing.md#44-parsing-structured-output).
+  writes them as JSON, and where they stop, is in [`nettiller/04b-parsing-templates.md` section 4.4](../nettiller/04b-parsing-templates.md#44-parsing-structured-output).
 - **A typed column can come and go.** The document of the structured chain has no property for a typed column in a row whose
   cell is empty or not valid for the type, so a property can appear and disappear from row to row and from one read to the
   next. `StructuredDiff` reports it as added or removed (an absent member is unequal to a present one, a JSON `null`
   included), and in a list compared by key a row that lacks a key component is unkeyed and pairs by position
-  ([the structured chain and comparisons](../nettiller/04b-parsing.md#the-structured-chain-and-comparisons)).
+  ([the structured chain and comparisons](../nettiller/04d-structured-chain-and-detection.md#the-structured-chain-and-comparisons)).
 - **One platform per call.** The platform is looked up as it is written (the whole text must match the platform pattern
   of an entry); the parser knows nothing of fallbacks. The platforms a device type falls back to (`cisco_xe` and
   `cisco_ioswlc` to `cisco_ios`, `huawei_vrpv8` to `huawei_vrp`) are data of the NetTiller driver, and the session, the
   structured chain, the workflow steps and the activities ask the parser for them one after the other
-  ([matching, platform names and results](../nettiller/04b-parsing.md#matching-platform-names-and-results)).
+  ([matching, platform names and results](../nettiller/04c-parsing-matching-and-results.md#matching-platform-names-and-results)).
 - **Error text.** The `Error` text of a failure is fixed wording, template names, diagnostic codes with their names and, for
   a problem in a template or a catalog, a line and a column. It never contains a line of the device output: the messages of
   the diagnostics are not forwarded, because some of them quote the text that was being matched.
@@ -162,7 +162,7 @@ declares and that some registered device type lists. That test is a predicate ov
 container and `DeviceDriver.GetTemplatePlatforms`: the pack provider asks it at lookup time, and the platforms of a registry
 are collected once for each registry instance, so removing a driver stops the packs of its platform. A template that is asked
 for by name is answered by any pack that holds it. How a pack is read is in
-[`nettiller/04b-parsing.md`, template packs](../nettiller/04b-parsing.md#template-packs).
+[`nettiller/04b-parsing-templates.md`, template packs](../nettiller/04b-parsing-templates.md#template-packs).
 
 **Composition order.** The sources are asked in this order: the `TemplateDirectory`; the `Providers` of the options, in the
 order in which they were added; the providers that were added with `AddTemplateProvider` (§12.5), in the order in which they
@@ -258,7 +258,7 @@ with a service key is asked in that domain only, and that domain then gets its o
 instance, or the same type, added again to a domain is asked once; two instances of one type are two providers. The verb
 requires the engine: without `UseTextExtractTemplates` for the container the host does not start, and resolving a provider
 throws an `InvalidOperationException` that has a fixed message. The behaviour and the rules for plugins are in
-[`nettiller/04b-parsing.md`, template engines and template sources](../nettiller/04b-parsing.md#template-engines-and-template-sources).
+[`nettiller/04b-parsing-templates.md`, template engines and template sources](../nettiller/04b-parsing-templates.md#template-engines-and-template-sources).
 
 ```csharp
 services.AddNetTiller("NetTiller")
@@ -285,31 +285,31 @@ services.AddNetTiller("NetTiller")
 ```
 
 The `cisco_ios` driver is there because a pack serves a platform only while a registered device type lists it (§12.4). The
-types and the rules of reading are in [`nettiller/04b-parsing.md`, template packs](../nettiller/04b-parsing.md#template-packs).
+types and the rules of reading are in [`nettiller/04b-parsing-templates.md`, template packs](../nettiller/04b-parsing-templates.md#template-packs).
 
 **Changing a shipped template.** `UpdateTemplate` replaces, and `RemoveTemplate` hides, a single template that a pack on the
 scope holds; the vendor packages offer them as `Update<Vendor>Template(name, content)` and `Remove<Vendor>Template(name)`
 (for Cisco one pair per platform, such as `UpdateCiscoIosTemplate`). The calls reach the templates of the packs only, not
 those of a directory or a provider. An update of a template that no pack holds, and an update whose content has errors, are
-start-up problems and change nothing. See [`nettiller/04b-parsing.md`, changing single templates](../nettiller/04b-parsing.md#changing-single-templates).
+start-up problems and change nothing. See [`nettiller/04b-parsing-templates.md`, changing single templates](../nettiller/04b-parsing-templates.md#changing-single-templates).
 
 **Its own engine.** A consumer that does not want TextExtract implements the NetTiller parser seam instead. It registers an
 `ICliOutputParser` with `UseOutputParser<T>()`, which replaces any other parser of the container, or adds an
 `IStructuredOutputParser` to the structured chain with `AddStructuredOutputParser<T>()`; both are extension methods of
 `NetTiller.Core`, which needs neither the adapter nor a template pack. An engine of its own format that reads template packs
-registers beside TextExtract ([`nettiller/04b-parsing.md`, writing an engine](../nettiller/04b-parsing.md#several-engines-and-writing-an-engine)).
+registers beside TextExtract ([`nettiller/04b-parsing-templates.md`, writing an engine](../nettiller/04b-parsing-templates.md#several-engines-and-writing-an-engine)).
 
 ### 12.6 The bundle
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#126-the-bundle).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ### 12.7 Refreshing the bundle
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#127-refreshing-the-bundle).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ### 12.8 Tests and gates
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#128-tests-and-gates).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ### 12.9 Suggesting a template from a sample
 
@@ -348,4 +348,4 @@ header that looks like data, or a borrowed header that may be data, makes it fal
 of a table, for one, is not judged. The shapes it looks for (a table, read by its words or by fixed column positions, key and
 value lines, or one record per non-blank line), the check it makes on its own text and its limits are described, with an example,
 in
-[`nettiller/04b-parsing.md`, suggesting a template](../nettiller/04b-parsing.md#suggesting-a-template-from-a-sample-templatesuggester).
+[`nettiller/04b-parsing-templates.md`, suggesting a template](../nettiller/04c-parsing-matching-and-results.md#suggesting-a-template-from-a-sample-templatesuggester).

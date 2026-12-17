@@ -45,4 +45,4 @@ observability.AddHealthChecks(options => options.Window = TimeSpan.FromMinutes(1
 
 ## Documentation
 
-[Telemetry, logging and health guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/10-telemetry-and-logging.md)
+[Telemetry, logging and health guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/10a-instruments-and-logging.html)

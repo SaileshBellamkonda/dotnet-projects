@@ -150,7 +150,7 @@ refused. The check requires every recording to end with the close of its session
 same init process on the node before and after, and a node that still answers. No run of these checks is recorded in this
 document. The lists of `linux` (checked by `DenyListLabTests` of the standalone `Docker/` tier against an OpenSSH
 server), `nokia_srl` and `vyos` are not marked unverified; the other eleven are, `mikrotik_routeros` included, which has
-a lab but no test that checks its list there ([`nettiller/04d-governance-packages.md` section 4.17](../../guide/nettiller/04d-governance-packages.md#417-dangerous-command-lists)).
+a lab but no test that checks its list there ([`nettiller/04h-governance-packages.md` section 4.17](../../guide/nettiller/04h-governance-packages.md#417-dangerous-command-lists)).
 
 `PerfBaselineContainerLabTests.cs` holds one more class per router platform (FRR, SR Linux, VyOS; `Lab` trait of the
 platform) that times 20 sessions on a real router and probes it for native JSON. They carry `Category=ContainerLab`,

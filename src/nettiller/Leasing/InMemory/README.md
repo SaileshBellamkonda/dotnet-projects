@@ -31,4 +31,4 @@ To coordinate several processes, implement `IDeviceLeaseStore` over a shared dat
 
 ## Documentation
 
-[Sessions and governance guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/04c-sessions-and-governance.md)
+[Sessions and governance guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/04e-sessions-leases-and-filters.html)

@@ -8,7 +8,7 @@ There are two levels, and the difference matters for secrets and for connection 
 
 | | `INetTillerClient` | `DeviceSession` |
 |---|---|---|
-| Lifecycle | One call = resolve the target, check the request, resolve credentials, run the operation filters, take a slot on the device, connect, run, close, release the slot. | You own it: obtained inside `ExecuteAsync` (or from `OpenAsync`, [section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)), disposed when the delegate returns (or the lease ends). Not a DI service. |
+| Lifecycle | One call = resolve the target, check the request, resolve credentials, run the operation filters, take a slot on the device, connect, run, close, release the slot. | You own it: obtained inside `ExecuteAsync` (or from `OpenAsync`, [section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)), disposed when the delegate returns (or the lease ends). Not a DI service. |
 | Concurrency | Thread-safe singleton. | One operation at a time; do not use a session concurrently. |
 | Output | Command output as the device printed it, after sanitizing (line breaks normalized, escape sequences removed on the platforms that need it, the echo and trailing prompt stripped by default). Not redacted unless `NetTillerOptions.RedactCommandOutput` is on (below). | Same, plus low-level primitives. |
 | Configuration text | `GetConfigAsync` returns a `ConfigSnapshot` (redacted per `RedactConfigSecrets`). | `GetConfigAsync` returns the text itself, **unredacted** unless `RedactCommandOutput` is on. |
@@ -35,20 +35,20 @@ is not.
 | `TestConnectionAsync(target, ct)` | Probe connectivity, authentication and the prompt: one Enter is sent to find the prompt, no command is run, and enable mode is not entered. Connect-phase failures are returned as data (`Connected = false`, `Error`, `ErrorKind`, and for a rejected host key the presented fingerprint); configuration problems (no host, no credentials, unsupported device type, no pin under Strict) throw. |
 | `TransferFileAsync(target, FileTransferRequest, ct)` | SCP upload or download ([section 6](06-file-transfer.md#6-file-transfer)). |
 | `ExecuteAsync<T>(target, Func<DeviceSession, CancellationToken, Task<T>>, ct)` | Run a multi-step flow on **one** connection. The session is in enable mode first when a secret is configured. |
-| `DetectDeviceTypeAsync(target, DeviceTypeDetectionOptions? = null, ct)` | Find the device type by probing ([section 4.5](04b-parsing.md#45-device-type-detection)). |
+| `DetectDeviceTypeAsync(target, DeviceTypeDetectionOptions? = null, ct)` | Find the device type by probing ([section 4.5](04d-structured-chain-and-detection.md#45-device-type-detection)). |
 
 `INetTillerDeviceClient.OpenAsync` returns a session that the caller holds
-([section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)).
+([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 
 Configuration-level problems (missing host, credentials, unsupported device type, Strict without a fingerprint) throw
 before anything is opened. A call checks its request before it looks up the credentials: the arguments, the target
 (host, device type, port) and the text of the request (the command, or the configuration lines, which
 `SendConfigAsync` inspects before it resolves the target), then the commit-safety guard and the options the platform
 cannot honour. For the members that send a command of the caller, the command policies judge the text next to that check
-([section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)); the actor of the call is resolved once, after that check and before the policies and the credentials
-([section 4.10](04c-sessions-and-governance.md#410-the-actor-of-a-call)). The credentials, the operation filters, the device slot, the connection guards
-([section 4.12](04c-sessions-and-governance.md#412-the-connection-guard)), the connection and the operation follow, and the session asks its write gate
-([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate)) before it writes the text of the caller. Save
+([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)); the actor of the call is resolved once, after that check and before the policies and the credentials
+([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)). The credentials, the operation filters, the device slot, the connection guards
+([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)), the connection and the operation follow, and the session asks its write gate
+([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)) before it writes the text of the caller. Save
 and commit requested through `ConfigOptions` happen inside the session's `SendConfigAsync`; the client never saves
 or commits a second time.
 
@@ -76,8 +76,8 @@ string commitOutput = await client.ExecuteAsync(target, async (session, ct) =>
 | `IsEnabledAsync(ct)` | Whether the session is privileged. It is not a passive check: it sends the Enter key and reads the prompt that answers, and output that arrived and was not read is consumed and lost to later reads. The write gate is not asked about that write. A platform without a privileged mode answers `true` without writing. |
 | `StripPrompt(text)` | Takes the prompt off the end of a text the way the engine does (and, on the platforms that repeat it inside the output, every other line that begins with the prompt). It does not touch the device. A pattern of the platform that runs out of match time raises a `DeviceReadException` that is not retriable (impact `None`). |
 | `ConfigLinesSent`, `IsShellStateKnown`, `NoteOperationFailure(Exception)` | Failure bookkeeping, below. |
-| `DisposeAsync()` | Closes the session (graceful logout when the shell state is known), bounded by `SessionCloseTimeout`. A close that finds an operation running refuses new operations, waits up to half of the timeout for the operation, then cancels it and gives it a tenth of the timeout to let go; a driver that restores a setting of the device (FortiOS paging) then finds the prompt again and runs its cleanup, any other driver gets its transport aborted, and an operation that never lets go has the transport aborted and a warning logged (event 2006). The Enter that asks for the mode before the logout is skipped when the last prompt still shows the base mode ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)). |
-| `CreateAsync(IDeviceTransport, DeviceConnectionOptions, ct)` (static) | Builds a session over a transport you provide. A session built this way enforces a write gate only when `DeviceConnectionOptions.WriteGate` is set (the client sets it from the gates of the container, for every session it opens), and no connection guard asks about it: a guard is asked by the client where it connects, and a hand-built session is not a connect of the client ([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate), [section 4.12](04c-sessions-and-governance.md#412-the-connection-guard)). |
+| `DisposeAsync()` | Closes the session (graceful logout when the shell state is known), bounded by `SessionCloseTimeout`. A close that finds an operation running refuses new operations, waits up to half of the timeout for the operation, then cancels it and gives it a tenth of the timeout to let go; a driver that restores a setting of the device (FortiOS paging) then finds the prompt again and runs its cleanup, any other driver gets its transport aborted, and an operation that never lets go has the transport aborted and a warning logged (event 2006). The Enter that asks for the mode before the logout is skipped when the last prompt still shows the base mode ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)). |
+| `CreateAsync(IDeviceTransport, DeviceConnectionOptions, ct)` (static) | Builds a session over a transport you provide. A session built this way enforces a write gate only when `DeviceConnectionOptions.WriteGate` is set (the client sets it from the gates of the container, for every session it opens), and no connection guard asks about it: a guard is asked by the client where it connects, and a hand-built session is not a connect of the client ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate), [section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)). |
 
 Entering and leaving the privileged mode and saving without a send are not public session members: the client enters
 enable mode when a secret is configured, and `ConfigOptions.SaveAfter` saves. The prompt is found by the engine;
@@ -95,7 +95,7 @@ session call raised, so that the close skips the logout. Do not send another com
 timeout or cancellation. `session.IsShellStateKnown` tells what the session concluded (it never becomes true again
 once false). `session.ConfigLinesSent` is what a failed `SendConfigAsync` had written; it counts the line that the
 device rejected, so it is **not**, by itself, a test that inverse lines are safe to send
-([section 4.2](#42-command-options-and-results) says how to read it; [section 11.2](11-workflow-steps.md#112-step-catalogue) shows the
+([section 4.2](#42-command-options-and-results) says how to read it; [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue) shows the
 workflow-step rule).
 
 **Exception types.** Every error NetTiller raises is a `NetTillerException`; a cancellation is an
@@ -121,7 +121,7 @@ and a commit check. The table:
 | `DeviceConnectTimeoutException` | `ConnectTimeout` | yes | `None` | The connection was not established within `ConnectionTimeout`. |
 | `DeviceAuthenticationException` | `AuthenticationFailed`; `LockoutGuard` when a connection guard refused the attempt as locked out | no | `None` | The device rejected the credentials, none are configured, a secret could not be resolved, a login did not finish in time, or a session whose transport authenticates while it connects (SSH) is asked for a new password because the password of the account has expired. `IsDeviceRefusal` is `true` only where an attempt reached the device and the device refused the credentials it was given (what a lockout guard counts); it is `false` for every other cause, and on the exception of a guard that refused the attempt (`LockoutGuard`), because the device was not contacted. |
 | `DeviceHostKeyException` | `HostKeyRejected` | no | `None` | The presented host key is not pinned or does not match (`HostKeyName`, `PresentedFingerprintSha256`). |
-| `DeviceReadException` | `ReadFailed` | yes | `Unknown` | The channel closed mid-read, a pattern could not be evaluated, or `ThrowOnParseError` found no structured result ([section 4.4](04b-parsing.md#44-parsing-structured-output)). Also the base of the next two. A reply that stopped at a question the device waits at or at a pager prompt is a `DeviceReadException` too, but it sets `IsRetriable` to `false` (and the impact `None` for the question about a missing argument; `Unknown` for a confirmation), see [section 4.2](#42-command-options-and-results). So does a pattern that runs out of match time once something that the device may act on was written: a command of the caller that is not declared as reading, a configuration line (and everything after the first one), a save, or any write of a driver's own operation. One that runs out before that (finding the prompt, entering a mode) stays retriable, and so does one in a configuration retrieval, with the command of the platform or with one you name, because the call only reads. |
+| `DeviceReadException` | `ReadFailed` | yes | `Unknown` | The channel closed mid-read, a pattern could not be evaluated, or `ThrowOnParseError` found no structured result ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)). Also the base of the next two. A reply that stopped at a question the device waits at or at a pager prompt is a `DeviceReadException` too, but it sets `IsRetriable` to `false` (and the impact `None` for the question about a missing argument; `Unknown` for a confirmation), see [section 4.2](#42-command-options-and-results). So does a pattern that runs out of match time once something that the device may act on was written: a command of the caller that is not declared as reading, a configuration line (and everything after the first one), a save, or any write of a driver's own operation. One that runs out before that (finding the prompt, entering a mode) stays retriable, and so does one in a configuration retrieval, with the command of the platform or with one you name, because the call only reads. |
 | `DeviceReadTimeoutException` | `ReadTimeout` | yes | `Unknown` | No answer within the read timeout (`PartialOutput`). |
 | `DeviceOutputLimitExceededException` | `OutputLimitExceeded` | no | `Unknown` | More output than `MaxBufferedOutputLength` (`Limit`); the message quotes none of it. |
 | `DevicePromptNotFoundException` | `PromptNotFound` | yes | `None` | No device prompt could be found. |
@@ -129,9 +129,9 @@ and a commit check. The table:
 | `DeviceConfigException` | `ConfigRejected` | no | `None` when `RetainedLineCount` is 0, `Changed` when it is above 0, else `Unknown` | The device rejected a line, a commit, a save or a configuration retrieval, or the guard refused a change that would not persist (`Command`, `MatchedError`, `Output`, `LineIndex`, `RetainedLineCount`). |
 | `DeviceCommitOutcomeUnknownException` | `CommitOutcomeUnknown` | no | `Unknown`; `Changed` when `CommitConfirmed` | The commit was sent and its outcome is not known, or it completed and a later step failed ([section 8.3](08-commit-model-safety.md#83-commitoutcomeunknown)). |
 | `DeviceBusyException` | `DeviceBusy` | yes | `None` | No slot of the device became free within `SessionAcquireTimeout`, a channel beyond `MaxConcurrentChannels` was asked for, the device refused another channel on the connection, or a connection guard refused the attempt as busy (a rate limit, a circuit breaker, a guard that failed; the connect retry does not repeat it). |
-| `DeviceUnsupportedException` | `Unsupported` | no | `None`, except a configuration line that the session write gate refused after earlier lines were written: `None`, `Changed` or `Unknown`, by what the driver says the device holds ([section 4.11](04c-sessions-and-governance.md#411-the-session-write-gate)) | The request cannot be carried out by this platform or with these options, the credential domain selected no session protocol or the driver does not support it, Telnet is not allowed, or governance refused the request: a command policy, an approval hook or a session write gate denied it, or the actor of the call could not be determined (fixed text with a reason code, [section 4.9](04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)). |
+| `DeviceUnsupportedException` | `Unsupported` | no | `None`, except a configuration line that the session write gate refused after earlier lines were written: `None`, `Changed` or `Unknown`, by what the driver says the device holds ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)) | The request cannot be carried out by this platform or with these options, the credential domain selected no session protocol or the driver does not support it, Telnet is not allowed, or governance refused the request: a command policy, an approval hook or a session write gate denied it, or the actor of the call could not be determined (fixed text with a reason code, [section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)). |
 | `DeviceFileTransferException` | `FileTransferFailed` | yes | `Unknown` | A file transfer failed ([section 6](06-file-transfer.md#6-file-transfer)). |
-| `DeviceLeaseStoreException` | `LeaseStoreUnavailable` | yes | `None` | The lease store behind the lease coordinator could not be reached, so no lease was granted and the device was not contacted; raised only with a coordinator that keeps its leases in a store ([section 4.6](04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)). |
+| `DeviceLeaseStoreException` | `LeaseStoreUnavailable` | yes | `None` | The lease store behind the lease coordinator could not be reached, so no lease was granted and the device was not contacted; raised only with a coordinator that keeps its leases in a store ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). |
 
 A plain `NetTillerException` is `Unknown`, not retriable, impact `Unknown`. A subclass in another assembly takes the
 row of its nearest listed base type. New `NetTillerFailureKind` values may be added, so a caller that switches over
@@ -153,12 +153,12 @@ device output, a command, a configuration line or a credential; the data a calle
 | `RefreshPrompt` | `true` | Before the command is written, send one Enter and read the prompt the device has now; the reply ends at that prompt, in any of its modes. A device that shows no prompt within the read timeout of the connection is sent the command all the same. Not done with `ReplyEndPattern`, for a timing read, or for a command that changes the context of the device (`PromptSpec.ContextSwitchPattern`). |
 | `StripPrompt` / `StripCommandEcho` / `AppendEnter` | `true` | Remove the trailing prompt; remove the command echo; submit the command (white space at its end removed, one Enter appended; off writes exactly the given characters, but the Enter of `RefreshPrompt` is still written before them when the prompt is refreshed). |
 | `VerifyCommandEcho` | `null` | Mode default: on in pattern mode, off in timing mode. |
-| `ParseOutput` | `false` | Parse the output into structured records with the configured parser ([section 4.4](04b-parsing.md#44-parsing-structured-output)). |
+| `ParseOutput` | `false` | Parse the output into structured records with the configured parser ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)). |
 | `TemplateName` | `null` | Explicit template; otherwise looked up by platform and command. |
 | `ThrowOnParseError` | `false` | Throw on a parse failure instead of returning raw output with `ParseError` set. |
 | `FailedWhenContains` | `null` | Non-empty texts that mark a reply as failed when its output contains one of them (ordinal comparison, so case and white space matter; an empty or `null` text is refused when the option is set). The result then has `Failed` set and `FailureMatch` holds the first text of the list that matched; nothing is thrown. The parser does not run on a failed reply. |
 | `StopOnFailed` | `false` | A batch (`SendCommandsAsync`) ends after the first result that has `Failed` set: the remaining commands are not sent and the results that ran, the failed one last, are returned. No effect on a single command, and none without `FailedWhenContains`. A command that throws ends the batch whatever this says. |
-| `DryRun` | `false` | Plan the command without sending it ([section 4.13](04c-sessions-and-governance.md#413-dry-run)). |
+| `DryRun` | `false` | Plan the command without sending it ([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)). |
 | `Intent` | `CommandIntent.MayChange` | What you declare about the command; it decides only whether a failure after the command was written can be retried. With `MayChange` no failure of the call is retriable once the command was written, and in a batch or an `ExecuteAsync` operation every later failure is judged the same way. With `ReadOnly` a failure keeps the retriability of its type, so a read that timed out or a closed channel can be tried again; a reply that stopped at a pager or at a question of the device stays not retriable, and no reply becomes a success. The session never infers it from the text, and nothing else reads it: the write gate, a command policy, approvals, redaction and the session record treat the command the same. |
 
 A command must be **a single line**: `SendCommandAsync` refuses (with an `ArgumentException`, before anything is sent
@@ -183,11 +183,11 @@ printable delimiter, the two characters `^C` included, is not), and the regular-
 (`ErrorPattern`, `PromptSuffix`, `EchoBypassPattern`) are not restricted, because they are never written to the device.
 `EnterConfigModeAsync(configCommand)` applies the rule to its argument. The `Config/Send` workflow step applies the
 same rule to its configuration, rollback and guard lines before it opens a session (`[NT:Unsupported]`,
-[section 11.2](11-workflow-steps.md#112-step-catalogue)).
+[section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)).
 
 `CommandResult` carries `Command`, `Output`, `Prompt`, `Duration`, `StartedAt` and `FinishedAt` (read from the
 `TimeProvider` of the session), `Parsed` (`IReadOnlyList<ParsedRecord>?`), `ParseError`, `Failed` and `FailureMatch`, and, for
-a dry run, `IsDryRun` and `PlannedText` ([section 4.13](04c-sessions-and-governance.md#413-dry-run)). A device that does not like a command usually still
+a dry run, `IsDryRun` and `PlannedText` ([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)). A device that does not like a command usually still
 answers it with an error text, and that is not an exception: the device accepted the line and said no. A command the device
 rejects therefore returns its (error) output, unless the caller lists the error texts it knows in `FailedWhenContains`: a reply
 that contains one of them comes back with `Failed` set and the text that matched in `FailureMatch`. The comparison runs on `Output`
@@ -243,12 +243,12 @@ line that ends in `(y/n)`.
 | `CommitAfter` | `false` | Commit after a successful send (commit-model platforms). |
 | `CommitComment` | `null` | Commit comment/description. With `CommitAfter`, a comment the platform cannot carry is refused **before anything is sent** with `DeviceUnsupportedException`; the message names the rule and never quotes the comment. Ignored without `CommitAfter`. |
 | `CommitTimeout` | `null` | Wait for each reply of the commit; the platform default (120 s on every built-in commit platform) when `null`. Zero waits without a limit. A negative value is rejected when it is set (`ArgumentOutOfRangeException`, `ParamName` `CommitTimeout`). |
-| `DryRun` | `false` | Plan the send without writing it ([section 4.13](04c-sessions-and-governance.md#413-dry-run)): the request is checked, the write gate and the command policies judge the text, and the call returns the lines that a real send would have written. |
+| `DryRun` | `false` | Plan the send without writing it ([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)): the request is checked, the write gate and the command policies judge the text, and the call returns the lines that a real send would have written. |
 | `AutomaticRollback` | `true` | Junos and PAN-OS only: a committing send that fails discards its lines when the candidate was clean before it ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). `false` leaves them pending. |
 | `DiscardCandidateOnError` | `false` | Junos and PAN-OS only, the strict form of the automatic rollback: discard the shared candidate configuration when a line is rejected. Refused with `DeviceUnsupportedException` before anything is written unless `CommitAfter` is set, `ExitConfigMode` is on, `ErrorPattern` names a pattern of your own, there is at least one line, **no line is a commit command**, and the platform can discard its candidate. Before the first line the session reads the candidate and **refuses the send with `DeviceUnsupportedException` when it already holds uncommitted changes** (no configuration line is written and nothing is discarded, so the pending lines stay; the session reads the candidate in configuration mode, which it enters first when it is not in it already, and then tries to leave the mode). When a line is then rejected, the driver discards the candidate, confirms by reading it again, and `DeviceConfigException.RetainedLineCount` is `0`. A timeout, a lost prompt, a closed connection, an output limit and an unknown commit outcome never discard; a refused commit discards when the lines still read as pending. **The commands that read and discard the candidate are unverified against real devices** (scripted transcripts only): a device that answers differently makes the send refuse or the discard stay unconfirmed. |
 
 `ConfigResult` carries `Output`, `Saved`, `Committed` and `Duration`, and, for a dry run, `IsDryRun` and `PlannedLines`
-([section 4.13](04c-sessions-and-governance.md#413-dry-run)); it also declares `ErrorDetected` and
+([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)); it also declares `ErrorDetected` and
 `ErrorLine`, but the built-in session never sets them, because a rejected line does not return: on a detected error
 the session stops at that line, makes a best-effort attempt to leave configuration mode (when `ExitConfigMode` is on),
 and throws `DeviceConfigException` with the command, the matched text and the output so far (its `Command`,
@@ -290,8 +290,8 @@ must not be used alone to decide that inverse lines are safe:
   ([section 8.4](08-commit-model-safety.md#84-what-callers-must-do)).
 
 Undo only when the number of accepted lines is at least `1`; that is the rule the `Config/Send` step applies
-([section 11.2](11-workflow-steps.md#112-step-catalogue)). `ConfigLinesSent - 1` can still be too high, on FortiOS, where the abort
-after a rejected line discards the open block ([section 7.1](07-driver-catalogue.md#71-platform-notes-and-quirks)): use
+([section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)). `ConfigLinesSent - 1` can still be too high, on FortiOS, where the abort
+after a rejected line discards the open block ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)): use
 `DeviceConfigException.RetainedLineCount`. On a commit-model platform inverse lines only clean the candidate
 ([section 8](08-commit-model-safety.md#8-commit-model-safety)).
 
@@ -301,7 +301,7 @@ after a rejected line discards the open block ([section 7.1](07-driver-catalogue
 `GetConfigAsync(target, source, ct)` uses the retrieval command of the platform; the overload
 `GetConfigAsync(target, source, ConfigRetrievalOptions, ct)` names the command, the read limit and the kind of hash
 yourself. Both run as one client operation of kind `DeviceOperationKind.GetConfig` (it passes the operation filters of
-[section 4.8](04c-sessions-and-governance.md#48-operation-filters), takes one device slot, and never uses the session pool).
+[section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters), takes one device slot, and never uses the session pool).
 
 | Member | Meaning |
 |---|---|
@@ -337,7 +337,7 @@ dropped, line endings and trailing white space are unified; see `ConfigNormalize
 [section 5](05-configuration-utilities.md#5-configuration-utilities)) and hashed before redaction. The normalizer is the `ConfigNormalizer` that the container
 registers: the built-in patterns (the default group of built-in volatile-line rules, which `RemoveBuiltInVolatileLineRules()` takes out and so changes every hash), plus the volatile-line rules that packages added. The rules for
 a vendor's own output come with the verb that adds its driver
-([section 7, Vendor packages](07-driver-catalogue.md#vendor-packages)), so the hash of that vendor's text depends on whether the driver was
+([section 7, Vendor packages](07a-driver-catalogue.md#vendor-packages)), so the hash of that vendor's text depends on whether the driver was
 added, and `new ConfigNormalizer()` applies the built-in rules only. A keyed hash replaces the plain digest with an
 HMAC-SHA256 over the same normalized text and computes no plain digest at all:
 
@@ -361,7 +361,7 @@ bool same = snapshot.IsKeyedHash && ConfigHash.AreEqual(snapshot.Sha256, storedH
 **The retrieval command.** Each driver knows the command that displays its configuration. The table lists the platforms;
 one key serves every session protocol the driver supports, so the command does not depend on the protocol. Only the
 generic driver is part of `NetTiller.Core`; every other device type of the table exists once the driver of its vendor
-package is added ([section 7, Vendor packages](07-driver-catalogue.md#vendor-packages)).
+package is added ([section 7, Vendor packages](07a-driver-catalogue.md#vendor-packages)).
 
 | Device types | `ConfigSource.Running` | `ConfigSource.Startup` |
 |---|---|---|
@@ -379,7 +379,7 @@ package is added ([section 7, Vendor packages](07-driver-catalogue.md#vendor-pac
 A request for a source that the platform has no command for, and a request on a platform that has none (`linux` without
 a command set, `generic`), is refused with `DeviceUnsupportedException` before the credentials are looked up and
 before a connection is opened, unless `ConfigRetrievalOptions.Command` names the command. A host that reads a Linux
-file regularly sets the command on the driver ([section 7.3](07-driver-catalogue.md#73-linux-sudo-and-runningconfigcommand)):
+file regularly sets the command on the driver ([section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)):
 
 ```csharp
 services.AddNetTiller("NetTiller")
@@ -402,7 +402,7 @@ ConfigSnapshot snapshot = await client.GetConfigAsync(
 ```
 
 **The read.** The client reads on one session and enters the enable mode first when the credentials carry an enable
-secret ([section 7.2](07-driver-catalogue.md#72-enable-secrets)). Output longer than `NetTillerOptions.MaxBufferedOutputLength` ends the call
+secret ([section 7.2](07b-platform-notes-and-experimental-drivers.md#72-enable-secrets)). Output longer than `NetTillerOptions.MaxBufferedOutputLength` ends the call
 with `DeviceOutputLimitExceededException` (not retriable; the shell state is unknown afterwards).
 
 **A reply that is no configuration is refused.** A device that answers the retrieval command with **no text**, or with a
@@ -465,6 +465,6 @@ useful one.
 
 **Verification status.** The Docker tier (`Category=Docker`) reads the output of a command and of a
 `RunningConfigCommand` from an OpenSSH container. The ContainerLab tier (`Category=ContainerLab`,
-[section 13](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/nettiller/testing.md#13-testing)) reads and hashes the running configuration of live VyOS, FRR and Nokia SR Linux nodes in the
+section 13 of `docs/dev/nettiller/testing.md`) reads and hashes the running configuration of live VyOS, FRR and Nokia SR Linux nodes in the
 configuration backup workflow. The retrieval commands, rejection rules and timeouts of every other platform are
 verified against scripted devices only ([section 15](15-known-limitations.md#15-known-limitations-and-leftovers)).

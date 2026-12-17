@@ -115,7 +115,7 @@ The sessions to a device are counted under its identity: `DeviceTarget.DeviceKey
 the resolved `host:port`. A bare host would serialize a whole lab whose nodes all answer on `127.0.0.1` on different
 ports, and two addresses of one device that share a key are one device. A file transfer that needs a second connection
 takes two slots of the same identity, granted together or not at all
-([section 4.6](../../guide/nettiller/04c-sessions-and-governance.md#46-open-sessions-leases-and-capabilities)).
+([section 4.6](../../guide/nettiller/04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 
 **Enforced by** `DeviceIdentityTests`, `NetTillerClientLeaseTests` (`TwoAddressesWithOneDeviceKey_AreOneDevice`,
 `ADifferentDevice_IsNotLimitedByTheFirst`), `InProcessDeviceLeaseCoordinatorTests` (keys compare ignoring case; slots
@@ -133,7 +133,7 @@ back to the pool only when it is ready, its channel is alive, the engine can vou
 privileged prompt (not in a configuration mode or a candidate), it is younger than `SessionPoolMaxLifetime` and no other
 call waits for a slot of its device. A pooled session that is past its idle time or its lifetime, or whose channel the
 device closed while it was idle, is evicted; every other reuse starts with a health check, Enter and a prompt within one
-second ([section 4.7](../../guide/nettiller/04c-sessions-and-governance.md#47-connect-retry-and-the-session-pool)).
+second ([section 4.7](../../guide/nettiller/04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
 
 **Enforced by** `NetTillerClientPoolTests` (`AddNetTiller_WithTheDefaultOptions_NeverConstructsAPool`, and a failed call
 does not pool its session), `SessionPoolTests`, `DeviceSessionPoolingTests` and `ChaosScenarioTests` (a channel that the
@@ -346,7 +346,7 @@ A metric of the Core client carries two tag keys at most, `device.type` and `out
 set or a set bounded by shape and length, and a value outside its set maps to a fixed fallback, so a free string never
 becomes a series. A host, a port, a user, a command, a credential domain and every session, instance or execution
 identifier are never tags; the ones that identify a session are attributes of a span
-([section 10](../../guide/nettiller/10-telemetry-and-logging.md#10-telemetry-and-logging)).
+([section 10](../../guide/nettiller/10a-instruments-and-logging.md#10-telemetry-and-logging)).
 
 **Enforced by** `NetTillerTagSourceScanTests` (every tag and attribute key is a `NetTillerTelemetryNames` constant and
 its value comes from the expression that bounds it), `NetTillerTagValuesTests`, `NetTillerMetricsTests`
@@ -358,7 +358,7 @@ every source file under `src/`, `TelemetryCardinalityRuleTests` in `test/archite
 In `NetTiller.Core` every log message is a source-generated message with an explicit event id and name in the id block
 of its assembly, none takes an exception (a failure is logged by its sanitized type), and a message at Information or
 above carries bounded values only and no host, except the Warning of an abandoned close. Device output, commands,
-prompts and credentials never appear in a message ([section 10.3](../../guide/nettiller/10-telemetry-and-logging.md#103-logging)).
+prompts and credentials never appear in a message ([section 10.3](../../guide/nettiller/10a-instruments-and-logging.md#103-logging)).
 
 **Enforced by** `NetTillerLogHygieneTests` (unique explicit ids, fixed templates, no exception parameter, no parameter
 named like device text or a secret at Information or above, the endpoint exemption for the abandoned close only, and

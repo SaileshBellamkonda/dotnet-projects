@@ -4,8 +4,8 @@
 
 The activities call the Core client, so the governance that a host registers on it applies to them with no change to an
 activity, a request or an orchestration. The seams, their contracts and their fail-closed rules are Core's ([approval
-hooks and command policies](../04c-sessions-and-governance.md#49-approval-hooks-and-command-policies), [audit
-events](../10-telemetry-and-logging.md#107-audit-events), [transport, sessions and
+hooks and command policies](../04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies), [audit
+events](../10c-health-and-audit.md#107-audit-events), [transport, sessions and
 leases](../15-known-limitations.md#152-transport-sessions-and-leases)); this section is what is specific to the activities. Every
 seam is opt-in, and a worker that registers none behaves as the rest of this page describes. The seams belong to the
 container and are shared by every credential domain of the worker, whichever `AddNetTiller` call registers them.
@@ -23,7 +23,7 @@ services.AddNetTiller(configure: null)
 ```
 
 The optional packages (`NetTiller.Governance.PolicyEngine`, `.DenyLists`, `.Approval`, `.AuditChain` and
-`NetTiller.Resilience`; [optional governance packages](../04d-governance-packages.md#415-optional-governance-packages)) apply to the
+`NetTiller.Resilience`; [optional governance packages](../04h-governance-packages.md#415-optional-governance-packages)) apply to the
 activities with no change either. `NetTiller.DTFx.Activities` references none of them: the worker references the packages
 and calls their verbs, and no verb adds them all.
 
@@ -86,7 +86,7 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   `policy.not-allowed`, `policy.approval-unavailable`, `approval.timeout`, `gate.failed` (a gate that threw or answered
   nothing), `governance.timeout` (a gate that did not answer within `NetTillerOptions.GovernanceCallTimeout`),
   `actor.failed`, the packages' `deny-list.dangerous-command` and `policy.timeout`, or a code of the host's own
-  ([the reason codes](../04c-sessions-and-governance.md#49-approval-hooks-and-command-policies)). The activity
+  ([the reason codes](../04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)). The activity
   raises it as `[NT:Unsupported]`: no orchestration retries it, and the reason code is in the reason. A policy or an
   approval hook refuses before a session is opened. The gate refuses at the write, and the session stays usable; it
   refuses an upload before a session is opened.
@@ -94,7 +94,7 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   commands, the guard, configuration and rollback lines, the comment of a commit and the request of an upload, as
   `Put <remote path>` (a file system that the request or its remote path names is joined to the path by the rule of the
   platform, otherwise `RemotePath` is used as written;
-  [the session write gate](../04c-sessions-and-governance.md#411-the-session-write-gate)). The gate is asked about an upload once for the
+  [the session write gate](../04f-approval-actor-and-write-gate.md#411-the-session-write-gate)). The gate is asked about an upload once for the
   call, before the device slot is taken, and an allowance covers the whole transfer; it is never asked about a
   download. The text that the engine writes by itself is not asked about: the login, the enable secret, the pager keys,
   the Enter that finds a prompt, the built-in command that enters configuration mode, the lines that leave a mode, the
@@ -124,7 +124,7 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   further attempt. With `SessionPoolEnabled` on, `Command/Send`, `Config/Save` and `Config/Commit` can reuse an idle
   pooled session, which is not a connect, so no guard is asked about that call; the write gate still judges its text. A `Busy` refusal (a
   rate limit, a circuit that is open, a guard that threw or did not answer in time; the codes are in
-  [Failure taxonomy](activities.md#failure-taxonomy)) is a `DeviceBusyException`: `[NT:DeviceBusy]`, retriable, so
+  [Failure taxonomy](activities-conventions.md#failure-taxonomy)) is a `DeviceBusyException`: `[NT:DeviceBusy]`, retriable, so
   the retrying orchestrations wait and ask the guard again. A `LockedOut` refusal (`lockout.active` of the packaged
   guard) is the `DeviceAuthenticationException` of kind `LockoutGuard`: `[NT:AuthFailed]`, never retried, and
   `IsDeviceRefusal` is `false` on it, so a lockout guard does not count its own refusals as refusals of the device. A
@@ -146,7 +146,7 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   `Config/Get`, the verification and the other read-only calls repeat after their back-off, each attempt asking the sink
   again, and a change activity fails with `Unknown` before anything is sent. A refusal by a connection guard is recorded
   as `Failed` (`DeviceBusy` or `LockoutGuard`), not as `Denied`. With `AddHashChainedAudit` the calls of the activities
-  are recorded in a verifiable chain ([the hash-chained audit](../04d-governance-packages.md#419-the-hash-chained-audit)).
+  are recorded in a verifiable chain ([the hash-chained audit](../04h-governance-packages.md#419-the-hash-chained-audit)).
 - **The lease store.** The per-device session limit of the activities (`MaxConcurrentSessionsPerDevice`) is kept by the
   lease coordinator of the container. A host can keep the leases in a store (`UseLeaseStore`, or `UseInMemoryLeaseStore`
   of the package `NetTiller.Leasing.InMemory`),
@@ -157,12 +157,12 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   sends nothing and ends `Failed` with that code; met after the apply (the verification, the rollback, the save), the
   change is already on the device and the push ends as the step that met it reports. The command calls of the
   orchestrations retry it, and `Config/Get` fails open and never meets it. The only store of the product is the
-  in-memory one, whose limit is local to the store instance ([Known limitations](orchestrations.md#known-limitations)).
+  in-memory one, whose limit is local to the store instance ([Known limitations](orchestrations-port-down-and-planners.md#known-limitations)).
 - **No dry run.** Core's dry run (`CommandOptions.DryRun` and `ConfigOptions.DryRun`, which plan a send and write
   nothing) is not carried by the activities: `DeviceCommandOptions` and `DeviceConfigOptions` have no such flag, no
   request has a member for it, and the activities never set it, so no activity can plan without sending.
   `PortDownInputV2.DryRun` is the orchestration's own and unrelated to it: its status and diagnostic reads still reach
-  the device ([The port-down orchestration](orchestrations.md#the-port-down-orchestration-o8)).
+  the device ([The port-down orchestration](orchestrations-port-down-and-planners.md#the-port-down-orchestration-o8)).
 
 ### Secrets and output hygiene
 
@@ -192,14 +192,14 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   `Command/SendBatch`, the parser, the guard patterns of `Config/Send`, and the verification and port-state patterns of
   the orchestrations. The `ErrorPattern` of `Config/Send` is judged by Core on the text as the device printed it. What the
   option covers and refuses is in [section 9](../09-security-model.md#9-security-model); the workflow steps behave the same way
-  ([section 11.8](../11-workflow-steps.md#118-secret-and-output-hygiene)).
+  ([section 11.8](../11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)).
 - **Logged exceptions.** An exception that reaches the failure log is swapped for a stand-in `InvalidOperationException`
   in two cases. When it comes from the SSH stack (`Renci.SshNet` types, `SocketException`), whose messages can carry
   text the device sent, the stand-in names the type and withholds the message. When its `ToString()` holds a secret of
   the domain, the stand-in names the type and keeps the scrubbed message. The stack and the inner exceptions are
   withheld in both cases.
 - **Reasons and results.** The message of a reason is bounded to 1,024 characters and neutralized
-  ([Failure taxonomy](activities.md#failure-taxonomy)); a returned error text is the same text. A configuration line that the
+  ([Failure taxonomy](activities-conventions.md#failure-taxonomy)); a returned error text is the same text. A configuration line that the
   device rejected is echoed in the reason
   (scrubbed and bounded). The commands and configuration lines of a request are stored verbatim in the orchestration
   input and history, and redaction applies to device output, not to these inputs: keep secrets out of commands, and use
@@ -212,7 +212,7 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
 
 The activity layer records its telemetry; the orchestrations record none ([Replay safety](orchestrations.md#replay-safety)). The Core
 client records its own instruments and spans for the call an activity makes
-([section 10](../10-telemetry-and-logging.md#10-telemetry-and-logging)); the two sets are independent, and the layer never reads the
+([section 10](../10a-instruments-and-logging.md#10-telemetry-and-logging)); the two sets are independent, and the layer never reads the
 Core instruments.
 
 | What | Name | Version | Subscribe with |
@@ -268,7 +268,7 @@ The last column marks the activities whose failures can leave the device changed
 `[NT:Rollback=Unknown]` unless the library reports that the failure left the device untouched; a refusal that the
 activity raises itself (a request check, `Config/Commit` on a session-scoped platform) carries no token.
 `config.send` reports its own outcome ([Config/Send](activities.md#configsend)), and a failure of any other operation carries no
-rollback token ([Failure taxonomy](activities.md#failure-taxonomy)). The tags take these values:
+rollback token ([Failure taxonomy](activities-conventions.md#failure-taxonomy)). The tags take these values:
 
 | Tag | Values | Note |
 |---|---|---|
@@ -291,7 +291,7 @@ rollback token ([Failure taxonomy](activities.md#failure-taxonomy)). The tags ta
   The device type attribute of the activity span uses the Core function, so a mixed-case device type is kept as
   written on the activity metric and folded to lower case on its span. A request can name any value of the permitted
   shape while overrides are allowed, so the set is bounded by shape and length and not by a fixed list; pin the
-  domain's device type with `AllowRequestConnectionOverride = false` ([Request-override policy](activities.md#request-override-policy))
+  domain's device type with `AllowRequestConnectionOverride = false` ([Request-override policy](activities-conventions.md#request-override-policy))
   where that matters.
 
 #### Activity span
@@ -316,13 +316,13 @@ same orchestration, so recording a span cannot affect a replay.
 
 The host and the port of the device are not attributes of this span (the Core span has them), and no message, command,
 output or secret is ever recorded. The span of the Core client below it tags a failure with the kind instead, in the
-snake case of [section 10](../10-telemetry-and-logging.md#10-telemetry-and-logging) (`lockout_guard`, `lease_store_unavailable`), so a
+snake case of [section 10](../10a-instruments-and-logging.md#10-telemetry-and-logging) (`lockout_guard`, `lease_store_unavailable`), so a
 refusal by a lockout guard is `AuthFailed` on the activity span and `lockout_guard` on the span of the client call.
 
 #### Failure log
 
 The activity layer writes one line for most failed attempts and nothing else. The Core client logs the failures it
-throws at Debug only, so nothing is reported twice ([section 10.3](../10-telemetry-and-logging.md#103-logging)). The two messages have
+throws at Debug only, so nothing is reported twice ([section 10.3](../10a-instruments-and-logging.md#103-logging)). The two messages have
 no explicit event id: their event names are the names of the logging methods and their ids are generated from those
 names, so match them by name, category or text, not by id.
 
