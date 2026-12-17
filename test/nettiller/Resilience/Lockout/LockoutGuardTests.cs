@@ -109,6 +109,8 @@ public sealed partial class LockoutGuardTests
 	[InlineData(NetTillerFailureKind.HostKeyRejected)]
 	[InlineData(NetTillerFailureKind.DeviceBusy)]
 	[InlineData(NetTillerFailureKind.LockoutGuard)]
+	[InlineData(NetTillerFailureKind.AuthorizationDenied)]
+	[InlineData(NetTillerFailureKind.ProtocolError)]
 	[InlineData(null)]
 	public async Task ObserveAsync_OfAFailureThatIsNotARefusalByTheDevice_IsNotCounted(NetTillerFailureKind? failureKind)
 	{
@@ -120,6 +122,27 @@ public sealed partial class LockoutGuardTests
 		// Act
 		await guard.ObserveAsync(Attempt(), local);
 		await guard.ObserveAsync(Attempt(), local);
+
+		// Assert
+		Assert.Equal(2, guard.RefusalsOf(DEVICE, FINGERPRINT));
+		Assert.True((await AskAsync(guard, Attempt(), Ct)).Allowed);
+	}
+
+	/// <summary>
+	/// Verifies that an authorization refusal by the device (not an authentication exception, so it does not say the device refused the credentials) neither counts nor clears the count of credential refusals, so permission-denied writes never lock an account.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ObserveAsync_OfAnAuthorizationRefusal_LeavesTheCountAsItIs()
+	{
+		// Arrange
+		DeviceLockoutGuard guard = Guard(new ManualTimeProvider(), maxRefusals: 3);
+		await RefuseAsync(guard, Attempt(), 2);
+		ConnectionAttemptOutcome denied = new() { Result = ConnectionAttemptResult.Failed, FailureKind = NetTillerFailureKind.AuthorizationDenied, IsDeviceRefusal = false };
+
+		// Act
+		await guard.ObserveAsync(Attempt(), denied);
+		await guard.ObserveAsync(Attempt(), denied);
 
 		// Assert
 		Assert.Equal(2, guard.RefusalsOf(DEVICE, FINGERPRINT));

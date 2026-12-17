@@ -16,5 +16,7 @@
   "FileTransferFailed",
   "LeaseStoreUnavailable",
   "LockoutGuard",
+  "AuthorizationDenied",
+  "ProtocolError",
   "ActivityTimeout"
 ]

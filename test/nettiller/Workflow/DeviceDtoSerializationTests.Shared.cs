@@ -194,7 +194,7 @@ public sealed partial class DeviceDtoSerializationTests
 		Assert.Equal(
 			[
 				("Unknown", 0), ("ConnectFailed", 1), ("ConnectTimeout", 2), ("AuthenticationFailed", 3), ("HostKeyRejected", 4), ("ReadFailed", 5), ("ReadTimeout", 6), ("OutputLimitExceeded", 7),
-				("PromptNotFound", 8), ("ModeChangeFailed", 9), ("ConfigRejected", 10), ("CommitOutcomeUnknown", 11), ("DeviceBusy", 12), ("Unsupported", 13), ("FileTransferFailed", 14), ("LeaseStoreUnavailable", 15), ("LockoutGuard", 16), ("StepTimeout", 100),
+				("PromptNotFound", 8), ("ModeChangeFailed", 9), ("ConfigRejected", 10), ("CommitOutcomeUnknown", 11), ("DeviceBusy", 12), ("Unsupported", 13), ("FileTransferFailed", 14), ("LeaseStoreUnavailable", 15), ("LockoutGuard", 16), ("AuthorizationDenied", 17), ("ProtocolError", 18), ("StepTimeout", 100),
 			],
 			values);
 	}

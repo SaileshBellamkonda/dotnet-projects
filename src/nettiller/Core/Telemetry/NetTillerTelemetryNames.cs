@@ -292,6 +292,12 @@ public static class NetTillerTelemetryNames
 	/// <summary>The <see cref="ATTRIBUTE_ERROR_TYPE"/> value of <c>NetTillerFailureKind.LockoutGuard</c>. The <see cref="ATTRIBUTE_OUTCOME"/> of such a failure stays <see cref="OUTCOME_AUTH"/>, because it is an authentication exception.</summary>
 	public const string ERROR_TYPE_LOCKOUT_GUARD = "lockout_guard";
 
+	/// <summary>The <see cref="ATTRIBUTE_ERROR_TYPE"/> value of <c>NetTillerFailureKind.AuthorizationDenied</c>. A package never invents an <c>error.type</c>: it classifies a failure with a kind, and the kind maps to a value of this closed set.</summary>
+	public const string ERROR_TYPE_AUTHORIZATION_DENIED = "authorization_denied";
+
+	/// <summary>The <see cref="ATTRIBUTE_ERROR_TYPE"/> value of <c>NetTillerFailureKind.ProtocolError</c>. A package never invents an <c>error.type</c>: it classifies a failure with a kind, and the kind maps to a value of this closed set.</summary>
+	public const string ERROR_TYPE_PROTOCOL_ERROR = "protocol_error";
+
 	/// <summary>The <see cref="ATTRIBUTE_ERROR_TYPE"/> value of a canceled operation.</summary>
 	public const string ERROR_TYPE_CANCELED = "canceled";
 
@@ -348,6 +354,8 @@ public static class NetTillerTelemetryNames
 			ERROR_TYPE_FILE_TRANSFER_FAILED,
 			ERROR_TYPE_LEASE_STORE_UNAVAILABLE,
 			ERROR_TYPE_LOCKOUT_GUARD,
+			ERROR_TYPE_AUTHORIZATION_DENIED,
+			ERROR_TYPE_PROTOCOL_ERROR,
 			ERROR_TYPE_CANCELED,
 			ERROR_TYPE_OTHER,
 		],

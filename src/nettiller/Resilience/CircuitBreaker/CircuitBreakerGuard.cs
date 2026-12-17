@@ -191,7 +191,7 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 		ArgumentNullException.ThrowIfNull(outcome);
 
 		bool connected = outcome.Result is ConnectionAttemptResult.Connected;
-		bool answered = outcome is { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.HostKeyRejected } or { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.AuthenticationFailed, IsDeviceRefusal: true };
+		bool answered = outcome is { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.HostKeyRejected } or { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.AuthenticationFailed, IsDeviceRefusal: true } or { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.AuthorizationDenied };
 		bool transient = outcome is { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.ConnectFailed or NetTillerFailureKind.ConnectTimeout };
 		string device = attempt.Operation.Identity;
 		BreakerEvents events = BreakerEvents.None;

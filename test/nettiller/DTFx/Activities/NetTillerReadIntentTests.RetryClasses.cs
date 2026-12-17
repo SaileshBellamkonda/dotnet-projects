@@ -297,8 +297,8 @@ public sealed partial class NetTillerReadIntentTests
 			.Select(static field => (string)field.GetRawConstantValue()!)
 			.Order(StringComparer.Ordinal)];
 
-		// Codes of configuration changes, file transfers and verifications.
-		string[] notFromACommand = ["CommitOutcomeUnknown", "TransferFailed", "VerifyFailed"];
+		// Codes of configuration changes, file transfers and verifications, and the two that no producer raises yet.
+		string[] notFromACommand = ["AuthorizationDenied", "CommitOutcomeUnknown", "ProtocolError", "TransferFailed", "VerifyFailed"];
 
 		// Act
 		string[] named = [.. _retryClasses.SelectMany(static row => (string[])[row.ChangeCode, row.ReadCode]).Concat(notFromACommand).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];

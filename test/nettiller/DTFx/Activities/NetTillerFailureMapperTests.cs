@@ -40,6 +40,8 @@ public sealed class NetTillerFailureMapperTests
 			(new DeviceUnsupportedException("x"), DeviceErrorCodes.UNSUPPORTED),
 			(new DeviceFileTransferException("x"), DeviceErrorCodes.TRANSFER_FAILED),
 			(new DeviceLeaseStoreException("x"), DeviceErrorCodes.LEASE_STORE_UNAVAILABLE),
+			(new DeviceAuthorizationException("x"), DeviceErrorCodes.AUTHORIZATION_DENIED),
+			(new DeviceProtocolException("x"), DeviceErrorCodes.PROTOCOL_ERROR),
 			(new TimeoutException("x"), DeviceErrorCodes.TIMEOUT),
 			(new OperationCanceledException("x"), DeviceErrorCodes.TIMEOUT),
 			(new TaskCanceledException("x"), DeviceErrorCodes.TIMEOUT),
@@ -254,6 +256,8 @@ public sealed class NetTillerFailureMapperTests
 	[InlineData("DeviceBusyException", DeviceErrorCodes.DEVICE_BUSY)]
 	[InlineData("DeviceUnsupportedException", DeviceErrorCodes.UNSUPPORTED)]
 	[InlineData("DeviceLeaseStoreException", DeviceErrorCodes.LEASE_STORE_UNAVAILABLE)]
+	[InlineData("DeviceAuthorizationException", DeviceErrorCodes.AUTHORIZATION_DENIED)]
+	[InlineData("DeviceProtocolException", DeviceErrorCodes.PROTOCOL_ERROR)]
 	[InlineData("TimeoutException", DeviceErrorCodes.TIMEOUT)]
 	[InlineData("Timeout", DeviceErrorCodes.TIMEOUT)]
 	[InlineData("SomethingElseException", DeviceErrorCodes.UNKNOWN)]
@@ -281,6 +285,8 @@ public sealed class NetTillerFailureMapperTests
 	[InlineData(DeviceErrorCodes.DEVICE_BUSY, true)]
 	[InlineData(DeviceErrorCodes.PROMPT_NOT_FOUND, true)]
 	[InlineData(DeviceErrorCodes.LEASE_STORE_UNAVAILABLE, false)]
+	[InlineData(DeviceErrorCodes.AUTHORIZATION_DENIED, false)]
+	[InlineData(DeviceErrorCodes.PROTOCOL_ERROR, false)]
 	[InlineData(DeviceErrorCodes.UNSUPPORTED, false)]
 	[InlineData(DeviceErrorCodes.CONFIG_REJECTED, false)]
 	[InlineData(DeviceErrorCodes.UNKNOWN, false)]

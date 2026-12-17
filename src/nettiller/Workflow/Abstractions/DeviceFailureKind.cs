@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Workflow;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The members from <see cref="Unknown"/> to <see cref="LockoutGuard"/> mirror, name for name and value for value, the failure categories that the NetTiller library assigns to its own exceptions
+/// The members from <see cref="Unknown"/> to <see cref="ProtocolError"/> mirror, name for name and value for value, the failure categories that the NetTiller library assigns to its own exceptions
 /// (<c>NetTillerFailureKind</c>). The mirror lives here because this contract project references no NetTiller package, and a test of the worker pins that the two lists stay in step: a category that the
 /// library adds later has no member here until the worker maps it, and that test fails until it does. The library does not guess the category from a message: the step layer reads it from the data of
 /// the exception, so a category is as stable as the library's own classification.
@@ -78,6 +78,12 @@ public enum DeviceFailureKind
 
 	/// <summary>A connection guard refused the connection attempt because earlier credential refusals of the device or its credential domain reached the lockout limit, so the device was not contacted. The result keeps the <see cref="DeviceErrorCodes.AUTH_FAILED"/> error code of an authentication failure; this category tells the refusal of the guard apart from a refusal by the device.</summary>
 	LockoutGuard = 16,
+
+	/// <summary>The device refused an identity that it had authenticated: the request is not permitted for it. Not a credential refusal, so it does not count toward a lockout limit.</summary>
+	AuthorizationDenied = 17,
+
+	/// <summary>The device sent something that breaks the rules of the protocol: a malformed message, a reply that violates the schema, an unexpected message, or a message that cannot be decoded.</summary>
+	ProtocolError = 18,
 
 	/// <summary>The step's own time limit elapsed before the library finished (see <see cref="DeviceErrorCodes.TIMEOUT"/>). It is not a category of the library.</summary>
 	StepTimeout = 100,

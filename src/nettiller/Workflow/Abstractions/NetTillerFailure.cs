@@ -59,6 +59,8 @@ public static partial class NetTillerFailure
 			DeviceErrorCodes.PROMPT_LOST_AFTER_CHANGE,
 			DeviceErrorCodes.PARSE_FAILED_AFTER_CHANGE,
 			DeviceErrorCodes.UNKNOWN_AFTER_CHANGE,
+			DeviceErrorCodes.AUTHORIZATION_DENIED,
+			DeviceErrorCodes.PROTOCOL_ERROR,
 		],
 		StringComparer.Ordinal);
 

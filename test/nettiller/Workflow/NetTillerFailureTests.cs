@@ -32,6 +32,8 @@ public sealed partial class NetTillerFailureTests
 		DeviceErrorCodes.OUTPUT_LIMIT_EXCEEDED,
 		DeviceErrorCodes.READ_FAILED,
 		DeviceErrorCodes.LEASE_STORE_UNAVAILABLE,
+		DeviceErrorCodes.AUTHORIZATION_DENIED,
+		DeviceErrorCodes.PROTOCOL_ERROR,
 		DeviceErrorCodes.PATTERN_TIMEOUT,
 		DeviceErrorCodes.READ_INCOMPLETE,
 		DeviceErrorCodes.TIMEOUT_AFTER_CHANGE,

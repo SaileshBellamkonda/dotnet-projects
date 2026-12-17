@@ -115,6 +115,8 @@ internal static class NetTillerTagValues
 		NetTillerFailureKind.FileTransferFailed => NetTillerTelemetryNames.ERROR_TYPE_FILE_TRANSFER_FAILED,
 		NetTillerFailureKind.LeaseStoreUnavailable => NetTillerTelemetryNames.ERROR_TYPE_LEASE_STORE_UNAVAILABLE,
 		NetTillerFailureKind.LockoutGuard => NetTillerTelemetryNames.ERROR_TYPE_LOCKOUT_GUARD,
+		NetTillerFailureKind.AuthorizationDenied => NetTillerTelemetryNames.ERROR_TYPE_AUTHORIZATION_DENIED,
+		NetTillerFailureKind.ProtocolError => NetTillerTelemetryNames.ERROR_TYPE_PROTOCOL_ERROR,
 		_ => NetTillerTelemetryNames.ERROR_TYPE_OTHER,
 	};
 

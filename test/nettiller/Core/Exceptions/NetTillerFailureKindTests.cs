@@ -12,10 +12,10 @@ namespace GoldBull.NetTiller.Core.Exceptions;
 public sealed class NetTillerFailureKindTests
 {
 	/// <summary>
-	/// Verifies the name and the number of every value, in order: the lockout guard is appended after the lease store and nothing before it moved.
+	/// Verifies the name and the number of every value, in order: the lockout guard, the authorization refusal and the protocol error are appended after the lease store and nothing before them moved.
 	/// </summary>
 	[Fact]
-	public void Values_AreTheKnownNamesAndNumbers_WithTheLockoutGuardAppendedLast()
+	public void Values_AreTheKnownNamesAndNumbers_WithTheAuthorizationAndProtocolKindsAppendedLast()
 	{
 		// Act
 		(string Name, int Value)[] values = [.. Enum.GetValues<NetTillerFailureKind>().Select(static kind => (kind.ToString(), (int)kind))];
@@ -25,7 +25,7 @@ public sealed class NetTillerFailureKindTests
 			[
 				("Unknown", 0), ("ConnectFailed", 1), ("ConnectTimeout", 2), ("AuthenticationFailed", 3), ("HostKeyRejected", 4), ("ReadFailed", 5), ("ReadTimeout", 6), ("OutputLimitExceeded", 7),
 				("PromptNotFound", 8), ("ModeChangeFailed", 9), ("ConfigRejected", 10), ("CommitOutcomeUnknown", 11), ("DeviceBusy", 12), ("Unsupported", 13), ("FileTransferFailed", 14),
-				("LeaseStoreUnavailable", 15), ("LockoutGuard", 16),
+				("LeaseStoreUnavailable", 15), ("LockoutGuard", 16), ("AuthorizationDenied", 17), ("ProtocolError", 18),
 			],
 			values);
 	}

@@ -195,6 +195,26 @@ public sealed partial class NetTillerTagValuesTests
 	}
 
 	/// <summary>
+	/// Verifies that an authorization refusal and a protocol error each have an <c>error.type</c> value of their own, in the closed set, told apart from the authentication failure.
+	/// </summary>
+	[Fact]
+	public void ErrorType_OfTheAuthorizationAndProtocolKinds_AreTheirOwnValuesInTheClosedSet()
+	{
+		// Act
+		string authorization = NetTillerTagValues.ErrorType(NetTillerFailureKind.AuthorizationDenied);
+		string protocol = NetTillerTagValues.ErrorType(NetTillerFailureKind.ProtocolError);
+
+		// Assert
+		Assert.Equal("authorization_denied", authorization);
+		Assert.Equal("protocol_error", protocol);
+		Assert.Equal(NetTillerTelemetryNames.ERROR_TYPE_AUTHORIZATION_DENIED, authorization);
+		Assert.Equal(NetTillerTelemetryNames.ERROR_TYPE_PROTOCOL_ERROR, protocol);
+		Assert.NotEqual(NetTillerTagValues.ErrorType(NetTillerFailureKind.AuthenticationFailed), authorization);
+		Assert.Contains(authorization, NetTillerTelemetryNames.ErrorTypes);
+		Assert.Contains(protocol, NetTillerTelemetryNames.ErrorTypes);
+	}
+
+	/// <summary>
 	/// Verifies that a lockout refusal, which is an authentication exception, stays in the <c>auth</c> outcome of the metric tag: the outcome follows the type, the <c>error.type</c> follows the kind.
 	/// </summary>
 	[Fact]

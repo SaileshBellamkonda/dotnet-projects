@@ -132,6 +132,8 @@ needs a default arm, because values may be added.
 | `FileTransferFailed` | `TransferFailed` | yes |
 | `LeaseStoreUnavailable` | `LeaseStoreUnavailable` | yes |
 | `LockoutGuard` | `AuthFailed` | no |
+| `AuthorizationDenied` | `AuthorizationDenied` | no |
+| `ProtocolError` | `ProtocolError` | no |
 | `StepTimeout` | `Timeout` | yes |
 
 The code and the flag of this table are those of a failure that came before anything that may change the device was

@@ -109,15 +109,17 @@ static string Describe(TaskFailedException failure)
 | `ParseFailed` | A command declared as reading (`DeviceCommandIntent.ReadOnly`) was sent and the parser reported `Failed`: a template with errors, a failed extraction, or a run that produced no records and does not count as an empty parse (`TX1010`, an output without a line, or one of which only blank lines matched; [section 4.4](../04b-parsing-templates.md#44-parsing-structured-output)) | yes |
 | `VerifyFailed` | A guard `RequireMatches` that is not met; an orchestration guard precondition or verification that did not pass | yes |
 | `LeaseStoreUnavailable` | `DeviceLeaseStoreException`: the store behind the lease coordinator could not be reached, so no lease was granted and the device was not contacted. A failure of the infrastructure and not of the device or the request ([Governance](governance-and-telemetry.md#governance)) | yes |
+| `AuthorizationDenied` | `DeviceAuthorizationException`: the device refused a request of an identity that it had authenticated. Not a credential refusal, so it never counts toward a lockout limit | no |
+| `ProtocolError` | `DeviceProtocolException`: the device sent a malformed message, a reply that violates the schema, an unexpected message or one that cannot be decoded | no |
 | `Unknown` | Anything unrecognized (also a refusal of the audit when it fails closed and a sink cannot record the start of a call). For a command activity whose commands may change the device see `UnknownAfterChange` above | yes |
 
-There are 24 codes. The fourteen that are never retried are exactly those in `NetTillerFailure.IsNonRetriableCode`; a
+There are 26 codes. The sixteen that are never retried are exactly those in `NetTillerFailure.IsNonRetriableCode`; a
 policy with `Handle = !IsNonRetriable` repeats the other ten, because "not classified as final" means the retry policy
 applies. New codes may be added later; callers must tolerate unknown values.
 
 **`DeviceFailureKind`.** A result that describes a failure it received from the library carries the category and the
-retry flag of the library exception, never derived from text. The enum mirrors the 17 members of Core's
-`NetTillerFailureKind` (0 to 16) by name and value, and adds the activity's own `ActivityTimeout` = 100 (the library did
+retry flag of the library exception, never derived from text. The enum mirrors the 19 members of Core's
+`NetTillerFailureKind` (0 to 18) by name and value, and adds the activity's own `ActivityTimeout` = 100 (the library did
 not time out, the activity did):
 
 | Value | Members |
@@ -125,7 +127,7 @@ not time out, the activity did):
 | 0 to 4 | `Unknown`, `ConnectFailed`, `ConnectTimeout`, `AuthenticationFailed`, `HostKeyRejected` |
 | 5 to 9 | `ReadFailed`, `ReadTimeout`, `OutputLimitExceeded`, `PromptNotFound`, `ModeChangeFailed` |
 | 10 to 14 | `ConfigRejected`, `CommitOutcomeUnknown`, `DeviceBusy`, `Unsupported`, `FileTransferFailed` |
-| 15 to 16 | `LeaseStoreUnavailable`, `LockoutGuard` |
+| 15 to 18 | `LeaseStoreUnavailable`, `LockoutGuard`, `AuthorizationDenied`, `ProtocolError` |
 | 100 | `ActivityTimeout` |
 
 The kind and the flag are those of the library exception (`NetTillerException.FailureKind`, `IsRetriable`); an

@@ -117,6 +117,8 @@ internal static class NetTillerFailureMapper
 			DeviceConfigException => DeviceErrorCodes.CONFIG_REJECTED,
 			DeviceBusyException => DeviceErrorCodes.DEVICE_BUSY,
 			DeviceLeaseStoreException => DeviceErrorCodes.LEASE_STORE_UNAVAILABLE,
+			DeviceAuthorizationException => DeviceErrorCodes.AUTHORIZATION_DENIED,
+			DeviceProtocolException => DeviceErrorCodes.PROTOCOL_ERROR,
 			DeviceUnsupportedException => DeviceErrorCodes.UNSUPPORTED,
 			NetTillerRequestException => DeviceErrorCodes.UNSUPPORTED,
 			DeviceFileTransferException => DeviceErrorCodes.TRANSFER_FAILED,
@@ -183,6 +185,8 @@ internal static class NetTillerFailureMapper
 			nameof(DeviceModeException) => DeviceErrorCodes.AUTH_FAILED,
 			nameof(DeviceBusyException) => DeviceErrorCodes.DEVICE_BUSY,
 			nameof(DeviceLeaseStoreException) => DeviceErrorCodes.LEASE_STORE_UNAVAILABLE,
+			nameof(DeviceAuthorizationException) => DeviceErrorCodes.AUTHORIZATION_DENIED,
+			nameof(DeviceProtocolException) => DeviceErrorCodes.PROTOCOL_ERROR,
 			nameof(DeviceUnsupportedException) => DeviceErrorCodes.UNSUPPORTED,
 			nameof(TimeoutException) => DeviceErrorCodes.TIMEOUT,
 			nameof(OperationCanceledException) => DeviceErrorCodes.TIMEOUT,
@@ -244,6 +248,8 @@ internal static class NetTillerFailureMapper
 		NetTillerFailureKind.FileTransferFailed => DeviceFailureKind.FileTransferFailed,
 		NetTillerFailureKind.LeaseStoreUnavailable => DeviceFailureKind.LeaseStoreUnavailable,
 		NetTillerFailureKind.LockoutGuard => DeviceFailureKind.LockoutGuard,
+		NetTillerFailureKind.AuthorizationDenied => DeviceFailureKind.AuthorizationDenied,
+		NetTillerFailureKind.ProtocolError => DeviceFailureKind.ProtocolError,
 		_ => DeviceFailureKind.Unknown,
 	};
 
@@ -285,6 +291,8 @@ internal static class NetTillerFailureMapper
 			nameof(DeviceModeException) => DeviceFailureKind.AuthenticationFailed,
 			nameof(DeviceBusyException) => DeviceFailureKind.DeviceBusy,
 			nameof(DeviceLeaseStoreException) => DeviceFailureKind.LeaseStoreUnavailable,
+			nameof(DeviceAuthorizationException) => DeviceFailureKind.AuthorizationDenied,
+			nameof(DeviceProtocolException) => DeviceFailureKind.ProtocolError,
 			nameof(DeviceUnsupportedException) => DeviceFailureKind.Unsupported,
 			_ => DeviceFailureKind.Unknown,
 		};
@@ -316,6 +324,8 @@ internal static class NetTillerFailureMapper
 		NetTillerFailureKind.FileTransferFailed => DeviceErrorCodes.TRANSFER_FAILED,
 		NetTillerFailureKind.LeaseStoreUnavailable => DeviceErrorCodes.LEASE_STORE_UNAVAILABLE,
 		NetTillerFailureKind.LockoutGuard => DeviceErrorCodes.AUTH_FAILED,
+		NetTillerFailureKind.AuthorizationDenied => DeviceErrorCodes.AUTHORIZATION_DENIED,
+		NetTillerFailureKind.ProtocolError => DeviceErrorCodes.PROTOCOL_ERROR,
 		_ => DeviceErrorCodes.UNKNOWN,
 	};
 

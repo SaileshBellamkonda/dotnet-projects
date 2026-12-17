@@ -24,7 +24,7 @@ public sealed partial class ContractPolicyTests
 		"Drivers/EnableSpec.cs", "Drivers/ErrorPattern.cs", "Drivers/ErrorScope.cs", "Drivers/IPlatformExtension.cs", "Drivers/ModeRule.cs", "Drivers/PatternOrigin.cs", "Drivers/PlatformDescriptor.cs",
 		"Drivers/PlatformExtensionAttachment.cs", "Drivers/PlatformExtensionOverlay.cs", "Drivers/PlatformMode.cs", "Drivers/PlatformViolation.cs", "Drivers/PromptSpec.cs", "Drivers/ReadPattern.cs", "Drivers/ReadPatternRole.cs", "Drivers/RejectModel.cs",
 		"Drivers/SaveSpec.cs", "Drivers/SetupStep.cs", "Drivers/SetupStepRole.cs", "Drivers/TerminalSpec.cs", "Drivers/TimingSpec.cs",
-		"Exceptions/DeviceStateImpact.cs", "Exceptions/NetTillerFailureKind.cs", "Exceptions/NetTillerFailureTable.cs", "Exceptions/VerifyOutcome.cs",
+		"Exceptions/DeviceAuthorizationException.cs", "Exceptions/DeviceProtocolException.cs", "Exceptions/DeviceStateImpact.cs", "Exceptions/NetTillerFailureKind.cs", "Exceptions/NetTillerFailureTable.cs", "Exceptions/VerifyOutcome.cs",
 		"Files/IFileTransferProvider.cs",
 		"Features/DriversBuilderExtensions.cs",
 	];

@@ -49,6 +49,8 @@ public sealed class NetTillerFailureMapperClassifierTests
 	[InlineData(NetTillerFailureKind.FileTransferFailed, DeviceErrorCodes.TRANSFER_FAILED)]
 	[InlineData(NetTillerFailureKind.LeaseStoreUnavailable, DeviceErrorCodes.LEASE_STORE_UNAVAILABLE)]
 	[InlineData(NetTillerFailureKind.LockoutGuard, DeviceErrorCodes.AUTH_FAILED)]
+	[InlineData(NetTillerFailureKind.AuthorizationDenied, DeviceErrorCodes.AUTHORIZATION_DENIED)]
+	[InlineData(NetTillerFailureKind.ProtocolError, DeviceErrorCodes.PROTOCOL_ERROR)]
 	public void CodeFor_WithAClassifierThatKnowsAForeignException_MapsTheCategoryToItsCode(NetTillerFailureKind kind, string code)
 	{
 		// Arrange
