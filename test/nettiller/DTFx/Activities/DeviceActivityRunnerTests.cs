@@ -23,6 +23,10 @@ public sealed partial class DeviceActivityRunnerTests
 
 	private static readonly DeviceActivityRunOptions _writes = new() { ChangesDevice = true };
 
+	private const string TEST_SOURCE_NAME = "GoldBull.Test.DeviceActivityRunner";
+
+	private static readonly ActivitySource _testSource = new(TEST_SOURCE_NAME);
+
 	private static DeviceActivityRunner Runner(NetTillerActivityExecutor? executor = null)
 		=> new(executor ?? TestHarness.Executor(), ["Sample/Echo", "Sample/Audit/Write"]);
 
@@ -336,28 +340,68 @@ public sealed partial class DeviceActivityRunnerTests
 	/// <summary>
 	/// Verifies that a run is traced under a span of the operation that the name derives, and that the span names the operation.
 	/// </summary>
+	/// <remarks>
+	/// An <see cref="ActivityListener"/> is process-wide and the test classes run in parallel, so the test starts a parent span of its own and looks only at the spans of that trace.
+	/// </remarks>
 	[Fact]
 	public async Task RunAsync_TracesTheRunUnderTheOperationOfTheName()
 	{
 		// Arrange
 		ConcurrentBag<Activity> stopped = [];
-		using ActivityListener listener = new()
-		{
-			ShouldListenTo = static source => source.Name == NetTillerTelemetryNames.ACTIVITY_SOURCE_NAME,
-			Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-			ActivityStopped = stopped.Add,
-		};
-		ActivitySource.AddActivityListener(listener);
+		using ActivityListener listener = Listen(stopped);
 		DeviceActivityRunner runner = Runner();
+		using Activity parent = StartParent();
 
 		// Act
 		_ = await runner.RunAsync("Sample/Echo", new DeviceTarget(TestHarness.HOST, DeviceType: "cisco_ios"), static _ => Task.FromResult("x"), _reads).ConfigureAwait(true);
 
 		// Assert
-		Activity span = Assert.Single(stopped, static candidate => candidate.OperationName == "nettiller.activity.sample.echo");
+		parent.Stop();
+		Activity span = Assert.Single(SpansOf(stopped, parent), static candidate => candidate.OperationName == "nettiller.activity.sample.echo");
 		Assert.Equal("sample.echo", span.GetTagItem(NetTillerActivityTracing.ATTRIBUTE_OPERATION));
 		Assert.Equal("cisco_ios", span.GetTagItem(NetTillerTelemetryNames.ATTRIBUTE_DEVICE_TYPE));
 	}
+
+	/// <summary>
+	/// Verifies that the span of a run is told from the span of another run of the same activity that is traced on the same source at the same time, as a run of another test class is: the other run
+	/// has a trace of its own and is not the span of this run.
+	/// </summary>
+	[Fact]
+	public async Task RunAsync_WhenAnotherRunOfTheSameNameIsTraced_ReportsOnlyTheSpanOfItsOwnTrace()
+	{
+		// Arrange
+		ConcurrentBag<Activity> stopped = [];
+		using ActivityListener listener = Listen(stopped);
+		DeviceActivityRunner runner = Runner();
+		DeviceTarget target = new(TestHarness.HOST, DeviceType: "cisco_ios");
+		_ = await runner.RunAsync("Sample/Echo", target, static _ => Task.FromResult("competing"), _reads).ConfigureAwait(true);
+		using Activity parent = StartParent();
+
+		// Act
+		_ = await runner.RunAsync("Sample/Echo", target, static _ => Task.FromResult("x"), _reads).ConfigureAwait(true);
+
+		// Assert
+		parent.Stop();
+		Assert.Equal(2, stopped.Count(static candidate => candidate.OperationName == "nettiller.activity.sample.echo"));
+		Activity span = Assert.Single(SpansOf(stopped, parent), static candidate => candidate.OperationName == "nettiller.activity.sample.echo");
+		Assert.Equal(parent.SpanId, span.ParentSpanId);
+	}
+
+	private static ActivityListener Listen(ConcurrentBag<Activity> stopped)
+	{
+		ActivityListener listener = new()
+		{
+			ShouldListenTo = static source => source.Name is NetTillerTelemetryNames.ACTIVITY_SOURCE_NAME or TEST_SOURCE_NAME,
+			Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+			ActivityStopped = stopped.Add,
+		};
+		ActivitySource.AddActivityListener(listener);
+		return listener;
+	}
+
+	private static Activity StartParent() => _testSource.StartActivity("activity:Test") ?? throw new InvalidOperationException("The test listener did not sample the parent span.");
+
+	private static Activity[] SpansOf(ConcurrentBag<Activity> stopped, Activity parent) => [.. stopped.Where(span => span.TraceId == parent.TraceId && span.Source.Name == NetTillerTelemetryNames.ACTIVITY_SOURCE_NAME)];
 
 	#endregion
 }
