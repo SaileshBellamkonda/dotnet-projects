@@ -25,6 +25,9 @@ internal sealed class FakeNetTillerClient : INetTillerClient
 	/// <summary>Gets the recorded <see cref="GetConfigAsync(DeviceTarget, ConfigSource, CancellationToken)"/> calls.</summary>
 	public List<(DeviceTarget Target, ConfigSource Source)> ConfigReads { get; } = [];
 
+	/// <summary>Gets the options of the recorded <see cref="GetConfigAsync(DeviceTarget, ConfigSource, ConfigRetrievalOptions, CancellationToken)"/> calls, which also appear in <see cref="ConfigReads"/>.</summary>
+	public List<ConfigRetrievalOptions> ConfigReadOptions { get; } = [];
+
 	/// <summary>Gets the recorded <see cref="TestConnectionAsync"/> calls.</summary>
 	public List<DeviceTarget> Probes { get; } = [];
 
@@ -160,8 +163,33 @@ internal sealed class FakeNetTillerClient : INetTillerClient
 	}
 
 	/// <inheritdoc/>
-	public Task<ConfigSnapshot> GetConfigAsync(DeviceTarget target, ConfigSource source, ConfigRetrievalOptions options, CancellationToken cancellationToken = default)
-		=> GetConfigAsync(target, source, cancellationToken);
+	/// <remarks>
+	/// Records the options in <see cref="ConfigReadOptions"/> and, when they switch the keyed hash on, replaces the plain hash with the HMAC-SHA256 of the normalized text under the key, as a real client does.
+	/// </remarks>
+	public async Task<ConfigSnapshot> GetConfigAsync(DeviceTarget target, ConfigSource source, ConfigRetrievalOptions options, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		ConfigReadOptions.Add(options);
+		if (!options.KeyedHash || OnGetConfigSnapshot is not null)
+		{
+			return await GetConfigAsync(target, source, cancellationToken).ConfigureAwait(false);
+		}
+
+		ConfigReads.Add((target, source));
+		string text = await OnGetConfig(target, source).ConfigureAwait(false);
+		string deviceType = target.DeviceType ?? SnapshotOptions?.DeviceType ?? "unknown";
+		bool redact = SnapshotOptions?.RedactConfigSecrets ?? true;
+		return new ConfigSnapshot
+		{
+			Text = redact ? ConfigRedactor.Redact(text, SnapshotOptions?.SecretLinePatterns) : text,
+			Sha256 = ConfigHash.ComputeKeyedNormalized(text, options.HashKey.Span, deviceType, _normalizer),
+			Source = source,
+			IsRedacted = redact,
+			DeviceType = deviceType,
+			IsKeyedHash = true,
+		};
+	}
 
 	/// <inheritdoc/>
 	public Task<DeviceProbeResult> TestConnectionAsync(DeviceTarget target, CancellationToken cancellationToken = default)

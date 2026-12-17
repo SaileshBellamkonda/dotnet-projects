@@ -48,6 +48,8 @@ internal sealed class FleetScheduledBackupOrchestration : OrchestrationBase<Flee
 				new FleetBackupInputV2(input.Targets)
 				{
 					Sources = input.Sources,
+					IncludeText = input.IncludeText,
+					KeyedHash = input.KeyedHash,
 					PreviousHashes = input.PreviousHashes,
 					MaxParallel = input.MaxParallel,
 					ContinueOnDeviceFailure = input.ContinueOnDeviceFailure,

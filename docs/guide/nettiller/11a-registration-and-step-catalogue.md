@@ -399,7 +399,8 @@ Behaviour worth knowing:
 - **Config/Get.** The Core client reads the configuration through a session, normalizes and hashes it, and redacts it
   ([section 4.3](04a-client-and-sessions.md#43-configuration-snapshots)); the step scrubs the configured secrets and caps the text
   (`MaxConfigLength`). `DeviceConfigSnapshotV2` has `Text`, `Sha256` (upper-case hex of the normalized **unredacted**
-  text; the step asks for the plain hash, not the keyed one), `Source` (`DeviceConfigSource.Running`/`Startup`, the
+  text; the plain hash, or the keyed one when the request sets `KeyedHash` and the worker holds the key
+  `ConfigHashKey`, in which case the snapshot says `KeyedHash`), `Source` (`DeviceConfigSource.Running`/`Startup`, the
   requested one), `Redacted` (whether the redactor ran), `Truncated`, `Length` (of the redacted, scrubbed text before
   the cap) and `Duration`. The hash always covers the full configuration. A blank reply, or one whose first line of text
   reads as a rejection, is `[NT:ConfigRejected]`, not a snapshot (Core's `GetConfigAsync` refuses it), so a backup never

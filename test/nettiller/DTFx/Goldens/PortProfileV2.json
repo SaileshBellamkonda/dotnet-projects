@@ -1,0 +1,39 @@
+{
+  "statusCommand": "StatusCommand",
+  "diagnosticCommands": [
+    "DiagnosticCommands"
+  ],
+  "shutdownCommands": [
+    "ShutdownCommands"
+  ],
+  "noShutdownCommands": [
+    "NoShutdownCommands"
+  ],
+  "adminDownPatterns": [
+    "AdminDownPatterns"
+  ],
+  "operUpPatterns": [
+    "OperUpPatterns"
+  ],
+  "errDisabledPatterns": [
+    "ErrDisabledPatterns"
+  ],
+  "notFoundPatterns": [
+    "NotFoundPatterns"
+  ],
+  "operDownPatterns": [
+    "OperDownPatterns"
+  ],
+  "managementInterfacePatterns": [
+    "ManagementInterfacePatterns"
+  ],
+  "namePattern": "NamePattern",
+  "commitAfter": true,
+  "sharedCandidate": true,
+  "requiresExplicitAllow": true,
+  "supportsRemediation": true,
+  "emptyReplyIsNotFound": true,
+  "exceptDeviceTypes": [
+    "ExceptDeviceTypes"
+  ]
+}

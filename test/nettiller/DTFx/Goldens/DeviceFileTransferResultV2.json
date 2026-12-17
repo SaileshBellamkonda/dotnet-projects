@@ -1,0 +1,12 @@
+{
+  "remotePath": "RemotePath",
+  "localPath": "LocalPath",
+  "byteCount": 10,
+  "sha256": "Sha256",
+  "verified": true,
+  "skipped": true,
+  "duration": "00:00:08.5000000",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

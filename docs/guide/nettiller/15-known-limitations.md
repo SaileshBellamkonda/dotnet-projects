@@ -482,17 +482,25 @@ The limits below belong to the steps of [section 11](11a-registration-and-step-c
   save. Equal `BeforeSha256` and `AfterSha256` mean the change was there before the push. Different hashes mean the
   device changed meanwhile (an earlier delivery of the step, or anyone else), so read it and save it if it should
   persist.
-- **`Fleet/Backup` never returns text.** `FleetBackupInputV2` has no `IncludeText`, its child backups are started
-  without it, and the fleet result carries hashes and a changed flag per device. The redaction of backup text can be
-  observed only through a single `Config/Backup` with `IncludeText`.
-- **The hashes are plain SHA-256.** The keyed hash (`ConfigRetrievalOptions.KeyedHash`) is a Core option that no V2
-  request carries.
+- **`Fleet/Backup` returns text only for a short list.** `FleetBackupInputV2.IncludeText` (also on
+  `FleetScheduledBackupInputV2`) puts the redacted text of the first requested source into each entry, as
+  `FleetDeviceEntryV2.Text`. The text of every device is stored in the history and travels through each `ContinueAsNew`,
+  so a backup that asks for it accepts at most 25 devices (`MAX_FLEET_TEXT_TARGETS`) and refuses a longer list before
+  anything is scheduled. For a larger fleet, take the hashes and read the text of the devices that changed.
+- **The hashes are plain SHA-256 unless a backup asks for the keyed hash, and the worker holds the key.** A backup
+  request carries only the flag `KeyedHash`; the key is the `ConfigHashKey` option of the worker (base64 text of at
+  least 16 bytes), because a request is written to the workflow history and would store the key in clear text. With the
+  flag on and no key configured, the backup fails before any device is contacted with `[NT:Unsupported]` that names the
+  option. The result says whether the hashes are keyed (`KeyedHash`), and hashes made with different keys, or one keyed
+  and one plain, cannot be compared. The key can only be configured as text; reading it from a secret reference is not
+  supported.
 - **Concurrent rollouts that include one device are not serialized** by the workflows (a duplicate name inside one
   input is refused), and the device limit is per service provider
   ([section 15.2](#152-transport-sessions-and-leases)).
-- **A fleet entry does not carry the uncertain state.** `FleetDeviceEntryV2` has an outcome, a failed flag, an error
-  code, the hashes and a changed flag; a child push that ended `Failed` and `PartiallyApplied` is a failed entry like a
-  clean failure, and its advice is in the result of that child only.
+- **A fleet entry says that a device is uncertain, not why.** `FleetDeviceEntryV2.Uncertain` is `true` when a child push
+  ended `Unknown`, ended `Failed` with `PartiallyApplied`, or faulted with `CommitOutcomeUnknown` or the partial-change
+  token, so a reader can tell the device from a clean failure. What to read before sending again is in the result of
+  that child only.
 - **The scrubber knows the secrets of the options only.** Credentials that a credential provider supplies per device,
   values that a secret decoder decodes from a reference ([section 1.3](01-standalone-use.md#secret-references)), and the content of a key file
   that an option names by path, are protected by Core's own scrubbing only. Supply such

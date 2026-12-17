@@ -99,7 +99,7 @@ internal sealed partial class NetTillerActivityExecutor
 
 		Options = options;
 		CoreOptions = coreOptions;
-		Scrubber = SecretScrubber.FromCredentialDomain(coreOptions, secretsContributors);
+		Scrubber = SecretScrubber.FromCredentialDomain(coreOptions, secretsContributors, options.ConfigHashKey);
 		_telemetry = telemetry ?? NetTillerActivityTelemetry.Default;
 		_timeProvider = timeProvider ?? TimeProvider.System;
 		_logger = logger;

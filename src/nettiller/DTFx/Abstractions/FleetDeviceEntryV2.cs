@@ -19,8 +19,8 @@ namespace GoldBull.NetTiller.DTFx;
 /// <see cref="ConfigPushOutcome.Unknown"/>).
 /// </param>
 /// <remarks>
-/// Entries are deliberately small (no command output, no configuration text) because a fleet orchestration carries all
-/// of them through <c>ContinueAsNew</c>. Entries are listed in the order of the input target list.
+/// Entries are deliberately small (no command output, and configuration text only when a fleet backup asks for it with <see cref="FleetBackupInputV2.IncludeText"/>) because a fleet
+/// orchestration carries all of them through <c>ContinueAsNew</c>. Entries are listed in the order of the input target list.
 /// </remarks>
 public sealed record FleetDeviceEntryV2(string Name, string Outcome, bool Failed)
 {
@@ -49,6 +49,31 @@ public sealed record FleetDeviceEntryV2(string Name, string Outcome, bool Failed
 	/// </summary>
 	/// <value>The flag for backup flows, or <see langword="null"/> for other flows.</value>
 	public bool? Changed { get; init; }
+
+	/// <summary>
+	/// Gets or sets the redacted configuration text a fleet backup captured, kept only when the backup was asked to include it.
+	/// </summary>
+	/// <value>
+	/// The text of the first requested source, the one <see cref="AfterSha256"/> is the hash of, or <see langword="null"/> (the default, and for a device that failed). The text may be
+	/// cut by the worker's configuration limit, and the hash is of the text before the cut.
+	/// </value>
+	public string? Text { get; init; }
+
+	/// <summary>
+	/// Gets or sets whether <see cref="BeforeSha256"/> and <see cref="AfterSha256"/> of a backup are keyed hashes (HMAC-SHA256).
+	/// </summary>
+	/// <value><see langword="true"/> when the fleet backup asked for keyed hashes and the device was read with one; <see langword="false"/> otherwise (the default, and for a failed device).</value>
+	public bool KeyedHash { get; init; }
+
+	/// <summary>
+	/// Gets or sets whether the device may be in a state that the outcome does not describe, so that it needs a look before anything is sent to it again.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> when a push ended <see cref="ConfigPushOutcome.Failed"/> with <see cref="ConfigPushResultV2.PartiallyApplied"/>, ended <see cref="ConfigPushOutcome.Unknown"/>,
+	/// or when the child failed with <see cref="DeviceErrorCodes.COMMIT_OUTCOME_UNKNOWN"/> or with a reason that says the device may hold part of the change; otherwise <see langword="false"/>.
+	/// A clean failure, a rollback that restored the device and a commit proven not to be in effect (<see cref="ConfigPushOutcome.NotApplied"/>) are not uncertain.
+	/// </value>
+	public bool Uncertain { get; init; }
 
 	/// <summary>
 	/// Gets or sets the device's command batch result, kept only when a run was asked to include outputs.

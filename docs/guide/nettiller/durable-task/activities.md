@@ -471,9 +471,11 @@ the Core client as a failure and is closed at once instead of logging out gracef
 - **Config/Get** reads through the client, then scrubs the configured secrets and caps the text (`MaxConfigLength`).
   `DeviceConfigSnapshotV2` has `Text`, `Sha256` (the 64-character upper-case hexadecimal hash that the client computed
   over the normalized, **unredacted** text), `Source` (`DeviceConfigSource.Running` or `Startup`), `Redacted`,
-  `Truncated`, `Length` (before the cap) and `Duration`. The hash always covers the full configuration and is the plain
-  hash: the keyed hash of [section 4.3](../04a-client-and-sessions.md#43-configuration-snapshots) is not reachable through this
-  activity. A blank reply, or one that reads as a rejection, is `[NT:ConfigRejected]`, never a snapshot, so a backup
+  `Truncated`, `Length` (before the cap), `Duration` and `KeyedHash`. The hash always covers the full configuration. It
+  is the plain hash unless the request sets `KeyedHash`: then the activity asks the client for the keyed hash of
+  [section 4.3](../04a-client-and-sessions.md#43-configuration-snapshots) with the `ConfigHashKey` option of the worker and
+  `KeyedHash` of the snapshot is `true`. A worker without a usable key refuses such a request with `[NT:Unsupported]`
+  before a connection is opened. A blank reply, or one that reads as a rejection, is `[NT:ConfigRejected]`, never a snapshot, so a backup
   never records an error message as the configuration; the same holds for a configuration whose redaction does not
   settle. A source that the platform has no command for is `[NT:Unsupported]` before a connection is opened.
 - **Config/Save** saves the running configuration (a save-only call: no lines, no configuration mode). A platform with no

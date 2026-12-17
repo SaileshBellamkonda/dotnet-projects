@@ -171,6 +171,7 @@ Connection, credential, timeout, host-key, concurrency, jump-host and redaction 
 | `MaxParsedRecords` | 10,000 | 1 to 1,000,000 | Parsed records returned by one command activity invocation (a batch shares the limit). |
 | `MaxParsedLength` | 1,048,576 | 1 to 16,777,216 | Estimated size of the parsed records of one invocation: the characters of their keys and values plus a small fixed allowance per entry. The first record that does not fit ends the records and sets `ParsedTruncated`. |
 | `MaxConfigLength` | 1,048,576 | 1 to 4,194,304 | Characters of the redacted configuration text in a snapshot; the hash covers the full text. |
+| `ConfigHashKey` | `null` | base64 text of at least 16 bytes, or unset | Key of the keyed hash (HMAC-SHA256) for a request that sets `KeyedHash`; unset, such a request fails with `[NT:Unsupported]` before a device is contacted. Never part of a request or a result, and scrubbed from every text. |
 | `MaxInlineTransferBytes` | 65,536 | 0 to 1,048,576 | Decoded size cap of an inline (base64) upload; `0` disables inline uploads. |
 | `MaxCommandsPerRequest` | 500 | 1 to 10,000 | Commands accepted in one batch, configuration or rollback request; over it is `[NT:Unsupported]`. |
 | `AllowRequestConnectionOverride` | `false` | | Whether a request may override host, port or device type; `true` lets a request redirect the configured credentials to any host and port ([Request-override policy](#request-override-policy)). |

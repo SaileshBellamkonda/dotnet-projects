@@ -101,6 +101,7 @@ internal static class WorkflowInputValidation
 		FleetInputValidation.CollectPreviousHashes(input.PreviousHashes, problems);
 		FleetInputValidation.CollectFleetShape(input.MaxParallel, 0, input.MaxFailurePercent, input.ContinueAsNewEvery, TimeSpan.Zero, problems);
 		FleetInputValidation.CollectRetry(input.Retry, problems);
+		FleetInputValidation.CollectTextLimit(input.IncludeText, input.Targets, problems);
 		return problems.Messages;
 	}
 
@@ -119,6 +120,7 @@ internal static class WorkflowInputValidation
 		FleetInputValidation.CollectPreviousHashes(input.PreviousHashes, problems);
 		FleetInputValidation.CollectFleetShape(input.MaxParallel, 0, input.MaxFailurePercent, input.ContinueAsNewEvery, TimeSpan.Zero, problems);
 		FleetInputValidation.CollectRetry(input.Retry, problems);
+		FleetInputValidation.CollectTextLimit(input.IncludeText, input.Targets, problems);
 		FleetInputValidation.CollectSchedule(input.Interval, 1.0, input.Interval, TimeSpan.Zero, problems);
 
 		if (input.MaxIterations is < 1)

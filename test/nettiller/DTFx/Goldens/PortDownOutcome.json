@@ -1,0 +1,18 @@
+[
+  "Unverifiable",
+  "AlreadyUp",
+  "Diagnosed",
+  "SkippedAdminDown",
+  "SkippedByPolicy",
+  "SkippedRequiresOptIn",
+  "ErrDisabled",
+  "NotFound",
+  "Planned",
+  "RecoveredWithoutAction",
+  "Restored",
+  "StillDown",
+  "Flapping",
+  "RemediationFailed",
+  "LeftShutdown",
+  "Duplicate"
+]

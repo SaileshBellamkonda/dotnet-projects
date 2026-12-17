@@ -1,0 +1,43 @@
+{
+  "target": {
+    "name": "Name",
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "serviceKey": "ServiceKey",
+    "site": "Site",
+    "role": "Role",
+    "tags": {
+      "TagsKey": "TagsValue"
+    },
+    "enterSequence": "EnterSequence"
+  },
+  "interfaces": [
+    "Interfaces"
+  ],
+  "actions": "DiagnoseAndRemediate",
+  "dryRun": true,
+  "holdDown": "00:00:08.5000000",
+  "bounceDelay": "00:00:11.5000000",
+  "maxBounceAttempts": 18,
+  "recoveryTimeout": "00:00:15.5000000",
+  "recoveryInterval": "00:00:16.5000000",
+  "stabilizationPeriod": "00:00:19.5000000",
+  "allowPatterns": [
+    "AllowPatterns"
+  ],
+  "denyPatterns": [
+    "DenyPatterns"
+  ],
+  "useBuiltInDenyList": true,
+  "allowSharedCandidateCommit": true,
+  "retry": {
+    "maxAttempts": 12,
+    "firstInterval": "00:00:13.5000000",
+    "backoffCoefficient": 18.5,
+    "maxInterval": "00:00:11.5000000"
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

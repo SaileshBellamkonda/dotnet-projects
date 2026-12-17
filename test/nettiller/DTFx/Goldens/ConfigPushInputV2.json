@@ -1,0 +1,62 @@
+{
+  "target": {
+    "name": "Name",
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "serviceKey": "ServiceKey",
+    "site": "Site",
+    "role": "Role",
+    "tags": {
+      "TagsKey": "TagsValue"
+    },
+    "enterSequence": "EnterSequence"
+  },
+  "change": {
+    "commands": [
+      "Commands"
+    ],
+    "guard": {
+      "command": "Command",
+      "skipIfMatches": "SkipIfMatches",
+      "requireMatches": "RequireMatches"
+    },
+    "verify": {
+      "commands": [
+        "Commands"
+      ],
+      "expectPatterns": [
+        "ExpectPatterns"
+      ],
+      "forbidPatterns": [
+        "ForbidPatterns"
+      ],
+      "timeout": "00:00:07.5000000",
+      "interval": "00:00:08.5000000",
+      "backoffCoefficient": 18.5,
+      "maxInterval": "00:00:11.5000000",
+      "readTimeout": "00:00:11.5000000"
+    },
+    "rollbackCommands": [
+      "RollbackCommands"
+    ],
+    "saveMode": "SaveIfSupported",
+    "backupBeforeChange": true,
+    "captureAfterChange": true,
+    "errorPattern": "ErrorPattern",
+    "noDefaultErrorPattern": true,
+    "readTimeout": "00:00:11.5000000",
+    "commitAfter": true,
+    "commitTimeout": "00:00:13.5000000",
+    "commitReconcileTimeout": "00:00:22.5000000"
+  },
+  "retry": {
+    "maxAttempts": 12,
+    "firstInterval": "00:00:13.5000000",
+    "backoffCoefficient": 18.5,
+    "maxInterval": "00:00:11.5000000"
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

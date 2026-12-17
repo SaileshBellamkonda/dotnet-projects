@@ -99,14 +99,13 @@ Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 Every activity argument, result, orchestration input and result is written by `TypelessJsonDataConverter` (Newtonsoft).
 It emits no `$type`, so a polymorphic member round-trips as its declared type only, and renaming a property, changing
-its type or dropping it corrupts the replay of a running instance. What pins the wire format differs by project, and the
-gaps are real:
+its type or dropping it corrupts the replay of a running instance. What pins the wire format differs by project:
 
 | Project | What pins the wire format |
 |---|---|
 | `DTFx.Activities.{Data,Http,Mail,Ssh}`, `ServiceNow.DTFx` | Committed golden JSON files compared by `WireGolden` (`test/dtfx/Testing`) |
-| `NetTiller.DTFx` | Round-trip and shape tests only (`DeviceDtoSerializationTests`, `OrchestrationDtoSerializationTests`, `CommitPushDtoTests`); no golden files |
-| `DTFx.Core` | `ActivityResponse<T>` is pinned by the Data golden files; `CleanupOrchestrationV2Input` has no golden or round-trip test |
+| `NetTiller.DTFx` | A committed golden file for every record and enum of the contract (`NetTillerWireFormatTests`), found by reflection so that a new type fails until its file is recorded; the round-trip and shape tests (`DeviceDtoSerializationTests`, `OrchestrationDtoSerializationTests`, `CommitPushDtoTests`) check the rest |
+| `DTFx.Core` | `ActivityResponse<T>` is pinned by the Data golden files; `CleanupOrchestrationV2Input` has its own golden file and a replay test (`CleanupOrchestrationV2InputWireTests`) |
 
 `authoring.md` ([section 2](authoring.md#2-the-serialization-boundary)) lists the member types the shape tests reject.
 A changed golden file is a wire-format change and needs a new DTO version.

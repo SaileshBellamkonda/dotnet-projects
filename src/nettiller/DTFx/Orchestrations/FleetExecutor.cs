@@ -109,10 +109,18 @@ internal static class FleetExecutor
 	/// <param name="name">The device name.</param>
 	/// <param name="outcome">The outcome name to record, for example <c>Failed</c>.</param>
 	/// <param name="exception">The child failure.</param>
-	/// <returns>A failed entry carrying the failure's error code.</returns>
+	/// <returns>
+	/// A failed entry carrying the failure's error code, marked <see cref="FleetDeviceEntryV2.Uncertain"/> when the code is <see cref="DeviceErrorCodes.COMMIT_OUTCOME_UNKNOWN"/> or the reason
+	/// says the device may hold part of the change.
+	/// </returns>
 	public static FleetDeviceEntryV2 FailedEntry(string name, string outcome, SubOrchestrationFailedException exception)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
-		return new FleetDeviceEntryV2(name, outcome, Failed: true) { ErrorCode = NetTillerOrchestrationSupport.CodeOf(exception) };
+		string code = NetTillerOrchestrationSupport.CodeOf(exception);
+		return new FleetDeviceEntryV2(name, outcome, Failed: true)
+		{
+			ErrorCode = code,
+			Uncertain = code == DeviceErrorCodes.COMMIT_OUTCOME_UNKNOWN || NetTillerFailure.IsPartiallyApplied(exception),
+		};
 	}
 }

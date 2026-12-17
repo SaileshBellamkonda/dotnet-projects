@@ -61,6 +61,8 @@ internal sealed class FleetBackupOrchestration : OrchestrationBase<FleetBackupIn
 				{
 					Sources = input.Sources,
 					PreviousSha256 = previous.GetValueOrDefault(target.Name),
+					IncludeText = input.IncludeText,
+					KeyedHash = input.KeyedHash,
 					Retry = input.Retry,
 				}).ConfigureAwait(true);
 
@@ -70,6 +72,8 @@ internal sealed class FleetBackupOrchestration : OrchestrationBase<FleetBackupIn
 				BeforeSha256 = result.PreviousSha256,
 				AfterSha256 = result.Sha256,
 				Changed = result.Outcome == DeviceOutcome.Succeeded ? result.Changed : null,
+				Text = input.IncludeText && result.Outcome == DeviceOutcome.Succeeded ? result.Snapshots[0].Text : null,
+				KeyedHash = result.KeyedHash,
 			};
 		}
 		catch (SubOrchestrationFailedException exception)

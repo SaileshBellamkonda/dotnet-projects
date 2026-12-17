@@ -42,6 +42,16 @@ public sealed record ConfigBackupInputV2(DeviceTargetV2 Target) : BaseInput
 	public bool IncludeText { get; init; }
 
 	/// <summary>
+	/// Gets or sets whether the hashes of the result are keyed hashes (HMAC-SHA256) instead of plain SHA-256.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> to ask for keyed hashes. Defaults to <see langword="false"/>. A plain hash of a configuration that holds secrets lets anyone who reads the history test a guess of a weak secret
+	/// offline. The input carries the flag only: the key belongs to the worker (<c>NetTillerStepOptions.ConfigHashKey</c>), because an input is written to the history. A worker without a key fails the backup with
+	/// <see cref="DeviceErrorCodes.UNSUPPORTED"/> before the device is contacted. Hashes made with different keys, or one with a key and one without, are not comparable, so keep <see cref="PreviousSha256"/> of the same kind.
+	/// </value>
+	public bool KeyedHash { get; init; }
+
+	/// <summary>
 	/// Gets or sets the retry policy for the read steps.
 	/// </summary>
 	/// <value>A <see cref="DeviceRetryPolicyV2"/>, or <see langword="null"/> for the default policy.</value>

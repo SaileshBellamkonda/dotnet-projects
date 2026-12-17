@@ -15,7 +15,8 @@ namespace GoldBull.NetTiller.DTFx;
 /// </param>
 /// <remarks>
 /// Each device runs in its own child orchestration (<see cref="NetTillerDTFxConstants.ORCH_CONFIG_BACKUP_NAME"/>). The
-/// fleet result carries hashes and a changed flag per device, never configuration text.
+/// fleet result carries hashes and a changed flag per device, and the redacted configuration text only when <see cref="IncludeText"/> is set. The text of every device
+/// is part of the progress that each <c>ContinueAsNew</c> carries, so a backup that asks for it accepts at most <see cref="NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS"/> devices.
 /// </remarks>
 public sealed record FleetBackupInputV2(IReadOnlyList<DeviceTargetV2> Targets) : BaseInput
 {
@@ -30,6 +31,29 @@ public sealed record FleetBackupInputV2(IReadOnlyList<DeviceTargetV2> Targets) :
 	/// </summary>
 	/// <value>A map from <see cref="DeviceTargetV2.Name"/> to an upper-case hex SHA-256. Empty by default. Two names that differ only by case are refused (the orchestration fails before anything is scheduled): each device may appear once.</value>
 	public Dictionary<string, string> PreviousHashes { get; init; } = [];
+
+	/// <summary>
+	/// Gets or sets whether the redacted configuration text of each device is returned in its entry.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> to return the text of the first requested source in <see cref="FleetDeviceEntryV2.Text"/>. Defaults to <see langword="false"/>. Above
+	/// <see cref="NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS"/> devices the orchestration fails before anything is scheduled.
+	/// </value>
+	/// <remarks>
+	/// A configuration can be as large as the worker's configuration limit, and the entries travel through every <c>ContinueAsNew</c> and are stored in the history of the orchestration,
+	/// so the size of the history grows with the text of every device. Keep the list short, or take the hashes and read the text of a device that changed.
+	/// </remarks>
+	public bool IncludeText { get; init; }
+
+	/// <summary>
+	/// Gets or sets whether the hash of each device is a keyed hash (HMAC-SHA256) instead of a plain SHA-256.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> to ask every device's backup for keyed hashes (see <see cref="ConfigBackupInputV2.KeyedHash"/>). Defaults to <see langword="false"/>. The key belongs to the worker and never
+	/// travels in the input. A device whose worker holds no key fails with <see cref="DeviceErrorCodes.UNSUPPORTED"/> before the device is contacted. <see cref="PreviousHashes"/> must be keyed hashes of the same key,
+	/// or every device reads as changed.
+	/// </value>
+	public bool KeyedHash { get; init; }
 
 	/// <summary>
 	/// Gets or sets the number of devices processed concurrently.

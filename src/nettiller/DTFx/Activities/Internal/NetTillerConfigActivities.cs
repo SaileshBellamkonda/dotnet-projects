@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 namespace GoldBull.NetTiller.DTFx.Activities.Internal;
 
 /// <summary>
@@ -221,31 +223,48 @@ internal sealed partial class NetTillerConfigActivities : INetTillerConfigActivi
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		DeviceTarget target = _executor.ResolveTarget(request.Connection);
-		string? deviceType = _executor.ResolveDeviceType(target);
+		// The key is read before the target is resolved and before any session exists, so a worker without one refuses the request before the device is contacted.
+		byte[]? hashKey = request.KeyedHash ? NetTillerRequestValidation.RequireConfigHashKey(_executor.Options) : null;
+		try
+		{
+			DeviceTarget target = _executor.ResolveTarget(request.Connection);
+			string? deviceType = _executor.ResolveDeviceType(target);
 
-		return await _executor.RunAsync(
-			NetTillerOperations.CONFIG_GET,
-			deviceType,
-			async cancellationToken =>
+			return await _executor.RunAsync(
+				NetTillerOperations.CONFIG_GET,
+				deviceType,
+				async cancellationToken =>
+				{
+					long startTimestamp = _executor.TimeProvider.GetTimestamp();
+
+					// The client normalizes and hashes the unredacted text and redacts it; what is left to do is what only a workflow history needs: scrub the configured secrets and cap the text.
+					ConfigSnapshot snapshot = hashKey is null
+						? await _client.GetConfigAsync(target, ToCoreSource(request.Source), cancellationToken).ConfigureAwait(false)
+						: await _client.GetConfigAsync(target, ToCoreSource(request.Source), new ConfigRetrievalOptions { KeyedHash = true, HashKey = hashKey }, cancellationToken).ConfigureAwait(false);
+					string processed = _executor.Scrub(snapshot.Text);
+					(string? capped, bool truncated) = NetTillerOutputPolicy.Cap(processed, _executor.Options.MaxConfigLength);
+
+					return new DeviceConfigSnapshotV2(
+						capped ?? string.Empty,
+						snapshot.Sha256,
+						request.Source,
+						snapshot.IsRedacted,
+						truncated,
+						processed.Length,
+						_executor.TimeProvider.GetElapsedTime(startTimestamp))
+					{
+						KeyedHash = snapshot.IsKeyedHash,
+					};
+				},
+				target: target).ConfigureAwait(false);
+		}
+		finally
+		{
+			if (hashKey is not null)
 			{
-				long startTimestamp = _executor.TimeProvider.GetTimestamp();
-
-				// The client normalizes and hashes the unredacted text and redacts it; what is left to do is what only a workflow history needs: scrub the configured secrets and cap the text.
-				ConfigSnapshot snapshot = await _client.GetConfigAsync(target, ToCoreSource(request.Source), cancellationToken).ConfigureAwait(false);
-				string processed = _executor.Scrub(snapshot.Text);
-				(string? capped, bool truncated) = NetTillerOutputPolicy.Cap(processed, _executor.Options.MaxConfigLength);
-
-				return new DeviceConfigSnapshotV2(
-					capped ?? string.Empty,
-					snapshot.Sha256,
-					request.Source,
-					snapshot.IsRedacted,
-					truncated,
-					processed.Length,
-					_executor.TimeProvider.GetElapsedTime(startTimestamp));
-			},
-			target: target).ConfigureAwait(false);
+				CryptographicOperations.ZeroMemory(hashKey);
+			}
+		}
 	}
 
 	/// <inheritdoc/>

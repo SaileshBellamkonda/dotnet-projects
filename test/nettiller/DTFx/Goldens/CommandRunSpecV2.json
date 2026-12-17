@@ -1,0 +1,10 @@
+{
+  "commands": [
+    "Commands"
+  ],
+  "options": "SkipOutput, OnErrorReturnOutput, OnErrorRaiseException, ParseOutput, ReturnParsedOnly",
+  "readTimeout": "00:00:11.5000000",
+  "errorPattern": "ErrorPattern",
+  "stopOnError": true,
+  "intent": "ReadOnly"
+}

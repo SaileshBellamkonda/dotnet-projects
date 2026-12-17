@@ -1,0 +1,45 @@
+{
+  "deviceName": "DeviceName",
+  "outcome": "Failed",
+  "errorCode": "ErrorCode",
+  "error": "Error",
+  "commands": {
+    "results": [
+      {
+        "command": "Command",
+        "output": "Output",
+        "prompt": "Prompt",
+        "outputTruncated": true,
+        "parsed": [
+          {
+            "values": {
+              "ValuesKey": "ValuesValue"
+            },
+            "listValues": {
+              "ListValuesKey": [
+                "ListValuesValue"
+              ]
+            }
+          }
+        ],
+        "errorCode": "ErrorCode",
+        "error": "Error",
+        "duration": "00:00:08.5000000",
+        "parsedTruncated": true,
+        "failureKind": "ActivityTimeout",
+        "isRetriable": true,
+        "additionalData": {
+          "AdditionalDataKey": "AdditionalDataValue"
+        }
+      }
+    ],
+    "completed": true,
+    "duration": "00:00:08.5000000",
+    "additionalData": {
+      "AdditionalDataKey": "AdditionalDataValue"
+    }
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

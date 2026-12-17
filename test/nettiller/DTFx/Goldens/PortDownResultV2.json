@@ -1,0 +1,60 @@
+{
+  "deviceName": "DeviceName",
+  "outcome": "Failed",
+  "deviceType": "DeviceType",
+  "deviceTypeDetected": true,
+  "unsupported": true,
+  "errorCode": "ErrorCode",
+  "error": "Error",
+  "interfaces": [
+    {
+      "interface": "Interface",
+      "initialState": "NotFound",
+      "outcome": "Duplicate",
+      "deviceInterface": "DeviceInterface",
+      "finalState": "NotFound",
+      "bounceAttempts": 15,
+      "requiresOperator": true,
+      "plannedCommands": [
+        "PlannedCommands"
+      ],
+      "diagnostics": [
+        {
+          "command": "Command",
+          "output": "Output",
+          "prompt": "Prompt",
+          "outputTruncated": true,
+          "parsed": [
+            {
+              "values": {
+                "ValuesKey": "ValuesValue"
+              },
+              "listValues": {
+                "ListValuesKey": [
+                  "ListValuesValue"
+                ]
+              }
+            }
+          ],
+          "errorCode": "ErrorCode",
+          "error": "Error",
+          "duration": "00:00:08.5000000",
+          "parsedTruncated": true,
+          "failureKind": "ActivityTimeout",
+          "isRetriable": true,
+          "additionalData": {
+            "AdditionalDataKey": "AdditionalDataValue"
+          }
+        }
+      ],
+      "errorCode": "ErrorCode",
+      "error": "Error",
+      "additionalData": {
+        "AdditionalDataKey": "AdditionalDataValue"
+      }
+    }
+  ],
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

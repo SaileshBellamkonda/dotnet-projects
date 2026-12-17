@@ -136,7 +136,7 @@ The first column names the test group of each test (the part of its method name 
 The Backup redaction theory plants a secret per vendor and removes it afterwards: SR Linux needs none, its default
 configuration carries distinct `$y$` and `$aes1$` secrets; FRR gets a `password` and an `enable password`; a Linux host
 gets an SNMP community, a hash and a password in its configuration file; VyOS gets an SNMP community and a trap
-community. `Fleet/Backup` never returns text (each entry holds hashes and a changed flag,
+community. `Fleet/Backup` returns text only with `IncludeText` and for a short list (each entry otherwise holds hashes and a changed flag,
 [`nettiller/12a-catalogue-replay-and-push-flow.md` section 12.1](../../guide/nettiller/12a-catalogue-replay-and-push-flow.md#121-catalogue)), which is why redaction is asserted through a single
 `Config/Backup` with `IncludeText`. VyOS `show version` prints no host name, so the prompt is the one discriminator all
 four drivers share in the RunCommands group.

@@ -116,7 +116,7 @@ internal sealed partial class NetTillerStepExecutor
 
 		Options = options;
 		CoreOptions = coreOptions;
-		Scrubber = SecretScrubber.FromCredentialDomain(coreOptions, secretsContributors);
+		Scrubber = SecretScrubber.FromCredentialDomain(coreOptions, secretsContributors, options.ConfigHashKey);
 		_telemetry = telemetry ?? NetTillerStepTelemetry.Default;
 		_timeProvider = timeProvider ?? TimeProvider.System;
 		_logger = logger;

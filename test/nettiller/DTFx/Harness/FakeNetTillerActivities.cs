@@ -120,13 +120,21 @@ internal sealed class FakeNetTillerActivities(FakeFleet fleet, string domain) : 
 	/// <inheritdoc/>
 	public async Task<DeviceConfigSnapshotV2> GetConfigV2Async(DeviceGetConfigRequestV2 request)
 	{
+		// The worker refuses a request for the keyed hash when it holds no key, before any device is touched.
+		if (request.KeyedHash && fleet.ConfigHashKey is null)
+		{
+			throw NetTillerFailure.Create(DeviceErrorCodes.UNSUPPORTED, "The keyed hash is not available on this worker: set the ConfigHashKey option.");
+		}
+
 		FakeDevice device = fleet.Device(HostOf(request.Connection));
 		int index = await device.BeginAsync(domain, "Get").ConfigureAwait(false);
 		try
 		{
 			string text = device.OnGetConfig?.Invoke(index, request.Source) ?? device.ConfigText(request.Source);
-			string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-			return new DeviceConfigSnapshotV2(text, hash, request.Source, Length: text.Length);
+			string hash = request.KeyedHash
+				? ConfigHash.ComputeKeyed(text, fleet.ConfigHashKey!)
+				: Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+			return new DeviceConfigSnapshotV2(text, hash, request.Source, Length: text.Length) { KeyedHash = request.KeyedHash };
 		}
 		finally
 		{

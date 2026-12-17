@@ -1,0 +1,29 @@
+{
+  "commands": [
+    "Commands"
+  ],
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "options": "SkipOutput, OnErrorReturnOutput, OnErrorRaiseException, SaveAfter, CommitAfter, StayInConfigMode, DiscardCandidateOnError, NoDefaultErrorPattern",
+  "guard": {
+    "command": "Command",
+    "skipIfMatches": "SkipIfMatches",
+    "requireMatches": "RequireMatches"
+  },
+  "errorPattern": "ErrorPattern",
+  "readTimeout": "00:00:11.5000000",
+  "commitComment": "CommitComment",
+  "rollbackCommands": [
+    "RollbackCommands"
+  ],
+  "confirmedCommitMinutes": 23,
+  "requireSaveSupport": true,
+  "commitTimeout": "00:00:13.5000000",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "summary": {
+    "total": 6,
+    "devices": [
+      {
+        "name": "Name",
+        "outcome": "Outcome",
+        "failed": true,
+        "errorCode": "ErrorCode",
+        "beforeSha256": "BeforeSha256",
+        "afterSha256": "AfterSha256",
+        "changed": true,
+        "text": "Text",
+        "keyedHash": true,
+        "uncertain": true,
+        "commands": {
+          "results": [
+            {
+              "command": "Command",
+              "output": "Output",
+              "prompt": "Prompt",
+              "outputTruncated": true,
+              "parsed": [
+                {
+                  "values": {
+                    "ValuesKey": "ValuesValue"
+                  },
+                  "listValues": {
+                    "ListValuesKey": [
+                      "ListValuesValue"
+                    ]
+                  }
+                }
+              ],
+              "errorCode": "ErrorCode",
+              "error": "Error",
+              "duration": "00:00:08.5000000",
+              "parsedTruncated": true,
+              "failureKind": "ActivityTimeout",
+              "isRetriable": true,
+              "additionalData": {
+                "AdditionalDataKey": "AdditionalDataValue"
+              }
+            }
+          ],
+          "completed": true,
+          "duration": "00:00:08.5000000",
+          "additionalData": {
+            "AdditionalDataKey": "AdditionalDataValue"
+          }
+        }
+      }
+    ],
+    "succeeded": 10,
+    "failed": 7,
+    "notAttempted": 13,
+    "aborted": true,
+    "abortReason": "AbortReason",
+    "wavesCompleted": 15
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

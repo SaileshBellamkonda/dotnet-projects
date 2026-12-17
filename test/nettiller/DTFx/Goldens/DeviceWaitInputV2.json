@@ -1,0 +1,22 @@
+{
+  "target": {
+    "name": "Name",
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "serviceKey": "ServiceKey",
+    "site": "Site",
+    "role": "Role",
+    "tags": {
+      "TagsKey": "TagsValue"
+    },
+    "enterSequence": "EnterSequence"
+  },
+  "timeout": "00:00:07.5000000",
+  "interval": "00:00:08.5000000",
+  "backoffCoefficient": 18.5,
+  "maxInterval": "00:00:11.5000000",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

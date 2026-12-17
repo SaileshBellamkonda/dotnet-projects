@@ -1,0 +1,41 @@
+{
+  "targets": [
+    {
+      "name": "Name",
+      "host": "Host",
+      "port": 5,
+      "deviceType": "DeviceType",
+      "serviceKey": "ServiceKey",
+      "site": "Site",
+      "role": "Role",
+      "tags": {
+        "TagsKey": "TagsValue"
+      },
+      "enterSequence": "EnterSequence"
+    }
+  ],
+  "interval": "00:00:08.5000000",
+  "maxIterations": 14,
+  "iteration": 10,
+  "sources": [
+    "Startup"
+  ],
+  "includeText": true,
+  "keyedHash": true,
+  "previousHashes": {
+    "PreviousHashesKey": "PreviousHashesValue"
+  },
+  "maxParallel": 12,
+  "continueOnDeviceFailure": true,
+  "maxFailurePercent": 18,
+  "retry": {
+    "maxAttempts": 12,
+    "firstInterval": "00:00:13.5000000",
+    "backoffCoefficient": 18.5,
+    "maxInterval": "00:00:11.5000000"
+  },
+  "continueAsNewEvery": 19,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

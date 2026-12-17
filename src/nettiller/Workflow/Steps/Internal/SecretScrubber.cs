@@ -97,6 +97,7 @@ internal sealed class SecretScrubber
 	/// </summary>
 	/// <param name="options">The Core options of the domain.</param>
 	/// <param name="contributors">The secrets contributors of the same domain, or <see langword="null"/> when the domain has none. Each one is asked once, by this call, and the answer is not kept up to date.</param>
+	/// <param name="configHashKey">The base64 text of the key of the keyed hash that the worker holds (<see cref="NetTillerStepOptions.ConfigHashKey"/>), or <see langword="null"/> for none.</param>
 	/// <returns>
 	/// A scrubber that removes the password, enable secret, private key and key passphrase of the device, and every secret that a contributor supplies (for SSH, the password, private key and key passphrase of the jump host).
 	/// </returns>
@@ -105,11 +106,12 @@ internal sealed class SecretScrubber
 	/// keep it out of a workflow history. The values are taken whole and as they are, so a multi-line private key is scrubbed as a whole and line by line by the constructor. What the scrubber cannot know is listed in the
 	/// remarks of the type: credentials that a credential provider supplies per device, and the content of a key file that is only named by a path.
 	/// </remarks>
-	public static SecretScrubber FromCredentialDomain(NetTillerOptions options, IEnumerable<ISecretsContributor>? contributors)
+	public static SecretScrubber FromCredentialDomain(NetTillerOptions options, IEnumerable<ISecretsContributor>? contributors, string? configHashKey = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
-		List<string?> secrets = [options.Password, options.PrivilegedModeSecret, options.PrivateKey, options.PrivateKeyPassphrase];
+		// The key of the keyed hash is a secret of the worker like the credentials: a configuration or a message that prints it is scrubbed.
+		List<string?> secrets = [options.Password, options.PrivilegedModeSecret, options.PrivateKey, options.PrivateKeyPassphrase, configHashKey];
 		if (contributors is not null)
 		{
 			foreach (ISecretsContributor contributor in contributors)

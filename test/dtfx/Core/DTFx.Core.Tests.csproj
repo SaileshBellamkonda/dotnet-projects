@@ -6,6 +6,11 @@
 	-->
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\Testing\DTFx.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">
@@ -22,5 +27,7 @@
 
 	<ItemGroup Label="Project Usings">
 		<Using Include="GoldBull.DTFx.Core.Internal" />
+		<!-- Only the golden check is taken from DTFx.Testing: its MeasurementCollector and TestMeterFactory would clash with the copies this project keeps. -->
+		<Using Include="GoldBull.DTFx.Testing.WireGolden" Alias="WireGolden" />
 	</ItemGroup>
 </Project>

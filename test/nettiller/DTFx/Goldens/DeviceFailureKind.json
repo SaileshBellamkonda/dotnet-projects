@@ -1,0 +1,20 @@
+[
+  "Unknown",
+  "ConnectFailed",
+  "ConnectTimeout",
+  "AuthenticationFailed",
+  "HostKeyRejected",
+  "ReadFailed",
+  "ReadTimeout",
+  "OutputLimitExceeded",
+  "PromptNotFound",
+  "ModeChangeFailed",
+  "ConfigRejected",
+  "CommitOutcomeUnknown",
+  "DeviceBusy",
+  "Unsupported",
+  "FileTransferFailed",
+  "LeaseStoreUnavailable",
+  "LockoutGuard",
+  "ActivityTimeout"
+]

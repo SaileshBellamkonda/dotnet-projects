@@ -1,0 +1,13 @@
+{
+  "text": "Text",
+  "sha256": "Sha256",
+  "source": "Startup",
+  "redacted": true,
+  "truncated": true,
+  "length": 7,
+  "duration": "00:00:08.5000000",
+  "keyedHash": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "commands": [
+    "Commands"
+  ],
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "options": "SkipOutput, OnErrorReturnOutput, OnErrorRaiseException, ParseOutput, ReturnParsedOnly",
+  "readTimeout": "00:00:11.5000000",
+  "errorPattern": "ErrorPattern",
+  "stopOnError": true,
+  "intent": "ReadOnly",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

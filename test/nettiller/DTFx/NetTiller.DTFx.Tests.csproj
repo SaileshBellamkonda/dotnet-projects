@@ -26,9 +26,20 @@
 		<ProjectReference Include="..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
 		<!-- FrrVtyshCaptures, the text a real FRR vtysh printed, which the port-down classifier tests use and the DTFx integration project renders too. -->
 		<ProjectReference Include="..\TestKit\NetTiller.TestKit.csproj" />
+		<!-- WireGolden: the wire-format golden check that compares the JSON of a contract record with a committed file in Goldens. -->
+		<ProjectReference Include="..\..\dtfx\Testing\DTFx.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">
 		<Using Include="DurableTask.Core.Exceptions" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<!-- Only the golden check is taken from DTFx.Testing: its CapturingLogger would clash with the one this project keeps. -->
+		<Using Include="GoldBull.DTFx.Testing.WireGolden" Alias="WireGolden" />
 	</ItemGroup>
 </Project>

@@ -105,7 +105,10 @@
   that leaves a trust boundary through those paths without `RedactCommandOutput` or a `ConfigRedactor.Redact` of your
   own. The snapshot hash covers the unredacted text, so it is not free of secrets: someone who holds it and can guess a
   low-entropy secret can confirm the guess offline. Ask for the keyed hash (`ConfigRetrievalOptions.KeyedHash`,
-  [section 4.3](04a-client-and-sessions.md#43-configuration-snapshots)) where the hashes are stored where others can read them.
+  [section 4.3](04a-client-and-sessions.md#43-configuration-snapshots)) where the hashes are stored where others can read them. The
+  backup requests of the workflow steps and of the Durable Task activities carry only the flag `KeyedHash`; the key is the
+  `ConfigHashKey` option of the worker, never part of a request, a result or a failure message, and removed from every text
+  the worker returns. Keep it in a secret store of the host, not in a file of a repository.
 - **Redacted command output (`NetTillerOptions.RedactCommandOutput`, default `false`).** With it, the sessions that the
   client of the credential domain opens mask the device text they hand out with the redaction of a snapshot: the built-in
   rules, the added secret-line and stateful rules and `SecretLinePatterns`, read when the client is made and independent
