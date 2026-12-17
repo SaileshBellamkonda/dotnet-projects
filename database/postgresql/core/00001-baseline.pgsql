@@ -4,11 +4,11 @@
 --                 (users, groups, group_members, applications) that are reusable across multiple application domains.
 --                 It also creates core.schema_versions, the history in which the scripts of every schema record
 --                 themselves, and core.get_version().
--- Version:        2.5.0
+-- Version:        3.0.0
 -- Dependencies:   PostgreSQL 16 or later; no other script, because this is the first one. It creates the goldbull_owner
 --                 role and the uuid-ossp extension. Run it as a superuser, or as a role that is already a member of
 --                 goldbull_owner and may create schemas in the database and extensions.
--- Last Updated:   2026-12-16
+-- Last Updated:   2026-12-17
 -- ====================================================================================================
 
 -- ====================================================================================================

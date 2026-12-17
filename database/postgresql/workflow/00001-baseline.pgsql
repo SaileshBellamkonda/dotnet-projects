@@ -4,13 +4,13 @@
 --                 workflow and step dispatch queues, approvals, run logs and the worker registry. Designed against the
 --                 engine's own IWorkflowStore contract, not modeled on a third-party durable-execution storage
 --                 provider's table shape.
--- Version:        2.25.0
+-- Version:        3.0.0
 -- Dependencies:   the core scripts, database/postgresql/core, at core version 1 or later (schema core, role
 --                 goldbull_owner, core.get_actor(), core.update_audit_columns(), core.sp_record_row_access_set(...),
 --                 core.get_version(), core.schema_versions and the uuid-ossp extension). Run it as a superuser, or as
 --                 a role that is already a member of goldbull_owner and may create schemas in the database. Requires
 --                 PostgreSQL 16 or later (primary keys of partitioned tables, DETACH PARTITION CONCURRENTLY).
--- Last Updated:   2026-12-16
+-- Last Updated:   2026-12-17
 -- ====================================================================================================
 
 -- ====================================================================================================
