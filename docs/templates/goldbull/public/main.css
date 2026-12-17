@@ -132,3 +132,10 @@ body.root-page #breadcrumb {
 		max-width: 1400px;
 	}
 }
+
+/* The logo in the header is sized by the template for a wide image; the mark is square. */
+header #logo {
+	height: 2rem;
+	width: 2rem;
+	margin-right: 0.5rem;
+}
