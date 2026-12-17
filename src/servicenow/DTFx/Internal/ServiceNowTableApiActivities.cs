@@ -266,7 +266,7 @@ internal sealed partial class ServiceNowTableApiActivities : IServiceNowTableApi
 		try
 		{
 			// Call ServiceNow API to delete the record by sys_id
-			using ApiResponse<ServiceNowTableRecordResult> response = await _serviceNowHttpClient.DeleteRecordAsync(tableName, sysId, apiVersion: apiVersion).ConfigureAwait(false);
+			using ApiResponse<Dictionary<string, string>> response = await _serviceNowHttpClient.DeleteAsync<Dictionary<string, string>>(tableName, sysId, apiVersion).ConfigureAwait(false);
 			if (response.IsSuccessStatusCode)
 			{
 				// Return success if record was deleted

@@ -24,11 +24,8 @@ namespace GoldBull.ServiceNow.DTFx.Internal;
 /// display value or <c>sys_id</c> (<c>exclude_reference_link=true</c>), never as a link object.
 /// </para>
 /// <para>
-/// The calls use the client's <c>GetRecordsAsync</c> and <c>UpdateRecordAsync</c> methods, whose result types (<c>ServiceNowTableQueryResult</c>
-/// and <c>ServiceNowTableRecordResult</c>) read the <c>{"result": ...}</c> envelope themselves, so the response transformer of
-/// <c>ServiceNow.Api.Client</c> deliberately leaves those two methods alone. The generic <c>GetAsync&lt;T&gt;</c> and
-/// <c>UpdateAsync&lt;TReq, TResp&gt;</c> methods get the envelope removed by that transformer and would work as well; the legacy methods are kept
-/// here so that this feature does not depend on how the transformer recognizes a method.
+/// The calls use the client's generic <c>GetAsync&lt;T&gt;</c> and <c>UpdateAsync&lt;TReq, TResp&gt;</c> methods, which return the rows and the
+/// updated record themselves: the response transformer of <c>ServiceNow.Api.Client</c> removes the <c>{"result": ...}</c> wrapper of the answer.
 /// </para>
 /// <para>
 /// A failed read is thrown as a <c>DurableTaskFailureException</c> so the activity fails and the orchestration reports the find as failed. Its inner
@@ -143,7 +140,13 @@ internal sealed class ServiceNowTicketDedupActivities : TicketDedupActivitiesBas
 				cancellationToken.ThrowIfCancellationRequested();
 
 				int pageLimit = Math.Min(PAGE_SIZE, query.Limit - rows.Count);
-				using ApiResponse<ServiceNowTableQueryResult> response = await _client.GetRecordsAsync(table, encodedQuery, pageLimit, offset, noCount: true, query: parameters, apiVersion: API_VERSION, cancellationToken: cancellationToken).ConfigureAwait(false);
+				ServiceNowParmsExtended pageQuery = new(encodedQuery, parameters)
+				{
+					Limit = pageLimit,
+					Offset = offset,
+					NoCount = true,
+				};
+				using ApiResponse<IEnumerable<Dictionary<string, object>>> response = await _client.GetAsync<Dictionary<string, object>>(table, API_VERSION, pageQuery, cancellationToken).ConfigureAwait(false);
 				pages++;
 				if (!response.IsSuccessStatusCode)
 				{
@@ -163,7 +166,7 @@ internal sealed class ServiceNowTicketDedupActivities : TicketDedupActivitiesBas
 				}
 
 				int received = 0;
-				foreach (Dictionary<string, object> row in response.Content.Result)
+				foreach (Dictionary<string, object> row in response.Content)
 				{
 					rows.Add(ToStrings(row));
 					received++;
@@ -244,7 +247,7 @@ internal sealed class ServiceNowTicketDedupActivities : TicketDedupActivitiesBas
 		bool reported = false;
 		try
 		{
-			using ApiResponse<ServiceNowTableRecordResult> response = await _client.UpdateRecordAsync(table, sysId, body, parameters, API_VERSION, cancellationToken).ConfigureAwait(false);
+			using ApiResponse<Dictionary<string, object>> response = await _client.UpdateAsync<Dictionary<string, object>, Dictionary<string, object>>(table, sysId, API_VERSION, body, parameters, cancellationToken).ConfigureAwait(false);
 			if (response.IsSuccessStatusCode)
 			{
 				// The update is applied once the status says so; a body that cannot be read must not turn it into a failure.

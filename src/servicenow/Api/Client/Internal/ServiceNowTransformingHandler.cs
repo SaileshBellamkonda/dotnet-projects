@@ -8,7 +8,7 @@ using System.Net.Http.Headers;
 namespace GoldBull.ServiceNow.Api.Client.Internal;
 
 /// <summary>
-/// Unwraps ServiceNow's <c>{"result": ...}</c> envelope for the generic Table and Attachment client methods, so Refit deserializes the record, the list or the attachment itself.
+/// Unwraps ServiceNow's <c>{"result": ...}</c> wrapper for the Table and Attachment client methods, so Refit deserializes the record, the list or the attachment itself.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,11 +21,7 @@ namespace GoldBull.ServiceNow.Api.Client.Internal;
 /// </para>
 /// <list type="bullet">
 ///   <item>The call comes from <see cref="IServiceNowTableApiClient"/>, <see cref="IServiceNowAttachmentApiClient"/> or the unified <see cref="IServiceNowApiClient"/>. Refit's generated clients identify the call through the
-///   <c>Refit.InterfaceType</c> and <c>Refit.MethodName</c> request options, which every generated request carries.</item>
-///   <item>The method is not one of the six legacy table methods (<see cref="IServiceNowTableApiClient.GetRecordsAsync"/>, <see cref="IServiceNowTableApiClient.CreateRecordAsync"/>,
-///   <see cref="IServiceNowTableApiClient.GetRecordByIdAsync"/>, <see cref="IServiceNowTableApiClient.UpdateRecordAsync"/>, <see cref="IServiceNowTableApiClient.ReplaceRecordAsync"/> and
-///   <see cref="IServiceNowTableApiClient.DeleteRecordAsync"/>). Their return types, <see cref="ServiceNowTableQueryResult"/> and <see cref="ServiceNowTableRecordResult"/>, model the envelope themselves, and they share URL templates with the
-///   generic methods, so only the method name tells them apart.</item>
+///   <c>Refit.InterfaceType</c> request option, which every generated request carries.</item>
 ///   <item>The request path is a Table or Attachment API path (<c>/api/now/[version/]table/</c> or <c>/api/now/[version/]attachment/</c>). Import Set calls never match, so their <c>import_set</c> and <c>staging_table</c> members stay in place.</item>
 ///   <item>The response is a success other than 204 No Content, and its body is a UTF-8 JSON document (a <c>application/json</c> or <c>+json</c> media type, with no other charset) whose root is an object with a <c>result</c> property.</item>
 /// </list>
@@ -57,11 +53,6 @@ internal sealed partial class ServiceNowTransformingHandler : DelegatingHandler
 	private static readonly HttpRequestOptionsKey<Type> _interfaceTypeKey = new(HttpRequestMessageOptions.InterfaceType);
 
 	/// <summary>
-	/// The request option under which Refit's generated clients store the name of the interface method.
-	/// </summary>
-	private static readonly HttpRequestOptionsKey<string> _methodNameKey = new(HttpRequestMessageOptions.MethodName);
-
-	/// <summary>
 	/// The client interfaces whose generic methods are unwrapped.
 	/// </summary>
 	private static readonly FrozenSet<Type> _unwrappedInterfaces = new[]
@@ -70,19 +61,6 @@ internal sealed partial class ServiceNowTransformingHandler : DelegatingHandler
 		typeof(IServiceNowAttachmentApiClient),
 		typeof(IServiceNowApiClient)
 	}.ToFrozenSet();
-
-	/// <summary>
-	/// The legacy table methods, whose return types model the envelope themselves and so must keep seeing it. Built with <see langword="nameof"/> so a rename breaks the build.
-	/// </summary>
-	private static readonly FrozenSet<string> _legacyMethodNames = new[]
-	{
-		nameof(IServiceNowTableApiClient.GetRecordsAsync),
-		nameof(IServiceNowTableApiClient.CreateRecordAsync),
-		nameof(IServiceNowTableApiClient.GetRecordByIdAsync),
-		nameof(IServiceNowTableApiClient.UpdateRecordAsync),
-		nameof(IServiceNowTableApiClient.ReplaceRecordAsync),
-		nameof(IServiceNowTableApiClient.DeleteRecordAsync)
-	}.ToFrozenSet(StringComparer.Ordinal);
 
 	/// <summary>
 	/// Regexes for matching ServiceNow API paths that require response transformation.
@@ -172,10 +150,9 @@ internal sealed partial class ServiceNowTransformingHandler : DelegatingHandler
 			return false;
 		}
 
-		// Only the generic methods of the Table and Attachment clients are unwrapped, never the legacy methods or the Import Set client
-		if (!TryGetRefitMethod(request, out Type? interfaceType, out string? methodName)
-			|| !_unwrappedInterfaces.Contains(interfaceType)
-			|| _legacyMethodNames.Contains(methodName))
+		// Only the calls of the Table and Attachment clients are unwrapped, never those of the Import Set client
+		if (!TryGetRefitInterface(request, out Type? interfaceType)
+			|| !_unwrappedInterfaces.Contains(interfaceType))
 		{
 			return false;
 		}
@@ -186,23 +163,16 @@ internal sealed partial class ServiceNowTransformingHandler : DelegatingHandler
 	}
 
 	/// <summary>
-	/// Reads the interface and the method a Refit client sent the request for.
+	/// Reads the interface a Refit client sent the request for.
 	/// </summary>
 	/// <param name="request">The request to read the Refit options from.</param>
 	/// <param name="interfaceType">The Refit interface type, when the request carries one.</param>
-	/// <param name="methodName">The name of the interface method, when the request carries it.</param>
-	/// <returns><see langword="true"/> when both were found; otherwise <see langword="false"/>.</returns>
+	/// <returns><see langword="true"/> when it was found; otherwise <see langword="false"/>.</returns>
 	/// <remarks>
-	/// Generated clients (<c>RestService.ForGenerated</c>) set the <c>Refit.InterfaceType</c> and <c>Refit.MethodName</c> options on every request.
+	/// Generated clients (<c>RestService.ForGenerated</c>) set the <c>Refit.InterfaceType</c> option on every request.
 	/// </remarks>
-	private static bool TryGetRefitMethod(HttpRequestMessage request, [NotNullWhen(true)] out Type? interfaceType, [NotNullWhen(true)] out string? methodName)
-	{
-		methodName = null;
-		return request.Options.TryGetValue(_interfaceTypeKey, out interfaceType)
-			&& request.Options.TryGetValue(_methodNameKey, out methodName)
-			&& interfaceType is not null
-			&& methodName is not null;
-	}
+	private static bool TryGetRefitInterface(HttpRequestMessage request, [NotNullWhen(true)] out Type? interfaceType)
+		=> request.Options.TryGetValue(_interfaceTypeKey, out interfaceType) && interfaceType is not null;
 
 	/// <summary>
 	/// Determines whether a content type is JSON that the handler can rewrite: a JSON media type in UTF-8, the only encoding <see cref="Utf8JsonWriter"/> produces.

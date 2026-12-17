@@ -14,13 +14,9 @@ namespace GoldBull.ServiceNow.Api.Client;
 /// All methods are asynchronous with <see cref="CancellationToken"/> support.
 /// </para>
 /// <para>
-/// ServiceNow wraps every Table API answer in a <c>{"result": ...}</c> envelope. The generic methods (<c>GetAsync&lt;TResp&gt;</c>, <c>QueryAsync&lt;TResp&gt;</c>, <c>CreateAsync</c>, <c>UpdateAsync</c>,
-/// <c>ReplaceAsync</c> and <c>DeleteAsync</c>) return the unwrapped payload: the response transformer that the Table, Attachment and unified client registrations install removes the envelope, so
-/// <c>TResp</c> models the record itself (or <c>IEnumerable&lt;TResp&gt;</c> for a list). The six legacy methods (<see cref="IServiceNowTableApiClient.GetRecordsAsync"/>,
-/// <see cref="IServiceNowTableApiClient.CreateRecordAsync"/>, <see cref="IServiceNowTableApiClient.GetRecordByIdAsync"/>, <see cref="IServiceNowTableApiClient.UpdateRecordAsync"/>,
-/// <see cref="IServiceNowTableApiClient.ReplaceRecordAsync"/> and <see cref="IServiceNowTableApiClient.DeleteRecordAsync"/>) are not unwrapped: their return types
-/// (<see cref="ServiceNowTableQueryResult"/> and <see cref="ServiceNowTableRecordResult"/>) model the envelope themselves. The transformer tells a legacy method from its generic twin by method name,
-/// because they share URL templates.
+/// ServiceNow wraps every Table API answer in a <c>{"result": ...}</c> object. The methods (<c>GetAsync&lt;TResp&gt;</c>, <c>QueryAsync&lt;TResp&gt;</c>, <c>CreateAsync</c>, <c>UpdateAsync</c>,
+/// <c>ReplaceAsync</c> and <c>DeleteAsync</c>) return the unwrapped payload: the response transformer that the Table, Attachment and unified client registrations install removes the wrapper, so
+/// <c>TResp</c> models the record itself (or <c>IEnumerable&lt;TResp&gt;</c> for a list).
 /// </para>
 /// </remarks>
 /// <seealso cref="ServiceNowParms"/>

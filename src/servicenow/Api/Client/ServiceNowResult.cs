@@ -15,6 +15,12 @@ namespace GoldBull.ServiceNow.Api.Client;
 /// Use <see cref="ServiceNowResultStringValue"/> for flat string value responses, or
 /// <see cref="ServiceNowResultFieldDataValue"/> for responses including both value and display value.
 /// </para>
+/// <para>
+/// This type is a dictionary on purpose: one ServiceNow row is a field name mapped to a value, a row has no fixed set of members,
+/// and every consumer indexes it by field name. It stays unsealed because <see cref="ServiceNowResultFieldDataValue"/> derives from it, and the
+/// source-generated JSON context reads and writes it as a dictionary. A type that is not a dictionary would need a custom converter and a
+/// different syntax at every call site.
+/// </para>
 /// </remarks>
 public class ServiceNowResult<T> : Dictionary<string, T>
 {

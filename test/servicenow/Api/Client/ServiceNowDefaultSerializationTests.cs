@@ -61,74 +61,41 @@ public sealed class ServiceNowDefaultSerializationTests
 		Assert.Equal(JsonValueKind.Array, Assert.IsType<JsonElement>(values["list"]).ValueKind);
 	}
 
-	/// <summary>Verifies the body of a dictionary record and the values read back from a single legacy record.</summary>
+	/// <summary>Verifies the body of a dictionary record and the values read back from a single record.</summary>
 	[Fact]
-	public async Task LegacyCreate_SendsTheDictionaryAndReadsInferredValues()
+	public async Task Create_SendsTheDictionaryAndReadsInferredValues()
 	{
 		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json($$"""{"result":{{ANSWERED}},"Extra":1}"""));
 		using ServiceProvider provider = Build(handler);
 		IServiceNowApiClient client = provider.GetRequiredKeyedService<IServiceNowApiClient>(API_KEY);
 
-		using ApiResponse<ServiceNowTableRecordResult> response = await client.CreateRecordAsync("incident", Record(), cancellationToken: TestContext.Current.CancellationToken);
+		using ApiResponse<Dictionary<string, object>> response = await client.CreateAsync<Dictionary<string, object>, Dictionary<string, object>>("incident", Record(), cancellationToken: TestContext.Current.CancellationToken);
 
 		Assert.Null(response.Error);
 		Assert.Equal(SENT, handler.Requests[0].Body);
-		AssertInferredValues(response.Content!.Result);
+		AssertInferredValues(response.Content!);
 	}
 
-	/// <summary>Verifies a member of the response beside <c>result</c> is kept for a single record.</summary>
+	/// <summary>Verifies the query string and the values read from a list.</summary>
 	[Fact]
-	public async Task LegacyGetRecordById_KeepsAMemberBesideTheResult()
-	{
-		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json("""{"result":{"sys_id":"a"},"session":{"id":"s1"}}"""));
-		using ServiceProvider provider = Build(handler);
-		IServiceNowApiClient client = provider.GetRequiredKeyedService<IServiceNowApiClient>(API_KEY);
-
-		using ApiResponse<ServiceNowTableRecordResult> response = await client.GetRecordByIdAsync("incident", "a", cancellationToken: TestContext.Current.CancellationToken);
-
-		Assert.Null(response.Error);
-		Assert.Equal("a", response.Content!.Result["sys_id"]);
-		KeyValuePair<string, JsonElement> extra = Assert.Single(response.Content.AdditionalProperties);
-		Assert.Equal("session", extra.Key);
-		Assert.Equal("s1", extra.Value.GetProperty("id").GetString());
-	}
-
-	/// <summary>Verifies a member of the response beside <c>result</c> is kept for a list of records.</summary>
-	[Fact]
-	public async Task LegacyGetRecords_KeepsAMemberBesideTheResult()
-	{
-		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json("""{"total":7,"result":[{"sys_id":"a"}]}"""));
-		using ServiceProvider provider = Build(handler);
-		IServiceNowApiClient client = provider.GetRequiredKeyedService<IServiceNowApiClient>(API_KEY);
-
-		using ApiResponse<ServiceNowTableQueryResult> response = await client.GetRecordsAsync("incident", "active=true", cancellationToken: TestContext.Current.CancellationToken);
-
-		Assert.Null(response.Error);
-		Assert.Equal("a", Assert.Single(response.Content!.Result)["sys_id"]);
-		KeyValuePair<string, JsonElement> extra = Assert.Single(response.Content.AdditionalProperties);
-		Assert.Equal("total", extra.Key);
-		Assert.Equal(7, extra.Value.GetInt32());
-	}
-
-	/// <summary>Verifies the query string and the values read from a legacy list.</summary>
-	[Fact]
-	public async Task LegacyGetRecords_SendsTheQueryAndReadsInferredValues()
+	public async Task GetList_SendsTheQueryAndReadsInferredValues()
 	{
 		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json($$"""{"result":[{{ANSWERED}}]}"""));
 		using ServiceProvider provider = Build(handler);
 		IServiceNowApiClient client = provider.GetRequiredKeyedService<IServiceNowApiClient>(API_KEY);
-		ServiceNowParms parms = new()
+		ServiceNowParmsExtended query = new("active=true")
 		{
+			Limit = 5,
 			DisplayValuePreference = ServiceNowEnums.DisplayValuePreference.All,
 			ExcludeReferenceLink = true,
 			Fields = ["sys_id", "number"],
 		};
 
-		using ApiResponse<ServiceNowTableQueryResult> response = await client.GetRecordsAsync("incident", "active=true", limit: 5, query: parms, cancellationToken: TestContext.Current.CancellationToken);
+		using ApiResponse<IEnumerable<Dictionary<string, object>>> response = await client.GetAsync<Dictionary<string, object>>("incident", query, TestContext.Current.CancellationToken);
 
 		Assert.Null(response.Error);
 		Assert.Equal("?sysparm_query=active%3Dtrue&sysparm_limit=5&sysparm_display_value=all&sysparm_exclude_reference_link=True&sysparm_fields=sys_id%2Cnumber", handler.Requests[0].Uri!.Query);
-		AssertInferredValues(Assert.Single(response.Content!.Result));
+		AssertInferredValues(Assert.Single(response.Content!));
 	}
 
 	/// <summary>Verifies every parameter of an extended query, also when it is passed where the base type is declared.</summary>
@@ -177,7 +144,7 @@ public sealed class ServiceNowDefaultSerializationTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		_ = await Assert.ThrowsAsync<NotSupportedException>(() => client.CreateAsync<HostRecord, JsonObject>("incident", new HostRecord(), cancellationToken: cancellationToken));
-		using ApiResponse<ServiceNowTableRecordResult> value = await client.CreateRecordAsync("incident", new Dictionary<string, object> { ["u_host"] = new HostRecord() }, cancellationToken: cancellationToken);
+		using ApiResponse<Dictionary<string, object>> value = await client.CreateAsync<Dictionary<string, object>, Dictionary<string, object>>("incident", new Dictionary<string, object> { ["u_host"] = new HostRecord() }, cancellationToken: cancellationToken);
 		Assert.IsType<NotSupportedException>(value.Error?.InnerException);
 		using ApiResponse<HostRecord> response = await client.GetAsync<HostRecord>("incident", "abc", cancellationToken: cancellationToken);
 
@@ -193,7 +160,7 @@ public sealed class ServiceNowDefaultSerializationTests
 		using ServiceProvider provider = Build(handler);
 		IServiceNowApiClient client = provider.GetRequiredKeyedService<IServiceNowApiClient>(API_KEY);
 
-		using ApiResponse<ServiceNowTableRecordResult> response = await client.CreateRecordAsync(
+		using ApiResponse<Dictionary<string, object>> response = await client.CreateAsync<Dictionary<string, object>, Dictionary<string, object>>(
 			"incident",
 			new Dictionary<string, object> { ["value"] = JsonValue.Create("v")!, ["empty"] = new object() },
 			cancellationToken: TestContext.Current.CancellationToken);

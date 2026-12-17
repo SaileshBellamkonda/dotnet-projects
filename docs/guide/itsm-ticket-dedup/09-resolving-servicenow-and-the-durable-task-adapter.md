@@ -214,17 +214,13 @@ How the two levels combine:
   may have been applied, and neither level retries it.
 - The resolve step is never retried by the workflow; only the HTTP-level rules apply to its requests.
 
-**Why the legacy client methods.** The steps call `IServiceNowTableApiClient.GetRecordsAsync` and `UpdateRecordAsync`
-(the "legacy" methods, which return `ServiceNowTableQueryResult` and `ServiceNowTableRecordResult`) instead of the generic
-`GetAsync<TResp>` and `UpdateAsync<TReq, TResp>`. The legacy methods return types that model ServiceNow's
-`{"result": ...}` envelope themselves, so the steps read the rows from `ServiceNowTableQueryResult.Result` and the
-updated ticket from `ServiceNowTableRecordResult.Result`. The generic methods declare the payload as their response type
-instead, and the response transformer of `ServiceNow.Api.Client` (`ServiceNowTransformingHandler`) unwraps the envelope
-for them, so `GetV2Async<T>`, `CreateV2Async`, `UpdateV2Async` and the other V2 methods of `ServiceNowTableApiSteps` get
-the record itself. The transformer deliberately skips the six legacy methods (`GetRecordsAsync`, `CreateRecordAsync`,
-`GetRecordByIdAsync`, `UpdateRecordAsync`, `ReplaceRecordAsync`, `DeleteRecordAsync`): they share their URL templates with
-the generic methods, so it tells them apart by the Refit method name, and unwrapping their responses would leave
-`Result` empty.
+**How the steps read the rows.** The steps call the generic `IServiceNowTableApiClient.GetAsync<TResp>` for the rows and
+`UpdateAsync<TReq, TResp>` for the update, with `Dictionary<string, object>` as the payload type. ServiceNow answers every
+Table API call with a `{"result": ...}` object, and the response transformer of `ServiceNow.Api.Client`
+(`ServiceNowTransformingHandler`) removes that wrapper before Refit reads the body, so the steps get the rows and the
+updated ticket themselves, the same way `GetV2Async<T>`, `CreateV2Async`, `UpdateV2Async` and the other V2 methods of
+`ServiceNowTableApiSteps` get the record. A page is one `GetAsync` call with `sysparm_limit`, `sysparm_offset` and
+`sysparm_no_count=true` in a `ServiceNowParmsExtended`.
 
 **Telemetry.** Instruments `step.servicenow_ticket_dedup.{query|resolve}.{runs|failures|active}` on the shared
 `WorkflowInfrastructureMeter` (or a meter created by an injected `IMeterFactory`), with no tags (a ticket, group or
@@ -265,9 +261,10 @@ Retry policy limits: 1 to 20 attempts, positive intervals, a finite backoff coef
   orders the whole union; the `True` casing Refit sends for `sysparm_no_count` and `sysparm_exclude_reference_link`;
   that reference fields come back as plain strings with `exclude_reference_link=true`; that `sysparm_fields` on the PATCH
   trims the response to `sys_id,number`.
-- ⚠️ **The steps depend on the transformer leaving the legacy methods enveloped.** `GetRecordsAsync` and `UpdateRecordAsync`
-  read the `{"result": ...}` envelope themselves ([12](#12-servicenow-specifics)); the envelope tests of
-  `ServiceNow.Api.Client.Tests` pin that `ServiceNowTransformingHandler` does not unwrap them.
+- ⚠️ **The steps depend on the transformer removing the `result` wrapper.** The rows and the updated ticket are read from the
+  unwrapped answer ([12](#12-servicenow-specifics)); the transformer tests of `ServiceNow.Api.Client.Tests` pin that
+  `ServiceNowTransformingHandler` unwraps the calls of the Table client, and the step tests run the real client over a
+  stubbed HTTP handler.
 - ⚠️ **No timeout of its own.** The dedup input has no step-timeout option (compare NetTiller's `NetTillerStepOptions.StepTimeout`),
   and the workflow schedules its steps without an attempt timeout. The step does observe the engine's cancellation token
   ([5.4](index.md#54-the-comparison-budget)), and the two budgets and the paging limits bound the work. The only time bound on
@@ -423,8 +420,8 @@ Those history entries can be large; see the note on result size in [14](#14-know
 
 ### 16.6 The ServiceNow REST client
 
-`ServiceNowTicketDedupActivities` (`internal sealed`) calls the legacy `IServiceNowTableApiClient.GetRecordsAsync` and
-`UpdateRecordAsync`, and `ServiceNowTicketQueryBuilder` is the same code as on the workflow side, so the query composition, the
+`ServiceNowTicketDedupActivities` (`internal sealed`) calls the generic `IServiceNowTableApiClient.GetAsync<TResp>` and
+`UpdateAsync<TReq, TResp>`, and `ServiceNowTicketQueryBuilder` is the same code as on the workflow side, so the query composition, the
 200-row paging, the PATCH asking for `sys_id,number` and the statuses (`Resolved`, `NotFound`, anything else thrown) are those
 of [12](#12-servicenow-specifics).
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Refit-based HTTP client for the ServiceNow Table, Import Set, and Attachment REST APIs, supporting strongly-typed and legacy dictionary-based CRUD operations with automatic pagination, and retrying transient failures (429, 5xx) through a retry-only HTTP resilience handler.</Description>
+		<Description>Refit-based HTTP client for the ServiceNow Table, Import Set, and Attachment REST APIs, supporting strongly-typed and dictionary-based CRUD operations with automatic pagination, and retrying transient failures (429, 5xx) through a retry-only HTTP resilience handler.</Description>
 	</PropertyGroup>
 	<!--
 		A Refit client over the ServiceNow REST API. An adapter over an external SaaS HTTP API, the same shape as
