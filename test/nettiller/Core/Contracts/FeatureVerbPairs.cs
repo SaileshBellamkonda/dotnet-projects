@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The tests cover the experimental state-source seam.
+
 using GoldBull.NetTiller.Core.Capabilities;
 using GoldBull.NetTiller.Core.Parsing;
 using GoldBull.NetTiller.Core.State;

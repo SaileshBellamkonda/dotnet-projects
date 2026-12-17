@@ -15,9 +15,10 @@ namespace GoldBull.NetTiller.Testing.Contracts;
 /// </para>
 /// <para>
 /// A scenario that finds a clause broken throws <see cref="ContractViolationException"/>, so the message starts with the name of the scenario. The scenarios never read a clock: a scenario that needs calls in flight together
-/// brings them together with a handshake. The set uses no reflection and no test framework.
+/// brings them together with a handshake. The set uses no reflection and no test framework. The state-source seam is experimental (diagnostic <c>GBNP0002</c>).
 /// </para>
 /// </remarks>
+[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 public static class StateSourceContractScenarios
 {
 	private const int READERS = 8;

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The state-source seam is experimental; NetTiller.Core registers, validates and lists it itself.
+
 using System.Collections.Frozen;
 
 namespace GoldBull.NetTiller.Core.Features;
@@ -69,7 +71,8 @@ public static class FeatureSeams
 	/// <summary>A provider of a facility that a lease can ask for, for example the channels of a protocol. The key names the facility and the provider.</summary>
 	public const string CAPABILITY_PROVIDER = "capability-provider";
 
-	/// <summary>A source of device state.</summary>
+	/// <summary>A source of device state. The seam is experimental (diagnostic <c>GBNP0002</c>).</summary>
+	[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 	public const string STATE_SOURCE = "state-source";
 
 	/// <summary>A source of the device inventory.</summary>

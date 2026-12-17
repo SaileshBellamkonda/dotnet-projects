@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The smoke host covers the experimental state-source seam, which a host adds by type.
+
 namespace GoldBull.NetTiller.Integration.AotSmoke;
 
 /// <summary>
