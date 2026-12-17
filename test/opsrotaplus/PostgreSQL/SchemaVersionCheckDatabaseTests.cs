@@ -61,7 +61,8 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 			Assert.Contains("version 0", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("version 1", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("database/postgresql/opsrotaplus", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("rebuilt instead", exception.Message, StringComparison.Ordinal);
+			Assert.DoesNotContain("prerelease", exception.Message, StringComparison.OrdinalIgnoreCase);
+			Assert.DoesNotContain("rebuilt", exception.Message, StringComparison.OrdinalIgnoreCase);
 			Assert.False(host.WorkerStarted);
 		}
 	}

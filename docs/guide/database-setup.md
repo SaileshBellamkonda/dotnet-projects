@@ -69,10 +69,8 @@ with one of these SQLSTATEs:
 
 ## Upgrading
 
-Until the stable 3.0.0 is published a baseline script may still change without a new number, so a database built from a
-prerelease is rebuilt, not upgraded: create a new database and run the scripts on it. Over an old database the workflow
-script can, for example, stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`. From
-3.0.0 a published script no longer changes, and a change comes as a new numbered script.
+A published script never changes. A change comes as a new numbered script, so the steps below (read the version, run the
+files numbered above it) are the whole upgrade.
 
 To upgrade, take the scripts of the new package version and, for `core` first and then each schema that you use:
 
@@ -103,7 +101,7 @@ The 'workflow' schema of the PostgreSQL database is at version 0; the workflow s
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To
 fix it, run the scripts of `core/` and then of the named schema that are numbered above what each schema reports (every
-script where it reports none), as under [Upgrading](#upgrading). A database built from a prerelease is rebuilt instead.
+script where it reports none), as under [Upgrading](#upgrading).
 
 A database that cannot be asked does not stop the start: when it is unreachable, the login fails or a
 [grant](#routine-privileges) is missing, the host logs the warning `The version of the <schema> schema could not be read,

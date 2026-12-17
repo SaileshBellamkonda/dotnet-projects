@@ -625,8 +625,8 @@ on one server and fail on another. The rule therefore lives in code, in `Instanc
 the REST routes, the store plane's create and send routes, `WorkflowClient`, and the calls a workflow makes to a child,
 an event target or an entity. The database check is the backstop for a write that skipped all of those, and the messages
 table carries it too, because a message to a bad target would otherwise be accepted and then fail the claim's instance
-insert on every retry. A database built by an earlier version of the script keeps its old checks until it is rebuilt
-(see [Database setup](../../guide/database-setup.md)). The rule for users is in the
+insert on every retry. A database built by an earlier version of the script keeps its old checks until a numbered script that
+changes them is run (see [Database setup](../../guide/database-setup.md)). The rule for users is in the
 [REST guide](../../guide/workflow/rest-api-and-clients.md#instance-ids-and-entity-keys-in-addresses).
 
 Which of these tables are hot-path or append-only, and how access to them is audited, is in

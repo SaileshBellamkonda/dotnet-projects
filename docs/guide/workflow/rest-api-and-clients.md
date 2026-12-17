@@ -105,8 +105,8 @@ new instance cannot be given one, and workflow code cannot send to one (see the
 The database checks only the portable part of the rule: on instances, approvals and message targets it refuses `/`, `\`,
 `%`, `.` and the control characters U+0001 to U+001F and U+007F to U+009F, and an empty id (SQLSTATE `23514`). The
 full rule is enforced in code, on every write path, because a PostgreSQL regular expression has no portable class for
-Unicode letters. A database built by an earlier version of the script keeps its old checks until it is rebuilt (see
-[Database setup](../database-setup.md)).
+Unicode letters. A database built by an earlier version of the script keeps its old checks until a numbered script that changes
+them is run (see [Database setup](../database-setup.md)).
 
 The notes that follow concern ids that predate the rule, since a new id never holds a slash, a dot or a percent sign.
 

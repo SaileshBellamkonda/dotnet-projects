@@ -226,9 +226,10 @@ Moved to [the script execution order](../guide/database-setup.md#script-executio
 
 ## Adding a Script
 
-A schema lives in `database/postgresql/<schema>/`, one folder per schema, as numbered scripts. From the stable 3.0.0 a
-published script is frozen; until then a baseline may be edited. What an operator sees of the version history, its
-functions and its errors is in [database setup](../guide/database-setup.md#schema-versions).
+A schema lives in `database/postgresql/<schema>/`, one folder per schema, as numbered scripts. A script is frozen from
+the release that publishes it: the stable 3.0.0 for the baselines, and for a script first shipped in a later pre-release
+such as 3.1.0-alpha.1, that release. A mistake in a published script is fixed by a new numbered script. What an
+operator sees of the version history, its functions and its errors is in [database setup](../guide/database-setup.md#schema-versions).
 
 A change is a new file `nnnnn-<slug>.pgsql` with the next number, without a gap, and the usual header, which names the
 `core` version it needs. [`next-script.pgsql`](../../test/workflow/Store/PostgreSQL/SchemaVersions/next-script.pgsql),
