@@ -442,16 +442,16 @@ no arguments is legal here (an exception alone is a fine log entry), so there is
 
 ## 15. Limits and requirements
 
-- **Compiler.** `CodeTools` is compiled against the Roslyn 4.4 API (the same floor as the framework's own logging generator), so
+- ⚠️ **Compiler.** `CodeTools` is compiled against the Roslyn 4.4 API (the same floor as the framework's own logging generator), so
   it loads in any compiler from the .NET 7 SDK (Visual Studio 17.4) on. A generator compiled against a newer Roslyn than the host compiler does not load
   (CS9057) and every generated method then fails with CS8795; this is why `Microsoft.CodeAnalysis.CSharp` has two central
   versions in `Directory.Packages.props`.
 - **Framework.** The generated code uses `DefaultInterpolatedStringHandler` (.NET 6 or later). The solution targets .NET 10 only.
 - **Language version.** A logging method is a `partial` method with an accessibility modifier and the generated code is written for C# 9 or later; an older language version gets [GBLOG037](#14-diagnostics) on each method instead of errors in the generated file. A type the generated code needs (`ILogger`, `LogLevel`, `Exception`, `CultureInfo`, `IEnumerable`) that is not referenced, or that two references declare, gets [GBLOG036](#14-diagnostics). The framework types are looked up once per compilation.
-- **Source that does not compile** is left to the compiler: a parameter without a name, an unresolved type, and an attribute that does not bind (a level that is not a `LogLevel`, no constructor that fits) get no diagnostic of the generator.
+- ⚠️ **Source that does not compile** is left to the compiler: a parameter without a name, an unresolved type, and an attribute that does not bind (a level that is not a `LogLevel`, no constructor that fits) get no diagnostic of the generator.
 - **Package.** `GoldBull.CodeTools` is `netstandard2.0` and runs in the compiler, so a consuming project needs the .NET 7 SDK or later but
   targets .NET 6 or later (for `DefaultInterpolatedStringHandler`) and `GoldBull.Logging.Abstractions`; see [§2](#outside-this-repository).
-- **Not supported:** generic logging methods, interface declaring types, `file`-local declaring types, `out`/`params`/`scoped`/pointer/ref-struct parameters,
+- ⚠️ **Not supported:** generic logging methods, interface declaring types, `file`-local declaring types, `out`/`params`/`scoped`/pointer/ref-struct parameters,
   positional placeholders, run-time loading of translations.
 - **Mixing generators** is fine: `[LoggerMessage]` methods keep working next to `[LocalizedLoggerMessage]` ones. The existing
   `[LoggerMessage]` methods were not migrated; `NetTillerLogHygieneTests` still reflects on `LoggerMessageAttribute`.

@@ -142,7 +142,7 @@ from a real node or container, and everything not marked comes from scripted tra
   `diagnose hardware deviceinfo nic <port>` are rejected at the top level and answered inside `config global`
   (recorded on FortiOS 8.0.3), so the driver types each of them there and leaves with `end`, unless the session is in
   a block already. Neither was typed on a unit without virtual domains; there they are sent as they are.
-- **Huawei VRP (`huawei`, `huawei_vrp`), experimental.** No enable mode. The prompt is `<name>` in the user view
+- 🧪 **Huawei VRP (`huawei`, `huawei_vrp`), experimental.** No enable mode. The prompt is `<name>` in the user view
   and `[name]` in the system view (sub-views add a word; a firewall pair prefixes `HRP_M` or `HRP_S`); the system view
   and its sub-views are one configuration mode, entered with `system-view` and left with `return`. Paging is turned
   off with `screen-length 0 temporary` (this login only); the logout is `quit`. No question a device may ask at a login
@@ -155,7 +155,7 @@ from a real node or container, and everything not marked comes from scripted tra
   prompt of the device (`<name>` or `[name]` on a line of its own) at the end of the text. A save is waited for up to
   5 minutes and is judged by its error pattern alone (virtual VRPv8 devices print
   `Info: Save the configuration successfully.`).
-- **Huawei VRPv8 (`huawei_vrpv8`), experimental.** VRP with a candidate: lines typed in the system view are held until `commit`; the
+- 🧪 **Huawei VRPv8 (`huawei_vrpv8`), experimental.** VRP with a candidate: lines typed in the system view are held until `commit`; the
   prompt shows `[~name]` (clean) or `[*name]` (uncommitted lines). The platform treats the candidate as private to the
   session (conservative reading, **not verified against a device**): a send without `CommitAfter` stays in the system
   view, a rejected line drops all lines when the view is left. `commit` leaves the system view as part of the commit,
@@ -445,7 +445,7 @@ shares, the workflow steps included.
 
 ### 7.4 Experimental drivers
 
-The assembly of the experimental package carries .NET's `[Experimental]` attribute, with a diagnostic id of its own:
+🧪 The assembly of the experimental package carries .NET's `[Experimental]` attribute, with a diagnostic id of its own:
 
 | Package | Diagnostic id |
 |---|---|
