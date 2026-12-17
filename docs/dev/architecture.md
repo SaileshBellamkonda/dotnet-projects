@@ -200,7 +200,7 @@ A Razor class library's `build/Project.props` also imports `Microsoft.AspNetCore
 
 ## Dependency & Layering Conventions
 
-**CRITICAL**: These rules are strictly enforced and MUST NEVER be violated. They are also **machine-checked**,
+These rules are strictly enforced; no code may violate them. They are also **machine-checked**,
 not just documented; see [Enforcement](#enforcement) below.
 
 ### Allowed Dependencies

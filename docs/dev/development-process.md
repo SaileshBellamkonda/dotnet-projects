@@ -33,7 +33,7 @@ Tier is derived from a project's path and name, never hand-declared per project:
 
 ### 3. Verify Dependencies
 
-**CRITICAL**: Check product/tier dependency rules before adding any `using` statements or project references:
+Check the product/tier dependency rules before adding any `using` statements or project references:
 
 ```
 foundation/     → foundation/ only                    ✅  the dependency sink; never reaches back into a product
@@ -79,9 +79,9 @@ Follow existing patterns for consistency:
 
 - **Workflows**: Inherit from `WorkflowBase<TInput, TResult>`
 - **Steps**: Annotate interface methods with `[Step]` and implement the interface
-- **HTTP Clients**: Use Refit generated clients
+- **HTTP clients**: Use Refit generated clients
 - **Repositories**: Use primary constructors with DI
-- **Extension Methods**: Use `static partial class` with proper naming
+- **Extension methods**: Use `static partial class` with proper naming
 
 See [Code Standards > Implementation Patterns](code-standards.md#implementation-patterns).
 
@@ -91,7 +91,7 @@ See [Code Standards > Implementation Patterns](code-standards.md#implementation-
 
 ### 1. Validate Layering Dependencies
 
-**CRITICAL**: Review all added `using` statements and project references:
+Review every added `using` statement and project reference:
 
 - No cross-product reference except to `foundation/` or one of
   [the sanctioned cross-product exceptions](architecture.md#the-sanctioned-cross-product-exceptions).

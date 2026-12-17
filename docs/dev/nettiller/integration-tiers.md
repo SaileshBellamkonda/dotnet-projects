@@ -96,10 +96,11 @@ asks for the server. It lives in the TestKit, which `NetTiller.Core.Tests`
 `NetTiller.Integration.Workflow.Tests` reference too, so all of them resolve their server the same way. It resolves it in this
 order:
 
-1. **Bring your own**: `NETTILLER_IT_HOST` is set. Required: `NETTILLER_IT_HOST_KEY` (the SHA-256 fingerprint, for example
-   the output of `ssh-keygen -lf <host key>.pub`; the tests always pin it and never accept an unknown key),
-   `NETTILLER_IT_USER`, `NETTILLER_IT_PASSWORD`. Optional: `NETTILLER_IT_PORT` (22), `NETTILLER_IT_SECRET` (the `sudo` or
-   enable secret), `NETTILLER_IT_DEVICE_TYPE` (`linux`). Only the read-only tests run against it unless
+1. **Bring your own**: `NETTILLER_IT_HOST` is set. The required settings are `NETTILLER_IT_HOST_KEY`
+   (the SHA-256 fingerprint, for example the output of `ssh-keygen -lf <host key>.pub`; the tests always pin it and
+   never accept an unknown key),
+   `NETTILLER_IT_USER` and `NETTILLER_IT_PASSWORD`. The optional ones are `NETTILLER_IT_PORT` (22), `NETTILLER_IT_SECRET`
+   (the `sudo` or enable secret), `NETTILLER_IT_DEVICE_TYPE` (`linux`). Only the read-only tests run against it unless
    `NETTILLER_IT_ALLOW_WRITES=1` (SCP upload and overwrite, `sudo` elevation, anything that changes the host; the jump
    host test, which reconfigures `sshd`, never runs against it, and against a container it uses one of its own,
    `JumpHostBastionFixture`, never the shared server, and ready by the same bounded poll through the bastion). A host
