@@ -40,7 +40,9 @@ The text of a link describes the page it opens, in words that make sense in the 
 heading of the target page and from the sentence the link sits in. A file name or a path is not a label: write
 `[the TextExtract guide](textextract/index.md)`, not `[textextract/index.md](textextract/index.md)`. A label may hold a
 code span when the page is about that package, type or command, as in ``[`textextract`](index.md)``, but never when the
-code span is only the name of the file. Rewriting a label leaves the link target alone: path and anchor stay as they were.
+code span is only the name of the file. A link to a file that is not a page (a props file, a script, a source
+file) may carry the bare file name in a code span when the name is the subject, as in a table of build files, but never
+the folders in front of it. Rewriting a label leaves the link target alone: path and anchor stay as they were.
 
 After a chapter is split, an old label can name a page the link no longer reaches (a label `04b-...md` on a link that
 now points to `04c-...md`). Do not copy the old label. Open the target, read its heading, and write the label from that.
