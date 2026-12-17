@@ -12,7 +12,4 @@ public enum TranscriptKind
 {
 	/// <summary>An interactive command-line session.</summary>
 	Cli = 0,
-
-	/// <summary>A session of requests and replies that carry structured messages instead of command text (reserved for the package of a message protocol).</summary>
-	Rpc = 1,
 }

@@ -85,11 +85,7 @@ internal static class TranscriptNdjson
 	private const decimal MAX_OFFSET_MILLISECONDS = 922_337_203_685_477m;
 
 	/// <summary>Gets the name of a kind in the header.</summary>
-	internal static string KindName(TranscriptKind kind) => kind switch
-	{
-		TranscriptKind.Rpc => "rpc",
-		_ => "cli",
-	};
+	internal static string KindName(TranscriptKind kind) => "cli";
 
 	/// <summary>Gets the name of a direction in an event.</summary>
 	internal static string DirectionName(TranscriptDirection direction) => direction switch
@@ -359,13 +355,7 @@ internal static class TranscriptNdjson
 			return false;
 		}
 
-		if (value.ValueEquals("cli"u8))
-		{
-			return true;
-		}
-
-		kind = TranscriptKind.Rpc;
-		return value.ValueEquals("rpc"u8);
+		return value.ValueEquals("cli"u8);
 	}
 
 	private static bool TryReadDirection(JsonElement value, out TranscriptDirection direction)

@@ -61,7 +61,7 @@ public sealed partial class ReplayTransportTests
 	/// <returns>A task that completes when the test has run.</returns>
 	[Theory]
 	[InlineData("empty", EMPTY)]
-	[InlineData("rpc", NOT_CLI)]
+	[InlineData("unknown-kind", NOT_CLI)]
 	[InlineData("truncated", TRUNCATED)]
 	[InlineData("cut-read", CUT)]
 	[InlineData("after-close-read", AFTER_CLOSE)]

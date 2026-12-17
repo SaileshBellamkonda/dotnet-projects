@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Reflection;
+
 using GoldBull.NetTiller.Core.Contracts;
 using GoldBull.NetTiller.TestKit.Contracts;
 
@@ -120,6 +121,7 @@ public sealed class DefaultDriverKeysTests
 	[InlineData(typeof(NetTillerTelemetryNames), "Protocols")]
 	[InlineData(typeof(FileTransferCommandSet), "ValidateScpPath")]
 	[InlineData(typeof(TranscriptKind), "NetConf")]
+	[InlineData(typeof(TranscriptKind), "Rpc")]
 	public void CoreAssembly_HoldsNoMemberOfTheRemovedProtocolModel(Type owner, string memberName)
 	{
 		// Arrange

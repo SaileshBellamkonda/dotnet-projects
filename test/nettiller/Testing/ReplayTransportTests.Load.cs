@@ -31,7 +31,7 @@ public sealed partial class ReplayTransportTests
 	private static SessionRecording RefusedRecording(string key) => key switch
 	{
 		"empty" => Recording([]),
-		"rpc" => Recording([W(10, "a\n")], TranscriptKind.Rpc),
+		"unknown-kind" => Recording([W(10, "a\n")], (TranscriptKind)1),
 		"truncated" => Recording([W(10, "a\n")], truncated: true),
 		"cut-read" => Recording([R(0, "ok"), Cut(TranscriptDirection.Read)]),
 		"cut-write" => Recording([Cut(TranscriptDirection.Write)]),
@@ -39,7 +39,7 @@ public sealed partial class ReplayTransportTests
 		"after-close-write" => Recording([Closed(20), W(30, "a\n")]),
 		"after-close-error" => Recording([Closed(20), Failed(30)]),
 		"after-two-closes" => Recording([Closed(20), Closed(30)]),
-		"everything-wrong" => Recording([], TranscriptKind.Rpc, truncated: true),
+		"everything-wrong" => Recording([], (TranscriptKind)1, truncated: true),
 		"truncated-and-empty" => Recording([], truncated: true),
 		"cut-before-close" => Recording([Cut(TranscriptDirection.Read), Closed(20), R(30, "late")]),
 		"close-before-cut" => Recording([Closed(20), Cut(TranscriptDirection.Read)]),
@@ -62,7 +62,7 @@ public sealed partial class ReplayTransportTests
 	/// <param name="expected">The expected message.</param>
 	[Theory]
 	[InlineData("empty", EMPTY)]
-	[InlineData("rpc", NOT_CLI)]
+	[InlineData("unknown-kind", NOT_CLI)]
 	[InlineData("truncated", TRUNCATED)]
 	[InlineData("cut-read", CUT)]
 	[InlineData("cut-write", CUT)]
@@ -93,25 +93,6 @@ public sealed partial class ReplayTransportTests
 
 		// Assert
 		Assert.Equal(expected, refusal.Message);
-	}
-
-	/// <summary>
-	/// Verifies that the header of a transcript that names another kind of conversation yields a recording that the replay refuses as not being a command-line session, when it is read with the reader of transcripts and not built by hand.
-	/// </summary>
-	/// <returns>A task that completes when the test has run.</returns>
-	[Fact]
-	public async Task Constructor_WithARecordingReadFromATranscriptOfAnotherKind_RefusesItAsNotACommandLineSession()
-	{
-		// Arrange
-		string transcript = "{\"schema\":\"goldbull.nettiller.transcript/1\",\"kind\":\"rpc\",\"deviceType\":\"generic\",\"sessionId\":\"0f8fad5bd9cb469fa16570867728950e\",\"segment\":1}\n";
-		SessionRecording recording = await TranscriptReader.ReadAsync(new StringReader(transcript), Ct);
-
-		// Act
-		InvalidDataException refusal = Assert.Throws<InvalidDataException>(() => new ReplayTransport(recording, ReplayMode.Tolerant, _time, SecretMasker.Empty));
-
-		// Assert
-		Assert.Equal(TranscriptKind.Rpc, recording.Session.Kind);
-		Assert.Equal(NOT_CLI, refusal.Message);
 	}
 
 	/// <summary>
