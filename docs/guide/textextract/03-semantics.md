@@ -133,7 +133,7 @@ pending record content, which is why a template that carries a field and also em
 significant; duplicates are kept.
 
 **`placeholder "TEXT"`**. See §3.4. It exists so that the output of a template whose optional capture is *absent* can
-record that fact in a list. The converted template collection depends on it ([converter §3.3](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#33-converting-a-template)).
+record that fact in a list. The converted template collection depends on it (converter §3.3, `docs/dev/textextract/converter-spec.md`).
 
 **`required`**. See §3.5. The check is made at `emit` time only, on the pending cells, including carried ones. A record that
 is not satisfied is not emitted, but the clearing of §3.5 still happens.

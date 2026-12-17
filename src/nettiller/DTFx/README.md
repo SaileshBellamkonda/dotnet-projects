@@ -36,4 +36,4 @@ Names and versions are the `ORCH_*` constants of `NetTillerDTFxConstants`.
 
 ## Documentation
 
-[Durable Task orchestrations guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/durable-task/orchestrations.md)
+[Durable Task orchestrations guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/durable-task/orchestrations.html)

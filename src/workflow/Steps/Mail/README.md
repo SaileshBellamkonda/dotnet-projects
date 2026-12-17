@@ -47,4 +47,4 @@ await mail.SendEmailV1Async(new EmailNotificationDataV1(
 
 ## Documentation
 
-[Step libraries: Mail](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/step-libraries.md#4-mail)
+[Step libraries: Mail](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html#4-mail)

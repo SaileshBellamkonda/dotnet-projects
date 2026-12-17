@@ -34,4 +34,4 @@ checking is strict by default, so pin the key of the node, or accept any key for
 
 ## Documentation
 
-[ContainerLab guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/containerlab/index.md)
+[ContainerLab guide](https://saileshbellamkonda.github.io/dotnet-projects/containerlab/index.html)

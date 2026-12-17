@@ -14,15 +14,15 @@ Until the first release, report against `main`.
 Either way is accepted:
 
 - **Privately**, with GitHub private vulnerability reporting: open the repository's **Security** tab and choose
-  **Report a vulnerability**, or go to <https://github.com/SaileshBellamkonda/dotnet-projects/security/advisories/new>.
-- **Publicly**, with a [GitHub issue](https://github.com/SaileshBellamkonda/dotnet-projects/issues).
+  **Report a vulnerability**.
+- **Publicly**, with an issue in the repository's **Issues** tab.
 
 Private reporting is not required. It is worth choosing when the flaw can be exploited before a fix is available.
 
 Include:
 
 - the package or project, and the version or commit;
-- what an attacker can do, and what they need in order to do it;
+- what an attacker can do, and what they need to do it;
 - the steps or a small program that reproduces it;
 - any configuration that matters.
 

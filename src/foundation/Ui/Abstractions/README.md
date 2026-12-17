@@ -42,4 +42,4 @@ The host registers it with `AddUiModule(module)` from `GoldBull.Ui`.
 
 ## Documentation
 
-[UI shell guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/shell.md)
+[UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html)

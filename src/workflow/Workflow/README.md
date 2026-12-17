@@ -68,4 +68,4 @@ steps are in `GoldBull.Workflow.Steps.Data`, `.Http`, `.Mail` and `.Ssh`. Not ma
 
 ## Documentation
 
-- [Authoring guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/authoring-guide.md)
+- [Authoring guide](https://saileshbellamkonda.github.io/dotnet-projects/workflow/authoring-guide.html)

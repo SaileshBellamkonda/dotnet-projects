@@ -41,4 +41,4 @@ builder.Services.AddHttpWorkflowStore(
 
 ## Documentation
 
-[Store and observability: the HTTP store provider](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/store-and-observability.md#7-the-http-store-provider)
+[Store and observability: the HTTP store provider](https://saileshbellamkonda.github.io/dotnet-projects/workflow/store-and-observability.html#7-the-http-store-provider)

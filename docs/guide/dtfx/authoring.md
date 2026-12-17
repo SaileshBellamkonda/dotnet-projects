@@ -5,7 +5,7 @@
 > here: what the stack is, its pinned versions and its constraints ([`dtfx/index.md`](index.md)), the Workflow engine
 > ([`../workflow/authoring-guide.md`](../workflow/authoring-guide.md)), and the contents of the NetTiller and ServiceNow
 > orchestrations, which appear only as examples. Naming and formatting rules are in
-> [`docs/dev/code-standards.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/code-standards.md); the `dotnet:csharp` skill's XML documentation profile covers XML
+> `docs/dev/code-standards.md`; the `dotnet:csharp` skill's XML documentation profile covers XML
 > documentation.
 
 ## Table of Contents
@@ -183,7 +183,7 @@ and `SubOrchestrationFailedException`.
 ([`dtfx/index.md`](index.md#4-waitforeventasync-does-not-resume-an-orchestrationbase-orchestration), constraint 4).
 Override `OnEvent`, complete a `TaskCompletionSource` from it, await the source's task, and race it against a durable
 timer so the wait ends. The shape of `LinkFaultOrchestration`
-([source](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/test/nettiller/Integration/DTFx/ContainerLab/LinkFaultOrchestration.cs)), trimmed:
+(source, `test/nettiller/Integration/DTFx/ContainerLab/LinkFaultOrchestration.cs`), trimmed:
 
 ```csharp
 private readonly TaskCompletionSource<string> _restore = new();   // default-constructed, see section 6
@@ -281,15 +281,15 @@ above your longest activity, and still design for the second run:
 
 ## 9. Testing
 
-Contributor material, moved to [docs/dev/dtfx/internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/dtfx/internals.md#9-testing).
+Contributor material, moved to `docs/dev/dtfx/internals.md`.
 
 ## 10. Worked example
 
 The sample agent `test/samples/DTFx/Agents/Test` pairs an activity contract with an orchestration that calls it through
 two keyed clients, one of them retrying. The contract
-([`ITestActivities.cs`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/test/samples/DTFx/Agents/Test/Activities/ITestActivities.cs)), registration
-([`SampleHosts.cs`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/test/samples/DTFx/Agents/Test/SampleHosts.cs)) and orchestration
-([`TestOrchestration.cs`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/test/samples/DTFx/Agents/Test/Orchestrators/TestOrchestration.cs)), trimmed:
+(`test/samples/DTFx/Agents/Test/Activities/ITestActivities.cs`), registration
+(`test/samples/DTFx/Agents/Test/SampleHosts.cs`) and orchestration
+(`test/samples/DTFx/Agents/Test/Orchestrators/TestOrchestration.cs`), trimmed:
 
 ```csharp
 internal interface ITestActivities
@@ -342,9 +342,9 @@ the second key to show the keys are independent.
 
 - [`dtfx/index.md`](index.md): the stack, the project map, the isolation rule and the known constraints.
 - [`../workflow/authoring-guide.md`](../workflow/authoring-guide.md): the Workflow engine's counterpart of this guide.
-- [`docs/dev/architecture.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/architecture.md#dependency--layering-conventions): the dependency rules these projects
+- `docs/dev/architecture.md`: the dependency rules these projects
   follow.
-- [`docs/dev/code-standards.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/code-standards.md): conventions for every file you add (the `dotnet:csharp` skill's XML
+- `docs/dev/code-standards.md`: conventions for every file you add (the `dotnet:csharp` skill's XML
   documentation profile covers XML docs).
-- [`samples/Web/NetTillerDTFxWorker/README.md`](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/samples/Web/NetTillerDTFxWorker/README.md): a worker that
+- `samples/Web/NetTillerDTFxWorker/README.md`: a worker that
   wires the NetTiller orchestrations and activities, with options validation at start-up.

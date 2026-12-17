@@ -47,4 +47,4 @@ With `AddSshSteps("Bastion")`, configure the options under that name and call
 
 ## Documentation
 
-[Step libraries: SSH](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/step-libraries.md#6-ssh)
+[Step libraries: SSH](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html#6-ssh)

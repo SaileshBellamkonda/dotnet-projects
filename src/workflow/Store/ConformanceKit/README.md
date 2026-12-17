@@ -49,4 +49,4 @@ Other suites:
 
 ## Documentation
 
-[Store and observability](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/workflow/store-and-observability.md)
+[Store and observability](https://saileshbellamkonda.github.io/dotnet-projects/workflow/store-and-observability.html)

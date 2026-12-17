@@ -47,5 +47,5 @@ The .NET 10 runtime or SDK. To use templates in your own application, add the `G
 
 ## Documentation
 
-- [Command reference](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/textextract/cli.md)
-- [TextExtract overview](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/textextract/index.md)
+- [Command reference](https://saileshbellamkonda.github.io/dotnet-projects/textextract/cli.html)
+- [TextExtract overview](https://saileshbellamkonda.github.io/dotnet-projects/textextract/index.html)

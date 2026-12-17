@@ -38,5 +38,5 @@ A denial requires a reason, which is kept in the instance's history and visible 
 
 ## Documentation
 
-- [Workflow screens: approval inbox](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/workflow-screens.md#approval-inbox-opt-in)
-- [UI shell](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/shell.md)
+- [Workflow screens: approval inbox](https://saileshbellamkonda.github.io/dotnet-projects/ui/workflow-screens.html#approval-inbox-opt-in)
+- [UI shell](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html)

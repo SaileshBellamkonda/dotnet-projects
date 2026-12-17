@@ -49,4 +49,4 @@ This package contains no wire protocol, and only the `generic` driver.
 
 ## Documentation
 
-[Standalone use guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/01-standalone-use.md)
+[Standalone use guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/01-standalone-use.html)

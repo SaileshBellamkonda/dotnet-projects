@@ -47,5 +47,5 @@ if (result.ExitCode != 0)
 
 ## Documentation
 
-[ContainerLab guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/containerlab/index.md),
-including [troubleshooting](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/containerlab/troubleshooting.md).
+[ContainerLab guide](https://saileshbellamkonda.github.io/dotnet-projects/containerlab/index.html),
+including [troubleshooting](https://saileshbellamkonda.github.io/dotnet-projects/containerlab/troubleshooting.html).

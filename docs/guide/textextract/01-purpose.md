@@ -4,7 +4,7 @@
 
 ### 1.1 Why an independent engine
 
-Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/spec-internals.md#11-why-an-independent-engine).
+Contributor material, moved to `docs/dev/textextract/spec-internals.md`.
 
 ### 1.2 Scope
 
@@ -37,7 +37,7 @@ Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://
   of §5.1 (eight in version 2, eleven in version 3). The engine returns .NET values and writes no JSON.
 - **No input/output in the core.** Callers decode bytes and pass text; template and catalog sources are supplied as text.
 - **The package does not read the legacy file format.** The engine reads the TextExtract languages only. The importer that
-  converts the legacy format is internal to the converter application ([converter §3](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#3-the-importer)) and is not part of the package (§8.8).
+  converts the legacy format is internal to the converter application (converter §3, `docs/dev/textextract/converter-spec.md`) and is not part of the package (§8.8).
 - **Not a sandbox for hostile templates.** Patterns are regular expressions evaluated by the platform engine. Limits,
   timeouts and linear-time screening (§4.3) contain accidents; templates should still come from trusted authors. The opt-in
   strict admission options of §8.4 (`RequireScreens`, `RejectBacktrackingRisk`) refuse some risky templates when they are read;
@@ -58,7 +58,7 @@ Contributor material, moved to [docs/dev/textextract/spec-internals.md](https://
 | **Template set** | Several templates run over the same text; their records are joined on key fields. |
 | **Catalog** | An ordered list of entries mapping a platform pattern and a command pattern to template names. |
 | **Library** | A catalog plus a source of template text; it compiles templates lazily and caches them. |
-| **Bundle** | The converted collection written by the converter application: the converted templates, the converted index as a catalog, and the copied `LICENSE` and version files ([converter §4](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#4-the-converter-application-and-the-bundle)). The repository keeps it split by vendor into nine folders `src/nettiller/Drivers/<Vendor>/templates` (§12.6); "the bundle" of the repository means those folders taken together. |
+| **Bundle** | The converted collection written by the converter application: the converted templates, the converted index as a catalog, and the copied `LICENSE` and version files (converter §4, `docs/dev/textextract/converter-spec.md`). The repository keeps it split by vendor into nine folders `src/nettiller/Drivers/<Vendor>/templates` (§12.6); "the bundle" of the repository means those folders taken together. |
 | **Format version** | The number in the header of a template (`textextract 1`, `textextract 2`, `textextract 3`) or of a catalog (`catalog 1`); §2.8. |
 | **Typed value** | The conversion of the text that a field of a template of version 2 or 3 captured into an integer, a Boolean, an address, a duration, a byte count or, in version 3, a decimal number or a network prefix, when the field declares a type; §5. |
 | **Example** | An input and the records it must produce, written at the end of a template of version 2 or 3 and checked on request; it takes no part in extraction; §2.5.5. |

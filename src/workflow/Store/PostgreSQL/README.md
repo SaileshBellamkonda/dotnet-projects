@@ -52,4 +52,4 @@ and partition clean-up needs a more privileged role: the guide describes both.
 
 ## Documentation
 
-[Database setup](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/database-setup.md)
+[Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html)

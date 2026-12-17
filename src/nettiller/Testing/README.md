@@ -49,4 +49,4 @@ Also included:
 
 ## Documentation
 
-[Testing guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/nettiller/13-testing-your-app.md)
+[Testing guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/13-testing-your-app.html)

@@ -51,6 +51,6 @@ WebAssembly, the browser project also calls `AddUiShell` and `AddUiShellWebAssem
 
 ## Documentation
 
-- [UI shell guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/shell.md): getting
+- [UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html): getting
   started, configuration, reverse proxies, theming and fonts
-- [WebAssembly render mode](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/webassembly.md)
+- [WebAssembly render mode](https://saileshbellamkonda.github.io/dotnet-projects/ui/webassembly.html)

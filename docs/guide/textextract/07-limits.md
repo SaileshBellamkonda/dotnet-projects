@@ -6,7 +6,7 @@ Every limit is a property of an options object with the default below. A caller 
 different value (`options with { MaxLineChars = 1_000_000 }`); a value `<= 0` throws `ArgumentOutOfRangeException`
 (naming the property) before any work, so a limit of zero is never valid and the examples use a limit of 1. There are no
 configurable ceilings above the type's range; the only fixed bounds are those of §7.5. Defaults are chosen well above the
-largest value seen in the whole collection that the converter reads and in its recorded outputs (measured on the converted collection of [converter §4](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/dev/textextract/converter-spec.md#4-the-converter-application-and-the-bundle), before the bundle is trimmed), so that
+largest value seen in the whole collection that the converter reads and in its recorded outputs (measured on the converted collection of converter §4, `docs/dev/textextract/converter-spec.md`, before the bundle is trimmed), so that
 no template or output of the collection comes near them. Exceeding a limit fails closed: the operation reports a diagnostic and
 produces no partial result. The limits on counts (TX0110, TX0205, TX0218, TX0219) and the size of the text (TX0001) also
 stop the reader (§6.1.1).

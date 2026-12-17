@@ -48,6 +48,6 @@ start when a service the UI needs is missing.
 
 ## Documentation
 
-- [UI shell guide](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/shell.md): the
+- [UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html): the
   component kit, preferences and custom hosts
-- [Design tokens](https://github.com/SaileshBellamkonda/dotnet-projects/blob/main/docs/guide/ui/design-tokens.md)
+- [Design tokens](https://saileshbellamkonda.github.io/dotnet-projects/ui/design-tokens.html)
