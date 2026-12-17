@@ -309,4 +309,16 @@
 		<None Remove="README.md" />
 		<None Include="README.md" Pack="true" PackagePath="" />
 	</ItemGroup>
+
+	<!--
+		Every packable project ships the logo of the repository as its package icon. A project that names a PackageIcon of its
+		own packs it itself.
+	-->
+	<PropertyGroup Condition=" '$(IsPackable)' == 'true' And '$(PackageIcon)' == '' ">
+		<PackageIcon>package-icon.png</PackageIcon>
+		<PackRepositoryIcon>true</PackRepositoryIcon>
+	</PropertyGroup>
+	<ItemGroup Condition=" '$(PackRepositoryIcon)' == 'true' ">
+		<None Include="$(MSBuildThisFileDirectory)package-icon.png" Pack="true" PackagePath="" Visible="false" />
+	</ItemGroup>
 </Project>
