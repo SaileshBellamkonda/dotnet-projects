@@ -35,7 +35,7 @@ never contain a line terminator).
    name *sets* would not notice).
 4. **Wrapper.** Wrap the expansion: `\A(?:` + expansion + `)`, and build it with the options of §4.1. This wrapped text is
    *the pattern of the rule*: the extractor and the screen of §4.3 are both built from it, character for character (the
-   screen additionally with `NonBacktracking`). The groups that the built regex reports must be the whole match and exactly
+   screen also with `NonBacktracking`). The groups that the built regex reports must be the whole match and exactly
    the fields the rule references, otherwise the rule is refused (TX0301): this catches a reference that a regular-expression
    comment, `(?#...)`, or an inline `(?x)` comment has swallowed, whose group would otherwise silently never capture.
 

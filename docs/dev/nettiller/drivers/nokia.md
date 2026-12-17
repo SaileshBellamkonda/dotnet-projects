@@ -13,7 +13,7 @@ The Nokia package (`src/nettiller/Drivers/Nokia`) has one platform, SR Linux.
 
 | URL | What it documents | Source |
 |---|---|---|
-| none | no vendor page was read for this platform; the recording below is the only source | — |
+| none | no vendor page was read for this platform; the recording below is the only source | n/a |
 
 ## Scenarios: SR Linux 26.7.2
 
