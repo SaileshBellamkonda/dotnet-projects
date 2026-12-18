@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -147,6 +149,11 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(context);
 
+		return await MeasureAsync("write", () => WriteCoreAsync(request, context)).ConfigureAwait(false);
+	}
+
+	private async Task<Empty> WriteCoreAsync(Core.Logging.LogEntry request, ServerCallContext context)
+	{
 		LogCallIdentity? identity = IdentityOf(context);
 		RequireIdentity(identity);
 
@@ -159,12 +166,11 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		WarnWhenAnonymous(identity);
 		if (!TryMapEntry(request, window, identity, out LogEntry? logEntry, out _, out _, out EntryFault fault, out string? error))
 		{
+			LogMgmtTelemetry.Rejected(1);
 			throw Fail(fault, error);
 		}
 
-		await _logRepository.WriteAsync(
-			logEntry,
-			context.CancellationToken).ConfigureAwait(false);
+		await StoreAsync(() => _logRepository.WriteAsync(logEntry, context.CancellationToken), 1, context.CancellationToken).ConfigureAwait(false);
 
 		return new();
 	}
@@ -203,6 +209,11 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		ArgumentNullException.ThrowIfNull(requestStream);
 		ArgumentNullException.ThrowIfNull(context);
 
+		return await MeasureAsync("stream", () => StreamCoreAsync(requestStream, context)).ConfigureAwait(false);
+	}
+
+	private async Task<Empty> StreamCoreAsync(IAsyncStreamReader<Core.Logging.LogEntry> requestStream, ServerCallContext context)
+	{
 		TimestampWindow window = WindowAt(_timeProvider.GetUtcNow());
 		LogCallIdentity? identity = IdentityOf(context);
 		RequireIdentity(identity);
@@ -222,6 +233,7 @@ public sealed partial class GrpcLogApi : Log.LogBase
 
 			if (!TryMapEntry(request, window, identity, out LogEntry? logEntry, out bool outsideWindow, out bool truncated, out EntryFault fault, out string? error))
 			{
+				LogMgmtTelemetry.Rejected(1);
 				if (outsideWindow)
 				{
 					rejectedCount++;
@@ -357,7 +369,46 @@ public sealed partial class GrpcLogApi : Log.LogBase
 			return;
 		}
 
-		await _logRepository.WriteAsync(chunk, cancellationToken).ConfigureAwait(false);
+		await StoreAsync(() => _logRepository.WriteAsync(chunk, cancellationToken), chunk.Count, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task StoreAsync(Func<Task> write, int count, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await write().ConfigureAwait(false);
+		}
+		catch when (!cancellationToken.IsCancellationRequested)
+		{
+			LogMgmtTelemetry.FailedStorage(count);
+			throw;
+		}
+
+		LogMgmtTelemetry.Accepted(count);
+	}
+
+	private static async Task<Empty> MeasureAsync(string rpc, Func<Task<Empty>> call)
+	{
+		using Activity? activity = LogMgmtTelemetry.Source.StartActivity("logmgmt.ingest." + rpc, ActivityKind.Internal);
+		long started = Stopwatch.GetTimestamp();
+		bool completed = false;
+
+		try
+		{
+			Empty response = await call().ConfigureAwait(false);
+			completed = true;
+
+			return response;
+		}
+		finally
+		{
+			if (!completed)
+			{
+				activity?.SetStatus(ActivityStatusCode.Error);
+			}
+
+			LogMgmtTelemetry.Request(rpc, Stopwatch.GetElapsedTime(started));
+		}
 	}
 
 	/// <summary>
