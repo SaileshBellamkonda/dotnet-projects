@@ -328,9 +328,13 @@ same number of attempts everywhere:
   publish). One entity case is not discarded outright: when the history reads and the claim holds lock releases that
   do too, the entity dispatcher gets a work item with only those releases, applies them and consumes the whole claim.
   When the history itself cannot be read, the releases are discarded with the rest and the lock stays, since keeping
-  them queued would repeat the claim forever. An unreadable step claim has no addressable target (the scheduling
-  instance lives inside the very payload that failed to deserialize) and is left to back off forever, capped, rather
-  than poisoned. This is a known, accepted limitation.
+  them queued would repeat the claim forever.
+- An unreadable step claim is abandoned and rethrown below `MaxDeliveryAttempts`. At the limit the binding reads the
+  step's event id from the message as plain JSON and completes the claim with a non-retriable `StepFailedRecord`
+  (failure property `phase` = `fetch`), addressed to the instance and execution of the claim: the store queues a step
+  under the instance and execution whose checkpoint scheduled it. When the event id cannot be read either, no response
+  would match a step, so the message is held back for `RetryDelayMax` and logged as an error each time it comes round.
+  `MaxDeliveryAttempts` of 0 keeps abandoning without end.
 
 Every path records the shared `workflow.engine.work_item.poisoned` counter (§8), tagged by dispatcher only.
 

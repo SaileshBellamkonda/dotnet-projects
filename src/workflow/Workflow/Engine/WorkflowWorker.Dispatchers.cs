@@ -114,6 +114,8 @@ public sealed partial class WorkflowWorker
 		MaxDeliveryAttempts = MaxDeliveryAttempts,
 		RetryDelayBase = RetryDelayBase,
 		RetryDelayMax = RetryDelayMax,
+		Logger = Logger,
+		Meter = Meter,
 	};
 
 	/// <summary>Strips the version from an entity registration, so a caller cannot register one that can never resolve.</summary>

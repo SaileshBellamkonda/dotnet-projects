@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace GoldBull.Workflow.Engine;
 
 /// <summary>
@@ -31,6 +33,9 @@ namespace GoldBull.Workflow.Engine;
 /// </remarks>
 public sealed partial class WorkflowStoreBinding
 {
+	// The name of the step dispatcher, which the step pool reports its metrics and logs under.
+	private const string STEP_DISPATCHER = "steps";
+
 	private const int BACKOFF_SECONDS = 5;
 	private const int RETRY_DELAY_BASE_SECONDS = 1;
 	private const int RETRY_DELAY_MAX_SECONDS = 300;
@@ -55,6 +60,12 @@ public sealed partial class WorkflowStoreBinding
 	/// <summary>Gets the time provider used to stamp new executions and snapshot updates.</summary>
 	/// <remarks>Injected because a store may partition on the execution creation times it is given, which makes them routing keys rather than diagnostics.</remarks>
 	public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
+
+	/// <summary>Gets the logger of the claims that the binding gives up on by itself.</summary>
+	internal ILogger Logger { get; init; } = NullLogger.Instance;
+
+	/// <summary>Gets the meter those claims are counted on.</summary>
+	internal Meter Meter { get; init; } = WorkflowEngineMeter.Instance;
 
 	/// <summary>Gets which queue this binding claims from. Defaults to ordinary workflow work.</summary>
 	/// <remarks>

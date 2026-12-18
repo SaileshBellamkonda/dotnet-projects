@@ -83,6 +83,7 @@ public sealed class MethodStep(object? instance, MethodInfo methodInfo) : StepDe
 		=> string.IsNullOrWhiteSpace(input) ? [] : JsonNode.Parse(input)!.AsArray();
 
 	/// <summary>Resolves one of the method's generic type arguments from its serialized <c>"{FullName}, {AssemblyName}"</c> form.</summary>
+	/// <remarks>The name is trusted: a step is scheduled only by the code of a workflow body, through the step client or <c>ScheduleStep</c>.</remarks>
 	/// <exception cref="InvalidOperationException">The type name could not be resolved.</exception>
 	private static Type ResolveGenericTypeArgument(JsonNode? typeName)
 		=> Type.GetType(typeName?.GetValue<string>() ?? string.Empty, throwOnError: false, ignoreCase: true)
