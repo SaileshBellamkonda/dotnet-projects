@@ -37,8 +37,9 @@ package overrides `GetTemplatePlatforms` to name other fallbacks (the first entr
 
 Every caller asks the parser for the platforms of the list one after the other, with the same command and output, and
 stops at the first answer that holds records. When none does, the first `Empty` answer is the outcome, because a template
-that fits the output says more than a later platform that has none; without one, the answer of the last attempt is (a missing
-template, or the failure of the last template that was tried). The session (`CommandResult.Parsed`), the structured
+that fits the output says more than a later platform that has none; Without an `Empty` answer, the outcome is that of
+the last attempt: a missing template, or the failure of the last template that was tried. The session
+(`CommandResult.Parsed`), the structured
 adapter, the workflow command steps and the Durable Task command activities all follow that rule, so a record set and a
 chain document come from the same template. (They differ in form for the typed columns of a template of format version 2 or 3,
 see **Typed values** below.) A template named in the call (`CommandOptions.TemplateName`) is the exception: it is looked up
@@ -101,17 +102,19 @@ with `ParseError`. The mapping is research: it comes from
 the recorded outputs and the vendor documentation, and no device of either type was available to confirm it.
 
 **RouterOS.** The `mikrotik-templates` pack holds 47 templates, which the collection wrote for RouterOS 6 and for 7 up to 7.12, and the
-conformance gate runs all the recorded outputs of the collection through them. The output of the RouterOS 7.23.8 Cloud Hosted Router that
-the driver tests replay is a different matter: of the commands that have both a template and a capture, `/system identity print` and
-`/interface print terse without-paging` parse; the listings without an item of the firewall filter, the firewall NAT and the address
-export are empty parses (a rule of the template matches a line that is not blank); the neighbor listing and the read of an interface that the
-router does not have hold blank lines only and stay failed parses, as the DHCP lease listing does (no rule matches a line, `TX1010`); and the
-others fail with the raw output and a `ParseError`, because 7.23.8 prints the dates as `2026-10-31` where the
+conformance gate runs all the recorded outputs of the collection through them. The output of the RouterOS 7.23.8 Cloud
+Hosted Router that the driver tests replay is a different matter. Of the commands that have both a template and a
+capture, `/system identity print` and `/interface print terse without-paging` parse. The listings without an item of the
+firewall filter, the firewall NAT and the address export are empty parses (a rule of the template matches a line that is
+not blank). The neighbor listing and the read of an interface that the router does not have hold blank lines only and
+stay failed parses, as the DHCP lease listing does (no rule matches a line, `TX1010`). The others fail with the raw
+output and a `ParseError`, because 7.23.8 prints the dates as `2026-10-31` where the
 templates take `oct/31/2026`, adds a `Columns:` line and a `VRF` column to the tables, writes the legend of the flags in capitals and
 with other letters, prints times as `6ms305us` and leaves the item number out of the rows of dynamic items. The catalog matches a command
 from its start, so `/system resource print without-paging` reaches the template of `/system resource print`, while `/interface print
-without-paging`, `/ip firewall filter print` and `/log print` have no template. The captures taken at 24 x 80 also wrap the long rows, which
-a NetTiller session does not see (it asks for 1000 columns at login); each failure above has a cause that does not depend on the width. The
+without-paging`, `/ip firewall filter print` and `/log print` have no template. The captures taken at 24 x 80 also wrap
+the long rows, which a NetTiller session does not see (it asks for 1000 columns at login). Each failure above has a
+cause that does not depend on the width. The
 cases are listed with the line that stops each template in `MikroTikCaptureParsingTests`
 (`test/nettiller/Integration/Standalone/Fixtures`). The standalone lab tier checks the same classification on a live RouterOS 7.23.8 router
 (`MikroTikLiveTests`): the same commands, sent in one parsing session, reach the same templates and end the same way, parsed, without a template, as an empty parse, without records or with the same diagnostic code.
@@ -260,7 +263,7 @@ the tag, and warns about local changes or a line-ending conversion. The same run
 conformance fixtures (byte for byte from the clone's `tests/`): a fixture missing at the tag stops the script before
 anything is written unless `-DropMissingFixtures` removes it, `-SkipFixtures` leaves the fixtures alone and
 `-SkipConversion` refreshes the fixtures only. For a dry run, `-DestinationPath` (the staging directory, which is kept),
-`-FixturesPath` and `-DriversPath` point it at other directories; `-MovedVendors`, `-BundlePath` and `-PlatformsPath`
+`-FixturesPath` and `-DriversPath` point it at other directories. `-MovedVendors`, `-BundlePath` and `-PlatformsPath`
 concern a vendor row that is not yet marked as having its own folder, and every row is. After a tag bump run the full
 conformance set (below): every fixture has to pass
 (`textextract/spec-internals.md` section 12.7, `docs/dev/textextract/spec-internals.md`).

@@ -166,10 +166,11 @@ below zero for a moment.
 
 **What health does not cover.** The state of an optional package is not graded: the hash-chained audit can report
 `IAuditChainStatus.IsFaulted` or dropped records while every check, the feature catalog check included, stays healthy,
-so a host that must know watches the status itself ([section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The checks never
-connect to a device and never look at a device's answer: they grade
-counters, so a device that is down shows up as failed operations: in the instruments, in the snapshot and, once a
-credential domain has no success, in the check of that domain. Counts are per process; a second process has its own,
+so a host that must know watches the status itself ([section
+4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The checks never connect to a device and never look at a
+device's answer. They grade counters, so a device that is down shows up as failed operations in the instruments, in the
+snapshot and, once a credential domain has no success, in the check of that domain. Counts are per process; a second
+process has its own,
 and the in-process lease coordinator sees only its own process. A device is never named, so there is no per-device
 status. Health emits no log event and no instrument of its own: the instruments of
 [section 10.1](10a-instruments-and-logging.md#101-core-instruments) and the snapshot are fed by the same calls.
@@ -236,10 +237,13 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   `finally`: for a result, for a failure of NetTiller, for a refusal by a filter of yours (an exception that is not one of
   NetTiller: `Failed`, no classification), and for a cancellation (`Failed`, no classification; the sink is given a token that
   is not the caller's, so a cancelled operation is recorded). `TestConnectionAsync` returns a failed probe as data, but the
-  operation failed and is audited as `Failed` with the classification of the connection failure. A request that is refused
-  before the pipeline by the **pre-flight** (a null or invalid argument, a request the pre-flight rejects, a token that is already
-  cancelled), an empty list of commands (it returns at once, and only a policy that refuses it writes an event, `Denied`), a provider of the actor that throws (`actor.failed`: the actor is resolved while the context of the call is made, before the policies and the pipeline) and a credential lookup that fails are not operations of the pipeline and write no event; what
-  a caller does with a leased session after `Open` is not seen, as for the filters ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
+  operation failed and is audited as `Failed` with the classification of the connection failure. These are not
+  operations of the pipeline and write no event: a request that the **pre-flight** refuses before the pipeline (a null
+  or invalid argument, a request the pre-flight rejects, a token that is already cancelled); an empty list of commands
+  (it returns at once, and only a policy that refuses it writes an event, `Denied`); a provider of the actor that throws
+  (`actor.failed`: the actor is resolved while the context of the call is made, before the policies and the pipeline);
+  and a credential lookup that fails. What a caller does with a leased session after `Open` is not seen either, as for
+  the filters ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **`Denied`: a refusal by governance is audited.** A call that a **command policy**, an **approval hook** or a **session write gate**
   refused is recorded as `Denied` with the reason code of the first refusal, whatever the call came to afterwards: the filter reads
   the note the refusal left on the context of the call and not the exception that left the operation, because a step of the

@@ -141,7 +141,7 @@ ConfigResult change = await client.SendConfigAsync(target, ["hostname lab1", "in
 
 | | `CommandOptions.DryRun` | `ConfigOptions.DryRun` |
 |---|---|---|
-| What runs | The input checks; the write gate of the session, asked about the command exactly as for a real send; the command policies of the client, which refuse it before a session is opened. A gate or a policy that denies the command denies the dry run, with the same `DeviceUnsupportedException` | The request is checked as for a real send (`SendConfigAsync` runs the input checks, `SendConfigAsync` also refuses a change that would not persist); the gate is asked about the whole list, the configuration-mode command of the caller, the commit and the save included; the command policies judge the text before a session is opened. A gate or a policy that denies the send denies the dry run |
+| What runs | The input checks; the write gate of the session, asked about the command exactly as for a real send; the command policies of the client, which refuse it before a session is opened. A gate or a policy that denies the command denies the dry run, with the same `DeviceUnsupportedException` | The request is checked as for a real send (`SendConfigAsync` runs the input checks and also refuses a change that would not persist); the gate is asked about the whole list, the configuration-mode command of the caller, the commit and the save included; the command policies judge the text before a session is opened. A gate or a policy that denies the send denies the dry run |
 | What does not run | The Enter that finds the prompt is not written, nothing is read, the command is not typed: the state of the shell does not change | Configuration mode is not entered, no line is written, nothing is committed or saved, the candidate configuration is not read (`DiscardCandidateOnError` has nothing to discard), and `ConfigLinesSent` stays `0` |
 | Result | `CommandResult.IsDryRun` is `true`; `PlannedText` holds the text a real send would have written, which is the text the gate was asked about: the command without the white space at its end while `AppendEnter` is on, as it was passed while it is off, in both cases without the line terminator; `Output` is empty | `ConfigResult.IsDryRun` is `true`; `PlannedLines` lists the configuration lines, in order, each as the gate was asked about it (no white space at its end, no line terminator); the configuration-mode command, the commit and the save are not lines and are not part of the list; `Output` is empty and `Saved` and `Committed` are `false` whatever `SaveAfter` and `CommitAfter` say |
 | Without effect | `ParseOutput`, `FailedWhenContains` and `ReplyEndPattern`, because nothing is read | |
@@ -257,8 +257,9 @@ otherwise `Cancelled`.
 
 - The calls that were in flight are cancelled, and **each of them closes its session and releases its slot on its own**, as a cancelled
   call of the client does, bounded by `NetTillerOptions.SessionCloseTimeout`. The closes that are still running when the run returns
-  finish in the background within that bound, and the leases are released; the run has nothing to throw about them, because the runner
-  keeps reading the outcome of every call it started, so a call that fails after the run returned is read and dropped.
+  finish in the background within that bound, and the leases are released. The run has nothing to throw about them: the
+  runner keeps reading the outcome of every call it started, so a call that fails after the run returned is read and
+  dropped.
 - Targets that were not started are never started after the cancellation. A token that is already cancelled gives a run in which
   every target is `Cancelled`; the streaming form goes on with a `Cancelled` result for every target without one, and ends.
 - **A `Cancelled` target that has a `StartedAt` is not a promise that nothing happened on the device.** Its operation was running,
@@ -269,9 +270,9 @@ otherwise `Cancelled`.
   steps the client takes after the operation. The run does not wait for them, how they end is never reported, and the `Duration`
   of such a target ends at the cancellation. A call that had ended well but whose result was not yet recorded is `Succeeded`
   without the flag. A call that ended badly at that moment (the operation threw, a later step failed, or the call was cut short) is
-  `Cancelled` with no value and no error, even when its operation had returned. Where the steps after the operation observe the
-  token of the run, which of the three a target gets depends on whether its call ended before the run reported it, so one
-  cancellation can report such targets differently.
+  `Cancelled` with no value and no error, even when its operation had returned. The steps after the operation can
+  observe the token of the run. Which of the three a target then gets depends on whether its call ended before the run
+  reported it, so one cancellation can report such targets differently.
 - **What the flag does not say.** `Value` is what the operation returned as the run saw it. A host `INetTillerOperationFilter` can
   replace the value after the operation returned, fail after the cancellation or run the operation again, and the run reports none
   of that.

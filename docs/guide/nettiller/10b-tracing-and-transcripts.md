@@ -315,8 +315,9 @@ caller is already reporting stays the one it sees. A sink that prefers to lose e
 A sink that does not answer an entry within `SessionCloseTimeout` has failed too: the session ends once with the same
 message, Warning 9100 names the step `Write` and the type `TimeoutException`, nothing more is sent to the sink, and the
 entry that was left behind is not waited for any more. The time counts from the moment the sink has returned its task, so a
-sink that blocks its calling thread before it returns it (a blocking call, sync-over-async) cannot be timed out and holds the
-session for as long as it blocks: a sink does its I/O asynchronously or queues the entry. The file sink itself never throws for a store failure; it
+sink that blocks its calling thread before it returns it (a blocking call, sync-over-async) cannot be timed out and
+holds the session for as long as it blocks, so a sink does its I/O asynchronously or queues the entry. The file sink
+itself never throws for a store failure; it
 disables the transcript, and the session raises the failure above. These are the rules of one sink; the sinks of a composite
 follow **Sinks of packages** above.
 

@@ -93,10 +93,12 @@ which references the sample and `NetTiller.TestKit` only, and has two halves.
   inventory source, the scenarios of the container seams (the actor provider of the core, the write gate and the guard)
   and the scope-opener scenario; the scenario about `Update` is not run, because the sample offers no such verb, and the
   log-block scenario is not applicable. `SampleTranscriptSinkContractTests` derives the transcript sink contract for
-  `RecordingTranscriptSink` (the failing store is skipped, which memory cannot have), `SampleWriteGateContractTests` the
-  write gate contract for `LoopbackWriteGate` ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate); the gate has nothing that can
-  fail, so that scenario is skipped), and `SampleConnectionGuardContractTests` the connection guard contract for
-  `LoopbackConnectionGuard` ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)). `SampleSeamContractTests` runs the suites of the
+  `RecordingTranscriptSink`; the failing-store scenario is skipped, because memory cannot fail that way.
+  `SampleWriteGateContractTests` derives the write gate contract for `LoopbackWriteGate` ([section
+  4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)); the gate has nothing that can fail, so that
+  scenario is skipped. `SampleConnectionGuardContractTests` derives the connection guard contract for
+  `LoopbackConnectionGuard` ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)).
+  `SampleSeamContractTests` runs the suites of the
   audit sink, approval hook, command policy, secret decoders and inventory source.
 - **The effect of every seam, through the client or the registry a host reads.** `SampleDriverSeamTests` (the port-state
   profile, the command set, a transfer refused before anything is opened and one that ends at the transport, the
@@ -207,8 +209,8 @@ the contract suite of that seam (the last column of [the seams](02b-seams-and-a-
 ### The profiles package
 
 `NetTiller.Profiles` is the one shared project that holds the words of the use cases built on NetTiller, so that
-`NetTiller.Core` can stay generic: Core carries, validates and merges `IPlatformExtension` values and never reads what
-they mean, while the typed data of a use case, the way to read it and the sugar to add it live here, in a folder and a
+`NetTiller.Core` can stay generic. Core carries, validates and merges `IPlatformExtension` values and never reads what
+they mean. The typed data of a use case, the way to read it and the sugar to add it live here, in a folder and a
 namespace of their own for each use case (`Port/`, namespace `GoldBull.NetTiller.Profiles.Port`). The step and activity
 layers of the workflow and Durable Task products reference the package and hand the result to the workflow body or the
 orchestration as plain data; a body or an orchestration references neither `NetTiller.Core` nor `NetTiller.Profiles`. The
@@ -258,12 +260,12 @@ in a type name. Write a reader `Resolved<X>? Get<X>(this DeviceDriverRegistry, s
 under the key (another type answers `null`), checks applicability and derives what it can from the descriptor, named so
 that no instance member shadows it, with an optional one-line `Add<X>` / `Update<X>` on the drivers scope. Keep no
 built-in table: a vendor declares its data on its descriptor. Test it in `test/nettiller/Profiles/<UseCase>` and give it
-a folder entry in `coverage-thresholds.json`. A new key, type, folder, sugar method or test project is never a reason for
-a second shared project; one is justified only when the contract must be referenced by a project that may not reference
-`NetTiller.Core` (a workflow or Durable Task body, an Abstractions project, the AOT smoke host, an app), when it needs a
-reference the profiles package must not carry, when its release cadence or owner differs (a third party that ships its
-own `IPlatformExtension` types included), when it holds interfaces for packages to implement (then a `.Abstractions`
-Contract-tier project), or when it would otherwise create a project cycle.
+a folder entry in `coverage-thresholds.json`. A new key, type, folder, sugar method or test project is never a reason
+for a second shared project. One is justified only in these cases: the contract must be referenced by a project that may
+not reference `NetTiller.Core` (a workflow or Durable Task body, an Abstractions project, the AOT smoke host, an app);
+it needs a reference the profiles package must not carry; its release cadence or owner differs (a third party that ships
+its own `IPlatformExtension` types included); it holds interfaces for packages to implement (then a `.Abstractions`
+Contract-tier project); or it would otherwise create a project cycle.
 
 ### The standalone guarantee and the rule that enforces it
 

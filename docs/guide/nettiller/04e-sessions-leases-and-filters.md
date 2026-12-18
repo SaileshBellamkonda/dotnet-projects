@@ -128,10 +128,10 @@ The older way still works and is kept: an `IDeviceLeaseCoordinator` registered i
 `AddNetTiller` (the default is added with `TryAdd`, so it is never created and never replaces yours). A later
 `UseLeaseCoordinator` replaces that one too. A registration in the service collection **after** `AddNetTiller` with
 `AddSingleton` is also the one the container uses (the last registration wins), but it leaves the default registered
-beside it, and one with `TryAddSingleton` is ignored; `UseLeaseCoordinator` removes the default, so prefer the builder
-method. The feature log sees only the builder methods: a replacement made directly in the service collection is not
-recorded, does not settle a reported problem and leaves the default listed in the catalog although the container uses the
-replacement, so use `UseLeaseCoordinator` when packages select coordinators too.
+beside it, and one with `TryAddSingleton` is ignored. `UseLeaseCoordinator` removes the default, so prefer the builder
+method. The feature log sees only the builder methods. A replacement made directly in the service collection is not
+recorded, does not settle a reported problem and leaves the default listed in the catalog although the container uses
+the replacement, so use `UseLeaseCoordinator` when packages select coordinators too.
 
 ```csharp
 public static class ContosoLeaseBuilderExtensions
@@ -164,7 +164,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
 `UseLeaseStore<T>()` and `UseLeaseStore(store)` of `NetTiller.Core`, and `UseInMemoryLeaseStore()` of the package
 `NetTiller.Leasing.InMemory`, remove every registration of `IDeviceLeaseStore` and `IDeviceLeaseCoordinator`, whoever
 made it, and register the store and a coordinator over it, so the store and the coordinator are one choice of the
-container, made once: the later of `UseLeaseCoordinator<T>()` and a store verb wins, and the same selection from two
+container, made once. The later of `UseLeaseCoordinator<T>()` and a store verb wins, and the same selection from two
 builders is reported as a problem like any other selection of the seam. A package that brings a store of its own writes
 its verb on the public feature operations, registers the store and adds the coordinator over it with the public
 `services.AddStoreBackedCoordinator()`. The container disposes a store it created, and the coordinator with it, which

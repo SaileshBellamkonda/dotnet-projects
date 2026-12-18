@@ -59,7 +59,7 @@ input name, in input order, with `Interface`, `DeviceInterface` (the name the de
 read-only commands, `null` when diagnosis did not run, empty when the diagnostic batch itself failed) and
 `ErrorCode`/`Error` (bounded, never device output). The device is `Failed` when the detection of its type could not
 connect or failed, the profile read failed (or returned data the orchestration cannot compile, which is `Unsupported`),
-the device could not be reached, or the first status batch failed; it is `Succeeded` with `Unsupported = true` and no
+the device could not be reached, or the first status batch failed. It is `Succeeded` with `Unsupported = true` and no
 interface entries when the platform of the resolved type has no profile (the terminal-server family, `generic`,
 `cisco_ioswlc` and any type no driver of the worker's registry describes; no session is opened for a type that was
 named, and a detection that matches no type ends the same way, without a profile read). `PortDownOutcome` has 16 members (`Unverifiable` to `Duplicate`);
@@ -94,16 +94,20 @@ section](../12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagn
   the interface every `RecoveryInterval` until it is `Up` or `RecoveryTimeout` has passed, waits `StabilizationPeriod`
   and reads once more. A child that faults is read as an `Unknown` push. The child instance id is the parent's id plus
   `_` and a new GUID (the GUID alone when the parent's id is longer than 220 characters).
-- **What goes wrong in a bounce** ends as follows: the shutdown guard matches (the interface is already shut down):
-  `SkippedAdminDown`, left as found, `RequiresOperator`; the shutdown push is not `Applied`: `RemediationFailed` (and
-  `RequiresOperator` when the push may have left the device changed: `PortDownPolicy.RequiresOperatorAfter` is true for
-  an `Unknown` push and for a `Failed` one with `PartiallyApplied` or `ChangeApplied`); the no-shutdown push ends
-  `Unknown`: the interface is read once, nothing more is sent, and the result is `LeftShutdown`; the no-shutdown push
-  fails otherwise: the interface is read, `Up` or `OperDown` goes on to the recovery poll, `AdminDown` gets **one**
-  guarded retry of the no shutdown, anything else (or a second failure) is `LeftShutdown`; the interface is not up when
-  the recovery window ends: the next attempt (a new shutdown), until `MaxBounceAttempts`, then `StillDown`
-  (`Unverifiable` when the last read cannot be classified); it is up but down again after the stabilization period:
-  `Flapping`.
+- **What goes wrong in a bounce** ends as follows.
+  - The shutdown guard matches (the interface is already shut down): `SkippedAdminDown`, left as found,
+    `RequiresOperator`.
+  - The shutdown push is not `Applied`: `RemediationFailed`, and `RequiresOperator` when the push may have left the
+    device changed (`PortDownPolicy.RequiresOperatorAfter` is true for an `Unknown` push and for a `Failed` one with
+    `PartiallyApplied` or `ChangeApplied`).
+  - The no-shutdown push ends `Unknown`: the interface is read once, nothing more is sent, and the result is
+    `LeftShutdown`.
+  - The no-shutdown push fails otherwise: the interface is read. `Up` or `OperDown` goes on to the recovery poll,
+    `AdminDown` gets **one** guarded retry of the no shutdown, and anything else (or a second failure) is
+    `LeftShutdown`.
+  - The interface is not up when the recovery window ends: the next attempt (a new shutdown) follows, until
+    `MaxBounceAttempts`, then `StillDown` (`Unverifiable` when the last read cannot be classified).
+  - It is up but down again after the stabilization period: `Flapping`.
 - **The pushes are not saved** (`SaveMode = None`), so on a platform without a commit model a `LeftShutdown` is a
   shutdown in the **running** configuration only, and the startup configuration still has the interface up (RouterOS keeps
   no separate startup configuration, so there is nothing to compare with).

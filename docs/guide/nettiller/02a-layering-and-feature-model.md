@@ -83,8 +83,8 @@ Contributor material, moved to `docs/dev/nettiller/architecture.md`.
 feature needs in the service collection and records itself in a **feature log**. The wire protocols, the template engine,
 the vendor drivers, health checks, resilience, lease stores, governance features and test support are packages that
 build on `NetTiller.Core` and supply their verbs through the same public surface a third party uses. There is no plugin
-type, no manifest, no contract version and no registry to add to: a host that does not call a verb
-gets nothing of its feature, apart from the few features that `NetTiller.Core` puts in force itself
+type, no manifest, no contract version and no registry to add to. A host that does not call a verb gets nothing of its
+feature, apart from the few features that `NetTiller.Core` puts in force itself
 ([default groups](#default-groups)), and a package that is not referenced takes no part. Nothing forwards a renamed or
 removed name, no alias or `[Obsolete]` member is left behind, and a caller moves to the replacement in the same change.
 
@@ -102,12 +102,13 @@ nothing of the library's internals. The public types a package builds on, beside
 | A block of log event ids of its own | `LogEventBlocks.Check(owner, block)`, which reserves the block and returns no violation, or says why it is refused ([section 10.3](10a-instruments-and-logging.md#103-logging)) |
 | Steps, workflows, activities and orchestrations of its own | `ContributedNames`, `Contributions`, `ContributionKind` ([contributed names](#names-that-packages-contribute-to-the-engine-layers)) |
 
-The transport primitives that the first-party transports are built from are public sealed types of the core (and one
-interface): `TransportInbox`, the bounded, thread-safe hand-over from the receive thread of a transport to the engine (the
-SSH and Telnet packages and the sample transport use it), with the bounded closer `BoundedCloser` and the ordered teardown
-`DisposalSequence` (the SSH package and the sample transport use them; the Telnet package bounds its close with a wait of
-its own on its receive loop), all in `GoldBull.NetTiller.Core.Transport`, and `IStartBoundedFileTransferProvider`, the file
-transfer codec that also bounds the time a device takes to start answering (in `GoldBull.NetTiller.Core.Files`). Only what a
+The first-party transports are built from primitives that are public sealed types of the core (and one interface).
+`GoldBull.NetTiller.Core.Transport` holds `TransportInbox`, the bounded, thread-safe hand-over from the receive thread
+of a transport to the engine, which the SSH and Telnet packages and the sample transport use. It also holds the bounded
+closer `BoundedCloser` and the ordered teardown `DisposalSequence`, which the SSH package and the sample transport use;
+the Telnet package bounds its close with a wait of its own on its receive loop. `IStartBoundedFileTransferProvider`, in
+`GoldBull.NetTiller.Core.Files`, is the file transfer codec that also bounds the time a device takes to start answering.
+Only what a
 transport needs is public: the counters and test hooks of these types, and the helpers that only the core uses, stay
 internal. The SSH channel types and the host-key pin lookup belong to the SSH package, not to the core.
 
@@ -347,10 +348,11 @@ A verb that has something to say records a **finding** with a severity. *Informa
 the start-up log line, and it never fails anything. A *problem* is a mistake in the configuration: the validation of
 `NetTillerOptions` fails with one fixed message for each problem (`NetTiller feature problem on the seam '<seam>' (key
 '<key>'): <text>`, where the seam and the key are the only variables and passed the name grammar, so nothing that came
-from a device or a user appears). The feature validator is registered with the first write to the log (the default groups
-of the first `AddNetTiller` make one, so every host that calls it has the validator) and validated on start
-(`ValidateOnStart`), so a Generic Host that records a problem fails to start with an `OptionsValidationException` that
-lists every problem; a host that does not validate on start sees them when the options are first read. Every named and
+from a device or a user appears). The feature validator is registered with the first write to the log (the default
+groups of the first `AddNetTiller` make one, so every host that calls it has the validator) and validated on start
+(`ValidateOnStart`). A Generic Host that records a problem therefore fails to start with an `OptionsValidationException`
+that lists every problem; a host that does not validate on start sees them when the options are first read. Every named
+and
 unnamed instance of `NetTillerOptions` reports all the problems of the container.
 
 | Situation | Severity |
@@ -417,8 +419,9 @@ credential domain and is applied once for each service key (the default domain i
 `AddNetTiller` runs, not when the container is built, by the first call for the collection, whichever package makes it. A
 later call applies only the groups of a credential domain for a service key that has none yet, so the `AddNetTiller` that the
 workflow steps and the Durable Task activities make themselves does not bring back a group that the host took out. The
-generic driver is not a group but the content of the driver registry, which `RemoveDefaults()` leaves alone and the drivers
-scope changes ([section 14](14-adding-a-platform.md#14-adding-a-driver)), and templates are what the host adds to `UseTextExtractTemplates`.
+generic driver is not a group. It is content of the driver registry, which the drivers scope changes and
+`RemoveDefaults()` leaves alone ([section 14](14-adding-a-platform.md#14-adding-a-driver)). Templates are not a group
+either: the host adds them to `UseTextExtractTemplates`.
 
 | Group | Put in force by | Scope | Record in the catalog (seam, key, action) | Taken out by |
 |---|---|---|---|---|
@@ -432,13 +435,14 @@ scope changes ([section 14](14-adding-a-platform.md#14-adding-a-driver)), and te
 Every record has the owner `GoldBull.NetTiller.Core`. A plain `AddNetTiller()` shows five features in force (the signature
 detector, the in-process lease coordinator, the file sink of the default domain and the two rule groups; the fleet runner
 records nothing), a further key adds the file sink of that key, and the `FeatureCount` of the start-up line counts them.
-The lease coordinator is listed as the choice of the library and not as the selection of a builder: the first selection of
-a coordinator that the host makes afterwards, from the default builder or from a keyed one, takes its place without a
-finding, and it is not a selection from two builders, which a first selection from a keyed builder after one from the
-default builder would otherwise be ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). The catalog lists what was
-recorded, so a detector or a coordinator that the host registered in the service collection before `AddNetTiller` keeps its
-place and is not listed, and one registered directly in the collection afterwards is the one the container uses while the
-catalog goes on listing the default (the feature log sees only the builder methods).
+The lease coordinator is listed as the choice of the library and not as the selection of a builder. The first
+coordinator that the host selects afterwards, from the default builder or from a keyed one, takes its place without a
+finding. It does not count as a selection from two builders, as a selection from a keyed builder after one from the
+default builder would ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). The
+catalog lists only what was recorded, because the feature log sees only the builder methods. A detector or a coordinator
+that the host registered in the service collection before `AddNetTiller` keeps its place and is not listed. One
+registered directly in the collection afterwards is the one the container uses, while the catalog goes on listing the
+default.
 
 **The call-order rule.** The defaults are written first and the verbs of the host after them, in the order they are called,
 so a verb of the host always acts on a container that already holds the defaults and wins over them, whichever package called

@@ -62,11 +62,11 @@ All of these verbs act on the whole container, so a call from a keyed builder ap
 information finding says. A second `Add` with the same arguments changes nothing (another list, callback, destination or
 head is a problem), and an `Update` of an item that is not there is a problem. The items on the governance seam have fixed
 keys and are internal types, so the `Remove...<T>()` verbs of the core do not take them out: the `Remove` verb of the
-package takes out exactly what its `Add` and `Update` registered, whatever the feature log holds, except for the deny
-lists, whose command policy and write gate stay once any list was added (an `Update` of a token bucket or circuit breaker
-whose key another package holds changes nothing). A policy, gate, guard or hook of a package is
-registered where its verb is called, so it is asked after the items added before it and before those added later: it has no
-priority of its own, and because all must allow, the order only decides which refusal wins and which reason code is audited.
+package takes out exactly what its `Add` and `Update` registered, whatever the feature log holds. The deny lists are the
+exception: their command policy and write gate stay once any list was added. An `Update` of a token bucket or circuit
+breaker whose key another package holds changes nothing. A policy, gate, guard or hook of a package is registered where
+its verb is called, so it is asked after the items added before it and before those added later. It has no priority of
+its own, and because all must allow, the order only decides which refusal wins and which reason code is audited.
 
 ```csharp
 services.AddNetTiller("NetTiller")
@@ -88,11 +88,12 @@ secret, no file channel and no connection without a shell (nominal default port 
 recording transport in front of every transport of the domain and writes under `SessionLogDirectory/recordings` (a
 connection is refused without a directory, or with `RedactCommandOutput`); `AddFaultInjection(faults)` puts a
 fault-injecting one there and needs the manual clock. With `AddRecording().AddFaultInjection(faults)` the recording holds the
-faulted conversation; in the other order, the device as it was. Both decorators replace the session factory registration of
-the domain in place by one that runs the original against a view with wrapped transport factories, whichever came first,
-the decorator or the protocol. A `UseSessionFactory<T>()` called later replaces them, a session factory registered earlier
-by type or instance is a problem, and a keyed domain whose factory does not take the transport factories of the domain
-(it shares a factory of the default domain) fails with an `InvalidOperationException` when the factory is resolved
+faulted conversation; in the other order, the device as it was. Both decorators replace the session factory registration
+of the domain in place by one that runs the original against a view with wrapped transport factories. This works whether
+the decorator or the protocol came first. A `UseSessionFactory<T>()` called later replaces them, and a session factory
+registered earlier by type or instance is a problem. A keyed domain whose factory does not take the transport factories
+of the domain (it shares a factory of the default domain) fails with an `InvalidOperationException` when the factory is
+resolved
 (section 13 of `docs/dev/nettiller/testing.md`).
 
 A package needs nothing of the core outside these rows and the [public types](02a-layering-and-feature-model.md#the-feature-model) above. What a seam does
@@ -231,11 +232,12 @@ test double, a hardened build) by selecting its own under the same key. A connec
 factory (options built by hand) fails with `No transport is registered for the requested session protocol in this
 credential domain. Select its session protocol with the matching Use...Protocol verb on the NetTiller builder.`
 
-The core treats every protocol by its descriptor alone: the port is the one of the target or the options, else
+The core treats every protocol by its descriptor alone. The port is the one of the target or the options, else
 `DefaultPort`, and a call that none of them gives a port is refused before anything is opened with the fixed message of
-the port rule ([section 1.3](01-standalone-use.md#13-using-the-client)); the credentials are judged by `RequiresUsername` and
-`AcceptedSecrets` (and not at all when the descriptor makes no statement: the factory validates what its protocol
-needs); the session logs in as `Login` says. A file transfer is refused before anything is opened when
+the port rule ([section 1.3](01-standalone-use.md#13-using-the-client)). The credentials are judged by
+`RequiresUsername` and `AcceptedSecrets`, and not at all when the descriptor makes no statement: the factory then
+validates what its protocol needs. The session logs in as `Login` says. A file transfer is refused before anything is
+opened when
 `SupportsFileChannel` is `false`; otherwise the connection is judged when it is open, and a connection without a file
 channel ends the transfer with
 `The connection to this device offers no file channel. Select a protocol that provides one with the matching Use...Protocol verb.`

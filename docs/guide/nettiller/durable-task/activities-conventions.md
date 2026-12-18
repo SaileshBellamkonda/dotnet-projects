@@ -167,7 +167,7 @@ Connection, credential, timeout, host-key, concurrency, jump-host and redaction 
 
 | Option | Default | Range | Meaning |
 |---|---|---|---|
-| `ActivityTimeout` | 5 min | greater than zero, at most 24 h | The overall wall-clock cap of one activity invocation, including connecting. **DTFx never cancels an activity, so this is the only protection against a hung device.** Keep it above the Core read timeouts and, for commit-bearing activities, above the commit timeout (120 s by default): if it elapses first, a commit-only call, or a push that had written every line, fails as `CommitOutcomeUnknown` rather than `Timeout`, and a command activity whose commands are not declared as reading fails as `TimeoutAfterChange`; keep it above `SessionAcquireTimeout` + `ConnectionTimeout` (30 seconds each by default) so that a device that is slow to reach stays a retriable timeout (a push cut off before its last line is a plain `Timeout`, [Config/Send](activities.md#configsend)). |
+| `ActivityTimeout` | 5 min | greater than zero, at most 24 h | The overall wall-clock cap of one activity invocation, including connecting. **DTFx never cancels an activity, so this is the only protection against a hung device.** Keep it above the Core read timeouts and, for commit-bearing activities, above the commit timeout (120 s by default): if it elapses first, a commit-only call, or a push that had written every line, fails as `CommitOutcomeUnknown` rather than `Timeout`, and a command activity whose commands are not declared as reading fails as `TimeoutAfterChange`. Also keep it above `SessionAcquireTimeout` + `ConnectionTimeout` (30 seconds each by default) so that a device that is slow to reach stays a retriable timeout (a push cut off before its last line is a plain `Timeout`, [Config/Send](activities.md#configsend)). |
 | `MaxOutputLength` | 65,536 | 1 to 4,194,304 | Characters of command and configuration output returned in a result; longer output is truncated and flagged (`OutputTruncated`). |
 | `MaxBatchOutputLength` | 262,144 | 1 to 16,777,216 | Cumulative characters of output returned by one `Command/SendBatch`. Each output is still capped by `MaxOutputLength`; the output that crosses the budget is cut off and later outputs are dropped, all flagged `OutputTruncated`. |
 | `MaxParsedRecords` | 10,000 | 1 to 1,000,000 | Parsed records returned by one command activity invocation (a batch shares the limit). |
@@ -222,10 +222,10 @@ to check and with the rest of the request otherwise.
 override names a device type, and whether the connection goes over Telnet is decided by the session protocol of the
 credential domain, not by the device type. The Telnet package refuses a connection over Telnet at connect, as the
 non-retriable `[NT:Unsupported]` failure, with no socket opened and the SSH transport never asked
-([section 9](../09-security-model.md#9-security-model)). Credential resolution runs before the Telnet gate: the credential
-provider has been asked by then, and a domain with no password for Telnet ends earlier as
-`[NT:AuthFailed]` ("Device authentication is not configured. Set NetTillerOptions.Password, supply
-DeviceTarget.Credentials, or register an IDeviceCredentialProvider."), one with a private key as `[NT:Unsupported]`
+([section 9](../09-security-model.md#9-security-model)). Credential resolution runs before the Telnet gate, so the
+credential provider has been asked by then. A domain with no password for Telnet ends earlier as `[NT:AuthFailed]`
+("Device authentication is not configured. Set NetTillerOptions.Password, supply DeviceTarget.Credentials, or register
+an IDeviceCredentialProvider."), and one with a private key as `[NT:Unsupported]`
 ("Key-based authentication is not supported by the session protocol of this credential domain. Use a password instead, or
 select a protocol that accepts a private key with the matching Use...Protocol verb."). A commit-model device type is first
 judged by the commit guard of the activity, which answers `[NT:ConfigRejected]` for a change without `CommitAfter`. With a

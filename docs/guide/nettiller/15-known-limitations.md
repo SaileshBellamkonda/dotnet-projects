@@ -180,7 +180,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   of it is known to have succeeded never sends or commits the inverse lines. A staged send, a candidate that already
   held changes, a read timeout or a lost connection leave the lines pending until any later commit by anyone activates
   them; the result then says `Rollback = Unknown` and asks you to read and discard the candidate. The commands that read
-  and discard the candidate, and this whole behavior, are verified by scripted tests only, not against a device, and a
+  and discard the candidate, and this whole behavior, are verified by scripted tests only, not against a device. A
   rollback commit after a successful commit activates whatever else is pending
   ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)).
 - **NX-OS asks a question the driver does not answer.** A virtual NX-OS 7.3(0)D1(1), erased, asked

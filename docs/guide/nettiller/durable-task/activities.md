@@ -430,10 +430,11 @@ committed holds nothing either way). Core refuses a configuration line that hold
 any commit of it is known to have succeeded never sends or commits the inverse lines. Core discards the candidate only
 after a rejected line, a line the write gate refuses or a refused commit, and only when the automatic rollback applies
 (on for the driver, no `StayInConfigMode`, no commit line, a clean candidate). After a confirmed discard for a rejected
-line or a refused commit the rollback is `NotNeeded`. Otherwise (a read timeout, a lost prompt, a closed connection, a
-cancellation, a condition not met, a discard not confirmed, and a write-gate refusal, of which the activity learns no
-discard) the lines may stay pending and the outcome is `Unknown` with `RollbackAttempted = false`: read the candidate and
-discard it. The lines are sent **and committed** only after a commit that succeeded, or when the device accepted a commit
+line or a refused commit the rollback is `NotNeeded`. Otherwise the lines may stay pending and the outcome is `Unknown`
+with `RollbackAttempted = false`: read the candidate and discard it. This covers a read timeout, a lost prompt, a closed
+connection, a cancellation, a condition not met, a discard not confirmed, and a write-gate refusal (of which the
+activity learns no discard). The lines are sent **and committed** only after a commit that succeeded, or when the device
+accepted a commit
 line among the pushed lines; a refused or unconfirmed commit of them is `Unknown`. With `DiscardCandidateOnError` the discard stays and
 no rollback line is sent. A request without `RollbackCommands` on an unclean candidate keeps the generic partial text.
 A commit whose outcome is unknown bypasses the in-session rollback. This is verified by scripted tests only. The conditions, the ways to turn it off and the risks are in

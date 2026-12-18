@@ -492,11 +492,21 @@ other failed attempt.
   above.
 - **Information** is the result of a connection probe (1001), the size limit of a transcript (9101), the features in
   force at start-up (10002) and a circuit that closed (14003).
-- **Warning** is a condition an operator acts on: an abandoned close (1000), a host key accepted without verification
-  (1103, `HostKeyVerification = AcceptAny`), Telnet used (1200), an output flood or a protocol violation (1107, 1110,
-  1203, 1204), a reader or receive loop left behind (1108, 1205), file permissions that could not be carried over
-  (4000), a file transfer that fell back to a second full session (4002), a session pool sweep that failed (6002), a
-  lease lost (6100), a lease store that could not be reached or whose renewal or release failed (6101, 6102, 6103), a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001), an audit sink that failed (11000), a connection guard that failed to learn how an attempt ended (11010), a gate or guard that did not answer in time (11020), and a guard of `NetTiller.Resilience` whose table is full (14001, 14004, 14006), whose circuit opened (14002) or that locked a pair (14005).
+- **Warning** is a condition an operator acts on:
+  - an abandoned close (1000), a host key accepted without verification (1103, `HostKeyVerification = AcceptAny`) and
+    Telnet used (1200);
+  - an output flood or a protocol violation (1107, 1110, 1203, 1204) and a reader or receive loop left behind (1108,
+    1205);
+  - file permissions that could not be carried over (4000) and a file transfer that fell back to a second full session
+    (4002);
+  - a session pool sweep that failed (6002), a lease lost (6100), and a lease store that could not be reached or whose
+    renewal or release failed (6101, 6102, 6103);
+  - a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001) and an
+    audit sink that failed (11000);
+  - a connection guard that failed to learn how an attempt ended (11010) and a gate or guard that did not answer in time
+    (11020);
+  - a guard of `NetTiller.Resilience` whose table is full (14001, 14004, 14006), whose circuit opened (14002) or that
+    locked a pair (14005).
 - **Debug** is everything else, including the start and the end of every operation (9000, 9001), the connect repeats
   (14000), the closes of the session pool and the ignored best-effort failures (2005, 14100, 14200).
 
