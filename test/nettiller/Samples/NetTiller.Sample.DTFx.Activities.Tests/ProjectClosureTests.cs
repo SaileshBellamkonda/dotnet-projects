@@ -98,7 +98,7 @@ public sealed class ProjectClosureTests : IDisposable
 	}
 
 	/// <summary>
-	/// Verifies, on the closure of the Durable Task satellite, that the matcher finds the Durable Task package that DTFx.Core brings: the closure that the absence checks of the other tests are measured against does hold one.
+	/// Verifies, on the closure of the Durable Task satellite, that the matcher finds the Durable Task packages that DTFx.Core brings: the closure that the absence checks of the other tests are measured against does hold one.
 	/// </summary>
 	[Fact]
 	public void DurableTaskSatellite_Closure_HoldsADurableTaskPackageThatTheMatcherFinds()
@@ -110,7 +110,7 @@ public sealed class ProjectClosureTests : IDisposable
 		string[] found = DurableTaskPackages(closure);
 
 		// Assert
-		Assert.Equal(["LLL.DurableTask.Worker"], found);
+		Assert.Equal(["LLL.DurableTask.Worker", "Microsoft.Azure.DurableTask.Core"], found);
 	}
 
 	/// <summary>

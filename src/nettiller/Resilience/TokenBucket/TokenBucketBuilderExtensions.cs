@@ -124,41 +124,28 @@ public static class TokenBucketBuilderExtensions
 	/// <param name="services">The service collection of the container.</param>
 	internal static void RegisterBucket(IServiceCollection services)
 	{
-		if (FindRegistrations(services) is not null)
+		if (FeatureRegistrations.Find<BucketRegistrations>(services) is not null)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.AddOptions<TokenBucketOptions>().ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketOptions>, TokenBucketOptionsValidator>());
-		services.AddSingleton<IConnectionGuard>(static provider => new TokenBucketGuard(
-			provider.GetRequiredService<IOptions<TokenBucketOptions>>().Value,
-			provider.GetService<TimeProvider>() ?? TimeProvider.System,
-			CreateCounter(provider.GetService<NetTillerTelemetry>()),
-			provider.GetService<ILogger<TokenBucketGuard>>()));
-
 		BucketRegistrations registrations = new();
-		Record(services, start, registrations);
+		registrations.Record(services, static added =>
+		{
+			_ = added.AddOptions<TokenBucketOptions>().ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketOptions>, TokenBucketOptionsValidator>());
+			added.AddSingleton<IConnectionGuard>(static provider => new TokenBucketGuard(
+				provider.GetRequiredService<IOptions<TokenBucketOptions>>().Value,
+				provider.GetService<TimeProvider>() ?? TimeProvider.System,
+				CreateCounter(provider.GetService<NetTillerTelemetry>()),
+				provider.GetService<ILogger<TokenBucketGuard>>()));
+		});
 		services.AddSingleton(registrations);
 	}
 
 	/// <summary>Removes the registrations that <see cref="RegisterBucket"/> and <see cref="ConfigureOptions"/> made and the record of them, and nothing else.</summary>
 	/// <param name="services">The service collection of the container.</param>
-	internal static void UnregisterBucket(IServiceCollection services)
-	{
-		if (FindRegistrations(services) is not { } registrations)
-		{
-			return;
-		}
-
-		foreach (ServiceDescriptor descriptor in registrations.Descriptors)
-		{
-			_ = services.Remove(descriptor);
-		}
-
-		_ = services.Remove(services.First(static descriptor => descriptor.ServiceType == typeof(BucketRegistrations)));
-	}
+	internal static void UnregisterBucket(IServiceCollection services) => _ = FeatureRegistrations.Remove<BucketRegistrations>(services);
 
 	// The counter of refusals lives on the meter of NetTiller, next to the instruments of the engine, and is created from the declaration of the package (the one place that names it); a container without the telemetry of NetTiller counts nothing.
 	private static Counter<long>? CreateCounter(NetTillerTelemetry? telemetry) =>
@@ -168,29 +155,11 @@ public static class TokenBucketBuilderExtensions
 	private static void ConfigureOptions(IServiceCollection services, Action<TokenBucketOptions> configure)
 	{
 		// Nothing reads a change of the options when this package did not add the bucket (another package holds the key of the item): the change would be a registration that no removal takes out.
-		if (FindRegistrations(services) is not { } registrations)
+		if (FeatureRegistrations.Find<BucketRegistrations>(services) is not { } registrations)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.Configure(configure);
-		Record(services, start, registrations);
+		registrations.Record(services, added => added.Configure(configure));
 	}
-
-	// What the registrations added to the collection after position start, except the registrations that every package shares and registers once: the open generic services of the options and the startup validator.
-	private static void Record(IServiceCollection services, int start, BucketRegistrations registrations)
-	{
-		for (int index = start; index < services.Count; index++)
-		{
-			ServiceDescriptor descriptor = services[index];
-			if (!descriptor.ServiceType.IsGenericTypeDefinition && descriptor.ServiceType != typeof(IStartupValidator))
-			{
-				registrations.Descriptors.Add(descriptor);
-			}
-		}
-	}
-
-	private static BucketRegistrations? FindRegistrations(IServiceCollection services) =>
-		services.FirstOrDefault(static descriptor => descriptor.ServiceType == typeof(BucketRegistrations))?.ImplementationInstance as BucketRegistrations;
 }

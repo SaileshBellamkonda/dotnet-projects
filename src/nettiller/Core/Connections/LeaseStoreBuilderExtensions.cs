@@ -56,11 +56,7 @@ public static class LeaseStoreBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		ReplaceLeaseServices(builder.Services);
-		builder.Services.AddSingleton<IDeviceLeaseStore, T>();
-		_ = builder.Services.AddStoreBackedCoordinator();
-		FeatureOperations.Select(builder, FeatureOwners.CORE, FeatureSeams.LEASE_COORDINATOR, FeatureNames.OfType(typeof(T)), FeatureScope.Container);
-		return builder;
+		return Select(builder, static services => services.AddSingleton<IDeviceLeaseStore, T>(), FeatureOwners.CORE, typeof(T));
 	}
 
 	/// <summary>Uses <paramref name="store"/> as the store behind the lease coordinator, in place of the in-process coordinator or any earlier registration.</summary>
@@ -80,11 +76,7 @@ public static class LeaseStoreBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(store);
 
-		ReplaceLeaseServices(builder.Services);
-		builder.Services.AddSingleton(store);
-		_ = builder.Services.AddStoreBackedCoordinator();
-		FeatureOperations.Select(builder, FeatureOwners.CORE, FeatureSeams.LEASE_COORDINATOR, FeatureNames.OfType(store.GetType()), FeatureScope.Container);
-		return builder;
+		return Select(builder, services => services.AddSingleton(store), FeatureOwners.CORE, store.GetType());
 	}
 
 	/// <summary>Uses the store that <paramref name="configureStore"/> creates behind the lease coordinator, in place of the in-process coordinator or any earlier registration.</summary>
@@ -113,13 +105,8 @@ public static class LeaseStoreBuilderExtensions
 		FeatureNames.Require(owner, nameof(owner));
 		ArgumentNullException.ThrowIfNull(configureStore);
 
-		ReplaceLeaseServices(builder.Services);
-
 		// Registered as it is, not wrapped: the descriptor then still says which store type it creates.
-		_ = builder.Services.AddSingleton<IDeviceLeaseStore>(configureStore);
-		_ = builder.Services.AddStoreBackedCoordinator();
-		FeatureOperations.Select(builder, owner, FeatureSeams.LEASE_COORDINATOR, FeatureNames.OfType(typeof(TStore)), FeatureScope.Container);
-		return builder;
+		return Select(builder, services => services.AddSingleton<IDeviceLeaseStore>(configureStore), owner, typeof(TStore));
 	}
 
 	/// <summary>Registers a lease coordinator that keeps its leases in the <see cref="IDeviceLeaseStore"/> of the container.</summary>
@@ -147,10 +134,14 @@ public static class LeaseStoreBuilderExtensions
 			provider.GetService<ILogger<StoreBackedDeviceLeaseCoordinator>>()));
 	}
 
-	// A store and a coordinator are one choice of the container: whatever was registered for either goes.
-	private static void ReplaceLeaseServices(IServiceCollection services)
+	// A store and a coordinator are one choice of the container: whatever was registered for either goes, the store is registered, and the selection is recorded under the name of its type.
+	private static INetTillerBuilder Select(INetTillerBuilder builder, Action<IServiceCollection> register, string owner, Type storeType)
 	{
-		services.RemoveAll<IDeviceLeaseStore>();
-		services.RemoveAll<IDeviceLeaseCoordinator>();
+		builder.Services.RemoveAll<IDeviceLeaseStore>();
+		builder.Services.RemoveAll<IDeviceLeaseCoordinator>();
+		register(builder.Services);
+		_ = builder.Services.AddStoreBackedCoordinator();
+		FeatureOperations.Select(builder, owner, FeatureSeams.LEASE_COORDINATOR, FeatureNames.OfType(storeType), FeatureScope.Container);
+		return builder;
 	}
 }

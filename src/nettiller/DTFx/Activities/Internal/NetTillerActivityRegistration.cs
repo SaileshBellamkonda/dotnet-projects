@@ -132,14 +132,8 @@ internal static class NetTillerActivityRegistration
 	private static void AddActivity<TActivities>(IServiceCollection services, string? serviceKey, Func<ActivityContext, TActivities> create)
 		where TActivities : class
 	{
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.TryAddTransient(provider => create(CreateContext(provider, null)));
-		}
-		else
-		{
-			services.TryAddKeyedTransient(serviceKey, (provider, key) => create(CreateContext(provider, (string)key!)));
-		}
+		string? domain = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		services.TryAddKeyedTransient(domain, (provider, key) => create(CreateContext(provider, (string?)key)));
 	}
 
 	private static ActivityContext CreateContext(IServiceProvider provider, string? serviceKey)

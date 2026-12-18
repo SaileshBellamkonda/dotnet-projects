@@ -10,8 +10,8 @@ namespace GoldBull.NetTiller.Leasing.InMemory;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A static class because its members are extension methods on <see cref="INetTillerBuilder"/>. The verb is written on the public feature operations of <c>NetTiller.Core</c> with its own owner constant, the full name of
-/// the assembly of this package, and its own registrations, so the feature log names this package as the owner of the selection and not <c>NetTiller.Core</c>. The verb belongs to the same exclusive seam as
+/// A static class because its members are extension methods on <see cref="INetTillerBuilder"/>. The verb is one call of the factory overload of <c>UseLeaseStore</c> with its own owner constant, the full name of
+/// the assembly of this package, so the feature log names this package as the owner of the selection and not <c>NetTiller.Core</c>. The verb belongs to the same exclusive seam as
 /// <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/> (<see cref="FeatureSeams.LEASE_COORDINATOR"/>): the container has one lease coordinator, a store is chosen by replacing it with a coordinator that keeps its
 /// leases in that store, and the selections of the two owners replace each other.
 /// </para>
@@ -38,11 +38,6 @@ public static class InMemoryLeaseStoreBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		_ = builder.Services.RemoveAll<IDeviceLeaseStore>();
-		_ = builder.Services.RemoveAll<IDeviceLeaseCoordinator>();
-		_ = builder.Services.AddSingleton<IDeviceLeaseStore>(static provider => new InMemoryLeaseStore(provider.GetRequiredService<TimeProvider>()));
-		_ = builder.Services.AddStoreBackedCoordinator();
-		FeatureOperations.Select(builder, OWNER, FeatureSeams.LEASE_COORDINATOR, FeatureNames.OfType(typeof(InMemoryLeaseStore)), FeatureScope.Container);
-		return builder;
+		return builder.UseLeaseStore(OWNER, static provider => new InMemoryLeaseStore(provider.GetRequiredService<TimeProvider>()));
 	}
 }

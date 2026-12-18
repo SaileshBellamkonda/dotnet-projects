@@ -11,14 +11,9 @@ namespace GoldBull.NetTiller.Resilience.Lockout;
 /// <remarks>
 /// <para>
 /// A registration cannot always be found by its type (the validation of the options at the start of the host is registered as a factory, which no type identifies), and a removal by service type would take out registrations that other
-/// packages made, among them the connection guards of other packages. The set is therefore recorded when the registrations are made: <see cref="LockoutGuardBuilderExtensions.AddLockoutGuard"/> adds the descriptors it made to
-/// <see cref="Descriptors"/>, <see cref="LockoutGuardBuilderExtensions.UpdateLockoutGuard"/> adds the descriptors of the change, and <see cref="LockoutGuardBuilderExtensions.RemoveLockoutGuard"/> removes those descriptors, by reference, and
+/// packages made, among them the connection guards of other packages. The set is therefore recorded when the registrations are made: <see cref="LockoutGuardBuilderExtensions.AddLockoutGuard"/> records the descriptors it made,
+/// <see cref="LockoutGuardBuilderExtensions.UpdateLockoutGuard"/> adds the descriptors of the change, and <see cref="LockoutGuardBuilderExtensions.RemoveLockoutGuard"/> removes those descriptors, by reference, and
 /// then this object. The presence of this object in the collection is also how a second addition knows that the guard has been added.
 /// </para>
 /// </remarks>
-internal sealed class LockoutRegistrations
-{
-	/// <summary>Gets the descriptors that the verbs made and that the removal takes out again.</summary>
-	/// <value>The descriptors, in the order they were registered. Registrations that are shared with other packages and are registered once for everyone (the open generic services of the options, the startup validator) are not in the list.</value>
-	internal List<ServiceDescriptor> Descriptors { get; } = [];
-}
+internal sealed class LockoutRegistrations : FeatureRegistrations;

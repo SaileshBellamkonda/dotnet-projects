@@ -106,8 +106,7 @@ public static class NetTillerSshBuilderExtensions
 		return builder.UpdateCustomProtocol(OWNER, SshOptions.PROTOCOL_KEY, () => _ = AddOptionsFor(builder).Configure(configure));
 	}
 
-	private static OptionsBuilder<SshOptions> AddOptionsFor(INetTillerBuilder builder) =>
-		builder.Name is null ? builder.Services.AddOptions<SshOptions>() : builder.Services.AddOptions<SshOptions>(builder.Name);
+	private static OptionsBuilder<SshOptions> AddOptionsFor(INetTillerBuilder builder) => builder.Services.AddOptions<SshOptions>(builder.Name);
 
 	// The options validator and the capability providers are shared by the container, and each is registered once however often the verb is called. The selection removes every factory of the domain and registers the one
 	// that belongs to the selection, so SSH selected again after another protocol replaced it has its factory back.
@@ -121,24 +120,14 @@ public static class NetTillerSshBuilderExtensions
 			.AddCapabilityProvider<IFileTransferProvider, ScpCapabilityProvider>());
 
 		// The selection removes the secrets contributors of the domain with the protocol they belonged to, so the contributor of SSH is registered after it. It reads the options of the domain each time it is asked, in the
-		// way the factory does, and the unkeyed one belongs to the default domain.
-		if (builder.Name is not { } domain)
-		{
-			_ = builder.UseCustomProtocol(
-				OWNER,
-				SshTransportFactory.Descriptor,
-				static provider => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().CurrentValue.DefaultPort,
-				static provider => new SshTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().CurrentValue));
-			_ = builder.Services.AddSingleton<ISecretsContributor>(static provider => new SshSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().CurrentValue));
-			return builder;
-		}
-
+		// way the factory does; the default domain has the default name, and its registration has no service key.
+		string name = builder.Name ?? Options.DefaultName;
 		_ = builder.UseCustomProtocol(
 			OWNER,
 			SshTransportFactory.Descriptor,
-			provider => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(domain).DefaultPort,
-			provider => new SshTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(domain)));
-		_ = builder.Services.AddKeyedSingleton<ISecretsContributor>(domain, (provider, _) => new SshSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(domain)));
+			provider => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name).DefaultPort,
+			provider => new SshTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name)));
+		_ = builder.Services.AddKeyedSingleton<ISecretsContributor>(builder.Name, (provider, _) => new SshSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name)));
 		return builder;
 	}
 }

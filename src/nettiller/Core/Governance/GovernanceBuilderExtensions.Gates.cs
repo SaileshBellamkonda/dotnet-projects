@@ -29,13 +29,7 @@ public static partial class GovernanceBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, SESSION_WRITE_GATE, typeof(T)), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(ISessionWriteGate), serviceKey: null, typeof(T)))
-		{
-			builder.Services.AddSingleton<ISessionWriteGate, T>();
-		}
-
-		return builder;
+		return Add(builder, SESSION_WRITE_GATE, typeof(T), ServiceDescriptor.Singleton<ISessionWriteGate, T>());
 	}
 
 	/// <summary>Adds an instance to the gates that judge the text a session writes for its caller.</summary>
@@ -51,13 +45,7 @@ public static partial class GovernanceBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(gate);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, SESSION_WRITE_GATE, gate.GetType()), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(ISessionWriteGate), serviceKey: null, gate.GetType()))
-		{
-			builder.Services.AddSingleton(gate);
-		}
-
-		return builder;
+		return Add(builder, SESSION_WRITE_GATE, gate.GetType(), ServiceDescriptor.Singleton(gate));
 	}
 
 	/// <summary>Removes <typeparamref name="T"/> from the gates that judge the text a session writes for its caller.</summary>
@@ -114,13 +102,7 @@ public static partial class GovernanceBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, CONNECTION_GUARD, typeof(T)), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(IConnectionGuard), serviceKey: null, typeof(T)))
-		{
-			builder.Services.AddSingleton<IConnectionGuard, T>();
-		}
-
-		return builder;
+		return Add(builder, CONNECTION_GUARD, typeof(T), ServiceDescriptor.Singleton<IConnectionGuard, T>());
 	}
 
 	/// <summary>Adds an instance to the guards that decide whether a connection to a device may be made.</summary>
@@ -136,13 +118,7 @@ public static partial class GovernanceBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(guard);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, CONNECTION_GUARD, guard.GetType()), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(IConnectionGuard), serviceKey: null, guard.GetType()))
-		{
-			builder.Services.AddSingleton(guard);
-		}
-
-		return builder;
+		return Add(builder, CONNECTION_GUARD, guard.GetType(), ServiceDescriptor.Singleton(guard));
 	}
 
 	/// <summary>Removes <typeparamref name="T"/> from the guards that decide whether a connection to a device may be made.</summary>

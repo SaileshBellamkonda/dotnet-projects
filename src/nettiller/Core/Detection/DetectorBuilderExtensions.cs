@@ -36,16 +36,8 @@ public static class DetectorBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IDeviceTypeDetector>();
-			builder.Services.AddSingleton<IDeviceTypeDetector, T>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IDeviceTypeDetector>(builder.Name);
-			builder.Services.AddKeyedSingleton<IDeviceTypeDetector, T>(builder.Name);
-		}
+		builder.Services.RemoveAllKeyed<IDeviceTypeDetector>(builder.Name);
+		builder.Services.AddKeyedSingleton<IDeviceTypeDetector, T>(builder.Name);
 
 		FeatureOperations.Select(builder, FeatureOwners.CORE, FeatureSeams.DEVICE_TYPE_DETECTOR, FeatureNames.OfType(typeof(T)), FeatureScope.Domain);
 		return builder;
@@ -66,16 +58,8 @@ public static class DetectorBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IDeviceTypeDetector>();
-			builder.Services.AddSingleton<IDeviceTypeDetector>(CreateSignatureDetector);
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IDeviceTypeDetector>(builder.Name);
-			builder.Services.AddKeyedSingleton<IDeviceTypeDetector>(builder.Name, static (provider, _) => CreateSignatureDetector(provider));
-		}
+		builder.Services.RemoveAllKeyed<IDeviceTypeDetector>(builder.Name);
+		builder.Services.AddKeyedSingleton<IDeviceTypeDetector>(builder.Name, static (provider, _) => CreateSignatureDetector(provider));
 
 		FeatureOperations.Select(builder, FeatureOwners.CORE, FeatureSeams.DEVICE_TYPE_DETECTOR, FeatureNames.OfType(typeof(SignatureDeviceTypeDetector)), FeatureScope.Domain);
 		return builder;

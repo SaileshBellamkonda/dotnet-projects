@@ -78,8 +78,7 @@ public static class NetTillerTelnetBuilderExtensions
 		return Select(builder);
 	}
 
-	private static OptionsBuilder<TelnetOptions> AddOptionsFor(INetTillerBuilder builder) =>
-		builder.Name is null ? builder.Services.AddOptions<TelnetOptions>() : builder.Services.AddOptions<TelnetOptions>(builder.Name);
+	private static OptionsBuilder<TelnetOptions> AddOptionsFor(INetTillerBuilder builder) => builder.Services.AddOptions<TelnetOptions>(builder.Name);
 
 	// The options validator is shared by the container and is registered once however often the verb is called. The selection removes every factory of the domain and registers the one that belongs to the selection, so Telnet selected
 	// again after another protocol replaced it has its factory back.
@@ -87,19 +86,11 @@ public static class NetTillerTelnetBuilderExtensions
 	{
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TelnetOptions>, TelnetOptionsValidator>());
 
-		if (builder.Name is not { } domain)
-		{
-			return builder.UseCustomProtocol(
-				OWNER,
-				TelnetTransportFactory.Descriptor,
-				static provider => provider.GetRequiredService<IOptionsMonitor<TelnetOptions>>().CurrentValue.DefaultPort,
-				static provider => new TelnetTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<TelnetOptions>>().CurrentValue));
-		}
-
+		string name = builder.Name ?? Options.DefaultName;
 		return builder.UseCustomProtocol(
 			OWNER,
 			TelnetTransportFactory.Descriptor,
-			provider => provider.GetRequiredService<IOptionsMonitor<TelnetOptions>>().Get(domain).DefaultPort,
-			provider => new TelnetTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<TelnetOptions>>().Get(domain)));
+			provider => provider.GetRequiredService<IOptionsMonitor<TelnetOptions>>().Get(name).DefaultPort,
+			provider => new TelnetTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<TelnetOptions>>().Get(name)));
 	}
 }

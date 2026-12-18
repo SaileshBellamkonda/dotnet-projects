@@ -113,17 +113,8 @@ public static class ContributedStepsWorkerBuilderExtensions
 	}
 
 	private static void AddImplementation<TSteps>(IServiceCollection services, string? serviceKey, string[] stepNames, Func<DeviceStepContext, TSteps> create)
-		where TSteps : class
-	{
-		if (serviceKey is null)
-		{
-			services.TryAddTransient(provider => create(NetTillerStepRegistration.CreateDeviceContext(provider, null, stepNames)));
-		}
-		else
-		{
-			services.TryAddKeyedTransient(serviceKey, (provider, key) => create(NetTillerStepRegistration.CreateDeviceContext(provider, (string)key!, stepNames)));
-		}
-	}
+		where TSteps : class =>
+		services.TryAddKeyedTransient(serviceKey, (provider, key) => create(NetTillerStepRegistration.CreateDeviceContext(provider, (string?)key, stepNames)));
 
 	/// <summary>
 	/// A worker builder that registers on behalf of an owner: it forwards every call to the builder it wraps, and passes the owner with every step, so that a clash is reported at the registration with the package named.

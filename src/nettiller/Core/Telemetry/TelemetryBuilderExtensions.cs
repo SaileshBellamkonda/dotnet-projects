@@ -73,14 +73,7 @@ public static class TelemetryBuilderExtensions
 			return builder;
 		}
 
-		if (builder.Name is null)
-		{
-			builder.Services.AddSingleton<ISessionTranscriptSink, T>();
-		}
-		else
-		{
-			builder.Services.AddKeyedSingleton<ISessionTranscriptSink, T>(builder.Name);
-		}
+		builder.Services.AddKeyedSingleton<ISessionTranscriptSink, T>(builder.Name);
 
 		return builder;
 	}
@@ -110,14 +103,7 @@ public static class TelemetryBuilderExtensions
 			return builder;
 		}
 
-		if (builder.Name is null)
-		{
-			builder.Services.AddSingleton(sink);
-		}
-		else
-		{
-			builder.Services.AddKeyedSingleton(builder.Name, sink);
-		}
+		builder.Services.AddKeyedSingleton(builder.Name, sink);
 
 		return builder;
 	}

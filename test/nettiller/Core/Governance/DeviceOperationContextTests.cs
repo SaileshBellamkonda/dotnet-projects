@@ -86,6 +86,20 @@ public sealed class DeviceOperationContextTests
 	}
 
 	/// <summary>
+	/// Verifies that an operation without a name and without a protocol can say so: <see langword="null"/> is kept and checked against no grammar.
+	/// </summary>
+	[Fact]
+	public void OperationNameAndProtocol_SetToNull_StayNull()
+	{
+		// Act
+		DeviceOperationContext context = new(DeviceOperationKind.Management, "h", 22, "linux", "h:22") { OperationName = null, Protocol = null };
+
+		// Assert
+		Assert.Null(context.OperationName);
+		Assert.Null(context.Protocol);
+	}
+
+	/// <summary>
 	/// Verifies that the context carries the actor it was created with, the same instance, and that the text of the context does not print it.
 	/// </summary>
 	[Fact]

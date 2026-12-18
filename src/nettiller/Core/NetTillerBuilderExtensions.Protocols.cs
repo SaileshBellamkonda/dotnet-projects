@@ -48,16 +48,8 @@ public static partial class NetTillerBuilderExtensions
 		string name = descriptor.Key;
 		IDeviceTransportFactory named = NameProtocol(name, factory);
 		RemoveProtocolRegistrations(builder);
-		if (builder.Name is null)
-		{
-			builder.Services.AddSingleton(named);
-			builder.Services.AddSingleton(descriptor);
-		}
-		else
-		{
-			builder.Services.AddKeyedSingleton(builder.Name, named);
-			builder.Services.AddKeyedSingleton(builder.Name, descriptor);
-		}
+		builder.Services.AddKeyedSingleton(builder.Name, named);
+		builder.Services.AddKeyedSingleton(builder.Name, descriptor);
 
 		RecordProtocolSelection(builder, owner, name);
 		return builder;
@@ -131,16 +123,8 @@ public static partial class NetTillerBuilderExtensions
 
 		string name = descriptor.Key;
 		RemoveProtocolRegistrations(builder);
-		if (builder.Name is null)
-		{
-			builder.Services.AddSingleton<IDeviceTransportFactory>(provider => NameProtocol(name, factory(provider)));
-			builder.Services.AddSingleton(provider => WithDefaultPort(descriptor, defaultPort(provider)));
-		}
-		else
-		{
-			builder.Services.AddKeyedSingleton<IDeviceTransportFactory>(builder.Name, (provider, _) => NameProtocol(name, factory(provider)));
-			builder.Services.AddKeyedSingleton(builder.Name, (provider, _) => WithDefaultPort(descriptor, defaultPort(provider)));
-		}
+		builder.Services.AddKeyedSingleton<IDeviceTransportFactory>(builder.Name, (provider, _) => NameProtocol(name, factory(provider)));
+		builder.Services.AddKeyedSingleton(builder.Name, (provider, _) => WithDefaultPort(descriptor, defaultPort(provider)));
 
 		RecordProtocolSelection(builder, owner, name);
 		return builder;

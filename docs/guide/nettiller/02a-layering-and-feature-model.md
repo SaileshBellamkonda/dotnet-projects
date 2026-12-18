@@ -201,6 +201,12 @@ ignored without a word. `FeatureRecording.Effective(builder)` lists the features
 configured, and `RecordFeature` and `RecordFinding` write a record or finding directly, for what these four methods do
 not cover. The [feature-verb contract](02c-third-party-package-and-standalone-guarantee.md#checking-a-feature-verb) checks that a verb called twice changes nothing.
 
+A verb that removes an item takes out what the item registered and nothing else. Derive a marker type for the item from
+`FeatureRegistrations`, make the registrations inside `marker.Record(services, added => ...)`, then register the marker
+under its own type. `FeatureRegistrations.Find<TMarker>(services)` tells whether the item is registered, and
+`FeatureRegistrations.Remove<TMarker>(services)` removes the recorded services and the marker. The options
+infrastructure and the start-up validator that every package shares are not recorded, so they stay.
+
 #### The contract a package was built for
 
 `CoreContract.Current` is the contract of the `NetTiller.Core` that is loaded. It rises only with a breaking change

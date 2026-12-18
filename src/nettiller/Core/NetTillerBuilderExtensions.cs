@@ -79,15 +79,10 @@ public static partial class NetTillerBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (builder.Name is null)
+		builder.Services.RemoveAllKeyed<ICliOutputParser>(builder.Name);
+		builder.Services.AddKeyedSingleton<ICliOutputParser, T>(builder.Name);
+		if (builder.Name is not null)
 		{
-			builder.Services.RemoveAll<ICliOutputParser>();
-			builder.Services.AddSingleton<ICliOutputParser, T>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<ICliOutputParser>(builder.Name);
-			builder.Services.AddKeyedSingleton<ICliOutputParser, T>(builder.Name);
 			TemplateEngineRegistration.SettleTakenParser(builder.Services, builder.Name);
 		}
 
@@ -116,16 +111,8 @@ public static partial class NetTillerBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IDeviceCredentialProvider>();
-			builder.Services.AddSingleton<IDeviceCredentialProvider, T>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IDeviceCredentialProvider>(builder.Name);
-			builder.Services.AddKeyedSingleton<IDeviceCredentialProvider, T>(builder.Name);
-		}
+		builder.Services.RemoveAllKeyed<IDeviceCredentialProvider>(builder.Name);
+		builder.Services.AddKeyedSingleton<IDeviceCredentialProvider, T>(builder.Name);
 
 		FeatureOperations.Select(builder, FeatureOwners.CORE, FeatureSeams.CREDENTIAL_PROVIDER, FeatureNames.OfType(typeof(T)), FeatureScope.Domain);
 		return builder;
@@ -322,18 +309,9 @@ public static partial class NetTillerBuilderExtensions
 	// domain of their service key.
 	private static void RemoveProtocolRegistrations(INetTillerBuilder builder)
 	{
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IDeviceTransportFactory>();
-			builder.Services.RemoveAll<TransportDescriptor>();
-			builder.Services.RemoveAll<ISecretsContributor>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IDeviceTransportFactory>(builder.Name);
-			builder.Services.RemoveAllKeyed<TransportDescriptor>(builder.Name);
-			builder.Services.RemoveAllKeyed<ISecretsContributor>(builder.Name);
-		}
+		builder.Services.RemoveAllKeyed<IDeviceTransportFactory>(builder.Name);
+		builder.Services.RemoveAllKeyed<TransportDescriptor>(builder.Name);
+		builder.Services.RemoveAllKeyed<ISecretsContributor>(builder.Name);
 	}
 
 	// A package whose own verb added the name to the feature log has claimed it with an Add record. Such a claim is not a selection, so a selection of the same name takes it over and writes no finding; any other
