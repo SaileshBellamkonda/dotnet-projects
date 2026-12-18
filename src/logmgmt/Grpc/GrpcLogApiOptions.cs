@@ -20,6 +20,9 @@ namespace GoldBull.LogMgmt;
 /// partitions sets a month count to <see langword="null"/> and that side of the check is off.
 /// </para>
 /// <para>
+/// With the PostgreSQL store, a window wider than the partitions it creates lets through an entry that has no partition, and the whole batch written with it fails.
+/// </para>
+/// <para>
 /// Bind the options from the <see cref="SECTION_NAME"/> section of the configuration, or configure them in code.
 /// </para>
 /// </remarks>
@@ -62,7 +65,7 @@ public sealed class GrpcLogApiOptions
 	/// <summary>Gets or sets whether a host accepts calls that carry no identity without a warning.</summary>
 	/// <value>
 	/// <see langword="false"/> by default: the first call that carries no identity (no <c>LogCallAuthorizationInterceptor</c> in the pipeline) is logged once as a warning. Set it to
-	/// <see langword="true"/> for a host on a trusted network that does not authorize callers.
+	/// <see langword="true"/> for a host on a trusted network that does not authorize callers. A host with a registered <see cref="ILogCallAuthorizer"/> refuses such a call whatever this says.
 	/// </value>
 	public bool AllowAnonymous { get; set; }
 

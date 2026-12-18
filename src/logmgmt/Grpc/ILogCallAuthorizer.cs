@@ -14,7 +14,8 @@ namespace GoldBull.LogMgmt;
 /// <see cref="LogMgmtGrpcServiceCollectionExtensions"/>. The implementation is a singleton and must be safe for concurrent calls.
 /// </para>
 /// <para>
-/// A host that wants no authorization does not add the interceptor; <see cref="GrpcLogApi"/> then accepts every caller and trusts the application id of each entry.
+/// A host that wants no authorization registers no authorizer; <see cref="GrpcLogApi"/> then accepts every caller and trusts the application id of each entry.
+/// With an authorizer registered and no interceptor, the service refuses every call.
 /// </para>
 /// </remarks>
 /// <seealso cref="LogCallIdentity"/>

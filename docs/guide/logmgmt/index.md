@@ -162,7 +162,7 @@ program that hosts the service and sends its own audit entries to it. It authori
 ## 6. Limits
 
 - **Write only.** The contract and the service store entries; they offer nothing to read or search them.
-- 🔒 **Authorization is the host's duty.** Without the interceptor of [section 3](#3-hosting-the-log-service) `GrpcLogApi`
+- 🔒 **Authorization is the host's duty.** Without an authorizer ([section 3](#3-hosting-the-log-service)) `GrpcLogApi`
   accepts every caller and trusts the application id it sends. The seam gives you the check per call and the application id of
   the caller; transport security (TLS) and the authorizer itself, including where its keys live, stay yours. Do not expose
   the service to a network you do not trust.

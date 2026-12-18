@@ -43,7 +43,7 @@ ahead) fails `Write` with `InvalidArgument`; `Stream` skips it, ends with OK and
 
 ## Authorizing callers
 
-Without more, `GrpcLogApi` accepts every caller and trusts the application id they send. To authorize, implement
+Without an authorizer, `GrpcLogApi` accepts every caller and trusts the application id they send. To authorize, implement
 `ILogCallAuthorizer`, register it and add the interceptor:
 
 ```csharp

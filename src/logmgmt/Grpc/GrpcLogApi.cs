@@ -34,7 +34,8 @@ namespace GoldBull.LogMgmt;
 /// <para>
 /// A message, an exception or a property value longer than its bound is cut and ends with <c>…</c>; an entry with too many properties or a property key that is too long is refused (see <see cref="GrpcLogApiOptions"/>).
 /// When an <see cref="ILogCallAuthorizer"/> runs through <see cref="LogCallAuthorizationInterceptor"/>, the service stores each entry under the application id of the caller and refuses an entry that names another with
-/// <see cref="StatusCode.PermissionDenied"/>; without it the service trusts the application id of every entry and logs one warning.
+/// <see cref="StatusCode.PermissionDenied"/>. A registered authorizer whose interceptor did not run leaves the call without an identity, and the service refuses it with <see cref="StatusCode.Unauthenticated"/>.
+/// Without a registered authorizer the service trusts the application id of every entry and logs one warning.
 /// </para>
 /// <para>
 /// The class is sealed: it is not designed for inheritance. A host maps it as it is and supplies the <see cref="ILogRepository"/>.
@@ -78,6 +79,8 @@ public sealed partial class GrpcLogApi : Log.LogBase
 
 	private readonly ILogger<GrpcLogApi>? _logger;
 
+	private readonly bool _requiresIdentity;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GrpcLogApi"/> class with the default <see cref="GrpcLogApiOptions"/> and the system clock.
 	/// </summary>
@@ -95,6 +98,7 @@ public sealed partial class GrpcLogApi : Log.LogBase
 	/// <param name="options">The bounds and the timestamp window, or <see langword="null"/> for the defaults of <see cref="GrpcLogApiOptions"/>.</param>
 	/// <param name="timeProvider">The clock of the timestamp window, or <see langword="null"/> for <see cref="TimeProvider.System"/>.</param>
 	/// <param name="logger">The logger of the warnings of the service, or <see langword="null"/> for none.</param>
+	/// <param name="authorizer">The registered authorizer, or <see langword="null"/> when the host has none. With one, a call that carries no identity is refused.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="logRepository"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when a bound of the options is zero or negative, or a month count is negative.</exception>
 	[ActivatorUtilitiesConstructor]
@@ -102,7 +106,8 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		ILogRepository logRepository,
 		IOptions<GrpcLogApiOptions>? options = null,
 		TimeProvider? timeProvider = null,
-		ILogger<GrpcLogApi>? logger = null)
+		ILogger<GrpcLogApi>? logger = null,
+		ILogCallAuthorizer? authorizer = null)
 	{
 		ArgumentNullException.ThrowIfNull(logRepository);
 
@@ -111,6 +116,7 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		_options.Validate();
 		_timeProvider = timeProvider ?? TimeProvider.System;
 		_logger = logger;
+		_requiresIdentity = authorizer is not null;
 	}
 
 	/// <summary>
@@ -122,7 +128,10 @@ public sealed partial class GrpcLogApi : Log.LogBase
 	/// A <see cref="Task{TResult}"/> that returns an <see cref="Empty"/> response upon successful write.
 	/// </returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> or <paramref name="context"/> is <see langword="null"/>.</exception>
-	/// <exception cref="RpcException">Thrown with <see cref="StatusCode.InvalidArgument"/> when a field of <paramref name="request"/> is missing or malformed.</exception>
+	/// <exception cref="RpcException">
+	/// Thrown with <see cref="StatusCode.InvalidArgument"/> when a field of <paramref name="request"/> is missing or malformed, and with
+	/// <see cref="StatusCode.Unauthenticated"/> when an authorizer is registered and the call carries no identity.
+	/// </exception>
 	/// <remarks>
 	/// <para>
 	/// This method is asynchronous and supports cancellation via the <paramref name="context"/> cancellation token.
@@ -138,13 +147,15 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(context);
 
+		LogCallIdentity? identity = IdentityOf(context);
+		RequireIdentity(identity);
+
 		if (request.Level == LogEntryLevel.None)
 		{
 			return new();
 		}
 
 		TimestampWindow window = WindowAt(_timeProvider.GetUtcNow());
-		LogCallIdentity? identity = IdentityOf(context);
 		WarnWhenAnonymous(identity);
 		if (!TryMapEntry(request, window, identity, out LogEntry? logEntry, out _, out _, out EntryFault fault, out string? error))
 		{
@@ -169,7 +180,8 @@ public sealed partial class GrpcLogApi : Log.LogBase
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="requestStream"/> or <paramref name="context"/> is <see langword="null"/>.</exception>
 	/// <exception cref="RpcException">
 	/// Thrown with <see cref="StatusCode.InvalidArgument"/> when a streamed entry has a missing or malformed field. The valid
-	/// entries received before it have been written by then; the malformed entry and everything after it are not.
+	/// entries received before it have been written by then; the malformed entry and everything after it are not. Thrown with
+	/// <see cref="StatusCode.Unauthenticated"/>, before any entry is read, when an authorizer is registered and the call carries no identity.
 	/// </exception>
 	/// <remarks>
 	/// <para>
@@ -193,6 +205,7 @@ public sealed partial class GrpcLogApi : Log.LogBase
 
 		TimestampWindow window = WindowAt(_timeProvider.GetUtcNow());
 		LogCallIdentity? identity = IdentityOf(context);
+		RequireIdentity(identity);
 		WarnWhenAnonymous(identity);
 		List<LogEntry> chunk = new(StreamFlushSize);
 		int rejectedCount = 0;
@@ -251,6 +264,31 @@ public sealed partial class GrpcLogApi : Log.LogBase
 		}
 
 		return new();
+	}
+
+	/// <summary>Logs that the service refused a call that the registered authorizer never saw.</summary>
+	/// <param name="logger">The logger.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The gRPC log service refused a call that carries no identity although an ILogCallAuthorizer is registered. Add LogCallAuthorizationInterceptor to the gRPC pipeline.")]
+	private static partial void LogUnauthorizedCall(ILogger logger);
+
+	/// <summary>
+	/// Refuses a call without an identity when the host registered an authorizer.
+	/// </summary>
+	/// <param name="identity">The identity of the caller, or <see langword="null"/>.</param>
+	/// <exception cref="RpcException">Thrown with <see cref="StatusCode.Unauthenticated"/> when an authorizer is registered and <paramref name="identity"/> is <see langword="null"/>.</exception>
+	private void RequireIdentity(LogCallIdentity? identity)
+	{
+		if (identity is not null || !_requiresIdentity)
+		{
+			return;
+		}
+
+		if (_logger is not null && _options.TryMarkAnonymousWarningLogged())
+		{
+			LogUnauthorizedCall(_logger);
+		}
+
+		throw new RpcException(new Status(StatusCode.Unauthenticated, "The call was not authorized."));
 	}
 
 	/// <summary>Logs that the service serves a call that carries no identity.</summary>

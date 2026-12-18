@@ -20,7 +20,7 @@ namespace GoldBull.LogMgmt;
 /// </para>
 /// <para>
 /// A host that wants no authorization does not add the interceptor; <see cref="GrpcLogApi"/> then accepts every caller and logs one warning for the first call, unless
-/// <see cref="GrpcLogApiOptions.AllowAnonymous"/> is <see langword="true"/>.
+/// <see cref="GrpcLogApiOptions.AllowAnonymous"/> is <see langword="true"/>. A host that registers an authorizer and forgets the interceptor has every call refused.
 /// </para>
 /// </remarks>
 /// <example>
