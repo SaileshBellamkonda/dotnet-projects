@@ -37,8 +37,8 @@ public static class ServiceNowTelemetry
 	public const string TAG_METHOD = "servicenow.method";
 
 	/// <summary>
-	/// The tag of the outcome: <c>success</c>, <c>client_error</c> (a 4xx status), <c>server_error</c> (a 5xx status) or
-	/// <c>transport_error</c> (no response).
+	/// The tag of the outcome: <c>success</c>, <c>client_error</c> (a 4xx status), <c>server_error</c> (a 5xx status),
+	/// <c>transport_error</c> (no response) or <c>cancelled</c> (the caller or <see cref="HttpClient.Timeout"/> ended the call).
 	/// </summary>
 	public const string TAG_OUTCOME = "servicenow.outcome";
 

@@ -22,9 +22,9 @@ internal sealed class ServiceNowTelemetryHandler : DelegatingHandler
 		{
 			response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 		}
-		catch when (!cancellationToken.IsCancellationRequested)
+		catch
 		{
-			ServiceNowTelemetry.Called(request, "transport_error", Stopwatch.GetElapsedTime(started));
+			ServiceNowTelemetry.Called(request, cancellationToken.IsCancellationRequested ? "cancelled" : "transport_error", Stopwatch.GetElapsedTime(started));
 			throw;
 		}
 

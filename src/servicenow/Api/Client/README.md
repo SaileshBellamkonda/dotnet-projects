@@ -60,9 +60,8 @@ The clients record on the meter `GoldBull.ServiceNow` (`ServiceNowTelemetry.METE
 
 A call counts once in `requests`, however often it was sent; its retries are counted apart in `retries`.
 `servicenow.method` is the client method, such as `GetAsync`, or `other`. `servicenow.outcome` is `success`,
-`client_error` (4xx), `server_error` (5xx) or `transport_error` (no response). A cancelled call, or one that
-`HttpClient.Timeout` ends, is not counted in `requests` or `duration`. The instance, table, record id and URL are never
-tags.
+`client_error` (4xx), `server_error` (5xx), `transport_error` (no response) or `cancelled` (the caller or
+`HttpClient.Timeout` ended the call). The instance, table, record id and URL are never tags.
 
 ## What you also need
 

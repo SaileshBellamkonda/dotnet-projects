@@ -54,6 +54,53 @@ public sealed class ServiceNowTelemetryTests
 		Assert.Equal(1, telemetry.Sum(REQUESTS, OUTCOME, "transport_error"));
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task ACancelledCall_IsStillCounted(bool byTheClientTimeout)
+	{
+		using SilentHandler handler = new();
+		ServiceCollection services = new();
+		services.AddHttpClient(CLIENT, client =>
+			{
+				client.BaseAddress = new Uri(RetryTestHost.BASE_ADDRESS);
+				client.Timeout = byTheClientTimeout ? TimeSpan.FromMilliseconds(100) : Timeout.InfiniteTimeSpan;
+			})
+			.ConfigurePrimaryHttpMessageHandler(() => handler);
+		services.AddServiceNowTableApiClient(CLIENT);
+		using ServiceProvider provider = services.BuildServiceProvider();
+		using HttpClient client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(CLIENT);
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		using MeasurementRecorder telemetry = new();
+
+		Task<HttpResponseMessage> call = client.GetAsync(new Uri("api/now/table/incident", UriKind.Relative), caller.Token);
+
+		if (!byTheClientTimeout)
+		{
+			await handler.Reached.Task;
+			await caller.CancelAsync();
+		}
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+
+		Assert.Equal(1, telemetry.Sum(REQUESTS, OUTCOME, "cancelled"));
+		Assert.Equal(1, telemetry.Count(DURATION, OUTCOME, "cancelled"));
+	}
+
+	/// <summary>Never answers; only a cancellation ends a request.</summary>
+	private sealed class SilentHandler : HttpMessageHandler
+	{
+		public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			Reached.TrySetResult();
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+
+			return new HttpResponseMessage(HttpStatusCode.OK);
+		}
+	}
+
 	[Fact]
 	public async Task ARequestOutsideTheClientInterfaces_IsCountedAsOther()
 	{
