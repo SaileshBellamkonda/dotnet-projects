@@ -75,6 +75,10 @@ internal static class ServiceNowHttpRetry
 
 		services.AddSingleton(new InstalledMarker(httpClientName));
 
+		// First in the chain, so that it sees a call once, with the retries inside it.
+		services.Configure<HttpClientFactoryOptions>(httpClientName,
+			static options => options.HttpMessageHandlerBuilderActions.Add(static builder => builder.AdditionalHandlers.Insert(0, new ServiceNowTelemetryHandler())));
+
 		services.AddOptions<HttpRetryStrategyOptions>(httpClientName).PostConfigure(HardenOptions);
 
 		IHttpClientBuilder clientBuilder = services.AddHttpClient(httpClientName);
@@ -100,6 +104,13 @@ internal static class ServiceNowHttpRetry
 	/// </remarks>
 	private static void HardenOptions(HttpRetryStrategyOptions options)
 	{
+		Func<OnRetryArguments<HttpResponseMessage>, ValueTask>? onRetry = options.OnRetry;
+		options.OnRetry = arguments =>
+		{
+			ServiceNowTelemetry.Retried(arguments.Context.GetRequestMessage());
+			return onRetry?.Invoke(arguments) ?? ValueTask.CompletedTask;
+		};
+
 		TimeSpan maxDelay = options.MaxDelay ??= _defaultMaxDelay;
 
 		Func<RetryPredicateArguments<HttpResponseMessage>, ValueTask<bool>> shouldHandle = options.ShouldHandle;
