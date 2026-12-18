@@ -123,10 +123,28 @@ public sealed class DistributedCacheUiSessionPersistenceTests : UiSessionPersist
 		Assert.Equal(["a2"], Ids(cache.Raw(indexKey)!));
 	}
 
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task TheIndex_LivesAsLongAsItsLongestSignIn()
+	{
+		RecordingCache cache = new();
+		SettableClock clock = new(Start);
+		DistributedCacheUiSessionPersistence persistence = Make(cache, new EphemeralDataProtectionProvider(), clock);
+		await persistence.SaveAsync(Snapshot("a1") with { ExpiresAt = Start.AddMinutes(25) }, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		await persistence.SaveAsync(Snapshot("a2") with { ExpiresAt = Start.AddMinutes(5) }, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		string indexKey = Assert.Single(cache.Keys, static key => key.StartsWith(INDEX_PREFIX, StringComparison.Ordinal));
+
+		Assert.Equal(Start.AddMinutes(25), cache.OptionsOf(indexKey)!.AbsoluteExpiration);
+
+		await persistence.RemoveAsync("a1", TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(Start.AddMinutes(5), cache.OptionsOf(indexKey)!.AbsoluteExpiration);
+	}
+
 	private static DistributedCacheUiSessionPersistence Make(IDistributedCache cache, IDataProtectionProvider provider, TimeProvider clock)
 		=> new(cache, provider, clock, NullLogger<DistributedCacheUiSessionPersistence>.Instance);
 
-	private static string[] Ids(byte[] index) => System.Text.Json.JsonSerializer.Deserialize<string[]>(index)!;
+	private static string[] Ids(byte[] index) => [.. System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, DateTimeOffset>>(index)!.Keys];
 
 	/// <summary>A memory cache that remembers what it was given, to look at the bytes and the options.</summary>
 	private sealed class RecordingCache : IDistributedCache

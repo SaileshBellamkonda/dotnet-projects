@@ -30,9 +30,9 @@ namespace GoldBull.Ui.Shell.Server.Tokens;
 /// </para>
 /// <para>
 /// A cache has no scan, so <c>goldbull-ui-session-provider:{SHA-256 of issuer, NUL and sid}</c> lists the identifiers of the
-/// sign-ins of one provider session (JSON, nothing secret, not protected). The list is read, changed and written back
+/// sign-ins of one provider session and when each expires (JSON, nothing secret, not protected). The entry expires with the latest of them. The list is read, changed and written back
 /// without a lock, so two sign-ins of one provider session created at the same instant can lose one identifier; that
-/// sign-in is then not ended by a back-channel logout and ends by its own timeout.
+/// sign-in is then not ended by a front-channel sign-out and ends by its own timeout.
 /// </para>
 /// </remarks>
 [SuppressMessage("Performance", "CA1812", Justification = "Instantiated via dependency injection.")]
@@ -100,7 +100,7 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 
 		if (snapshot?.ProviderIssuer is { } issuer && snapshot.ProviderSessionId is { } providerSessionId)
 		{
-			await ChangeIndexAsync(IndexKey(issuer, providerSessionId), ids => ids.Remove(id), expiresAt: null, cancellationToken).ConfigureAwait(false);
+			await ChangeIndexAsync(IndexKey(issuer, providerSessionId), ids => ids.Remove(id), cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -114,7 +114,7 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 		List<string> alive = [];
 		List<string> stale = [];
 
-		foreach (string id in await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false))
+		foreach (string id in (await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false)).Keys)
 		{
 			UiSessionSnapshot? snapshot = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
 
@@ -132,7 +132,16 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 
 		if (stale.Count > 0)
 		{
-			await ChangeIndexAsync(key, ids => ids.RemoveAll(stale.Contains), expiresAt: null, cancellationToken).ConfigureAwait(false);
+			await ChangeIndexAsync(
+				key,
+				ids =>
+				{
+					foreach (string id in stale)
+					{
+						ids.Remove(id);
+					}
+				},
+				cancellationToken).ConfigureAwait(false);
 		}
 
 		return alive;
@@ -144,23 +153,19 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 		=> INDEX_PREFIX + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{issuer}\0{providerSessionId}")));
 
 	private Task AddToIndexAsync(string key, UiSessionSnapshot snapshot, CancellationToken cancellationToken)
-		=> ChangeIndexAsync(
-			key,
-			ids =>
-			{
-				if (!ids.Contains(snapshot.Id, StringComparer.Ordinal))
-				{
-					ids.Add(snapshot.Id);
-				}
-			},
-			snapshot.ExpiresAt,
-			cancellationToken);
+		=> ChangeIndexAsync(key, ids => ids[snapshot.Id] = snapshot.ExpiresAt, cancellationToken);
 
-	// The entry lives as long as its longest sign-in; with none left it is removed.
-	private async Task ChangeIndexAsync(string key, Action<List<string>> change, DateTimeOffset? expiresAt, CancellationToken cancellationToken)
+	// Each identifier carries the expiry of its sign-in, so that the entry lives as long as the longest one; with none left it is removed.
+	private async Task ChangeIndexAsync(string key, Action<Dictionary<string, DateTimeOffset>> change, CancellationToken cancellationToken)
 	{
-		List<string> ids = [.. await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false)];
+		Dictionary<string, DateTimeOffset> ids = await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false);
 		change(ids);
+		DateTimeOffset now = timeProvider.GetUtcNow();
+
+		foreach (string expired in ids.Where(pair => pair.Value <= now).Select(static pair => pair.Key).ToArray())
+		{
+			ids.Remove(expired);
+		}
 
 		if (ids.Count == 0)
 		{
@@ -168,27 +173,27 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 			return;
 		}
 
-		DateTimeOffset until = expiresAt ?? timeProvider.GetUtcNow().AddDays(1);
-		await cache.SetAsync(key, JsonSerializer.SerializeToUtf8Bytes(ids.ToArray(), UiSessionSnapshotJsonContext.Default.StringArray), ExpiringAt(until), cancellationToken).ConfigureAwait(false);
+		byte[] value = JsonSerializer.SerializeToUtf8Bytes(ids, UiSessionSnapshotJsonContext.Default.DictionaryStringDateTimeOffset);
+		await cache.SetAsync(key, value, ExpiringAt(ids.Values.Max()), cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<string[]> ReadIndexAsync(string key, CancellationToken cancellationToken)
+	private async Task<Dictionary<string, DateTimeOffset>> ReadIndexAsync(string key, CancellationToken cancellationToken)
 	{
 		byte[]? stored = await cache.GetAsync(key, cancellationToken).ConfigureAwait(false);
 
 		if (stored is null)
 		{
-			return [];
+			return new(StringComparer.Ordinal);
 		}
 
 		try
 		{
-			return JsonSerializer.Deserialize(stored, UiSessionSnapshotJsonContext.Default.StringArray) ?? [];
+			return JsonSerializer.Deserialize(stored, UiSessionSnapshotJsonContext.Default.DictionaryStringDateTimeOffset) ?? new(StringComparer.Ordinal);
 		}
 		catch (JsonException exception)
 		{
 			LogUnreadable(logger, exception);
-			return [];
+			return new(StringComparer.Ordinal);
 		}
 	}
 

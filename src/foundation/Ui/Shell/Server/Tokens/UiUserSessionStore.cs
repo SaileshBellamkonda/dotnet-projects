@@ -197,8 +197,11 @@ internal sealed partial class UiUserSessionStore(
 	/// <summary>Ends every sign-in that came from one session of the identity provider.</summary>
 	/// <param name="issuer">The <c>iss</c> claim of the identity tokens.</param>
 	/// <param name="providerSessionId">The <c>sid</c> claim of the identity tokens.</param>
-	/// <returns>A task that completes once each of them is forgotten.</returns>
-	public async Task EndByProviderSessionAsync(string issuer, string providerSessionId)
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="false"/> when the persistence could not be searched or one of the sign-ins
+	/// could not be removed from it, so that another node may still use one.
+	/// </returns>
+	public async Task<bool> EndByProviderSessionAsync(string issuer, string providerSessionId)
 	{
 		HashSet<string> ids = new(
 			_sessions.Values
@@ -207,6 +210,8 @@ internal sealed partial class UiUserSessionStore(
 					&& string.Equals(provider.SessionId, providerSessionId, StringComparison.Ordinal))
 				.Select(static session => session.Id),
 			StringComparer.Ordinal);
+
+		bool complete = true;
 
 		// The sign-ins of other nodes, which the memory of this one cannot list.
 		if (persistence is not null)
@@ -218,10 +223,19 @@ internal sealed partial class UiUserSessionStore(
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
 				LogPersistenceFailed(logger, "find", exception);
+				complete = false;
 			}
 		}
 
 		await Task.WhenAll(ids.Select(EndByIdAsync)).ConfigureAwait(false);
+
+		// Ending logs and goes on when the persistence fails, so each entry is removed once more to learn whether it is gone.
+		foreach (string id in ids)
+		{
+			complete &= await RemovePersistedAsync(id).ConfigureAwait(false);
+		}
+
+		return complete;
 	}
 
 	/// <inheritdoc/>
@@ -419,20 +433,22 @@ internal sealed partial class UiUserSessionStore(
 		}
 	}
 
-	private async Task RemovePersistedAsync(string id)
+	private async Task<bool> RemovePersistedAsync(string id)
 	{
 		if (persistence is null)
 		{
-			return;
+			return true;
 		}
 
 		try
 		{
 			await persistence.RemoveAsync(id).ConfigureAwait(false);
+			return true;
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			LogPersistenceFailed(logger, "remove", exception);
+			return false;
 		}
 	}
 
@@ -528,6 +544,7 @@ internal sealed partial class UiUserSessionStore(
 		return true;
 	}
 
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever fails, the sign-in still has to be removed from the persistence.")]
 	private async Task RevokeAsync(RefreshToken? refreshToken)
 	{
 		if (refreshToken is not { } token)
@@ -550,7 +567,7 @@ internal sealed partial class UiUserSessionStore(
 					.ConfigureAwait(false);
 			}
 		}
-		catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or IOException or OperationCanceledException)
+		catch (Exception exception)
 		{
 			// The identity provider cannot be asked, or offers no revocation. The sign-in ends here all the same.
 			LogRevocationFailed(logger, exception);

@@ -229,13 +229,25 @@ internal static class UiOidcSignIn
 	}
 
 	// The front channel of an identity provider on another site arrives without the cookie, so the sign-ins are found by
-	// what the identity provider calls its session.
-	private static Task EndProviderSessionAsync(RemoteSignOutContext context)
-		=> context.Result is null && context.ProtocolMessage is { Iss.Length: > 0, Sid.Length: > 0 } message
-			? context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
-				.EndByProviderSessionAsync(message.Iss, message.Sid)
-				.WaitAsync(context.HttpContext.RequestAborted)
-			: Task.CompletedTask;
+	// what the identity provider calls its session. A sign-out that may have left one alive is not answered with success.
+	private static async Task EndProviderSessionAsync(RemoteSignOutContext context)
+	{
+		if (context.Result is not null || context.ProtocolMessage is not { Iss.Length: > 0, Sid.Length: > 0 } message)
+		{
+			return;
+		}
+
+		bool complete = await context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
+			.EndByProviderSessionAsync(message.Iss, message.Sid)
+			.WaitAsync(context.HttpContext.RequestAborted)
+			.ConfigureAwait(false);
+
+		if (!complete)
+		{
+			// The handler goes on and clears the cookie, keeping the status.
+			context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+		}
+	}
 
 	private static async Task StartSessionAsync(TokenValidatedContext context)
 	{

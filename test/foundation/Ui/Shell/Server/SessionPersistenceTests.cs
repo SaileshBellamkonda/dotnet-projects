@@ -184,6 +184,18 @@ public sealed class SessionPersistenceTests
 		Assert.Equal(0, cluster.Persistence.SaveCount);
 	}
 
+	[Fact]
+	public async Task ARevocationThatFailsUnexpectedly_StillRemovesThePersistedSignIn()
+	{
+		using Cluster cluster = new() { RevocationFailure = new FormatException("Unexpected answer.") };
+		ClaimsPrincipal user = await Cluster.SignInAsync(cluster.A).ConfigureAwait(true);
+		UiUserSession onA = (await cluster.A.Store.TryGetAsync(user, TestContext.Current.CancellationToken).ConfigureAwait(true))!;
+
+		await cluster.A.Store.EndAsync(onA).ConfigureAwait(true);
+
+		Assert.Null(await cluster.Persistence.LoadAsync(onA.Id, TestContext.Current.CancellationToken).ConfigureAwait(true));
+	}
+
 	private static UserToken Token(string access, string refresh, int expiresInMinutes) => new()
 	{
 		AccessToken = AccessToken.Parse(access),
@@ -215,10 +227,12 @@ public sealed class SessionPersistenceTests
 
 		public List<string> Revoked { get; } = [];
 
+		public Exception? RevocationFailure { get; set; }
+
 		public Node NewNode(bool withPersistence = true)
 		{
 			ServiceCollection services = new();
-			services.AddSingleton<IOpenIdConnectUserTokenEndpoint>(new RecordingEndpoint(Revoked));
+			services.AddSingleton<IOpenIdConnectUserTokenEndpoint>(new RecordingEndpoint(Revoked, () => RevocationFailure));
 			ServiceProvider provider = services.BuildServiceProvider();
 			UiShellServerOptions options = new()
 			{
@@ -282,13 +296,18 @@ public sealed class SessionPersistenceTests
 			=> FailLoads ? throw new IOException("The cache is down.") : _inner.FindByProviderSessionAsync(issuer, providerSessionId, cancellationToken);
 	}
 
-	private sealed class RecordingEndpoint(List<string> revoked) : IOpenIdConnectUserTokenEndpoint
+	private sealed class RecordingEndpoint(List<string> revoked, Func<Exception?> failure) : IOpenIdConnectUserTokenEndpoint
 	{
 		public Task<TokenResult<UserToken>> RefreshAccessTokenAsync(UserRefreshToken userToken, UserTokenRequestParameters parameters, CancellationToken ct = default)
 			=> throw new NotSupportedException();
 
 		public Task RevokeRefreshTokenAsync(UserRefreshToken userToken, UserTokenRequestParameters parameters, CancellationToken ct = default)
 		{
+			if (failure() is { } exception)
+			{
+				return Task.FromException(exception);
+			}
+
 			lock (revoked)
 			{
 				revoked.Add(userToken.RefreshToken.ToString());

@@ -47,7 +47,7 @@ public interface IUiSessionPersistence
 	Task RemoveAsync(string id, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Finds the sign-ins that came from one session of the identity provider, which a back-channel logout ends.
+	/// Finds the sign-ins that came from one session of the identity provider, which a front-channel sign-out ends.
 	/// </summary>
 	/// <param name="issuer">The <c>iss</c> claim of the identity tokens.</param>
 	/// <param name="providerSessionId">The <c>sid</c> claim of the identity tokens.</param>

@@ -13,5 +13,5 @@ namespace GoldBull.Ui.Shell.Server.Tokens;
 /// </summary>
 [JsonSourceGenerationOptions(WriteIndented = false)]
 [JsonSerializable(typeof(UiSessionSnapshot))]
-[JsonSerializable(typeof(string[]))]
+[JsonSerializable(typeof(Dictionary<string, DateTimeOffset>))]
 internal sealed partial class UiSessionSnapshotJsonContext : JsonSerializerContext;
