@@ -182,6 +182,25 @@ convention from `NetTiller:Telnet`).
 
 The public constants are `TelnetOptions.PROTOCOL_KEY` (`"telnet"`) and `TelnetOptions.DEFAULT_PORT` (23).
 
+### Endpoint pools
+
+`EndpointPoolOptions` is experimental (`GBNP0003`). It holds the settings of the pools of the endpoint protocols of a
+credential domain. The options are named after the service key of the domain. A domain added with
+`AddNetTiller("NetTiller")` reads them from the `Endpoints` subsection of its section, for example
+`NetTiller:Endpoints:Capacity:echo`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `Capacity` | empty | Concurrent leases of one endpoint protocol per device identity, by the key of the protocol (compared ignoring case); each value is at least 1. A protocol without an entry has the default capacity of its descriptor. A shared lease store fixes the capacity of a key with the first live claim, so processes that are configured differently get the first one until its rows expire. |
+| `PoolIdleTimeout` | 1 min | How long an endpoint lease that is kept for reuse may stay idle (1 s to 24 h). |
+
+`NetTillerOptions.MaxConcurrentSessionsPerDevice` bounds the concurrent command-line sessions plus the leases of the
+endpoint protocols that declare the lease group `session`, per device identity, per process or per lease store. It does
+not bound a protocol that has a group of its own, whose capacity is `Capacity`.
+
+The validation reports every `Capacity` entry that names no protocol or is below 1, and a `PoolIdleTimeout` outside its
+range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hours.`
+
 ### Validation
 
 `NetTillerOptionsValidator` (an `IValidateOptions<NetTillerOptions>`, registered with the first `AddNetTiller`) checks
