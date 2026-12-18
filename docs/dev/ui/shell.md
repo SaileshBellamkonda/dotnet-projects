@@ -80,6 +80,17 @@ addition in its XML docs; the style hash belongs to the vendored component kit a
 carries one marked line that reads the nonce (see `THIRD-PARTY-NOTICES.md`). How to configure it is in the
 [guide](../../guide/ui/shell.md#uisecurityheadersoptions).
 
+## Sign-in persistence
+
+`UiUserSessionStore` stays the cache of the live sign-ins of its node, and `IUiSessionPersistence` (in
+`Ui.Shell.Server`, with `DistributedCacheUiSessionPersistence` as the one implementation) is only where a sign-in is kept
+besides it. What stays in process, on purpose: the live `UiUserSession` with its refresh lock and its `Ended` token, the
+timers, and the cancellation of open streams, because none of them can cross a process. The seam holds what must survive:
+the snapshot, and an index of the sign-ins of a provider session, since a cache has no scan. Nodes are compared at most once
+per revalidation interval, which is why every limit in the guide is bounded by that interval. A new implementation runs
+the contract suite `UiSessionPersistenceContractTests`. The guide is
+[here](../../guide/ui/shell-sign-in-modules-and-theming.md#sharing-sign-ins-between-nodes).
+
 ## Behind a reverse proxy
 
 How the host does it; how to configure it is in the [guide](../../guide/ui/shell.md#behind-a-reverse-proxy).

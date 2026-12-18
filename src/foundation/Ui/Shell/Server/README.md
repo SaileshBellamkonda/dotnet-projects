@@ -47,7 +47,10 @@ reverse proxy are under `Ui:Proxy`.
 - An ASP.NET Core application and an OpenID Connect identity provider (authorization code flow with PKCE and refresh
   tokens).
 - `GoldBull.Ui.Abstractions` is installed with this package.
-- Tokens are held in memory, so with several replicas each user needs sticky sessions.
+- Tokens are held in memory, so with several replicas each user needs sticky sessions, unless you call
+  `AddUiShellServerDistributedSessions` with an `IDistributedCache` and a shared data-protection key ring: the sign-ins are
+  then kept, encrypted, in that cache and survive a restart. See the
+  [UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell-sign-in-modules-and-theming.html#sharing-sign-ins-between-nodes).
 
 ## Security headers
 

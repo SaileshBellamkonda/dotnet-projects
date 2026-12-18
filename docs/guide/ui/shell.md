@@ -78,6 +78,8 @@ builder.Services.AddUiShell(options =>
 	options.StartPage = "hubs";
 });
 builder.AddUiShellServer("Authentication");
+// Optional, with an IDistributedCache registered: sign-ins that survive a restart and are shared by several nodes (§5).
+// builder.Services.AddUiShellServerDistributedSessions();
 builder.Services.AddUiModule(new UiModule("contoso", typeof(Program).Assembly) { NavItems = [new("Reports", "reports")] });
 builder.Services.AddWorkflowUi(builder.Configuration);
 
@@ -412,7 +414,9 @@ sends both to a page that does not exist.
   through `_api/...` as an event stream, with a heartbeat every 15 seconds by default. A proxy that holds the stream stops
   the updates.
 - With replicas, every request of a user on one replica (sticky sessions): the tokens of a sign-in are in the memory of
-  the node that made it. The replicas also share their data protection keys.
+  the node that made it, unless the host calls `AddUiShellServerDistributedSessions`
+  ([§5](shell-sign-in-modules-and-theming.md#sharing-sign-ins-between-nodes)), where sticky sessions still avoid a refresh race.
+  The replicas also share their data protection keys.
 - Cookies of its own for each application on one host. They are scoped to the path prefix, but those of an application at
   the root of the host reach every other one. The names are set in code (`CookieAuthenticationOptions` of the `Cookies`
   scheme, `AntiforgeryOptions`).
