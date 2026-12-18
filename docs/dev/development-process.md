@@ -179,6 +179,10 @@ Build and test locally in `Debug` or `ReleaseLocal`. `Release` is for publishing
 | `Ui.Shell`, for its fonts (Inter and JetBrains Mono) | `Fonts` | `THIRD-PARTY-NOTICES.Fonts.md` |
 | The SAP project `Sap.NCo` | SAP NCo | `THIRD-PARTY-NOTICES.md` |
 
+Some vendored templates were changed by hand (`templates/LOCAL_TEMPLATES`): after a template sync run the MikroTik driver
+tests, which name the changes to apply again, and the architecture tests
+([locally changed templates](nettiller/adding-a-driver.md)).
+
 The targets run when one of those packages is produced: by `dotnet pack` (the CI `pack` job) or by any build with
 `GeneratePackageOnBuild` turned on, which `Release` sets ([Configurations](#configurations)). A `Release` build, publish
 or run that includes one of those projects, directly or through a reference, therefore needs `pwsh`; without it the step

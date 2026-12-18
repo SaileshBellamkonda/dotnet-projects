@@ -98,25 +98,27 @@ public sealed partial class MikroTikLiveTests
 		Empty("/ip firewall nat print all without-paging", "mikrotik_routeros_ip_firewall_nat_print_all_without-paging"),
 		Empty("/ip address export verbose", "mikrotik_routeros_ip_address_export_verbose"),
 
-		// Captures that the template of the entry does not fit.
-		Fails("/system resource print", "mikrotik_routeros_system_resource_print", "TX1001"),
-		Fails("/system resource print without-paging", "mikrotik_routeros_system_resource_print", "TX1001"),
-		Fails("/system clock print", "mikrotik_routeros_system_clock_print", "TX1001"),
+		// The router answers the command with an error, which no rule of the template reads.
 		Fails("/system routerboard print", "mikrotik_routeros_system_routerboard_print", "TX1001"),
-		Fails("/interface print detail without-paging", "mikrotik_routeros_interface_print_detail", "TX1001"),
-		Fails("/interface print brief without-paging", "mikrotik_routeros_interface_print_brief", "TX1001"),
-		Fails("/interface ethernet print without-paging", "mikrotik_routeros_interface_ethernet_print", "TX1010"),
-		Fails("/ip address print without-paging", "mikrotik_routeros_ip_address_print", "TX1001"),
-		Fails("/ip route print terse without-paging", "mikrotik_routeros_ip_route_print_terse_without-paging", "TX1001"),
-		Fails("/ip route print detail without-paging", "mikrotik_routeros_ip_route_print_detail", "TX1001"),
-		Fails("/ip route print detail", "mikrotik_routeros_ip_route_print_detail", "TX1001"),
-		Fails("/ip arp print without-paging", "mikrotik_routeros_ip_arp_print_without-paging", "TX1010"),
-		Fails("/ip arp print terse without-paging", "mikrotik_routeros_ip_arp_print_terse_without-paging", "TX1001"),
-		Fails("/snmp community print without-paging", "mikrotik_routeros_snmp_community_print_without-paging", "TX1010"),
-		Fails("/user print without-paging", "mikrotik_routeros_user_print", "TX1001"),
-		Fails("/user active print without-paging", "mikrotik_routeros_user_active_print", "TX1001"),
-		Fails("/log print detail without-paging", "mikrotik_routeros_log_print_detail_without-paging", "TX1010"),
-		Fails("/ping 127.0.0.1 count=2", "mikrotik_routeros_ping", "TX1001"),
+
+		// Listings of RouterOS 7.23 that the templates changed by hand read.
+		Parses("/system resource print"),
+		Parses("/system resource print without-paging"),
+		Parses("/system clock print"),
+		Parses("/interface print detail without-paging"),
+		Parses("/interface print brief without-paging"),
+		Parses("/interface ethernet print without-paging"),
+		Parses("/ip address print without-paging"),
+		Parses("/ip route print terse without-paging"),
+		Parses("/ip route print detail without-paging"),
+		Parses("/ip route print detail"),
+		Parses("/ip arp print without-paging"),
+		Parses("/ip arp print terse without-paging"),
+		Parses("/snmp community print without-paging"),
+		Parses("/user print without-paging"),
+		Parses("/user active print without-paging"),
+		Parses("/log print detail without-paging"),
+		Parses("/ping 127.0.0.1 count=2"),
 	];
 
 	private static ParseCase Parses(string command) => new(command, ParseKind.Parsed, null, null);

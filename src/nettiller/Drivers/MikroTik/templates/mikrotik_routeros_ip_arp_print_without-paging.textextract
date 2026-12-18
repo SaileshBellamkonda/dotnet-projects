@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_ip_arp_print_without-paging.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (a column VRF, which is read past).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -14,6 +14,13 @@ field STATUS `\S+`
 
 state Start
   match `\s*#\s*ADDRESS\s*MAC-ADDRESS\s*INTERFACE\s*(STATUS)?\s*$` then goto EntriesTable
+  # RouterOS 7.23 adds the column VRF.
+  match `\s*#\s*ADDRESS\s+MAC-ADDRESS\s+INTERFACE\s+VRF\s+STATUS\s*$` then goto EntriesTableVrf
+
+state EntriesTableVrf
+  match `\s*{{INDEX}}\s*({{FLAGS}})?\s*{{IP_ADDRESS}}\s*({{MAC_ADDRESS}})?\s+{{INTERFACE}}\s+\S+(?:\s+{{STATUS}})?\s*$` then emit
+  match `\s*(?:\d{2}:){2}\d{2}\s+echo:\s*.*$`
+  match `.` then abort
 
 state EntriesTable
   match `\s*{{INDEX}}\s*({{FLAGS}})?\s*{{IP_ADDRESS}}\s*({{MAC_ADDRESS}})?\s+({{INTERFACE}})?\s*({{STATUS}})?\s*$` then emit

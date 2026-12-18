@@ -681,7 +681,7 @@ converted 979 templates and 970 index entries; 0 errors, 9 warnings, 66 infos.
 
 With one platform file that joins the lines of the ten platform files of the repository (what the converter's real-collection
 test does) the report has one more line before the summary, the exit code is 0 and the output holds 552 files (549 templates,
-the catalog, `LICENSE` and `NTC_TEMPLATES_VERSION`). Its templates, `LICENSE` and version file are byte for byte those of the
+the catalog, `LICENSE` and `NTC_TEMPLATES_VERSION`). Its templates (those a folder lists as changed by hand aside), `LICENSE` and version file are byte for byte those of the
 nine folders, and its catalog holds exactly the entries of their catalogs. A run of the refresh script reports the counts of
 one vendor.
 

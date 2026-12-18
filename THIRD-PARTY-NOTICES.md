@@ -34,7 +34,8 @@ version v9.3.0, converted to the template syntax of the TextExtract engine. Only
 drivers are included: the rows of the index for the other platforms are removed, and so are the templates that only those rows
 name. The files are modified: each one carries a change notice that names its source file and the release and states the change
 (converted to the TextExtract syntax; otherwise unmodified; for the index also that the rows of the other platforms were removed),
-and the upstream LICENSE file is shipped with them. ntc-templates is licensed under the Apache License, Version 2.0. Upstream's
+and the upstream LICENSE file is shipped with them. A template that was changed by hand after the conversion says so in its
+change notice, in place of "otherwise unmodified", with the words "modified for" and what was changed. ntc-templates is licensed under the Apache License, Version 2.0. Upstream's
 license notice is reproduced below, followed by the full text of the license.
 
 ```text

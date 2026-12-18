@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_system_resource_print.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (a build time with the date as yyyy-mm-dd).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -12,7 +12,7 @@ field UPTIME_HOURS `\d+`
 field UPTIME_MINUTES `\d+`
 field UPTIME_SECONDS `\d+`
 field VERSION `.+`
-field BUILD_TIME `[A-Za-z]{3}\/\d{1,2}\/\d{4} \d{2}:\d{2}:\d{2}`
+field BUILD_TIME `[A-Za-z]{3}\/\d{1,2}\/\d{4} \d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`
 field FACTORY_SOFTWARE `\S+`
 field FREE_MEMORY `\d+\.\d{1}(K|M|G)iB`
 field TOTAL_MEMORY `\d+\.\d{1}(K|M|G)iB`

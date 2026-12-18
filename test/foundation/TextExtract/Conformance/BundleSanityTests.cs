@@ -20,13 +20,14 @@ namespace GoldBull.TextExtract.Conformance;
 public sealed class BundleSanityTests(ConformanceBundle bundle) : IClassFixture<ConformanceBundle>
 {
 	private const string GIT_ATTRIBUTES = ".gitattributes";
+	private const string LOCAL_TEMPLATES = "LOCAL_TEMPLATES";
 	private const string PLATFORM_FILE = "bundle-platforms.txt";
 	private const int MAX_LISTED_NAMES = 5;
 
 	/// <summary>The pinned numbers of a bundle folder, found by the end of its path.</summary>
 	private static readonly (string PathEnd, Layout Layout)[] _layouts =
 	[
-		("Drivers/MikroTik/templates", new Layout(47, 47, "v9.3.0\n", ["TX0310=6"], 0, 6, 6)),
+		("Drivers/MikroTik/templates", new Layout(47, 47, "v9.3.0\n", ["TX0310=8"], 0, 8, 8)),
 		("Drivers/PaloAlto/templates", new Layout(21, 21, "v9.3.0\n", [], 0, 0, 0)),
 		("Drivers/Juniper/templates", new Layout(21, 21, "v9.3.0\n", [], 0, 0, 0)),
 		("Drivers/Fortinet/templates", new Layout(20, 20, "v9.3.0\n", ["TX0310=5"], 0, 5, 5)),
@@ -82,7 +83,7 @@ public sealed class BundleSanityTests(ConformanceBundle bundle) : IClassFixture<
 		return string.Join(", ", all.Take(MAX_LISTED_NAMES)) + (all.Length > MAX_LISTED_NAMES ? ", ... (" + Inv(all.Length) + " in all)" : string.Empty);
 	}
 
-	/// <summary>Section 4 of docs/dev/textextract/converter-spec.md: a bundle folder holds its templates, the catalog, LICENSE and the version file and no folder; the files that the repository adds are the storage guard <c>.gitattributes</c> and, in the folder of a vendor, its platform file.</summary>
+	/// <summary>Section 4 of docs/dev/textextract/converter-spec.md: a bundle folder holds its templates, the catalog, LICENSE and the version file and no folder; the files that the repository adds are the storage guard <c>.gitattributes</c> and, in the folder of a vendor, its platform file and, where templates were changed by hand, their list <c>LOCAL_TEMPLATES</c>.</summary>
 	[Fact]
 	public void Directory_Layout_HoldsTheFilesOfTheConverterOutput()
 	{
@@ -94,14 +95,14 @@ public sealed class BundleSanityTests(ConformanceBundle bundle) : IClassFixture<
 
 			// Act
 			string[] templates = [.. names.Where(static name => name.EndsWith(ConformanceBundle.TEMPLATE_EXTENSION, StringComparison.Ordinal))];
-			string[] others = [.. names.Where(static name => !name.EndsWith(ConformanceBundle.TEMPLATE_EXTENSION, StringComparison.Ordinal) && !string.Equals(name, GIT_ATTRIBUTES, StringComparison.Ordinal))];
+			string[] others = [.. names.Where(static name => !name.EndsWith(ConformanceBundle.TEMPLATE_EXTENSION, StringComparison.Ordinal) && name is not (GIT_ATTRIBUTES or LOCAL_TEMPLATES))];
 
 			// Assert
 			Assert.Empty(Directory.GetDirectories(folder.Directory));
 			Assert.Equal(expected.Templates, templates.Length);
 			List<string> expectedOthers = ["LICENSE", "NTC_TEMPLATES_VERSION", PLATFORM_FILE, ConformanceBundle.CATALOG_FILE];
 			Assert.Equal(expectedOthers, others);
-			Assert.Equal(names.Length, templates.Length + others.Length + (names.Contains(GIT_ATTRIBUTES) ? 1 : 0));
+			Assert.Equal(names.Length, templates.Length + others.Length + names.Count(static name => name is GIT_ATTRIBUTES or LOCAL_TEMPLATES));
 		}
 	}
 

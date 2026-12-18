@@ -107,7 +107,7 @@ public class ProductNameScanTests
 			.. vendored
 				.Select(entry => (Entry: entry, Actual: ProductNameRules.HashFolder(root, entry.Path[..^2].TrimEnd('/'))))
 				.Where(static pair => !string.Equals(pair.Actual, pair.Entry.Sha256, StringComparison.Ordinal))
-				.Select(static pair => $"{pair.Entry.Path}: expected {pair.Entry.Sha256}, found {pair.Actual ?? "no files"}; vendored folders are never edited by hand")
+				.Select(static pair => $"{pair.Entry.Path}: expected {pair.Entry.Sha256}, found {pair.Actual ?? "no files"}; a vendored folder changes by a re-sync, or by a change that the folder lists")
 		];
 
 		// Assert

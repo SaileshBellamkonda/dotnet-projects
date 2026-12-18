@@ -295,7 +295,7 @@ template mikrotik_routeros_interface_ethernet_poe_print_without-paging
 template mikrotik_routeros_interface_ethernet_print
   result: succeeded
   at-end: emit
-  rules: 5
+  rules: 10
   backtracking-rules: 0
   keys: none
   fields: 8
@@ -307,22 +307,38 @@ template mikrotik_routeros_interface_ethernet_print
     field 6 "MAC_ADDRESS" pattern "[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 7 "ARP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 8 "SWITCH" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=2
+  states: 3
+    state 1 "Start" rules=3
       rule 1 line 18 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Flags:\\s+X\\s+-\\s+disabled,\\s+R\\s+-\\s+running,\\s+S\\s+-\\s+slave\\s*$)"
         captures none
       rule 2 line 19 screen=yes record=none flow=goto "IfacesTable"
         pattern "\\A(?:\\s*#\\s+NAME\\s+MTU\\s+MAC-ADDRESS\\s+ARP\\s+SWITCH\\s*$)"
         captures none
-    state 2 "IfacesTable" rules=3
-      rule 1 line 22 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?:(?<STATUS>X|R))?(?:(?<SLAVE>S))?\\s+(?<NAME>\\S+)\\s+(?<MTU>\\d+)\\s+(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5})\\s+(?<ARP>\\S+)\\s+(?<SWITCH>\\S+)\\s*$)"
-        captures "ID"=1, "STATUS"=2, "SLAVE"=3, "NAME"=4, "MTU"=5, "MAC_ADDRESS"=6, "ARP"=7, "SWITCH"=8
-      rule 2 line 23 screen=yes record=none flow=none
+      rule 3 line 21 screen=yes record=none flow=goto "IfacesTable7"
+        pattern "\\A(?:\\s*#\\s+NAME\\s+MTU\\s+MAC-ADDRESS\\s+ARP\\s*$)"
+        captures none
+    state 2 "IfacesTable7" rules=4
+      rule 1 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*;;;.*$)"
+        captures none
+      rule 2 line 25 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<STATUS>X|R))?(?:\\s*I)?(?:\\s*(?<SLAVE>S))?\\s+(?<NAME>\\S+)\\s+(?<MTU>\\d+)\\s+(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5})\\s+(?<ARP>\\S+)\\s*$)"
+        captures "ID"=1, "STATUS"=2, "SLAVE"=3, "NAME"=4, "MTU"=5, "MAC_ADDRESS"=6, "ARP"=7
+      rule 3 line 26 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 3 line 24 screen=yes record=none flow=abort
+      rule 4 line 27 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "IfacesTable" rules=3
+      rule 1 line 30 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?:(?<STATUS>X|R))?(?:(?<SLAVE>S))?\\s+(?<NAME>\\S+)\\s+(?<MTU>\\d+)\\s+(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(:[a-zA-Z0-9]{2}){5})\\s+(?<ARP>\\S+)\\s+(?<SWITCH>\\S+)\\s*$)"
+        captures "ID"=1, "STATUS"=2, "SLAVE"=3, "NAME"=4, "MTU"=5, "MAC_ADDRESS"=6, "ARP"=7, "SWITCH"=8
+      rule 2 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 3 line 32 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -360,7 +376,7 @@ template mikrotik_routeros_interface_lte_apn_print_terse
 template mikrotik_routeros_interface_print_brief
   result: succeeded
   at-end: emit
-  rules: 7
+  rules: 14
   backtracking-rules: 0
   keys: none
   fields: 10
@@ -374,28 +390,50 @@ template mikrotik_routeros_interface_print_brief
     field 8 "L2MTU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 9 "MAX_L2MTU" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 10 "MAC_ADDRESS" pattern "[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=4
+  states: 3
+    state 1 "Start" rules=7
       rule 1 line 20 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Flags:\\s+D\\s+-\\s+dynamic,\\s+X\\s+-\\s+disabled,\\s+R\\s+-\\s+running,\\s+S\\s+-\\s+slave\\s*$)"
         captures none
       rule 2 line 21 screen=yes record=none flow=goto "IfaceTable"
         pattern "\\A(?:\\s*#\\s+NAME\\s+TYPE\\s+ACTUAL-MTU\\s+L2MTU\\s+MAX-L2MTU\\s+MAC-ADDRESS\\s*$)"
         captures none
-      rule 3 line 22 screen=yes record=none flow=none
+      rule 3 line 23 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Flags:\\s+(?:[A-Z]\\s+-\\s+[A-Z]+[;,]?\\s*)+$)"
+        captures none
+      rule 4 line 24 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Columns:\\s+NAME,\\s+TYPE,\\s+ACTUAL-MTU(?:,\\s+L2MTU)?,\\s+MAC-ADDRESS\\s*$)"
+        captures none
+      rule 5 line 25 screen=yes record=none flow=goto "IfaceTable7"
+        pattern "\\A(?:\\s*#\\s+NAME\\s+TYPE\\s+ACTUAL-MTU(?:\\s+L2MTU)?\\s+MAC-ADDRESS\\s*$)"
+        captures none
+      rule 6 line 26 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 4 line 23 screen=yes record=none flow=abort
+      rule 7 line 27 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
-    state 2 "IfaceTable" rules=3
-      rule 1 line 26 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*(?<SLAVE>S))?\\s+(?<NAME>\\S+)\\s+(?<TYPE>\\S+)\\s+(?<ACTUAL_MTU>\\d+)(?:\\s+(?<L2MTU>\\d+))?(?:\\s+(?<MAX_L2MTU>\\d+))?(?:\\s+(?<MAC_ADDRESS>[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}))?\\s*$)"
-        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "TYPE"=6, "ACTUAL_MTU"=7, "L2MTU"=8, "MAX_L2MTU"=9, "MAC_ADDRESS"=10
-      rule 2 line 27 screen=yes record=none flow=none
+    state 2 "IfaceTable7" rules=4
+      rule 1 line 30 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*;;;.*$)"
+        captures none
+      rule 2 line 31 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*I)?(?:\\s*(?<SLAVE>S))?\\s+(?<NAME>\\S+)\\s+(?<TYPE>\\S+)(?:\\s+(?<ACTUAL_MTU>\\d+))?(?:\\s+(?<L2MTU>\\d+))?(?:\\s+(?<MAC_ADDRESS>[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}))?\\s*$)"
+        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "TYPE"=6, "ACTUAL_MTU"=7, "L2MTU"=8, "MAC_ADDRESS"=9
+      rule 3 line 32 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 3 line 28 screen=yes record=none flow=abort
+      rule 4 line 33 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "IfaceTable" rules=3
+      rule 1 line 36 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*(?<SLAVE>S))?\\s+(?<NAME>\\S+)\\s+(?<TYPE>\\S+)\\s+(?<ACTUAL_MTU>\\d+)(?:\\s+(?<L2MTU>\\d+))?(?:\\s+(?<MAX_L2MTU>\\d+))?(?:\\s+(?<MAC_ADDRESS>[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}))?\\s*$)"
+        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "TYPE"=6, "ACTUAL_MTU"=7, "L2MTU"=8, "MAX_L2MTU"=9, "MAC_ADDRESS"=10
+      rule 2 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 3 line 38 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -403,7 +441,7 @@ template mikrotik_routeros_interface_print_brief
 template mikrotik_routeros_interface_print_detail
   result: succeeded
   at-end: emit
-  rules: 12
+  rules: 32
   backtracking-rules: 0
   keys: none
   fields: 17
@@ -424,43 +462,104 @@ template mikrotik_routeros_interface_print_detail
     field 15 "LAST_LINK_UP_TIME" pattern "[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 16 "LINK_DOWNS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 17 "VRF" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=3
+  states: 3
+    state 1 "Start" rules=4
       rule 1 line 27 screen=yes record=none flow=goto "Interface"
         pattern "\\A(?:\\s*Flags:\\s+D\\s+-\\s+dynamic(;|,)\\s+X\\s+-\\s+disabled,\\s+R\\s+-\\s+running(;|,)\\s+S\\s+-\\s+slave(;|,)?\\s*(P\\s+-\\s+passthrough)?\\s*$)"
         captures none
-      rule 2 line 28 screen=yes record=none flow=none
+      rule 2 line 28 screen=yes record=none flow=goto "Interface7"
+        pattern "\\A(?:\\s*Flags:\\s+D\\s+-\\s+DYNAMIC;.*$)"
+        captures none
+      rule 3 line 29 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 3 line 29 screen=yes record=none flow=abort
+      rule 4 line 30 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
-    state 2 "Interface" rules=9
-      rule 1 line 32 screen=yes record=emit flow=fall-through
-        pattern "\\A(?:\\s*\\d+(?:\\s+D)?(?:\\s*X|R)?(?:\\s*S)?\\s+)"
+    state 2 "Interface7" rules=19
+      rule 1 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?:[A-Z]\\s+-\\s+[A-Z]+[;,]?\\s*)+$)"
         captures none
-      rule 2 line 33 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*(?<SLAVE>S))?\\s+name=\"(?<NAME>\\S+)\"(?:\\s+default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s+type=\"(?<TYPE>\\S+)\"(\\s+mtu=(?<MTU>\\d+|auto))?(?:\\s+actual-mtu=(?<ACTUAL_MTU>\\d+))?(?:\\s+l2mtu=(?<L2MTU>\\d+|auto))?(?:\\s+max-l2mtu=(?<MAX_L2MTU>\\d+))?(?:\\s+mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5}))?(?:\\s+last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+link-downs=(?<LINK_DOWNS>\\d+))?\\s*$)"
-        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "DEFAULT_NAME"=6, "TYPE"=7, "MTU"=8, "ACTUAL_MTU"=9, "L2MTU"=10, "MAX_L2MTU"=11, "MAC_ADDRESS"=12, "LAST_LINK_DOWN_TIME"=13, "LAST_LINK_UP_TIME"=14, "LINK_DOWNS"=15
-      rule 3 line 34 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*name=\"(?<NAME>\\S+)\"(?:\\s+default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s+type=\"(?<TYPE>\\S+)\"(\\s+mtu=(?<MTU>\\d+|auto))?(?:\\s+actual-mtu=(?<ACTUAL_MTU>\\d+))?(?:\\s+l2mtu=(?<L2MTU>\\d+|auto))?(?:\\s+max-l2mtu=(?<MAX_L2MTU>\\d+))?(?:\\s+mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5}))?(?:\\s+last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+link-downs=(?<LINK_DOWNS>\\d+))?\\s*$)"
-        captures "NAME"=1, "DEFAULT_NAME"=2, "TYPE"=3, "MTU"=4, "ACTUAL_MTU"=5, "L2MTU"=6, "MAX_L2MTU"=7, "MAC_ADDRESS"=8, "LAST_LINK_DOWN_TIME"=9, "LAST_LINK_UP_TIME"=10, "LINK_DOWNS"=11
-      rule 4 line 35 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)+\\s*(?:(?<DYNAMIC>D))?\\s*(?:(?<STATUS>X|R))?\\s*(?:(?<SLAVE>S))?\\s*name=\"(?<NAME>\\S+)\"(?:\\s*default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s*type=\"(?<TYPE>\\S+)\"\\s*mtu=(?<MTU>\\d+|auto)\\s*actual-mtu=(?<ACTUAL_MTU>\\d+)\\s*l2mtu=(?<L2MTU>\\d+|auto)\\s*(max-l2mtu=(?<MAX_L2MTU>\\d+)|vrf=(?<VRF>\\S+))?\\s*mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5})\\s*ifname=\"(\\S+)\"\\s*ifindex=(\\d+)\\s*id=(\\d+)(?:\\s*last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s*last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?\\s*link-downs=(?<LINK_DOWNS>\\d+)\\s*$)"
+      rule 2 line 35 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*\\d+\\s+)"
+        captures none
+      rule 3 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*I)?(?:\\s*(?<SLAVE>S))?(?:\\s*P)?\\s+name=\"(?<NAME>\\S+)\"(?:\\s+default-name=\"(?<DEFAULT_NAME>\\S+)\")?(?:\\s+type=\"(?<TYPE>\\S+)\")?(?:\\s+mtu=(?<MTU>\\d+|auto))?(?:\\s+actual-mtu=(?<ACTUAL_MTU>\\d+))?(?:\\s+l2mtu=(?<L2MTU>\\d+|auto))?(?:\\s+max-l2mtu=(?<MAX_L2MTU>\\d+))?(?:\\s+vrf=(?<VRF>\\S+))?(?:\\s+mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5}))?(?:\\s+last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+link-downs=(?<LINK_DOWNS>\\d+))?\\s*$)"
         captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "DEFAULT_NAME"=6, "TYPE"=7, "MTU"=8, "ACTUAL_MTU"=9, "L2MTU"=10, "MAX_L2MTU"=11, "VRF"=12, "MAC_ADDRESS"=13, "LAST_LINK_DOWN_TIME"=14, "LAST_LINK_UP_TIME"=15, "LINK_DOWNS"=16
-      rule 5 line 36 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*name=\"(?<NAME>\\S+)\"(?:\\s*default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s*type=\"(?<TYPE>\\S+)\"\\s*mtu=(?<MTU>\\d+|auto)\\s*actual-mtu=(?<ACTUAL_MTU>\\d+)\\s*l2mtu=(?<L2MTU>\\d+|auto)\\s*(max-l2mtu=(?<MAX_L2MTU>\\d+)|vrf=(?<VRF>\\S+))?\\s*mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5})\\s*ifname=\"(\\S+)\"\\s*ifindex=(\\d+)\\s*id=(\\d+)(?:\\s*last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s*last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?\\s*link-downs=(?<LINK_DOWNS>\\d+)\\s*$)"
-        captures "NAME"=1, "DEFAULT_NAME"=2, "TYPE"=3, "MTU"=4, "ACTUAL_MTU"=5, "L2MTU"=6, "MAX_L2MTU"=7, "VRF"=8, "MAC_ADDRESS"=9, "LAST_LINK_DOWN_TIME"=10, "LAST_LINK_UP_TIME"=11, "LINK_DOWNS"=12
-      rule 6 line 37 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*(?<SLAVE>S))?\\s+;{3}\\s+(?<DESCRIPTION>.+?)\\s*$)"
+      rule 4 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*I)?(?:\\s*(?<SLAVE>S))?(?:\\s*P)?\\s+;{3}\\s+(?<DESCRIPTION>.+?)\\s*$)"
         captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "DESCRIPTION"=5
-      rule 7 line 38 screen=yes record=none flow=none
+      rule 5 line 38 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 8 line 39 screen=yes record=none flow=none
+      rule 6 line 40 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?name=\"(?<NAME>\\S+))"
+        captures "NAME"=1
+      rule 7 line 41 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?default-name=\"(?<DEFAULT_NAME>\\S+))"
+        captures "DEFAULT_NAME"=1
+      rule 8 line 42 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?type=\"(?<TYPE>\\S+))"
+        captures "TYPE"=1
+      rule 9 line 43 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?mtu=(?<MTU>\\d+|auto))"
+        captures "MTU"=1
+      rule 10 line 44 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?actual-mtu=(?<ACTUAL_MTU>\\d+))"
+        captures "ACTUAL_MTU"=1
+      rule 11 line 45 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?l2mtu=(?<L2MTU>\\d+|auto))"
+        captures "L2MTU"=1
+      rule 12 line 46 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?max-l2mtu=(?<MAX_L2MTU>\\d+))"
+        captures "MAX_L2MTU"=1
+      rule 13 line 47 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?vrf=(?<VRF>\\S+))"
+        captures "VRF"=1
+      rule 14 line 48 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5}))"
+        captures "MAC_ADDRESS"=1
+      rule 15 line 49 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))"
+        captures "LAST_LINK_DOWN_TIME"=1
+      rule 16 line 50 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))"
+        captures "LAST_LINK_UP_TIME"=1
+      rule 17 line 51 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?link-downs=(?<LINK_DOWNS>\\d+))"
+        captures "LINK_DOWNS"=1
+      rule 18 line 52 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+[a-z0-9-]+=)"
+        captures none
+      rule 19 line 53 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "Interface" rules=9
+      rule 1 line 56 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*\\d+(?:\\s+D)?(?:\\s*X|R)?(?:\\s*S)?\\s+)"
+        captures none
+      rule 2 line 57 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*(?<SLAVE>S))?\\s+name=\"(?<NAME>\\S+)\"(?:\\s+default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s+type=\"(?<TYPE>\\S+)\"(\\s+mtu=(?<MTU>\\d+|auto))?(?:\\s+actual-mtu=(?<ACTUAL_MTU>\\d+))?(?:\\s+l2mtu=(?<L2MTU>\\d+|auto))?(?:\\s+max-l2mtu=(?<MAX_L2MTU>\\d+))?(?:\\s+mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5}))?(?:\\s+last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+link-downs=(?<LINK_DOWNS>\\d+))?\\s*$)"
+        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "DEFAULT_NAME"=6, "TYPE"=7, "MTU"=8, "ACTUAL_MTU"=9, "L2MTU"=10, "MAX_L2MTU"=11, "MAC_ADDRESS"=12, "LAST_LINK_DOWN_TIME"=13, "LAST_LINK_UP_TIME"=14, "LINK_DOWNS"=15
+      rule 3 line 58 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*name=\"(?<NAME>\\S+)\"(?:\\s+default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s+type=\"(?<TYPE>\\S+)\"(\\s+mtu=(?<MTU>\\d+|auto))?(?:\\s+actual-mtu=(?<ACTUAL_MTU>\\d+))?(?:\\s+l2mtu=(?<L2MTU>\\d+|auto))?(?:\\s+max-l2mtu=(?<MAX_L2MTU>\\d+))?(?:\\s+mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5}))?(?:\\s+last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s+link-downs=(?<LINK_DOWNS>\\d+))?\\s*$)"
+        captures "NAME"=1, "DEFAULT_NAME"=2, "TYPE"=3, "MTU"=4, "ACTUAL_MTU"=5, "L2MTU"=6, "MAX_L2MTU"=7, "MAC_ADDRESS"=8, "LAST_LINK_DOWN_TIME"=9, "LAST_LINK_UP_TIME"=10, "LINK_DOWNS"=11
+      rule 4 line 59 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)+\\s*(?:(?<DYNAMIC>D))?\\s*(?:(?<STATUS>X|R))?\\s*(?:(?<SLAVE>S))?\\s*name=\"(?<NAME>\\S+)\"(?:\\s*default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s*type=\"(?<TYPE>\\S+)\"\\s*mtu=(?<MTU>\\d+|auto)\\s*actual-mtu=(?<ACTUAL_MTU>\\d+)\\s*l2mtu=(?<L2MTU>\\d+|auto)\\s*(max-l2mtu=(?<MAX_L2MTU>\\d+)|vrf=(?<VRF>\\S+))?\\s*mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5})\\s*ifname=\"(\\S+)\"\\s*ifindex=(\\d+)\\s*id=(\\d+)(?:\\s*last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s*last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?\\s*link-downs=(?<LINK_DOWNS>\\d+)\\s*$)"
+        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "NAME"=5, "DEFAULT_NAME"=6, "TYPE"=7, "MTU"=8, "ACTUAL_MTU"=9, "L2MTU"=10, "MAX_L2MTU"=11, "VRF"=12, "MAC_ADDRESS"=13, "LAST_LINK_DOWN_TIME"=14, "LAST_LINK_UP_TIME"=15, "LINK_DOWNS"=16
+      rule 5 line 60 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*name=\"(?<NAME>\\S+)\"(?:\\s*default-name=\"(?<DEFAULT_NAME>\\S+)\")?\\s*type=\"(?<TYPE>\\S+)\"\\s*mtu=(?<MTU>\\d+|auto)\\s*actual-mtu=(?<ACTUAL_MTU>\\d+)\\s*l2mtu=(?<L2MTU>\\d+|auto)\\s*(max-l2mtu=(?<MAX_L2MTU>\\d+)|vrf=(?<VRF>\\S+))?\\s*mac-address=(?<MAC_ADDRESS>[a-zA-Z0-9]{2}(?::[a-zA-Z0-9]{2}){5})\\s*ifname=\"(\\S+)\"\\s*ifindex=(\\d+)\\s*id=(\\d+)(?:\\s*last-link-down-time=(?<LAST_LINK_DOWN_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?(?:\\s*last-link-up-time=(?<LAST_LINK_UP_TIME>[a-z]{3}/\\d+/\\d+\\s\\d+\\:\\d+\\:\\d+|\\d+-\\d+-\\d+\\s*\\d+:\\d+:\\d+))?\\s*link-downs=(?<LINK_DOWNS>\\d+)\\s*$)"
+        captures "NAME"=1, "DEFAULT_NAME"=2, "TYPE"=3, "MTU"=4, "ACTUAL_MTU"=5, "L2MTU"=6, "MAX_L2MTU"=7, "VRF"=8, "MAC_ADDRESS"=9, "LAST_LINK_DOWN_TIME"=10, "LAST_LINK_UP_TIME"=11, "LINK_DOWNS"=12
+      rule 6 line 61 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)(?:\\s+(?<DYNAMIC>D))?(?:\\s*(?<STATUS>X|R))?(?:\\s*(?<SLAVE>S))?\\s+;{3}\\s+(?<DESCRIPTION>.+?)\\s*$)"
+        captures "ID"=1, "DYNAMIC"=2, "STATUS"=3, "SLAVE"=4, "DESCRIPTION"=5
+      rule 7 line 62 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 8 line 63 screen=yes record=none flow=none
         pattern "\\A(?:\\s*(?<DESCRIPTION>.+?)\\s*$)"
         captures "DESCRIPTION"=1
-      rule 9 line 40 screen=yes record=none flow=abort
+      rule 9 line 64 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -644,7 +743,7 @@ template mikrotik_routeros_ip_address_export_verbose
 template mikrotik_routeros_ip_address_print
   result: succeeded
   at-end: emit
-  rules: 11
+  rules: 19
   backtracking-rules: 0
   keys: none
   fields: 7
@@ -655,8 +754,8 @@ template mikrotik_routeros_ip_address_print
     field 5 "SUBNET" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 6 "NETWORK" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 7 "INTERFACE" pattern ".*?" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=5
+  states: 3
+    state 1 "Start" rules=7
       rule 1 line 17 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Flags:)"
         captures none
@@ -666,29 +765,54 @@ template mikrotik_routeros_ip_address_print
       rule 3 line 19 screen=yes record=none flow=goto "IPsTable"
         pattern "\\A(?:\\s*#\\s+ADDRESS\\s+NETWORK\\s+INTERFACE\\s*$)"
         captures none
-      rule 4 line 20 screen=yes record=none flow=none
+      rule 4 line 21 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Columns:\\s*ADDRESS,\\s*NETWORK,\\s*INTERFACE,\\s*VRF\\s*$)"
+        captures none
+      rule 5 line 22 screen=yes record=none flow=goto "IPsTableVrf"
+        pattern "\\A(?:\\s*#\\s+ADDRESS\\s+NETWORK\\s+INTERFACE\\s+VRF\\s*$)"
+        captures none
+      rule 6 line 23 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 5 line 21 screen=yes record=none flow=abort
+      rule 7 line 24 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
-    state 2 "IPsTable" rules=6
-      rule 1 line 24 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<NUM>\\d+)\\s+(?:(?<FLAGS>(?:X|I|D)+)\\s+)?(?<IP>\\S+)/(?<SUBNET>\\d+)\\s+(?<NETWORK>\\S+)\\s+(?<INTERFACE>.*?)\\s*$)"
+    state 2 "IPsTableVrf" rules=6
+      rule 1 line 27 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<NUM>\\d+)\\s+(?:(?<FLAGS>(?:X|I|D)+)\\s+)?(?<IP>\\S+)/(?<SUBNET>\\d+)\\s+(?<NETWORK>\\S+)\\s+(?<INTERFACE>.*?)\\s+\\S+\\s*$)"
         captures "NUM"=1, "FLAGS"=2, "IP"=3, "SUBNET"=4, "NETWORK"=5, "INTERFACE"=6
-      rule 2 line 25 screen=yes record=none flow=none
+      rule 2 line 28 screen=yes record=none flow=none
         pattern "\\A(?:\\s*;{3}\\s*(?<COMMENT>.*)\\s*$)"
         captures "COMMENT"=1
-      rule 3 line 26 screen=yes record=none flow=none
+      rule 3 line 29 screen=yes record=none flow=none
         pattern "\\A(?:\\s*(?<NUM>\\d+)\\s+(?:(?<FLAGS>(?:X|I|D)+)\\s+)?;;;\\s+(?<COMMENT>.*)\\s*$)"
         captures "NUM"=1, "FLAGS"=2, "COMMENT"=3
-      rule 4 line 27 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<IP>\\S+)/(?<SUBNET>\\d+)\\s+(?<NETWORK>\\S+)\\s+(?<INTERFACE>.*?)\\s*$)"
+      rule 4 line 30 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<IP>\\S+)/(?<SUBNET>\\d+)\\s+(?<NETWORK>\\S+)\\s+(?<INTERFACE>.*?)\\s+\\S+\\s*$)"
         captures "IP"=1, "SUBNET"=2, "NETWORK"=3, "INTERFACE"=4
-      rule 5 line 28 screen=yes record=none flow=none
+      rule 5 line 31 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 6 line 29 screen=yes record=none flow=abort
+      rule 6 line 32 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "IPsTable" rules=6
+      rule 1 line 35 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<NUM>\\d+)\\s+(?:(?<FLAGS>(?:X|I|D)+)\\s+)?(?<IP>\\S+)/(?<SUBNET>\\d+)\\s+(?<NETWORK>\\S+)\\s+(?<INTERFACE>.*?)\\s*$)"
+        captures "NUM"=1, "FLAGS"=2, "IP"=3, "SUBNET"=4, "NETWORK"=5, "INTERFACE"=6
+      rule 2 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*;{3}\\s*(?<COMMENT>.*)\\s*$)"
+        captures "COMMENT"=1
+      rule 3 line 37 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<NUM>\\d+)\\s+(?:(?<FLAGS>(?:X|I|D)+)\\s+)?;;;\\s+(?<COMMENT>.*)\\s*$)"
+        captures "NUM"=1, "FLAGS"=2, "COMMENT"=3
+      rule 4 line 38 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<IP>\\S+)/(?<SUBNET>\\d+)\\s+(?<NETWORK>\\S+)\\s+(?<INTERFACE>.*?)\\s*$)"
+        captures "IP"=1, "SUBNET"=2, "NETWORK"=3, "INTERFACE"=4
+      rule 5 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 6 line 40 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -750,7 +874,7 @@ template mikrotik_routeros_ip_arp_print_terse_without-paging
   states: 1
     state 1 "Start" rules=3
       rule 1 line 16 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<INDEX>\\d+)(?:\\s+(?<FLAGS>[XIHDPC]+))?\\s+address=(?<ADDRESS>\\S+)\\s+mac-address=(?<MAC_ADDRESS>\\S+)\\s+interface=(?<INTERFACE>\\S+)\\s+published=(?<PUBLISHED>yes|no)\\s*$)"
+        pattern "\\A(?:\\s*(?<INDEX>\\d+)(?:\\s+(?<FLAGS>[XIHDPC]+))?\\s+address=(?<ADDRESS>\\S+)\\s+mac-address=(?<MAC_ADDRESS>\\S+)\\s+interface=(?<INTERFACE>\\S+)\\s+published=(?<PUBLISHED>yes|no)(?:\\s+status=\\S+)?(?:\\s+vrf=\\S+)?\\s*$)"
         captures "INDEX"=1, "FLAGS"=2, "ADDRESS"=3, "MAC_ADDRESS"=4, "INTERFACE"=5, "PUBLISHED"=6
       rule 2 line 17 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
@@ -763,7 +887,7 @@ template mikrotik_routeros_ip_arp_print_terse_without-paging
 template mikrotik_routeros_ip_arp_print_without-paging
   result: succeeded
   at-end: emit
-  rules: 4
+  rules: 8
   backtracking-rules: 0
   keys: "INDEX"
   fields: 6
@@ -773,19 +897,32 @@ template mikrotik_routeros_ip_arp_print_without-paging
     field 4 "MAC_ADDRESS" pattern "([0-9a-fA-F]{2}[:]){5}([0-9a-fA-F]{2})" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 5 "INTERFACE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 6 "STATUS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=1
+  states: 3
+    state 1 "Start" rules=2
       rule 1 line 16 screen=yes record=none flow=goto "EntriesTable"
         pattern "\\A(?:\\s*#\\s*ADDRESS\\s*MAC-ADDRESS\\s*INTERFACE\\s*(STATUS)?\\s*$)"
         captures none
-    state 2 "EntriesTable" rules=3
-      rule 1 line 19 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<INDEX>\\d+)\\s*((?<FLAGS>[XIHDPC]+))?\\s*(?<IP_ADDRESS>\\S+)\\s*((?<MAC_ADDRESS>([0-9a-fA-F]{2}[:]){5}([0-9a-fA-F]{2})))?\\s+((?<INTERFACE>\\S+))?\\s*((?<STATUS>\\S+))?\\s*$)"
+      rule 2 line 18 screen=yes record=none flow=goto "EntriesTableVrf"
+        pattern "\\A(?:\\s*#\\s*ADDRESS\\s+MAC-ADDRESS\\s+INTERFACE\\s+VRF\\s+STATUS\\s*$)"
+        captures none
+    state 2 "EntriesTableVrf" rules=3
+      rule 1 line 21 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INDEX>\\d+)\\s*((?<FLAGS>[XIHDPC]+))?\\s*(?<IP_ADDRESS>\\S+)\\s*((?<MAC_ADDRESS>([0-9a-fA-F]{2}[:]){5}([0-9a-fA-F]{2})))?\\s+(?<INTERFACE>\\S+)\\s+\\S+(?:\\s+(?<STATUS>\\S+))?\\s*$)"
         captures "INDEX"=1, "FLAGS"=2, "IP_ADDRESS"=3, "MAC_ADDRESS"=4, "INTERFACE"=5, "STATUS"=6
-      rule 2 line 20 screen=yes record=none flow=none
+      rule 2 line 22 screen=yes record=none flow=none
         pattern "\\A(?:\\s*(?:\\d{2}:){2}\\d{2}\\s+echo:\\s*.*$)"
         captures none
-      rule 3 line 21 screen=yes record=none flow=abort
+      rule 3 line 23 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "EntriesTable" rules=3
+      rule 1 line 26 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<INDEX>\\d+)\\s*((?<FLAGS>[XIHDPC]+))?\\s*(?<IP_ADDRESS>\\S+)\\s*((?<MAC_ADDRESS>([0-9a-fA-F]{2}[:]){5}([0-9a-fA-F]{2})))?\\s+((?<INTERFACE>\\S+))?\\s*((?<STATUS>\\S+))?\\s*$)"
+        captures "INDEX"=1, "FLAGS"=2, "IP_ADDRESS"=3, "MAC_ADDRESS"=4, "INTERFACE"=5, "STATUS"=6
+      rule 2 line 27 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?:\\d{2}:){2}\\d{2}\\s+echo:\\s*.*$)"
+        captures none
+      rule 3 line 28 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -1251,8 +1388,8 @@ template mikrotik_routeros_ip_neighbor_print_detail
 template mikrotik_routeros_ip_route_print_detail
   result: succeeded
   at-end: emit
-  rules: 6
-  backtracking-rules: 2
+  rules: 19
+  backtracking-rules: 4
   keys: none
   fields: 14
     field 1 "NUMBER" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
@@ -1269,29 +1406,71 @@ template mikrotik_routeros_ip_route_print_detail
     field 12 "CHECK_GATEWAY" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 13 "DISTANCE" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 14 "TYPE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 1
-    state 1 "Start" rules=6
-      rule 1 line 24 screen=yes record=none flow=none
+  states: 2
+    state 1 "Start" rules=7
+      rule 1 line 24 screen=yes record=none flow=goto "Routes7"
+        pattern "\\A(?:\\s*Flags:\\s+D\\s+-\\s+DYNAMIC;.*$)"
+        captures none
+      rule 2 line 25 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Flags:\\s+X\\s+-\\s+disabled,\\s+A\\s+-\\s+active,\\s+D\\s+-\\s+dynamic,\\s+C\\s+-\\s+connect,\\s+S\\s+-\\s+static,\\s+r\\s+-\\s+rip,\\s+b\\s+-\\s+bgp,\\s+o\\s+-\\s+ospf,\\s+m\\s+-\\s+mme,\\s+B\\s+-\\s+blackhole,\\s+U\\s+-\\s+unreachable,\\s+P\\s+-\\s+prohibit\\s*$)"
         captures none
-      rule 2 line 25 screen=no record=emit flow=none
+      rule 3 line 26 screen=no record=emit flow=none
         pattern "\\A(?:\\s*(?<NUMBER>\\d+)\\s+(?<ACTIVE>.)(?<DYNAMIC>.)(?<PROTOCOL>.)(?<DISCARD_PACKET>.)\\s+dst-address=(?<NETWORK>\\S+)/(?<MASK>\\d{1,2})(?:\\s+pref-src=(?<PREF_SRC>\\S+))?(?:\\s+gateway\\=(?<GATEWAY>\\S+))?(?:\\s+gateway-status=(?<GATEWAY_STATUS>.+?(?=[^\\=]\\S+\\=)))?.*?(?:\\s+check-gateway=(?<CHECK_GATEWAY>\\S+))?\\s+distance=(?<DISTANCE>\\d+).*?(\\s+ospf-type=(?<TYPE>\\S+))?.*$)"
         captures "NUMBER"=1, "ACTIVE"=2, "DYNAMIC"=3, "PROTOCOL"=4, "DISCARD_PACKET"=5, "NETWORK"=6, "MASK"=7, "PREF_SRC"=8, "GATEWAY"=9, "GATEWAY_STATUS"=10, "CHECK_GATEWAY"=11, "DISTANCE"=12, "TYPE"=13
-      rule 3 line 26 screen=yes record=none flow=none
+      rule 4 line 27 screen=yes record=none flow=none
         pattern "\\A(?:\\s*(?<NUMBER>\\d+)\\s+(?<ACTIVE>.)(?<DYNAMIC>.)(?<PROTOCOL>.)(?<DISCARD_PACKET>.)\\s+;{3}\\s*(?<COMMENT>.*?)\\s*$)"
         captures "NUMBER"=1, "ACTIVE"=2, "DYNAMIC"=3, "PROTOCOL"=4, "DISCARD_PACKET"=5, "COMMENT"=6
-      rule 4 line 27 screen=no record=emit flow=none
+      rule 5 line 28 screen=no record=emit flow=none
         pattern "\\A(?:\\s*dst-address=(?<NETWORK>\\S+)/(?<MASK>\\d{1,2})(?:\\s+pref-src=(?<PREF_SRC>\\S+))?(?:\\s+gateway\\=(?<GATEWAY>\\S+))?(?:\\s+gateway-status=(?<GATEWAY_STATUS>.+?(?=[^\\=]\\S+\\=)))?.*?(?:\\s+check-gateway=(?<CHECK_GATEWAY>\\S+))?\\s+distance=(?<DISTANCE>\\d+).*?(\\s+ospf-type=(?<TYPE>\\S+))?.*$)"
         captures "NETWORK"=1, "MASK"=2, "PREF_SRC"=3, "GATEWAY"=4, "GATEWAY_STATUS"=5, "CHECK_GATEWAY"=6, "DISTANCE"=7, "TYPE"=8
-      rule 5 line 28 screen=yes record=none flow=none
+      rule 6 line 29 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 6 line 29 screen=yes record=none flow=abort
+      rule 7 line 30 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
-  diagnostics: 2
-    TX0310 Info 25:9
-    TX0310 Info 27:9
+    state 2 "Routes7" rules=12
+      rule 1 line 34 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?:[A-Za-z+*]\\s+-\\s+[A-Z0-9-]+[;,]?\\s*)+$)"
+        captures none
+      rule 2 line 35 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*(?:\\d+\\s+)?[DXIAcsrbodivmyH+]+\\s+(?:dst-address=|;;;))"
+        captures none
+      rule 3 line 36 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+dst-address=(?<NETWORK>\\S+)/(?<MASK>\\d{1,2})(?:\\s+routing-table=\\S+)?(?:\\s+pref-src=(?<PREF_SRC>\\S+))?(?:\\s+gateway=(?<GATEWAY>\\S+))?(?:\\s+immediate-gw=\\S+)?(?:\\s+check-gateway=(?<CHECK_GATEWAY>\\S+))?(?:\\s+distance=(?<DISTANCE>\\d+))?(?:\\s+[a-z-]+=\\S+)*\\s*$)"
+        captures "NETWORK"=1, "MASK"=2, "PREF_SRC"=3, "GATEWAY"=4, "CHECK_GATEWAY"=5, "DISTANCE"=6
+      rule 4 line 37 screen=no record=none flow=none
+        pattern "\\A(?:\\s*(?:(?<NUMBER>\\d+)\\s+)?(?:(?=D)(?<DYNAMIC>.))?[XI]?(?:(?=A)(?<ACTIVE>.))?(?:(?=[csrbodivmy])(?<PROTOCOL>.))?H?\\+?\\s+dst-address=(?<NETWORK>\\S+)/(?<MASK>\\d{1,2})(?:\\s+routing-table=\\S+)?(?:\\s+pref-src=(?<PREF_SRC>\\S+))?(?:\\s+gateway=(?<GATEWAY>\\S+))?(?:\\s+immediate-gw=\\S+)?(?:\\s+check-gateway=(?<CHECK_GATEWAY>\\S+))?(?:\\s+distance=(?<DISTANCE>\\d+))?(?:\\s+[a-z-]+=\\S+)*\\s*$)"
+        captures "NUMBER"=1, "DYNAMIC"=2, "ACTIVE"=3, "PROTOCOL"=4, "NETWORK"=5, "MASK"=6, "PREF_SRC"=7, "GATEWAY"=8, "CHECK_GATEWAY"=9, "DISTANCE"=10
+      rule 5 line 38 screen=no record=none flow=none
+        pattern "\\A(?:\\s*(?:(?<NUMBER>\\d+)\\s+)?(?:(?=D)(?<DYNAMIC>.))?[XI]?(?:(?=A)(?<ACTIVE>.))?(?:(?=[csrbodivmy])(?<PROTOCOL>.))?H?\\+?\\s+;{3}\\s*(?<COMMENT>.*?)\\s*$)"
+        captures "NUMBER"=1, "DYNAMIC"=2, "ACTIVE"=3, "PROTOCOL"=4, "COMMENT"=5
+      rule 6 line 39 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 7 line 41 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?pref-src=(?<PREF_SRC>\\S+))"
+        captures "PREF_SRC"=1
+      rule 8 line 42 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?gateway=(?<GATEWAY>\\S+))"
+        captures "GATEWAY"=1
+      rule 9 line 43 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?check-gateway=(?<CHECK_GATEWAY>\\S+))"
+        captures "CHECK_GATEWAY"=1
+      rule 10 line 44 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s+(?:.*\\s)?distance=(?<DISTANCE>\\d+))"
+        captures "DISTANCE"=1
+      rule 11 line 45 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+[a-z-]+=)"
+        captures none
+      rule 12 line 46 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+  diagnostics: 4
+    TX0310 Info 26:9
+    TX0310 Info 28:9
+    TX0310 Info 37:9
+    TX0310 Info 38:9
 
 template mikrotik_routeros_ip_route_print_terse
   result: succeeded
@@ -1336,7 +1515,7 @@ template mikrotik_routeros_ip_route_print_terse_without-paging
   keys: none
   fields: 19
     field 1 "INDEX" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 2 "FLAGS" pattern "[XADCSrbomBUP ]{4}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "FLAGS" pattern "[XADCSrbomBUP ]{4}|[DXIAcsrbodivmyH+]{1,6}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 3 "COMMENT" pattern ".*?(?=(?:[^=]\\S+=)|\\s*$)" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 4 "DESTINATION_ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 5 "DESTINATION_ADDRESS_SUBNET" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
@@ -1357,7 +1536,7 @@ template mikrotik_routeros_ip_route_print_terse_without-paging
   states: 1
     state 1 "Start" rules=3
       rule 1 line 29 screen=no record=emit flow=none
-        pattern "\\A(?:\\s*(?<INDEX>\\d+)\\s+(?<FLAGS>[XADCSrbomBUP ]{4})(?:\\s+comment=(?<COMMENT>.*?(?=(?:[^=]\\S+=)|\\s*$)))?\\s+dst-address=(?<DESTINATION_ADDRESS>\\S+)/(?<DESTINATION_ADDRESS_SUBNET>\\d+)(?:\\s+type=(?<TYPE>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+routing-table=(?<ROUTING_TABLE>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+pref-src=(?<PREF_SRC>\\S+?))?(?:\\s+gateway=(?<GATEWAY>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+gateway-status=(?<GATEWAY_STATUS>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+immediate-gw=(?<IMMEDIATE_GW>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+check-gateway=(?<CHECK_GATEWAY>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+distance=(?<DISTANCE>\\d+))?(?:\\s+scope=(?<SCOPE>\\d+))?(?:\\s+target-scope=(?<TARGET_SCOPE>\\d+))?(?:\\s+vrf-interface=(?<VRF_INTERFACE>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+suppress-hw-offload=(?<SUPPRESS_HW_OFFLOAD>yes|no))?(?:\\s+local-address=(?<LOCAL_ADDRESS>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+routing-mark=(?<ROUTING_MARK>.*?(?=(?:[^=]\\S+=)|\\s*$)))?\\s*$)"
+        pattern "\\A(?:\\s*(?:(?<INDEX>\\d+)\\s+)?(?<FLAGS>[XADCSrbomBUP ]{4}|[DXIAcsrbodivmyH+]{1,6})(?:\\s+comment=(?<COMMENT>.*?(?=(?:[^=]\\S+=)|\\s*$)))?\\s+dst-address=(?<DESTINATION_ADDRESS>\\S+)/(?<DESTINATION_ADDRESS_SUBNET>\\d+)(?:\\s+type=(?<TYPE>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+routing-table=(?<ROUTING_TABLE>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+pref-src=(?<PREF_SRC>\\S+?))?(?:\\s+gateway=(?<GATEWAY>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+gateway-status=(?<GATEWAY_STATUS>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+immediate-gw=(?<IMMEDIATE_GW>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+check-gateway=(?<CHECK_GATEWAY>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+distance=(?<DISTANCE>\\d+))?(?:\\s+scope=(?<SCOPE>\\d+))?(?:\\s+target-scope=(?<TARGET_SCOPE>\\d+))?(?:\\s+vrf-interface=(?<VRF_INTERFACE>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+suppress-hw-offload=(?<SUPPRESS_HW_OFFLOAD>yes|no))?(?:\\s+local-address=(?<LOCAL_ADDRESS>.+?(?=(?:[^=]\\S+=)|\\s*$)))?(?:\\s+routing-mark=(?<ROUTING_MARK>.*?(?=(?:[^=]\\S+=)|\\s*$)))?\\s*$)"
         captures "INDEX"=1, "FLAGS"=2, "COMMENT"=3, "DESTINATION_ADDRESS"=4, "DESTINATION_ADDRESS_SUBNET"=5, "TYPE"=6, "ROUTING_TABLE"=7, "PREF_SRC"=8, "GATEWAY"=9, "GATEWAY_STATUS"=10, "IMMEDIATE_GW"=11, "CHECK_GATEWAY"=12, "DISTANCE"=13, "SCOPE"=14, "TARGET_SCOPE"=15, "VRF_INTERFACE"=16, "SUPPRESS_HW_OFFLOAD"=17, "LOCAL_ADDRESS"=18, "ROUTING_MARK"=19
       rule 2 line 30 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
@@ -1401,36 +1580,64 @@ template mikrotik_routeros_ipv6_neighbor_print_without-paging
 template mikrotik_routeros_log_print_detail_without-paging
   result: succeeded
   at-end: emit
-  rules: 5
+  rules: 14
   backtracking-rules: 0
   keys: none
   fields: 10
-    field 1 "MONTH" pattern "\\w{3}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 1 "MONTH" pattern "\\w{3}|\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 2 "DAY" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 3 "YEAR" pattern "\\d{4}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 4 "HOUR" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 5 "MINUTE" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 6 "SECOND" pattern "\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 7 "TOPIC" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 8 "MESSAGE" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 9 "DATETIME" pattern "(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "MESSAGE" pattern ".+?" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 9 "DATETIME" pattern "(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 10 "WHOLE_MESSAGE" pattern ".+?" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=1
-      rule 1 line 22 screen=yes record=none flow=goto "LogMessages"
-        pattern "\\A(?:\\s*time=(?<DATETIME>(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2})\\s+(?<WHOLE_MESSAGE>.+?)\\s*$)"
+  states: 3
+    state 1 "Start" rules=3
+      rule 1 line 22 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s*time=(?<DATETIME>(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s+topics=)"
+        captures "DATETIME"=1
+      rule 2 line 23 screen=yes record=none flow=goto "Entries7"
+        pattern "\\A(?:\\s*time=(?<YEAR>\\d{4})-(?<MONTH>\\w{3}|\\d{2})-(?<DAY>\\d{2})\\s+(?<HOUR>\\d{2}):(?<MINUTE>\\d{2}):(?<SECOND>\\d{2})\\s+topics=(?<TOPIC>\\S+)(?:\\s+message=\"(?<MESSAGE>.+?)\")?(?:\\s+extra-info=\".*\")?\\s*$)"
+        captures "YEAR"=1, "MONTH"=2, "DAY"=3, "HOUR"=4, "MINUTE"=5, "SECOND"=6, "TOPIC"=7, "MESSAGE"=8
+      rule 3 line 25 screen=yes record=none flow=goto "LogMessages"
+        pattern "\\A(?:\\s*time=(?<DATETIME>(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s+(?<WHOLE_MESSAGE>.+?)\\s*$)"
         captures "DATETIME"=1, "WHOLE_MESSAGE"=2
-    state 2 "LogMessages" rules=4
-      rule 1 line 26 screen=yes record=none flow=fall-through
-        pattern "\\A(?:\\s*time=(?<DATETIME>(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2})\\s+(?<WHOLE_MESSAGE>.+?)\\s*$)"
-        captures "DATETIME"=1, "WHOLE_MESSAGE"=2
-      rule 2 line 28 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*time=((?<MONTH>\\w{3})/(?<DAY>\\d{2})(/(?<YEAR>\\d{4}))?\\s+)?(?<HOUR>\\d{2}):(?<MINUTE>\\d{2}):(?<SECOND>\\d{2})\\s+topics=(?<TOPIC>\\S+)\\s+message=\\\"(?<MESSAGE>.+)\\\"\\s*$)"
-        captures "MONTH"=1, "DAY"=2, "YEAR"=3, "HOUR"=4, "MINUTE"=5, "SECOND"=6, "TOPIC"=7, "MESSAGE"=8
-      rule 3 line 29 screen=yes record=none flow=none
+    state 2 "Entries7" rules=7
+      rule 1 line 29 screen=yes record=emit flow=fall-through
+        pattern "\\A(?:\\s*time=)"
+        captures none
+      rule 2 line 30 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s*time=(?<DATETIME>(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}))"
+        captures "DATETIME"=1
+      rule 3 line 31 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*time=(?<YEAR>\\d{4})-(?<MONTH>\\w{3}|\\d{2})-(?<DAY>\\d{2})\\s+(?<HOUR>\\d{2}):(?<MINUTE>\\d{2}):(?<SECOND>\\d{2})\\s+topics=(?<TOPIC>\\S+)(?:\\s+message=\"(?<MESSAGE>.+?)\")?(?:\\s+extra-info=\".*\")?\\s*$)"
+        captures "YEAR"=1, "MONTH"=2, "DAY"=3, "HOUR"=4, "MINUTE"=5, "SECOND"=6, "TOPIC"=7, "MESSAGE"=8
+      rule 4 line 32 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+message=\"(?<MESSAGE>.+?)\"(?:\\s+extra-info=\".*\")?\\s*$)"
+        captures "MESSAGE"=1
+      rule 5 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s+extra-info=\".*\"\\s*$)"
+        captures none
+      rule 6 line 34 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 4 line 30 screen=yes record=none flow=abort
+      rule 7 line 35 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "LogMessages" rules=4
+      rule 1 line 39 screen=yes record=none flow=fall-through
+        pattern "\\A(?:\\s*time=(?<DATETIME>(\\w{3}/\\d{2}(/\\d{4})?\\s+)?\\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s+(?<WHOLE_MESSAGE>.+?)\\s*$)"
+        captures "DATETIME"=1, "WHOLE_MESSAGE"=2
+      rule 2 line 41 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*time=((?<MONTH>\\w{3}|\\d{2})/(?<DAY>\\d{2})(/(?<YEAR>\\d{4}))?\\s+)?(?<HOUR>\\d{2}):(?<MINUTE>\\d{2}):(?<SECOND>\\d{2})\\s+topics=(?<TOPIC>\\S+)\\s+message=\\\"(?<MESSAGE>.+?)\\\"\\s*$)"
+        captures "MONTH"=1, "DAY"=2, "YEAR"=3, "HOUR"=4, "MINUTE"=5, "SECOND"=6, "TOPIC"=7, "MESSAGE"=8
+      rule 3 line 42 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 4 line 43 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -1438,7 +1645,7 @@ template mikrotik_routeros_log_print_detail_without-paging
 template mikrotik_routeros_ping
   result: succeeded
   at-end: emit
-  rules: 7
+  rules: 11
   backtracking-rules: 0
   keys: none
   fields: 12
@@ -1446,14 +1653,14 @@ template mikrotik_routeros_ping
     field 2 "HOST" pattern "\\S+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
     field 3 "SIZE" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
     field 4 "TTL" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
-    field 5 "TIME" pattern "\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
+    field 5 "TIME" pattern "\\d+ms\\d+us|\\d+us|\\d+" carry=no backfill=no collect=yes required=no key=no placeholder="None"
     field 6 "STATUS" pattern ".*" carry=no backfill=no collect=yes required=no key=no placeholder="None"
     field 7 "SENT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 8 "RECEIVED" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 9 "PACKET_LOSS" pattern "-?\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 10 "MIN_RTT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 11 "AVG_RTT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 12 "MAX_RTT" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 10 "MIN_RTT" pattern "\\d+ms\\d+us|\\d+us|\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 11 "AVG_RTT" pattern "\\d+ms\\d+us|\\d+us|\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 12 "MAX_RTT" pattern "\\d+ms\\d+us|\\d+us|\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
   states: 2
     state 1 "Start" rules=3
       rule 1 line 22 screen=yes record=none flow=goto "PingsTable"
@@ -1465,17 +1672,29 @@ template mikrotik_routeros_ping
       rule 3 line 24 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
-    state 2 "PingsTable" rules=4
-      rule 1 line 27 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?<SEQ>\\d+)\\s+(?<HOST>\\S+)(?:\\s+(?<SIZE>\\d+))?(?:\\s+(?<TTL>\\d+))?(?:\\s+(?<TIME>\\d+)ms)?(?:\\s+(?<STATUS>.*))?\\s*$)"
+    state 2 "PingsTable" rules=8
+      rule 1 line 28 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<SEQ>\\d+)\\s+(?<HOST>\\S+)\\s+(?<SIZE>\\d+)\\s+(?<TTL>\\d+)\\s+(?<TIME>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?(?:\\s+(?<STATUS>.*))?\\s*$)"
         captures "SEQ"=1, "HOST"=2, "SIZE"=3, "TTL"=4, "TIME"=5, "STATUS"=6
-      rule 2 line 28 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*sent=(?<SENT>\\d+)\\s+received=(?<RECEIVED>\\d+)\\s+packet-loss=(?<PACKET_LOSS>-?\\d+)%(?:\\s+min-rtt=(?<MIN_RTT>\\d+)ms\\s+avg-rtt=(?<AVG_RTT>\\d+)ms\\s+max-rtt=(?<MAX_RTT>\\d+)ms)?\\s*$)"
+      rule 2 line 29 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<SEQ>\\d+)\\s+(?<HOST>\\S+)(?:\\s+(?<SIZE>\\d+))?(?:\\s+(?<TTL>\\d+))?(?:\\s+(?<TIME>\\d+ms\\d+us|\\d+us|\\d+)ms)?(?:\\s+(?<STATUS>.*))?\\s*$)"
+        captures "SEQ"=1, "HOST"=2, "SIZE"=3, "TTL"=4, "TIME"=5, "STATUS"=6
+      rule 3 line 30 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*sent=(?<SENT>\\d+)\\s+received=(?<RECEIVED>\\d+)\\s+packet-loss=(?<PACKET_LOSS>-?\\d+)%(?:\\s+min-rtt=(?<MIN_RTT>\\d+ms\\d+us|\\d+us|\\d+)ms\\s+avg-rtt=(?<AVG_RTT>\\d+ms\\d+us|\\d+us|\\d+)ms\\s+max-rtt=(?<MAX_RTT>\\d+ms\\d+us|\\d+us|\\d+)ms)?\\s*$)"
         captures "SENT"=1, "RECEIVED"=2, "PACKET_LOSS"=3, "MIN_RTT"=4, "AVG_RTT"=5, "MAX_RTT"=6
-      rule 3 line 29 screen=yes record=none flow=none
+      rule 4 line 31 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*sent=(?<SENT>\\d+)\\s+received=(?<RECEIVED>\\d+)\\s+packet-loss=(?<PACKET_LOSS>-?\\d+)%\\s+min-rtt=(?<MIN_RTT>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?\\s+avg-rtt=(?<AVG_RTT>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?\\s+max-rtt=(?<MAX_RTT>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?\\s*$)"
+        captures "SENT"=1, "RECEIVED"=2, "PACKET_LOSS"=3, "MIN_RTT"=4, "AVG_RTT"=5, "MAX_RTT"=6
+      rule 5 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*sent=(?<SENT>\\d+)\\s+received=(?<RECEIVED>\\d+)\\s+packet-loss=(?<PACKET_LOSS>-?\\d+)%\\s+min-rtt=(?<MIN_RTT>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?\\s+avg-rtt=(?<AVG_RTT>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?\\s*$)"
+        captures "SENT"=1, "RECEIVED"=2, "PACKET_LOSS"=3, "MIN_RTT"=4, "AVG_RTT"=5
+      rule 6 line 34 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*max-rtt=(?<MAX_RTT>\\d+ms\\d+us|\\d+us|\\d+)(?:ms)?\\s*$)"
+        captures "MAX_RTT"=1
+      rule 7 line 35 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 4 line 30 screen=yes record=none flow=abort
+      rule 8 line 36 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -1706,7 +1925,7 @@ template mikrotik_routeros_snmp_community_print_without-paging
   states: 2
     state 1 "Start" rules=1
       rule 1 line 17 screen=yes record=none flow=goto "SNMPCommunitiesTable"
-        pattern "\\A(?:\\s#\\s+NAME\\s+ADDRESSES\\s+SECURITY\\s+READ-ACCESS\\s+WRITE-ACCESS\\s*$)"
+        pattern "\\A(?:\\s*#\\s+NAME\\s+ADDRESSES\\s+SECURITY\\s+READ-ACCESS\\s+WRITE-ACCESS\\s*$)"
         captures none
     state 2 "SNMPCommunitiesTable" rules=3
       rule 1 line 20 screen=yes record=emit flow=none
@@ -1728,7 +1947,7 @@ template mikrotik_routeros_system_clock_print
   keys: none
   fields: 6
     field 1 "TIME" pattern "\\d{2}\\:\\d{2}\\:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 2 "DATE" pattern "[a-z]{3}\\/\\d{2}\\/\\d{4}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "DATE" pattern "[a-z]{3}\\/\\d{2}\\/\\d{4}|\\d{4}-\\d{2}-\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 3 "TIME_ZONE_AUTODETECT" pattern "yes|no" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 4 "TIME_ZONE_NAME" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 5 "GMT_OFFSET" pattern "\\+\\d{2}\\:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
@@ -1739,7 +1958,7 @@ template mikrotik_routeros_system_clock_print
         pattern "\\A(?:\\s*time:\\s+(?<TIME>\\d{2}\\:\\d{2}\\:\\d{2})\\s*$)"
         captures "TIME"=1
       rule 2 line 17 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*date:\\s+(?<DATE>[a-z]{3}\\/\\d{2}\\/\\d{4})\\s*$)"
+        pattern "\\A(?:\\s*date:\\s+(?<DATE>[a-z]{3}\\/\\d{2}\\/\\d{4}|\\d{4}-\\d{2}-\\d{2})\\s*$)"
         captures "DATE"=1
       rule 3 line 18 screen=yes record=none flow=none
         pattern "\\A(?:\\s*time-zone-autodetect:\\s+(?<TIME_ZONE_AUTODETECT>yes|no)\\s*$)"
@@ -1796,7 +2015,7 @@ template mikrotik_routeros_system_resource_print
     field 5 "UPTIME_MINUTES" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 6 "UPTIME_SECONDS" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 7 "VERSION" pattern ".+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 8 "BUILD_TIME" pattern "[A-Za-z]{3}\\/\\d{1,2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 8 "BUILD_TIME" pattern "[A-Za-z]{3}\\/\\d{1,2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 9 "FACTORY_SOFTWARE" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 10 "FREE_MEMORY" pattern "\\d+\\.\\d{1}(K|M|G)iB" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 11 "TOTAL_MEMORY" pattern "\\d+\\.\\d{1}(K|M|G)iB" carry=no backfill=no collect=no required=no key=no placeholder=none
@@ -1824,7 +2043,7 @@ template mikrotik_routeros_system_resource_print
         pattern "\\A(?:\\s*version\\:\\s+(?<VERSION>.+)\\s*$)"
         captures "VERSION"=1
       rule 4 line 36 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*build\\-time\\:\\s+(?<BUILD_TIME>[A-Za-z]{3}\\/\\d{1,2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2})\\s*$)"
+        pattern "\\A(?:\\s*build\\-time\\:\\s+(?<BUILD_TIME>[A-Za-z]{3}\\/\\d{1,2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s*$)"
         captures "BUILD_TIME"=1
       rule 5 line 37 screen=yes record=none flow=none
         pattern "\\A(?:\\s*factory\\-software\\:\\s+(?<FACTORY_SOFTWARE>\\S+)\\s*$)"
@@ -2052,37 +2271,40 @@ template mikrotik_routeros_tool_speed-test_address
 template mikrotik_routeros_user_active_print
   result: succeeded
   at-end: emit
-  rules: 7
+  rules: 8
   backtracking-rules: 0
   keys: none
   fields: 5
     field 1 "ID" pattern "\\d+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 2 "WHEN" pattern "[a-z]{3}/\\d{1,2}/\\d{4}\\s+\\d{1,2}:\\d{1,2}:\\d{1,2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+    field 2 "WHEN" pattern "[a-z]{3}/\\d{1,2}/\\d{4}\\s+\\d{1,2}:\\d{1,2}:\\d{1,2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 3 "NAME" pattern "[a-zA-Z0-9*_.@]+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 4 "ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 5 "VIA" pattern "local|telnet|ssh|winbox|api|web|tikapp|ftp|dude" carry=no backfill=no collect=no required=no key=no placeholder=none
   states: 2
-    state 1 "Start" rules=4
+    state 1 "Start" rules=5
       rule 1 line 15 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Columns:\\s+WHEN,\\s+NAME,\\s+ADDRESS,\\s+VIA\\s*$)"
+        captures none
+      rule 2 line 16 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Flags:\\s+R\\s+-\\s+radius,\\s+M\\s+-\\s+by-romon\\s*$)"
         captures none
-      rule 2 line 16 screen=yes record=none flow=goto "ActiveUsersTable"
+      rule 3 line 17 screen=yes record=none flow=goto "ActiveUsersTable"
         pattern "\\A(?:\\s*#\\s+WHEN\\s+NAME\\s+ADDRESS\\s+VIA\\s*$)"
         captures none
-      rule 3 line 17 screen=yes record=none flow=none
+      rule 4 line 18 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 4 line 18 screen=yes record=none flow=abort
+      rule 5 line 19 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
     state 2 "ActiveUsersTable" rules=3
-      rule 1 line 21 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?<WHEN>[a-z]{3}/\\d{1,2}/\\d{4}\\s+\\d{1,2}:\\d{1,2}:\\d{1,2})\\s+(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<ADDRESS>\\S+)\\s+(?<VIA>local|telnet|ssh|winbox|api|web|tikapp|ftp|dude)\\s*$)"
+      rule 1 line 22 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?<WHEN>[a-z]{3}/\\d{1,2}/\\d{4}\\s+\\d{1,2}:\\d{1,2}:\\d{1,2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s+(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<ADDRESS>\\S+)\\s+(?<VIA>local|telnet|ssh|winbox|api|web|tikapp|ftp|dude)\\s*$)"
         captures "ID"=1, "WHEN"=2, "NAME"=3, "ADDRESS"=4, "VIA"=5
-      rule 2 line 22 screen=yes record=none flow=none
+      rule 2 line 23 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 3 line 23 screen=yes record=none flow=abort
+      rule 3 line 24 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0
@@ -2090,7 +2312,7 @@ template mikrotik_routeros_user_active_print
 template mikrotik_routeros_user_print
   result: succeeded
   at-end: emit
-  rules: 9
+  rules: 16
   backtracking-rules: 0
   keys: none
   fields: 6
@@ -2099,35 +2321,57 @@ template mikrotik_routeros_user_print
     field 3 "NAME" pattern "[a-zA-Z0-9*_.@]+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 4 "GROUP" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
     field 5 "ADDRESS" pattern "\\S+" carry=no backfill=no collect=no required=no key=no placeholder=none
-    field 6 "LAST_LOGGED_IN" pattern "[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2}" carry=no backfill=no collect=no required=no key=no placeholder=none
-  states: 2
-    state 1 "Start" rules=4
+    field 6 "LAST_LOGGED_IN" pattern "[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}" carry=no backfill=no collect=no required=no key=no placeholder=none
+  states: 3
+    state 1 "Start" rules=7
       rule 1 line 16 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Flags:\\s+X\\s+-\\s+disabled\\s*$)"
         captures none
       rule 2 line 17 screen=yes record=none flow=goto "UsersTable"
         pattern "\\A(?:\\s*#\\s+NAME\\s+GROUP\\s+ADDRESS\\s+LAST-LOGGED-IN\\s*$)"
         captures none
-      rule 3 line 18 screen=yes record=none flow=none
+      rule 3 line 19 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Flags:\\s+(?:[A-Z]\\s+-\\s+[A-Z]+[;,]?\\s*)+$)"
+        captures none
+      rule 4 line 20 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*Columns:\\s+NAME,\\s+GROUP,(?:\\s+ADDRESS,)?\\s+LAST-LOGGED-IN,\\s+INACTIVITY-POLICY\\s*$)"
+        captures none
+      rule 5 line 21 screen=yes record=none flow=goto "UsersTable7"
+        pattern "\\A(?:\\s*#\\s+NAME\\s+GROUP(?:\\s+ADDRESS)?\\s+LAST-LOGGED-IN\\s+INACTIVITY-POLICY\\s*$)"
+        captures none
+      rule 6 line 22 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 4 line 19 screen=yes record=none flow=abort
+      rule 7 line 23 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
-    state 2 "UsersTable" rules=5
-      rule 1 line 22 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<GROUP>\\S+)\\s+(?:(?<ADDRESS>\\S+))?\\s+(?<LAST_LOGGED_IN>[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2})\\s*$)"
+    state 2 "UsersTable7" rules=4
+      rule 1 line 26 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*;;;\\s+(?<COMMENT>.*)\\s*$)"
+        captures "COMMENT"=1
+      rule 2 line 27 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?:[XE]+\\s+)?(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<GROUP>\\S+)(?:\\s+(?<ADDRESS>\\S+))?(?:\\s+(?<LAST_LOGGED_IN>[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}))?\\s+\\S+\\s*$)"
         captures "ID"=1, "NAME"=2, "GROUP"=3, "ADDRESS"=4, "LAST_LOGGED_IN"=5
-      rule 2 line 23 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+;;;\\s+(?<COMMENT>.*)\\s*$)"
-        captures "ID"=1, "COMMENT"=2
-      rule 3 line 24 screen=yes record=emit flow=none
-        pattern "\\A(?:\\s*(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<GROUP>\\S+)\\s+(?:(?<ADDRESS>\\S+))?\\s+(?<LAST_LOGGED_IN>[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2})\\s*$)"
-        captures "NAME"=1, "GROUP"=2, "ADDRESS"=3, "LAST_LOGGED_IN"=4
-      rule 4 line 25 screen=yes record=none flow=none
+      rule 3 line 28 screen=yes record=none flow=none
         pattern "\\A(?:\\s*$)"
         captures none
-      rule 5 line 26 screen=yes record=none flow=abort
+      rule 4 line 29 screen=yes record=none flow=abort
+        pattern "\\A(?:.)"
+        captures none
+    state 3 "UsersTable" rules=5
+      rule 1 line 32 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<GROUP>\\S+)\\s+(?:(?<ADDRESS>\\S+))?\\s+(?<LAST_LOGGED_IN>[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s*$)"
+        captures "ID"=1, "NAME"=2, "GROUP"=3, "ADDRESS"=4, "LAST_LOGGED_IN"=5
+      rule 2 line 33 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*(?<ID>\\d+)\\s+;;;\\s+(?<COMMENT>.*)\\s*$)"
+        captures "ID"=1, "COMMENT"=2
+      rule 3 line 34 screen=yes record=emit flow=none
+        pattern "\\A(?:\\s*(?<NAME>[a-zA-Z0-9*_.@]+)\\s+(?<GROUP>\\S+)\\s+(?:(?<ADDRESS>\\S+))?\\s+(?<LAST_LOGGED_IN>[a-z]{3}/\\d{1,2}/\\d{4} \\d{1,2}:\\d{1,2}:\\d{1,2}|\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s*$)"
+        captures "NAME"=1, "GROUP"=2, "ADDRESS"=3, "LAST_LOGGED_IN"=4
+      rule 4 line 35 screen=yes record=none flow=none
+        pattern "\\A(?:\\s*$)"
+        captures none
+      rule 5 line 36 screen=yes record=none flow=abort
         pattern "\\A(?:.)"
         captures none
   diagnostics: 0

@@ -11,9 +11,9 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Vendored templates">
-		<!-- The folder holds the converted templates of the platform (templates, catalog, licence, version, platform file) and no code. A file is embedded as templates/<name>, which the pack of the package reads through EmbeddedTemplateSource. The git attributes file of the folder is not embedded. -->
+		<!-- The folder holds the converted templates of the platform (templates, catalog, licence, version, platform file) and no code. A file is embedded as templates/<name>, which the pack of the package reads through EmbeddedTemplateSource. The git attributes file of the folder is not embedded, and neither is LOCAL_TEMPLATES, the list of the templates changed by hand. -->
 		<None Remove="templates\**" />
-		<EmbeddedResource Include="templates\**" Exclude="templates\**\.gitattributes" LogicalName="templates/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+		<EmbeddedResource Include="templates\**" Exclude="templates\**\.gitattributes;templates\LOCAL_TEMPLATES" LogicalName="templates/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
 	</ItemGroup>
 
 	<ItemGroup>

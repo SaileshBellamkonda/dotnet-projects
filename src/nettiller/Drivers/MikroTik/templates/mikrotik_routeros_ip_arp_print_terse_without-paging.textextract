@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_ip_arp_print_terse_without-paging.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (the keys status and vrf, which are read past).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -13,6 +13,6 @@ field INTERFACE `\S+`
 field PUBLISHED `yes|no`
 
 state Start
-  match `\s*{{INDEX}}(?:\s+{{FLAGS}})?\s+address={{ADDRESS}}\s+mac-address={{MAC_ADDRESS}}\s+interface={{INTERFACE}}\s+published={{PUBLISHED}}\s*$` then emit
+  match `\s*{{INDEX}}(?:\s+{{FLAGS}})?\s+address={{ADDRESS}}\s+mac-address={{MAC_ADDRESS}}\s+interface={{INTERFACE}}\s+published={{PUBLISHED}}(?:\s+status=\S+)?(?:\s+vrf=\S+)?\s*$` then emit
   match `\s*$`
   match `.` then abort

@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_interface_print_brief.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (the legend and the columns of RouterOS 7.23).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -19,6 +19,16 @@ field MAC_ADDRESS `[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}`
 state Start
   match `\s*Flags:\s+D\s+-\s+dynamic,\s+X\s+-\s+disabled,\s+R\s+-\s+running,\s+S\s+-\s+slave\s*$`
   match `\s*#\s+NAME\s+TYPE\s+ACTUAL-MTU\s+L2MTU\s+MAX-L2MTU\s+MAC-ADDRESS\s*$` then goto IfaceTable
+  # RouterOS 7.23: the legend names the flags that occur, and the columns are others.
+  match `\s*Flags:\s+(?:[A-Z]\s+-\s+[A-Z]+[;,]?\s*)+$`
+  match `\s*Columns:\s+NAME,\s+TYPE,\s+ACTUAL-MTU(?:,\s+L2MTU)?,\s+MAC-ADDRESS\s*$`
+  match `\s*#\s+NAME\s+TYPE\s+ACTUAL-MTU(?:\s+L2MTU)?\s+MAC-ADDRESS\s*$` then goto IfaceTable7
+  match `\s*$`
+  match `.` then abort
+
+state IfaceTable7
+  match `\s*;;;.*$`
+  match `\s*{{ID}}(?:\s+{{DYNAMIC}})?(?:\s*{{STATUS}})?(?:\s*I)?(?:\s*{{SLAVE}})?\s+{{NAME}}\s+{{TYPE}}(?:\s+{{ACTUAL_MTU}})?(?:\s+{{L2MTU}})?(?:\s+{{MAC_ADDRESS}})?\s*$` then emit
   match `\s*$`
   match `.` then abort
 

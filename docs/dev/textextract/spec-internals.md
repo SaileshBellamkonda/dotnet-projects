@@ -227,7 +227,9 @@ converter, never by hand: the refresh script (§12.7) passes it a platform file 
   a collection.
 - **Contents.** Every folder holds its `*.textextract` templates, the catalog `index.textextract-catalog`, `LICENSE` (the
   upstream licence statement, copied byte for byte), `NTC_TEMPLATES_VERSION` (`v9.3.0`), its platform file and a
-  `.gitattributes` with `* -text`, which the converter neither writes nor deletes. The licence and the version are the same
+  `.gitattributes` with `* -text`, which the converter neither writes nor deletes. A folder with templates that were
+  changed by hand also holds their list, `LOCAL_TEMPLATES`
+  ([locally changed templates](../nettiller/adding-a-driver.md)). The licence and the version are the same
   in all nine folders. The folders hold 549 templates and 544 entries, about 1.1 MB; the whole collection is 979 templates
   and 970 entries (982 files). Converting the whole collection, as the converter does before it filters, reports 0 errors,
   9 warnings and 66 infos.
@@ -237,7 +239,7 @@ converter, never by hand: the refresh script (§12.7) passes it a platform file 
   while a registered device type lists it, §12.4), or converts the platforms it
   needs with the converter application and a platform file of its own ([converter §4](converter-spec.md#4-the-converter-application-and-the-bundle)).
 - **Notice header.** Every converted file starts with the change notice of §10: the source file and release, the statement
-  that it was converted to the TextExtract syntax and is otherwise unmodified (the second line of a catalog also says that
+  that it was converted to the TextExtract syntax and is otherwise unmodified, or what was changed by hand (the second line of a catalog also says that
   the entries of the platforms not in the platform file were removed), the Apache License 2.0 with the address of its
   text, and the pointer to the `LICENSE` file shipped beside the templates.
 - **Byte for byte.** The files are kept exactly as the converter writes them (UTF-8 without byte-order mark, LF line ends, a
@@ -285,6 +287,7 @@ The bundle is upgraded to a new release of the collection with `scripts/pwsh/Syn
    dotnet test --project test/foundation/TextExtract/TextExtract.Tests.csproj -c Release -- --filter-namespace GoldBull.TextExtract.Conformance
    dotnet test --project test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj -c Release
    dotnet test --project test/nettiller/Drivers/NetTiller.Drivers.Tests.csproj -c Release
+   dotnet test --project test/nettiller/Drivers/MikroTik/NetTiller.Drivers.MikroTik.Tests.csproj -c Release
    dotnet test --project test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj -c Release
    dotnet test --project test/architecture/Architecture.Tests.csproj -c Release
    ```
@@ -294,7 +297,7 @@ The bundle is upgraded to a new release of the collection with `scripts/pwsh/Syn
    `Collection/RealCollectionTests`: it converts the checkout that the variable names into a temporary directory twice:
    without a platform file, which must convert the whole collection (979 templates) and whose output holds the committed
    folders as its kept part, and with one platform file that joins the lines of the ten platform files of the repository,
-   whose templates, `LICENSE` and version file must equal those of the nine folders byte for byte and whose catalog must hold
+   whose templates (those listed in a `LOCAL_TEMPLATES` aside), `LICENSE` and version file must equal those of the nine folders byte for byte and whose catalog must hold
    exactly the entries of their catalogs ([converter §4](converter-spec.md#4-the-converter-application-and-the-bundle)). It is skipped when the variable is not set. Every fixture has to
    pass; there are no waivers (§11). The last compares every vendor folder with its recorded content hash: update the
    entries of `ProductNameAllowList` in the change that refreshes the folders.

@@ -1,25 +1,38 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_log_print_detail_without-paging.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (a date as yyyy-mm-dd and an entry wrapped over several lines).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
 textextract 1
 
-field MONTH `\w{3}`
+field MONTH `\w{3}|\d{2}`
 field DAY `\d{2}`
 field YEAR `\d{4}`
 field HOUR `\d{2}`
 field MINUTE `\d{2}`
 field SECOND `\d{2}`
 field TOPIC `\S+`
-field MESSAGE `.+`
+field MESSAGE `.+?`
 # Aggregating values
-field DATETIME `(\w{3}/\d{2}(/\d{4})?\s+)?\d{2}:\d{2}:\d{2}`
+field DATETIME `(\w{3}/\d{2}(/\d{4})?\s+)?\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`
 field WHOLE_MESSAGE `.+?`
 
 state Start
+  # RouterOS 7.23 writes the date with the year first. Such an entry has no WHOLE_MESSAGE, which would be its first line only.
+  match `\s*time={{DATETIME}}\s+topics=` then fall-through
+  match `\s*time={{YEAR}}-{{MONTH}}-{{DAY}}\s+{{HOUR}}:{{MINUTE}}:{{SECOND}}\s+topics={{TOPIC}}(?:\s+message="{{MESSAGE}}")?(?:\s+extra-info=".*")?\s*$` then goto Entries7
   # Check the general structure to skip all the data that are not log messages
   match `\s*time={{DATETIME}}\s+{{WHOLE_MESSAGE}}\s*$` then goto LogMessages
+
+# At 80 columns an entry is wrapped over several lines, so it is closed by the next one.
+state Entries7
+  match `\s*time=` then emit, fall-through
+  match `\s*time={{DATETIME}}` then fall-through
+  match `\s*time={{YEAR}}-{{MONTH}}-{{DAY}}\s+{{HOUR}}:{{MINUTE}}:{{SECOND}}\s+topics={{TOPIC}}(?:\s+message="{{MESSAGE}}")?(?:\s+extra-info=".*")?\s*$`
+  match `\s+message="{{MESSAGE}}"(?:\s+extra-info=".*")?\s*$`
+  match `\s+extra-info=".*"\s*$`
+  match `\s*$`
+  match `.` then abort
 
 state LogMessages
   # Here we do more general parsing to get the log messages' time and text as a whole

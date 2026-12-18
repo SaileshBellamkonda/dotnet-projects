@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_ping.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (times with microseconds, kept as printed, and a summary wrapped over two lines).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -9,14 +9,14 @@ field SEQ `\d+` collect placeholder "None"
 field HOST `\S+` collect placeholder "None"
 field SIZE `\d+` collect placeholder "None"
 field TTL `\d+` collect placeholder "None"
-field TIME `\d+` collect placeholder "None"
+field TIME `\d+ms\d+us|\d+us|\d+` collect placeholder "None"
 field STATUS `.*` collect placeholder "None"
 field SENT `\d+`
 field RECEIVED `\d+`
 field PACKET_LOSS `-?\d+`
-field MIN_RTT `\d+`
-field AVG_RTT `\d+`
-field MAX_RTT `\d+`
+field MIN_RTT `\d+ms\d+us|\d+us|\d+`
+field AVG_RTT `\d+ms\d+us|\d+us|\d+`
+field MAX_RTT `\d+ms\d+us|\d+us|\d+`
 
 state Start
   match `\s*SEQ\s+HOST\s+SIZE\s+TTL\s+TIME\s+STATUS\s*$` then goto PingsTable
@@ -24,7 +24,13 @@ state Start
   match `.` then abort
 
 state PingsTable
+  # RouterOS 7.23 gives a time as 6ms305us, which is kept as printed; a whole number of milliseconds is its number, as before.
+  match `\s*{{SEQ}}\s+{{HOST}}\s+{{SIZE}}\s+{{TTL}}\s+{{TIME}}(?:ms)?(?:\s+{{STATUS}})?\s*$`
   match `\s*{{SEQ}}\s+{{HOST}}(?:\s+{{SIZE}})?(?:\s+{{TTL}})?(?:\s+{{TIME}}ms)?(?:\s+{{STATUS}})?\s*$`
   match `\s*sent={{SENT}}\s+received={{RECEIVED}}\s+packet-loss={{PACKET_LOSS}}%(?:\s+min-rtt={{MIN_RTT}}ms\s+avg-rtt={{AVG_RTT}}ms\s+max-rtt={{MAX_RTT}}ms)?\s*$` then emit
+  match `\s*sent={{SENT}}\s+received={{RECEIVED}}\s+packet-loss={{PACKET_LOSS}}%\s+min-rtt={{MIN_RTT}}(?:ms)?\s+avg-rtt={{AVG_RTT}}(?:ms)?\s+max-rtt={{MAX_RTT}}(?:ms)?\s*$` then emit
+  # At 80 columns the summary is wrapped before max-rtt.
+  match `\s*sent={{SENT}}\s+received={{RECEIVED}}\s+packet-loss={{PACKET_LOSS}}%\s+min-rtt={{MIN_RTT}}(?:ms)?\s+avg-rtt={{AVG_RTT}}(?:ms)?\s*$`
+  match `\s*max-rtt={{MAX_RTT}}(?:ms)?\s*$` then emit
   match `\s*$`
   match `.` then abort
