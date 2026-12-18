@@ -89,8 +89,9 @@ public static class UiShellServerWebApplicationExtensions
 		RazorComponentsEndpointConventionBuilder pages = app.MapRazorComponents<TDocument>();
 
 		// Interactive server mode: the framework answers a page with frame-ancestors 'self' of its own, which would stand in for the policy of the security
-		// headers, so it is left out when that policy is sent; the policy carries frame-ancestors itself.
-		bool ownPolicy = app.Services.GetRequiredService<IOptions<UiSecurityHeadersOptions>>().Value is { Enabled: true, ContentSecurityPolicy.Length: > 0 };
+		// headers, so it is left out when that policy is sent and carries frame-ancestors itself.
+		bool ownPolicy = app.Services.GetRequiredService<IOptions<UiSecurityHeadersOptions>>().Value is { Enabled: true, ContentSecurityPolicy: { } policy }
+			&& UiSecurityHeadersMiddleware.HasFrameAncestors(policy);
 
 		if (inBrowser)
 		{

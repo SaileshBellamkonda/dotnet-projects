@@ -252,6 +252,26 @@ public sealed class UiSecurityHeadersTests
 		Assert.Null(seen);
 	}
 
+	[Theory]
+	[InlineData("default-src 'self'", true)]
+	[InlineData("default-src 'self'; Frame-Ancestors https://portal.test", false)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AnInteractivePage_KeepsTheFrameworkFrameAncestors_UnlessThePolicyCarriesItsOwn(string policy, bool frameworkDirective)
+	{
+		await using SignInTestHost host = await SignInTestHost.StartAsync(services: services => services.PostConfigure<UiSecurityHeadersOptions>(options =>
+		{
+			options.ContentSecurityPolicy = policy;
+			options.FrameOptions = string.Empty;
+		})).ConfigureAwait(true);
+		using HttpClient client = host.App.GetTestClient();
+
+		using HttpResponseMessage response = await client.GetAsync(new Uri("/prefix-probe", UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		string[] policies = [.. response.Headers.GetValues("Content-Security-Policy")];
+		Assert.Contains(policy, policies);
+		Assert.Equal(frameworkDirective, policies.Contains("frame-ancestors 'self'"));
+	}
+
 	private static async Task<WebApplication> StartAsync(string environment, params (string Key, string? Value)[] settings)
 		=> await StartCoreAsync(environment, endpoint: null, settings).ConfigureAwait(true);
 

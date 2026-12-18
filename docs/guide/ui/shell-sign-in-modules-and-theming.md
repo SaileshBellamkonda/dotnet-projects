@@ -72,8 +72,9 @@ builder.Services.AddUiShellServerDistributedSessions();
   in-process `AddDistributedMemoryCache` shares nothing and loses its entries on a restart, so it starts with one warning.
 - **What is stored.** Per sign-in one entry, `goldbull-ui-session:{id}`, holding the tokens, **encrypted** with the
   data-protection key ring under its own purpose, and one unencrypted index entry per session of the identity provider (a
-  list of sign-in identifiers under a hash of the issuer and the session id, nothing secret), which lets a back-channel
-  logout find the sign-ins of that session on any node.
+  list of sign-in identifiers and their expiry times under a hash of the issuer and the session id, nothing secret), which
+  lets a front-channel sign-out find the sign-ins of that session on any node. The index entry expires with the longest of
+  those sign-ins.
 - **How long.** An entry expires at the earlier of the idle timeout (plus one revalidation interval, because a use is
   written at most once per interval) and the maximum lifetime of the sign-in, so the cache forgets it on its own. Every node
   still enforces the exact timeouts.
@@ -83,6 +84,8 @@ builder.Services.AddUiShellServerDistributedSessions();
 - **When the cache fails.** A failure is logged and never signs a user out of a healthy node, which goes on from its own
   memory. A lost cache means the users sign in again. An entry that cannot be read, because the key ring changed, is logged and
   treated as not found.
+- **When a front-channel sign-out cannot finish.** If the store cannot be searched, or a sign-in cannot be removed from it,
+  `/signout-oidc` answers with status 503 and not with success. The sign-ins of this node have ended all the same.
 - **Your own store.** Implement `IUiSessionPersistence` (`SaveAsync`, `LoadAsync`, `RemoveAsync` and
   `FindByProviderSessionAsync`; it honours `ExpiresAt`, is safe for concurrent nodes and encrypts what it keeps) and register it
   before or after the call: a persistence that is already registered wins. The contract suite
@@ -94,7 +97,7 @@ Limits:
   that rotates refresh tokens and treats a second use as theft may then end the grant. Session affinity at the load balancer
   avoids it.
 - ⚠️ The index of a provider session is read, changed and written back without a lock, so two sign-ins of one provider
-  session created at the same instant can lose one identifier. That sign-in is then not ended by a back-channel logout and ends
+  session created at the same instant can lose one identifier. That sign-in is then not ended by a front-channel sign-out and ends
   by its own timeout.
 - ⚠️ A sign-in that ends cuts the open streams of the node that holds them at once; the streams of other nodes close at their
   next revalidation, up to one interval later.

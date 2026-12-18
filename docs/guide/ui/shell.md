@@ -293,8 +293,9 @@ valid stops the host while it starts and names the key.
 | `AdditionalFontSources` | none | Sources added to `font-src` of the default policy, for example `https://fonts.gstatic.com`. |
 
 An empty or `null` value sends no such header. A header that the response already carries is never overwritten, so a host or
-a proxy that sets one keeps its own value. While the headers are on with a policy, the framework's own
-`frame-ancestors 'self'` and the anti-forgery `X-Frame-Options` are suppressed, so `FrameOptions` and the policy decide.
+a proxy that sets one keeps its own value. While the headers are on, the anti-forgery `X-Frame-Options` is suppressed when
+`FrameOptions` is set, and the framework's own `frame-ancestors 'self'` is suppressed when the policy carries
+`frame-ancestors`. A policy without it is sent beside the framework's header on the interactive server pages.
 
 The default policy, with the reason of each directive:
 
@@ -316,7 +317,7 @@ The default policy, with the reason of each directive:
   the redirects that follow count against the directive.
 
 `AdditionalStyleSources`, `AdditionalFontSources` and `'wasm-unsafe-eval'` apply to the default policy only. A policy of your
-own must carry its own `frame-ancestors`, its own sources and the nonce. A host that loads fonts from a font service lists it
+own carries its own `frame-ancestors`, its own sources and the nonce. A host that loads fonts from a font service lists it
 in both source lists ([where the fonts come from](design-tokens.md#74-where-the-fonts-come-from)). Behind a
 TLS-terminating proxy the host needs the forwarded scheme (see below), or a request over HTTPS looks like plain HTTP and
 sends no `Strict-Transport-Security`.

@@ -28,6 +28,9 @@ internal sealed class UiSecurityHeadersMiddleware
 {
 	private const int NONCE_BYTES = 16;
 
+	// What the framework puts on an interactive server page while it is left to protect it.
+	private const string FRAMEWORK_POLICY = "frame-ancestors 'self'";
+
 	private readonly RequestDelegate _next;
 	private readonly UiSecurityHeadersOptions _options;
 	private readonly bool _development;
@@ -113,13 +116,30 @@ internal sealed class UiSecurityHeadersMiddleware
 		Set(headers, "X-Content-Type-Options", _options.ContentTypeOptions);
 		Set(headers, "Referrer-Policy", _options.ReferrerPolicy);
 		Set(headers, "X-Frame-Options", _options.FrameOptions);
-		Set(headers, "Content-Security-Policy", _policyTemplate?.Replace(UiSecurityHeadersOptions.NONCE_PLACEHOLDER, nonce, StringComparison.Ordinal));
+		string? policy = _policyTemplate?.Replace(UiSecurityHeadersOptions.NONCE_PLACEHOLDER, nonce, StringComparison.Ordinal);
+
+		// A policy without frame-ancestors leaves the framework's header in place, which must not stand in for the policy.
+		if (policy is not null && !HasFrameAncestors(policy) && headers.ContentSecurityPolicy == FRAMEWORK_POLICY)
+		{
+			headers.Append("Content-Security-Policy", policy);
+		}
+		else
+		{
+			Set(headers, "Content-Security-Policy", policy);
+		}
 
 		if (context.Request.IsHttps && !_development)
 		{
 			Set(headers, "Strict-Transport-Security", _options.StrictTransportSecurity);
 		}
 	}
+
+	/// <summary>Reports whether a policy has a <c>frame-ancestors</c> directive of its own.</summary>
+	/// <param name="policy">The policy.</param>
+	/// <returns><see langword="true"/> when one of its directives is <c>frame-ancestors</c>.</returns>
+	internal static bool HasFrameAncestors(string policy)
+		=> policy.Split(';', StringSplitOptions.TrimEntries)
+			.Any(static directive => directive.Split(' ', 2)[0].Equals("frame-ancestors", StringComparison.OrdinalIgnoreCase));
 
 	private static void Set(IHeaderDictionary headers, string name, string? value)
 	{
