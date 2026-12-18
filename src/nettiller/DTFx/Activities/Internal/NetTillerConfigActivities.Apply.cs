@@ -100,6 +100,9 @@ internal sealed partial class NetTillerConfigActivities
 		bool lineRejected = outcome.LineRejected;
 		int linesAccepted = outcome.LinesAccepted;
 
+		// The last line written is the rejected one, or the one a failure may have hit, so it is not known to have been taken. A refused later step (the commit) comes after the device took every line.
+		int linesTaken = errorDetected && !lineRejected ? linesSent : linesSent - 1;
+
 		// A request pattern that is too expensive for the output would be evaluated again by the rollback, and time out the same way.
 		bool requestPatternTimedOut = failure is not null && NetTillerPatterns.TimedOutOnRequestPattern(failure, request.ErrorPattern);
 
@@ -131,11 +134,11 @@ internal sealed partial class NetTillerConfigActivities
 				// The request chose the discard over inverse lines, and after a discard that is not confirmed they would act on a candidate whose state is not known.
 				rollback = new(Attempted: false, RolledBack: false, Error: null, DiscardRequested: true);
 			}
-			else if (sharedCandidate && applyOptions.CommitAfter && applied is not { Committed: true } && !CommitLineAmong(request.Commands, linesSent))
+			else if (sharedCandidate && applyOptions.CommitAfter && applied is not { Committed: true } && !CommitLineAmong(request.Commands, linesTaken))
 			{
-				// No commit of the change is known to have succeeded, so its lines are not live: Core discarded them (the count of zero ended in the first branch) or they are still pending in the shared
-				// candidate (it held changes before the send, or the discard was not confirmed). Inverse lines sent and committed now would delete what the change never added, and the commit would activate
-				// everything else that is pending, so none is sent.
+				// No commit of the change is known to have succeeded (a commit line counts only when the device took it), so the lines are not known to be live: they may be pending in the shared candidate.
+				// Core discards it only for a rejected line, a write-gate refusal or a refused commit, and only when the send armed a discard. Inverse lines committed now could delete what the change never added,
+				// and the commit would activate everything else that is pending, so none is sent.
 				rollback = new(Attempted: false, RolledBack: false, Error: null, PendingInSharedCandidate: true);
 			}
 			else

@@ -356,9 +356,11 @@ The change is on the device and the result has no separate "needs an operator" f
 Platforms with a commit model are supported through `ConfigChangeV2.CommitAfter` (and `CommitTimeout`,
 `CommitReconcileTimeout`, default 60 s). The change is applied **and committed** by one `Config/Send`; a failed
 verification is undone by a second `Config/Send` that sends the rollback lines **and commits them** (the change was
-already committed). On Junos and PAN-OS an apply that fails before its commit is known to have succeeded is discarded by
-the driver, also when the change has `RollbackCommands`; those commands are sent and committed only after a commit that
-succeeded ([section 8.5](../08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). That commit activates
+already committed). On Junos and PAN-OS the driver discards a failed apply only after a rejected line, a line the write
+gate refuses or a refused commit, and only where its automatic rollback applies; otherwise the lines may stay pending and
+the outcome is unknown. The rollback lines of the change are never sent for an apply that fails before its commit is
+known to have succeeded; they are sent and committed only after a commit that succeeded
+([section 8.5](../08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). That commit activates
 whatever else is pending in the shared candidate.
 Without `CommitAfter`, a push to a platform that has a commit model fails the commit-safety rule of
 the activity with `[NT:ConfigRejected]`, before any connection ([Config/Send](activities.md#configsend); the platforms are in [Commit

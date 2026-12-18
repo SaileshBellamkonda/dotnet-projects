@@ -329,16 +329,17 @@ the expected lines instead. The read-back opens its own session; the one that fa
 
 ### 8.5 Automatic rollback on Junos and PAN-OS
 
-A send that commits on `juniper_junos` (`juniper`) or `paloalto_panos` and then fails **discards the lines it staged**,
-without the caller asking for it (`rollback 0` on Junos, `revert config` on PAN-OS). It is on by default. Every other
-platform is unchanged.
+A send that commits on `juniper_junos` (`juniper`) or `paloalto_panos` and then fails in one of the ways below **discards
+the lines it staged**, without the caller asking for it (`rollback 0` on Junos, `revert config` on PAN-OS). It is on by
+default. After any other failure the lines stay pending. Every other platform is unchanged.
 
-**When it applies.** All of these hold: `ConfigOptions.CommitAfter`, `EnterConfigMode` and `ExitConfigMode` are on; there
-is at least one line; no line is a commit command; and the candidate reads as clean before the first line. The session
-reads it in configuration mode (`show | compare` on Junos, `run show config diff` on PAN-OS), so such a send writes an
-Enter and that command ahead of its lines, and a difference that is already pending reaches the session transcript. A
-candidate that holds changes, or that cannot be read, is **not** refused and is never discarded: the lines of a failed
-send then stay pending. A read that times out fails the send before the first line.
+**When it applies.** All of these hold: the automatic rollback is on for the driver and the send (see "Turning it off");
+`ConfigOptions.CommitAfter`, `EnterConfigMode` and `ExitConfigMode` are on; there is at least one line; no line is a
+commit command; and the candidate reads as clean before the first line. The session reads it in configuration mode
+(`show | compare` on Junos, `run show config diff` on PAN-OS), so such a send writes an Enter and that command ahead of
+its lines, and a difference that is already pending reaches the session transcript. A candidate that holds changes, or
+that cannot be read, is **not** refused and is never discarded: the lines of a failed send then stay pending. A read that
+times out fails the send before the first line.
 
 **What triggers it.** A rejected line (found by `ConfigOptions.ErrorPattern`, or by the default pattern of the driver
 when that is `null`; `""` finds none), a line the write gate refuses, and a commit the device refuses while the lines
@@ -355,7 +356,7 @@ direct `NetTiller.Core` caller has none. The table applies to a send that commit
 | Request | After a failed send on Junos or PAN-OS |
 |---|---|
 | No rollback commands | The automatic rollback above applies. |
-| Rollback commands | The automatic discard applies as well, and the commands are sent only after a commit that succeeded. A push that fails before any commit of it is known to have succeeded never sends or commits them: when Core discarded the candidate the rollback reads as `NotNeeded`; when it did not (the candidate already held changes, a read timeout, a refused commit whose discard is not confirmed) the result is `Rollback = Unknown` with `RollbackAttempted = false`, and its message says to read the candidate and discard it. After a commit that succeeded, or when a commit line is among the pushed lines (the lines before it are live), the commands are sent in the same session **and committed**: a refused or unconfirmed rollback commit reads as `Unknown`, a confirmed one as `RolledBack`, also when a later step failed. When no rollback runs (the cases in [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue): an unknown commit outcome or a deadline, for example), lines can stay pending. |
+| Rollback commands | The automatic discard applies as well, under the same conditions. A push that fails before any commit of it is known to have succeeded never sends or commits the commands. When Core confirmed a discard after a rejected line or a refused commit, the rollback reads as `NotNeeded`. Otherwise (a read timeout, a lost prompt, a closed connection, a cancellation, the automatic rollback turned off, `StayInConfigMode`, a commit line that was not accepted, a candidate that already held changes, a discard that is not confirmed) the lines may stay pending and the result is `Rollback = Unknown` with `RollbackAttempted = false`: read the candidate and discard it. A line the write gate refuses reads the same way, because the step is not told whether Core discarded. After a commit that succeeded, or when the device accepted a commit line among the pushed lines (the lines before it are live), the commands are sent in the same session **and committed**: a refused or unconfirmed rollback commit reads as `Unknown`, a confirmed one as `RolledBack`, also when a later step failed. A commit whose outcome is unknown and a deadline run no rollback ([section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)). |
 | Rollback commands and `DiscardCandidateOnError` | The discard stays and **no rollback command is sent**, also when the discard is unconfirmed or the failure is a read timeout, which discards nothing. |
 
 A send that does not commit (staged lines) is never rolled back automatically, and its rollback commands are not
@@ -376,7 +377,7 @@ committed.
 
 - **The rollback commit activates everything pending in the shared candidate**: the changes of other administrators
   (deletions included) and accepted lines of the send that the rollback commands do not undo. It happens only after a
-  commit that succeeded (or with a commit line among the pushed lines), never after a failure before the commit.
+  commit that succeeded (or after an accepted commit line among the pushed lines), never after a failure before the commit.
 - **Rollback commands are sent whole.** On a platform with no candidate, where the accepted lines are live, the inverse
   of a line that was never sent can delete configuration that was there before. On Junos and PAN-OS the same holds only
   for the post-commit rollback of a change that was fully applied, and a command that deletes a changed value removes it

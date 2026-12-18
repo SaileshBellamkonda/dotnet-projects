@@ -92,13 +92,15 @@ public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, Devic
 	/// result, and by a <c>[NT:Rollback=RolledBack]</c>, <c>[NT:Rollback=Unknown]</c> or <c>[NT:Rollback=Failed]</c> token in the reason of a failure the activity raises after it ran
 	/// (see <see cref="NetTillerRollbackOutcome"/> and <see cref="NetTillerFailure.GetRollbackOutcome"/>); a raised failure after which the device may hold part of the change also carries a
 	/// <c>[NT:Partial=Yes]</c> token (see <see cref="NetTillerFailure.IsPartiallyApplied"/>). The rollback shares the activity's overall timeout: when
-	/// that elapses first, the original failure is still reported, with the rollback marked as not finished. Junos and PAN-OS roll back a failed push that commits
-	/// by themselves (<c>ConfigOptions.AutomaticRollback</c>), whether or not the request has rollback lines: a failure before the commit is known to have succeeded is undone by discarding the candidate,
-	/// so the rollback lines are neither sent nor committed there (inverse lines of a change that never went live could delete configuration that was live, and their commit would activate whatever else is pending in the
-	/// shared candidate). When the candidate already held changes before the send, or the discard was not confirmed, nothing is discarded and no rollback line is sent: the lines may stay pending in the shared candidate,
-	/// the result reports <see cref="NetTillerRollbackOutcome.Unknown"/> with <see cref="DeviceConfigResultV2.RollbackAttempted"/> <see langword="false"/>, and the failure says to read the candidate and discard it. The
-	/// rollback lines run on a shared candidate only after a commit that succeeded (and are then committed), and on the platforms whose lines are live (no candidate configuration). With
-	/// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> the discard stays and no rollback line is sent.
+	/// that elapses first, the original failure is still reported, with the rollback marked as not finished. On Junos and PAN-OS a push that commits and fails before any commit of it is known to have succeeded
+	/// never sends or commits the rollback lines: inverse lines of a change that never went live could delete configuration that was live, and their commit would activate whatever else is pending in the shared
+	/// candidate. Core discards the candidate (<c>ConfigOptions.AutomaticRollback</c>), whether or not the request has rollback lines, only after a rejected line, a refusal of the write gate or a refused commit, and
+	/// only where the host left the automatic rollback on for the driver, the request does not set <see cref="DeviceConfigOptions.StayInConfigMode"/>, no line is a commit command and the candidate was clean before
+	/// the send. After a confirmed discard for a rejected line or a refused commit there is nothing to undo. Otherwise (a read timeout, a lost prompt, a closed connection, a cancellation, one of those conditions not
+	/// met, a discard that was not confirmed) the lines may stay pending in the shared candidate and the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>: read the candidate and discard it. A refusal of the
+	/// write gate reads as <see cref="NetTillerRollbackOutcome.Unknown"/> as well, because the activity is not told whether Core discarded. The rollback lines run on a shared candidate only after a commit that succeeded,
+	/// or when the device accepted a commit line of the push (and are then committed), and on the platforms whose lines are live (no candidate configuration). With
+	/// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> the request arms the discard itself and no rollback line is sent.
 	/// </remarks>
 	public IReadOnlyList<string>? RollbackCommands { get; init; }
 

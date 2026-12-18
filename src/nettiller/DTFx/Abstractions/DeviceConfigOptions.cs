@@ -54,8 +54,10 @@ public enum DeviceConfigOptions
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// Opt-in: without it a push that commits still discards its lines on Junos and PAN-OS after a failure (<c>ConfigOptions.AutomaticRollback</c>), with or without
-	/// <see cref="DeviceConfigRequestV2.RollbackCommands"/>, where the candidate was clean before the send; this flag is the strict form, which refuses a push on a candidate that already holds changes. It is refused before a session is opened, with <see cref="DeviceErrorCodes.UNSUPPORTED"/>, unless the push has
+	/// Opt-in: without it Core still discards the lines of a push that commits on Junos and PAN-OS (<c>ConfigOptions.AutomaticRollback</c>), with or without
+	/// <see cref="DeviceConfigRequestV2.RollbackCommands"/>, but only after a rejected line, a refusal of the write gate or a refused commit, and only where the host left the automatic rollback on for the driver, the
+	/// request does not set <see cref="StayInConfigMode"/>, no line is a commit command and the candidate was clean before the send. After any other failure (a read timeout, a lost prompt, a closed connection, a
+	/// cancellation) the lines stay pending. This flag is the strict form, which refuses a push on a candidate that already holds changes. It is refused before a session is opened, with <see cref="DeviceErrorCodes.UNSUPPORTED"/>, unless the push has
 	/// <see cref="CommitAfter"/> and not <see cref="StayInConfigMode"/>, the request names an <see cref="DeviceConfigRequestV2.ErrorPattern"/> (a rejected line is detected only
 	/// through it, and the worker does not fall back to a default pattern of the driver for a discard), and the device type can discard its candidate. Platforms with a private candidate (IOS-XR, VyOS, Huawei VRPv8, Nokia SR Linux) discard it when the session leaves configuration
 	/// mode and platforms without a commit model have none, so they refuse it.

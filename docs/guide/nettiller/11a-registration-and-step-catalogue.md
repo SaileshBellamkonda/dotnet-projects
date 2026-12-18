@@ -353,11 +353,15 @@ Behaviour worth knowing:
     Only a rejection that carries neither value (a returned error pattern, the refusal of a commit or a save, which
     comes after every line was accepted and takes nothing off) is told from the command the exception names.
   - *On Junos and PAN-OS* the automatic rollback stays on when the push brings `RollbackCommands`. A push that fails
-    before any commit of it is known to have succeeded never sends or commits the inverse lines: when Core discarded the
-    candidate the rollback is `NotNeeded`; when it did not (an unclean candidate, a read timeout, a refused commit
-    without a confirmed discard) the result is `Rollback = Unknown` with `RollbackAttempted = false`, and the message says
-    to read and discard the candidate. The lines are sent **and committed** only after a commit that succeeded, or when a
-    commit line is among the pushed lines (the lines before it are live); a refused or unconfirmed commit of them is
+    before any commit of it is known to have succeeded never sends or commits the inverse lines. Core discards the
+    candidate only after a rejected line, a line the write gate refuses or a refused commit, and only when the automatic
+    rollback applies (on for the driver, no `StayInConfigMode`, no commit line, a clean candidate). After a confirmed
+    discard for a rejected line or a refused commit the rollback is `NotNeeded`. Otherwise (a read timeout, a lost prompt,
+    a closed connection, a cancellation, a condition not met, a discard not confirmed, and a write-gate refusal, of which
+    the step learns no discard) the lines may stay pending and the result is `Rollback = Unknown` with
+    `RollbackAttempted = false`: read the candidate and discard it. The lines are sent **and committed** only after a
+    commit that succeeded, or when the device accepted a commit line among the pushed lines (the lines before it are
+    live); a refused or unconfirmed commit of them is
     `Rollback = Unknown`. With `DiscardCandidateOnError` the discard stays and no rollback line is sent. A push without
     `RollbackCommands` on an unclean candidate keeps the generic partial text. A commit whose outcome is unknown
     bypasses the in-session rollback. The verification-failure rollback of the push workflow is unchanged. This is verified
