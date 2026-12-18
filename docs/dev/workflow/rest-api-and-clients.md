@@ -27,7 +27,7 @@ because otherwise a generated client can't tell "not implemented" from "server c
 `Workflow.Api.Client`'s Refit interfaces lean on this same golden: `ClientContractParityTests`
 (`test/workflow/Api/ClientContractParityTests.cs`) reflects over every `IWorkflowApiClient` and
 `IWorkflowAdminApiClient` method and asserts each one's verb+route exists among the operations the server's OpenAPI
-document actually publishes, and that every control-plane and admin-plane operation has a method. An un-generated
+document publishes, and that every control-plane and admin-plane operation has a method. An un-generated
 client can otherwise drift from the server silently, surfacing as a `404` at runtime instead of a build failure.
 `IWorkflowApprovalApiClient` is held to the approval routes in the same way.
 

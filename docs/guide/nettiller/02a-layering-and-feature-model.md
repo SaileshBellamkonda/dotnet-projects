@@ -34,7 +34,7 @@ and the three projects of the workflow layer are not ([section 15.8](15-known-li
 
 The governance projects are one package per feature, with no aggregate verb. Like `NetTiller.Resilience`, each references
 only `NetTiller.Core` and no package, and no other project under `src/` references any of them: a host adds the reference
-and calls the verbs, and a host that calls none behaves as before ([the verbs](02b-seams-and-a-host.md#the-seams)). The vendor projects and the
+and calls the verbs, and a host that calls none behaves as it would without them ([the verbs](02b-seams-and-a-host.md#the-seams)). The vendor projects and the
 umbrella declare no package either.
 
 The parsing engine is not a NetTiller project. `TextExtract` (`src/foundation/TextExtract`, package

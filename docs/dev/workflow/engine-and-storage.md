@@ -1,6 +1,6 @@
 # Workflow Engine and Storage
 
-> **Scope**: How the workflow engine actually executes and persists work: the three dispatch loops in
+> **Scope**: How the workflow engine executes and persists work: the three dispatch loops in
 > `src/workflow/Workflow/Engine/`, the deterministic-replay model, durable entities, the `IWorkflowStore` SPI
 > (`src/workflow/Abstractions/Store/`), and its two storage providers: PostgreSQL (`src/workflow/Store/PostgreSQL/`,
 > `database/postgresql/workflow/`) and the HTTP passthrough (`src/workflow/Store/Http/`). Not covered here:

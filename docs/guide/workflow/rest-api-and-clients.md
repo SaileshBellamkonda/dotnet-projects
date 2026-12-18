@@ -146,8 +146,8 @@ Above the task hubs, mapped by `MapWorkflowApi`:
 One extra endpoint lives directly on the group, outside `WorkflowEndpoints`:
 
 - `GET /v1/api/{taskHub}` (`Entrypoint`): a discovery document that lists which store-backed features this deployment's
-  configured store actually offers (`Features`), and which of the API's named policies the calling principal
-  actually satisfies (`Authorized`), checked live per policy through `IPolicyEvaluator` (the evaluator the
+  configured store offers (`Features`), and which of the API's named policies the calling principal
+  satisfies (`Authorized`), checked live per policy through `IPolicyEvaluator` (the evaluator the
   authorization middleware uses), so a policy's pinned authentication scheme counts (§3): a JWT is never reported as
   satisfying `workflow.store`, nor an API key `workflow.admin`. This is what lets a client hide an action rather than
   show it disabled.

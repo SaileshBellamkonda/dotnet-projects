@@ -313,7 +313,7 @@ client, which retries transient HTTP failures itself:
 **`Workflow.Steps.Ssh`** (`GoldBull.Workflow.Steps.Ssh`, under `src/workflow/Steps/Ssh/`) is a single project
 combining the contract and the implementation, built on `SSH.NET`. Unlike Data/Http/Mail, it exposes **two**
 interfaces from the one project: `ISshSteps` for interactive command execution and `ISftpSteps` for file transfer,
-because SSH.NET represents the two through genuinely different client types (`SshClient` vs `SftpClient`), while
+because SSH.NET represents the two through different client types (`SshClient` vs `SftpClient`), while
 connection setup, authentication, and host-key verification are shared logic both interfaces' implementations call.
 
 Every method of both interfaces takes a trailing `CancellationToken cancellationToken = default`. The step proxy of a

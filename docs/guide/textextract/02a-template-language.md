@@ -136,7 +136,7 @@ annotation, which follows a field pattern (§2.5.1), and `example`, `input` and 
 (§2.5.5). The names of the types (`int`, `uint`, `bool`, `ipv4`, `ipv6`, `mac`, `duration`, `bytes`, and in version 3
 `decimal`, `cidr4`, `cidr6`) are read only as the word after `as`; they are not keywords. `example`, `input` and `expect` are **not reserved**: they are keywords of the files of versions 2 and 3 only. In a
 file of version 1 they are ordinary words, `example`, `input` or `expect` at the start of a line is an unknown keyword
-(TX0011) as before, and each of them is a valid field name or state name in every version, since a name is never read at the
+(TX0011), and each of them is a valid field name or state name in every version, since a name is never read at the
 start of a line. The keywords that TX0010 lists stay the five directive keywords in every version (§6.2). `as` stays reserved in every version, so it is no name in version 2 or 3 either (TX0111). `type` stays reserved and
 has no meaning in any version: after a field pattern it is an unknown option (TX0105) under every header, and at the start of
 a line an unknown keyword (TX0011).

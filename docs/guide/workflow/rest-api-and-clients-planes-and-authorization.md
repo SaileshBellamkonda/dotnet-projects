@@ -205,7 +205,7 @@ human/service scope), each requiring a scope claim of the same name. `EndpointPo
 every mapped endpoint and asserts it carries a policy, since the cost of fine-grained policies is that a new
 endpoint which forgets one would otherwise ship unprotected silently.
 
-Two server-side authentication handlers are actually implemented, selected per request by a policy scheme
+Two server-side authentication handlers are implemented, selected per request by a policy scheme
 (`WorkflowApiSecurityExtensions.AddWorkflowApiSecurity`,
 `src/workflow/Api/Security/WorkflowApiSecurityExtensions.cs`):
 
