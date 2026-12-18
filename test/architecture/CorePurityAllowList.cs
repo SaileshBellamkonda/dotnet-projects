@@ -58,6 +58,7 @@ internal static class CorePurityAllowList
 		new("Detection", null, "The signature detection engine and its signature model."),
 		new("Drivers", null, "The driver kernel: descriptors, specs, the registry and the generic and terminal-server drivers."),
 		new("Drivers/Platforms", null, "The platform descriptions of the generic and terminal-server drivers."),
+		new("Endpoints", null, "The neutral channel contract today, the endpoint model next."),
 		new("Engine", null, "The read engine: prompts, patterns, output limits and command text."),
 		new("Exceptions", null, "The device exception hierarchy."),
 		new("Features", null, "The feature model, builders, seams and the default-group machinery."),
