@@ -19,8 +19,8 @@ them takes a `CancellationToken cancellationToken = default` as its last paramet
 
 This project references `OpsRotaPlus.Abstractions` alone (for the `SmsStatus`/`PhoneCallStatus` enums two of the
 step signatures return) and not `Workflow`, the engine: none of these eight interfaces' methods carry a
-`[Step(Name = ..., Version = ...)]` attribute, use `StepResponse<T>`, or name any other engine type, so there was
-nothing in this project that actually needed the workflow-engine reference. That also means no `OpsRotaPlus` project
+`[Step(Name = ..., Version = ...)]` attribute, use `StepResponse<T>`, or name any other engine type, so the project
+needs no reference to the workflow engine. That also means no `OpsRotaPlus` project
 has the engine edge: only a `nettiller` or `servicenow` project with a `Workflow` name segment below a `Workflow` folder
 does ([§7](../../guide/workflow/step-libraries.md#7-nettiller)).
 
@@ -36,7 +36,7 @@ Do not confuse either of these with the separate, already-implemented `OpsRotaPl
 own domain-service layer, with real `OpsRotaPlus.Notifications.Twilio`/`OpsRotaPlus.PostgreSQL` implementations; it
 is unrelated to these step-shaped contracts and is out of scope for this document.
 
-One more accuracy note: even a future implementation could not be picked up by `AddAnnotatedStepsFromInterface<T>`
+Even a future implementation could not be picked up by `AddAnnotatedStepsFromInterface<T>`
 without a `[Step]` attribute being added to these interfaces first: the contracts are the interface shape only,
 not yet the registration contract.
 

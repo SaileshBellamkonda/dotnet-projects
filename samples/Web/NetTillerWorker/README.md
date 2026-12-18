@@ -82,8 +82,8 @@ SSH domain it would replace SSH) and `TelnetOptions.Allow`; while `TelnetOptions
 domain is refused as `Unsupported`, not retried, before any socket opens
 ([request-override policy](../../../docs/guide/nettiller/11b-conventions-failures-and-options.md#116-request-override-policy)).
 
-Because a step's engine-injected cancellation token means "the worker lost its lease or is shutting down" and NOT
-"the step timed out" (`NetTillerStepExecutor` keeps its own `StepTimeout`-based deadline separate from that token),
+Because a step's engine-injected cancellation token means "the worker lost its lease or is shutting down" and not "the
+step timed out" (`NetTillerStepExecutor` keeps its own `StepTimeout`-based deadline separate from that token),
 the worker's `GracefulStopTimeout` must stay above every domain's `StepTimeout`, otherwise a graceful shutdown could
 cancel a step's engine token before its own timeout ever fires. This sample sets it to three minutes against a
 two-minute `StepTimeout`.

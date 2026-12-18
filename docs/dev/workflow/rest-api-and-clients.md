@@ -3,8 +3,8 @@
 ## 4. Contract stability: the OpenAPI shape golden
 
 `test/workflow/Api/Goldens/OpenApiContract.txt` is a committed snapshot of the API's public contract, checked
-by `OpenApiContractSnapshotTests` (`test/workflow/Api/OpenApiContractSnapshotTests.cs`). It's deliberately
-a **shape snapshot, not a document snapshot**: one sorted line per operation:
+by `OpenApiContractSnapshotTests` (`test/workflow/Api/OpenApiContractSnapshotTests.cs`). It is deliberately a **shape
+snapshot** of the contract, with one sorted line per operation:
 
 ```
 GET    /v1/api/{taskHub}/workflows/{instanceId} -> GetWorkflow [200,401,403,404]

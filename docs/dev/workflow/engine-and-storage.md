@@ -46,9 +46,9 @@ overlap ceiling: under 10% code overlap with `DurableTask.Core`, names included)
 ## 2. Dispatch model
 
 Every dispatched batch, workflow or entity, goes through the same four stages: **claim → replay/reconcile →
-execute new work → checkpoint**. The four stages commit as one atomic act: a batch that discards, discards
-cleanly (its messages are still consumed so they are not redelivered forever); a batch that produces new work,
-produces it durably in the same checkpoint as the history that decided to produce it.
+execute new work → checkpoint**. The four stages commit as one atomic act. A batch that discards does so cleanly (its
+messages are still consumed so they are not redelivered forever), and a batch that produces new work produces it durably
+in the same checkpoint as the history that decided to produce it.
 
 ### Workflow turns
 
@@ -309,7 +309,7 @@ same number of attempts everywhere:
 - **Entities.** An unregistered entity name is retried (thrown as `WorkAbortedException`, letting the pump
   abandon it with a growing delay) below the ceiling, then parked once `DequeueCount` exceeds it. It is safe to retry
   at all only because abandon now holds a claim back by a delay instead of resetting its visibility to the
-  oldest pending message (§1); parking on first sight, unconditionally, was the design before that existed.
+  oldest pending message (§1).
   Parking (also used when the entity cannot be constructed) consumes the batch, fails its calls and lock requests,
   and applies its lock releases. Nothing sends a release again, so a dropped one would leave the entity locked for
   good. A batch that releases the lock commits a new execution with the state carried over unread and no lock; any
@@ -393,8 +393,8 @@ two causes apart without the pump or the renewal loop needing to say why:
   from its token as `WorkAbortedException` before it can be mistaken for a genuine step failure.
 
 Step authors observe the same token cooperatively: `StepRunContext.CancellationToken` carries the dispatcher's
-combined token into `MethodStep.PrepareParameters`, which binds it to any `CancellationToken`-typed step parameter
-The step-client proxy still strips token-typed arguments before
+combined token into `MethodStep.PrepareParameters`, which binds it to any `CancellationToken`-typed step parameter. The
+step-client proxy still strips token-typed arguments before
 scheduling (`StepClientProxy.Invoke`): a step runs in another turn entirely, where the *caller's* token has no
 meaning; only the token the *dispatcher* injects at run time is real.
 
@@ -405,7 +405,7 @@ Every dispatch, even the very first turn after a process restart, re-derives a w
 workflow body function against its full persisted history plus whatever new events this batch delivers. There is
 no other "resume point." This is why the workflow body must be a pure, side-effect-free function of its history.
 
-**Replay is single-threaded and deterministic by construction, not by convention.** `WorkflowReplayExecutor.Execute`
+**Replay is single-threaded and deterministic by construction.** `WorkflowReplayExecutor.Execute`
 pins a `ReplaySynchronizationContext` over a private `InlineTaskScheduler` for the whole call
 (set up by `WorkflowReplayExecutor`): every `await` continuation inside the workflow body resumes synchronously,
 inline, on the thread driving replay, never on the thread pool. Past events are processed first
@@ -421,7 +421,7 @@ actually invoked a second time on replay; only its already-recorded response eve
 `HandleStepCompletedEvent`/`HandleStepFailedEvent`. This is the mechanism that makes replay safe to run
 repeatedly: nothing on the replay path performs I/O, reads the wall clock, or generates randomness directly.
 
-**Non-determinism is detected, not silently tolerated.** Each `Handle*Event` method on
+**Non-determinism is detected.** Each `Handle*Event` method on
 `ReplayWorkflowRunContext` (`ReplayWorkflowRunContext.History.cs`: `HandleStepScheduledEvent`, `HandleTimerCreatedEvent`, `HandleSubWorkflowCreatedEvent`,
 `HandleEventSentEvent`, `HandleEntityLockRequestedEvent`, `HandleEntityCallScheduledEvent`, ...) looks up the
 pending action *this* replay produced at the same sequence number and throws `NonDeterministicWorkflowException`
@@ -543,8 +543,8 @@ serializer's naming policy would silently make every entity invisible to every q
 that any instance id leaves the status readable. `FN_GET_ENTITY`, `FN_QUERY_ENTITIES`, `FN_COUNT_ENTITIES`,
 `FN_LIST_ENTITIES_FOR_CLEANUP` and `SP_APPLY_ENTITY_CLEANUP` in the `workflow` scripts are the readers. They read the
 status as JSON through `FN_TRY_JSONB`, which gives `NULL` instead of an error for text that is not JSON: such a status
-is no entity, no lock and no backlog, and is also never taken for an empty entity. This whole mechanism exists for one
-reason: an entity has no dedicated table, so everything a dashboard needs to know about one (does it exist, is it
+is no entity, no lock and no backlog, and is also never taken for an empty entity. The mechanism exists because an
+entity has no dedicated table, so everything a dashboard needs to know about one (does it exist, is it
 locked, does it have queued work) has to be answerable from columns an ordinary workflow execution already has, and
 custom status is the one free-form column available.
 
@@ -594,7 +594,7 @@ layer's job is purely translating between .NET types and PostgreSQL array/JSONB 
 present, a table name of `executions`/`history`; an ordinary `CHECK` violation always carries a constraint name,
 a genuine missing-partition error never does), and translating driver exceptions into `WorkflowStoreException`.
 `SendMessagesAsync` (the bootstrap path a brand-new instance's start message takes before its own `EXECUTIONS`
-row's partition necessarily exists) goes through this same retry; it did not always.
+row's partition necessarily exists) goes through this same retry.
 
 ### Schema overview
 
