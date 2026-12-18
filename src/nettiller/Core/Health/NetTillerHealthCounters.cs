@@ -67,6 +67,18 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 
 	private long _poolHealthCheckFailures;
 
+	private long _endpointPoolIdle;
+
+	private long _endpointPoolInUse;
+
+	private long _endpointPoolHits;
+
+	private long _endpointPoolMisses;
+
+	private long _endpointPoolEvictions;
+
+	private long _endpointPoolDiscards;
+
 	private long _lastSuccessTicks;
 
 	private int _namedDomains;
@@ -129,6 +141,37 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 	/// <summary>Notes that the number of pooled sessions that a call holds changed.</summary>
 	/// <param name="delta">Plus one when a call got a session, minus one when it gave it back.</param>
 	internal void PoolInUseChanged(int delta) => Interlocked.Add(ref _poolInUse, delta);
+
+	/// <summary>Counts a request that was served a pooled endpoint connection.</summary>
+	internal void EndpointPoolHit() => Interlocked.Increment(ref _endpointPoolHits);
+
+	/// <summary>Counts a request that asked for reuse and opened a new endpoint connection.</summary>
+	internal void EndpointPoolMiss() => Interlocked.Increment(ref _endpointPoolMisses);
+
+	/// <summary>Counts an idle endpoint connection that the pool closed.</summary>
+	internal void EndpointPoolEvicted() => Interlocked.Increment(ref _endpointPoolEvictions);
+
+	/// <summary>Counts an endpoint connection that a caller gave back and the pool did not keep.</summary>
+	internal void EndpointPoolDiscarded() => Interlocked.Increment(ref _endpointPoolDiscards);
+
+	/// <summary>Moves the number of idle endpoint connections.</summary>
+	/// <param name="delta">The change.</param>
+	internal void EndpointPoolIdleChanged(int delta) => Interlocked.Add(ref _endpointPoolIdle, delta);
+
+	/// <summary>Moves the number of pooled endpoint connections that callers hold.</summary>
+	/// <param name="delta">The change.</param>
+	internal void EndpointPoolInUseChanged(int delta) => Interlocked.Add(ref _endpointPoolInUse, delta);
+
+	/// <summary>Gets the counts of the endpoint pool. An endpoint connection has no health check of its own, so that count is zero.</summary>
+	/// <returns>The counts.</returns>
+	internal NetTillerPoolCounts EndpointPoolCounts() => new(
+		Interlocked.Read(ref _endpointPoolIdle),
+		Interlocked.Read(ref _endpointPoolInUse),
+		Interlocked.Read(ref _endpointPoolHits),
+		Interlocked.Read(ref _endpointPoolMisses),
+		Interlocked.Read(ref _endpointPoolEvictions),
+		Interlocked.Read(ref _endpointPoolDiscards),
+		HealthCheckFailures: 0);
 
 	/// <summary>Gets the counters of the device slots, which the lease observer feeds.</summary>
 	/// <value>The counters; one set for the whole process.</value>

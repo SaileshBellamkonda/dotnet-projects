@@ -68,7 +68,7 @@ internal static class NetTillerLogEvents
 		new("Configuration and commit", 3000, 3999, LogEventOwner.Core, "NetTillerLog.Session.cs (3000 to 3003); the rest is reserved for future use"),
 		new("Files", 4000, 4999, LogEventOwner.Core, "reserved for future use"),
 		new("Detection and parsing", 5000, 5999, LogEventOwner.Core, "reserved for future use"),
-		new("Leases and pools", 6000, 6999, LogEventOwner.Core, "NetTillerLog.Pool.cs (6000 to 6002), NetTillerLog.Lease.cs (6100 to 6103); the rest is reserved for future use"),
+		new("Leases and pools", 6000, 6999, LogEventOwner.Core, "NetTillerLog.Pool.cs (6000 to 6002), NetTillerLog.Lease.cs (6100 to 6104); the rest is reserved for future use"),
 		new("Reserved for packages (7000 to 7999)", 7000, 7999, LogEventOwner.Plugin, "reserved for packages"),
 		new("Getters, state and candidates", 8000, 8999, LogEventOwner.Core, "reserved for future use"),
 		new("Telemetry: operation lifecycle", 9000, 9099, LogEventOwner.Core, "TelemetryLog.Operation"),
@@ -118,6 +118,9 @@ internal static class NetTillerLogEvents
 
 		/// <summary>The release of a lease failed in the lease store, so its slots lapse by their time-to-live.</summary>
 		internal const int LEASE_RELEASE_FAILED = 6103;
+
+		/// <summary>An endpoint protocol that is carried on a channel was opened in a credential domain that offers no channel.</summary>
+		internal const int ENDPOINT_CHANNEL_UNAVAILABLE = 6104;
 	}
 
 	/// <summary>The event ids of the features block (10000 to 10999): the capability providers that packages register, as a lease uses them, and the catalog of the features at the start of the host.</summary>

@@ -44,6 +44,13 @@ internal static partial class NetTillerLog
 	[LoggerMessage(NetTillerLogEvents.Lease.LEASE_RELEASE_FAILED, LogLevel.Warning, "The release of a device lease failed, so its slots lapse by their time-to-live. ExceptionType={ExceptionType}.", EventName = "LeaseReleaseFailed")]
 	internal static partial void LeaseReleaseFailed(ILogger logger, string exceptionType);
 
+	/// <summary>Logs that an endpoint protocol carried on a channel was given none.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="protocol">The key of the endpoint protocol.</param>
+	/// <param name="deviceType">The bounded device type.</param>
+	[LoggerMessage(NetTillerLogEvents.Lease.ENDPOINT_CHANNEL_UNAVAILABLE, LogLevel.Warning, "An endpoint protocol is carried on a channel, and the session protocol of its credential domain offers none, so its connect step got no channel. Protocol={Protocol}, DeviceType={DeviceType}.", EventName = "EndpointChannelUnavailable")]
+	internal static partial void EndpointChannelUnavailable(ILogger logger, string protocol, string deviceType);
+
 	/// <summary>Logs that a capability provider failed while a lease asked it for a facility.</summary>
 	/// <param name="logger">The logger.</param>
 	/// <param name="deviceType">The device type (bounded).</param>

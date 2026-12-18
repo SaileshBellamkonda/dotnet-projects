@@ -41,12 +41,18 @@ internal static class CredentialFingerprints
 	/// <param name="credentials">The decoded credentials.</param>
 	/// <returns>The fingerprint, a keyed hash that only this process can reproduce.</returns>
 	/// <remarks>Every member of <see cref="DeviceCredentials"/> has to be hashed here; a test fails when one is not.</remarks>
-	internal static string Of(DeviceCredentials credentials)
+	internal static string Of(DeviceCredentials credentials) => Of(credentials, privateKeyPath: null);
+
+	/// <summary>Fingerprints the credentials of an endpoint whose connection a key file signs in.</summary>
+	/// <param name="credentials">The decoded credentials.</param>
+	/// <param name="privateKeyPath">The path of the key file, or <see langword="null"/> when no file does.</param>
+	/// <returns>The fingerprint that a command-line connection with the same credentials and file has.</returns>
+	internal static string Of(DeviceCredentials credentials, string? privateKeyPath)
 	{
 		ArgumentNullException.ThrowIfNull(credentials);
 
 		using IncrementalHash hash = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, _key);
-		PoolKey.AppendCommandLine(hash, credentials.Username?.Trim(), credentials.Password, credentials.PrivilegedModeSecret, credentials.PrivateKey, null, credentials.PrivateKeyPassphrase);
+		PoolKey.AppendCommandLine(hash, credentials.Username?.Trim(), credentials.Password, credentials.PrivilegedModeSecret, credentials.PrivateKey, privateKeyPath, credentials.PrivateKeyPassphrase);
 
 #pragma warning disable GBNP0003 // the experimental members of the endpoint credentials
 		if (credentials.Token is not null || credentials.ClientCertificatePem is not null || credentials.ClientCertificateKeyPem is not null || credentials.Additional is not null)

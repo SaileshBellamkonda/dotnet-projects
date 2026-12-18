@@ -9,7 +9,7 @@ using GoldBull.NetTiller.Core.Sessions;
 namespace GoldBull.NetTiller.Core.Endpoints;
 
 /// <summary>
-/// A lease of a device for a protocol other than the command line: the connection of the package of the protocol, and the slot it counts in. Disposing it closes the facilities and the connection and gives the slot back.
+/// A lease of a device for a protocol other than the command line: the connection of the package of the protocol, and the slot it counts in. Disposing it closes the facilities and the connection and gives the slot back, unless the request asked for reuse (see <see cref="DisposeAsync"/>).
 /// </summary>
 /// <remarks>
 /// Governance differs from <see cref="DeviceSessionLease"/>. What a caller does with the session of a command-line lease is not filtered again after the lease was opened, while an operation that runs on an endpoint lease
@@ -20,19 +20,22 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 {
 	internal const string WRONG_CONNECTION_MESSAGE = "The connection of this endpoint lease is not of the requested type.";
 
-	private readonly IAsyncDisposable _connection;
+	internal const string CAPABILITIES_REFUSED_MESSAGE =
+		"The facilities of an endpoint lease are not available while the output is redacted (NetTillerOptions.RedactCommandOutput): a facility can hand out device text as the device printed it.";
 
-	private readonly LeaseCapabilities _capabilities;
+	private readonly EndpointSession _session;
 
-	private readonly Func<ValueTask> _releaseSlot;
+	private readonly Func<EndpointSession, bool, ValueTask>? _giveBack;
 
 	private readonly Action? _onLost;
 
-	private readonly Lazy<Task> _close;
+	private readonly bool _redactsOutput;
 
 	private CancellationTokenRegistration _lostRegistration;
 
 	private int _lost;
+
+	private int _failed;
 
 	private int _disposed;
 
@@ -46,25 +49,31 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		Func<ValueTask> releaseSlot,
 		Action? onLost = null,
 		CancellationToken lostToken = default)
+		: this(endpoint, new EndpointSession(connection, info, capabilities, closer, releaseSlot), fenceToken, giveBack: null, onLost, redactsOutput: false, lostToken)
+	{
+	}
+
+	// The lease of an open connection. Without a way to give the connection back, the disposal of the lease closes it.
+	internal DeviceEndpointLease(
+		ResolvedEndpoint endpoint,
+		EndpointSession session,
+		long fenceToken,
+		Func<EndpointSession, bool, ValueTask>? giveBack,
+		Action? onLost,
+		bool redactsOutput,
+		CancellationToken lostToken)
 	{
 		ArgumentNullException.ThrowIfNull(endpoint);
-		ArgumentNullException.ThrowIfNull(info);
-		ArgumentNullException.ThrowIfNull(connection);
-		ArgumentNullException.ThrowIfNull(capabilities);
-		ArgumentNullException.ThrowIfNull(closer);
-		ArgumentNullException.ThrowIfNull(releaseSlot);
+		ArgumentNullException.ThrowIfNull(session);
 
 		Endpoint = endpoint;
-		Info = info;
-		_connection = connection;
+		Info = session.Info;
+		_session = session;
 		FenceToken = fenceToken;
 		LostToken = lostToken;
-		_capabilities = capabilities;
-		_releaseSlot = releaseSlot;
+		_giveBack = giveBack;
 		_onLost = onLost;
-
-		// The connection is closed once, by a lost lease or by disposal, and a close that does not end is abandoned at the limit of the closer.
-		_close = new Lazy<Task>(() => closer.RunAsync(() => Task.Run(() => _connection.DisposeAsync().AsTask(), CancellationToken.None)).AsTask());
+		_redactsOutput = redactsOutput;
 
 		// Registering last: a token that is already cancelled runs the callback at once, and it needs every field above.
 		_lostRegistration = lostToken.CanBeCanceled ? lostToken.Register(OnLost) : default;
@@ -95,20 +104,25 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		where T : class
 	{
 		ThrowIfUnusable();
-		return _connection as T ?? throw new InvalidOperationException(WRONG_CONNECTION_MESSAGE);
+		return _session.Connection as T ?? throw new InvalidOperationException(WRONG_CONNECTION_MESSAGE);
 	}
 
 	/// <inheritdoc/>
+	/// <exception cref="DeviceUnsupportedException">The output is redacted (<see cref="NetTillerOptions.RedactCommandOutput"/>): a facility can hand out device text as the device printed it, so no provider is asked.</exception>
 	public ValueTask<T?> GetCapabilityAsync<T>(CancellationToken cancellationToken = default)
 		where T : class
 	{
 		ThrowIfUnusable();
-		return _capabilities.GetAsync<T>(cancellationToken);
+
+		// Core cannot tell which facility reads from the device, so the rule is that of the command-line lease.
+		return _redactsOutput
+			? throw new DeviceUnsupportedException(CAPABILITIES_REFUSED_MESSAGE)
+			: _session.Capabilities.GetAsync<T>(cancellationToken);
 	}
 
-	/// <summary>Closes the facilities and then the connection, and gives the slot back. It does not throw, and only the first call does anything.</summary>
-	/// <returns>A task that ends when the slot is given back.</returns>
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Disposal must never throw: a slot that cannot be given back frees itself when the lease expires.")]
+	/// <summary>Ends the lease. The connection of a request with <see cref="DeviceEndpointRequest.Reuse"/> that is still good goes back to the pool with its facilities and its slot; any other has its facilities and then its connection closed and its slot given back.
+	/// It does not throw, and only the first call does anything.</summary>
+	/// <returns>A task that ends when the connection is pooled, or when its slot is given back.</returns>
 	public async ValueTask DisposeAsync()
 	{
 		if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -117,23 +131,24 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		}
 
 		await _lostRegistration.DisposeAsync().ConfigureAwait(false);
-		await _capabilities.DisposeAsync().ConfigureAwait(false);
-		await _close.Value.ConfigureAwait(false);
-		try
+		if (_giveBack is null)
 		{
-			await _releaseSlot().ConfigureAwait(false);
+			await _session.DisposeAsync().ConfigureAwait(false);
+			return;
 		}
-		catch (Exception ex) when (ex is not OutOfMemoryException)
-		{
-			_ = ex;
-		}
+
+		bool reusable = Volatile.Read(ref _failed) == 0 && Volatile.Read(ref _lost) == 0;
+		await _giveBack(_session, reusable).ConfigureAwait(false);
 	}
+
+	// An operation that failed may have left the connection in an unknown state, so it is not pooled.
+	internal void NoteFailure() => Volatile.Write(ref _failed, 1);
 
 	private void OnLost()
 	{
 		// The token runs the callback once.
 		Volatile.Write(ref _lost, 1);
-		_ = _close.Value;
+		_ = _session.CutAsync();
 		_onLost?.Invoke();
 	}
 

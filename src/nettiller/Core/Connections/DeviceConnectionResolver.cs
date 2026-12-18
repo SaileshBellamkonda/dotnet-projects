@@ -47,7 +47,9 @@ internal sealed class DeviceConnectionResolver : IDeviceEndpointResolver
 
 	private const string NO_DEFAULT_PORT_MESSAGE = "The device port is not configured, and the session protocol of this credential domain has no default port. Set DeviceTarget.Port or NetTillerOptions.Port.";
 
-	private const string USER_NAME_REQUIRED_MESSAGE = "The device user name is not configured. Set NetTillerOptions.Username, supply DeviceTarget.Credentials, or register an IDeviceCredentialProvider.";
+	internal const string DEVICE_TYPE_REQUIRED_MESSAGE = "The device type is not configured. Set DeviceTarget.DeviceType or NetTillerOptions.DeviceType.";
+
+	internal const string USER_NAME_REQUIRED_MESSAGE = "The device user name is not configured. Set NetTillerOptions.Username, supply DeviceTarget.Credentials, or register an IDeviceCredentialProvider.";
 
 	private const string PASSWORD_REQUIRED_MESSAGE = "Device authentication is not configured. Set NetTillerOptions.Password, supply DeviceTarget.Credentials, or register an IDeviceCredentialProvider.";
 
@@ -156,7 +158,7 @@ internal sealed class DeviceConnectionResolver : IDeviceEndpointResolver
 		string? deviceType = FirstNonBlank(target.DeviceType, _options.DeviceType);
 		if (deviceType is null)
 		{
-			throw new DeviceUnsupportedException("The device type is not configured. Set DeviceTarget.DeviceType or NetTillerOptions.DeviceType.");
+			throw new DeviceUnsupportedException(DEVICE_TYPE_REQUIRED_MESSAGE);
 		}
 
 		TransportDescriptor transport = _registry.RequireProtocol(deviceType, _transport);

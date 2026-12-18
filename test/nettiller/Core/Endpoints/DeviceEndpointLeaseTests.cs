@@ -61,7 +61,7 @@ public sealed class DeviceEndpointLeaseTests
 				return ValueTask.CompletedTask;
 			}),
 			onLost,
-			lost?.Token ?? CancellationToken.None);
+			lostToken: lost?.Token ?? CancellationToken.None);
 	}
 
 	/// <summary>

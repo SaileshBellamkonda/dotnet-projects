@@ -123,6 +123,7 @@ public sealed partial class NetTillerLogHygieneTests
 		["Lease.LEASE_STORE_UNAVAILABLE"] = 6101,
 		["Lease.LEASE_RENEWAL_FAILED"] = 6102,
 		["Lease.LEASE_RELEASE_FAILED"] = 6103,
+		["Lease.ENDPOINT_CHANNEL_UNAVAILABLE"] = 6104,
 		["Features.CAPABILITY_PROVIDER_FAILED"] = 10000,
 		["Features.FACILITY_DISPOSE_FAILED"] = 10001,
 		["Features.FEATURES_IN_FORCE"] = 10002,

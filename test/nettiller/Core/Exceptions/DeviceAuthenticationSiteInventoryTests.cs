@@ -44,6 +44,8 @@ public sealed partial class DeviceAuthenticationSiteInventoryTests
 		new("CiscoAsaDriver.Login.cs", "MISSING_USER_NAME_MESSAGE", IsDeviceRefusal: false),
 		new("DeviceConnectionResolver.cs", "USER_NAME_REQUIRED_MESSAGE", IsDeviceRefusal: false),
 		new("DeviceConnectionResolver.cs", "(acceptsPassword, acceptsPrivateKey) switch", IsDeviceRefusal: false),
+		new("EndpointLeaseOpener.cs", "DeviceConnectionResolver.USER_NAME_REQUIRED_MESSAGE", IsDeviceRefusal: false),
+		new("EndpointLeaseOpener.cs", "SECRET_REQUIRED_MESSAGE", IsDeviceRefusal: false),
 		new("SecretDecoders.cs", "UnavailableMessage(scheme, member)", IsDeviceRefusal: false),
 		new("SecretDecoders.cs", "FailedMessage(scheme, member)", IsDeviceRefusal: false),
 		new("SecretDecoders.cs", "NoValueMessage(scheme, member)", IsDeviceRefusal: false),

@@ -25,6 +25,7 @@ public sealed record DeviceEndpointRequest
 	public required DeviceEndpointConnect Connect { get; init; }
 
 	/// <summary>Gets a value indicating whether the connected lease is kept in the endpoint pool for the next call. It cannot be set for a protocol that guards every operation.</summary>
+	/// <remarks>A pooled connection is served to a later request with the same device identity, protocol, device type, credentials and pool group, whatever its <see cref="Connect"/> step. A package whose connect step depends on anything else must leave this off.</remarks>
 	public bool Reuse { get; init; }
 
 	/// <summary>Gets a value indicating whether the call goes on when the lease store fails, which is for probes only.</summary>
