@@ -71,6 +71,7 @@ verbs) and `GoldBull.NetTiller.Testing.Contracts` (scenario sets); the package a
 | `RecordingTransport`, `ReplayTransport`, `FaultInjectingTransport` | The transports behind the verbs; each can also be constructed directly. |
 | `ReplayRecordings`, `ReplayMode`, `ReplayMismatchException`, `ReplayProtocol` | Which recording each host replays, how strictly, the failure of a write that differs, and the key and descriptor of the protocol. |
 | `FaultPlan` | The immutable description of the faults. |
+| `InMemoryChannelPair`, `InMemoryChannelProvider`, `ChannelFaultPlan` | Experimental in-memory channels for the neutral channel contract ([section 13.16](#1316-in-memory-channels-and-the-channel-contract)). |
 | `InMemoryDevice`, `InMemoryDevices`, `InMemoryDeviceFault`, `FakeDeviceProtocol` | The in-memory device, the directory of devices by host, its two commit faults, and the key and descriptor of the protocol. |
 | `TestProtocolBuilderExtensions`, `TransportDecoratorBuilderExtensions` | The four verbs above. |
 
@@ -265,3 +266,28 @@ container level, replay, fake device, fault injection, the scenario sets and
 ### 13.15 Vendor test projects and the aggregate checks
 
 Contributor material, moved to `docs/dev/nettiller/testing.md`.
+
+### 13.16 In-memory channels and the channel contract
+
+🧪 A package that talks over `IDeviceChannelProvider`
+([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) is tested without a device
+and without a network. These types are experimental, like the contract: opt in with `GBNP0005`.
+
+| Type | What it does |
+|---|---|
+| `InMemoryChannelPair` | One channel with both ends: `Channel` for the code under test, `ServerStream` and `ServerErrorStream` for the test. `Exit` ends a command and `LoseConnection` drops the connection. |
+| `InMemoryChannelProvider` | An `IDeviceChannelProvider` that hands each request and its pair to a callback, which plays the server. It holds the channel budget, counts `BytesSent` and has `LoseConnection`. |
+| `ChannelFaultPlan` | Faults in what the server writes: `DropMessage`, `DelayMessage`, `CloseMidMessage`, `Truncate` and `CorruptFraming`. A message is one write, or ends at the delimiter given to `Delimited`. |
+
+```csharp
+InMemoryChannelProvider provider = new((request, pair) => pair.ServerStream.Write("ok\n"u8))
+{
+    Faults = ChannelFaultPlan.Empty.DropMessage(1),
+};
+```
+
+A package that provides the contract itself runs `DeviceChannelProviderContractScenarios.All`
+(`GoldBull.NetTiller.Testing.Contracts`) with its test framework. Each scenario takes a fresh
+`IDeviceChannelProviderContractHarness`, which supplies the provider, the bytes that reached the network, a request for a
+given behaviour of the remote end and a way to lose the connection. The harness also states what the provider cannot do,
+such as half-closing a forwarded connection. A scenario that cannot run throws `ContractNotApplicableException`.

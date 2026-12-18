@@ -77,6 +77,29 @@ the limit of the local process because its store was down, `FailOpen`, see **The
   `SshOptions.MaxConcurrentChannels` fails at once with `DeviceBusyException`) and `IFileTransferProvider` (the SCP
   transfer); the exec channel and the shell share the one connection of the lease, and so does the SCP exchange of a
   platform that accepts further channels on its shell connection ([section 6](06-file-transfer.md#6-file-transfer)).
+- **Channels without the protocol package.** A package that needs a byte stream on a connection that another package
+  opened asks the lease for `IDeviceChannelProvider` (namespace `GoldBull.NetTiller.Core.Endpoints`), so it references
+  `NetTiller.Core` only. 🧪 The contract is experimental: using it is a compile error until the project opts in with
+  `GBNP0005` ([section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
+
+  ```csharp
+  IDeviceChannelProvider? provider = await lease.GetCapabilityAsync<IDeviceChannelProvider>(ct);   // null: nobody offers it
+  if (provider is null) return;
+  await using IDeviceChannel channel = await provider.OpenAsync(DeviceChannelRequest.ForCommand("show version"), ct);
+  using StreamReader reader = new(channel.Stream, leaveOpen: true);
+  string output = await reader.ReadToEndAsync(ct);
+  ```
+
+  A request is for one command (`ForCommand`), a named service of the device (`ForService`) or a TCP connection that
+  the device opens (`ForForward`). `Capabilities` says which kinds the connection can open and how many at once. A kind
+  that it cannot open fails with `DeviceUnsupportedException`, and a channel beyond the number with
+  `DeviceBusyException`. The SSH package provides the contract on the connection of the lease, with the same channel
+  budget as `ISshChannelProvider`. It has these limits:
+
+  - ⚠️ `Service` channels are refused: the SSH library behind the transport offers none.
+  - ⚠️ A lost connection makes reads and writes throw `DeviceConnectionException`.
+  - ⚠️ A `Forward` channel cannot half-close. `CompleteWritingAsync` ends the whole channel, so read the answer first.
+  - ⚠️ The normal end of a `Forward` channel is reported after 250 ms, the time the connection is given to report a loss.
 - **Registration.** An application that registered its own `INetTillerClient` (a fake) keeps it; asking such a
   container for `INetTillerDeviceClient` then throws `InvalidOperationException` unless the application registered that
   service too.

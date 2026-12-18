@@ -110,12 +110,18 @@ of passing vacuously.
 
 #### Core boundary
 
-`NetTiller.Core` holds the engine and the contracts: capability contexts, configuration utilities, connections, device
+`NetTiller.Core` holds the engine and the contracts: capability contexts, the experimental neutral channel contract
+(`Endpoints`), configuration utilities, connections, device
 type detection, the driver kernel with the one built-in platform `generic` (which also serves terminal servers), the read
 engine, exceptions, the feature model, file-transfer contracts, governance seams, health counters, parsing seams,
 sessions, state and inventory sources, structured data, telemetry and the transport contracts and primitives. Wire
 protocols, vendor drivers and their data, the template engine, use-case profiles, health checks, resilience, lease
 stores, governance features and test support are in packages of their own.
+
+A protocol package reaches the connection that another package opened only through the neutral channel contract. The
+reference rule between protocol packages is unchanged: each references `NetTiller.Core` and no other protocol package.
+The purity words include `gnoi` and `grpc`, so the core names neither: a management protocol belongs to a protocol
+package.
 
 Tests check the boundary, most of them in `test/architecture`:
 
