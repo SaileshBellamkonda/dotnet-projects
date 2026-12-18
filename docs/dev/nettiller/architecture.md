@@ -123,6 +123,21 @@ reference rule between protocol packages is unchanged: each references `NetTille
 The purity words include `gnoi` and `grpc`, so the core names neither: a management protocol belongs to a protocol
 package.
 
+The `Endpoints` folder holds two experimental surfaces. The neutral channel contract (`IDeviceChannelProvider`,
+`IDeviceChannel` and their request, exit and capability types) is `GBNP0005`. The endpoint model is `GBNP0003`:
+
+- public: `DeviceEndpointDescriptor`, `DeviceEndpointRequest`, `DeviceEndpointConnect` and its context and connection,
+  `DeviceEndpointInfo`, `DeviceEndpointLease`, `IDeviceLeaseHandle`, `IDeviceEndpointRegistry`, `ResolvedEndpoint`,
+  `EndpointBuilderExtensions`, `EndpointPoolOptions`, `EndpointProtocolOptions`, `EndpointLeaseGroups` and the enums;
+- internal: `EndpointLeaseOpener`, `EndpointPool`, `EndpointSession`, `EndpointLeaseKey`, `EndpointPoolKey`,
+  `EndpointIdentityTracker`, `DeviceEndpointRegistry`, `InertDeviceTransport` and the options validator.
+
+`EndpointLeaseOpener` is the counterpart of `NetTillerClient.AcquireAndConnectAsync` for endpoints. Both take a slot from
+the `IDeviceLeaseCoordinator` before they connect, under the connection guards and the connect retry policy. The opener
+runs the delegate of the protocol in place of opening a session, pools in `EndpointPool` and runs no operation filters.
+Nothing in the product constructs it yet; only `NetTiller.Core.Tests` does, through the one `InternalsVisibleTo` grant of
+Core, which the endpoint work leaves unchanged.
+
 Tests check the boundary, most of them in `test/architecture`:
 
 - `CorePurityRuleTests` fails when a declared identifier or a string literal of the core holds the name of a vendor or of

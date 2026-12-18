@@ -464,7 +464,7 @@ shares, the workflow steps included.
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
-| Reserved: the endpoint model and the operation runner | `GBNP0003` |
+| `GoldBull.NetTiller.Core`, the endpoint model (types and verbs) | `GBNP0003` |
 | Reserved: streams | `GBNP0004` |
 | `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
 
@@ -472,8 +472,8 @@ shares, the workflow steps included.
 device output is captured in a lab built with CloudLabBox UNL and checked with the sample application. A later minor
 release then ends the status.
 
-`GBNP0003` and `GBNP0004` are reserved for surfaces of a later minor release. No type carries them yet, so there is nothing
-to opt in to today.
+`GBNP0004` is reserved for a surface of a later minor release. No type carries it yet, so there is nothing to opt in to
+today.
 
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**
 until the project opts in. A `using` directive alone raises nothing. Opt in for a whole project:

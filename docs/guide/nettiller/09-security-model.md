@@ -96,6 +96,14 @@
   is never masked and one of three to seven characters inside a longer word is not recognised there, so the refusal to
   write a text in which a secret survives fires only for a secret it recognises.
 
+- **Credentials of endpoints.** 🧪 The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
+  `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials` (experimental,
+  `GBNP0003`). `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
+  [secret reference](01-standalone-use.md#secret-references). Every member, `Additional` included, is part of the
+  credential fingerprint, so a pooled connection is never handed to a caller with other credentials. `ToString` shows
+  none of them. Core has a mask that covers every secret member, but no result passes through it yet, because no endpoint
+  protocol ships. A request whose credentials hold a kind of secret that the descriptor does not list in
+  `AcceptedSecrets` is refused.
 - **Config secrets and command output.** A running configuration contains secrets. The client returns redacted text
   (`RedactConfigSecrets`, on by default) plus the hash of the normalized unredacted text; the `Config/Get` step returns
   the same (normalize, hash, redact, scrub, cap). Command output is **not** redacted by default:
@@ -192,7 +200,7 @@
   The actor that governance reads is asserted by the caller and never verified
   ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)): authorization stays with the host and the device.
 - **Extension points run in your process.** A package, a transport factory, a capability provider, an operation filter,
-  a driver, a secret decoder, a gate or a lease coordinator runs with the privileges of the host and sees what its seam
+  a driver, a secret decoder, a gate, a lease coordinator or the connect delegate of an endpoint protocol runs with the privileges of the host and sees what its seam
   carries (a transport sees every credential and every byte). Nothing is discovered or loaded by name or from a
   directory: a package takes part only when the application references it and calls its registration. A credential
   domain reaches devices over the one session protocol that its registration selected (`UseSshProtocol`,

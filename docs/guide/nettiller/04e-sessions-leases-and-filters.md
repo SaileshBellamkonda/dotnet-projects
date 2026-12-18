@@ -304,6 +304,52 @@ in-process coordinator and against the coordinator over a minimal lease store of
 scenarios that pin what the in-process coordinator does with a time-to-live, a failure policy and a lost token apply to
 the first only.
 
+#### Endpoint leases
+
+🧪 The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
+It is experimental (`GBNP0003`). No protocol package uses it yet, and `NetTiller.Core` has no public way to open an
+endpoint lease: a host can register protocols, read the registry and configure the pool options, and nothing more. The
+rest of this part says what the model does.
+
+A protocol is a `DeviceEndpointDescriptor`, registered per credential domain with `AddEndpointProtocol`
+(`UpdateEndpointProtocol`, `RemoveEndpointProtocol`) and read through `IDeviceEndpointRegistry`. A
+`DeviceEndpointRequest` names the target, the descriptor and a `DeviceEndpointConnect` delegate of the protocol package,
+which connects and returns a `DeviceEndpointConnection`.
+
+| | `DeviceSessionLease` | `DeviceEndpointLease` |
+|---|---|---|
+| Holds | a command-line session | the object that the delegate connected (`Connection<T>()`) and its `DeviceEndpointInfo` |
+| Common members (`IDeviceLeaseHandle`) | the lease does not implement the interface | `Identity`, `FenceToken`, `LostToken`, `GetCapabilityAsync`, disposal |
+| Filtering | the operation filters see the open, not what the caller then does on the session | the open asks the connection guards (purpose `Endpoint`); the operation filters do not run at the open, and no operation runner ships |
+| Redacted output (`RedactCommandOutput`) | no facility is handed out | every `GetCapabilityAsync` throws `DeviceUnsupportedException` |
+
+**Lease keys.** A lease takes one slot of the key `identity` for the group `session` (`EndpointLeaseGroups.Session`) and
+of `identity#group` for any other group. The group is the `PoolGroup` of the request, else the `LeaseGroup` of the
+descriptor, else the key of the protocol. The group `session` shares the slots of the command-line sessions and has the
+capacity `MaxConcurrentSessionsPerDevice`. Any other group has the capacity of the protocol: `Capacity` of
+[the endpoint pool options](03-options.md#endpoint-pools), or the `DefaultCapacity` of the descriptor. As for every
+lease key, the first live claim fixes the capacity, so give protocols that share a group the same one. The wait for a
+slot ends after `SessionAcquireTimeout`, and `FailOpenOnLeaseStoreFailure` selects what a lease store that is down means.
+
+**Reuse.** A request with `Reuse = true` keeps its connection when the lease is disposed and hands it to the next request
+with the same identity, protocol, device type, group and credential fingerprint. A descriptor with
+`GuardEveryOperation` refuses `Reuse`.
+
+- ⚠️ The pool key does not include the connect delegate. A caller can get a connection that another delegate opened.
+- ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, is no longer
+  alive or loses its lease.
+- ℹ️ An idle connection still holds its slot. A request that needs the slot closes it first. The pool keeps at most 256
+  idle connections.
+
+**One identity per device.** The identity is `DeviceTarget.DeviceKey`, or `host:port` when there is none. A device that is
+reached by more than one protocol therefore counts as several devices for slots, circuit breaker and lockout: give all
+its targets the same `DeviceKey`. When an endpoint lease opens for a host that already has one under another identity,
+and the new one has no device key, Core logs warning 6105 once per process and host. It sees endpoint leases only, not
+command-line sessions.
+
+**Channel carriers.** A descriptor with `Carrier = Channel` runs over a connection of the session protocol of the domain.
+The delegate gets an `IDeviceChannelProvider` in its context, or `null` when that protocol offers none (warning 6104).
+
 ### 4.7 Connect retry and the session pool
 
 Both are off by default and cost nothing when off: the client reads only `MaxAttempts` of the retry policy, and no pool
