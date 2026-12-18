@@ -145,7 +145,7 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<!-- Enable NuGet package auditing -->
+		<!-- Enable NuGet package auditing. Handling an advisory: docs/dev/ci.md, "NuGet audit advisories". -->
 		<NuGetAudit Condition=" '$(NuGetAudit)' == '' ">true</NuGetAudit>
 
 		<!-- Audit direct and transitive packages -->

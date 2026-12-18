@@ -651,5 +651,27 @@ Dependabot evaluates every project it finds again before each group, and GitHub 
 cannot be raised. The one project there references every package of `Directory.Packages.props` and is never built.
 A new package goes into both files; `DependabotDiscoveryRuleTests` fails when they differ.
 
+#### NuGet audit advisories
+
+NuGet audit checks direct and transitive packages at restore and reports every advisory from low severity up
+(`NU1901` to `NU1904`, settings in `build/AfterMicrosoftNetSdkProps.props`). A release is built by the same workflow at
+the tag, so an advisory published after the last green run fails the release on purpose.
+
+The failure comes from the `build-other-os` legs, whose build restores again with `ContinuousIntegrationBuild=true` and
+so treats the advisory as an error; `pack` waits for them. The `build` job restores without that property and builds
+with `--no-restore`, so it only prints a warning.
+
+The fix is to update the package. Where that is not possible, or the advisory does not apply, suppress that one advisory
+in `Directory.Packages.props`, with a comment directly above the item that names the package, the reason, and the date or
+condition for removing it:
+
+```xml
+<!-- Contoso.Parser 2.1.0: the advisory concerns its XML reader, which nothing calls. Remove with 2.2.0. -->
+<NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx" />
+```
+
+`AuditSuppressionRuleTests` fails for a suppression without a comment. Remove the item when the package is updated. Do
+not lower `NuGetAuditLevel` or turn the audit off instead.
+
 [The security policy](../../SECURITY.md) accepts a vulnerability report privately or as a public issue. The private route works
 only with private vulnerability reporting enabled in the repository settings.

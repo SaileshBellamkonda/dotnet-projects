@@ -433,6 +433,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |
 | `CiTimeoutTests` | Every CI job that deploys real labs (`test-live`, and the matrix jobs `test-clab` and `test-clab-dtfx`) ends after a bound: a literal positive `timeout-minutes`, or an expression of the matrix whose every entry carries a positive whole number of minutes; and no other job selects the lab tier with `--filter-trait Category=ContainerLab` or `Lab=...`. The rule pins the shape, not the values. A second test pins the two legs of `test-live` (a `Lab=MikroTik` leg and a catch-all leg that excludes it), so that a router class is run by exactly one leg. The split rule also covers the families that CI never runs (`NeverSelectedFamilies`, today `Gated`): no leg selects one, and every catch-all leg excludes it. |
 | `CiTestSelectionTests` | No test step of the workflow selects a class of a family that CI never runs. The rule evaluates the filter of each step of the projects that hold lab classes (`LabTestProjects`, kept true to the sources by a second test) against a class with `Category=Docker`, `Category=ContainerLab` and `Lab=Gated`: repeated `--filter-trait` options are alternatives, a matching `--filter-not-trait` excludes, and a filter with no positive option (or none at all) selects what is not excluded; a step that reads the matrix is judged once per leg. A step whose project or filter cannot be resolved, or whose filter holds an option the rule does not evaluate, is reported. |
+| `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 
 The complete list of what the standalone rules pin is in
@@ -622,6 +623,10 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   `PackageMetadataRuleTests` guards the license and tag properties.
 - The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
   schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
+- A package that patches a third-party library through reflection bounds that library to the minor version it was
+  written for, with a version range in its central `PackageVersion` entry of `Directory.Packages.props`, and
+  `package-content.json` lists the range for the pack check. `DTFx.Core` does so for `LLL.DurableTask.Worker` and `Microsoft.Azure.DurableTask.Core`;
+  `PatchedDependencyBoundRuleTests` guards it.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
 - Internal `GoldBull.*` package dependencies generated from a `ProjectReference` are bounded to
   `[currentVersion,nextMajor.0.0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the

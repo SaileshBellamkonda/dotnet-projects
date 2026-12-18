@@ -20,6 +20,7 @@
 			DTFx.Core library patches LLL through private reflection and refuses to run on an incompatible pair.
 		-->
 		<NuGet_LLL_DurableTask_Version>1.6.1</NuGet_LLL_DurableTask_Version>
+		<NuGet_Microsoft_Azure_DurableTask_Core_Version>3.7.0</NuGet_Microsoft_Azure_DurableTask_Core_Version>
 		<NuGet_Microsoft_Extensions_Version>10.0.16</NuGet_Microsoft_Extensions_Version>
 		<!--
 			The Lumeo UI component packages (MIT; the Material Symbols icon pack is Apache-2.0) release together on one
@@ -71,7 +72,8 @@
 		<PackageVersion Include="LLL.DurableTask.Server.Grpc" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="LLL.DurableTask.Server.Grpc.Client" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="LLL.DurableTask.Ui" Version="$(NuGet_LLL_DurableTask_Version)" />
-		<PackageVersion Include="LLL.DurableTask.Worker" Version="$(NuGet_LLL_DurableTask_Version)" />
+		<!-- DTFx.Core patches this one and DurableTask.Core by reflection: the range makes restore warn (NU1608) above it. -->
+		<PackageVersion Include="LLL.DurableTask.Worker" Version="[$(NuGet_LLL_DurableTask_Version),1.7.0)" />
 		<PackageVersion Include="Lumeo" Version="$(NuGet_Lumeo_Version)" />
 		<PackageVersion Include="Lumeo.Charts" Version="$(NuGet_Lumeo_Version)" />
 		<PackageVersion Include="Lumeo.CodeEditor" Version="$(NuGet_Lumeo_Version)" />
@@ -85,6 +87,7 @@
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.Azure.DurableTask.Core" Version="[$(NuGet_Microsoft_Azure_DurableTask_Core_Version),3.8.0)" />
 		<PackageVersion Include="Microsoft.Azure.NotificationHubs" Version="4.2.0" />
 		<PackageVersion Include="Microsoft.Data.Sqlite" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />

@@ -16,6 +16,7 @@
 	- A listed package is not in the directory, or more than one version of it is.
 	- A listed file is not in the package, or is empty.
 	- The list names a read-me and the package lacks it, or its .nuspec does not declare it.
+	- The list names a dependency range and the .nuspec does not declare the dependency with exactly that range.
 	- In any package of the directory, listed or not: the .nuspec declares no read-me, or the package lacks the one it declares, or it is empty.
 	- In any package of the directory, listed or not: the .nuspec does not declare the icon package-icon.png (the logo of the repository), or the package lacks it, or it is empty.
 	- In any package of the directory, listed or not: the .nuspec declares no license expression 'MIT' (a license file is not one).
@@ -109,7 +110,7 @@ function Get-RequiredFiles {
 	return $files;
 }
 
-# Reads the id and the declared read-me, icon, license and tags from the .nuspec of a package, and the length of each of its entries.
+# Reads the id and the declared read-me, icon, license, tags and dependencies from the .nuspec of a package, and the length of each of its entries.
 function Read-Package {
 	param([Parameter(Mandatory)][string]$Path)
 
@@ -147,7 +148,13 @@ function Read-Package {
 		$license = $document.SelectSingleNode("$metadata/*[local-name()='license']");
 		$tags = $document.SelectSingleNode("$metadata/*[local-name()='tags']");
 
+		$dependencies = @{};
+		foreach ($dependency in $document.SelectNodes("$metadata/*[local-name()='dependencies']//*[local-name()='dependency']")) {
+			$dependencies[$dependency.GetAttribute('id')] += @($dependency.GetAttribute('version'));
+		}
+
 		return [pscustomobject]@{
+			Dependencies = $dependencies;
 			LicenseType = $(if ($null -ne $license) { $license.GetAttribute('type') } else { '' });
 			License = $(if ($null -ne $license) { $license.InnerText.Trim() } else { '' });
 			Tags = @(if ($null -ne $tags) { $tags.InnerText -split '[;\s]+' | Where-Object { $_ } });
@@ -206,6 +213,16 @@ function Invoke-Check {
 
 		if ($expected.ContainsKey('readme') -and $package.Readme -cne $expected['readme']) {
 			$problems.Add("$($id): the .nuspec does not declare '$($expected['readme'])' as the read-me");
+		}
+
+		if ($expected.ContainsKey('dependencies')) {
+			foreach ($dependency in @($expected['dependencies'].Keys | Sort-Object)) {
+				$range = $expected['dependencies'][$dependency];
+				$declared = @(if ($package.Dependencies.ContainsKey($dependency)) { $package.Dependencies[$dependency] });
+				if ($declared.Count -eq 0 -or @($declared | Where-Object { $_ -cne $range }).Count -gt 0) {
+					$problems.Add("$($id): the .nuspec does not depend on '$dependency' with the range '$range' (found '$($declared -join "', '")')");
+				}
+			}
 		}
 
 		if ($problems.Count -eq $before) {
@@ -334,7 +351,7 @@ function New-FixturePackage {
 	param(
 		[Parameter(Mandatory)][string]$Directory,
 		[Parameter(Mandatory)][string]$Id,
-		[Parameter(Mandatory)][string[]]$Files,
+		[Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Files,
 		[string]$Version = '1.0.0',
 		[AllowEmptyString()][string]$Readme = 'README.md',
 		[string]$EmptyFile,
@@ -347,7 +364,9 @@ function New-FixturePackage {
 		[AllowEmptyString()][string]$License = $licenseExpression,
 		[AllowEmptyString()][string]$Tags = 'GoldBull fixture',
 		# The package is to lack LICENSE.
-		[switch]$NoLicenseEntry
+		[switch]$NoLicenseEntry,
+		# Dependency id to version range, as the .nuspec is to declare them.
+		[System.Collections.IDictionary]$Dependencies = @{}
 	)
 
 	if ($Readme -and -not $NoReadmeEntry -and $Files -cnotcontains $Readme) {
@@ -368,7 +387,12 @@ function New-FixturePackage {
 		$declaredIcon = if ($Icon) { "<icon>$Icon</icon>" } else { '' };
 		$declaredLicense = if ($License) { "<license type=`"$LicenseType`">$License</license>" } else { '' };
 		$declaredTags = if ($Tags) { "<tags>$Tags</tags>" } else { '' };
-		$nuspec = "<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>$Id</id><version>$Version</version>$declared$declaredIcon$declaredLicense$declaredTags</metadata></package>";
+		$declaredDependencies = (@($Dependencies.Keys | ForEach-Object { "<dependency id=`"$_`" version=`"$($Dependencies[$_])`" />" })) -join '';
+		if ($declaredDependencies) {
+			$declaredDependencies = "<dependencies><group targetFramework=`"net10.0`">$declaredDependencies</group></dependencies>";
+		}
+
+		$nuspec = "<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>$Id</id><version>$Version</version>$declared$declaredIcon$declaredLicense$declaredTags$declaredDependencies</metadata></package>";
 		Add-FixtureEntry -Archive $archive -Name "$Id.nuspec" -Content $nuspec;
 		foreach ($file in $Files) {
 			Add-FixtureEntry -Archive $archive -Name $file -Content $(if ($file -ceq $EmptyFile) { '' } else { 'x' });
@@ -388,7 +412,9 @@ function New-FixtureDirectory {
 		[string]$Remove,
 		[string]$Empty,
 		[switch]$Undeclared,
-		[switch]$Omit
+		[switch]$Omit,
+		# Replaces the listed dependencies of the target.
+		[System.Collections.IDictionary]$Dependencies
 	)
 
 	$directory = Join-Path $Root ([guid]::NewGuid().ToString('N'));
@@ -399,6 +425,7 @@ function New-FixtureDirectory {
 		$listsReadme = $expected.ContainsKey('readme');
 		$readme = if ($listsReadme) { $expected['readme'] } else { 'README.md' };
 		$emptyFile = '';
+		$declared = if ($expected.ContainsKey('dependencies')) { $expected['dependencies'] } else { @{} };
 		if ($id -eq $Target) {
 			if ($Omit) {
 				continue;
@@ -409,9 +436,13 @@ function New-FixtureDirectory {
 			if ($Undeclared) {
 				$readme = '';
 			}
+
+			if ($null -ne $Dependencies) {
+				$declared = $Dependencies;
+			}
 		}
 
-		New-FixturePackage -Directory $directory -Id $id -Files $files -Readme $readme -EmptyFile $emptyFile -NoReadmeEntry:$listsReadme;
+		New-FixturePackage -Directory $directory -Id $id -Files $files -Readme $readme -EmptyFile $emptyFile -NoReadmeEntry:$listsReadme -Dependencies $declared;
 	}
 
 	return $directory;
@@ -441,6 +472,18 @@ function Invoke-SelfTest {
 			$cases.Add(@{ Name = "$id missing altogether fails"; Directory = (New-FixtureDirectory -Manifest $Manifest -Root $work -Target $id -Omit); Message = "there is no package '$id'" });
 			if ($expected.ContainsKey('readme')) {
 				$cases.Add(@{ Name = "$id with an undeclared read-me fails"; Directory = (New-FixtureDirectory -Manifest $Manifest -Root $work -Target $id -Undeclared); Message = "$($id): the .nuspec does not declare" });
+			}
+
+			if ($expected.ContainsKey('dependencies')) {
+				foreach ($dependency in @($expected['dependencies'].Keys | Sort-Object)) {
+					$message = "$($id): the .nuspec does not depend on '$dependency' with the range";
+					$open = [hashtable]::new($expected['dependencies']);
+					$open[$dependency] = '1.0.0';
+					$cases.Add(@{ Name = "$id with an open range of $dependency fails"; Directory = (New-FixtureDirectory -Manifest $Manifest -Root $work -Target $id -Dependencies $open); Message = $message });
+					$without = [hashtable]::new($expected['dependencies']);
+					$without.Remove($dependency);
+					$cases.Add(@{ Name = "$id without the dependency $dependency fails"; Directory = (New-FixtureDirectory -Manifest $Manifest -Root $work -Target $id -Dependencies $without); Message = $message });
+				}
 			}
 		}
 
