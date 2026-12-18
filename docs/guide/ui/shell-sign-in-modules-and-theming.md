@@ -84,7 +84,7 @@ builder.Services.AddUiShellServerDistributedSessions();
 - **When the cache fails.** A failure is logged and never signs a user out of a healthy node, which goes on from its own
   memory. A lost cache means the users sign in again. An entry that cannot be read, because the key ring changed, is logged and
   treated as not found.
-- **When a front-channel sign-out cannot finish.** If the store cannot be searched, or a sign-in cannot be removed from it,
+- **When a front-channel sign-out cannot finish.** If the store cannot be searched (its index of the provider session cannot be read, for example), or a sign-in cannot be removed from it,
   `/signout-oidc` answers with status 503 and not with success. The sign-ins of this node have ended all the same.
 - **Your own store.** Implement `IUiSessionPersistence` (`SaveAsync`, `LoadAsync`, `RemoveAsync` and
   `FindByProviderSessionAsync`; it honours `ExpiresAt`, is safe for concurrent nodes and encrypts what it keeps) and register it

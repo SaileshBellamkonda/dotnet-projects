@@ -382,6 +382,25 @@ public sealed partial class SignInTests
 		Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
 	}
 
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AFrontChannelSignOutAnsweredWith503_StillClearsTheSignInCookie()
+	{
+		FailingPersistence persistence = new();
+		await using SignInTestHost host = await SignInTestHost.StartAsync([_api], services: services => services.AddSingleton<IUiSessionPersistence>(persistence)).ConfigureAwait(true);
+		host.IdentityProvider.SessionId = "provider-session";
+		using TestBrowser browser = host.CreateBrowser();
+		await browser.NavigateAsync(SIGN_IN).ConfigureAwait(true);
+		persistence.FailFind = true;
+		using HttpRequestMessage request = new(HttpMethod.Get, new Uri(SignInTestHost.ORIGIN + "/signout-oidc?iss=https%3A%2F%2Flocal-test-idp&sid=provider-session"));
+
+		using HttpResponseMessage response = await browser.SendAsync(request).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+		Assert.Contains(response.Headers.GetValues("Set-Cookie"), static cookie =>
+			cookie.StartsWith(".AspNetCore.Cookies=;", StringComparison.Ordinal) && cookie.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase));
+	}
+
 	private sealed class FailingPersistence : IUiSessionPersistence
 	{
 		private readonly MemoryUiSessionPersistence _inner = new(TimeProvider.System);

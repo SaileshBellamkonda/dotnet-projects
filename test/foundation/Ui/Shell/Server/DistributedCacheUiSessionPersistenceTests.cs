@@ -141,6 +141,20 @@ public sealed class DistributedCacheUiSessionPersistenceTests : UiSessionPersist
 		Assert.Equal(Start.AddMinutes(5), cache.OptionsOf(indexKey)!.AbsoluteExpiration);
 	}
 
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AnUnreadableIndex_IsAFailedLookup_NotAnEmptyOne()
+	{
+		RecordingCache cache = new();
+		DistributedCacheUiSessionPersistence persistence = Make(cache, new EphemeralDataProtectionProvider(), new SettableClock(Start));
+		await persistence.SaveAsync(Snapshot("a1"), TestContext.Current.CancellationToken).ConfigureAwait(true);
+		string indexKey = Assert.Single(cache.Keys, static key => key.StartsWith(INDEX_PREFIX, StringComparison.Ordinal));
+		await cache.SetAsync(indexKey, [1, 2, 3], new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		_ = await Assert.ThrowsAsync<InvalidDataException>(
+			() => persistence.FindByProviderSessionAsync("https://identity.test", "sid-1", TestContext.Current.CancellationToken)).ConfigureAwait(true);
+	}
+
 	private static DistributedCacheUiSessionPersistence Make(IDistributedCache cache, IDataProtectionProvider provider, TimeProvider clock)
 		=> new(cache, provider, clock, NullLogger<DistributedCacheUiSessionPersistence>.Instance);
 

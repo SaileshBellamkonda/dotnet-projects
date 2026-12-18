@@ -114,7 +114,11 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 		List<string> alive = [];
 		List<string> stale = [];
 
-		foreach (string id in (await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false)).Keys)
+		// Not knowing the sign-ins differs from there being none: the caller must not take a sign-out for complete.
+		Dictionary<string, DateTimeOffset> index = await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false)
+			?? throw new InvalidDataException("The index of the provider session cannot be read.");
+
+		foreach (string id in index.Keys)
 		{
 			UiSessionSnapshot? snapshot = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
 
@@ -158,7 +162,7 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 	// Each identifier carries the expiry of its sign-in, so that the entry lives as long as the longest one; with none left it is removed.
 	private async Task ChangeIndexAsync(string key, Action<Dictionary<string, DateTimeOffset>> change, CancellationToken cancellationToken)
 	{
-		Dictionary<string, DateTimeOffset> ids = await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false);
+		Dictionary<string, DateTimeOffset> ids = await ReadIndexAsync(key, cancellationToken).ConfigureAwait(false) ?? new(StringComparer.Ordinal);
 		change(ids);
 		DateTimeOffset now = timeProvider.GetUtcNow();
 
@@ -177,7 +181,8 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 		await cache.SetAsync(key, value, ExpiringAt(ids.Values.Max()), cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<Dictionary<string, DateTimeOffset>> ReadIndexAsync(string key, CancellationToken cancellationToken)
+	// Null when the stored value cannot be read; a save then writes a new index over it.
+	private async Task<Dictionary<string, DateTimeOffset>?> ReadIndexAsync(string key, CancellationToken cancellationToken)
 	{
 		byte[]? stored = await cache.GetAsync(key, cancellationToken).ConfigureAwait(false);
 
@@ -188,12 +193,12 @@ internal sealed partial class DistributedCacheUiSessionPersistence(
 
 		try
 		{
-			return JsonSerializer.Deserialize(stored, UiSessionSnapshotJsonContext.Default.DictionaryStringDateTimeOffset) ?? new(StringComparer.Ordinal);
+			return JsonSerializer.Deserialize(stored, UiSessionSnapshotJsonContext.Default.DictionaryStringDateTimeOffset);
 		}
 		catch (JsonException exception)
 		{
 			LogUnreadable(logger, exception);
-			return new(StringComparer.Ordinal);
+			return null;
 		}
 	}
 

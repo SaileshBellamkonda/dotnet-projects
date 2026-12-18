@@ -108,7 +108,7 @@ public sealed class SessionPersistenceTests
 	}
 
 	[Fact]
-	public async Task ABackChannelLogoutOnNodeB_EndsASignInMadeOnNodeA()
+	public async Task AFrontChannelSignOutOnNodeB_EndsASignInMadeOnNodeA()
 	{
 		using Cluster cluster = new();
 		ClaimsPrincipal user = await Cluster.SignInAsync(cluster.A).ConfigureAwait(true);
