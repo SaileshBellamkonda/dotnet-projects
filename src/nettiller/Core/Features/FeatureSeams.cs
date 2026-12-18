@@ -29,7 +29,7 @@ public static class FeatureSeams
 	/// <summary>The protocol that opens the sessions of a credential domain, for example <c>ssh</c> or <c>telnet</c>. The key is the protocol name.</summary>
 	public const string SESSION_PROTOCOL = "session-protocol";
 
-	/// <summary>A management capability that is offered beside the session protocol, for example a management protocol of another family.</summary>
+	/// <summary>A management capability that is offered beside the session protocol, for example a management protocol of another family. The key is the protocol name.</summary>
 	public const string MANAGEMENT_CAPABILITY = "management-capability";
 
 	/// <summary>A decorator that wraps the transport of the active protocol, for example a recorder or a fault injector.</summary>

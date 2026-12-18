@@ -131,7 +131,7 @@ that owns the area, and a host finds the verbs by completion on the builder.
 
 | Builder | Opener | The area |
 |---|---|---|
-| `INetTillerBuilder` | none (the root, from `AddNetTiller`) | Verbs of exclusive seams, options-only seams and lone collections. Of the core: `UseCustomProtocol`, `UpdateCustomProtocol`, `UseLeaseCoordinator`, `UseInProcessLeases`, `UseLeaseStore`, `UseActorProvider`, `UseCredentialProvider<T>`, `AddSecretDecoder`, `RemoveSecretDecoder`, `UseDeviceTypeDetector<T>`, `UseSignatureDetector`, `UseSessionFactory<T>`, `UpdateSessionPool`, the failure classifier and structured parser verbs, `UseOutputParser<T>`, `RequireFeature` and `RemoveDefaults`. Of packages: `UseSshProtocol`, `UpdateSshProtocol`, `UseTelnetProtocol`, `UseReplayProtocol`, `UseFakeDeviceProtocol`, `UseConnectRetryPolicy`, `UpdateConnectRetry`, `UseInMemoryLeaseStore`, `UseTextExtractTemplates`, `AddTemplateProvider` |
+| `INetTillerBuilder` | none (the root, from `AddNetTiller`) | Verbs of exclusive seams, options-only seams and lone collections. Of the core: `UseCustomProtocol`, `UpdateCustomProtocol`, `UseLeaseCoordinator`, `UseInProcessLeases`, `UseLeaseStore`, `UseActorProvider`, `UseCredentialProvider<T>`, `AddSecretDecoder`, `RemoveSecretDecoder`, `UseDeviceTypeDetector<T>`, `UseSignatureDetector`, `UseSessionFactory<T>`, `UpdateSessionPool`, the failure classifier and structured parser verbs, the experimental endpoint protocol verbs `AddEndpointProtocol`, `UpdateEndpointProtocol` and `RemoveEndpointProtocol`, `UseOutputParser<T>`, `RequireFeature` and `RemoveDefaults`. Of packages: `UseSshProtocol`, `UpdateSshProtocol`, `UseTelnetProtocol`, `UseReplayProtocol`, `UseFakeDeviceProtocol`, `UseConnectRetryPolicy`, `UpdateConnectRetry`, `UseInMemoryLeaseStore`, `UseTextExtractTemplates`, `AddTemplateProvider` |
 | `IDriversBuilder` | `ConfigureDrivers` | Device drivers and the data attached to them |
 | `IGovernanceBuilder` | `ConfigureGovernance` | Audit sinks, approval hooks, command policies, session write gates, connection guards, operation filters |
 | `IConfigRulesBuilder` | `ConfigureConfigRules` (also on the drivers scope, for a vendor package) | Volatile-line, secret-line and family rules, config family switches, and the default group of built-in volatile-line rules |
@@ -259,7 +259,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Capability provider | `capability-provider` | multi | `AddCapabilityProvider<TCapability, TProvider>` | the whole container |
 | Health check | `health-check` | multi | `AddHealthChecks`, `RemoveHealthChecks` (the checks of the engine) and `AddFeatureHealthCheck<T>` (the catalog check), all of `NetTiller.Health` | the credential domain for the engine checks, the whole container for the catalog check |
 | Transport decorator | `transport-decorator` | ordered | `AddRecording`, `AddFaultInjection` (`NetTiller.Testing`) | the credential domain |
-| Management capability | `management-capability` | multi | none ships | |
+| Management capability | `management-capability` | multi | `AddEndpointProtocol`, `UpdateEndpointProtocol`, `RemoveEndpointProtocol` (experimental, `GBNP0003`); no endpoint protocol ships | the credential domain of the builder |
 
 The seams of the lease store, the session write gate and the connection guard are open to packages; the only lease store
 that ships is the in-memory one, and no management protocol ships.

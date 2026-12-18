@@ -19,7 +19,8 @@ public static partial class NetTillerBuilderExtensions
 	/// <para>
 	/// <b>One session protocol per credential domain.</b> The call removes every transport factory, every descriptor and every <see cref="ISecretsContributor"/> that the credential domain of the builder has, whoever registered them, and
 	/// registers the factory and the descriptor: repeating the call leaves one registration of each, and selecting another protocol replaces the first, so a domain never holds two. A keyed builder registers the factory and the descriptor
-	/// for its service key only; the credential domains select independently, and a fleet that speaks two protocols uses one credential domain for each. The descriptor is read for the domain that registered it and for no other: a keyed
+	/// for its service key only; the credential domains select independently, and a fleet that speaks two protocols uses one credential domain for each. A protocol that is offered beside the session protocol, such as a management
+	/// protocol, is not selected here: it is added with the experimental <c>AddEndpointProtocol</c>, which leaves the session protocol in place. The descriptor is read for the domain that registered it and for no other: a keyed
 	/// domain without a selection has none, and does not use the one of the default domain. What is shared by every domain stays: the capability providers, the option validators and the named options of a package that was added before
 	/// are inert while their protocol is not the one of the domain. The factory instance is owned by the caller and is not disposed by the container.
 	/// </para>

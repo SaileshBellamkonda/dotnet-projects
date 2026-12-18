@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0002 // The tests cover the experimental state-source seam.
+#pragma warning disable GBNP0003 // The tests cover the experimental endpoint protocol verbs.
 
 using GoldBull.NetTiller.Core.Capabilities;
 using GoldBull.NetTiller.Core.Parsing;
@@ -90,6 +91,7 @@ internal static partial class FeatureVerbPairs
 		"command-set",
 		"extension",
 		"signature",
+		"endpoint-protocol",
 	];
 
 	/// <summary>Gets the verb set of a pair.</summary>
@@ -369,6 +371,19 @@ internal static partial class FeatureVerbPairs
 			Add = static (builder, key) => _ = builder.ConfigureDrivers(drivers => drivers.AddDetectionSignature("generic", SignatureOf(key))),
 			Remove = static (builder, key) => _ = builder.ConfigureDrivers(drivers => drivers.RemoveDetectionSignature("generic", SignatureOf(key))),
 			Configure = static builder => _ = builder.ConfigureDrivers(static _ => { }),
+		},
+		"endpoint-protocol" => new FeatureVerbSet
+		{
+			Seam = FeatureSeams.MANAGEMENT_CAPABILITY,
+			Scope = FeatureScope.Domain,
+			Owner = CoreOwner,
+			Keys = ["first-endpoint", "second-endpoint"],
+			Add = static (builder, key) => _ = builder.AddEndpointProtocol(CoreOwner, new() { Key = key, DefaultPort = 7 }),
+			Remove = static (builder, key) => _ = builder.RemoveEndpointProtocol(key),
+			Update = static (builder, key) => _ = builder.UpdateEndpointProtocol(CoreOwner, key, static options => options.DefaultCapacity = 2),
+			Owns = static (services, key, domain) => services.Any(descriptor => Equals(descriptor.ServiceKey, domain)
+				&& (descriptor.IsKeyedService ? descriptor.KeyedImplementationInstance : descriptor.ImplementationInstance) is DeviceEndpointRegistry.Registration registration
+				&& string.Equals(registration.Descriptor.Key, key, StringComparison.Ordinal)),
 		},
 		_ => throw new ArgumentOutOfRangeException(nameof(pair)),
 	};

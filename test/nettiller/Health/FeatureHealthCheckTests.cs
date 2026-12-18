@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // One test covers the experimental endpoint protocol verbs.
+
 using System.Text.Json;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -112,6 +114,24 @@ public sealed class FeatureHealthCheckTests
 		Assert.Equal(["SSH"], features["session-protocol"]);
 		Assert.Equal(1, result.Data["featureCount"]);
 		Assert.Equal(1, result.Data["seamCount"]);
+	}
+
+	/// <summary>
+	/// Verifies that an endpoint protocol of a credential domain is listed like every feature in force.
+	/// </summary>
+	[Fact]
+	public async Task CheckHealthAsync_ListsAnAddedEndpointProtocol()
+	{
+		// Arrange
+		ServiceCollection services = new();
+		_ = services.AddPlainBuilder().AddEndpointProtocol(AcmeFeatureVerbs.OWNER, new() { Key = "echo", DefaultPort = 7 });
+
+		// Act
+		HealthCheckResult result = await HealthCheckRig.Run(CheckOf(services));
+
+		// Assert
+		Assert.Equal(HealthStatus.Healthy, result.Status);
+		Assert.Equal(["echo"], FeaturesOf(result)[FeatureSeams.MANAGEMENT_CAPABILITY]);
 	}
 
 	/// <summary>

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0002 // The state-source seam is experimental; NetTiller.Core registers, validates and lists it itself.
+#pragma warning disable GBNP0003 // The endpoint model is experimental; NetTiller.Core registers its registry.
 
 using System.Diagnostics.Metrics;
 
@@ -224,6 +225,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			services.TryAddSingleton<IConnectRetryPolicy>(static _ => SingleAttemptConnectRetryPolicy.Instance);
 			services.TryAddSingleton<INetTillerClient>(static provider => CreateClient(provider, null));
 			services.TryAddSingleton<IDeviceEndpointResolver>(static provider => CreateEndpointResolver(provider, null));
+			services.TryAddSingleton<IDeviceEndpointRegistry>(static provider => new DeviceEndpointRegistry(provider.GetServices<DeviceEndpointRegistry.Registration>()));
 			services.TryAddSingleton(static provider => StructuredParserServices.CreateChain(provider, null));
 			services.TryAddSingleton(static provider => DeviceClientOf(provider.GetRequiredService<INetTillerClient>()));
 		}
@@ -240,6 +242,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			services.TryAddKeyedSingleton<IConnectRetryPolicy>(key, static (_, _) => SingleAttemptConnectRetryPolicy.Instance);
 			services.TryAddKeyedSingleton<INetTillerClient>(key, static (provider, serviceKey) => CreateClient(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton<IDeviceEndpointResolver>(key, static (provider, serviceKey) => CreateEndpointResolver(provider, (string)serviceKey!));
+			services.TryAddKeyedSingleton<IDeviceEndpointRegistry>(key, static (provider, serviceKey) => new DeviceEndpointRegistry(provider.GetKeyedServices<DeviceEndpointRegistry.Registration>(serviceKey)));
 			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => StructuredParserServices.CreateChain(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => DeviceClientOf(provider.GetRequiredKeyedService<INetTillerClient>(serviceKey)));
 		}

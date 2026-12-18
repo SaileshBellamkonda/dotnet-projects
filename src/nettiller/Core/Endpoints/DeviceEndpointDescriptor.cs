@@ -67,6 +67,27 @@ public sealed class DeviceEndpointDescriptor
 		}
 	} = [];
 
+	/// <summary>Copies the descriptor with the settings that a host may change.</summary>
+	/// <param name="options">The settings of the copy.</param>
+	/// <returns>The copy, which has every other member of this descriptor.</returns>
+	internal DeviceEndpointDescriptor With(EndpointProtocolOptions options) => new()
+	{
+		Key = Key,
+		DefaultPort = DefaultPort,
+		Carrier = Carrier,
+		CarrierService = CarrierService,
+		NetworkTransport = NetworkTransport,
+		RequiresUsername = RequiresUsername,
+		AcceptedSecrets = AcceptedSecrets,
+		LeaseGroup = options.LeaseGroup,
+		DefaultCapacity = options.DefaultCapacity,
+		GuardEveryOperation = options.GuardEveryOperation,
+		SupportsDeviceDetection = SupportsDeviceDetection,
+		PayloadRedaction = PayloadRedaction,
+		TelemetryName = TelemetryName,
+		DangerousOperations = DangerousOperations,
+	};
+
 	/// <summary>Describes the protocol to the capability providers of an endpoint lease, as a transport that has signed in already and has no file channel.</summary>
 	/// <returns>The description.</returns>
 	internal TransportDescriptor ToTransportDescriptor() => new()
