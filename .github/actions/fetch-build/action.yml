@@ -16,14 +16,14 @@ runs:
   using: composite
   steps:
     - name: Cache NuGet packages
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.nuget/packages
         key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
         restore-keys: nuget-${{ runner.os }}-
 
     - name: Download build output
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         pattern: ${{ inputs.pattern }}
         merge-multiple: true
