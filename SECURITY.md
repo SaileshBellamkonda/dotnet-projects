@@ -41,6 +41,9 @@ credited unless you ask not to be.
 
 In scope: the code in this repository and the packages built from it.
 
+Packages built by CI, pull request builds excepted, carry a build-provenance attestation
+([how to verify it](docs/guide/getting-started.md#verifying-the-packages)).
+
 Out of scope:
 
 - A vulnerability in a third-party dependency or vendored file that this repository does not change: report it to that

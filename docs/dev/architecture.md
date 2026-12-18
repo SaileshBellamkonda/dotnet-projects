@@ -406,6 +406,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `PackageContentRuleTests` | `package-content.json` names every static file and read-me of the UI libraries as their projects hold them, and the CI workflow checks the packages before it uploads them. |
 | `CredentialLoggingRuleTests` | A named HTTP client that a library registers makes an explicit logging choice, so none keeps the factory's default loggers by accident ([HTTP client logging](../guide/logging.md#18-http-client-logging)). |
 | `CiJobTests` | Each CI job holds the test projects of its product and no other, and every test project of the Linux solution filter has a step, as has one that only the Windows CI filter holds unless declared otherwise ([which job runs which project](ci.md#which-job-runs-which-project)). |
+| `WorkflowActionPinRuleTests` | Every action in `.github/workflows` and `.github/actions` is pinned by its full commit, followed by a version comment. Local actions are exempt ([Releases and publishing](ci.md#releases-and-publishing)). |
 | `UiLibraryRuleTests` | No package pin, project, source, style or script file names the UI component library that was removed. |
 | `UiLayeringRuleTests` | The [Blazor UI layering](#blazor-ui-layering) rules and the dependency-free `Ui.Abstractions`. |
 | `UiThemingRuleTests` | The [theming contract](../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit): `Ui`, `Workflow.Ui` and `Workflow.Ui.Approvals` take every colour and font from the theme. No file is exempt; one exempted by name must exist and need it. |

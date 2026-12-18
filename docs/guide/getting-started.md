@@ -25,6 +25,30 @@ dotnet pack dotnet-projects.linux.slnf -c Release -o artifacts/nupkg
 The `Sap.NCo` and `Sap.GuiScripting` projects are left out of that solution filter (`Sap.NCo` needs SAP's own binaries,
 and `Sap.GuiScripting` drives SAP GUI for Windows), so they are not published either.
 
+## Verifying the packages
+
+CI builds record a build-provenance attestation for each package, pull request builds excepted. It ties the file to the
+workflow run that built it. To check one, download the `nupkg` artifact of that run and verify a file with the
+[GitHub CLI](https://cli.github.com/), signed in to GitHub:
+
+```bash
+gh run download <run-id> --repo <owner>/<repository> --name nupkg
+gh attestation verify <file>.nupkg --owner <owner>
+```
+
+GitHub deletes workflow artifacts after their retention period, so this works only while the artifact exists.
+
+The same run has the artifact `sbom`, an SPDX software bill of materials with the dependencies of the packages:
+
+```bash
+gh run download <run-id> --repo <owner>/<repository> --name sbom
+```
+
+> [!WARNING]
+> The packages of 3.0.0 have no author signature. nuget.org adds its own repository signature to each package, so a file
+> downloaded from nuget.org may differ byte for byte from the attested one, and `gh attestation verify` would then fail
+> for it. This has not been confirmed yet.
+
 ## Which package do I need?
 
 | Product | Main packages | Read |

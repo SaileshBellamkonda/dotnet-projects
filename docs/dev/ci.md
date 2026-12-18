@@ -88,7 +88,7 @@ pack ─► publish   (a published release only)
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
 | `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
-| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
+| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked). Outside pull requests it then attests the build provenance of each package. It writes an SBOM and uploads the packages and the SBOM ([Releases and publishing](#releases-and-publishing)). They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
 #### Which job runs which project
@@ -233,6 +233,23 @@ fails a test publishes nothing.
 **Publishing** is the `publish` job, in the GitHub environment `publish`. It pushes to GitHub Packages first, with the
 workflow's own token, and then to nuget.org. A version that is on a feed already is skipped, so a failed job can be run
 again.
+
+**Provenance and SBOM** are made by the `pack` job, which creates the files that `publish` pushes:
+
+- `actions/attest` records a build-provenance attestation for each `.nupkg` of `artifacts/nupkg`, except on a pull
+  request, because the token of a fork cannot write one. The job has `id-token: write` and `attestations: write` for it.
+- `sbom-tool` (the local tool `Microsoft.Sbom.DotNetTool` of `.config/dotnet-tools.json`) writes an SPDX SBOM, uploaded
+  as the workflow artifact `sbom`. It reads the dependencies from the restore output below `src/`, so test and benchmark
+  packages are not listed.
+- The packages have no author signature. nuget.org adds its repository signature, so the file downloaded from there may
+  differ byte for byte from the attested one. This is unconfirmed: compare the `sha256sum` of both on the first published
+  pre-release. How a consumer checks a package: [Verifying the packages](../guide/getting-started.md#verifying-the-packages).
+
+**Actions are pinned** by the full commit of a release, followed by a version comment (`@<commit> # v7`), in the
+workflows and the composite actions. Only local actions (`./...`) are exempt. `WorkflowActionPinRuleTests`
+(`test/architecture`) fails on a tag, a branch, a short commit or a missing comment. Dependabot updates the commit and
+the comment ([dependency updates](#code-scanning-and-dependency-updates)). It does not update the tool manifest, so
+update `sbom-tool` by hand.
 
 Set up once, in the repository and on nuget.org:
 
