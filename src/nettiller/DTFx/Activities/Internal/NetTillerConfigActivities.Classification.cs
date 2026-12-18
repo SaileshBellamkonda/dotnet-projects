@@ -98,7 +98,7 @@ internal sealed partial class NetTillerConfigActivities
 	//     discards, which Core does not model in RetainedLineCount (it equals LineIndex there). The count is not trusted; this method knows what the discard means, so it reports
 	//     zero (see NothingLeftBehind): after a rejected line, and after a refused commit, none of the lines is on the device, no inverse line is sent into the dead candidate, and
 	//     nothing is partial. The exception is a push that commits in the middle (a commit line among the lines written, the rejected line included, since a rejected commit
-	//     may have taken effect): the lines before that commit are live, so the reading is the conservative one it always was (the lines before the rejected one count as
+	//     may have taken effect): the lines before that commit are live, so the reading is the conservative one (the lines before the rejected one count as
 	//     accepted and no count is reported). A refused save cannot reach this method on such a platform: after a confirmed commit Core reports it as a commit that completed
 	//     (CommitOutcomeUnknown, never rolled back), and a save without a commit is refused before anything is sent.
 	//  2. Both are known: the device holds RetainedLineCount of them, and that is what is reported. A zero after at least one accepted line means that the device

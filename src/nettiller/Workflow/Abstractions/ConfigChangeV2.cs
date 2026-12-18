@@ -106,8 +106,8 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// </summary>
 	/// <value>
 	/// A regular expression; <see langword="null"/> or empty uses the resolved device type's own default pattern, when it has one
-	/// (a platform with no built-in default &#8212; <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>
-	/// &#8212; needs a pattern of your own, or <see cref="NoDefaultErrorPattern"/>: a push to it with neither is refused as <c>[NT:Unsupported]</c> before a line is sent, and the rollback is not needed), the same as <see cref="DeviceConfigRequestV2.ErrorPattern"/>
+	/// (a platform with no built-in default, that is <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>
+	/// , needs a pattern of your own, or <see cref="NoDefaultErrorPattern"/>: a push to it with neither is refused as <c>[NT:Unsupported]</c> before a line is sent, and the rollback is not needed), the same as <see cref="DeviceConfigRequestV2.ErrorPattern"/>
 	/// (unlike the Core <c>ConfigOptions.ErrorPattern</c>, where an explicit empty string turns detection off). Use
 	/// <see cref="NoDefaultErrorPattern"/> to opt out of the default for this push.
 	/// </value>

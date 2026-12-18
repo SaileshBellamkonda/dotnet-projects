@@ -24,7 +24,7 @@ internal sealed partial class NetTillerClient
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
 	/// <remarks>
 	/// <para>
-	/// <b>Policy.</b> A call of a kind that takes part in the pool (<see cref="IsPoolable"/>), and a call for a device without an idle pooled session, take the slots as they always did. Otherwise the client first asks without
+	/// <b>Policy.</b> A call of a kind that takes part in the pool (<see cref="IsPoolable"/>), and a call for a device without an idle pooled session, take the slots with the usual wait. Otherwise the client first asks without
 	/// waiting. If the slots are free it takes them and closes nothing. If it is refused, an idle pooled session of the device may hold the slots, so the client closes the idle pooled sessions of the device, whatever their
 	/// credentials, and asks once more with the usual wait. A session that a pooled call is using is not idle and is never closed; neither are the idle sessions of another device. The sessions are closed through the pool
 	/// (<see cref="SessionPoolEviction.DeviceSlot"/>), so the pool instruments and the log of the pool report each close once. This is the policy the pool applies to its own calls when they find no usable session.

@@ -16,6 +16,6 @@ public enum SshChannelKind
 	/// <summary>A command run on the device; its channel has an output stream, an error stream, and an exit status (SCP uses one).</summary>
 	Exec = 0,
 
-	/// <summary>A TCP connection that the device opens to a host and port on its side of the network; its channel is one duplex byte stream. The value 1 belonged to the removed subsystem kind and is not reused.</summary>
+	/// <summary>A TCP connection that the device opens to a host and port on its side of the network; its channel is one duplex byte stream. The value 1 is reserved and is not used.</summary>
 	DirectTcpIp = 2,
 }
