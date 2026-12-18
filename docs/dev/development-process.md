@@ -550,6 +550,8 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
    `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
    `ThirdPartyNoticeRules.VendoredTemplateFolders` and to the folder items of `TextExtract.Tests` and
    `Apps.Cli.TextExtract.Tests` (`ThirdPartyNoticeRules.ConformanceProjects`)
+6. A new package of a product that the coverage gate measures needs an entry in `coverage-thresholds.json`, and the CI
+   step of its test project sets `coverage: true` ([Coverage gate](ci.md#coverage-gate))
 
 See [Code Standards > Namespace Configuration Rules](code-standards.md#namespace-configuration-rules) and [Architecture
 > Namespace Conventions](architecture.md#namespace-conventions).

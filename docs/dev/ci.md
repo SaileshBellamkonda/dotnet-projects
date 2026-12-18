@@ -60,15 +60,15 @@ file format once, builds once, tests from that build output, packs, and for a re
 ```
 validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows tests)
                  └─► release-version ─► build   (ubuntu-x64; Release, archived)
-                       ├─► test-foundation ────────────────────────────┬─► coverage-gate ─┐
-                       ├─► test-nettiller, -drivers, -engines ──────────┘                  │
-                       ├─► test-<product> (workflow, dtfx, opsrotaplus,                   │
-                       │                   logmgmt, servicenow) ──────────────────────────┤
+                       ├─► test-foundation ─────────────────────────────┬─► coverage-gate ┐
+                       ├─► test-nettiller, -drivers, -engines ──────────┤                 │
+                       ├─► test-<product> (workflow, dtfx, opsrotaplus, │                 │
+                       │                   logmgmt, servicenow) ────────┘                 │
                        ├─► test-architecture ─────────────────────────────────────────────┤
                        ├─► test-browser, test-browser-wasm ───────────────────────────────┤
-                       ├─► test-nettiller-standalone ──────────────────────────────────────┼─► pack  (needs every other job:
-                       ├─► test-nettiller-workflow, -workflow-docker ──────────────────────┤          packages only from a green run)
-                       ├─► test-nettiller-dtfx, -dtfx-docker ──────────────────────────────┤
+                       ├─► test-nettiller-standalone ─────────────────────────────────────┼─► pack  (needs every other job:
+                       ├─► test-nettiller-workflow, -workflow-docker ─────────────────────┤          packages only from a green run)
+                       ├─► test-nettiller-dtfx, -dtfx-docker ─────────────────────────────┤
                        ├─► test-live (one leg per lab) ───────────────────────────────────┤
                        ├─► aot-smoke ─────────────────────────────────────────────────────┤
                        ├─► test-clab (one leg per lab) ───────────────────────────────────┤
@@ -87,7 +87,7 @@ pack ─► publish   (a published release only)
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
-| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers` and `test-nettiller-engines`, whose hermetic legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
+| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
 | `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked), then uploads the packages. They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
@@ -108,11 +108,11 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
 | `build-other-os` | `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests`, on the `windows-x64` leg only. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
-| `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). |
-| `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). |
-| `test-opsrotaplus` | `test/opsrotaplus`. |
-| `test-logmgmt` | `test/logmgmt`. |
-| `test-servicenow` | `test/servicenow`. |
+| `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
+| `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
+| `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
+| `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
+| `test-servicenow` | `test/servicenow`. Feeds the coverage gate. |
 | `test-nettiller-drivers` | `test/nettiller/Drivers`: the vendor driver packages. Feeds the coverage gate. |
 | `test-nettiller-engines` | `test/nettiller/Workflow`, `DTFx` and `Samples`: NetTiller on the two orchestration engines, and the samples that use it. Feeds the coverage gate. |
 | `test-nettiller` | The rest of `test/nettiller` except its integration hosts. `NetTiller.Core.Tests` and `NetTiller.Protocol.Ssh.Tests` run hermetic first (`--filter-not-trait Category=Docker`), then `Category=Docker`. Feeds the coverage gate. |
@@ -178,11 +178,10 @@ because `TextExtract.Tests` and `Apps.Cli.TextExtract.Tests` bake absolute paths
   `Category=ContainerLab` and `Lab=Gated`, matrix legs expanded, and fails for each step that would run it; a step
   without a filter selects everything). A new test step of a lab project, or a new catch-all, must keep both green.
 - **Only the legs that feed the coverage gate collect coverage.** The `dotnet-test` action takes a `coverage` input
-  (default `false`); the hermetic legs listed in [Coverage gate](#coverage-gate) pass `coverage: true`, and no filter,
-  exit-code handling or TRX report of a leg changes with it. `test-foundation`, `test-nettiller`, `test-nettiller-drivers`
-  and `test-nettiller-engines` upload the Cobertura files as `coverage-<job suffix>`; the `coverage-gate` job waits for all
-  four and `pack` waits for the
-  gate. `CoverageGateConfigurationTests` (`test/architecture`) keeps this wiring in step with the thresholds file.
+  (default `false`); the legs listed in [Coverage gate](#coverage-gate) pass `coverage: true`, and no filter,
+  exit-code handling or TRX report of a leg changes with it. Each job that runs such a leg uploads the Cobertura files as
+  `coverage-<job suffix>`; the `coverage-gate` job waits for all of those jobs and `pack` waits for the gate.
+  `CoverageGateConfigurationTests` (`test/architecture`) keeps this wiring in step with the thresholds file.
 - **The workflow has two `|| true`, both on diagnostics:** the `diff` of the project-list guard, which is
   followed by `exit 1`, and the summary list of trimming diagnostics, in a step that runs only after a failure. This is
   a convention of the workflow file: nothing in `test/architecture` checks it (`CiTimeoutTests` reads timeouts and lab
@@ -363,12 +362,33 @@ diff --strip-trailing-cr test/foundation/JsonAotSmoke/expected-output.txt actual
 
 ### Coverage gate
 
-The gate measures line and branch coverage of the packages that `coverage-thresholds.json` lists: every NetTiller package
-except the lab bridge `NetTiller.ContainerLab` (the group `NetTiller*` of the file names them), the foundation libraries
-`GoldBull.TextExtract`, `GoldBull.CodeTools` (the log-message generator), `GoldBull.Logging.Abstractions` and
-`GoldBull.Compliance.Abstractions`, and the converter app `GoldBull.Apps.Cli.TextExtract`. The numbers come from the
-hermetic legs below, and the run fails when a minimum is missed. The Docker tiers, the integration projects, the
-ContainerLab tiers and the other products do not feed it.
+The gate measures line and branch coverage of the packages that `coverage-thresholds.json` lists:
+
+- every NetTiller package except the lab bridge `NetTiller.ContainerLab` (the group `NetTiller*` of the file names them);
+- the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
+- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages;
+- the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
+  `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
+  `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
+- the converter app `GoldBull.Apps.Cli.TextExtract`.
+
+These are not gated:
+
+| Not gated | Reason |
+|---|---|
+| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL` | their tests need a database, in the Docker tier |
+| `OpsRotaPlus.Abstractions` | only interfaces and data types |
+| `OpsRotaPlus.Workflow`, `OpsRotaPlus.Workflow.Abstractions` | no leg collects their coverage |
+| `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
+| the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
+| `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
+| `Cli`, `ContainerLab`, `Sap.*`, `Utils`, `WinNative` (foundation) | no leg collects their coverage |
+
+The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
+missed. The minimums outside NetTiller were first measured without the Docker tiers. `GoldBull.PostgreSQL` is mostly
+tested in its Docker tier, so its minimum is close to zero. The `workflow-api` and `workflow-store-http` legs run their
+whole project in CI, `Docker` classes included. The other legs, the integration projects and the ContainerLab tiers do
+not add a Docker-backed figure to the gate.
 
 | Leg (`name` of the step) | Job | Test project | Selection |
 |---|---|---|---|
@@ -407,14 +427,55 @@ ContainerLab tiers and the other products do not feed it.
 | `nettiller-workflow-steps` | `test-nettiller-engines` | `NetTiller.Workflow.Steps.Tests` | the whole project |
 | `nettiller-core-hermetic` | `test-nettiller` | `NetTiller.Core.Tests` | `--filter-not-trait Category=Docker` |
 | `nettiller-ssh-hermetic` | `test-nettiller` | `NetTiller.Protocol.Ssh.Tests` | `--filter-not-trait Category=Docker` |
+| `http` | `test-foundation` | `Http.Tests` | the whole project |
+| `json` | `test-foundation` | `Json.Tests` | the whole project |
+| `postgresql-hermetic` | `test-foundation` | `PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
+| `ui` | `test-foundation` | `Ui.Tests` | the whole project |
+| `ui-abstractions` | `test-foundation` | `Ui.Abstractions.Tests` | the whole project |
+| `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
+| `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
+| `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-data` | `test-workflow` | `Workflow.Steps.Data.Tests` | the whole project |
+| `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
+| `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
+| `workflow-steps-ssh` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | the whole project |
+| `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
+| `workflow-ui-approvals` | `test-workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
+| `workflow-store-http` | `test-workflow` | `Workflow.Store.Http.Tests` | the whole project |
+| `workflow-api` | `test-workflow` | `Workflow.Api.Tests` | the whole project |
+| `dtfx-core` | `test-dtfx` | `DTFx.Core.Tests` | the whole project |
+| `dtfx-activities-data` | `test-dtfx` | `DTFx.Activities.Data.Tests` | the whole project |
+| `dtfx-activities-http` | `test-dtfx` | `DTFx.Activities.Http.Tests` | the whole project |
+| `dtfx-activities-mail` | `test-dtfx` | `DTFx.Activities.Mail.Tests` | the whole project |
+| `dtfx-activities-ssh` | `test-dtfx` | `DTFx.Activities.Ssh.Tests` | the whole project |
+| `opsrotaplus-notifications-azurenotificationhubs` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.AzureNotificationHubs.Tests` | the whole project |
+| `opsrotaplus-notifications-gmail` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Gmail.Tests` | the whole project |
+| `opsrotaplus-notifications-outlook` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Outlook.Tests` | the whole project |
+| `opsrotaplus-notifications-plivo` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Plivo.Tests` | the whole project |
+| `opsrotaplus-notifications-sinch` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Sinch.Tests` | the whole project |
+| `opsrotaplus-notifications-slack` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Slack.Tests` | the whole project |
+| `opsrotaplus-notifications-smtp` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Smtp.Tests` | the whole project |
+| `opsrotaplus-notifications-teams` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Teams.Tests` | the whole project |
+| `opsrotaplus-notifications-telnyx` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Telnyx.Tests` | the whole project |
+| `opsrotaplus-notifications-twilio` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Twilio.Tests` | the whole project |
+| `opsrotaplus-notifications-vonage` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Vonage.Tests` | the whole project |
+| `opsrotaplus-notifications-webhook` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Webhook.Tests` | the whole project |
+| `logmgmt-grpc` | `test-logmgmt` | `LogMgmt.Grpc.Tests` | the whole project |
+| `logmgmt-serilog` | `test-logmgmt` | `LogMgmt.Serilog.Tests` | the whole project |
+| `servicenow-api-client` | `test-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
+| `servicenow-dtfx` | `test-servicenow` | `ServiceNow.DTFx.Tests` | the whole project |
+| `servicenow-workflow` | `test-servicenow` | `ServiceNow.Workflow.Tests` | the whole project |
 
 The `feeds` of each package in the thresholds file say which legs count for it, and several packages have more than one:
 `GoldBull.NetTiller.Core` is fed by its hermetic leg, `nettiller-acme` and the leg of every vendor driver package; a vendor
 driver package by its own leg and `nettiller-core-hermetic`; `GoldBull.NetTiller.Testing`, whose `Contracts` folder is
 exercised by the contract suite runs of other test projects, by `nettiller-testing`, `nettiller-core-hermetic`,
 `nettiller-ssh-hermetic`, `nettiller-telnet`, `nettiller-leasing-inmemory`, `nettiller-templates-textextract` and
-`nettiller-acme`. The umbrella `GoldBull.NetTiller.Drivers` is fed by `nettiller-drivers`. It and the Frr driver package
-have no branch point, so their `branch` minimum is `null`.
+`nettiller-acme`. Outside NetTiller, `GoldBull.Workflow.Api` is fed by `workflow-api` and `workflow-store-http`,
+`GoldBull.Workflow` and `GoldBull.Workflow.Abstractions` by `workflow`, `GoldBull.LogMgmt.Abstractions` by
+`logmgmt-grpc`, and each ServiceNow `Abstractions` package by the leg of its implementation. The umbrella `GoldBull.NetTiller.Drivers` is fed by `nettiller-drivers`. It and the Frr driver package
+have no branch point, so their `branch` minimum is `null`, as is that of
+`GoldBull.LogMgmt.Abstractions`.
 
 - **Collection.** A leg passes `coverage: true` to the `dotnet-test` action, which adds
   `--coverage --coverage-output-format cobertura --coverage-output <workspace>/artifacts/coverage/<name>/<name>.cobertura.xml`
@@ -461,7 +522,8 @@ have no branch point, so their `branch` minimum is `null`.
   the gate step or does not wait for every job that runs a leg, a job that runs a leg does not upload `artifacts/coverage`,
   `pack` does not wait for the gate, or git would ignore the thresholds file.
 - **Local run.** Build the test projects in Release, collect the way a leg does, then gate. A gate run with only some of
-  the legs reports the missing ones as errors.
+  the legs reports the missing ones as errors. `workflow-api` and `workflow-store-http` run as in CI and need a Docker
+  engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those two lines.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -505,6 +567,44 @@ have no branch point, so their `branch` minimum is `null`.
   leg nettiller-workflow-steps test/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.Tests.csproj
   leg nettiller-core-hermetic test/nettiller/Core/NetTiller.Core.Tests.csproj --filter-not-trait Category=Docker
   leg nettiller-ssh-hermetic test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj --filter-not-trait Category=Docker
+  leg http test/foundation/Http/Http.Tests.csproj
+  leg json test/foundation/Json/Json.Tests.csproj
+  leg postgresql-hermetic test/foundation/PostgreSQL/PostgreSQL.Tests.csproj --filter-not-trait Category=Docker
+  leg ui test/foundation/Ui/Ui.Tests.csproj
+  leg ui-abstractions test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj
+  leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
+  leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
+  leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-data test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
+  leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
+  leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
+  leg workflow-steps-ssh test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+  leg workflow-ui test/workflow/Ui/Workflow.Ui.Tests.csproj
+  leg workflow-ui-approvals test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
+  leg workflow-store-http test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
+  leg workflow-api test/workflow/Api/Workflow.Api.Tests.csproj
+  leg dtfx-core test/dtfx/Core/DTFx.Core.Tests.csproj
+  leg dtfx-activities-data test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
+  leg dtfx-activities-http test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
+  leg dtfx-activities-mail test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
+  leg dtfx-activities-ssh test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
+  leg opsrotaplus-notifications-azurenotificationhubs test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
+  leg opsrotaplus-notifications-gmail test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
+  leg opsrotaplus-notifications-outlook test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
+  leg opsrotaplus-notifications-plivo test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
+  leg opsrotaplus-notifications-sinch test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
+  leg opsrotaplus-notifications-slack test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
+  leg opsrotaplus-notifications-smtp test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
+  leg opsrotaplus-notifications-teams test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
+  leg opsrotaplus-notifications-telnyx test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
+  leg opsrotaplus-notifications-twilio test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
+  leg opsrotaplus-notifications-vonage test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
+  leg opsrotaplus-notifications-webhook test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
+  leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
+  leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
+  leg servicenow-api-client test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
+  leg servicenow-dtfx test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
+  leg servicenow-workflow test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
   pwsh scripts/pwsh/Test-CoverageGate.ps1 -CoverageDirectory artifacts/coverage
   pwsh scripts/pwsh/Test-CoverageGate.ps1 -SelfTest
   ```
