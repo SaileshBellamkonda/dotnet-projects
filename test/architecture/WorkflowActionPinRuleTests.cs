@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace GoldBull.Architecture;
@@ -18,7 +19,12 @@ namespace GoldBull.Architecture;
 public partial class WorkflowActionPinRuleTests
 {
 	/// <summary>
-	/// The folders whose <c>.yml</c> files run actions, relative to the repository root.
+	/// The expression for the text up to and including a <c>uses</c> key.
+	/// </summary>
+	private const string USES_KEY = @"((-\s+)?|.*[{,]\s*)(?<quote>[""']?)uses\k<quote>\s*:";
+
+	/// <summary>
+	/// The folders whose <c>.yml</c> and <c>.yaml</c> files run actions, relative to the repository root.
 	/// </summary>
 	private static readonly string[] SCANNED_FOLDERS = [".github/workflows", ".github/actions"];
 
@@ -31,7 +37,8 @@ public partial class WorkflowActionPinRuleTests
 		// Arrange
 		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
 		List<string> files = [.. SCANNED_FOLDERS
-			.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), "*.yml", SearchOption.AllDirectories))
+			.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), "*", SearchOption.AllDirectories))
+			.Where(IsYamlFile)
 			.Order(StringComparer.Ordinal)];
 
 		// Act
@@ -74,6 +81,57 @@ public partial class WorkflowActionPinRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the other ways YAML writes a <c>uses</c> key are checked like the usual one.
+	/// </summary>
+	[Fact]
+	public void Rule_ChecksFlowStyleAndQuotedAndSpacedKeys()
+	{
+		// Arrange
+		const string commit = "0123456789abcdef0123456789abcdef01234567";
+		string yaml = string.Join(
+			"\n",
+			"      - { uses: actions/cache@v6 }",
+			"      - { name: x, uses: actions/cache@v6 }",
+			"      - \"uses\": actions/cache@v6",
+			"      - 'uses': actions/cache@v6",
+			"      - uses : actions/cache@v6",
+			"      - uses: \"actions/cache@v6\"",
+			$"      - {{ uses: actions/cache@{commit} }}",
+			$"      - {{ uses: actions/cache@{commit}0 }} # v6",
+			$"      - {{ uses: actions/cache@{commit} }} # v6",
+			$"      - \"uses\": \"actions/cache@{commit}\" # v6",
+			$"      - uses : actions/cache@{commit} # v6",
+			"      - { uses: ./.github/actions/fetch-build }",
+			"      # - { uses: actions/cache@v6 }");
+
+		// Act
+		List<string> violations = FindViolations(yaml, "w.yml");
+
+		// Assert
+		Assert.Equal(Enumerable.Range(1, 8), violations.Select(static violation => int.Parse(violation.Split(':')[1], CultureInfo.InvariantCulture)));
+	}
+
+	/// <summary>
+	/// Verifies that both YAML extensions are scanned.
+	/// </summary>
+	/// <param name="path">A file path.</param>
+	/// <param name="expected">Whether the rule reads the file.</param>
+	[Theory]
+	[InlineData("a/action.yml", true)]
+	[InlineData("a/action.yaml", true)]
+	[InlineData("a/readme.md", false)]
+	public void Rule_ScansBothYamlExtensions(string path, bool expected)
+		=> Assert.Equal(expected, IsYamlFile(path));
+
+	/// <summary>
+	/// Reports whether the rule reads a file.
+	/// </summary>
+	/// <param name="path">The file path.</param>
+	/// <returns><see langword="true"/> for a YAML file.</returns>
+	private static bool IsYamlFile(string path)
+		=> path.EndsWith(".yml", StringComparison.Ordinal) || path.EndsWith(".yaml", StringComparison.Ordinal);
+
+	/// <summary>
 	/// Names the lines of a workflow or composite action that use an action without pinning it.
 	/// </summary>
 	/// <param name="yamlText">The content of the file.</param>
@@ -86,16 +144,21 @@ public partial class WorkflowActionPinRuleTests
 			.Select(line => $"{path}:{line.Number}: {line.Text}")];
 
 	/// <summary>
-	/// Matches a trimmed line that runs an action.
+	/// Matches a trimmed line that runs an action: a <c>uses</c> key, plain or quoted, at the start of a step or inside a
+	/// flow mapping. A comment line does not match.
 	/// </summary>
 	/// <returns>The expression.</returns>
-	[GeneratedRegex(@"^(-\s+)?uses:", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+	[GeneratedRegex("^(?!#)" + USES_KEY, RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
 	private static partial Regex UsesLine();
 
 	/// <summary>
-	/// Matches a local action, or an action named by 40 hex characters and followed by <c># vN</c> or <c># vN.N.N</c>.
+	/// Matches a local action, or an action named by 40 hex characters on a line that ends with <c># vN</c> or
+	/// <c># vN.N.N</c>.
 	/// </summary>
 	/// <returns>The expression.</returns>
-	[GeneratedRegex(@"^(-\s+)?uses:\s+(\./\S*|[^\s@]+@[0-9a-fA-F]{40}\s+#\s*v\d+(\.\d+\.\d+)?$)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+	[GeneratedRegex(
+		"^(?!#)" + USES_KEY + @"\s*[""']?(\./|[^\s@""',{}]+@[0-9a-fA-F]{40}(?=[\s""',}])[""']?(\s*[,}][^#]*)?\s+#\s*v\d+(\.\d+\.\d+)?$)",
+		RegexOptions.ExplicitCapture,
+		matchTimeoutMilliseconds: 1000)]
 	private static partial Regex PinnedOrLocalLine();
 }

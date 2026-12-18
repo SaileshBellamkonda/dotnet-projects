@@ -2560,15 +2560,17 @@ jobs:
         run: dotnet tool restore
 
       # The dependencies come from the restore output below src/, so that test and benchmark packages are not listed.
-      # The supplier is the Authors value of Directory.Build.props.
+      # The supplier is the Authors value of Directory.Build.props. The version is asked of MSBuild: the release outputs
+      # in the environment are empty on every other trigger, where the build files supply the version of the pack.
       - name: Generate the SBOM
-        run: >-
-          dotnet tool run sbom-tool generate
-          -b artifacts/nupkg
-          -bc src
-          -pn GoldBull
-          -pv "$MajorVersion.$MinorVersion.$PatchVersion${VersionSuffix:+-$VersionSuffix}"
-          -ps "Sailesh Bellamkonda"
+        run: |
+          version="$(dotnet msbuild src/foundation/Utils/Utils.csproj -getProperty:PackageVersion -p:Configuration=Release)"
+          dotnet tool run sbom-tool generate \
+            -b artifacts/nupkg \
+            -bc src \
+            -pn GoldBull \
+            -pv "${version:?no package version}" \
+            -ps "Sailesh Bellamkonda"
 
       - name: Upload packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
