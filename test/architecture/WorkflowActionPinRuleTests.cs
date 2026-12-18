@@ -121,7 +121,10 @@ public partial class WorkflowActionPinRuleTests
 	[InlineData("a/action.yaml", true)]
 	[InlineData("a/readme.md", false)]
 	public void Rule_ScansBothYamlExtensions(string path, bool expected)
-		=> Assert.Equal(expected, IsYamlFile(path));
+	{
+		ArgumentNullException.ThrowIfNull(path);
+		Assert.Equal(expected, IsYamlFile(path));
+	}
 
 	/// <summary>
 	/// Reports whether the rule reads a file.
