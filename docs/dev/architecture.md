@@ -402,6 +402,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `NamespaceExportRuleTests` | Rule 3 above: every namespace containing a public type is exported via `build/Project.props`. |
 | `CommittedReferenceRuleTests` | The committed-content boundary: tracked files (listed by `git ls-files`, never a disk walk) do not cite git-ignored or out-of-repo paths, paths of the pre-product-first layout or identifiers of local plans, and their relative Markdown links resolve. |
 | `PackageDescriptionRuleTests` | Every packable project overrides the generic solution-wide `Description` fallback with text specific to that project, and has a `README.md`. |
+| `PackageMetadataRuleTests` | Package metadata comes from the shared build files ([Package Management Rules](#package-management-rules)). The license expression matches the title of `LICENSE`. No packable project outside `src/apps` sets the license, tag or project address. `PackageProjectUrl` is only the fallback to the repository address. |
 | `PackageContentRuleTests` | `package-content.json` names every static file and read-me of the UI libraries as their projects hold them, and the CI workflow checks the packages before it uploads them. |
 | `CredentialLoggingRuleTests` | A named HTTP client that a library registers makes an explicit logging choice, so none keeps the factory's default loggers by accident ([HTTP client logging](../guide/logging.md#18-http-client-logging)). |
 | `CiJobTests` | Each CI job holds the test projects of its product and no other, and every test project of the Linux solution filter has a step, as has one that only the Windows CI filter holds unless declared otherwise ([which job runs which project](ci.md#which-job-runs-which-project)). |
@@ -611,6 +612,12 @@ publish, pack and CI): [the build commands](development-process.md#build-command
 - Every packable project also packs `build/package-icon.png` as its package icon (`PackageIcon`, set in the same props
   file); a project that sets `PackageIcon` itself packs its own file. `PackageIconRuleTests` guards the file and the
   wiring, and `Test-PackageContent.ps1` fails for a package without the icon.
+- Every package declares its license as the SPDX expression `MIT` and ships the `LICENSE` file at its root. NuGet takes
+  one license declaration, so the file is content and not metadata. `Test-PackageContent.ps1` fails for a package
+  without either.
+- `PackageTags` is `GoldBull` and a product tag derived from the project's path: the folder below `src/`, the folder below
+  `foundation/` for a foundation library, and the project folder name for the packed app. Project files do not set it.
+  `PackageMetadataRuleTests` guards the license and tag properties.
 - The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
   schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
