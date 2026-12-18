@@ -346,7 +346,7 @@ reserves the block it logs in.
 | 3000-3999 | Configuration and commit | NetTiller.Core | 3000, 3001, 3002, 3003 |
 | 4000-4999 | Files | NetTiller.Core | 4000, 4001, 4002 |
 | 5000-5999 | Detection and parsing | NetTiller.Core | none |
-| 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103, 6104 |
+| 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103, 6104, 6105 |
 | 7000-7999 | Reserved for packages | - | none |
 | 8000-8999 | Getters, state and candidates | NetTiller.Core | none |
 | 9000-9099 | Telemetry: operation lifecycle | NetTiller.Core | 9000, 9001, 9002 |
@@ -425,6 +425,7 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 6102 | `LeaseRenewalFailed` | Warning | `Policy`, `ExceptionType` | `A renewal of a device lease failed. Policy={Policy}, ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 6103 | `LeaseReleaseFailed` | Warning | `ExceptionType` | `The release of a device lease failed, so its slots lapse by their time-to-live. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 6104 | `EndpointChannelUnavailable` | Warning | `Protocol`, `DeviceType` | `An endpoint protocol is carried on a channel, and the session protocol of its credential domain offers none, so its connect step got no channel. Protocol={Protocol}, DeviceType={DeviceType}.` | NetTiller.Core |
+| 6105 | `DeviceUnderTwoIdentities` | Warning | `Host` | `A host is leased under more than one identity, so its slots, circuit breaker and lockout count it as separate devices. Set DeviceTarget.DeviceKey for a device that is reached by more than one protocol. Host={Host}.` | NetTiller.Core |
 | 9000 | `OperationStarted` | Debug | `Operation`, `Host`, `Port`, `DeviceType` | `Operation {Operation} on {Host}:{Port} started. DeviceType={DeviceType}.` | NetTiller.Core |
 | 9001 | `OperationCompleted` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `ElapsedMs` | `Operation {Operation} on {Host}:{Port} completed. DeviceType={DeviceType}, ElapsedMs={ElapsedMs}.` | NetTiller.Core |
 | 9002 | `OperationFailed` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `Outcome`, `FailureKind`, `Retriable`, `StateImpact`, `ExceptionType`, `ElapsedMs`, `Reason` | `Operation {Operation} on {Host}:{Port} failed. DeviceType={DeviceType}, Outcome={Outcome}, FailureKind={FailureKind}, Retriable={Retriable}, StateImpact={StateImpact}, ExceptionType={ExceptionType}, ElapsedMs={ElapsedMs}. {Reason}` | NetTiller.Core |
@@ -482,7 +483,7 @@ other failed attempt.
 | Level | Events |
 |---|---|
 | Error | `UnclassifiedFailure` (no id) |
-| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 9100, 10000, 10001, 11000, 11010, 11020, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
+| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 9100, 10000, 10001, 11000, 11010, 11020, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
 | Information | 1001, 9101, 10002, 14003 |
 | Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
 
@@ -503,6 +504,7 @@ other failed attempt.
   - a session pool sweep that failed (6002), a lease lost (6100), and a lease store that could not be reached or whose
     renewal or release failed (6101, 6102, 6103);
   - an endpoint protocol carried on a channel in a credential domain that offers none (6104);
+  - a host leased under two identities without a device key, once per process and host (6105);
   - a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001) and an
     audit sink that failed (11000);
   - a connection guard that failed to learn how an attempt ended (11010) and a gate or guard that did not answer in time
@@ -519,9 +521,10 @@ an enumeration, a number, a boolean, a GUID or one of the bounded strings (`devi
 `exceptionType`, `protocol`, `cause`, and the `component` of 11020); no parameter is named like a secret; and no code
 logs through the `ILogger` extension methods.
 
-**Where a host name does appear.** In `NetTiller.Core`, no message at Information or above names the host; the one
-exception is the Warning of an abandoned close (1000), which names the endpoint because an operator has no other way
-to find the device whose close hung (the endpoint is configuration, not device text). **This rule covers the
+**Where a host name does appear.** In `NetTiller.Core`, no message at Information or above names the host, with two
+exceptions, both Warnings: an abandoned close (1000), which names the endpoint because an operator has no other way
+to find the device whose close hung, and a host leased under two identities (6105), which names the host that needs a
+device key. Both values are configuration, not device text. **This rule covers the
 `NetTiller.Core` assembly only.** The SSH and Telnet packages name the endpoint in their Warnings (1107, 1108, 1110,
 1200, 1203, 1204, 1205; 1103 names the host and the SHA-256 fingerprint of the key it accepted), the workflow step
 layer names `host:port` in its Warning, and at Debug the lifecycle lines (9000 to 9002) and event 4001 carry host and

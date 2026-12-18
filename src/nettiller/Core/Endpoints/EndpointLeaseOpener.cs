@@ -74,6 +74,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	private readonly EndpointPool _pool;
 
+	private readonly EndpointIdentityTracker _identities;
+
 	// The protocols whose missing channel was reported: it is a matter of the registrations, so once says it.
 	private readonly ConcurrentDictionary<string, bool> _withoutChannel = new(StringComparer.Ordinal);
 
@@ -94,7 +96,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		IEnumerable<IConnectionGuard>? connectionGuards = null,
 		IFailureClassifier? failureClassifier = null,
 		IDeviceCapabilityRegistry? capabilities = null,
-		ILogger? logger = null)
+		ILogger? logger = null,
+		EndpointIdentityTracker? identities = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(pools);
@@ -122,6 +125,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		_connectionGuards = guards.Length == 0 ? null : new ConnectionGuardChain(guards, timeProvider, options.SessionCloseTimeout, logger, failureClassifier, options.GovernanceCallTimeout);
 		_capabilities = capabilities ?? ServiceProviderCapabilityRegistry.None;
 		_logger = logger;
+		_identities = identities ?? EndpointIdentityTracker.Shared;
 		_pool = new EndpointPool(pools.PoolIdleTimeout, timeProvider, telemetry.HealthCounters);
 	}
 
@@ -276,6 +280,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 	{
 		string deviceType = endpoint.DeviceType;
 		_telemetry.LeaseHeld(deviceType);
+		Action? forget = endpoint.DeviceKey is null ? _identities.Open(endpoint.Host, endpoint.Identity, _logger) : null;
 		return new DeviceEndpointLease(
 			endpoint,
 			session,
@@ -283,6 +288,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			(open, reusable) =>
 			{
 				_telemetry.LeaseReleased(deviceType);
+				forget?.Invoke();
 				return giveBack(open, reusable);
 			},
 			() => OnLeaseLost(deviceType),

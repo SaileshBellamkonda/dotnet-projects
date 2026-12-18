@@ -65,6 +65,9 @@ internal sealed class EndpointLeaseOpenerRig : IAsyncDisposable
 
 	internal string? ServiceKey { get; set; }
 
+	/// <summary>Gets or sets what remembers the identities that are open. Each rig has its own, so tests do not see each other's hosts.</summary>
+	internal EndpointIdentityTracker Identities { get; set; } = new();
+
 	private EndpointLeaseOpener? _opener;
 
 	/// <summary>Gets the opener, made from what the rig holds when it is first used.</summary>
@@ -83,7 +86,8 @@ internal sealed class EndpointLeaseOpenerRig : IAsyncDisposable
 		Decoders,
 		connectionGuards: Guards,
 		capabilities: Capabilities,
-		logger: Logger);
+		logger: Logger,
+		identities: Identities);
 
 	internal Task<DeviceEndpointLease> OpenAsync(DeviceEndpointRequest? request = null, CancellationToken? cancellationToken = null) =>
 		Opener.OpenAsync(request ?? Echo.Request(), cancellationToken ?? TestContext.Current.CancellationToken);

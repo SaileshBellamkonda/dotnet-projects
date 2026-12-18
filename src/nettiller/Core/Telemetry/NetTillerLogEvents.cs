@@ -121,6 +121,8 @@ internal static class NetTillerLogEvents
 
 		/// <summary>An endpoint protocol that is carried on a channel was opened in a credential domain that offers no channel.</summary>
 		internal const int ENDPOINT_CHANNEL_UNAVAILABLE = 6104;
+
+		internal const int DEVICE_UNDER_TWO_IDENTITIES = 6105;
 	}
 
 	/// <summary>The event ids of the features block (10000 to 10999): the capability providers that packages register, as a lease uses them, and the catalog of the features at the start of the host.</summary>
