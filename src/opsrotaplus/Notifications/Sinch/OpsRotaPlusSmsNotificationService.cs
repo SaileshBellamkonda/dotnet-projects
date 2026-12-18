@@ -44,15 +44,6 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 {
 	private readonly IRedactorProvider _redactors = redactorProvider ?? RedactorProvider.Default;
 
-	#region Private
-	/// <summary>
-	/// Returns the source-generated regular expression for validating E.164 phone numbers.
-	/// </summary>
-	/// <returns>The <see cref="Regex"/> for E.164 phone number validation.</returns>
-	[GeneratedRegex(@"^\+\d{10,15}$")]
-	private partial Regex GetPhoneNumberRegex();
-	#endregion Private
-
 	/// <summary>
 	/// Retrieves the current delivery status of a previously sent SMS message by its batch ID.
 	/// </summary>
@@ -130,10 +121,7 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
-		if (!GetPhoneNumberRegex().IsMatch(phoneNumber))
-		{
-			throw new FormatException("Phone number must be in E.164 format (e.g., +1234567890).");
-		}
+		OpsRotaPlusPhoneNumber.ThrowIfNotE164(phoneNumber);
 
 		return await OpsRotaPlusTelemetry.MeasureAsync(
 			OpsRotaPlusTelemetry.Channels.SMS,

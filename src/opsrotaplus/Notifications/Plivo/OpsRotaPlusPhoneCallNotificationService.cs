@@ -52,24 +52,6 @@ internal sealed partial class OpsRotaPlusPhoneCallNotificationService(
 
 	#region Private
 	/// <summary>
-	/// Returns the source-generated regular expression for validating E.164 phone numbers.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// This regex enforces the E.164 international phone number format, which requires a leading plus sign followed by 10 to 15 digits.
-	/// </para>
-	/// <para>
-	/// <list type="bullet">
-	///   <item>Used to validate input for <see cref="MakePhoneCallAsync"/> and ensure compliance with Plivo API requirements.</item>
-	///   <item>The regex is source generated and thread safe.</item>
-	/// </list>
-	/// </para>
-	/// </remarks>
-	/// <returns>A <see cref="Regex"/> instance for E.164 phone number validation.</returns>
-	[GeneratedRegex(@"^\+\d{10,15}$")]
-	private partial Regex GetPhoneNumberRegex();
-
-	/// <summary>
 	/// Builds the answer URL Plivo requests when the call is picked up, carrying the message as the <c>text</c> query parameter.
 	/// </summary>
 	/// <param name="answerUrl">The configured answer URL.</param>
@@ -167,10 +149,7 @@ internal sealed partial class OpsRotaPlusPhoneCallNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
-		if (!GetPhoneNumberRegex().IsMatch(phoneNumber))
-		{
-			throw new FormatException("Phone number must be in E.164 format (e.g., +1234567890).");
-		}
+		OpsRotaPlusPhoneNumber.ThrowIfNotE164(phoneNumber);
 
 		cancellationToken.ThrowIfCancellationRequested();
 
