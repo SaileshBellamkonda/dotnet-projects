@@ -126,11 +126,10 @@
 		RepositoryUrl/RepositoryType are deliberately NOT set here: Microsoft.SourceLink.GitHub (referenced for every
 		project in BeforeMicrosoftNETSdkTargets.props) derives both from the local git remote at build time,
 		so hardcoding them would only invite drift. Individual projects may override Description with something more
-		specific; PackageTags stays uniform across the solution.
+		specific. PackageTags is derived from the project's folder in build/AfterMicrosoftNetSdkProps.props.
 	-->
 	<PropertyGroup>
 		<Description Condition="'$(Description)' == ''">Part of the GoldBull dotnet-projects solution.</Description>
-		<PackageTags Condition="'$(PackageTags)' == ''">GoldBull</PackageTags>
 	</PropertyGroup>
 
 	<!--
