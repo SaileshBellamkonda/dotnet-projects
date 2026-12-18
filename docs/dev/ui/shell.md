@@ -70,6 +70,16 @@ CodeMirror and ECharts are committed below `src/foundation/Ui/wwwroot/vendor/` a
 licences and `package-content.json` names every packed file. The CodeMirror modules have no extension, so `Ui.csproj`
 maps their content type. Change a version in the script, never in the folder.
 
+## Security headers
+
+The pieces: `IUiRequestNonce` is in `Ui.Abstractions`, so that `ShellDocument` (in `Ui.Shell`, which runs in the browser too)
+can read the nonce without a notion of a response. `UiRequestNonce`, `UiSecurityHeadersMiddleware`,
+`UiSecurityHeadersOptions` and its validator are in `Ui.Shell.Server`, and `MapUiShellServer` puts the middleware first. The
+settings are not in `UiShellOptions` for the same reason. The default policy is a constant with the reason of each
+addition in its XML docs; the style hash belongs to the vendored component kit and changes with it, and the vendored CodeMirror
+carries one marked line that reads the nonce (see `THIRD-PARTY-NOTICES.md`). How to configure it is in the
+[guide](../../guide/ui/shell.md#uisecurityheadersoptions).
+
 ## Behind a reverse proxy
 
 How the host does it; how to configure it is in the [guide](../../guide/ui/shell.md#behind-a-reverse-proxy).

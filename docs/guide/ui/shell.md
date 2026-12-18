@@ -237,6 +237,7 @@ have not been sent yet fail. Blazor's loader does not retry a file, so the page 
 |---|---|
 | `Ui:RenderMode` | `Server` (default) or `WebAssembly`. Read by `AddUiShell` and `AddUiShellServer`; any other value stops the host. |
 | `Ui:UseFontCdn` | `false` (default) or `true`; sets `UiShellOptions.UseFontCdn` ([§10](shell-sign-in-modules-and-theming.md#10-fonts)). Code wins over it. |
+| `Ui:SecurityHeaders:*` | The security headers of every response: `Enabled`, `ContentTypeOptions`, `ReferrerPolicy`, `FrameOptions`, `StrictTransportSecurity`, `ContentSecurityPolicy`, `AdditionalStyleSources`, `AdditionalFontSources` ([`UiSecurityHeadersOptions`](#uisecurityheadersoptions)). |
 | `Authentication:Mode` | Required: `Oidc` or `Development`. The section path is the argument of `AddUiShellServer`. |
 | `Authentication:Oidc:Authority`, `:ClientId` | Required in `Oidc` mode. |
 | `Authentication:Oidc:ClientSecret` | Omit for a public client. |
@@ -271,6 +272,52 @@ Timings and forwarding, set with `builder.Services.Configure<UiShellServerOption
 | `ForwarderActivityTimeout` | 100 seconds | How long a forwarded call may be idle; a request that accepts `text/event-stream` is exempt. |
 | `TokenRequestTimeout` | 30 seconds | How long the server waits for the identity provider when it needs an access token; on expiry the forwarder answers `503 Service Unavailable`. |
 | `ForwarderAdditionalRequestHeaders` | none | Request headers a forwarded call carries besides the built-in list. |
+
+### `UiSecurityHeadersOptions`
+
+The security headers that `MapUiShellServer` sends with every response, bound from `Ui:SecurityHeaders`. They are not in
+`UiShellOptions` because `Ui.Shell` runs in the browser too and has no notion of an HTTP response. A value that is not
+valid stops the host while it starts and names the key.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | `false` sends none of the headers and no nonce (the opt-out). |
+| `ContentTypeOptions` | `nosniff` | `X-Content-Type-Options`. |
+| `ReferrerPolicy` | `strict-origin-when-cross-origin` | `Referrer-Policy`. |
+| `FrameOptions` | `DENY` | `X-Frame-Options`: `DENY`, `SAMEORIGIN` or empty. Any other value stops the host. |
+| `StrictTransportSecurity` | `max-age=31536000` | `Strict-Transport-Security`, sent only for a request over HTTPS and outside the Development environment. It has no `includeSubDomains` or `preload`, which commit a whole domain. |
+| `ContentSecurityPolicy` | the default policy below | `Content-Security-Policy`. Each `{nonce}` is replaced by the nonce of the request. A policy that names a `nonce-` source without `{nonce}` stops the host. |
+| `AdditionalStyleSources` | none | Sources added to `style-src` of the **default** policy, for example `https://fonts.googleapis.com`. A source with white space, `;` or `,` stops the host. |
+| `AdditionalFontSources` | none | Sources added to `font-src` of the default policy, for example `https://fonts.gstatic.com`. |
+
+An empty or `null` value sends no such header. A header that the response already carries is never overwritten, so a host or
+a proxy that sets one keeps its own value. While the headers are on with a policy, the framework's own
+`frame-ancestors 'self'` and the anti-forgery `X-Frame-Options` are suppressed, so `FrameOptions` and the policy decide.
+
+The default policy, with the reason of each directive:
+
+- `default-src 'self'`: everything not named below comes from the host itself.
+- `script-src 'self' 'nonce-{nonce}'`: scripts are files of the host or carry the nonce of the request, which the two
+  inline scripts of `ShellDocument` do. In the WebAssembly render mode `'wasm-unsafe-eval'` is added.
+- `style-src 'self' 'nonce-{nonce}' 'sha256-...'`: no inline style element is allowed apart from two. The nonce is for the
+  style element that the code editor (CodeMirror) creates, with rules that depend on its extensions, so no hash could name
+  them. The hash is that of the one fixed style element that the component kit adds on load, so nothing else can come in by
+  it, and it is not `unsafe-inline`. A new version of the kit that changes that text needs a new hash.
+- `style-src-attr 'unsafe-inline'`: only the `style` attribute is allowed, because the component library sets inline
+  styles from script.
+- `img-src 'self' data:`, `font-src 'self' data:`: the images and fonts of the host and data addresses.
+- `connect-src 'self'`: with OpenID Connect sign-in the origin of the authority is added, because in the WebAssembly mode a
+  request of the page for the sign-in address is answered with a redirect to the identity provider, and the policy checks
+  that redirect.
+- `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`.
+- `form-action` is left out on purpose: a sign-in form posts to the identity provider, and browsers disagree about whether
+  the redirects that follow count against the directive.
+
+`AdditionalStyleSources`, `AdditionalFontSources` and `'wasm-unsafe-eval'` apply to the default policy only. A policy of your
+own must carry its own `frame-ancestors`, its own sources and the nonce. A host that loads fonts from a font service lists it
+in both source lists ([where the fonts come from](design-tokens.md#74-where-the-fonts-come-from)). Behind a
+TLS-terminating proxy the host needs the forwarded scheme (see below), or a request over HTTPS looks like plain HTTP and
+sends no `Strict-Transport-Security`.
 
 ### Behind a reverse proxy
 

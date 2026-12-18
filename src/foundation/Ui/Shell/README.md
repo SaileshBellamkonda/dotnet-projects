@@ -48,6 +48,8 @@ WebAssembly, the browser project also calls `AddUiShell` and `AddUiShellWebAssem
   `Authentication` section).
 - `GoldBull.Ui`, `GoldBull.Ui.Abstractions` and Lumeo are installed with this package.
 - The workflow screens, if wanted, are in `GoldBull.Workflow.Ui`.
+- The security headers and the nonce of the shell host are in `GoldBull.Ui.Shell.Server`; see the
+  [UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html#uisecurityheadersoptions).
 
 ## Documentation
 

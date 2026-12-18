@@ -393,14 +393,24 @@ only thing it can take from outside is a [font](#10-fonts), and only when you sw
 - The kit also ships a Blazor JavaScript initializer, `GoldBull.Ui.lib.module.js`, which every application that
   references the package loads from its own origin. It lets Enter and the space bar open and choose in a drop-down.
 
-**Content-Security-Policy.** `ShellDocument` has inline scripts (`window.lumeoCdn`, and one that hands the rendered
-appearance to Lumeo's theme script) and a `style` attribute on `<html>`, and Lumeo's components set styles on elements. A
-policy has to allow them; the shell adds no nonce.
+**Content-Security-Policy.** `ShellDocument` has two executed inline scripts (`window.lumeoCdn`, and one that hands the
+rendered appearance to Lumeo's theme script), a `style` attribute on `<html>`, and Lumeo's components set styles on
+elements. The shell host sends a policy that allows exactly that: a new nonce for each request, put on the two inline
+scripts, `style-src-attr` for the style attributes, and in the WebAssembly mode `wasm-unsafe-eval`. The policy as a list of
+directives with the reason of each, the other security headers and the opt-out are in
+[`UiSecurityHeadersOptions`](shell.md#uisecurityheadersoptions). The nonce also reaches the code editor, through
+`window.lumeoCdn.cspNonce`, for its style element.
 
 ### Your own document
 
 A host that needs more in the document writes its own root component around `ShellFonts` and `ShellRoutes`;
 `ShellDocument` is the one the shell provides.
+
+A document of your own must read `IUiRequestNonce` and put the nonce on each of its inline scripts, and, when it hosts the
+code editor, set `window.lumeoCdn.cspNonce` to it. Otherwise switch the policy off (`Ui:SecurityHeaders:Enabled`) or replace it
+with one of your own that names its own sources. A proxy or host that already sends one of these headers keeps its own
+value: the middleware never overwrites. A proxy that terminates TLS must pass the forwarded scheme, or no
+`Strict-Transport-Security` is sent ([behind a reverse proxy](shell.md#behind-a-reverse-proxy)).
 
 A document with server rendering has `data-enhance-nav="false"` on its `<body>`, as `ShellDocument` does. A circuit is told
 the address of the page it starts on, and only that. A link followed before the circuit has taken the page over is an

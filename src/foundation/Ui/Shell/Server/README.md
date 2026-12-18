@@ -49,6 +49,13 @@ reverse proxy are under `Ui:Proxy`.
 - `GoldBull.Ui.Abstractions` is installed with this package.
 - Tokens are held in memory, so with several replicas each user needs sticky sessions.
 
+## Security headers
+
+`MapUiShellServer` sends `Content-Security-Policy` (with a nonce for each request), `X-Content-Type-Options`,
+`Referrer-Policy`, `X-Frame-Options` and, over HTTPS, `Strict-Transport-Security`. They are set under
+`Ui:SecurityHeaders`, and `Enabled = false` switches them off. A document of your own reads `IUiRequestNonce`. See the
+[UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html#uisecurityheadersoptions).
+
 ## Documentation
 
 [UI shell guide](https://saileshbellamkonda.github.io/dotnet-projects/ui/shell.html)
