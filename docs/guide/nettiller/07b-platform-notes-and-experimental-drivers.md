@@ -468,6 +468,10 @@ shares, the workflow steps included.
 | Reserved: streams | `GBNP0004` |
 | Reserved: the protocol-neutral channel contract | `GBNP0005` |
 
+**What ends the status** of the Huawei drivers (`GBNP0001`): they stay experimental until they are tested and their
+device output is captured in a lab built with CloudLabBox UNL and checked with the sample application. A later minor
+release then ends the status.
+
 The last three ids are reserved for surfaces of a later minor release. No type carries them yet, so there is nothing to opt in to today.
 
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**

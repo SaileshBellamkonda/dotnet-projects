@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Huawei package for NetTiller: the drivers of Huawei VRP and VRPv8 with their platform descriptions, detection fingerprints, config family and configuration rules and the port-state profile that the two platforms share, and the verbs that add and remove them on the drivers scope of the NetTiller builder; the embedded templates for parsing their command output, converted from the upstream collection that the third-party notices of the package name, and the verbs that add, remove and replace them on the templates scope of a template engine. Experimental: the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.</Description>
+		<Description>Huawei package for NetTiller: the drivers of Huawei VRP and VRPv8 with their platform descriptions, detection fingerprints, config family and configuration rules and the port-state profile that the two platforms share, and the verbs that add and remove them on the drivers scope of the NetTiller builder; the embedded templates for parsing their command output, converted from the upstream collection that the third-party notices of the package name, and the verbs that add, remove and replace them on the templates scope of a template engine. Experimental: the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device. It stays experimental until the lab capture is done.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
 	</PropertyGroup>
 

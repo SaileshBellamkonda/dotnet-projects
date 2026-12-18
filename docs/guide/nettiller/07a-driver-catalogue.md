@@ -119,6 +119,7 @@ are `GoldBull.NetTiller.Drivers.<Package>`.
 | `cisco_asa` | `cisco_asa` | transport | `Cisco`, `AddCiscoAsaDriver` | 1 | scripted transcript only |
 
 **Experimental** (`huawei`, `huawei_vrpv8`): the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+[What ends the status](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers) is a lab capture.
 Their package does not compile into a project until it opts in: [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 
 | Platform | Enable | Configuration mode | Commit model | Save | Running / startup config | Error patterns (origin; scopes) |

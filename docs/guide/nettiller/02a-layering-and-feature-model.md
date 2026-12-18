@@ -259,6 +259,7 @@ no verb removes it). A host adds the drivers of the vendors it talks to. Each ve
 | Linux | `AddLinuxDriver`; also `UpdateLinuxDriver(configure)` |
 
 **Experimental** (Huawei drivers): the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+The status ends after a [lab capture](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 Using the package is a compile error until you opt in with `GBNP0001`:
 [experimental drivers](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 
