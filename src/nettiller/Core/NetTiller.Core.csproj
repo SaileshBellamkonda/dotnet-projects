@@ -39,6 +39,7 @@
 		<Using Include="GoldBull.NetTiller.Core.Connections" />
 		<Using Include="GoldBull.NetTiller.Core.Detection" />
 		<Using Include="GoldBull.NetTiller.Core.Drivers" />
+		<Using Include="GoldBull.NetTiller.Core.Endpoints" />
 		<Using Include="GoldBull.NetTiller.Core.Exceptions" />
 		<Using Include="GoldBull.NetTiller.Core.Features" />
 		<Using Include="GoldBull.NetTiller.Core.Files" />

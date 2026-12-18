@@ -192,6 +192,31 @@ public sealed class CapabilityProviderTests
 		}
 	}
 
+	/// <summary>
+	/// Verifies that a provider that answers only for its own transport declines the context of an endpoint lease, whose transport does nothing.
+	/// </summary>
+	[Fact]
+	public async Task Provider_ForItsOwnTransport_DeclinesAnEndpointContext()
+	{
+		// Arrange
+		ServiceCollection services = new();
+		services.AddSingleton<IDeviceCapabilityProvider<ISshChannelProvider>>(SshProvider());
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		FakeCapabilityContext context = new(provider, InertDeviceTransport.Instance);
+
+		// Act
+		ISshChannelProvider? capability = await context.GetCapabilityAsync<ISshChannelProvider>(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(capability);
+#pragma warning disable GBNP0003 // a context that overrides only the abstract members keeps the defaults of the experimental ones
+		DeviceCapabilityContext defaults = context;
+		Assert.Null(defaults.Endpoint);
+		Assert.Same(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, defaults.Logger);
+		Assert.Same(TimeProvider.System, defaults.TimeProvider);
+#pragma warning restore GBNP0003
+	}
+
 	private sealed class DecliningProvider : IDeviceCapabilityProvider<ISshChannelProvider>
 	{
 		public ValueTask<ISshChannelProvider?> TryProvideAsync(DeviceCapabilityContext context, CancellationToken cancellationToken = default) =>

@@ -27,6 +27,14 @@ internal sealed class LeaseCapabilityContext(LeaseCapabilities owner, Type[] cha
 	/// <inheritdoc/>
 	public override IDeviceTransport DeviceTransport => owner.Transport;
 
+#pragma warning disable GBNP0003 // the experimental members of the context
+	public override ResolvedEndpoint? Endpoint => owner.Endpoint;
+
+	public override ILogger Logger => owner.Logger;
+
+	public override TimeProvider TimeProvider => owner.TimeProvider;
+#pragma warning restore GBNP0003
+
 	/// <inheritdoc/>
 	public override ValueTask<TCapability?> GetCapabilityAsync<TCapability>(CancellationToken cancellationToken = default)
 		where TCapability : class => owner.ResolveAsync<TCapability>(chain, cancellationToken);

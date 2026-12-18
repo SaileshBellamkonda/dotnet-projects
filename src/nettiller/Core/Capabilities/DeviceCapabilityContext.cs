@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace GoldBull.NetTiller.Core.Capabilities;
 
 /// <summary>
@@ -38,6 +40,18 @@ public abstract class DeviceCapabilityContext
 	/// <summary>Gets the transport of the CLI session of the lease.</summary>
 	/// <value>The transport that was opened for the lease; the type is the one the transport package created.</value>
 	public abstract IDeviceTransport DeviceTransport { get; }
+
+	/// <summary>Gets the endpoint of the lease, or <see langword="null"/> for a command-line lease. It holds no secret.</summary>
+	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+	public virtual ResolvedEndpoint? Endpoint => null;
+
+	/// <summary>Gets the logger of the lease. The default logs nothing.</summary>
+	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+	public virtual ILogger Logger => NullLogger.Instance;
+
+	/// <summary>Gets the clock of the lease. The default is <see cref="TimeProvider.System"/>.</summary>
+	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+	public virtual TimeProvider TimeProvider => TimeProvider.System;
 
 	/// <summary>Asks the lease for another facility.</summary>
 	/// <typeparam name="TCapability">The facility.</typeparam>

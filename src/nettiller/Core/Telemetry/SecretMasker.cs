@@ -105,6 +105,30 @@ public sealed class SecretMasker
 		return new SecretMasker(new SecretSet(null, null, secrets, profile: SecretProfile.CredentialDomain));
 	}
 
+	/// <summary>Creates the masker of the secrets of one set of credentials, with the rules of a credential domain, so that the lines of a PEM are masked too. The user name is not a secret.</summary>
+	/// <param name="credentials">The decoded credentials.</param>
+	/// <returns>The masker.</returns>
+	internal static SecretMasker ForCredentials(DeviceCredentials credentials)
+	{
+		ArgumentNullException.ThrowIfNull(credentials);
+
+#pragma warning disable GBNP0003 // the experimental members of the endpoint credentials
+		List<string?> secrets =
+		[
+			credentials.Password,
+			credentials.PrivilegedModeSecret,
+			credentials.PrivateKey,
+			credentials.PrivateKeyPassphrase,
+			credentials.Token,
+			credentials.ClientCertificatePem,
+			credentials.ClientCertificateKeyPem,
+			.. credentials.Additional?.Values ?? [],
+		];
+#pragma warning restore GBNP0003
+
+		return new SecretMasker(new SecretSet(null, null, secrets, profile: SecretProfile.CredentialDomain));
+	}
+
 	/// <summary>Gets whether the masker masks nothing.</summary>
 	/// <value><see langword="true"/> when no secret it was given is long enough to be masked.</value>
 	public bool IsEmpty => _secrets.IsEmpty;
