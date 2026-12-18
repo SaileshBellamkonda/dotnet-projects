@@ -272,7 +272,7 @@ five methods:
   1,024 characters), `startAt` (a UTC instant to defer the instance's first dispatch until; it exists
   immediately but is not claimable, and any control message sent before then is held and applied once the
   instance's first turn actually runs), and `reuseIfStatus` (replaces an existing same-id instance only if it is
-  currently in this status; must be a terminal status and requires `instanceId` to be set), and `isHidden` (`false` by
+  currently in this status; must be a terminal status and requires `instanceId` to be set) and `isHidden` (`false` by
   default; [Hidden instances](rest-api-and-clients-planes-and-authorization.md#hidden-instances)). A validation failure
   on any of these (including sending `reuseIfStatus` with no `instanceId`) is `400`, not a silent no-op.
 - `POST /workflows/{instanceId}/terminate`, `/suspend`, `/resume`, `/rewind`: each `202 Accepted`; these queue a

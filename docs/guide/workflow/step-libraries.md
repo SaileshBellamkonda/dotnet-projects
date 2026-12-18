@@ -38,8 +38,7 @@ ServiceNow splits across two projects, `ServiceNow.Workflow.Abstractions` (contr
 *workflows* from *steps*: `NetTiller.Workflow.Abstractions` (contracts), `NetTiller.Workflow` (the product's own
 workflows), and `NetTiller.Workflow.Steps` (the step library proper, the thing this doc is otherwise about); see
 [§7](#7-nettiller). The dependency rules in
-`docs/dev/architecture.md` cover why these splits exist and Data/Http/Mail/SSH's
-doesn't.
+`docs/dev/architecture.md` cover why these two split and why Data, Http, Mail and SSH do not.
 
 A host wires a library in with an `Add{Feature}Steps(this IWorkflowWorkerBuilder, ...)` extension method
 (`GoldBull.Workflow.Steps.{X}`), which does two things: registers the interface implementation with DI (keyed,

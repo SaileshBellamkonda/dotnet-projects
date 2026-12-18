@@ -198,10 +198,10 @@ Authorization is **fine-grained per operation**, not a coarse role model:
 `WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares eighteen named policies:
 `workflow.discovery.read`, `workflow.hubs.list`, `workflow.workflows.{list,read,create,control,raiseEvent,purge}`,
 `workflow.logs.read`, `workflow.entities.{read,clean,control,signal}`, `workflow.workers.read`,
-`workflow.approvals.{read,decide}`, plus the two coarse plane-level policies `workflow.store` and
-`workflow.admin`, one per route group above (control-plane policies fine-grained per operation, the store and
-admin planes each a single policy since their caller is a worker's or provisioner's credential, not a varying
-human/service scope), each requiring a scope claim of the same name. `EndpointPolicyCoverageTests` enumerates
+`workflow.approvals.{read,decide}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
+per route group above. Each requires a scope claim of the same name. Control-plane policies are fine-grained per
+operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
+credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates
 every mapped endpoint and asserts it carries a policy, since the cost of fine-grained policies is that a new
 endpoint which forgets one would otherwise ship unprotected silently.
 

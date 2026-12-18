@@ -51,8 +51,8 @@ creates directly) was never implemented. `ContainerLabOrphanSweeper` remains a s
 assembly's own teardown, or a maintenance script), never called automatically by `DeployAsync`,
 `DeployedContainerLab.DisposeAsync`, or any other library code.
 
-See [section 14](troubleshooting.md#14-troubleshooting) for a manual cleanup recipe, and prefer `SweepOrphansAsync` itself over the
-manual recipe, which, unlike the sweeper, also removes labs that are in use.
+See [section 14](troubleshooting.md#14-troubleshooting) for a manual cleanup recipe, and prefer `SweepOrphansAsync` over
+it: unlike the sweeper, the manual recipe also removes labs that are in use.
 
 ## 9. The NetTiller bridge
 
