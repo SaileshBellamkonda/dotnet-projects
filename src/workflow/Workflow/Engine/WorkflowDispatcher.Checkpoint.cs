@@ -12,7 +12,7 @@ public sealed partial class WorkflowDispatcher
 	/// <summary>Reads the workflow name to tag a metric with, without ever throwing.</summary>
 	/// <remarks>
 	/// Deliberately not <see cref="WorkflowReplayState.Name"/>, which throws when there is no ExecutionStarted
-	/// event — precisely the DR-1/DR-2 condition the discarded branch exists to handle. That exception would escape
+	/// event, precisely the DR-1/DR-2 condition the discarded branch exists to handle. That exception would escape
 	/// <see cref="ProcessBatchAsync"/> and the pump would abandon the work item, so reading the name the obvious way
 	/// would make the metrics change engine behaviour.
 	/// </remarks>
@@ -20,8 +20,8 @@ public sealed partial class WorkflowDispatcher
 
 	/// <summary>The single checkpoint choke point: counts what this batch is dispatching, then commits it.</summary>
 	/// <remarks>
-	/// Every one of the three checkpoint sites goes through here, so the rewind branch — whose messages live in
-	/// their own list, not in the outer <c>workflowMessages</c> — is counted like any other. Counting at the call
+	/// Every one of the three checkpoint sites goes through here, so the rewind branch (whose messages live in
+	/// their own list, not in the outer <c>workflowMessages</c>) is counted like any other. Counting at the call
 	/// sites instead would have silently reported zero dispatched messages for every rewound batch.
 	/// </remarks>
 	private async Task CheckpointAsync(WorkflowCheckpointRequest request)
@@ -80,7 +80,7 @@ public sealed partial class WorkflowDispatcher
 	/// <para>
 	/// DR-1/DR-2/DR-3 abandon the whole batch (return <see langword="false"/>); DR-4/DR-5 drop just the one message and
 	/// continue; DR-6 marks a message consumed without appending it to history. Everything else is appended
-	/// unconditionally — messages already appended earlier in the same batch are <em>not</em> rolled back when a later
+	/// unconditionally; messages already appended earlier in the same batch are <em>not</em> rolled back when a later
 	/// message triggers a <see langword="false"/> return.
 	/// </para>
 	/// <para>
@@ -129,7 +129,7 @@ public sealed partial class WorkflowDispatcher
 				return false;
 			}
 
-			// DR-2: nothing but the just-added marker is present and this message isn't ExecutionStarted — the
+			// DR-2: nothing but the just-added marker is present and this message isn't ExecutionStarted; the
 			// instance was purged/deleted and this is a stale response arriving after the fact.
 			if (state.Events.Count == 1 && message.Event.EventType != WorkflowEventType.ExecutionStarted)
 			{
@@ -142,7 +142,7 @@ public sealed partial class WorkflowDispatcher
 				continue;
 			}
 
-			// DR-3: a rewind arriving alongside other messages at a terminal instance — abandon the whole batch.
+			// DR-3: a rewind arriving alongside other messages at a terminal instance; abandon the whole batch.
 			// A rewind arriving ALONE at a terminal instance does not trip this (that's the intended revival path),
 			// neither does one reviving a Failed instance, and a suspended instance is not terminal.
 			if (!revivesFailed
@@ -160,7 +160,7 @@ public sealed partial class WorkflowDispatcher
 				continue;
 			}
 
-			// DR-5: a message carrying a different, non-blank execution id than the current generation — stale, unless
+			// DR-5: a message carrying a different, non-blank execution id than the current generation: stale, unless
 			// it is a task result this rewound execution is still owed.
 			if (message.Event.EventType != WorkflowEventType.ExecutionStarted
 				&& !string.IsNullOrWhiteSpace(message.Instance.ExecutionId)
@@ -170,13 +170,13 @@ public sealed partial class WorkflowDispatcher
 				continue;
 			}
 
-			// DR-6: a rewind self-trigger while already running has already been applied — consume without re-appending.
+			// DR-6: a rewind self-trigger while already running has already been applied; consume without re-appending.
 			if (message.Event.EventType == WorkflowEventType.ExecutionRewound && state.Status == WorkflowStatus.Running)
 			{
 				continue;
 			}
 
-			// DR-7: left out of what a rewind, or a run again, carries into the new execution -- see the remarks.
+			// DR-7: left out of what a rewind, or a run again, carries into the new execution, see the remarks.
 			if ((revivesFailed || isRerunning)
 				&& message.Event.EventType is WorkflowEventType.ExecutionTerminated
 					or WorkflowEventType.ExecutionSuspended
@@ -251,7 +251,7 @@ public sealed partial class WorkflowDispatcher
 	/// <summary>Records a scheduled step in history and queues the matching work item for the step dispatcher.</summary>
 	/// <remarks>
 	/// The trace context is passed in rather than read from <see cref="Activity.Current"/>: this method is static
-	/// and its dispatcher runs many batches concurrently, so there is no safe ambient value to read — and one that
+	/// and its dispatcher runs many batches concurrently, so there is no safe ambient value to read, and one that
 	/// happens to work today would break the moment translation moved behind an <c>await</c>.
 	/// </remarks>
 	private static void TranslateSchedule(WorkflowReplayState state, ScheduleStepAction action, List<WorkflowMessage> stepMessages, string? traceParent, string? traceState)
@@ -260,13 +260,13 @@ public sealed partial class WorkflowDispatcher
 
 		// Stamped on BOTH copies below. The step dispatcher reads the message copy and replay reads the history
 		// copy, so setting only one would silently desynchronize what a step parents off from what a later replay
-		// records — the same duplication trap Tags already sits in.
+		// records: the same duplication trap Tags already sits in.
 		state.AddEvent(new StepScheduledRecord { EventId = action.Id, Name = action.Name, Version = action.Version, Input = action.Input, Tags = action.Tags, AttemptTimeout = action.AttemptTimeout, Attempt = action.Attempt, TraceParent = traceParent, TraceState = traceState });
 
 		// The message carries the SAME event id as the history record, and that is the whole correlation
 		// mechanism: the step dispatcher echoes this id back as the completion's TaskScheduledId, and replay
-		// matches it against the scheduled event to resolve the task the workflow is awaiting. An id of -1 here —
-		// the usual convention for an event that has not been appended to a history yet — makes every completion
+		// matches it against the scheduled event to resolve the task the workflow is awaiting. An id of -1 here,
+		// the usual convention for an event that has not been appended to a history yet, makes every completion
 		// unmatchable, so the workflow waits on a task nothing will ever complete and stays Running forever.
 		stepMessages.Add(new WorkflowMessage
 		{
@@ -291,8 +291,8 @@ public sealed partial class WorkflowDispatcher
 	/// <summary>Records a sub-workflow creation in history and queues the child instance's start message.</summary>
 	/// <remarks>
 	/// The child's <see cref="ExecutionStartedRecord"/> built below is the <em>only</em> parent-to-child causality
-	/// carrier the engine has — the parent-side history record is a <see cref="SubWorkflowCreatedRecord"/>, which
-	/// carries no trace context — so leaving it unstamped would fragment every fan-out workflow into N disconnected
+	/// carrier the engine has; the parent-side history record is a <see cref="SubWorkflowCreatedRecord"/>, which
+	/// carries no trace context, so leaving it unstamped would fragment every fan-out workflow into N disconnected
 	/// traces. See <see cref="TranslateSchedule"/> for why the context is a parameter.
 	/// </remarks>
 	private static void TranslateSubWorkflow(WorkflowReplayState state, CreateSubWorkflowAction action, List<WorkflowMessage> workflowMessages, string? traceParent, string? traceState)
@@ -344,7 +344,7 @@ public sealed partial class WorkflowDispatcher
 		});
 	}
 
-	/// <summary>Records a pinned <c>GetVersion</c> value in history. History-only — unlike every other action here, nothing is sent anywhere.</summary>
+	/// <summary>Records a pinned <c>GetVersion</c> value in history. History-only; unlike every other action here, nothing is sent anywhere.</summary>
 	/// <remarks>The record says the call took a task id, so that every later replay takes it again.</remarks>
 	private static void TranslateRecordVersion(WorkflowReplayState state, RecordVersionAction action)
 		=> state.AddEvent(new VersionRecordedRecord { EventId = action.Id, VersionKey = action.VersionKey, Value = action.Value, ConsumesTaskId = true });

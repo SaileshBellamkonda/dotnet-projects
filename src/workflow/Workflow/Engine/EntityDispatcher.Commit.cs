@@ -19,7 +19,7 @@ public sealed partial class EntityDispatcher
 	/// evidence for those; there is nowhere else to record one, since an entity with no registration has no
 	/// definition to write a status on its behalf.
 	/// <para>
-	/// <strong>Calls are not dropped — they are failed.</strong> A caller parked on a reply needs an answer
+	/// <strong>Calls are not dropped; they are failed.</strong> A caller parked on a reply needs an answer
 	/// regardless of why this worker could not produce one.
 	/// </para>
 	/// <para>
@@ -28,7 +28,7 @@ public sealed partial class EntityDispatcher
 	/// an execution already under way replays as before.
 	/// </para>
 	/// <para>
-	/// <strong>Lock releases are not dropped — they are applied.</strong> Nothing sends a release a second time, so
+	/// <strong>Lock releases are not dropped; they are applied.</strong> Nothing sends a release a second time, so
 	/// one consumed without effect would leave the entity locked for good, deferring every other caller once it can
 	/// run again. Releasing needs nothing from the definition: the holder is in the claimed history, and the state is
 	/// carried over as the opaque string it is. A batch that ends the section therefore commits as any other does, as
@@ -43,7 +43,7 @@ public sealed partial class EntityDispatcher
 	private async Task ParkAsync(WorkflowWorkItem workItem, string? entityName, string reason)
 	{
 		// Every CALL in the parked batch is still answered. The caller is parked on an awaiter nothing else can
-		// resolve, and parking consumes the batch's messages either way — so staying silent here would not fail
+		// resolve, and parking consumes the batch's messages either way, so staying silent here would not fail
 		// the call, it would leave the calling workflow Running for the rest of the deployment's life.
 		List<WorkflowMessage> replies = [];
 		EntityLockRequestedRecord? heldBefore = HeldLockOf(workItem);
@@ -59,7 +59,7 @@ public sealed partial class EntityDispatcher
 
 				// A lock request parks its caller exactly as a call does, so it is owed an answer for exactly the
 				// same reason. The failure travels as a call failure because that is the shape the caller's
-				// awaiter already resolves against — a dedicated "lock denied" record would add a wire type whose
+				// awaiter already resolves against: a dedicated "lock denied" record would add a wire type whose
 				// only job is to reach the same handler.
 				case EntityLockRequestedRecord request:
 					ReleaseTakenAhead(replies, workItem.InstanceId, request);
@@ -115,7 +115,7 @@ public sealed partial class EntityDispatcher
 
 	/// <summary>Commits the batch as a new execution carrying the entity's state forward.</summary>
 	/// <remarks>
-	/// The rotation is not an optimization — it is how an entity's state persists at all. An execution's input is
+	/// The rotation is not an optimization: it is how an entity's state persists at all. An execution's input is
 	/// immutable once it is set (the checkpoint upsert fills <c>INPUT</c> only while it is still <c>NULL</c> and
 	/// never overwrites it, because what an execution started with cannot change), so the only way to write a new
 	/// state is to start a new execution with it.
@@ -135,7 +135,7 @@ public sealed partial class EntityDispatcher
 
 		// The lock rides into the next generation's seed, which is what makes it survive the rotation every
 		// batch performs. Omitted when the section was released, so "unlocked" is the absence of the record
-		// rather than a record saying so — the same rule the status tokens follow.
+		// rather than a record saying so, the same rule the status tokens follow.
 		if (heldLock is not null)
 		{
 			seedState.AddEvent(heldLock);

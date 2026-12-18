@@ -9,7 +9,7 @@ public sealed partial class WorkflowStoreBinding
 {
 	/// <summary>Derives the state to publish, or <see langword="null"/> when there is nothing to publish.</summary>
 	/// <remarks>
-	/// Returns <see langword="null"/> for a batch the dispatcher discarded — corrupt history, or a message for a
+	/// Returns <see langword="null"/> for a batch the dispatcher discarded: corrupt history, or a message for a
 	/// purged instance. Those still consume their messages, but have no <c>ExecutionStarted</c> to derive a name,
 	/// status or creation time from, and synthesizing one would resurrect an instance that was deliberately
 	/// deleted.
@@ -46,8 +46,8 @@ public sealed partial class WorkflowStoreBinding
 			CreatedTime = state.CreatedTime,
 			ScheduledStartTime = state.ScheduledStartTime,
 
-			// The replay state has no source for this — history records when things happened, not when the row
-			// was last written — so it comes from the clock rather than being left at default.
+			// The replay state has no source for this; history records when things happened, not when the row
+			// was last written, so it comes from the clock rather than being left at default.
 			LastUpdatedTime = now,
 			CompletedTime = state.CompletedTime,
 			Input = state.Input,
@@ -139,7 +139,7 @@ public sealed partial class WorkflowStoreBinding
 	/// <remarks>
 	/// Rewind is the one signal whose entire purpose is reviving a <see cref="WorkflowStatus.Failed"/> instance, and
 	/// a run again from a task has a flag of its own (<see cref="RevivesForRerun"/>); every other signal a terminal
-	/// instance can receive — a stray raised event, a redundant terminate, a step response that arrived late — is
+	/// instance can receive (a stray raised event, a redundant terminate, a step response that arrived late) is
 	/// correctly dead-lettered, so this must default to <see langword="false"/> for everything else rather than
 	/// requiring each call site to remember to pass it. Shared by <see cref="BuildOutboundMessage"/> (the
 	/// child-cascade path a parent rewind's <see cref="WorkflowNewExecution"/> produces) and
@@ -167,7 +167,7 @@ public sealed partial class WorkflowStoreBinding
 		TimerFiredRecord timer => timer.FireAt,
 		EventRaisedRecord { DeliverAt: { } raisedAt } => raisedAt,
 
-		// An entity that cannot act on a message yet — because another caller holds its critical section —
+		// An entity that cannot act on a message yet, because another caller holds its critical section,
 		// re-sends it to itself with a delay. Without honouring that delay the deferral would be re-delivered
 		// immediately and the entity would spin against its own inbox until the lock happened to clear.
 		EntityCallScheduledRecord { DeliverAt: { } callAt } => callAt,
@@ -181,7 +181,7 @@ public sealed partial class WorkflowStoreBinding
 	/// <remarks>
 	/// <strong>Two cases, and the second is what makes durable entities work.</strong> A workflow-start message
 	/// addresses an instance that does not exist yet by construction. An entity is subtler: a signal to an entity
-	/// nobody has ever addressed before <em>creates</em> it — that is the auto-start rule, and without it such a
+	/// nobody has ever addressed before <em>creates</em> it: that is the auto-start rule, and without it such a
 	/// signal writes a queued message against an instance with no row, which no claim can ever return and nothing
 	/// ever reports. The store applies the bootstrap only if the instance is genuinely absent, so signalling an
 	/// entity that already exists costs nothing and changes nothing.

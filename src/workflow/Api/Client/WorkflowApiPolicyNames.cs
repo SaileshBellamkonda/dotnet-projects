@@ -7,7 +7,7 @@ namespace GoldBull.Workflow.Api.Client;
 
 /// <summary>The policy names <see cref="EntrypointResponse.Authorized"/> reports.</summary>
 /// <remarks>
-/// Mirrors the API's own <c>WorkflowApiPolicies</c>, which is internal to the server project — one named policy
+/// Mirrors the API's own <c>WorkflowApiPolicies</c>, which is internal to the server project: one named policy
 /// per operation, fine-grained rather than a coarse role model.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
@@ -62,14 +62,14 @@ public static class WorkflowApiPolicyNames
 	/// <summary>Approves or denies an approval of one of the caller's approval groups. A signed-in user only.</summary>
 	public const string APPROVALS_DECIDE = "workflow.approvals.decide";
 
-	/// <summary>Claims, leases, checkpoints, and reads state on the store plane — a worker's credential, not a caller's.</summary>
+	/// <summary>Claims, leases, checkpoints, and reads state on the store plane, a worker's credential, not a caller's.</summary>
 	public const string STORE = "workflow.store";
 
 	/// <summary>Creates or deletes a task hub's backing resources.</summary>
 	public const string ADMIN = "workflow.admin";
 
 	/// <summary>Gets every policy name this API defines, in declaration order.</summary>
-	/// <remarks>Mirrors the API's own <c>WorkflowApiPolicies.All</c> — kept in sync by <c>PolicyNames_MatchThePublishedPolicySet</c>.</remarks>
+	/// <remarks>Mirrors the API's own <c>WorkflowApiPolicies.All</c>; kept in sync by <c>PolicyNames_MatchThePublishedPolicySet</c>.</remarks>
 	public static IReadOnlyList<string> All { get; } =
 	[
 		DISCOVERY_READ,

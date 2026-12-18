@@ -12,7 +12,7 @@ namespace GoldBull.Workflow.Api.Endpoints;
 
 internal static partial class WorkflowStoreEndpoints
 {
-	/// <summary>Maps the <see cref="Store.IWorkflowStateStore"/> read members, newly exposed on this plane with SPI-native fidelity.</summary>
+	/// <summary>Maps the <see cref="Store.IWorkflowStateStore"/> read members, exposed on this plane with SPI-native fidelity.</summary>
 	/// <remarks>
 	/// The control plane's read routes (<see cref="WorkflowEndpoints"/>) exist for a human/dashboard caller and
 	/// deliberately narrow what they return; these exist so a remote <c>IWorkflowStore</c> has no fidelity gap

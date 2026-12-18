@@ -10,7 +10,7 @@ internal sealed partial class HttpWorkflowStore
 	#region Transport and translation
 
 	/// <summary>
-	/// Ensures a claim's requested wait cannot outlast the client's own transport timeout — see
+	/// Ensures a claim's requested wait cannot outlast the client's own transport timeout; see
 	/// <see cref="HttpWorkflowStoreOptions.HttpClientTimeout"/>.
 	/// </summary>
 	/// <param name="receiveTimeout">The caller's requested wait.</param>

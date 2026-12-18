@@ -70,9 +70,9 @@ public sealed partial class WorkflowDispatcher
 	/// <summary>Computes the delay before the next lock-renewal attempt, clamped to <c>[MinRenewalInterval, MaxRenewalInterval]</c>.</summary>
 	/// <remarks>
 	/// Thin forwarder onto the shared <see cref="LockRenewalLoop"/> (extracted so
-	/// <c>StepDispatcher</c> can reuse the identical algorithm) — kept as a member here, rather than
+	/// <c>StepDispatcher</c> can reuse the identical algorithm), kept as a member here, rather than
 	/// requiring callers to know about the shared helper, so it can still be proven as a pure function directly
-	/// against this dispatcher's own configured properties, exactly as before the extraction.
+	/// against this dispatcher's own configured properties.
 	/// </remarks>
 	internal TimeSpan ComputeRenewalDelay(DateTime lockedUntilUtc) => BuildRenewalLoop().ComputeDelay(lockedUntilUtc);
 
@@ -155,7 +155,7 @@ public sealed partial class WorkflowDispatcher
 		// A high DequeueCount here (every previous claim of this batch failed before ever reaching a checkpoint) is
 		// deliberately NOT poisoned before the body ever runs: there is no exception object at this point to
 		// classify by, so a crash loop caused by a genuinely transient store outage could not be told apart from
-		// one caused by a real code/data problem — poisoning unconditionally would permanently fail a workflow a
+		// one caused by a real code/data problem; poisoning unconditionally would permanently fail a workflow a
 		// recovered store would have let succeed. Instead this attempt runs for real; if it fails, the catch below
 		// classifies the actual exception via ShouldPoisonAfterFailure, which already excludes exactly that class
 		// of failure. The cost is one avoidable-but-harmless extra attempt in a genuine, structural crash loop.
@@ -167,7 +167,7 @@ public sealed partial class WorkflowDispatcher
 		WorkflowNewExecution? newExecution = null;
 
 		// Captured per generation and overwritten, so a chained continue-as-new publishes what the FINAL
-		// generation reported — the earlier ones describe progress that has already been superseded.
+		// generation reported; the earlier ones describe progress that has already been superseded.
 		string? customStatus = null;
 		IReadOnlyList<string>? pendingEvents = null;
 		WorkflowReplayState currentReplayState = originalReplayState;
@@ -205,7 +205,7 @@ public sealed partial class WorkflowDispatcher
 				EngineLog.WorkflowTurnStarted(Logger, _name, metricName);
 
 				// Server: the worker side of a start request made elsewhere. Parented from what was persisted at start,
-				// with a link for every external event this batch delivered — the raising turn does not wait for this
+				// with a link for every external event this batch delivered; the raising turn does not wait for this
 				// one, so those are links, not parents. Scoped to the loop body, so a chained continue-as-new closes
 				// each generation's span before opening the next.
 				ExecutionStartedRecord? startedEvent = currentReplayState.ExecutionStartedEvent;
@@ -222,7 +222,7 @@ public sealed partial class WorkflowDispatcher
 
 				// Every record this generation emits is stamped with THIS span's context, threaded down explicitly.
 				// The translate methods are static and this dispatcher runs up to MaxConcurrentWorkItems batches at
-				// once, so a "current turn context" field would be a data race — and reading Activity.Current inside a
+				// once, so a "current turn context" field would be a data race, and reading Activity.Current inside a
 				// translate method would work only for as long as translation stays synchronous.
 				(string? turnTraceParent, string? turnTraceState) = EngineTracing.Capture(activity);
 
@@ -246,7 +246,7 @@ public sealed partial class WorkflowDispatcher
 							chainLength++;
 							if (chainLength > MaxContinueAsNewChainLength)
 							{
-								// The action says ContinuedAsNew but the checkpoint says Failed — deriving the outcome
+								// The action says ContinuedAsNew but the checkpoint says Failed; deriving the outcome
 								// from complete.Status here would report a real runaway-chain failure as a routine
 								// continue-as-new, which is precisely the case an operator needs to see.
 								turnOutcome = EngineMetrics.TURN_FAILED;
@@ -290,7 +290,7 @@ public sealed partial class WorkflowDispatcher
 					activity?.SetStatus(ActivityStatusCode.Error, turnOutcome);
 					EngineLog.WorkflowTurnFailed(Logger, _name, metricName);
 
-					// Only a FailureDetails DTO is ever available here, never a live Exception — hand-built to match
+					// Only a FailureDetails DTO is ever available here, never a live Exception, hand-built to match
 					// the exact shape Activity.AddException itself produces (event name and exception.* tag names),
 					// since that method only accepts a live Exception and none is ever reconstructed from history.
 					if (turnFailureDetails is not null)
@@ -354,7 +354,7 @@ public sealed partial class WorkflowDispatcher
 		if (serviceProvider is not null)
 		{
 			// The explicit type argument matters: DispatchContext keys properties by typeof(T).FullName, so letting it
-			// infer the concrete DI container type would store this under the wrong key -- middleware reads it back as
+			// infer the concrete DI container type would store this under the wrong key; middleware reads it back as
 			// IServiceProvider (see IWorkflowWorkerBuilder's remarks on DispatchContext).
 			dispatchContext.SetProperty<IServiceProvider>(serviceProvider);
 		}
@@ -410,8 +410,8 @@ public sealed partial class WorkflowDispatcher
 
 	/// <summary>Reads the status the workflow publishes, after its body has run, so that it reflects this turn's progress.</summary>
 	/// <remarks>
-	/// A throwing override is a workflow-author bug in an optional, non-deterministic hook -- not in history and never
-	/// replayed -- so it must not fail the whole turn: publish no status and keep checkpointing.
+	/// A throwing override is a workflow-author bug in an optional, non-deterministic hook, not in history and never
+	/// replayed, so it must not fail the whole turn: publish no status and keep checkpointing.
 	/// </remarks>
 	private string? ReadCustomStatus(WorkflowDefinition definition, string metricName)
 	{

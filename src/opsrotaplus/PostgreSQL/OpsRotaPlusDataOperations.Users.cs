@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves a <see cref="User"/> entity from the database by its unique identifier.
-	/// Enables lookup of user details using a system-assigned GUID.
 	/// </summary>
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the user.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -59,7 +58,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves a <see cref="User"/> entity from the database by its external identifier.
-	/// Enables lookup of user details using an external system ID (e.g., Azure AD object ID).
+	/// The external ID can be, for example, an Azure AD object ID.
 	/// </summary>
 	/// <param name="userId">The external identifier (<see cref="string"/>) of the user.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -110,7 +109,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active user identifiers from the database.
-	/// Enables enumeration of enabled, non-deleted users.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <c>Task&lt;IReadOnlyList&lt;Guid&gt;&gt;</c> representing the asynchronous operation that returns a read-only list of active user IDs.</returns>
@@ -147,7 +145,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="User"/> entities from the database.
-	/// Enables enumeration of enabled, non-deleted users with full details.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <c>Task&lt;IReadOnlyList&lt;User&gt;&gt;</c> representing the asynchronous operation that returns a read-only list of active users.</returns>
@@ -192,7 +189,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves <see cref="User"/> entities from the database by their unique identifiers.
-	/// Enables batch lookup of users by GUIDs.
 	/// </summary>
 	/// <param name="ids">A collection of unique identifiers (<see cref="IEnumerable{Guid}"/>) for the users.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -235,7 +231,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new <see cref="User"/> entity in the database.
-	/// Enables user registration and returns the assigned GUID.
 	/// </summary>
 	/// <param name="user">The <see cref="UserCreateRequest"/> entity containing user details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -282,7 +277,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing <see cref="User"/> entity in the database.
-	/// Enables modification of user details by GUID.
 	/// </summary>
 	/// <param name="user">The <see cref="UserUpdateRequest"/> entity with updated information.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

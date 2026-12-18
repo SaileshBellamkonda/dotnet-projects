@@ -94,22 +94,22 @@ public sealed partial class WorkflowDispatcher
 	/// body's own failure, such as one compensated and rethrown, therefore leaves nothing to run again, and the new
 	/// execution fails as the old one did. The entire surviving history becomes the new
 	/// execution's seed (routed through <see cref="WorkflowNewExecution"/>
-	/// exactly like a continue-as-new transition) — <paramref name="state"/> itself is left as
+	/// exactly like a continue-as-new transition); <paramref name="state"/> itself is left as
 	/// the original, terminal execution's own record, unmodified beyond the marker/rewind events this batch
-	/// already appended before this method runs. The <c>default:</c> branch below copies every unhandled event —
+	/// already appended before this method runs. The <c>default:</c> branch below copies every unhandled event,
 	/// including this batch's own <see cref="TurnStartedRecord"/> marker and the triggering
-	/// <see cref="ExecutionRewoundRecord"/> itself — by reference into <paramref name="workflowMessages"/>'s
+	/// <see cref="ExecutionRewoundRecord"/> itself, by reference into <paramref name="workflowMessages"/>'s
 	/// seed, so the exact same <see cref="WorkflowEvent"/> instances end up in both
 	/// <c>request.ReplayState.NewEvents</c> (the old, terminal execution) and
-	/// <c>request.NewExecution.SeedState.NewEvents</c> (the new execution) — a deliberate choice, not
+	/// <c>request.NewExecution.SeedState.NewEvents</c> (the new execution), a deliberate choice, not
 	/// an oversight: no record taken from history is changed after it is read (a turn record's global step results are
 	/// set only on the record the running turn added, and one that loses some here is copied), so sharing
-	/// the reference across two persisted histories is safe — it costs one allocation fewer per rewind and is
+	/// the reference across two persisted histories is safe; it costs one allocation fewer per rewind and is
 	/// pinned by <c>RewindAloneAtTerminalInstance_MintsNewExecutionAndSelfTriggerMessage</c>'s explicit
 	/// <c>Assert.Same</c> checks. A rewound execution also inherits whatever non-terminal status marker survives
-	/// the strip verbatim — most notably <see cref="ExecutionSuspendedRecord"/> is carried forward unchanged,
+	/// the strip verbatim, most notably <see cref="ExecutionSuspendedRecord"/> is carried forward unchanged,
 	/// so rewinding a suspended instance mints a new execution that itself starts
-	/// <see cref="WorkflowStatus.Suspended"/>, not <see cref="WorkflowStatus.Running"/> — a genuinely surprising but
+	/// <see cref="WorkflowStatus.Suspended"/>, not <see cref="WorkflowStatus.Running"/>, a genuinely surprising but
 	/// correct outcome, pinned by <c>Rewind_SuspendedInstance_IsAllowed</c>. Such an execution gets no self-trigger:
 	/// nothing may run before a resume, and a rewind message reaching an instance that is not running is read as
 	/// another rewind request, which would repeat without end.
@@ -188,7 +188,7 @@ public sealed partial class WorkflowDispatcher
 					{
 						// The child's rewind inherits the request's context, so rewinding a parent shows up as one
 						// trace covering the parent and every child it revived. This record DOES reach the child's
-						// history — DR-3 does not trip on a rewind arriving alone, DR-5 is skipped because the
+						// history, DR-3 does not trip on a rewind arriving alone, DR-5 is skipped because the
 						// message carries no execution id, and DR-6 does not trip at a terminal child.
 						Event = new ExecutionRewoundRecord
 						{
@@ -213,8 +213,8 @@ public sealed partial class WorkflowDispatcher
 
 		if (childRewindMessages.Count == 0 && seedState.Status != WorkflowStatus.Suspended)
 		{
-			// No sub-workflow is run again — this instance is a terminal leaf. A "dummy" self
-			// message (never added to history — DR-6 already consumes an ExecutionRewound arriving while Running)
+			// No sub-workflow is run again; this instance is a terminal leaf. A "dummy" self
+			// message (never added to history; DR-6 already consumes an ExecutionRewound arriving while Running)
 			// is the only thing that actually reruns the freshly-seeded execution. A suspended one is left for a
 			// resume to wake: DR-6 would not consume the message there.
 			childRewindMessages.Add(new WorkflowMessage

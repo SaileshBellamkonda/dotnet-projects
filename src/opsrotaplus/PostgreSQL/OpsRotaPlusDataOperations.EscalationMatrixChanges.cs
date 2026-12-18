@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new escalation matrix in the system.
-	/// Enables registration of escalation matrices for incident or alert routing.
 	/// </summary>
 	/// <param name="escalationMatrix">The <see cref="EscalationMatrixCreateRequest"/> entity containing escalation matrix details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -68,7 +67,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing escalation matrix in the system.
-	/// Enables modification of escalation matrix details by unique identifier.
 	/// </summary>
 	/// <param name="escalationMatrix">The <see cref="EscalationMatrixUpdateRequest"/> entity with updated information.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

@@ -58,7 +58,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 
 	/// <summary>Issues <c>SP_CHECKPOINT_WORKFLOW</c> for one attempt.</summary>
 	/// <remarks>
-	/// <see cref="WorkflowStoreCheckpoint.State"/> may be <see langword="null"/> — a batch the engine discarded
+	/// <see cref="WorkflowStoreCheckpoint.State"/> may be <see langword="null"/>: a batch the engine discarded
 	/// still consumes its messages but has no execution to describe. The routine's state parameters are all
 	/// nullable, so a null snapshot passes <c>NULL</c> for every one of them rather than writing defaults over an
 	/// instance that may have been purged.

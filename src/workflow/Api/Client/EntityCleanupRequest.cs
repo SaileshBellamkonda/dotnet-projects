@@ -5,7 +5,7 @@
 
 namespace GoldBull.Workflow.Api.Client;
 
-/// <summary>Asks the API which entities need cleaning up. A report, not an instruction — see <see cref="EntityCleanupResponse"/>.</summary>
+/// <summary>Asks the API which entities need cleaning up. A report, not an instruction. See <see cref="EntityCleanupResponse"/>.</summary>
 public sealed record EntityCleanupRequest
 {
 	/// <summary>Gets a value indicating whether entities holding locks whose owner no longer exists are reported.</summary>

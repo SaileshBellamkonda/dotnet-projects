@@ -17,7 +17,7 @@ public sealed partial class WorkflowClient
 	/// <remarks>
 	/// Asynchronous, like every other control operation: a completed task means the request was accepted, not
 	/// that the entity has processed it. <paramref name="lockedBy"/> is supplied by the caller rather than looked
-	/// up here — the entity dispatcher applies the same holder-identity check an ordinary release gets, so a
+	/// up here; the entity dispatcher applies the same holder-identity check an ordinary release gets, so a
 	/// stale value simply no-ops instead of stealing a section a legitimate, newer holder now relies on.
 	/// </remarks>
 	public async Task ForceReleaseEntityLockAsync(string instanceId, string lockedBy, string reason, CancellationToken cancellationToken = default)

@@ -158,8 +158,8 @@ internal sealed partial class ReplayWorkflowRunContext
 
 	/// <summary>
 	/// Delivers an external event: to both <see cref="WorkflowDefinition.HandleExternalEvent"/> and the oldest
-	/// outstanding <see cref="ReceiveEvent{T}"/> waiter for its name (buffering it if none is waiting), or —
-	/// instead of either — into a pending continue-as-new's carryover, per <paramref name="skipCarryOverEvents"/>.
+	/// outstanding <see cref="ReceiveEvent{T}"/> waiter for its name (buffering it if none is waiting), or,
+	/// instead of either, into a pending continue-as-new's carryover, per <paramref name="skipCarryOverEvents"/>.
 	/// </summary>
 	/// <param name="eventRaised">The event.</param>
 	/// <param name="skipCarryOverEvents">Whether external events should never be carried over into a continue-as-new's next generation.</param>
@@ -222,8 +222,8 @@ internal sealed partial class ReplayWorkflowRunContext
 	/// <summary>Resolves a fired timer's awaiter, or fails the execution if the firing timer is the current deadline.</summary>
 	/// <param name="timerFired">The firing event.</param>
 	/// <remarks>
-	/// A deadline timer registers no <see cref="OpenTask"/> — <see cref="SetDeadline"/> never creates one, since
-	/// nothing awaits it — so it is checked first, ahead of the ordinary open-task removal below which would
+	/// A deadline timer registers no <see cref="OpenTask"/> (<see cref="SetDeadline"/> never creates one, since
+	/// nothing awaits it), so it is checked first, ahead of the ordinary open-task removal below which would
 	/// otherwise simply miss it. <see cref="CompleteWorkflow(string?)"/>'s own
 	/// <see cref="_executionCompletedOrTerminated"/> guard already makes a deadline firing after the body
 	/// legitimately finished in the same batch a safe no-op.

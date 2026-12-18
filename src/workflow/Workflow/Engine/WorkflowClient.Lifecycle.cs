@@ -33,7 +33,7 @@ public sealed partial class WorkflowClient
 	/// <exception cref="ArgumentException"><paramref name="instanceId"/> is <see langword="null"/>, empty, or white space.</exception>
 	/// <remarks>
 	/// Asynchronous, like <see cref="TerminateAsync"/>: a completed task means the request was accepted, not that
-	/// the instance has stopped. Messages arriving while suspended are held rather than dropped — the replay
+	/// the instance has stopped. Messages arriving while suspended are held rather than dropped; the replay
 	/// executor defers everything except resume and terminate, which is what makes a suspension recoverable.
 	/// </remarks>
 	public async Task SuspendAsync(string instanceId, string reason, CancellationToken cancellationToken = default)
@@ -68,10 +68,10 @@ public sealed partial class WorkflowClient
 	/// <strong>Fire-and-forget on the sending side.</strong> The receiving instance sees it two ways, in history
 	/// order on its next turn: a <see cref="WorkflowBase{TInput, TResult}"/> always observes it through the
 	/// synchronous <c>OnEvent</c>/<c>HandleExternalEvent</c> callback, and independently, the oldest outstanding
-	/// <see cref="WorkflowRunContext.ReceiveEvent{T}"/> call for this name (if any) consumes it — or, if none is
+	/// <see cref="WorkflowRunContext.ReceiveEvent{T}"/> call for this name (if any) consumes it; or, if none is
 	/// waiting yet, it is buffered until one calls <see cref="WorkflowRunContext.ReceiveEvent{T}"/> for this name.
-	/// An event nothing ever calls <see cref="WorkflowRunContext.ReceiveEvent{T}"/> for is not an error — the
-	/// sender cannot know what the workflow does with events, which is the whole reason they exist — but it does
+	/// An event nothing ever calls <see cref="WorkflowRunContext.ReceiveEvent{T}"/> for is not an error: the
+	/// sender cannot know what the workflow does with events, which is the whole reason they exist. But it does
 	/// sit in that buffer for the life of the execution unless the workflow eventually drains it.
 	/// <para>
 	/// The trace context is captured here so the workflow's handling of the event links back to whoever raised it,

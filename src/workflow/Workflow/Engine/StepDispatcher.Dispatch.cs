@@ -17,7 +17,7 @@ public sealed partial class StepDispatcher
 	/// Observed by <see cref="StepRunContext.CancellationToken"/>, cancelled on a lost lease or a pump abort when
 	/// dispatched through the pump; defaults to <see cref="CancellationToken.None"/> for a direct call, e.g. a test.
 	/// </param>
-	/// <returns>A task completing with the response event — a <see cref="StepCompletedRecord"/> or a <see cref="StepFailedRecord"/>.</returns>
+	/// <returns>A task completing with the response event, a <see cref="StepCompletedRecord"/> or a <see cref="StepFailedRecord"/>.</returns>
 	/// <remarks>
 	/// Internal rather than private so the exception taxonomy can be proven directly, without standing up a pump
 	/// and racing its fetch loop.
@@ -40,7 +40,7 @@ public sealed partial class StepDispatcher
 		if (scope?.ServiceProvider is { } scopedProvider)
 		{
 			// The explicit type argument matters: DispatchContext keys properties by typeof(T).FullName, so letting
-			// it infer the concrete DI container type would store this under the wrong key -- middleware reads it
+			// it infer the concrete DI container type would store this under the wrong key; middleware reads it
 			// back as IServiceProvider (see IWorkflowWorkerBuilder's remarks on DispatchContext).
 			context.SetProperty<IServiceProvider>(scopedProvider);
 		}
@@ -48,14 +48,14 @@ public sealed partial class StepDispatcher
 		// Threaded into the terminal stage rather than inferred from the returned event, because the return alone
 		// cannot tell an unregistered step from a step that threw (both are a StepFailedRecord) nor a middleware
 		// short-circuit from a genuine empty completion. Seeded pessimistically: every path that leaves without a
-		// response — an aborted work item, an exception escaping the pipeline — is an abort, and the finally below
+		// response (an aborted work item, an exception escaping the pipeline) is an abort, and the finally below
 		// is the only code guaranteed to run on those paths.
 		StepDispatchOutcome outcome = new(scheduled.Name);
 		long startedAt = TimeProvider.GetTimestamp();
 
 		// Server: this is the worker side of a scheduling request made in another process, and the workflow that
 		// scheduled it does not block on it. Parented from what the scheduling turn persisted, never from the
-		// ambient activity — see EngineTracing.StartRooted for why that distinction is not academic here.
+		// ambient activity; see EngineTracing.StartRooted for why that distinction is not academic here.
 		using Activity? activity = EngineTracing.StartRooted(
 			ActivitySource,
 			EngineTracing.SpanName(EngineTracing.STEP_SPAN, scheduled.Name),
@@ -76,7 +76,7 @@ public sealed partial class StepDispatcher
 			catch (StepFailureException exception)
 			{
 				// Branch 2: the only step failure that travels through the middleware chain. Its own FailureDetails
-				// are reported verbatim — deriving them again would flatten what the step deliberately described.
+				// are reported verbatim; deriving them again would flatten what the step deliberately described.
 				outcome.Result = EngineMetrics.STEP_DECLARED_FAILURE;
 				EngineLog.StepDeclaredFailure(Logger, _name, scheduled.Name, exception);
 				activity?.AddException(exception);
@@ -92,17 +92,17 @@ public sealed partial class StepDispatcher
 			}
 			catch (Exception exception) when (!exception.IsFatal())
 			{
-				// Everything RunStepAsync's own catches deliberately leave uncaught (WorkAbortedException — a
-				// non-failure abort, not a failure — and anything a user middleware component itself throws): the
+				// Everything RunStepAsync's own catches deliberately leave uncaught (WorkAbortedException, a
+				// non-failure abort, not a failure, and anything a user middleware component itself throws): the
 				// finally below already flips this span to Error status for any of these, but without this the span
-				// would carry no record of WHICH exception caused it. Rethrown unchanged — this only adds a diagnostic
+				// would carry no record of WHICH exception caused it. Rethrown unchanged; this only adds a diagnostic
 				// event, it must never change what the caller observes.
 				activity?.AddException(exception);
 				throw;
 			}
 
 			// A middleware component may short-circuit without calling through, leaving no response at all. The
-			// reference defaults that to a successful, empty completion rather than treating it as an error — but
+			// reference defaults that to a successful, empty completion rather than treating it as an error, but
 			// it is counted separately, since a middleware silently swallowing every step in a deployment must not
 			// look like a deployment where every step succeeds.
 			WorkflowEvent? response = context.GetProperty<WorkflowEvent>();
@@ -170,7 +170,7 @@ public sealed partial class StepDispatcher
 		catch (Exception exception) when (exception is not StepFailureException and not WorkAbortedException && !exception.IsFatal())
 		{
 			// The name is dropped from the metric here, and only here: an unresolvable name is whatever string the
-			// workflow asked for, and this is the one branch whose work item is retried forever — so tagging it
+			// workflow asked for, and this is the one branch whose work item is retried forever, so tagging it
 			// verbatim would mint a permanent new time series that never stops receiving points.
 			outcome.Name = EngineMetrics.UNRESOLVED_NAME;
 			outcome.Result = EngineMetrics.STEP_UNRESOLVED;
@@ -212,7 +212,7 @@ public sealed partial class StepDispatcher
 		}
 		catch (OperationCanceledException exception) when (timeoutSource is not null && timeoutSource.IsCancellationRequested)
 		{
-			// The attempt timeout fired -- unlike an abort, this is a genuine, retriable step failure the workflow
+			// The attempt timeout fired. Unlike an abort, this is a genuine, retriable step failure the workflow
 			// can observe (StepFailedRecord), not a silent abandon-and-retry with no record at all.
 			outcome.Result = EngineMetrics.STEP_TIMED_OUT;
 			EngineLog.StepTimedOut(Logger, _name, scheduled.Name, workItem.Id, scheduled.AttemptTimeout!.Value);
@@ -259,7 +259,7 @@ public sealed partial class StepDispatcher
 	/// <remarks>A mutable holder rather than a return value: the terminal stage's signature is fixed by the pipeline, which awaits a plain <see cref="Task"/>.</remarks>
 	private sealed class StepDispatchOutcome(string name)
 	{
-		/// <summary>Gets or sets the step name to tag with — the scheduled name, replaced by a sentinel if it turns out not to be registered.</summary>
+		/// <summary>Gets or sets the step name to tag with, the scheduled name, replaced by a sentinel if it turns out not to be registered.</summary>
 		public string Name { get; set; } = name;
 
 		/// <summary>Gets or sets how the dispatch ended, defaulting to "no response was produced".</summary>
@@ -301,7 +301,7 @@ public sealed partial class StepDispatcher
 		StepScheduledRecord? step = workItem.Message.Event as StepScheduledRecord;
 		using IDisposable? dispatchScope = Logger.DispatchScope(workItem.Message.Instance.InstanceId, workItem.Message.Instance.ExecutionId, step?.EventId, step?.Name);
 
-		// Checked before DispatchAsync ever runs the pipeline — a step that has already been claimed this many
+		// Checked before DispatchAsync ever runs the pipeline: a step that has already been claimed this many
 		// times is failed outright instead of being given one more attempt, mirroring WorkflowDispatcher's own
 		// crash-loop gate. No lease renewal is started for this path: the response below completes immediately.
 		if (MaxDeliveryAttempts > 0 && workItem.DequeueCount > MaxDeliveryAttempts)
@@ -314,7 +314,7 @@ public sealed partial class StepDispatcher
 
 		// Unlike WorkflowDispatcher, a lease lost here does not need to be distinguished from a pump abort by the
 		// exception type that comes back out: both simply mean "this step was not performed," which is exactly
-		// what WorkAbortedException (RunStepAsync's own catch, below) already models — so one combined token is
+		// what WorkAbortedException (RunStepAsync's own catch, below) already models, so one combined token is
 		// enough, with no separate lease-lost source to tell the two apart afterward.
 		using CancellationTokenSource leaseLostSource = new();
 		using CancellationTokenSource combined = CancellationTokenSource.CreateLinkedTokenSource(abortToken, leaseLostSource.Token);
@@ -344,7 +344,7 @@ public sealed partial class StepDispatcher
 			// Branch 4: the work was not performed, so no response is recorded and the lease simply lapses.
 			// Counted here rather than in the pump: swallowing the exception is what makes the pump take its
 			// success path, so a pump-side counter alone would never see a single WorkAborted step abandon. The two
-			// sites are mutually exclusive by construction — the pump only abandons what this catch let escape.
+			// sites are mutually exclusive by construction: the pump only abandons what this catch let escape.
 			Metrics.WorkItemAbandoned(_name);
 			EngineLog.StepWorkAbandoned(Logger, _name, workItem.Id, exception.Message);
 			if (AbandonWorkItem is not null)

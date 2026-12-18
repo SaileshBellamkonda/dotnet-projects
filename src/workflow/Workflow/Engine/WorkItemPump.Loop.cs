@@ -43,7 +43,7 @@ public sealed partial class WorkItemPump<T>
 				}
 				catch (OperationCanceledException) when (shutdownToken.IsCancellationRequested)
 				{
-					// Shutdown requested mid-fetch — harmless; the loop condition ends the loop on the next check.
+					// Shutdown requested mid-fetch, which is harmless: the loop condition ends the loop on the next check.
 					// Recorded as its own outcome rather than as an idle poll: shutdown is not evidence of an idle
 					// store, and folding it into `empty` inflates the idle-poll rate on every restart.
 					fetchOutcome = EngineMetrics.FETCH_CANCELED;
@@ -62,12 +62,12 @@ public sealed partial class WorkItemPump<T>
 				finally
 				{
 					// A work item that arrives after shutdown and is handed straight back below still counts as
-					// claimed — the fetch did its job; the release is a separate fact.
+					// claimed: the fetch did its job; the release is a separate fact.
 					fetchOutcome ??= workItem is not null ? EngineMetrics.FETCH_CLAIMED : EngineMetrics.FETCH_EMPTY;
 					Metrics.RecordFetch(_name, fetchOutcome, TimeProvider.GetElapsedTime(fetchStartedAt));
 				}
 
-				// A genuine fetch success — found work or not — is this loop's own evidence the store is healthy,
+				// A genuine fetch success (found work or not) is this loop's own evidence the store is healthy,
 				// and clears its backoff outright. A cancellation proves nothing either way and is left untouched,
 				// matching the failure branch above, which only touches the backoff while still started.
 				if (fetchOutcome == EngineMetrics.FETCH_CLAIMED || fetchOutcome == EngineMetrics.FETCH_EMPTY)
@@ -79,7 +79,7 @@ public sealed partial class WorkItemPump<T>
 				{
 					if (!_isStarted)
 					{
-						// Shutdown raced a successful fetch — hand the work item back instead of starting it.
+						// Shutdown raced a successful fetch; hand the work item back instead of starting it.
 						await SafeInvokeHookAsync(ReleaseWorkItem, workItem, SafeIdentify(workItem)).ConfigureAwait(false);
 					}
 					else
@@ -110,7 +110,7 @@ public sealed partial class WorkItemPump<T>
 			}
 			catch (ObjectDisposedException) when (shutdownToken.IsCancellationRequested)
 			{
-				// The pump was disposed, or restarted, a moment after shutdown was requested — which both do first —
+				// The pump was disposed, or restarted, a moment after shutdown was requested (which both do first)
 				// and this loop only now reached the gate. Same as the shutdown above: not a failure.
 			}
 			catch (Exception exception) when (!exception.IsFatal())
@@ -123,7 +123,7 @@ public sealed partial class WorkItemPump<T>
 				}
 				catch (OperationCanceledException)
 				{
-					// Shutdown requested during the backoff — exit promptly on the next loop check.
+					// Shutdown requested during the backoff; exit promptly on the next loop check.
 				}
 			}
 			finally
@@ -139,7 +139,7 @@ public sealed partial class WorkItemPump<T>
 	/// <summary>Runs one fetched work item from its hand-off to its last hook, counting it as in flight for exactly that long.</summary>
 	/// <remarks>
 	/// The count, and the in-flight gauge that mirrors it, falls only after <see cref="ProcessWorkItemAsync"/> has
-	/// released the concurrency slot and run the abandon and release hooks — not when processing itself ends. A graceful
+	/// released the concurrency slot and run the abandon and release hooks, not when processing itself ends. A graceful
 	/// stop waits on this count, and one that returned while the item was still giving back its slot or its claim would
 	/// let the caller dispose the pump under it.
 	/// </remarks>
@@ -160,7 +160,7 @@ public sealed partial class WorkItemPump<T>
 	/// <remarks>
 	/// An <see cref="OperationCanceledException"/> the given <paramref name="abortToken"/> itself caused is neither
 	/// a success nor a failure: the work item is neither abandoned (which would apply a backoff penalty for a
-	/// failure that never happened) nor recorded as failed — it falls straight through to the same unconditional
+	/// failure that never happened) nor recorded as failed; it falls straight through to the same unconditional
 	/// <see cref="ReleaseWorkItem"/> call the success path also reaches, so it becomes immediately reclaimable.
 	/// </remarks>
 	private async Task ProcessWorkItemAsync(T workItem, SemaphoreSlim gate, LoopBackoff backoff, CancellationToken abortToken)
@@ -193,7 +193,7 @@ public sealed partial class WorkItemPump<T>
 			}
 			catch (SemaphoreFullException exception)
 			{
-				// An accounting bug in the pump itself, not a caller error — never expected in practice, but if it
+				// An accounting bug in the pump itself, not a caller error; never expected in practice, but if it
 				// happens, the hooks below must still run so the work item isn't stranded until its lease expires.
 				EngineLog.PumpConcurrencyOverReleased(Logger, _name, workItemId, exception);
 			}

@@ -76,7 +76,7 @@ public sealed partial class WorkflowWorker
 	/// <summary>Builds the entity dispatcher over a store, claiming from the entity pool rather than the workflow one.</summary>
 	/// <remarks>
 	/// <see cref="WorkflowStoreBinding.WorkItemKind"/> is the whole difference from the workflow dispatcher's
-	/// binding, and it is load-bearing: the two pools are disjoint, so a binding left at the default would claim
+	/// binding, and it matters: the two pools are disjoint, so a binding left at the default would claim
 	/// ordinary workflow instances and hand them to entity code that cannot run them.
 	/// </remarks>
 	private EntityDispatcher BuildStoreEntityDispatcher(IWorkflowStore store, RegisteredInstanceCatalog<EntityDefinition> catalog)
@@ -120,7 +120,7 @@ public sealed partial class WorkflowWorker
 	/// <remarks>
 	/// An entity is addressed as <c>@name@key</c>, which carries no version, so the dispatcher always resolves
 	/// with a <see langword="null"/> version. A registration made under a non-empty version would sit in the
-	/// catalog looking correct and never match anything — a silent misconfiguration rather than a rejected call,
+	/// catalog looking correct and never match anything, a silent misconfiguration rather than a rejected call,
 	/// which is why it is normalized rather than validated.
 	/// </remarks>
 	private static InstanceFactory<EntityDefinition> Unversioned(InstanceFactory<EntityDefinition> registration)
@@ -157,7 +157,7 @@ public sealed partial class WorkflowWorker
 	/// <summary>Builds the entity dispatcher, or returns <see langword="null"/> when this worker should not run one.</summary>
 	/// <remarks>
 	/// <strong>No registrations means no dispatcher.</strong> A running entity dispatcher with an empty catalog
-	/// could only ever claim entity work it cannot resolve, and every such claim is consumed and parked — so a
+	/// could only ever claim entity work it cannot resolve, and every such claim is consumed and parked, so a
 	/// worker that merely forgot to register its entities would silently discard their signals instead of
 	/// leaving them queued for a worker that does have them.
 	/// </remarks>

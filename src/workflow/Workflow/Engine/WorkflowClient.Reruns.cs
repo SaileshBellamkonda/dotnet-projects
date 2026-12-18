@@ -35,7 +35,7 @@ public sealed partial class WorkflowClient
 	/// unordered.
 	/// </para>
 	/// <para>
-	/// <strong>Experimental</strong> — the clean-path storage-side transition (rewind's message actually reaching
+	/// <strong>Experimental</strong>. The clean-path storage-side transition (rewind's message actually reaching
 	/// a real, failed instance's inbox) is proven by <c>RealStoreWorkerRoundTripTests</c>.
 	/// </para>
 	/// </remarks>

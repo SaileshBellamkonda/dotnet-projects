@@ -14,7 +14,7 @@ public sealed partial class EntityDispatcher
 	/// <summary>Applies one operation, folding its result into the running state.</summary>
 	/// <remarks>
 	/// A failing operation is not a failing batch. It leaves the state exactly as it found it and the fold
-	/// continues with the next message — the same isolation a step gets from its own retry boundary, and the
+	/// continues with the next message, the same isolation a step gets from its own retry boundary, and the
 	/// reason an entity author may throw instead of unwinding by hand. Aborting the batch instead would make one
 	/// bad operation block every well-formed one queued behind it, permanently.
 	/// </remarks>
@@ -32,7 +32,7 @@ public sealed partial class EntityDispatcher
 		Activity? activity)
 	{
 		// Effects are staged per operation and only merged once it succeeds: an operation that rolled its state
-		// back must not leave behind the signals it sent on the way to failing. A REPLY is not staged this way —
+		// back must not leave behind the signals it sent on the way to failing. A REPLY is not staged this way:
 		// see the failure paths below.
 		List<WorkflowMessage> staged = [];
 		BatchEntityOperationContext context = new(
@@ -53,7 +53,7 @@ public sealed partial class EntityDispatcher
 		catch (Exception exception) when (!exception.IsFatal())
 		{
 			// EntityBase<TState> converts a throw into a reported failure, so reaching here means a definition
-			// that does not — a hand-rolled one, or a failure raised outside the operation body itself.
+			// that does not, a hand-rolled one, or a failure raised outside the operation body itself.
 			EngineLog.EntityOperationThrew(Logger, workItem.InstanceId, operationName, exception);
 			Metrics.RecordEntityOperation(entityName, EngineMetrics.ENTITY_OPERATION_THREW);
 			activity?.AddException(exception);
@@ -87,10 +87,10 @@ public sealed partial class EntityDispatcher
 	}
 
 	/// <summary>Takes the critical section for a request, or defers it until the current holder leaves.</summary>
-	/// <returns>The lock this entity holds after the request — the new one if it was taken, otherwise the existing one.</returns>
+	/// <returns>The lock this entity holds after the request; the new one if it was taken, otherwise the existing one.</returns>
 	/// <remarks>
-	/// <strong>Re-entrant for the same holder</strong>, so a request that is redelivered — after a lease lapsed
-	/// mid-chain, say — is idempotent rather than a self-deadlock.
+	/// <strong>Re-entrant for the same holder</strong>, so a request that is redelivered (after a lease lapsed
+	/// mid-chain, say) is idempotent rather than a self-deadlock.
 	/// <para>
 	/// The chain is what acquires the whole set: each entity locks itself and forwards to the next id in
 	/// <see cref="EntityLockRequestedRecord.LockSet"/>, and the <em>last</em> one grants, because only it knows
@@ -180,7 +180,7 @@ public sealed partial class EntityDispatcher
 
 	/// <summary>Applies an operator's release, and records whether it ended anything.</summary>
 	/// <returns>The lock this entity holds after the release.</returns>
-	/// <remarks>Same identity check as an ordinary release — "force" describes where this message came from (an operator, outside the acquiring workflow's own call stack), not a bypass of the one check that stops a stale release from stealing a section its legitimate successor now holds.</remarks>
+	/// <remarks>Same identity check as an ordinary release: "force" describes where this message came from (an operator, outside the acquiring workflow's own call stack), not a bypass of the one check that stops a stale release from stealing a section its legitimate successor now holds.</remarks>
 	private EntityLockRequestedRecord? ForceRelease(WorkflowWorkItem workItem, EntityLockRequestedRecord? heldLock, EntityLockForceReleasedRecord forceRelease)
 	{
 		EntityLockRequestedRecord? remaining = Release(heldLock, forceRelease.LockedBy);

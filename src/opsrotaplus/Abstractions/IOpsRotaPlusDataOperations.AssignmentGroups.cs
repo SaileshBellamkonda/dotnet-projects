@@ -10,8 +10,7 @@ public partial interface IOpsRotaPlusDataOperations
 	#region AssignmentGroup
 
 	/// <summary>
-	/// Retrieves an assignment group entity by its unique identifier for robust group management and cross-system operations.
-	/// Enables precise assignment group lookup using system-assigned GUIDs.
+	/// Retrieves an assignment group entity by its unique identifier.
 	/// </summary>
 	/// <param name="id">The assignment group’s unique <see cref="Guid"/> identifier for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -35,8 +34,8 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<AssignmentGroup?> GetAssignmentGroupByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves an assignment group entity by its external identifier for cross-system group resolution.
-	/// Enables robust assignment group lookup using external system IDs such as Azure AD object IDs.
+	/// Retrieves an assignment group entity by its external identifier.
+	/// The external ID can be, for example, an Azure AD object ID.
 	/// </summary>
 	/// <param name="groupId">The external identifier <see cref="string"/> of the assignment group for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -60,8 +59,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<AssignmentGroup?> GetAssignmentGroupByExternalIdAsync(string groupId, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves an assignment group entity by its name for robust group management and cross-system operations.
-	/// Enables precise assignment group lookup using unique group names.
+	/// Retrieves an assignment group entity by its name.
 	/// </summary>
 	/// <param name="groupName">The assignment group name <see cref="string"/> for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -84,8 +82,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<AssignmentGroup?> GetAssignmentGroupByNameAsync(string groupName, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active assignment group entities for robust group management and efficient querying.
-	/// Enables bulk operations and cross-system lookups using system-assigned GUIDs.
+	/// Retrieves all active assignment group entities.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>
@@ -108,7 +105,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new assignment group entity in the system and returns the assigned unique identifier.
-	/// Enables robust assignment group onboarding with strict validation of required fields.
 	/// </summary>
 	/// <param name="assignmentGroup">The <see cref="AssignmentGroupCreateRequest"/> containing assignment group details for creation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -132,7 +128,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing assignment group entity in the system with new information.
-	/// Enables robust assignment group management and ensures strict validation of updated fields.
 	/// </summary>
 	/// <param name="assignmentGroup">The <see cref="AssignmentGroupUpdateRequest"/> containing updated assignment group details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -158,7 +153,7 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deactivates an assignment group in the system by its unique identifier.
-	/// Enables robust assignment group lifecycle management by marking the group as inactive without permanent deletion.
+	/// The group is marked inactive, not deleted.
 	/// </summary>
 	/// <param name="id">The assignment group’s unique <see cref="Guid"/> identifier for deactivation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -184,7 +179,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deletes an assignment group entity from the system by its unique identifier.
-	/// Enables robust assignment group lifecycle management by permanently removing the assignment group record.
 	/// </summary>
 	/// <param name="id">The assignment group’s unique <see cref="Guid"/> identifier for deletion.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

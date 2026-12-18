@@ -17,7 +17,7 @@ public sealed partial class WorkflowWorker
 	/// <remarks>
 	/// Steps come up first and, in <see cref="StopAsync"/>, go down last. A workflow turn cannot make progress
 	/// until the steps it is waiting on complete, whereas a step never needs the workflow dispatcher running to
-	/// finish its own work — so the step dispatcher is the one that should already be draining when workflows
+	/// finish its own work, so the step dispatcher is the one that should already be draining when workflows
 	/// start, and the one still draining when they stop.
 	/// <para>
 	/// If the workflow dispatcher fails to start, the step dispatcher is stopped again and this worker rolls back
@@ -112,15 +112,15 @@ public sealed partial class WorkflowWorker
 	/// <returns>A task that completes once both dispatchers have stopped.</returns>
 	/// <exception cref="ObjectDisposedException">This worker has been disposed.</exception>
 	/// <remarks>
-	/// A no-op if this worker was never started or has already been stopped — in particular it does not construct
+	/// A no-op if this worker was never started or has already been stopped; in particular it does not construct
 	/// dispatchers it never started. Workflows stop before steps, the reverse of <see cref="StartAsync"/>; the
 	/// step dispatcher is stopped even if stopping the workflow dispatcher throws.
 	/// <para>
-	/// If stopping throws — a cancelled <paramref name="cancellationToken"/> being the realistic path — this
+	/// If stopping throws (a cancelled <paramref name="cancellationToken"/> being the realistic path), this
 	/// worker reverts to <em>started</em> rather than reporting a stop that did not happen. Retrying the stop is
 	/// then the correct next move, and is safe: stopping an already-stopped dispatcher is a no-op. Without the
 	/// revert the two states silently desynchronize, because a dispatcher that is still running accepts a later
-	/// <see cref="StartAsync"/> as a no-op rather than rejecting it — so the worker would report a successful
+	/// <see cref="StartAsync"/> as a no-op rather than rejecting it, so the worker would report a successful
 	/// restart of something that never stopped.
 	/// </para>
 	/// </remarks>
@@ -265,7 +265,7 @@ public sealed partial class WorkflowWorker
 	/// <summary>Stops both dispatchers gracefully, then disposes them.</summary>
 	/// <returns>A task that completes once in-flight work has drained and both dispatchers are disposed.</returns>
 	/// <remarks>
-	/// The disposal path to prefer. A failure while stopping does not prevent disposal — the dispatchers are
+	/// The disposal path to prefer. A failure while stopping does not prevent disposal; the dispatchers are
 	/// released either way, since leaking them to preserve an exception nobody can act on trades a recoverable
 	/// problem for an unrecoverable one.
 	/// </remarks>
@@ -291,7 +291,7 @@ public sealed partial class WorkflowWorker
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Does <strong>not</strong> drain: in-flight work is abandoned and later redelivered. Prefer
-	/// <see cref="DisposeAsync"/>, or call <see cref="StopAsync"/> first — a synchronous dispose has nowhere to
+	/// <see cref="DisposeAsync"/>, or call <see cref="StopAsync"/> first; a synchronous dispose has nowhere to
 	/// await a graceful stop, and blocking on one here would risk deadlocking the caller's context.
 	/// </remarks>
 	public void Dispose()

@@ -11,7 +11,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves a group entity by its unique identifier.
-	/// Enables precise group lookup using system-assigned GUIDs for robust group management.
 	/// </summary>
 	/// <param name="id">The group’s unique <see cref="Guid"/> identifier for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -35,8 +34,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<Group?> GetGroupByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves a group entity by its name for cross-system group resolution.
-	/// Enables robust group lookup using unique group names.
+	/// Retrieves a group entity by its name.
 	/// </summary>
 	/// <param name="name">The group name <see cref="string"/> for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -59,7 +57,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<Group?> GetGroupByNameAsync(string name, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active group identifiers for robust group management and efficient querying.
+	/// Retrieves all active group identifiers.
 	/// Enables bulk operations and cross-system lookups using system-assigned GUIDs.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -83,7 +81,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<IReadOnlyList<Guid>> GetActiveGroupIdsAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active group entities for robust group management and efficient querying.
+	/// Retrieves all active group entities.
 	/// Enables bulk operations and cross-system lookups using system-assigned GUIDs.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -107,7 +105,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new group entity in the system and returns the assigned unique identifier.
-	/// Enables robust group onboarding with strict validation of required fields.
 	/// </summary>
 	/// <param name="group">The <see cref="GroupCreateRequest"/> containing group details for creation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -131,7 +128,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing group entity in the system with new information.
-	/// Enables robust group profile management and ensures strict validation of updated fields.
 	/// </summary>
 	/// <param name="group">The <see cref="GroupUpdateRequest"/> containing updated group details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -157,7 +153,7 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deactivates a group in the system by its unique identifier.
-	/// Enables robust group lifecycle management by marking the group as inactive without permanent deletion.
+	/// The group is marked inactive, not deleted.
 	/// </summary>
 	/// <param name="id">The group’s unique <see cref="Guid"/> identifier for deactivation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -183,7 +179,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deletes a group entity from the system by its unique identifier.
-	/// Enables robust group lifecycle management by permanently removing the group record.
 	/// </summary>
 	/// <param name="id">The group’s unique <see cref="Guid"/> identifier for deletion.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -211,8 +206,7 @@ public partial interface IOpsRotaPlusDataOperations
 	#region User-Group Membership
 
 	/// <summary>
-	/// Adds a user to a group for robust membership management and access control.
-	/// Enables dynamic user-group associations using system-assigned GUIDs.
+	/// Adds a user to a group.
 	/// </summary>
 	/// <param name="userId">The user’s unique <see cref="Guid"/> identifier for membership assignment.</param>
 	/// <param name="groupId">The group’s unique <see cref="Guid"/> identifier for membership assignment.</param>
@@ -236,8 +230,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<bool> AddUserToGroupAsync(Guid userId, Guid groupId, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Removes a user from a group for robust membership management and access control.
-	/// Enables dynamic user-group dissociation using system-assigned GUIDs.
+	/// Removes a user from a group.
 	/// </summary>
 	/// <param name="userId">The user’s unique <see cref="Guid"/> identifier for membership removal.</param>
 	/// <param name="groupId">The group’s unique <see cref="Guid"/> identifier for membership removal.</param>
@@ -261,8 +254,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<bool> RemoveUserFromGroupAsync(Guid userId, Guid groupId, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Checks if a user is a member of a group for robust access control and auditing.
-	/// Enables precise membership queries using system-assigned GUIDs.
+	/// Checks if a user is a member of a group.
 	/// </summary>
 	/// <param name="userId">The user’s unique <see cref="Guid"/> identifier for membership check.</param>
 	/// <param name="groupId">The group’s unique <see cref="Guid"/> identifier for membership check.</param>
@@ -286,8 +278,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<bool> IsUserInGroupAsync(Guid userId, Guid groupId, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active users in a given group for robust membership management and efficient querying.
-	/// Enables bulk user retrieval using system-assigned GUIDs.
+	/// Retrieves all active users in a given group.
 	/// </summary>
 	/// <param name="groupId">The group’s unique <see cref="Guid"/> identifier for user lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -311,8 +302,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<IReadOnlyList<User>> GetActiveUsersInGroupAsync(Guid groupId, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active groups for a given user for robust membership management and efficient querying.
-	/// Enables bulk group retrieval using system-assigned GUIDs.
+	/// Retrieves all active groups for a given user.
 	/// </summary>
 	/// <param name="userId">The user’s unique <see cref="Guid"/> identifier for group lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

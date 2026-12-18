@@ -44,7 +44,7 @@ internal sealed partial class ReplayWorkflowRunContext
 			{
 				if (tcs.TrySetCanceled(abandonToken))
 				{
-					// Only the local wait ends here -- see StepScheduleOptions.AbandonToken's own remarks for why
+					// Only the local wait ends here; see StepScheduleOptions.AbandonToken's own remarks for why
 					// the pending action is never withdrawn the way a same-turn timer cancellation withdraws its own.
 					_openTasks.Remove(taskId);
 				}
@@ -108,7 +108,7 @@ internal sealed partial class ReplayWorkflowRunContext
 	/// against an internal timer created via <see cref="CreateTimerCore{T}"/>.
 	/// <para>
 	/// <strong>Deliberately not a <see cref="Task.WhenAny(Task[])"/> race.</strong> Both sides instead resolve the
-	/// SAME <see cref="EventWaiter.Tcs"/> directly — <see cref="ObserveTimerAsync"/> faults it if the timer wins,
+	/// SAME <see cref="EventWaiter.Tcs"/> directly: <see cref="ObserveTimerAsync"/> faults it if the timer wins,
 	/// <see cref="DispatchToReceivers"/> resolves it (and cancels the timer) if the event wins. This is what
 	/// preserves the single-threaded replay's synchronous-resumption guarantee: a plain <c>await</c> on one
 	/// <see cref="TaskCompletionSource{TResult}"/>'s own task resumes inline on whichever call sets its result, the
@@ -156,7 +156,7 @@ internal sealed partial class ReplayWorkflowRunContext
 			CancellationTokenSource timerCancel = new();
 			waiter.TimerCancel = timerCancel;
 
-			// Not awaited here -- it resolves waiter.Tcs itself if the timer wins; see the class remarks above.
+			// Not awaited here: it resolves waiter.Tcs itself if the timer wins. See the class remarks above.
 			_ = ObserveTimerAsync(waiter, name, _currentUtcDateTime + finiteTimeout, timerCancel);
 		}
 
@@ -186,7 +186,7 @@ internal sealed partial class ReplayWorkflowRunContext
 
 	/// <summary>Abandons every outstanding <see cref="ReceiveEvent{T}"/> waiter, canceling any internal timeout timer it created.</summary>
 	/// <remarks>
-	/// Called by <see cref="WorkflowReplayExecutor.Execute"/> once this execution's body has finished — nothing it
+	/// Called by <see cref="WorkflowReplayExecutor.Execute"/> once this execution's body has finished: nothing it
 	/// does from here on could possibly still be awaiting one of these, so any still-outstanding waiter (the
 	/// losing side of an author-level <see cref="Task.WhenAny(Task[])"/>, most commonly) is safe to clear.
 	/// Without this, a losing receive's still-open timeout timer would keep <see cref="HasOpenTasks"/> true and
@@ -198,7 +198,7 @@ internal sealed partial class ReplayWorkflowRunContext
 		{
 			foreach (EventWaiter waiter in queue)
 			{
-				// Already resolved (timed out, canceled, or abandoned by an earlier pass) -- its TimerCancel, if it
+				// Already resolved (timed out, canceled, or abandoned by an earlier pass); its TimerCancel, if it
 				// had one, is already disposed by ObserveTimerAsync's own finally, so calling Cancel() again here
 				// would throw ObjectDisposedException instead of being the harmless no-op a plain re-abandon should be.
 				if (waiter.IsAbandoned)
@@ -244,7 +244,7 @@ internal sealed partial class ReplayWorkflowRunContext
 					_openTasks.Remove(taskId);
 
 					// Withdraw the action before it can ever be translated into a real durable timer or history
-					// row -- a caller that never observed this timer (a losing WhenAny branch, say) should cost
+					// row: a caller that never observed this timer (a losing WhenAny branch, say) should cost
 					// the store nothing. Only possible while the action is still pending: once an earlier turn's
 					// HandleTimerCreatedEvent has already confirmed and removed it, the timer is checkpointed and
 					// immutable, and a later-turn cancellation here is a no-op by design.

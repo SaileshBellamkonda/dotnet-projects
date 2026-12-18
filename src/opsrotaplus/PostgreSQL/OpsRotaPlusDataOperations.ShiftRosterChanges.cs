@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new shift roster in the system.
-	/// Enables registration of shift rosters for scheduling and automation.
 	/// </summary>
 	/// <param name="shiftRoster">The <see cref="ShiftRosterCreateRequest"/> entity containing shift roster details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -64,7 +63,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing shift roster in the system.
-	/// Enables modification of shift roster details by unique identifier.
 	/// </summary>
 	/// <param name="shiftRoster">The <see cref="ShiftRosterUpdateRequest"/> entity with updated information.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

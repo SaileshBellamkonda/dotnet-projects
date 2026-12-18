@@ -52,8 +52,8 @@ internal static partial class WorkflowEndpoints
 			}
 
 			// Built once and shared, so the header can never describe a different filter than the page beneath it.
-			// Entities are left out unless asked for: they share the instance table, but they are not workflows -- no
-			// workflow action applies to one -- and they have their own /entities routes. The WorkflowQuery default stays
+			// Entities are left out unless asked for: they share the instance table, but they are not workflows, no
+			// workflow action applies to one, and they have their own /entities routes. The WorkflowQuery default stays
 			// inclusive, because the engine and the store plane mean every instance.
 			WorkflowQuery query = new()
 			{

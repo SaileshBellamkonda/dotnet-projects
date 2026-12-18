@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves a <see cref="Group"/> entity from the database by its unique identifier.
-	/// Enables lookup of group details using a system-assigned GUID.
 	/// </summary>
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -57,7 +56,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves a <see cref="Group"/> entity from the database by its name.
-	/// Enables lookup of group details using a unique group name.
 	/// </summary>
 	/// <param name="name">The name (<see cref="string"/>) of the group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -100,7 +98,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active group identifiers from the database.
-	/// Enables enumeration of enabled, non-deleted groups.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <c>Task&lt;IReadOnlyList&lt;Guid&gt;&gt;</c> representing the asynchronous operation that returns a read-only list of active group IDs.</returns>
@@ -137,7 +134,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="Group"/> entities from the database.
-	/// Enables enumeration of enabled, non-deleted groups with full details.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>A <c>Task&lt;IReadOnlyList&lt;Group&gt;&gt;</c> representing the asynchronous operation that returns a read-only list of active groups.</returns>
@@ -180,7 +176,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new <see cref="Group"/> entity in the database.
-	/// Enables group registration and returns the assigned GUID.
 	/// </summary>
 	/// <param name="group">The <see cref="GroupCreateRequest"/> entity containing group details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -225,7 +220,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing <see cref="Group"/> entity in the database.
-	/// Enables modification of group details by GUID.
 	/// </summary>
 	/// <param name="group">The <see cref="GroupUpdateRequest"/> entity with updated information.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

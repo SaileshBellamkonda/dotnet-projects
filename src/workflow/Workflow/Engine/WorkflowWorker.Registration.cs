@@ -229,7 +229,7 @@ public sealed partial class WorkflowWorker
 	/// <remarks>
 	/// The first component registered is the outermost: it runs first on the way in and last on the way out. See
 	/// <see cref="EntityDispatcher.Use"/> for what the shared context carries and what a short-circuit defaults to.
-	/// Registered even when this worker ends up building no entity dispatcher at all (no entities were added) —
+	/// Registered even when this worker ends up building no entity dispatcher at all (no entities were added);
 	/// <see cref="BuildEntityDispatcher"/> simply has nothing to apply the registrations to in that case.
 	/// </remarks>
 	public WorkflowWorker UseEntityMiddleware(Func<DispatchContext, Func<Task>, Task> middleware)

@@ -37,7 +37,7 @@ public sealed partial class WorkflowStoreBinding
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			// See the matching try/catch on FetchWorkflowAsync: the claim already succeeded, so a deserialize
-			// failure here must not leak it either. No MaxDeliveryAttempts cutoff here, unlike that method — the
+			// failure here must not leak it either. No MaxDeliveryAttempts cutoff here, unlike that method; the
 			// scheduling instance a response would be addressed to lives inside the very payload that failed to
 			// deserialize, so there is no addressable target to fail a response to even after giving up. This
 			// still backs off (capped, per ComputeRetryDelay) rather than hot-looping; a permanently unreadable
@@ -54,7 +54,7 @@ public sealed partial class WorkflowStoreBinding
 	/// <returns>A task that completes once the response is durable.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="workItem"/> or <paramref name="response"/> is <see langword="null"/>.</exception>
 	/// <remarks>
-	/// The dispatcher produces a bare event, so addressing it is this layer's job — back to the instance that
+	/// The dispatcher produces a bare event, so addressing it is this layer's job, back to the instance that
 	/// scheduled the step, which is the instance recorded on the claimed message.
 	/// </remarks>
 	public async Task RespondToStepAsync(StepWorkItem workItem, WorkflowEvent response, CancellationToken cancellationToken = default)
@@ -98,8 +98,8 @@ public sealed partial class WorkflowStoreBinding
 	/// <exception cref="ArgumentNullException"><paramref name="workItem"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// Kept as a plain one-argument method for the same method-group-conversion reason given on
-	/// <see cref="AbandonWorkflowAsync(WorkflowWorkItem)"/> — this is assigned directly to
-	/// <c>StepDispatcher.AbandonWorkItem</c> — and backs off for the same reason: a step that keeps failing must
+	/// <see cref="AbandonWorkflowAsync(WorkflowWorkItem)"/>; this is assigned directly to
+	/// <c>StepDispatcher.AbandonWorkItem</c>, and backs off for the same reason: a step that keeps failing must
 	/// retry further apart each time, not hot-loop back onto the queue.
 	/// </remarks>
 	public async Task AbandonStepAsync(StepWorkItem workItem)

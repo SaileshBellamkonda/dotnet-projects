@@ -36,7 +36,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves an <see cref="AutomationRule"/> entity from the database by its unique identifier.
-	/// Enables lookup of automation rule details using a system-assigned GUID.
 	/// </summary>
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the automation rule.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -90,7 +89,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="AutomationRule"/> entities from the database.
-	/// Enables enumeration of enabled, non-deleted automation rules for workflow automation.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>
@@ -140,7 +138,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="AutomationRule"/> entities from cache for improved performance.
-	/// Enables fast enumeration of enabled, non-deleted automation rules for workflow automation.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>
@@ -171,7 +168,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new <see cref="AutomationRule"/> entity in the system.
-	/// Enables registration of automation rules for workflow automation and incident response.
 	/// </summary>
 	/// <param name="automationRule">The <see cref="AutomationRuleCreateRequest"/> entity containing automation rule details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -226,7 +222,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing <see cref="AutomationRule"/> entity in the system.
-	/// Enables modification of automation rule details by unique identifier.
 	/// </summary>
 	/// <param name="automationRule">The <see cref="AutomationRuleUpdateRequest"/> entity with updated information.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
