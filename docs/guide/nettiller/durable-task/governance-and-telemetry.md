@@ -149,7 +149,7 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   are recorded in a verifiable chain ([the hash-chained audit](../04h-governance-packages.md#419-the-hash-chained-audit)).
 - **The lease store.** The per-device session limit of the activities (`MaxConcurrentSessionsPerDevice`) is kept by the
   lease coordinator of the container. A host can keep the leases in a store (`UseLeaseStore`, or `UseInMemoryLeaseStore`
-  of the package `NetTiller.Leasing.InMemory`),
+  of the package `NetTiller.Leasing.InMemory`, or `UsePostgreSqlLeaseStore` of `NetTiller.Leasing.PostgreSQL`),
   so that a holder renews its lease and a holder that died lapses. When the store cannot be reached the client asks for
   a failure policy per call: `Config/Get`, `Connection/Test` and `Device/Detect` only read and go on under the limit of
   the process, so a store-backed coordinator never raises the failure to them, and every other activity fails with

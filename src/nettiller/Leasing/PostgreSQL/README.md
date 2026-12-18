@@ -28,6 +28,8 @@ For a data source registered with a service key, pass the key: `UsePostgreSqlLea
 The store checks the version of its schema on first use. Until the database is ready, operations that change a device
 fail and operations that only read run under the limit of their own process. A host that wants to fail its start instead
 resolves `IDeviceLeaseStore` and calls `EnsureSchemaAsync` on the `PostgreSqlLeaseStore`.
+The lease coordinator reports a missing or old schema only as `The lease store could not be reached, so no lease was
+granted.`, and `EnsureSchemaAsync` shows the reason.
 
 ## You also need
 
@@ -35,6 +37,8 @@ resolves `IDeviceLeaseStore` and calls `EnsureSchemaAsync` on the `PostgreSqlLea
 - A protocol package and a driver package to open sessions.
 - A PostgreSQL 16 or later database on which the scripts of `database/postgresql/core/` and then
   `database/postgresql/nettiller/` have been run, in number order.
+  A role that runs no scripts needs `USAGE` on the `nettiller` schema and `EXECUTE` on its routines:
+  [database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html#routine-privileges).
 
 ## Documentation
 

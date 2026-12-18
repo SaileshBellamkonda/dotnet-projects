@@ -9,7 +9,7 @@ public partial class NetTillerStandaloneRuleTests
 {
 	/// <summary>
 	/// Negative control for rule (i): a body that references the core, the profiles package, a step layer or a protocol package, directly, through a helper or through a central injection is flagged, a body of a protocol pack
-	/// (its contracts and its bodies, which may not reach the core, the protocol package of the pack or a step layer) included, while the step and activity layers that legitimately reference the core and the profiles package, the
+	/// (its contracts and its bodies, which may not reach the core, the protocol package of the pack or a step layer) included, while the step and activity layers that do reference the core and the profiles package, the
 	/// step layer and the activity layer of a protocol pack (governed by rule (g) for the protocol package they are paired with) and bodies that reach nothing of the kind, the engine and the foundation included, are not.
 	/// </summary>
 	[Fact]

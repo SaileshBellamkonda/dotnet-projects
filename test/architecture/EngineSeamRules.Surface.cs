@@ -298,12 +298,12 @@ internal static partial class EngineSeamRules
 
 	private static bool IsTopLevel(MemberDeclarationSyntax type) => type.Parent is not BaseTypeDeclarationSyntax;
 
-	// A type is exported when it is public, or - inside an exported type - protected in a class that can be derived from; a type of a namespace is exported by public alone.
+	// A type is exported when it is public, or, inside an exported type, protected in a class that can be derived from; a type of a namespace is exported by public alone.
 	private static bool IsTypeExported(SyntaxTokenList modifiers, bool containerDerivable, bool isTopLevel) =>
 		modifiers.Any(SyntaxKind.PublicKeyword)
 		|| (!isTopLevel && containerDerivable && IsProtected(modifiers));
 
-	// A member is exported when it is public, protected in a class that can be derived from, or - in an interface - declared without an access modifier.
+	// A member is exported when it is public, protected in a class that can be derived from, or, in an interface, declared without an access modifier.
 	private static bool IsMemberExported(SyntaxTokenList modifiers, bool inInterface, bool derivable) =>
 		modifiers.Any(SyntaxKind.PublicKeyword)
 		|| (derivable && IsProtected(modifiers))

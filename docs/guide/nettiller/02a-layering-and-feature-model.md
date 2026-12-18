@@ -22,6 +22,7 @@ and the three projects of the workflow layer are not ([section 15.8](15-known-li
 | `NetTiller.Health` | `Health` | The health checks of the engine and of the feature catalog ([section 10.6](10c-health-and-audit.md#106-health-checks)). | `NetTiller.Core`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Resilience` | `Resilience` | The connect retry policy, and the token bucket, circuit breaker and lockout guard (`CircuitBreaker`, `Lockout` and `TokenBucket` sub-namespaces). | `NetTiller.Core` |
 | `NetTiller.Leasing.InMemory` | `Leasing/InMemory` | The in-memory lease store and `UseInMemoryLeaseStore`. | `NetTiller.Core` |
+| `NetTiller.Leasing.PostgreSQL` | `Leasing/PostgreSQL` | The PostgreSQL lease store and `UsePostgreSqlLeaseStore`. | `NetTiller.Core`, the foundation `PostgreSQL` project |
 | `NetTiller.Governance.PolicyEngine` | `Governance/PolicyEngine` | A policy engine: a command policy and a session write gate over one compiled rule set. | `NetTiller.Core` |
 | `NetTiller.Governance.DenyLists` | `Governance/DenyLists` | Lists of dangerous commands per platform, enforced by a command policy and a session write gate. | `NetTiller.Core` |
 | `NetTiller.Governance.Approval` | `Governance/Approval` | An approval hook that calls a function of the host. | `NetTiller.Core` |
@@ -47,10 +48,10 @@ each other (`ProductArchitectureRuleTests`). A pack outside this repository adds
 (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) on the facade of `NetTiller.Workflow.Steps` and
 `NetTiller.DTFx.Activities`; see [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).
 
-The 39 projects under `test/nettiller` mirror the sources:
+The 40 projects under `test/nettiller` mirror the sources:
 
 - one project each for `NetTiller.Core`, the profiles package, the two protocol packages, the template package,
-  `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Testing`
+  `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Testing`
   (replay, fake device, the decorators with the recording transport and `AddRecording`, the contract scenario sets), the
   four governance packages, the workflow layer (`NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`) and the
   Durable Task layer (`NetTiller.DTFx.Tests`, `NetTiller.DTFx.Activities.Tests`);
@@ -222,7 +223,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Device type detector | `device-type-detector` | exclusive | `UseDeviceTypeDetector<T>`, `UseSignatureDetector` (the default group selects it) | the credential domain |
 | Session factory | `session-factory` | exclusive | `UseSessionFactory<T>` | the credential domain |
 | Connect retry policy | `connect-retry-policy` | exclusive | `UseConnectRetryPolicy`, `UseConnectRetryPolicy<T>` select; `UpdateConnectRetry` updates the built-in policy (`NetTiller.Resilience`) | the credential domain |
-| Lease coordinator, and the store behind it | `lease-coordinator` | exclusive | `UseLeaseCoordinator<T>`, `UseLeaseCoordinator(coordinator)`, `UseInProcessLeases`; `UseLeaseStore<T>`, `UseLeaseStore(store)`, `UseLeaseStore(owner, factory)`; `UseInMemoryLeaseStore` (`NetTiller.Leasing.InMemory`) | the whole container |
+| Lease coordinator, and the store behind it | `lease-coordinator` | exclusive | `UseLeaseCoordinator<T>`, `UseLeaseCoordinator(coordinator)`, `UseInProcessLeases`; `UseLeaseStore<T>`, `UseLeaseStore(store)`, `UseLeaseStore(owner, factory)`; `UseInMemoryLeaseStore` (`NetTiller.Leasing.InMemory`), `UsePostgreSqlLeaseStore` (`NetTiller.Leasing.PostgreSQL`) | the whole container |
 | Actor provider | `actor-provider` | exclusive | `UseActorProvider<T>`, `UseActorProvider(provider)` | the whole container |
 | Secret decoder | `secret-decoder` | keyed | `AddSecretDecoder<T>`, `AddSecretDecoder(decoder)`, `RemoveSecretDecoder(scheme)` | the whole container from the default builder, the credential domain from a keyed one |
 | Template engine | `template-engine` | exclusive per key (the format) | `UseTextExtractTemplates` (`NetTiller.Templates.TextExtract`) | the whole container |

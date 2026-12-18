@@ -257,13 +257,16 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   the whole `ssh` transport through `UseCustomProtocol`. No limit on the sessions of a process exists in the code, and
   no test measures a ceiling, so the number of reader threads is whatever a worker holds
   (section 17.2 of `docs/dev/nettiller/design-rules.md`).
-- **No device limit shared between processes.** The coordinator that is the default counts the sessions of one service
-  provider; the lease of another process is invisible to it, and its leases cannot be lost. A package or the host
-  replaces it with `UseLeaseCoordinator`, or keeps the leases in an `IDeviceLeaseStore` with `UseLeaseStore`: the store
-  contract and a coordinator over it (renewal, the failure policy, the lost lease) ship in `NetTiller.Core`, and the
-  scenario sets for both in `NetTiller.Testing`. The only store that ships, `InMemoryLeaseStore` of
-  `NetTiller.Leasing.InMemory` (`UseInMemoryLeaseStore`), holds its leases in the process, so a limit that two processes
-  share needs a store from a package or the host ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases),
+- **A device limit across processes needs a shared store.** The coordinator that is the default counts the sessions of
+  one service provider; the lease of another process is invisible to it, and its leases cannot be lost. A package or the
+  host replaces it with `UseLeaseCoordinator`, or keeps the leases in an `IDeviceLeaseStore` with `UseLeaseStore`: the
+  store contract and a coordinator over it (renewal, the failure policy, the lost lease) ship in `NetTiller.Core`, and the
+  scenario sets for both in `NetTiller.Testing`. `PostgreSqlLeaseStore` of `NetTiller.Leasing.PostgreSQL`
+  (`UsePostgreSqlLeaseStore`) holds one limit for all workers that use one database, and every grant carries a fencing
+  token from a sequence of that database. It does not hold a limit across databases, and it is no lock on the device:
+  a session opened without it, by another tool or a person, is not counted. `InMemoryLeaseStore` of
+  `NetTiller.Leasing.InMemory` holds its leases in the process
+  ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases),
   [section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **Core ships seams and a reference policy; the rules are optional packages.** `NetTiller.Core` ships the contracts of
   the operation filter, the approval hook, the command policy (with the context and the actor of the call), the session
@@ -388,14 +391,13 @@ Test-framework integration is out of scope.
 
 **Coordination**
 
-- **Cross-worker device leases.** A limit on the sessions of a device that several processes share needs a store that
-  lives outside the process: PostgreSQL and Redis stores, and configuration steps that take a fail-closed lease and
-  return the fence. The store contract (`IDeviceLeaseStore`), the coordinator over it (a renewing heartbeat, fail closed
-  for changes and open for reads, the lost lease), `UseLeaseStore` and `AddStoreBackedCoordinator` are in
-  `NetTiller.Core` ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)), the contract suite for stores is in
-  `NetTiller.Testing`, and `InMemoryLeaseStore` (`UseInMemoryLeaseStore`) is in `NetTiller.Leasing.InMemory`. So a backend
-  is a class that passes the store scenarios; no backend that crosses processes and no step that returns the fence
-  exists. Intended homes: `NetTiller.Leasing.PostgreSQL` and `NetTiller.Leasing.Redis`.
+- **Fenced device changes and further lease stores.** No configuration step takes a fail-closed lease and returns the
+  fence, and no Redis store exists. The store contract (`IDeviceLeaseStore`), the coordinator over it (a renewing
+  heartbeat, fail closed for changes and open for reads, the lost lease), `UseLeaseStore` and `AddStoreBackedCoordinator`
+  are in `NetTiller.Core` ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)),
+  the contract suite for stores is in `NetTiller.Testing`, and the stores for one process and for PostgreSQL are in
+  `NetTiller.Leasing.InMemory` and `NetTiller.Leasing.PostgreSQL`. So another backend is a class that passes the store
+  scenarios. Intended home of the Redis store: `NetTiller.Leasing.Redis`.
 
 **Governance**
 

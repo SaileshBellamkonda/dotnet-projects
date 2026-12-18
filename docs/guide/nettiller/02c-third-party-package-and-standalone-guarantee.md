@@ -283,6 +283,8 @@ NetTiller.Core
      the four Governance.* packages, Testing
   <- Templates.TextExtract   (also references the foundation TextExtract)
   <- ContainerLab            (also references the foundation ContainerLab)
+NetTiller.Core + the foundation PostgreSQL project
+  <- Leasing.PostgreSQL
 NetTiller.Core + NetTiller.Profiles
   <- Drivers.<Vendor>        (11)
 NetTiller.Core + Drivers.<Vendor>
@@ -309,6 +311,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; it is the only NetTiller project that declares it |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, the four `NetTiller.Governance.*` | `NetTiller.Core` only | none |
+| `NetTiller.Leasing.PostgreSQL` | `NetTiller.Core` and the foundation `PostgreSQL` project | none of its own |
 | `NetTiller.Health` | `NetTiller.Core` only | exactly `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference and no test framework |
 | `NetTiller.Drivers.<Vendor>` | `NetTiller.Core` (required) and `NetTiller.Profiles` | none (`VendorDriverRuleTests`) |

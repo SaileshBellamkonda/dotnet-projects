@@ -63,7 +63,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Negative control for the integration project's closure rules: a forbidden project reached only through the shared test library (the integration project references the library,
-	/// which references the forbidden project) is flagged for the integration project, so the library cannot be used to smuggle a project into the standalone proof.
+	/// which references the forbidden project) is flagged for the integration project, so the library cannot be used to bring a project into the standalone proof.
 	/// </summary>
 	/// <param name="forbidden">The forbidden project the synthetic chain ends in.</param>
 	[Theory]
@@ -150,7 +150,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Negative control for the integration project's closure rules: a root named like the project, that reaches a forbidden project through an allowed one, or declares a
-	/// workflow-engine package, is flagged, while the test-only packages it legitimately declares are not.
+	/// workflow-engine package, is flagged, while the test-only packages it may declare are not.
 	/// </summary>
 	[Fact]
 	public void IntegrationProjectRules_ShouldFlagAForbiddenClosureAndAcceptTheTestOnlyPackages()

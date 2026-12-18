@@ -242,9 +242,9 @@ push flow](orchestrations.md#the-push-flow-o6); the reference there is authorita
 - ⚠️ **Concurrent rollouts that include one device are not serialized** by the orchestrations (a duplicate name inside one
   input is refused), and the device limit is kept by the lease coordinator of the container, shared by its credential
   domains. By default that coordinator counts in process, so two workers do not share it. A host can keep the leases in
-  a store (`UseLeaseStore`), which workers that reach the same store share; the only store of the product is the
-  in-memory one, local to one process, so a limit across processes needs a store of the host's own that keeps the
-  contract of `IDeviceLeaseStore` ([Governance](governance-and-telemetry.md#governance), [Transport, sessions and
+  a store (`UseLeaseStore`), which workers that reach the same store share. `UsePostgreSqlLeaseStore` of
+  `NetTiller.Leasing.PostgreSQL` is the shared store of the product; the in-memory one is local to one process
+  ([Governance](governance-and-telemetry.md#governance), [Transport, sessions and
   leases](../15-known-limitations.md#152-transport-sessions-and-leases)).
 - **A fleet entry says that a device is uncertain, not why.** `FleetDeviceEntryV2.Uncertain` is `true` when a child push
   ended `Unknown`, ended `Failed` with `PartiallyApplied`, or faulted with `CommitOutcomeUnknown` or the partial-change

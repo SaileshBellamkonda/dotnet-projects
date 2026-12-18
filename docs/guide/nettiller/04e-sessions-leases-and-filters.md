@@ -159,11 +159,12 @@ a call with a token that is already cancelled ends with the cancellation before 
 ```csharp
 services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
     .UseInMemoryLeaseStore();   // package NetTiller.Leasing.InMemory
+    // or .UsePostgreSqlLeaseStore(), package NetTiller.Leasing.PostgreSQL
     // or .UseLeaseStore<MyStore>(), .UseLeaseStore(sharedStore) or .UseLeaseStore(owner, provider => new MyStore(...))
 ```
 
 `UseLeaseStore<T>()`, `UseLeaseStore(store)` and `UseLeaseStore(owner, factory)` of `NetTiller.Core`, and
-`UseInMemoryLeaseStore()` of the package `NetTiller.Leasing.InMemory`, remove every registration of `IDeviceLeaseStore`
+`UseInMemoryLeaseStore()` and `UsePostgreSqlLeaseStore()` of the two lease packages, remove every registration of `IDeviceLeaseStore`
 and `IDeviceLeaseCoordinator`, whoever made it, and register the store and a coordinator over it, so the store and the
 coordinator are one choice of the container, made once. The later of `UseLeaseCoordinator<T>()` and a store verb wins,
 and the same selection from two builders is reported as a problem like any other selection of the seam. A package that
@@ -217,8 +218,42 @@ that lives elsewhere (a database, a cache) and the way to test code that handles
 store instance, so two service providers that share one instance limit the sessions together. It keeps time on the
 monotonic timestamp of the `TimeProvider` it is built with (the container passes its own, so the store and the
 coordinator agree on the time), a key exists only while a grant of it is held, and grants that lapsed are dropped on a
-sweep that runs at most once a minute. **No store that crosses processes ships**: the stores for PostgreSQL, Redis,
-Consul, etcd or SQL Server are on the roadmap ([section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)), each as a package
+sweep that runs at most once a minute.
+
+**The PostgreSQL lease store.** `PostgreSqlLeaseStore` keeps the leases in a PostgreSQL database, so that the session limit
+of a device holds across every worker process that uses the database. It is in the package
+`NetTiller.Leasing.PostgreSQL` (namespace `GoldBull.NetTiller.Leasing.PostgreSQL`), and the feature log records its
+selection under the owner `GoldBull.NetTiller.Leasing.PostgreSQL`. Run the scripts of `database/postgresql/core` and then
+of `database/postgresql/nettiller` on the database, and grant the role of the application the
+[routines of the schema](../database-setup.md#routine-privileges). Then register an `NpgsqlDataSource` and select the
+store:
+
+```csharp
+builder.Services.AddNpgsqlDataSource(connectionString);   // package Npgsql.DependencyInjection
+builder.Services.AddNetTiller("NetTiller")
+    .UseSshProtocol("NetTiller:Ssh")
+    .UsePostgreSqlLeaseStore();
+```
+
+`UsePostgreSqlLeaseStore("leases")` uses the data source registered with that service key. The verb reads the data source
+from the container and never builds a connection string. The store does not dispose it.
+
+| Store | Verb | The limit holds across | Time that decides expiry |
+|---|---|---|---|
+| `InMemoryLeaseStore` | `UseInMemoryLeaseStore` | the service providers that share the instance | the `TimeProvider` of the store |
+| `PostgreSqlLeaseStore` | `UsePostgreSqlLeaseStore` | every worker process that uses the database | the clock of the database |
+
+- ℹ️ Each call takes a connection, runs one routine in a `READ COMMITTED` transaction of its own and commits it. The
+  fencing tokens come from one sequence of the database.
+- ⚠️ A worker that dies keeps its slots until the time-to-live of its leases ends.
+- ⚠️ While the database is down, a call that changes a device is refused with a `DeviceLeaseStoreException`, and a call
+  that only reads goes on under the limit of its own process, as for any store.
+- ⚠️ The schema is checked on the first use, not when the host starts, and the coordinator reports a missing or old schema
+  only as a store that could not be reached. `EnsureSchemaAsync` shows the reason
+  ([the lease store check](../database-setup.md#the-nettiller-lease-store)).
+
+Stores for Redis, Consul, etcd or SQL Server are on the roadmap
+([section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)), each as a package
 `NetTiller.Leasing.<Store>`.
 
 **Checking a store.** `LeaseStoreContractScenarios` in `NetTiller.Testing` (namespace
