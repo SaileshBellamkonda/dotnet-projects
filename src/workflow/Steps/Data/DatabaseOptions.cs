@@ -51,10 +51,14 @@ public sealed class DatabaseOptions
 	/// </remarks>
 	public TimeSpan? CommandTimeout { get; set; }
 
+	/// <summary>The most rows a query returns when the host does not set <see cref="MaxRows"/>.</summary>
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+	public const int DEFAULT_MAX_ROWS = 10_000;
+
 	/// <summary>
 	/// Gets or sets the largest number of rows a query may return, or <see langword="null"/> for no limit.
 	/// </summary>
-	/// <value>An <see langword="int"/> of at least 1, or <see langword="null"/>. Defaults to <see langword="null"/>.</value>
+	/// <value>An <see langword="int"/> of at least 1, or <see langword="null"/> for no limit. Defaults to <see cref="DEFAULT_MAX_ROWS"/> (10000).</value>
 	/// <remarks>
 	/// <para>
 	/// <see cref="IDatabaseSteps.ExecuteQueryV2Async"/> buffers its whole result in memory and the result is recorded in the
@@ -62,8 +66,8 @@ public sealed class DatabaseOptions
 	/// </para>
 	/// <para>
 	/// The command has run by the time the rows are counted, so a statement that changes data and returns rows keeps its
-	/// effect. A value below 1 is refused when the steps are created.
+	/// effect. Set <see langword="null"/> to remove the bound. A value below 1 is refused when the steps are created.
 	/// </para>
 	/// </remarks>
-	public int? MaxRows { get; set; }
+	public int? MaxRows { get; set; } = DEFAULT_MAX_ROWS;
 }

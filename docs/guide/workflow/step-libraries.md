@@ -95,8 +95,9 @@ in an AOT-safe style: explicit type switches (`ConvertParameterType`/`ToJsonNode
 most of the product; see `src/workflow/Directory.Build.props`).
 
 `ExecuteQueryV2Async` reads its whole result into memory, and the result is recorded in the workflow history.
-`DatabaseOptions.MaxRows` bounds both: it is `null` (no limit) by default, and a query that returns more rows fails the
-step with `The query returned more rows than DatabaseOptions.MaxRows (N).` rather than returning part of the result.
+`DatabaseOptions.MaxRows` bounds both: it is 10000 by default (`DatabaseOptions.DEFAULT_MAX_ROWS`), and a query that
+returns more rows fails the step with `The query returned more rows than DatabaseOptions.MaxRows (N).` rather than
+returning part of the result. Set it to `null` to remove the limit.
 The command has run by then, so a statement that changes data and returns rows keeps its effect. A value below 1 throws
 `ArgumentOutOfRangeException` when the steps are created.
 
