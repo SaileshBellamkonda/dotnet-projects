@@ -220,6 +220,44 @@ and an example.
 - A successful result means that the provider accepted the request, not that a person received it.
 - The adapters mask recipients in their log messages ([Compliance](../compliance/index.md)).
 
+## Telemetry and health checks
+
+The twelve notification adapters record every send on the meter and the activity source `GoldBull.OpsRotaPlus`
+(`OpsRotaPlusTelemetry.METER_NAME` and `ACTIVITY_SOURCE_NAME`). Status queries are not measured. No OpenTelemetry package
+comes with OpsRotaPlus; the host subscribes:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics.AddMeter(OpsRotaPlusTelemetry.METER_NAME))
+    .WithTracing(tracing => tracing.AddSource(OpsRotaPlusTelemetry.ACTIVITY_SOURCE_NAME));
+```
+
+| Instrument | Type | Records |
+|---|---|---|
+| `opsrotaplus.notification.sent` | counter | sends the provider accepted |
+| `opsrotaplus.notification.failures` | counter | sends that failed |
+| `opsrotaplus.notification.duration` | histogram, ms | every send, whatever its outcome |
+
+Each send is also a client span, `opsrotaplus.notification.send`, with the same tags. A failed send sets the span status to
+error.
+
+| Tag | On | Values |
+|---|---|---|
+| `opsrotaplus.channel` | all | `email`, `sms`, `phone_call`, `push`, `slack`, `teams`, `webhook` |
+| `opsrotaplus.provider` | all | `smtp`, `gmail`, `outlook`, `twilio`, `plivo`, `sinch`, `telnyx`, `vonage`, `azure_notification_hubs`, `slack`, `teams`, `webhook` |
+| `error.type` | failures | `timeout`, `cancelled`, `rejected`, `other` |
+
+`rejected` means the provider refused the send without an exception, such as a `null` message id or `false` from Slack.
+An exception message is recorded nowhere, because it can name the recipient.
+
+The store has an opt-in health check, which `AddOpsRotaPlusPostgreSQL` does not add:
+
+```csharp
+builder.Services.AddHealthChecks().AddOpsRotaPlusHealthChecks("opsrotaplus-database");
+```
+
+What it reports: [Database setup](../database-setup.md#schema-health-checks).
+
 ## Workflow step contracts
 
 `GoldBull.OpsRotaPlus.Workflow.Abstractions` declares the steps of an on-call process. They are plain C# interfaces with
@@ -252,6 +290,8 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 
 - ⚠️ The queries that list all active rows return at most 100,000 rows and throw `InvalidOperationException` beyond that.
   There is no paging.
+- 🔒 A recipient, address, vendor message id or URL is never a tag of a metric or a span, so telemetry cannot show what
+  happened to one message.
 - There is no in-memory store and no store for another database.
 - Numbers for SMS and calls must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
 - ⚠️ Delivery status differs by vendor:

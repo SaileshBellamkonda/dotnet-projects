@@ -112,6 +112,33 @@ that is shorter than that cancels the start instead.
 Only a process with a generic host runs the check. One that builds a service provider and uses a store directly is not
 checked.
 
+### Schema health checks
+
+The OpsRotaPlus and LogMgmt stores offer the same version test as an ASP.NET Core health check, to run while the host is
+up. No store registration adds it.
+
+```csharp
+builder.Services.AddHealthChecks()
+    .AddOpsRotaPlusHealthChecks("opsrotaplus-database")
+    .AddLogMgmtHealthChecks("logging-database", serviceKey: "logs", "ready");
+```
+
+The first argument names the check, `serviceKey` names a keyed `NpgsqlDataSource`, and the arguments after it are the
+check's tags. The result is healthy when the schema is at the required version or above. Otherwise it has the
+registration's `FailureStatus`, which is `Unhealthy` for these two methods.
+
+| Data key | Holds |
+|---|---|
+| `schema` | the schema asked, `opsrotaplus` or `logging` |
+| `required` | the version the store needs |
+| `version` | the version found; 0 when the schema or its `get_version()` does not exist |
+
+When the database cannot be asked, the result has no `version`.
+
+> [!CAUTION]
+> That result carries the exception, which can name the server. Do not write health check exceptions into a response that
+> untrusted callers can read.
+
 ## Scripts in the packages
 
 | Package | Script folders, in the order to run them |

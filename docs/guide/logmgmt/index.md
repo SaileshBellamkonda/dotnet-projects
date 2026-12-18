@@ -112,6 +112,36 @@ is **rejected** with `InvalidArgument`, because a cut key could collide with ano
 `GrpcLogApi` writes through `ILogRepository`, which has one `WriteAsync` for a single `LogEntry` and one for a list.
 Register your implementation instead of calling `AddLogManagementPostgreSqlInfrastructure` to keep the entries elsewhere.
 
+### Metrics, traces and health
+
+`GrpcLogApi` records on the meter and the activity source `GoldBull.LogMgmt` (`LogMgmtTelemetry.METER_NAME` and
+`ACTIVITY_SOURCE_NAME`). Subscribe to them in the host with `AddMeter` and `AddSource`.
+
+| Instrument | Type | Tag | Records |
+|---|---|---|---|
+| `logmgmt.ingest.entries` | counter | `logmgmt.outcome` | entries by outcome |
+| `logmgmt.ingest.requests` | counter | `logmgmt.rpc` | calls, failed ones included |
+| `logmgmt.ingest.duration` | histogram, ms | `logmgmt.rpc` | duration of a call |
+
+`logmgmt.rpc` is `write` or `stream`, and each call is a span named `logmgmt.ingest.write` or `logmgmt.ingest.stream`,
+with the status error when the call fails. `logmgmt.outcome` is one of:
+
+- `accepted`: the store wrote the entry.
+- `rejected_invalid`: the service refused the entry as invalid, or `Stream` skipped it as dated outside the window.
+- `failed_storage`: the store failed. Every entry of the group being written counts.
+
+Entries with the level `None` are not counted, and neither are entries of a write that the caller cancelled. The
+application id is chosen by the caller, so it is never a tag.
+
+The store has an opt-in health check, which `AddLogManagementPostgreSqlInfrastructure` does not add:
+
+```csharp
+builder.Services.AddHealthChecks().AddLogMgmtHealthChecks("logging-database");
+```
+
+What it reports: [Database setup](../database-setup.md#schema-health-checks). A gRPC health endpoint (`grpc.health.v1`) is
+the host's to add. No package for it ships here.
+
 ## 4. Sending logs with Serilog
 
 Register the gRPC client of the service and the sink, then put the sink behind Serilog's batching. The argument of
