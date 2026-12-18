@@ -6,6 +6,7 @@
 using LLL.DurableTask.Worker.Attributes;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace GoldBull.DTFx.Core;
 
@@ -67,6 +68,81 @@ public sealed class AnnotatedActivityRegistrationTests
 
 		// Assert
 		Assert.Equal(expectedGreeting, _converter.Deserialize<string>(output));
+	}
+
+	/// <summary>
+	/// Verifies what token an activity receives: none that can be cancelled by default or without a host lifetime, and the stopping token of the host when the registration asks for it, through the generic path too.
+	/// </summary>
+	/// <param name="cancelOnHostStopping">The option of the registration.</param>
+	/// <param name="hasLifetime">Whether the container holds an <see cref="IHostApplicationLifetime"/>, whose host is stopping.</param>
+	/// <param name="expected">Whether the token can be cancelled, and whether it is.</param>
+	[Theory]
+	[InlineData(false, true, "False:False")]
+	[InlineData(true, false, "False:False")]
+	[InlineData(true, true, "True:True")]
+	public async Task RegisteredActivity_GetsTheStoppingTokenOfTheHost_OnlyWhenAskedFor(bool cancelOnHostStopping, bool hasLifetime, string expected)
+	{
+		// Arrange
+		ServiceCollection services = [];
+		services.AddSingleton<ITokenActivities>(new TokenActivities());
+		using StoppingLifetime lifetime = new();
+		if (hasLifetime)
+		{
+			services.AddSingleton<IHostApplicationLifetime>(lifetime);
+		}
+
+		RecordingWorkerBuilder builder = new(services);
+		builder.AddAnnotatedActivitiesFromInterface<ITokenActivities>(cancelOnHostStopping: cancelOnHostStopping);
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		TaskContext context = new(new OrchestrationInstance { InstanceId = "instance-1", ExecutionId = "execution-1" });
+		string typeName = $"{typeof(string).FullName}, {typeof(string).Assembly.GetName().Name}";
+
+		// Act
+		string plain = await builder.Activities.Single(static activity => activity.Name == "Token/Plain").Factory(provider).RunAsync(context, "[]");
+		string generic = await builder.Activities.Single(static activity => activity.Name == "Token/Generic").Factory(provider).RunAsync(context, $"[[\"{typeName}\"],[\"x\"]]");
+
+		// Assert
+		Assert.Equal(expected, _converter.Deserialize<string>(plain));
+		Assert.Equal(expected, _converter.Deserialize<string>(generic));
+	}
+
+	/// <summary>Activities that report on the token they are given.</summary>
+	internal interface ITokenActivities
+	{
+		[Activity(Name = "Token/Plain", Version = "V1")]
+		string Plain(CancellationToken cancellationToken);
+
+		[Activity(Name = "Token/Generic", Version = "V1")]
+		string Generic<T>(T value, CancellationToken cancellationToken);
+	}
+
+	private sealed class TokenActivities : ITokenActivities
+	{
+		public string Plain(CancellationToken cancellationToken) => Describe(cancellationToken);
+
+		public string Generic<T>(T value, CancellationToken cancellationToken) => Describe(cancellationToken);
+
+		private static string Describe(CancellationToken token) => $"{token.CanBeCanceled}:{token.IsCancellationRequested}";
+	}
+
+	/// <summary>The lifetime of a host that is stopping.</summary>
+	private sealed class StoppingLifetime : IHostApplicationLifetime, IDisposable
+	{
+		private readonly CancellationTokenSource _stopping = new();
+
+		public StoppingLifetime() => _stopping.Cancel();
+
+		public CancellationToken ApplicationStarted => CancellationToken.None;
+
+		public CancellationToken ApplicationStopping => _stopping.Token;
+
+		public CancellationToken ApplicationStopped => CancellationToken.None;
+
+		public void StopApplication()
+		{
+		}
+
+		public void Dispose() => _stopping.Dispose();
 	}
 
 	/// <summary>

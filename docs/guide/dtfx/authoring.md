@@ -100,9 +100,13 @@ implement it in a class registered with the container:
   is registered and again when the activity is built, because its result would not be awaited; the proxy rejects any
   non-`Task` return as well.
 - Arguments arrive as a JSON array, one element per parameter. A `CancellationToken` parameter takes no array position:
-  the proxy drops token arguments on the calling side and the runner fills the parameter. **The token is always
+  the proxy drops token arguments on the calling side and the runner fills the parameter. **By default the token is
   `CancellationToken.None`**: the framework never cancels an activity. Protect a hung call with an activity timeout of
   your own (NetTiller has `NetTillerActivityOptions.ActivityTimeout`).
+- `AddAnnotatedActivitiesFromInterface<T>(cancelOnHostStopping: true)` hands the token of these activities the stopping
+  token of the host instead. ⚠️ An activity that stops on it ends with `OperationCanceledException`, which is a failed
+  activity to its orchestration; no other worker takes the work again. Use it where the orchestration retries with a
+  retry policy, never for a change that must happen once.
 - A generic method works: the proxy writes the type names first (`[[names], [arguments]]`), the runner closes the method
   and binds the arguments against the closed type, so a parameter typed with the type argument arrives as its real type.
   The types must be resolvable by `Type.GetType` from their full name and assembly name.
@@ -181,23 +185,22 @@ and `SubOrchestrationFailedException`.
 
 **Waiting for an external event.** Do not await `WaitForEventAsync`
 ([known constraints](index.md#4-waitforeventasync-does-not-resume-an-orchestrationbase-orchestration), constraint 4).
-Override `OnEvent`, complete a `TaskCompletionSource` from it, await the source's task, and race it against a durable
-timer so the wait ends. The shape of `LinkFaultOrchestration`
-(source, `test/nettiller/Integration/DTFx/ContainerLab/LinkFaultOrchestration.cs`), trimmed:
+Call the helper of `OrchestrationBase` instead, which waits for at most the time you give:
 
 ```csharp
-private readonly TaskCompletionSource<string> _restore = new();   // default-constructed, see section 6
-
-public override void OnEvent(OrchestrationContext context, string name, string input)
+ExternalEventWait<RestoreRequest> wait = await WaitForExternalEventAsync<RestoreRequest>("restore", TimeSpan.FromHours(1))
+    .ConfigureAwait(true);
+if (!wait.Received)
 {
-    if (name == RESTORE_EVENT) { _ = _restore.TrySetResult(input); }
+    // the hour passed without the event
 }
-
-// in the body: race the event against a durable timer; the timer is cancelled when the event wins
-Task<bool> timeout = context.BaseContext.CreateTimer(
-    context.CurrentUtcDateTime + input.EventTimeout, true, cancelTimer.Token);
-Task finished = await Task.WhenAny(_restore.Task, timeout).ConfigureAwait(true);
 ```
+
+`WaitForExternalEventAsync(name, timeout)` without a type argument returns the serialized payload. An event that was raised
+before the call is returned at once, each event ends one wait, and names are compared ordinally. The helper races the event
+against a durable timer and cancels the timer when the event wins: it keeps the events that `RaiseEvent` delivers, completes
+a default-constructed `TaskCompletionSource` from them (section 6) and awaits it beside `CreateTimer`. An override of
+`RaiseEvent` must call the base method, or the helper sees no event.
 
 ## 6. Replay rules
 

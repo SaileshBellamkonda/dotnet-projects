@@ -69,7 +69,7 @@ Contract, everything else here is a Library. The root namespace of `DTFx.Core` i
 | Tier | Project (folder) | What it is |
 |---|---|---|
 | Library | `DTFx.Core` (`src/dtfx/Core`) | `ActivityBase`, `OrchestrationBase`, `BaseInput`/`BaseResult`/`EmptyResult`, `ActivityResponse`, the activity runner, `CreateClient`/`CreateRetryableClient`, `AddAnnotatedActivitiesFromInterface`, the cleanup orchestration and its activities, `DTFxMeter`. |
-| Library | `DTFx.Activities.Data` (`src/dtfx/Activities/Data`) | Parameterized query, non-query and scalar SQL activities over ADO.NET, provider-agnostic. Contract and implementation share the project. |
+| Library | `DTFx.Activities.Data` (`src/dtfx/Activities/Data`) | Parameterized query, non-query and scalar SQL activities over ADO.NET, provider-agnostic. A query returns at most 10000 rows unless `DatabaseOptions.MaxRows` says otherwise; `null` removes the limit. Contract and implementation share the project. |
 | Library | `DTFx.Activities.Http` | JSON GET, POST, PUT, PATCH and DELETE activities, Refit-backed, with JMESPath response extraction. |
 | Library | `DTFx.Activities.Mail` | Email activities over SMTP, with HTML-to-text conversion. |
 | Library | `DTFx.Activities.Ssh` | SSH command, script and connectivity-probe activities and SFTP upload and download, over SSH.NET. |
@@ -135,6 +135,9 @@ the LLL worker library listens on a context event that `OrchestrationBase` never
 against a durable timer. `LinkFaultOrchestration` (`test/nettiller/Integration/DTFx/ContainerLab`) is the worked example,
 and `authoring.md` [section 5](authoring.md#5-writing-an-orchestration) shows the shape.
 
+Use `WaitForExternalEventAsync` of `OrchestrationBase` instead: it waits for an event for at most a given time
+([authoring](authoring.md#5-writing-an-orchestration)).
+
 ### 5. The projects are not AOT compatible
 
 Contributor material, moved to `docs/dev/dtfx/internals.md`.
@@ -160,7 +163,8 @@ other package when it is a contributing one (otherwise the message says another 
 ### 9. An activity is not cancelled when the worker stops
 
 An activity gets no cancellation token, so stopping a worker does not cancel one that is running: the activity's own
-deadline is its only bound. A NetTiller activity, and a contributed one that runs through
+deadline is its only bound, unless it was registered with `cancelOnHostStopping: true`
+([authoring](authoring.md)). A NetTiller activity, and a contributed one that runs through
 `DeviceActivityRunner.RunAsync`, has that deadline. One that is registered with the engine's own methods has no NetTiller
 deadline, no `[NT:<Code>]` reason and no scrubbing. Removing a satellite from a host strands the in-flight
 orchestration instances that wait on its activities: the engine cannot find the activity when it delivers the

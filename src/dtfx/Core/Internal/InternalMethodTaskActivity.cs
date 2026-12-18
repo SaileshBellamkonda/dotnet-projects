@@ -93,15 +93,22 @@ internal sealed class InternalMethodTaskActivity : MethodTaskActivity
 	private readonly Func<object?, MethodInfo, InternalMethodTaskActivity> _createTwin;
 
 	/// <summary>
+	/// The token handed to a <see cref="CancellationToken"/> parameter of the method.
+	/// </summary>
+	private readonly CancellationToken _stoppingToken;
+
+	/// <summary>
 	/// Initializes a new instance of the <see cref="InternalMethodTaskActivity"/> class and replaces the argument converter of the upstream class.
 	/// </summary>
 	/// <param name="instance">The object instance containing the activity method to invoke, or <see langword="null"/> for static methods.</param>
 	/// <param name="methodInfo">The <see cref="MethodInfo"/> metadata describing the activity method to invoke, including support for generic and non-generic methods.</param>
+	/// <param name="stoppingToken">The token handed to a <see cref="CancellationToken"/> parameter of the method; <see cref="CancellationToken.None"/> by default.</param>
 	/// <exception cref="InvalidOperationException">Thrown when the upstream <see cref="MethodTaskActivity"/> no longer has the private members this class depends on.</exception>
 	/// <exception cref="NotSupportedException">Thrown when the method returns an awaitable other than <see cref="Task"/> or <see cref="Task{TResult}"/>.</exception>
-	internal InternalMethodTaskActivity(object? instance, MethodInfo methodInfo)
-		: this(instance, methodInfo, static (twinInstance, closedMethod) => new InternalMethodTaskActivity(twinInstance, closedMethod))
+	internal InternalMethodTaskActivity(object? instance, MethodInfo methodInfo, CancellationToken stoppingToken = default)
+		: this(instance, methodInfo, (twinInstance, closedMethod) => new InternalMethodTaskActivity(twinInstance, closedMethod, stoppingToken))
 	{
+		_stoppingToken = stoppingToken;
 	}
 
 	/// <summary>
@@ -335,11 +342,12 @@ internal sealed class InternalMethodTaskActivity : MethodTaskActivity
 		string arguments = input;
 
 		// The factories register TaskContext and CancellationToken as injectable dependencies, so activity
-		// methods can ask for them by type. DTFx never cancels an activity, so the token is never cancelled.
+		// methods can ask for them by type. DTFx never cancels an activity, so the token is cancelled only when the
+		// registration asked for the stopping token of the host.
 		object[]? prepared = (object[]?)InvokeUnwrapped(_baseBinding.Value.PrepareParameters, this, [arguments, new Dictionary<Type, Func<object>>
 		{
 			[typeof(TaskContext)] = () => context,
-			[typeof(CancellationToken)] = () => CancellationToken.None
+			[typeof(CancellationToken)] = () => _stoppingToken
 		}]);
 
 		object?[] parameters = prepared is null ? [] : [.. prepared];
@@ -358,9 +366,7 @@ internal sealed class InternalMethodTaskActivity : MethodTaskActivity
 		List<Type> types = [];
 		foreach (JToken typeName in typeNames)
 		{
-			// Names are written by the activity proxy with their exact case. The input of an activity is written by the orchestration
-			// that schedules it, so it is trusted: Type.GetType resolves any assembly-qualified name, and a type that does not satisfy the
-			// constraints of the method fails later, in MakeGenericMethod.
+			// Trusted: only the code of an orchestration writes the input of an activity (the activity proxy writes typeof names, in their exact case).
 			string name = typeName.ToString();
 			types.Add(Type.GetType(name, throwOnError: false, ignoreCase: false)
 				?? throw new InvalidOperationException($"The generic type argument '{name}' could not be resolved from the input."));
