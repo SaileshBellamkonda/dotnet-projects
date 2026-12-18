@@ -72,6 +72,15 @@ internal sealed class OpsRotaPlusTeamsNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(teamsChannelId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.TEAMS,
+			OpsRotaPlusTelemetry.Providers.TEAMS,
+			() => SendTeamsMessageCoreAsync(teamsChannelId, message, cancellationToken),
+			static sent => sent).ConfigureAwait(false);
+	}
+
+	private async Task<bool> SendTeamsMessageCoreAsync(string teamsChannelId, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			if (teamsOptions.ChannelWebhookUrls is null

@@ -125,6 +125,15 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 			throw new FormatException("Phone number must be in E.164 format (e.g., +1234567890).");
 		}
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.SMS,
+			OpsRotaPlusTelemetry.Providers.TELNYX,
+			() => SendSmsCoreAsync(phoneNumber, message, cancellationToken),
+			static id => id is not null).ConfigureAwait(false);
+	}
+
+	private async Task<string?> SendSmsCoreAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			NewMessage newMessage = new()

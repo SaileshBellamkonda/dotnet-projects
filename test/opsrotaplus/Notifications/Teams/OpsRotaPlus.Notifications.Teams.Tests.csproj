@@ -4,6 +4,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Notifications\Teams\OpsRotaPlus.Notifications.Teams.csproj" />
+		<ProjectReference Include="..\Testing\OpsRotaPlus.Notifications.Testing.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

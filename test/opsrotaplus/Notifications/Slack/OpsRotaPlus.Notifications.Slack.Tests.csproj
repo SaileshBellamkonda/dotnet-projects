@@ -5,6 +5,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\foundation\Http\Http.csproj" />
 		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Notifications\Slack\OpsRotaPlus.Notifications.Slack.csproj" />
+		<ProjectReference Include="..\Testing\OpsRotaPlus.Notifications.Testing.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">

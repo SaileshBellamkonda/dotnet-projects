@@ -19,7 +19,7 @@ namespace GoldBull.OpsRotaPlus.Notifications;
 	Justification = "xUnit test class; must be public for test discovery.")]
 public sealed class OpsRotaPlusPhoneCallNotificationServiceTests
 {
-	static OpsRotaPlusPhoneCallNotificationServiceTests() => TelnyxConfiguration.HttpMessageHandler = new CallLegHandler();
+	static OpsRotaPlusPhoneCallNotificationServiceTests() => TelnyxTestHandler.Install();
 
 	private static OpsRotaPlusPhoneCallNotificationService CreateService(ILogger<OpsRotaPlusPhoneCallNotificationService>? logger = null, IRedactorProvider? redactorProvider = null)
 	{
@@ -112,33 +112,6 @@ public sealed class OpsRotaPlusPhoneCallNotificationServiceTests
 		string entry = Assert.Single(logger.Entries);
 		Assert.Contains(MarkerRedaction.MARKER, entry, StringComparison.Ordinal);
 		Assert.DoesNotContain(RECIPIENT, entry, StringComparison.Ordinal);
-	}
-
-	/// <summary>Answers the retrieval of a call leg, alive unless the call identifier starts with <c>dead</c>, and refuses every dial.</summary>
-	private sealed class CallLegHandler : HttpMessageHandler
-	{
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-		{
-			if (request.Method == HttpMethod.Post)
-			{
-				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)
-				{
-					Content = new StringContent("""{"errors":[{"code":"10000","title":"Dial refused in a test."}]}""", Encoding.UTF8, "application/json"),
-					RequestMessage = request,
-				});
-			}
-
-			bool alive = !request.RequestUri!.AbsolutePath.Contains("dead", StringComparison.Ordinal);
-			string body = alive
-				? """{"data":{"call_control_id":"id","is_alive":true,"record_type":"call"}}"""
-				: """{"data":{"call_control_id":"id","is_alive":false,"record_type":"call"}}""";
-
-			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-			{
-				Content = new StringContent(body, Encoding.UTF8, "application/json"),
-				RequestMessage = request,
-			});
-		}
 	}
 
 	/// <summary>Keeps every log entry as its message followed by its exception.</summary>

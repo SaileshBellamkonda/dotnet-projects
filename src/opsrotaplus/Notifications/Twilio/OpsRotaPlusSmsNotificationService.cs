@@ -168,6 +168,15 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 
 		cancellationToken.ThrowIfCancellationRequested();
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.SMS,
+			OpsRotaPlusTelemetry.Providers.TWILIO,
+			() => SendSmsCoreAsync(phoneNumber, message, cancellationToken),
+			static id => id is not null).ConfigureAwait(false);
+	}
+
+	private async Task<string?> SendSmsCoreAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			MessageResource sms = await MessageResource.CreateAsync(

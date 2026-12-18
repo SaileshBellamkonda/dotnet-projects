@@ -146,6 +146,15 @@ internal sealed partial class OpsRotaPlusPhoneCallNotificationService(
 
 		cancellationToken.ThrowIfCancellationRequested();
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.PHONE_CALL,
+			OpsRotaPlusTelemetry.Providers.VONAGE,
+			() => MakePhoneCallCoreAsync(phoneNumber, message, cancellationToken),
+			static id => id is not null).ConfigureAwait(false);
+	}
+
+	private async Task<string?> MakePhoneCallCoreAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			CallCommand command = new()

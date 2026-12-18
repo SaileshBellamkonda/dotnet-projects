@@ -81,6 +81,15 @@ internal sealed class OpsRotaPlusWebhookNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(webhookUrl);
 		ArgumentException.ThrowIfNullOrWhiteSpace(payload);
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.WEBHOOK,
+			OpsRotaPlusTelemetry.Providers.WEBHOOK,
+			() => SendWebhookCoreAsync(webhookUrl, payload, cancellationToken),
+			static sent => sent).ConfigureAwait(false);
+	}
+
+	private async Task<bool> SendWebhookCoreAsync(string webhookUrl, string payload, CancellationToken cancellationToken)
+	{
 		try
 		{
 			// Uri's own UriKind.Absolute parsing is not a reliable absolute-HTTP(S) check: a POSIX-style path like

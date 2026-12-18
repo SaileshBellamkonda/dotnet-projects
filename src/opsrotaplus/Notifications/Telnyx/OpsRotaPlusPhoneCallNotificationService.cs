@@ -129,6 +129,15 @@ internal sealed partial class OpsRotaPlusPhoneCallNotificationService(
 			throw new FormatException("Phone number must be in E.164 format (e.g., +1234567890).");
 		}
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.PHONE_CALL,
+			OpsRotaPlusTelemetry.Providers.TELNYX,
+			() => MakePhoneCallCoreAsync(phoneNumber, message, cancellationToken),
+			static id => id is not null).ConfigureAwait(false);
+	}
+
+	private async Task<string?> MakePhoneCallCoreAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			CallControlDialOptions dialOptions = new()
