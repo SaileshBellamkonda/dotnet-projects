@@ -15,9 +15,10 @@
 	no package manager is involved, so no install script runs. A build never calls this script and needs no network: the
 	result is committed.
 
-	The files keep the upstream bytes with one exception: the bare module names in the import and export statements of the
+	The files keep the upstream bytes with two exceptions: the bare module names in the import and export statements of the
 	CodeMirror modules ("@codemirror/state") are rewritten to relative addresses, so that a browser resolves them below the
-	vendor folder.
+	vendor folder; and one line of @codemirror/view is replaced (see $cspNonceUpstream below), so that the editor can take
+	the nonce of the page for its style element from window.lumeoCdn.cspNonce. The script fails when that line is not there.
 
 	The code editor asks for its modules as "<base>/@codemirror/state@6", without an extension, where the base is the
 	address of the vendor's codemirror folder. The modules it asks for are therefore stored under exactly those names, and
@@ -112,6 +113,14 @@ $pins = @(
 	}
 )
 
+# The one change to the code of a module. The facet that holds the nonce of the editor's style element is empty unless an
+# extension sets it, and the package of the code editor sets none, so a content security policy that allows styles by nonce
+# would block the editor's styles. The patched line falls back to the nonce that the document of the host puts on
+# window.lumeoCdn.cspNonce; a page without one gets the empty string, as upstream.
+$cspNonceUpstream = 'EditorView.cspNonce = /*@__PURE__*/Facet.define({ combine: values => values.length ? values[0] : "" });'
+$cspNonceComment = "// GoldBull patch: when no extension gives a nonce, the facet takes window.lumeoCdn.cspNonce, which the document of the host sets from`n// the nonce of its own script, so that the style element of the editor carries the nonce of the page. The rest is the upstream line.`n"
+$cspNonceReplacement = $cspNonceComment + 'EditorView.cspNonce = /*@__PURE__*/Facet.define({ combine: values => values.length ? values[0] : ((typeof window != "undefined" && window.lumeoCdn && window.lumeoCdn.cspNonce) || "") });'
+
 # The address of every module below vendor/, by its package name.
 $modules = @{}
 foreach ($pin in $pins | Where-Object Module) {
@@ -197,6 +206,14 @@ try {
 					$address = Resolve-Import $importer $match.Groups['name'].Value
 					$match.Groups['lead'].Value + $match.Groups['quote'].Value + $address + $match.Groups['quote'].Value
 				})
+			if ($pin.Name -ceq '@codemirror/view') {
+				if (-not $rewritten.Contains($cspNonceUpstream)) {
+					throw "$($pin.Name) $($pin.Version) no longer has the cspNonce line that is patched. Check the patch before the pin is changed."
+				}
+
+				$rewritten = $rewritten.Replace($cspNonceUpstream, $cspNonceReplacement)
+			}
+
 			$output[$pin.Module] = [pscustomobject]@{ Bytes = $utf8.GetBytes($rewritten); Owner = "$($pin.Name)@$($pin.Version)" }
 		}
 

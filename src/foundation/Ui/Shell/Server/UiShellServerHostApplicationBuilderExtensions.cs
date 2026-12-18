@@ -4,17 +4,20 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ui.Shell.Server.Forwarding;
+using GoldBull.Ui.Shell.Server.Headers;
 using GoldBull.Ui.Shell.Server.Proxy;
 using GoldBull.Ui.Shell.Server.SignIn;
 using GoldBull.Ui.Shell.Server.Tokens;
 
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ui.Shell.Server;
 
@@ -122,6 +125,10 @@ public static class UiShellServerHostApplicationBuilderExtensions
 				static options => !options.ForwarderAdditionalRequestHeaders.Any(UiForwarderTransformer.IsNeverForwarded),
 				$"{nameof(UiShellServerOptions)}.{nameof(UiShellServerOptions.ForwarderAdditionalRequestHeaders)} names a header that is never forwarded: Cookie, Authorization, Proxy-Authorization, X-API-Key, Forwarded, Host, {UiHostEndpoints.ANTI_FORGERY_HEADER_NAME}, or one that starts with X-Forwarded- or X-Original-.")
 			.ValidateOnStart();
+		services.AddOptions<UiSecurityHeadersOptions>()
+			.BindConfiguration(UiSecurityHeadersOptions.SECTION)
+			.ValidateOnStart();
+		services.AddSingleton<IValidateOptions<UiSecurityHeadersOptions>, UiSecurityHeadersOptionsValidator>();
 		services.TryAddSingleton(TimeProvider.System);
 
 		IRazorComponentsBuilder components = services.AddRazorComponents();
@@ -138,6 +145,10 @@ public static class UiShellServerHostApplicationBuilderExtensions
 		// Secure when the request is HTTPS, which behind a TLS-terminating proxy it is once the forwarded scheme is applied; the
 		// framework's own default is not to mark the cookie at all.
 		services.AddAntiforgery(static options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+		// The framework writes X-Frame-Options: SAMEORIGIN whenever it makes a token, ahead of the security headers, which never
+		// overwrite a header of the response; with those headers on, the one of UiSecurityHeadersOptions is the only one.
+		services.AddOptions<AntiforgeryOptions>().Configure<IOptions<UiSecurityHeadersOptions>>(
+			static (antiforgery, headers) => antiforgery.SuppressXFrameOptionsHeader = headers.Value.Enabled && !string.IsNullOrEmpty(headers.Value.FrameOptions));
 		services.AddAuthorization();
 		services.AddCascadingAuthenticationState();
 		services.AddHttpContextAccessor();
@@ -145,6 +156,7 @@ public static class UiShellServerHostApplicationBuilderExtensions
 		services.AddScoped<AuthenticationStateProvider, UiRevalidatingAuthenticationStateProvider>();
 		services.AddSingleton<UiUserSessionStore>();
 		services.TryAddScoped<IUiRequestPreferences, UiCookieRequestPreferences>();
+		services.TryAddScoped<IUiRequestNonce, UiRequestNonce>();
 		services.TryAddScoped<IUiSignInActions, UiServerSignInActions>();
 
 		services.AddHttpClient();

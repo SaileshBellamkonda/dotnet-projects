@@ -599,7 +599,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 This package ships the code editor CodeMirror, with the parser library Lezer, and the charting library Apache ECharts
 as static web assets, so that a browser loads them from the application instead of a content delivery network. They are
 not licensed under the license of the package. The imports inside the modules of CodeMirror and Lezer are changed to
-relative addresses; the files are otherwise those of the upstream releases named below.
+relative addresses, and one line of @codemirror/view is changed so that the editor takes the nonce of the page for its style
+element from `window.lumeoCdn.cspNonce` (a comment in the file marks it, and the licence is unchanged); the files are
+otherwise those of the upstream releases named below.
 
 ### CodeMirror and Lezer
 

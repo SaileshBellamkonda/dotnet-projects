@@ -1,5 +1,6 @@
 @inject NavigationManager Navigation
 @inject IEnumerable<UiModule> Modules
+@inject IServiceProvider Services
 
 @*
 	The HTML document of this host, written by hand. It links what the screens need: the style sheets of Lumeo, of the
@@ -31,9 +32,10 @@
 	<link rel="stylesheet" href="@Assets["host.css"]" />
 	@* The code editor and the charts load from the copies of the component kit, and from no other host. Before anything
 	   imports their scripts, which read this once. *@
-	<script>
+	<script nonce="@Nonce">
 		window.lumeoCdn = {
 			codeMirrorBase: new URL("_content/GoldBull.Ui/vendor/codemirror", document.baseURI).href,
+			cspNonce: document.currentScript?.nonce ?? "",
 			echarts: new URL("_content/GoldBull.Ui/vendor/echarts/echarts.min.js", document.baseURI).href
 		};
 	</script>
@@ -51,6 +53,9 @@
 </html>
 
 @code {
+	// The nonce of the request, which the content security policy of the host asks of an inline script.
+	private string? Nonce => (Services.GetService(typeof(IUiRequestNonce)) as IUiRequestNonce)?.Nonce;
+
 	// The error and not-found pages stay static: becoming interactive would render the address that failed again.
 	private IComponentRenderMode? PageRenderMode
 	{

@@ -13,6 +13,9 @@
 	navigation: a circuit is told the address of the page it starts on, and only that, so a page patched in by an enhanced
 	navigation would sit under an address that the circuit does not render. WebAssembly reads the address of the browser
 	when it starts, so with it the navigation stays enhanced.
+
+	The two inline scripts that run carry the nonce of the request when the host offers one (IUiRequestNonce), so that a
+	content security policy can forbid every other inline script; the JSON block is data and needs none.
 *@
 
 @*
@@ -54,9 +57,10 @@
 	}
 	@* The code editor and the charts load from the copies of the component kit. Before anything imports their scripts,
 	   which read this once. *@
-	<script>
+	<script nonce="@Nonce">
 		window.lumeoCdn = {
 			codeMirrorBase: new URL("_content/GoldBull.Ui/vendor/codemirror", document.baseURI).href,
+			cspNonce: document.currentScript?.nonce ?? "",
 			echarts: new URL("_content/GoldBull.Ui/vendor/echarts/echarts.min.js", document.baseURI).href
 		};
 	</script>
@@ -65,7 +69,7 @@
 	@((MarkupString)$"<script id=\"lumeo-theme-defaults\" type=\"application/json\">{ThemeDefaults()}</script>")
 	@* The theme script lets local storage win over the tag, so what the page was rendered with is written there first.
 	   The script holds no value of the server. *@
-	<script>
+	<script nonce="@Nonce">
 		(() => {
 			const chosen = JSON.parse(document.getElementById("lumeo-theme-defaults").textContent);
 			const put = (key, value, byDefault) => {
@@ -101,6 +105,9 @@
 
 @code {
 	private ShellAppearance _appearance = null!;
+
+	// Null leaves the attribute out, which is right for a host that sends no policy.
+	private string? Nonce => (Services.GetService(typeof(IUiRequestNonce)) as IUiRequestNonce)?.Nonce;
 
 	private string? HtmlClass
 	{

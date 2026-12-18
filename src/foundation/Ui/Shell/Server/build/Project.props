@@ -6,6 +6,7 @@
 	-->
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Ui.Shell.Server" />
+		<Using Include="GoldBull.Ui.Shell.Server.Headers" />
 		<Using Include="GoldBull.Ui.Shell.Server.Proxy" />
 	</ItemGroup>
 </Project>
