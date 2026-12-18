@@ -5,6 +5,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<!-- IHealthCheck, which PostgreSqlSchemaHealthCheck implements; interfaces only. -->
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" />
 		<PackageReference Include="Npgsql" />
 	</ItemGroup>
 

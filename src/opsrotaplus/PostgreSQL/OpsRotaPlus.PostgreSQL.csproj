@@ -16,6 +16,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<!-- IHealthChecksBuilder, for the opt-in schema health check. -->
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
 		<!-- The schema version check runs as a hosted service. -->
 		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
 	</ItemGroup>
