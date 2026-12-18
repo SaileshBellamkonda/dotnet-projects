@@ -105,7 +105,7 @@ public sealed partial class MailUtilsTests
 	#region ExtractValidEmailAddresses - Comprehensive Negative Test Suite
 
 	/// <summary>
-	/// Comprehensive test for various invalid email formats that should be rejected.
+	/// Various invalid email formats that must be rejected.
 	/// </summary>
 	[Theory]
 	[InlineData("@example.com")] // Missing local part

@@ -101,7 +101,7 @@ public sealed partial class WorkflowApiSecurityTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Entrypoint_ForAHubRestrictedCallerAtItsOwnHub_StillReportsTheOperationAuthorized()
 	{
-		// Exercises the entrypoint probe's own resource fix specifically. The outer request already proves this
+		// Exercises the resource that the entrypoint probe passes. The outer request already proves this
 		// caller may reach hub-b (framework-supplied AuthorizationMiddleware always resolves the real resource).
 		// Without passing http as the resource to the inner per-policy probe too, HubRequirement can never
 		// resolve this route's taskHub there and fails closed for every hub-restricted caller - reporting

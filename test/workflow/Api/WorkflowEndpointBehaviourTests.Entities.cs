@@ -34,7 +34,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task GetEntity_LeadingAtIsOptional_ButOnlyOne()
 	{
-		// "@foo" and "foo" address the same entity; "@@foo" is a DIFFERENT one whose name is "@foo" -- which Format
+		// "@foo" and "foo" address the same entity; "@@foo" is a DIFFERENT one whose name is "@foo", which Format
 		// rejects. TrimStart would have aliased all three together.
 		FakeWorkflowStore store = new() { Entity = new WorkflowEntityMetadata { InstanceId = "@counter@k", LastModifiedTime = DateTime.UtcNow } };
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
@@ -95,7 +95,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 	public async Task GetEntityBacklog_ReachesItsOwnHandler_NotGetEntityMisreadingBacklogAsTheKey()
 	{
 		// The routing-precedence claim this route depends on: "/entities/{entityName}/backlog/{*entityKey}" and
-		// "/entities/{entityName}/{*entityKey}" genuinely overlap in shape (both GET) — a request for
+		// "/entities/{entityName}/{*entityKey}" genuinely overlap in shape (both GET). A request for
 		// ".../counter/backlog/k" could just as easily be read as GetEntity with entityKey="backlog/k". Proven,
 		// not assumed: this asserts the store's entity-read path (Entity/LastEntityInstanceId) was NOT exercised,
 		// while the backlog path was.
@@ -260,7 +260,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task ApplyEntityCleanup_NoBody_Is400_AndDeletesNothing()
 	{
-		// An absent body used to mean "delete every empty entity, no idle window, no cap". It means nothing now: the ids a
+		// An absent body does not mean "delete every empty entity, no idle window, no cap": the ids a
 		// caller reviewed are required, so one that sends nothing is refused rather than guessed for.
 		FakeWorkflowStore store = new() { EmptyEntities = ["@e@1", "@e@2"] };
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
@@ -306,7 +306,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task ApplyEntityCleanup_AnEmptyIdList_Is400_AndDeletesNothing()
 	{
-		// An empty list used to be a valid way to ask for nothing. It is refused now: a caller with nothing reviewed has
+		// An empty list is not a valid way to ask for nothing: a caller with nothing reviewed has
 		// nothing to apply, and the refusal says so instead of answering 200 with an empty list.
 		FakeWorkflowStore store = new() { EmptyEntities = ["@e@1", "@e@2"] };
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());

@@ -155,7 +155,7 @@ public sealed partial class WorkflowDispatcherTests
 
 		Assert.False(bodyRan);
 
-		// No actions, so no completion is invented for a turn that never happened — but the batch is still
+		// No actions, so no completion is invented for a turn that never happened, but the batch is still
 		// checkpointed, so its messages are consumed exactly once rather than redelivered forever.
 		Assert.DoesNotContain(request.ReplayState.NewEvents, e => e is ExecutionCompletedRecord);
 		Assert.Null(request.NewExecution);

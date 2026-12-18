@@ -33,7 +33,7 @@ public sealed partial class WorkflowClientTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task WaitForCompletionAsync_KeepsWaitingOnEveryNonTerminalStatus(WorkflowStatus nonTerminal)
 	{
-		// Suspended in particular is easy to mistake for terminal — it is a pause, and the workflow resumes.
+		// Suspended in particular is easy to mistake for terminal: it is a pause, and the workflow resumes.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		FakeStore store = new();
 		store.States.Enqueue(Snapshot("inst-1", "exec-1", nonTerminal));
@@ -52,7 +52,7 @@ public sealed partial class WorkflowClientTests
 	{
 		// The subtlety a rewrite loses. A superseded execution stays ContinuedAsNew forever, so re-reading the
 		// caller's original execution id each iteration spins until timeout. Once a generation reports
-		// ContinuedAsNew the client must follow the instance, not that generation — and must keep following it,
+		// ContinuedAsNew the client must follow the instance, not that generation, and must keep following it,
 		// because a chained workflow continues as new more than once.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		FakeStore store = new();

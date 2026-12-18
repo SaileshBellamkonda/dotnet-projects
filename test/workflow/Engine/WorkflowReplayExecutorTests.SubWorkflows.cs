@@ -11,7 +11,7 @@ public sealed partial class WorkflowReplayExecutorTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void Execute_TwoSubWorkflowsAwaitedWithWhenAll_ScheduleBothInOneTurn()
 	{
-		// Task.WhenAll must observe both CreateSubWorkflow calls before suspending -- neither await inside
+		// Task.WhenAll must observe both CreateSubWorkflow calls before suspending, neither await inside
 		// Task.WhenAll's argument list may block scheduling the one after it, or a fan-out of sibling sub-workflows
 		// would serialize one turn at a time instead of starting together.
 		WorkflowReplayState state = StartedState();
@@ -60,7 +60,7 @@ public sealed partial class WorkflowReplayExecutorTests
 		CompleteWorkflowAction completion = Assert.IsType<CompleteWorkflowAction>(Assert.Single(actions));
 		Assert.Equal(WorkflowStatus.Completed, completion.Status);
 		// Task.WhenAll preserves the caller's own array order (a, b) regardless of which child's completion the
-		// history lists first -- the out-of-order completions above (b's before a's) prove that.
+		// history lists first, the out-of-order completions above (b's before a's) prove that.
 		Assert.Equal("a-result,b-result", completion.Result);
 	}
 

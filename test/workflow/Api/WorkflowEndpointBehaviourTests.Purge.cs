@@ -16,7 +16,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 	public async Task PurgeSingleInstance_TargetsByInstanceId_NotByATimeWindow()
 	{
 		// A time window with no instance-id predicate could delete a DIFFERENT instance created at the same moment
-		// while reporting success -- and an empty status list means "no status filter", so it would purge a running
+		// while reporting success, and an empty status list means "no status filter", so it would purge a running
 		// one too. The filter must name the instance.
 		FakeWorkflowStore store = new() { Snapshot = SampleSnapshot(), PurgeCount = 1 };
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
@@ -31,7 +31,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 		Assert.NotNull(store.LastPurgeFilter);
 		Assert.Equal(["target-1"], store.LastPurgeFilter.InstanceIds);
 
-		// An EMPTY status list would reach SQL as NULL, which the procedure reads as "no status filter" -- so it
+		// An EMPTY status list would reach SQL as NULL, which the procedure reads as "no status filter", so it
 		// would purge a RUNNING instance and destroy the history its next turn replays from. The set must be named.
 		Assert.NotEmpty(store.LastPurgeFilter.RuntimeStatus);
 		Assert.DoesNotContain(WorkflowStatus.Running, store.LastPurgeFilter.RuntimeStatus);
@@ -87,7 +87,7 @@ public sealed partial class WorkflowEndpointBehaviourTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task PurgeByFilter_EmptyStatusList_Is400_AndNeverReachesTheStore()
 	{
-		// An empty RuntimeStatus reaches SQL as NULL, which the procedure reads as "no status filter" -- so an
+		// An empty RuntimeStatus reaches SQL as NULL, which the procedure reads as "no status filter", so an
 		// empty list here would purge RUNNING instances. The store must never even see the request.
 		FakeWorkflowStore store = new() { PurgeCount = 999 };
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());

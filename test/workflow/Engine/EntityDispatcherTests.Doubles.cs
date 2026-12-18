@@ -23,7 +23,7 @@ public sealed partial class EntityDispatcherTests
 	}
 
 	/// <summary>Captures every correlation scope a dispatcher pushes, for <see cref="Batch_PushesACorrelationScopeCarryingInstanceAndExecutionId"/>.</summary>
-	/// <remarks>Snapshots under lock on read, not just on write — a still-in-flight background write can otherwise race a test enumerating the live list.</remarks>
+	/// <remarks>Snapshots under lock on read, not just on write; a still-in-flight background write can otherwise race a test enumerating the live list.</remarks>
 	private sealed class CapturingLogger : ILogger
 	{
 		private readonly List<IReadOnlyDictionary<string, object?>> _scopes = [];

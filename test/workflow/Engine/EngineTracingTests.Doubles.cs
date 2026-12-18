@@ -9,7 +9,7 @@ public sealed partial class EngineTracingTests
 {
 	/// <summary>Captures every span one <see cref="ActivitySource"/> completes.</summary>
 	/// <remarks>
-	/// Filters on source <em>reference</em>, not name — an <see cref="ActivityListener"/> is process-global and test
+	/// Filters on source <em>reference</em>, not name; an <see cref="ActivityListener"/> is process-global and test
 	/// classes run concurrently, so a name filter would capture other classes' spans. <c>Sample</c> must return
 	/// <see cref="ActivitySamplingResult.AllData"/> or <c>StartActivity</c> returns <see langword="null"/> and
 	/// nothing is recorded at all.
@@ -66,7 +66,7 @@ public sealed partial class EngineTracingTests
 	/// <summary>The narrowest store that lets a client call be observed: it keeps what was written and refuses everything else.</summary>
 	/// <remarks>
 	/// Every member the client does not touch throws rather than returning a default, so this fake can never make a
-	/// test pass by quietly doing nothing — the same shape <c>WorkflowClientTests</c>' own fake uses.
+	/// test pass by quietly doing nothing, the same shape <c>WorkflowClientTests</c>' own fake uses.
 	/// </remarks>
 	private sealed class RecordingStore : IWorkflowStore
 	{

@@ -57,7 +57,7 @@ public sealed partial class WorkflowStoreBindingTests
 		/// <summary>Gets the pools this fake has been asked to claim from, in order.</summary>
 		/// <remarks>
 		/// Recorded rather than ignored. Entity and workflow work are queued separately, so a binding that asked
-		/// for the wrong pool would claim work it cannot run — and a fake that discarded the argument would let
+		/// for the wrong pool would claim work it cannot run, and a fake that discarded the argument would let
 		/// that ship green.
 		/// </remarks>
 		public List<WorkflowWorkItemKind> ClaimedKinds { get; } = [];

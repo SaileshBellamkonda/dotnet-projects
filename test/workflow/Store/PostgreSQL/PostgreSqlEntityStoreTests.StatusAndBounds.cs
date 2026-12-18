@@ -14,7 +14,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 	/// </summary>
 	/// <remarks>
 	/// The deterministic alternative to a hopeful <c>Task.Delay</c> before asserting a concurrent call is
-	/// genuinely blocked, not just slow — the test container has no other concurrent activity, so any waiting
+	/// genuinely blocked, not just slow; the test container has no other concurrent activity, so any waiting
 	/// lock observed here is the one the test itself provoked.
 	/// </remarks>
 	[Fact]

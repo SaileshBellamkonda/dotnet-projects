@@ -63,7 +63,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 	public async Task GetEntity_OrdinaryWorkflowInstance_ReturnsNull()
 	{
 		// An instance id with no second '@' is a workflow by the generated column's own rule, even carrying the
-		// exists token — so the entity facet must not see it.
+		// exists token, so the entity facet must not see it.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		string instanceId = $"@notanentity-{Guid.NewGuid():N}";
 		await SeedEntityAsync(instanceId, state: """{"value":1}""", exists: true).ConfigureAwait(true);
@@ -206,7 +206,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task QueryEntities_TamperedContinuationToken_ThrowsTheStoresOwnExceptionType()
 	{
-		// A token arrives from outside the process, so a mangled one is an input error rather than a bug — and it
+		// A token arrives from outside the process, so a mangled one is an input error rather than a bug, and it
 		// must not surface as a raw FormatException from the codec.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 

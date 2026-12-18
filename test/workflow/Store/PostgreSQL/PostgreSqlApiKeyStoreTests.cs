@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Store;
 
 /// <summary>
 /// Proves <see cref="PostgreSqlApiKeyStore"/> — and, through it, the four <c>WORKFLOW.*_API_KEY*</c> routines in
-/// the <c>workflow</c> scripts — against a real PostgreSQL container: the database receives and keeps only a MAC under the
+/// the <c>workflow</c> scripts, against a real PostgreSQL container: the database receives and keeps only a MAC under the
 /// application's pepper and never the raw key, validation round-trips correctly and respects hub isolation, and
 /// revocation is both effective and reported against an unknown key.
 /// </summary>

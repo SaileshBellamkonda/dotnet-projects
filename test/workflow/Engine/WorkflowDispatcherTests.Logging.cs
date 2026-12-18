@@ -23,11 +23,11 @@ public sealed partial class WorkflowDispatcherTests
 		Assert.Contains(logger.Entries, e => e.EventId.Id == 1202 && e.Message.Contains("TestWorkflow", StringComparison.Ordinal));
 		Assert.Contains(logger.Entries, e => e.EventId.Id == 1203 && e.Message.Contains("completed", StringComparison.Ordinal));
 
-		// Every entry above was written while the scope DispatchScope pushes was active — the whole point of
+		// Every entry above was written while the scope DispatchScope pushes was active, the whole point of
 		// pushing {InstanceId, ExecutionId} once per batch rather than threading the ids through every call site.
 		// A brand-new instance's claim carries no confirmed ExecutionId of its own yet (that only exists inside
 		// the ExecutionStarted record its NewMessages carry), so the scope's value is whatever the work item
-		// itself reports — asserted against that field directly rather than the "exec-1" the history event uses.
+		// itself reports; asserted against that field directly rather than the "exec-1" the history event uses.
 		IReadOnlyDictionary<string, object?> scope = Assert.Single(logger.Scopes);
 		Assert.Equal("inst-1", scope["InstanceId"]);
 		Assert.Equal(workItem.ExecutionId, scope["ExecutionId"]);
@@ -41,7 +41,7 @@ public sealed partial class WorkflowDispatcherTests
 		CapturingLogger logger = new();
 
 		// Task.FromException, not a synchronous throw: the executor only converts an already-faulted body Task
-		// into a Failed completion (WorkflowReplayExecutor.Execute's IsFaulted branch) — a throw that escapes
+		// into a Failed completion (WorkflowReplayExecutor.Execute's IsFaulted branch), a throw that escapes
 		// Execute() synchronously instead propagates out of the dispatcher entirely and is never checkpointed.
 		ScriptedWorkflowDefinition definition = new((_, _) => Task.FromException<string?>(new InvalidOperationException("boom")));
 
@@ -55,7 +55,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Dispatch_CorruptedHistory_LogsBatchDiscarded()
 	{
-		// Same DR-1 scenario as CorruptedHistory_AcksWithEmptyCheckpointRatherThanThrowing — the workflow body
+		// Same DR-1 scenario as CorruptedHistory_AcksWithEmptyCheckpointRatherThanThrowing, the workflow body
 		// never runs, so this is the only path that can reach WorkflowBatchDiscarded rather than a turn outcome.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		CapturingLogger logger = new();
@@ -77,7 +77,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Dispatch_RewindAtTerminalInstance_LogsTurnRewound()
 	{
-		// Same scenario as RewindAloneAtTerminalInstance_IsNotDropped — a rewind's own branch checkpoints and
+		// Same scenario as RewindAloneAtTerminalInstance_IsNotDropped, a rewind's own branch checkpoints and
 		// returns before the per-generation loop, so it needs its own log assertion rather than sharing 1203/1204.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		CapturingLogger logger = new();
@@ -104,7 +104,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Dispatch_GetStatusThrows_TurnStillCheckpoints()
 	{
-		// A throwing custom-status hook is a workflow-author bug in an optional, non-deterministic callback -- it
+		// A throwing custom-status hook is a workflow-author bug in an optional, non-deterministic callback, it
 		// must not fail the whole turn the way an unhandled exception from the body itself would.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		CapturingLogger logger = new();

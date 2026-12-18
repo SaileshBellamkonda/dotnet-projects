@@ -13,7 +13,7 @@ public sealed partial class RegexMatchingRuleTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void RegexRule_ShouldReturnTrue_WhenParsedFromObjectFormWithInputAndPattern_UsingParsedRule()
 	{
-		// Object-form: the operator value is {"input": ..., "pattern": ...} — no array wrapper
+		// Object-form: the operator value is {"input": ..., "pattern": ...}, no array wrapper
 		JsonLogicRule rule = JsonLogic.Parse(JsonNode.Parse(
 					"""
 					{ "~=": { "input": { "var": "input" }, "pattern": "^a.*e$" } }
@@ -28,7 +28,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — "apple" matches "^a.*e$" with the default IgnoreCase
+		// result: true, "apple" matches "^a.*e$" with the default IgnoreCase
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -51,7 +51,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — "APPLE" matches "^a.*e$" with explicit IgnoreCase
+		// result: true, "APPLE" matches "^a.*e$" with explicit IgnoreCase
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -74,7 +74,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — case-sensitive match does not match uppercase input
+		// result: false, case-sensitive match does not match uppercase input
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -115,7 +115,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: true — "apple" matches "^a.*e$" (default IgnoreCase)
+		// result: true, "apple" matches "^a.*e$" (default IgnoreCase)
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
@@ -136,7 +136,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: false — case-sensitive match fails for uppercase input
+		// result: false, case-sensitive match fails for uppercase input
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
@@ -183,7 +183,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — "apple" matches "^a.*e$" via the "regex" alias
+		// result: true, "apple" matches "^a.*e$" via the "regex" alias
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -204,7 +204,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: true — "APPLE" matches "^a.*e$" with default IgnoreCase via "regex" alias
+		// result: true, "APPLE" matches "^a.*e$" with default IgnoreCase via "regex" alias
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
@@ -225,7 +225,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: false — case-sensitive match via "regex" alias fails for different case
+		// result: false, case-sensitive match via "regex" alias fails for different case
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());

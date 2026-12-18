@@ -13,7 +13,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task ContinueAsNew_ProducesNewExecutionSeedAndExactlyOneCheckpointCall()
 	{
-		// A single checkpoint per whole dispatched batch, not per generation — verified by asserting
+		// A single checkpoint per whole dispatched batch, not per generation: verified by asserting
 		// the checkpoint recorder saw exactly one call even though the workflow continued-as-new.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		ScriptedWorkflowDefinition definition = new((context, input) =>
@@ -50,7 +50,7 @@ public sealed partial class WorkflowDispatcherTests
 	{
 		// Without a cap this would spin forever; it must fail loudly and bounded instead.
 		// With a cap of 1, exactly one transition (generation 1 -> generation 2) is allowed; generation 2's own
-		// attempt at a second transition is rejected, so generation 2 itself ends Failed rather than continuing —
+		// attempt at a second transition is rejected, so generation 2 itself ends Failed rather than continuing,
 		// it is still the last generation created (a coherent, real execution whose first turn already failed),
 		// not a generation that silently never existed.
 		CancellationToken ct = TestContext.Current.CancellationToken;
@@ -88,8 +88,8 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task ContinueAsNewChainCapFailure_EventIdDoesNotCollideWithTaskIdsFromEarlierTurns()
 	{
-		// Advisor should-verify: a chain-cap failure's EventId is assigned by the SAME per-execution, monotonically-
-		// increasing nextTaskId counter used for every other action — reconstructed by replaying this execution's
+		// A chain-cap failure's EventId is assigned by the SAME per-execution, monotonically-
+		// increasing nextTaskId counter used for every other action, reconstructed by replaying this execution's
 		// own past history before any new action gets an id, so it can never collide with an id an earlier turn
 		// already consumed. (A collision within a single turn is structurally impossible regardless: WorkflowReplayExecutor
 		// only calls CompleteWorkflow once every open task has resolved, so a turn can never produce both a
