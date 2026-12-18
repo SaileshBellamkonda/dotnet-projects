@@ -440,9 +440,12 @@ the features that do not exist.
   `nettiller.lease.lost` counter and the lost-lease path of `DeviceSessionLease` run only with a coordinator over a lease
   store (`UseLeaseStore`, `UseInMemoryLeaseStore` or `UsePostgreSqlLeaseStore`) or one you supply
   ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
-- **There is no contract version.** A package binds to the public API of the `NetTiller.Core` it was built for: one built
-  for another release fails when a method is bound or at its next build, and the version range of its package reference
-  is the guard ([section 2](02a-layering-and-feature-model.md#the-feature-model)).
+- **The contract version is a guard, not a compatibility check.** A package binds to the public API of the
+  `NetTiller.Core` it was built for. A package that calls `FeatureOperations.RequireContract` is reported at start when it
+  was built for another contract (`CoreContract.Current`, 1 for the whole 3.x line). A package that does not call it
+  is not checked, and one that calls a member an older core lacks fails with the runtime's missing-method error. The
+  version range of the package reference stays the first guard
+  ([section 2](02a-layering-and-feature-model.md#the-contract-a-package-was-built-for)).
 
 ### 15.8 Native AOT and trimming
 

@@ -314,6 +314,15 @@ implementations), all below `src/nettiller`, and every `Workflow/Steps` and `DTF
 those folders the rule is kept by convention and by the tests that run on `ManualTimeProvider`
 ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)).
 
+#### A change that breaks the public surface of Core raises the contract
+
+`CoreContract.Current` is the number that a package built outside this repository compares with the one it was built
+for (`FeatureOperations.RequireContract`). A change that breaks the public surface of `NetTiller.Core` raises it, in the
+same change as the new major version; an addition does not. It stays 1 for the whole 3.x line.
+
+**Enforced by** `CoreContractTests.Current_IsOne`, which makes a change of the value a deliberate edit. That a change
+breaks the surface is judged at review.
+
 #### Nothing in the core or the protocols uses reflection
 
 `NetTiller.Core`, the protocol and driver packages, `NetTiller.Profiles`, the governance packages, `NetTiller.Health`,

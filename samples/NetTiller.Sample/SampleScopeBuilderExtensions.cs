@@ -112,6 +112,7 @@ public static class SampleScopeBuilderExtensions
 	public static IGovernanceBuilder AddSampleWriteGate(this IGovernanceBuilder scope)
 	{
 		ArgumentNullException.ThrowIfNull(scope);
+		FeatureOperations.RequireContract(scope, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		return scope.AddSessionWriteGate<LoopbackWriteGate>();
 	}
@@ -132,6 +133,7 @@ public static class SampleScopeBuilderExtensions
 	public static IGovernanceBuilder AddSampleConnectionGuard(this IGovernanceBuilder scope)
 	{
 		ArgumentNullException.ThrowIfNull(scope);
+		FeatureOperations.RequireContract(scope, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		return scope.AddConnectionGuard<LoopbackConnectionGuard>();
 	}

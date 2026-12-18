@@ -172,6 +172,7 @@ public static class ContosoGovernanceExtensions
     public static IGovernanceBuilder AddContosoAuditSink(this IGovernanceBuilder scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
+        FeatureOperations.RequireContract(scope, OWNER, 1);   // the NetTiller contract this package was built for
 
         // False when the item is there already, so that a second call registers nothing.
         if (FeatureOperations.Add(scope, OWNER, FeatureSeams.GOVERNANCE, "contoso-audit", FeatureScope.Container))
@@ -199,6 +200,20 @@ A package picks its own feature key. Two registrations under one key count as on
 ignored without a word. `FeatureRecording.Effective(builder)` lists the features in force while the host is still being
 configured, and `RecordFeature` and `RecordFinding` write a record or finding directly, for what these four methods do
 not cover. The [feature-verb contract](02c-third-party-package-and-standalone-guarantee.md#checking-a-feature-verb) checks that a verb called twice changes nothing.
+
+#### The contract a package was built for
+
+`CoreContract.Current` is the contract of the `NetTiller.Core` that is loaded. It rises only with a breaking change
+of the public surface of the core, which takes a new major version, so it is 1 for the whole 3.x line. A package states the
+contract it was built for in each verb a host can call, as a literal or a constant of its own next to its owner:
+`FeatureOperations.RequireContract(builder, OWNER, 1)`. A call with the loaded contract does nothing. Any other value is a
+problem of the features that names the package and both contracts, recorded once for each package on the seam `contract`,
+so the host fails at start. A package never passes `CoreContract.Current`, which would always match.
+
+The guard covers a package built for another contract of a core that has it. A package that calls a member the loaded core
+lacks fails with the runtime's missing-method error, which can come before the guard runs, so the version range of the
+package reference stays the first guard. The packages of this repository do not call it: they are built with the core and
+shipped in one version range. `NetTiller.Sample` shows the call.
 
 #### The four verbs
 

@@ -6,7 +6,8 @@
 namespace GoldBull.NetTiller.Sample;
 
 /// <summary>
-/// The one place where the verbs of the sample write to the feature log: it keeps a verb idempotent and records what the verb did, with the owner of the sample.
+/// The one place where the verbs of the sample write to the feature log: it keeps a verb idempotent and records what the verb did, with the owner of the sample. A claim also states the contract the sample was built for; a
+/// verb that claims nothing states it itself.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,6 +33,7 @@ internal static class SampleFeatures
 	internal static bool TryClaim(IFeatureBuilder builder, string seam, string key, FeatureScope scope, params ReadOnlySpan<ServiceDescriptor> registrations)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
+		FeatureOperations.RequireContract(builder, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		ClaimedItem item = new(seam, key, scope, scope == FeatureScope.Container ? null : builder.Name);
 		foreach (ServiceDescriptor descriptor in builder.Services)

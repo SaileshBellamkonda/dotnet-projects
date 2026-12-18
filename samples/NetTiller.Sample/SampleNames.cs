@@ -20,6 +20,9 @@ public static class SampleNames
 	/// <summary>The owner that every verb of the sample records: the full name of the assembly that declares the verbs.</summary>
 	public const string OWNER = "GoldBull.NetTiller.Sample";
 
+	/// <summary>The contract of NetTiller.Core that the sample was built for, which its verbs state with <see cref="FeatureOperations.RequireContract"/>: a constant of the sample, compiled into it, and never read from the loaded NetTiller.Core.</summary>
+	internal const int BUILT_FOR_CONTRACT = 1;
+
 	/// <summary>The name of the platform that the sample registers, which is the key of its driver in the feature catalog.</summary>
 	public const string PLATFORM = SamplePlatform.NAME;
 

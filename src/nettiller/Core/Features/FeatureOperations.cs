@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 namespace GoldBull.NetTiller.Core.Features;
 
 /// <summary>
@@ -24,7 +26,7 @@ namespace GoldBull.NetTiller.Core.Features;
 /// </para>
 /// <para>
 /// <see cref="Select"/>, <see cref="Add"/>, <see cref="Remove"/> and <see cref="Update"/> are public so that a package writes its verbs on the same operations as the verbs of NetTiller.Core, with its own owner constant and its own registrations,
-/// and does not wrap a verb of the core that records the core as the owner.
+/// and does not wrap a verb of the core that records the core as the owner. Such a verb also states the contract it was built for with <see cref="RequireContract"/>.
 /// <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{TStore}(INetTillerBuilder, string, Func{IServiceProvider, TStore})"/> records the owner it is given, so a package writes the verb of its lease store on it. A verb that has a remark of its own writes it with <see cref="FeatureRecording.RecordFinding{TBuilder}"/>, and a verb that has to know what is in force at
 /// registration reads it with <see cref="FeatureRecording.Effective"/>. What only the verbs of the core use stays internal: the selection of a default group, the update of an implementation that is always there, the keys of implementation types,
 /// the helpers that write a record without asking the log, and the reports.
@@ -53,6 +55,9 @@ public static class FeatureOperations
 
 	/// <summary>The finding of a call of the whole container that a keyed builder made.</summary>
 	internal const string APPLIES_TO_EVERY_DOMAIN = "The call belongs to the whole container, so it applies to every credential domain, not only to the one of this builder.";
+
+	// The seam of the finding of the contract guard. It is no seam of FeatureSeams: nothing is selected or added on it.
+	private const string CONTRACT_SEAM = "contract";
 
 	/// <summary>Selects the implementation of an exclusive seam, replacing the previous selection.</summary>
 	/// <param name="builder">The builder the verb was called on.</param>
@@ -360,6 +365,41 @@ public static class FeatureOperations
 		ArgumentNullException.ThrowIfNull(type);
 
 		return FeatureLog.For(builder.Services).ClaimKey(seam, FeatureNames.OfType(kind, type), type);
+	}
+
+	/// <summary>Reports a package that was built for another contract of NetTiller.Core than the one that is loaded, so that it fails the start of the host by name instead of failing later.</summary>
+	/// <param name="builder">The builder the verb of the package was called on, the root builder or a scope builder.</param>
+	/// <param name="owner">The owner of the package: the full name of the assembly that defines the verb, as for <see cref="Select"/>.</param>
+	/// <param name="builtForContract">The contract the package was built for: a literal or a constant of the package, not <see cref="CoreContract.Current"/>, which is the value of the loaded NetTiller.Core.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="owner"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><paramref name="owner"/> is not a feature name (<see cref="FeatureNames.IsValidName"/>).</exception>
+	/// <remarks>
+	/// <para>
+	/// A call with <see cref="CoreContract.Current"/> does nothing. Any other value records a problem of the features on the seam <c>contract</c> under the key and owner <paramref name="owner"/>, once for each package
+	/// however many of its verbs call the guard, so the validation of <see cref="NetTillerOptions"/> fails and names the package and both contracts.
+	/// </para>
+	/// <para>
+	/// The guard covers a package built for another contract of a NetTiller.Core that has this method. A package that calls a member the loaded NetTiller.Core lacks fails with the missing-method error of the runtime, which
+	/// can come before the guard runs, so the version range of the package reference stays the first guard.
+	/// </para>
+	/// </remarks>
+	public static void RequireContract(IFeatureBuilder builder, string owner, int builtForContract)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		FeatureNames.Require(owner, nameof(owner));
+
+		if (builtForContract == CoreContract.Current)
+		{
+			return;
+		}
+
+		string text = string.Create(CultureInfo.InvariantCulture,
+			$"The package '{owner}' was built for NetTiller contract {builtForContract}; the loaded NetTiller.Core is contract {CoreContract.Current}. Use a version of the package that is built for it.");
+		bool reported = FeatureLog.ForWriting(builder.Services).Findings.Any(finding => finding.Seam == CONTRACT_SEAM && finding.Text == text);
+		if (!reported)
+		{
+			_ = builder.RecordFinding(CONTRACT_SEAM, owner, FeatureSeverity.Problem, text, owner);
+		}
 	}
 
 	private static void Check(IFeatureBuilder builder, string owner, string seam, string key)
