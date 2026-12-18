@@ -106,6 +106,9 @@ General code quality follows the `dotnet:csharp` skill. This repository adds the
 ### Visibility and Registration
 
 - Infrastructure implementations are `internal`.
+- A public class is `sealed`, unless it is designed for inheritance and listed with its reason in `SealedClassRules`
+  (`test/architecture`): unsealing a class later breaks no caller, sealing one does. Abstract and static classes, records
+  and exceptions are not listed.
 - NetTiller features register as verbs on its feature builders, not as `Add{Feature}` service extensions:
   [the NetTiller feature model](../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model).
 - Where log methods live: [the logging notes](logging.md#16-where-log-methods-live).

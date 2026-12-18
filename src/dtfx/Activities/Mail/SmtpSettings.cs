@@ -34,7 +34,7 @@ namespace GoldBull.DTFx.Activities.Mail;
 /// <seealso cref="SmtpClient"/>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc5321">RFC 5321: Simple Mail Transfer Protocol</seealso>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc3207">RFC 3207: SMTP Service Extension for Secure SMTP over Transport Layer Security</seealso>
-public class SmtpSettings
+public sealed class SmtpSettings
 {
 	/// <summary>
 	/// Gets or sets the SMTP server hostname or IP address.
