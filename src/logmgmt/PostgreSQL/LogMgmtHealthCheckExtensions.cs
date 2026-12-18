@@ -37,9 +37,7 @@ public static class LogMgmtHealthCheckExtensions
 		return builder.Add(new HealthCheckRegistration(
 			name,
 			provider => new PostgreSqlSchemaHealthCheck(
-				string.IsNullOrWhiteSpace(serviceKey)
-					? provider.GetRequiredService<NpgsqlDataSource>()
-					: provider.GetRequiredKeyedService<NpgsqlDataSource>(serviceKey),
+				provider.GetRequiredKeyedService<NpgsqlDataSource>(string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey),
 				"logging",
 				SchemaVersionCheck.REQUIRED_VERSION),
 			failureStatus: null,

@@ -37,9 +37,7 @@ public static class OpsRotaPlusHealthCheckExtensions
 		return builder.Add(new HealthCheckRegistration(
 			name,
 			provider => new PostgreSqlSchemaHealthCheck(
-				string.IsNullOrWhiteSpace(serviceKey)
-					? provider.GetRequiredService<NpgsqlDataSource>()
-					: provider.GetRequiredKeyedService<NpgsqlDataSource>(serviceKey),
+				provider.GetRequiredKeyedService<NpgsqlDataSource>(string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey),
 				"opsrotaplus",
 				SchemaVersionCheck.REQUIRED_VERSION),
 			failureStatus: null,

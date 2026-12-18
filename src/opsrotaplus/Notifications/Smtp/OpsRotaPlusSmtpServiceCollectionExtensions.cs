@@ -54,30 +54,19 @@ public static class OpsRotaPlusSmtpServiceCollectionExtensions
 	{
 		// The data annotations of the options (for example [Required]) are enforced when the options are read and, in a host, when it starts.
 		serviceDescriptors.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusSmtpOptions>, OpsRotaPlusSmtpOptionsValidator>());
-		_ = serviceDescriptors.AddOptions<OpsRotaPlusSmtpOptions>(string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey).ValidateOnStart();
+		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
+		_ = serviceDescriptors.AddOptions<OpsRotaPlusSmtpOptions>(optionsName).ValidateOnStart();
 
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusEmailNotificationService>(key, (sp, _) =>
 		{
-			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusEmailNotificationService>(serviceKey, (sp, _) =>
-			{
-				IOptionsMonitor<OpsRotaPlusSmtpOptions> smtpOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSmtpOptions>>();
-				OpsRotaPlusSmtpOptions smtpOptions = smtpOptionsMonitor.Get(serviceKey);
-				ILogger<OpsRotaPlusEmailNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusEmailNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusEmailNotificationService(smtpOptions, logger, redactorProvider);
-			});
-		}
-		else
-		{
-			serviceDescriptors.TryAddSingleton<IOpsRotaPlusEmailNotificationService>(sp =>
-			{
-				IOptionsMonitor<OpsRotaPlusSmtpOptions> smtpOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSmtpOptions>>();
-				OpsRotaPlusSmtpOptions smtpOptions = smtpOptionsMonitor.CurrentValue;
-				ILogger<OpsRotaPlusEmailNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusEmailNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusEmailNotificationService(smtpOptions, logger, redactorProvider);
-			});
-		}
+			IOptionsMonitor<OpsRotaPlusSmtpOptions> smtpOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSmtpOptions>>();
+			OpsRotaPlusSmtpOptions smtpOptions = smtpOptionsMonitor.Get(optionsName);
+			ILogger<OpsRotaPlusEmailNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusEmailNotificationService>>();
+			IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
+			return new OpsRotaPlusEmailNotificationService(smtpOptions, logger, redactorProvider);
+		});
 
 		return serviceDescriptors;
 	}

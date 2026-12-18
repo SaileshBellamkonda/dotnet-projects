@@ -78,34 +78,19 @@ public static class DTFxActivitiesDataDurableTaskWorkerBuilderExtensions
 		// Ensure the builder argument is not null
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+
+		// The default instance keeps IOptions<DatabaseOptions>, which never reloads.
+		builder.Services.TryAddKeyedTransient<IDatabaseActivities>(key, (provider, _) =>
 		{
-			// Register a keyed transient for IDatabaseActivities using the provided serviceKey.
-			builder.Services.TryAddKeyedTransient<IDatabaseActivities>(serviceKey, (a, _) =>
-			{
-				// Resolve options monitor for the specific service key
-				IOptionsMonitor<DatabaseOptions> optionsSnap = a.GetRequiredService<IOptionsMonitor<DatabaseOptions>>();
-				DatabaseOptions databaseOptions = optionsSnap.Get(serviceKey);
-				// Resolve logger and optional meter factory
-				ILogger<DatabaseActivities> logger = a.GetRequiredService<ILogger<DatabaseActivities>>();
-				IMeterFactory? meterFactory = a.GetService<IMeterFactory>();
-				// Instantiate DatabaseActivities with resolved dependencies
-				return new DatabaseActivities(databaseOptions, logger, meterFactory);
-			});
-		}
-		else
-		{
-			// Register a transient for IDatabaseActivities without a service key.
-			builder.Services.TryAddTransient<IDatabaseActivities>(a =>
-			{
-				// Resolve options, logger, and optional meter factory
-				IOptions<DatabaseOptions> databaseOptions = a.GetRequiredService<IOptions<DatabaseOptions>>();
-				ILogger<DatabaseActivities> logger = a.GetRequiredService<ILogger<DatabaseActivities>>();
-				IMeterFactory? meterFactory = a.GetService<IMeterFactory>();
-				// Instantiate DatabaseActivities with resolved dependencies
-				return new DatabaseActivities(databaseOptions.Value, logger, meterFactory);
-			});
-		}
+			DatabaseOptions databaseOptions = key is null
+				? provider.GetRequiredService<IOptions<DatabaseOptions>>().Value
+				: provider.GetRequiredService<IOptionsMonitor<DatabaseOptions>>().Get(key);
+			ILogger<DatabaseActivities> logger = provider.GetRequiredService<ILogger<DatabaseActivities>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new DatabaseActivities(databaseOptions, logger, meterFactory);
+		});
 
 		// Register all activities annotated in IDatabaseActivities interface for automatic discovery
 		return builder.AddAnnotatedActivitiesFromInterface<IDatabaseActivities>(serviceKey);

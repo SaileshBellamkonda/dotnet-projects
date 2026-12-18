@@ -55,32 +55,20 @@ public static class OpsRotaPlusAzureNotificationHubsServiceCollectionExtensions
 	{
 		// The data annotations of the options (for example [Required]) are enforced when the options are read and, in a host, when it starts.
 		serviceDescriptors.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusAzureNotificationHubsOptions>, OpsRotaPlusAzureNotificationHubsOptionsValidator>());
-		_ = serviceDescriptors.AddOptions<OpsRotaPlusAzureNotificationHubsOptions>(string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey).ValidateOnStart();
+		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
+		_ = serviceDescriptors.AddOptions<OpsRotaPlusAzureNotificationHubsOptions>(optionsName).ValidateOnStart();
 
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusPushNotificationService>(key, (sp, _) =>
 		{
-			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusPushNotificationService>(serviceKey, (sp, _) =>
-			{
-				IOptionsMonitor<OpsRotaPlusAzureNotificationHubsOptions> hubOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusAzureNotificationHubsOptions>>();
-				OpsRotaPlusAzureNotificationHubsOptions hubOptions = hubOptionsMonitor.Get(serviceKey);
-				INotificationHubClient notificationHubClient = NotificationHubClient.CreateClientFromConnectionString(hubOptions.ConnectionString, hubOptions.HubName);
-				ILogger<OpsRotaPlusPushNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusPushNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusPushNotificationService(notificationHubClient, logger, redactorProvider);
-			});
-		}
-		else
-		{
-			serviceDescriptors.TryAddSingleton<IOpsRotaPlusPushNotificationService>(sp =>
-			{
-				IOptionsMonitor<OpsRotaPlusAzureNotificationHubsOptions> hubOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusAzureNotificationHubsOptions>>();
-				OpsRotaPlusAzureNotificationHubsOptions hubOptions = hubOptionsMonitor.CurrentValue;
-				INotificationHubClient notificationHubClient = NotificationHubClient.CreateClientFromConnectionString(hubOptions.ConnectionString, hubOptions.HubName);
-				ILogger<OpsRotaPlusPushNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusPushNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusPushNotificationService(notificationHubClient, logger, redactorProvider);
-			});
-		}
+			IOptionsMonitor<OpsRotaPlusAzureNotificationHubsOptions> hubOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusAzureNotificationHubsOptions>>();
+			OpsRotaPlusAzureNotificationHubsOptions hubOptions = hubOptionsMonitor.Get(optionsName);
+			INotificationHubClient notificationHubClient = NotificationHubClient.CreateClientFromConnectionString(hubOptions.ConnectionString, hubOptions.HubName);
+			ILogger<OpsRotaPlusPushNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusPushNotificationService>>();
+			IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
+			return new OpsRotaPlusPushNotificationService(notificationHubClient, logger, redactorProvider);
+		});
 
 		return serviceDescriptors;
 	}

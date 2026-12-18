@@ -57,44 +57,27 @@ public static class WorkflowStepsSshWorkerBuilderExtensions
 			.Validate(static options => !string.IsNullOrWhiteSpace(options.Username), "SshOptions.Username is required.")
 			.ValidateOnStart();
 
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			builder.Services.TryAddTransient<ISshSteps>(provider =>
-			{
-				IOptions<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptions<SshOptions>>();
-				ILogger<SshSteps>? logger = provider.GetService<ILogger<SshSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SshSteps(sshOptionsSnapshot.Value, logger, meterFactory);
-			});
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 
-			builder.Services.TryAddTransient<ISftpSteps>(provider =>
-			{
-				IOptions<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptions<SshOptions>>();
-				ILogger<SftpSteps>? logger = provider.GetService<ILogger<SftpSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SftpSteps(sshOptionsSnapshot.Value, logger, meterFactory);
-			});
-		}
-		else
-		{
-			builder.Services.TryAddKeyedTransient<ISshSteps>(serviceKey, (provider, _) =>
-			{
-				IOptionsMonitor<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptionsMonitor<SshOptions>>();
-				SshOptions sshOptions = sshOptionsSnapshot.Get(serviceKey);
-				ILogger<SshSteps>? logger = provider.GetService<ILogger<SshSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SshSteps(sshOptions, logger, meterFactory);
-			});
+		// The default instance keeps IOptions<SshOptions>, which never reloads.
+		SshOptions ReadOptions(IServiceProvider provider) => key is null
+			? provider.GetRequiredService<IOptions<SshOptions>>().Value
+			: provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(key);
 
-			builder.Services.TryAddKeyedTransient<ISftpSteps>(serviceKey, (provider, _) =>
-			{
-				IOptionsMonitor<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptionsMonitor<SshOptions>>();
-				SshOptions sshOptions = sshOptionsSnapshot.Get(serviceKey);
-				ILogger<SftpSteps>? logger = provider.GetService<ILogger<SftpSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SftpSteps(sshOptions, logger, meterFactory);
-			});
-		}
+		builder.Services.TryAddKeyedTransient<ISshSteps>(key, (provider, _) =>
+		{
+			ILogger<SshSteps>? logger = provider.GetService<ILogger<SshSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new SshSteps(ReadOptions(provider), logger, meterFactory);
+		});
+
+		builder.Services.TryAddKeyedTransient<ISftpSteps>(key, (provider, _) =>
+		{
+			ILogger<SftpSteps>? logger = provider.GetService<ILogger<SftpSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new SftpSteps(ReadOptions(provider), logger, meterFactory);
+		});
 
 		// AddAnnotatedStepsFromInterface is per-interface, so both must be registered with the worker builder; the
 		// second call's return value is the one that carries both registrations forward.

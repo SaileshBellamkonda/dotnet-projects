@@ -111,34 +111,20 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 		string? serviceKey = null,
 		string? npgsqlDataSourceServiceKey = null)
 	{
-		if (!string.IsNullOrWhiteSpace(serviceKey)
-			&& !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+
+		if (dataSourceKey is null)
 		{
-			services.TryAddKeyedSingleton<ILogRepository>(serviceKey, (sp, _) =>
-			{
-				NpgsqlDataSource dataSource = sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey);
-				ILogger<LogRepository> logger = sp.GetRequiredService<ILogger<LogRepository>>();
-				return new LogRepository(dataSource, logger);
-			});
-		}
-		else if (string.IsNullOrWhiteSpace(serviceKey)
-			&& !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			services.TryAddSingleton<ILogRepository>(sp =>
-			{
-				NpgsqlDataSource dataSource = sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey);
-				ILogger<LogRepository> logger = sp.GetRequiredService<ILogger<LogRepository>>();
-				return new LogRepository(dataSource, logger);
-			});
-		}
-		else if (!string.IsNullOrWhiteSpace(serviceKey)
-			&& string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			services.TryAddKeyedSingleton<ILogRepository, LogRepository>(serviceKey);
+			// Registered by type, so that a host that validates its services on build sees the dependencies.
+			services.TryAddKeyedSingleton<ILogRepository, LogRepository>(key);
 		}
 		else
 		{
-			services.TryAddSingleton<ILogRepository, LogRepository>();
+			services.TryAddKeyedSingleton<ILogRepository>(key, (sp, _) => new LogRepository(
+				sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+				sp.GetRequiredService<ILogger<LogRepository>>()));
 		}
 
 		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);

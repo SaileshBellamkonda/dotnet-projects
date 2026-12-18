@@ -100,35 +100,21 @@ public static class WorkflowStorePostgreSQLServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configureOptions);
 
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.Configure(configureOptions);
-		}
-		else
-		{
-			services.Configure(serviceKey, configureOptions);
-		}
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
 
-		if (!string.IsNullOrWhiteSpace(serviceKey) && !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			services.TryAddKeyedSingleton(serviceKey, (sp, key) => CreateStore(sp, sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey), sp.GetRequiredService<IOptionsMonitor<PostgreSqlWorkflowStoreOptions>>().Get((string)key!), serviceKey));
-			services.TryAddKeyedSingleton<IWorkflowStore>(serviceKey, (sp, key) => sp.GetRequiredKeyedService<PostgreSqlWorkflowStore>(key));
-		}
-		else if (string.IsNullOrWhiteSpace(serviceKey) && !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			services.TryAddSingleton(sp => CreateStore(sp, sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey), sp.GetRequiredService<IOptions<PostgreSqlWorkflowStoreOptions>>().Value, serviceKey: null));
-			services.TryAddSingleton<IWorkflowStore>(sp => sp.GetRequiredService<PostgreSqlWorkflowStore>());
-		}
-		else if (!string.IsNullOrWhiteSpace(serviceKey) && string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			services.TryAddKeyedSingleton(serviceKey, (sp, key) => CreateStore(sp, sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IOptionsMonitor<PostgreSqlWorkflowStoreOptions>>().Get((string)key!), serviceKey));
-			services.TryAddKeyedSingleton<IWorkflowStore>(serviceKey, (sp, key) => sp.GetRequiredKeyedService<PostgreSqlWorkflowStore>(key));
-		}
-		else
-		{
-			services.TryAddSingleton(sp => CreateStore(sp, sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IOptions<PostgreSqlWorkflowStoreOptions>>().Value, serviceKey: null));
-			services.TryAddSingleton<IWorkflowStore>(sp => sp.GetRequiredService<PostgreSqlWorkflowStore>());
-		}
+		// Configure with a null name would configure every named instance.
+		services.Configure(key ?? Options.DefaultName, configureOptions);
+		// The default instance keeps IOptions<PostgreSqlWorkflowStoreOptions>, which never reloads.
+		services.TryAddKeyedSingleton(key, (sp, _) => CreateStore(
+			sp,
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			key is null
+				? sp.GetRequiredService<IOptions<PostgreSqlWorkflowStoreOptions>>().Value
+				: sp.GetRequiredService<IOptionsMonitor<PostgreSqlWorkflowStoreOptions>>().Get(key),
+			key));
+		services.TryAddKeyedSingleton<IWorkflowStore>(key, (sp, _) => sp.GetRequiredKeyedService<PostgreSqlWorkflowStore>(key));
 
 		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);
 

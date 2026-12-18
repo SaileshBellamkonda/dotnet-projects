@@ -68,47 +68,31 @@ public static class OpsRotaPlusVonageServiceCollectionExtensions
 		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
 		_ = serviceDescriptors.AddOptions<OpsRotaPlusVonageOptions>(optionsName).ValidateOnStart();
 
-		TryAddService<IOpsRotaPlusPhoneCallNotificationService>(serviceDescriptors, serviceKey, optionsName, static (sp, vonageOptions) => new OpsRotaPlusPhoneCallNotificationService(
-			CreateVoiceVonageClient(vonageOptions),
-			vonageOptions,
-			sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
-			sp.GetService<IRedactorProvider>()));
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		OpsRotaPlusVonageOptions ReadOptions(IServiceProvider provider) => provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusVonageOptions>>().Get(optionsName);
 
-		TryAddService<IOpsRotaPlusSmsNotificationService>(serviceDescriptors, serviceKey, optionsName, static (sp, vonageOptions) => new OpsRotaPlusSmsNotificationService(
-			CreateSmsVonageClient(vonageOptions),
-			vonageOptions,
-			sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
-			sp.GetService<IRedactorProvider>()));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusPhoneCallNotificationService>(key, (sp, _) =>
+		{
+			OpsRotaPlusVonageOptions vonageOptions = ReadOptions(sp);
+			return new OpsRotaPlusPhoneCallNotificationService(
+				CreateVoiceVonageClient(vonageOptions),
+				vonageOptions,
+				sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
+				sp.GetService<IRedactorProvider>());
+		});
+
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSmsNotificationService>(key, (sp, _) =>
+		{
+			OpsRotaPlusVonageOptions vonageOptions = ReadOptions(sp);
+			return new OpsRotaPlusSmsNotificationService(
+				CreateSmsVonageClient(vonageOptions),
+				vonageOptions,
+				sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
+				sp.GetService<IRedactorProvider>());
+		});
 
 		return serviceDescriptors;
-	}
-
-	/// <summary>
-	/// Registers <typeparamref name="TService"/> as a singleton, keyed when <paramref name="serviceKey"/> is given, so the keyed and the unkeyed
-	/// registration are built the same way.
-	/// </summary>
-	/// <typeparam name="TService">The notification service contract.</typeparam>
-	/// <param name="services">The collection to register on.</param>
-	/// <param name="serviceKey">The service key, or <see langword="null"/> or white space for an unkeyed registration.</param>
-	/// <param name="optionsName">The name of the options the service reads.</param>
-	/// <param name="factory">Creates the service from the provider and those options.</param>
-	private static void TryAddService<TService>(
-		IServiceCollection services,
-		string? serviceKey,
-		string optionsName,
-		Func<IServiceProvider, OpsRotaPlusVonageOptions, TService> factory)
-		where TService : class
-	{
-		Func<IServiceProvider, TService> create = sp => factory(sp, sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusVonageOptions>>().Get(optionsName));
-
-		if (!string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.TryAddKeyedSingleton<TService>(serviceKey, (sp, _) => create(sp));
-		}
-		else
-		{
-			services.TryAddSingleton(create);
-		}
 	}
 
 	/// <summary>

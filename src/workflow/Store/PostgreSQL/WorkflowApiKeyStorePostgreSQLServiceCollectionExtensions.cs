@@ -79,18 +79,11 @@ public static class WorkflowApiKeyStorePostgreSQLServiceCollectionExtensions
 
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PostgreSqlApiKeyStoreOptions>, PostgreSqlApiKeyStoreOptionsValidator>());
 
-		if (string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			services.TryAddSingleton<IWorkflowApiKeyStore>(sp => new PostgreSqlApiKeyStore(
-				sp.GetRequiredService<NpgsqlDataSource>(),
-				sp.GetRequiredService<IOptions<PostgreSqlApiKeyStoreOptions>>().Value));
-		}
-		else
-		{
-			services.TryAddSingleton<IWorkflowApiKeyStore>(sp => new PostgreSqlApiKeyStore(
-				sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey),
-				sp.GetRequiredService<IOptions<PostgreSqlApiKeyStoreOptions>>().Value));
-		}
+		// A null key is the unkeyed data source.
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+		services.TryAddSingleton<IWorkflowApiKeyStore>(sp => new PostgreSqlApiKeyStore(
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			sp.GetRequiredService<IOptions<PostgreSqlApiKeyStoreOptions>>().Value));
 
 		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);
 

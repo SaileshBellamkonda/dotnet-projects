@@ -71,62 +71,46 @@ public static class OpsRotaPlusSinchServiceCollectionExtensions
 		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
 		_ = serviceDescriptors.AddOptions<OpsRotaPlusSinchOptions>(optionsName).ValidateOnStart();
 
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		OpsRotaPlusSinchOptions ReadOptions(IServiceProvider provider) => provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusSinchOptions>>().Get(optionsName);
+
 		// One client for each registration, shared by the SMS and the phone call service. SinchClient is not disposable.
-		ClientKey clientKey = new(string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey);
+		ClientKey clientKey = new(key);
 		serviceDescriptors.TryAddKeyedSingleton<ISinchClient>(clientKey, (sp, _) =>
 			CreateSinchClient(sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSinchOptions>>().Get(optionsName)));
 
-		TryAddService<IOpsRotaPlusPhoneCallNotificationService>(serviceDescriptors, serviceKey, optionsName, (sp, sinchOptions) => new OpsRotaPlusPhoneCallNotificationService(
-			sp.GetRequiredKeyedService<ISinchClient>(clientKey),
-			sinchOptions,
-			sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
-			sp.GetService<IRedactorProvider>()));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusPhoneCallNotificationService>(key, (sp, _) =>
+		{
+			OpsRotaPlusSinchOptions sinchOptions = ReadOptions(sp);
+			return new OpsRotaPlusPhoneCallNotificationService(
+				sp.GetRequiredKeyedService<ISinchClient>(clientKey),
+				sinchOptions,
+				sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
+				sp.GetService<IRedactorProvider>());
+		});
 
 		// The one service class sends and looks up the status, so both contracts are built the same way.
-		Func<IServiceProvider, OpsRotaPlusSinchOptions, OpsRotaPlusSmsNotificationService> createSmsService = (sp, sinchOptions) => new OpsRotaPlusSmsNotificationService(
-			sp.GetRequiredKeyedService<ISinchClient>(clientKey),
-			sinchOptions,
-			sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
-			sp.GetService<IRedactorProvider>());
+		Func<IServiceProvider, object?, OpsRotaPlusSmsNotificationService> createSmsService = (sp, _) =>
+		{
+			OpsRotaPlusSinchOptions sinchOptions = ReadOptions(sp);
+			return new OpsRotaPlusSmsNotificationService(
+				sp.GetRequiredKeyedService<ISinchClient>(clientKey),
+				sinchOptions,
+				sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
+				sp.GetService<IRedactorProvider>());
+		};
 		// The status service goes in only together with the send service of this vendor: when another vendor's send service already holds the key,
 		// a status lookup of this vendor would be asked about message ids that it never sent.
 		bool sendServiceTaken = serviceDescriptors.Any(descriptor => descriptor.ServiceType == typeof(IOpsRotaPlusSmsNotificationService)
-			&& Equals(descriptor.ServiceKey, string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey));
-		TryAddService<IOpsRotaPlusSmsNotificationService>(serviceDescriptors, serviceKey, optionsName, createSmsService);
+			&& Equals(descriptor.ServiceKey, key));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSmsNotificationService>(key, createSmsService);
 		if (!sendServiceTaken)
 		{
-			TryAddService<IOpsRotaPlusSmsStatusService>(serviceDescriptors, serviceKey, optionsName, createSmsService);
+			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSmsStatusService>(key, createSmsService);
 		}
 
 		return serviceDescriptors;
-	}
-
-	/// <summary>
-	/// Registers <typeparamref name="TService"/> as a singleton, keyed when <paramref name="serviceKey"/> is given, so the keyed and the unkeyed
-	/// registration are built the same way.
-	/// </summary>
-	/// <typeparam name="TService">The notification service contract.</typeparam>
-	/// <param name="services">The collection to register on.</param>
-	/// <param name="serviceKey">The service key, or <see langword="null"/> or white space for an unkeyed registration.</param>
-	/// <param name="optionsName">The name of the options the service reads.</param>
-	/// <param name="factory">Creates the service from the provider and those options.</param>
-	private static void TryAddService<TService>(
-		IServiceCollection services,
-		string? serviceKey,
-		string optionsName,
-		Func<IServiceProvider, OpsRotaPlusSinchOptions, TService> factory)
-		where TService : class
-	{
-		Func<IServiceProvider, TService> create = sp => factory(sp, sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSinchOptions>>().Get(optionsName));
-
-		if (!string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.TryAddKeyedSingleton<TService>(serviceKey, (sp, _) => create(sp));
-		}
-		else
-		{
-			services.TryAddSingleton(create);
-		}
 	}
 
 	/// <summary>

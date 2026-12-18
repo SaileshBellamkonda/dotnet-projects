@@ -150,4 +150,25 @@ public sealed class SshActivitiesRegistrationTests
 		Assert.Null(provider.GetService<ISshActivities>());
 		Assert.Null(provider.GetService<ISftpActivities>());
 	}
+
+	/// <summary>
+	/// Verifies which options instance the services read: the default one without a service key, the one of the key with it.
+	/// </summary>
+	/// <param name="serviceKey">The service key of the registration, or <see langword="null"/> for none.</param>
+	[Theory]
+	[InlineData(null)]
+	[InlineData(SERVICE_KEY)]
+	public void AddSshActivities_ReadsTheOptionsOfItsOwnRegistration(string? serviceKey)
+	{
+		// Arrange: reading the other instance fails
+		ServiceCollection services = [];
+		string otherName = serviceKey is null ? SERVICE_KEY : Microsoft.Extensions.Options.Options.DefaultName;
+		services.AddOptions<SshOptions>(otherName).Validate(static _ => false);
+		new RecordingWorkerBuilder(services).AddSshActivities(serviceKey);
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		// Act and Assert
+		Assert.NotNull(provider.GetRequiredKeyedService<ISshActivities>(serviceKey));
+		Assert.NotNull(provider.GetRequiredKeyedService<ISftpActivities>(serviceKey));
+	}
 }

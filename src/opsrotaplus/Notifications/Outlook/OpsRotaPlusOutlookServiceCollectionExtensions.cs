@@ -61,38 +61,26 @@ public static class OpsRotaPlusOutlookServiceCollectionExtensions
 	{
 		// The data annotations of the options (for example [Required]) are enforced when the options are read and, in a host, when it starts.
 		serviceDescriptors.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusOutlookOptions>, OpsRotaPlusOutlookOptionsValidator>());
-		_ = serviceDescriptors.AddOptions<OpsRotaPlusOutlookOptions>(string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey).ValidateOnStart();
+		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
+		_ = serviceDescriptors.AddOptions<OpsRotaPlusOutlookOptions>(optionsName).ValidateOnStart();
+
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 
 		// The container owns the client, because the factory below creates it: it is disposed with the container.
-		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
-		ClientKey clientKey = new(string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey);
+		ClientKey clientKey = new(key);
 		serviceDescriptors.TryAddKeyedSingleton<GraphServiceClient>(clientKey, (sp, _) =>
 			CreateGraphServiceClient(sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusOutlookOptions>>().Get(optionsName)));
 
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusEmailNotificationService>(key, (sp, _) =>
 		{
-			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusEmailNotificationService>(serviceKey, (sp, _) =>
-			{
-				IOptionsMonitor<OpsRotaPlusOutlookOptions> outlookOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusOutlookOptions>>();
-				OpsRotaPlusOutlookOptions outlookOptions = outlookOptionsMonitor.Get(serviceKey);
-				GraphServiceClient graphServiceClient = sp.GetRequiredKeyedService<GraphServiceClient>(clientKey);
-				ILogger<OpsRotaPlusEmailNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusEmailNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusEmailNotificationService(graphServiceClient, outlookOptions, logger, redactorProvider);
-			});
-		}
-		else
-		{
-			serviceDescriptors.TryAddSingleton<IOpsRotaPlusEmailNotificationService>(sp =>
-			{
-				IOptionsMonitor<OpsRotaPlusOutlookOptions> outlookOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusOutlookOptions>>();
-				OpsRotaPlusOutlookOptions outlookOptions = outlookOptionsMonitor.CurrentValue;
-				GraphServiceClient graphServiceClient = sp.GetRequiredKeyedService<GraphServiceClient>(clientKey);
-				ILogger<OpsRotaPlusEmailNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusEmailNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusEmailNotificationService(graphServiceClient, outlookOptions, logger, redactorProvider);
-			});
-		}
+			IOptionsMonitor<OpsRotaPlusOutlookOptions> outlookOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusOutlookOptions>>();
+			OpsRotaPlusOutlookOptions outlookOptions = outlookOptionsMonitor.Get(optionsName);
+			GraphServiceClient graphServiceClient = sp.GetRequiredKeyedService<GraphServiceClient>(clientKey);
+			ILogger<OpsRotaPlusEmailNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusEmailNotificationService>>();
+			IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
+			return new OpsRotaPlusEmailNotificationService(graphServiceClient, outlookOptions, logger, redactorProvider);
+		});
 
 		return serviceDescriptors;
 	}

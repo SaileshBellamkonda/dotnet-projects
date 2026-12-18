@@ -70,21 +70,13 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 			_ = options.Configure(configure);
 		}
 
-		OpsRotaPlusDataOperations Create(IServiceProvider provider) => new(
-			string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey)
-				? provider.GetRequiredService<NpgsqlDataSource>()
-				: provider.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey),
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations>(key, (provider, _) => new OpsRotaPlusDataOperations(
+			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
 			provider.GetService<ILogger<OpsRotaPlusDataOperations>>(),
-			provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusPostgreSqlOptions>>().Get(optionsName));
-
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			serviceDescriptors.TryAddSingleton<IOpsRotaPlusDataOperations>(Create);
-		}
-		else
-		{
-			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations>(serviceKey, (provider, _) => Create(provider));
-		}
+			provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusPostgreSqlOptions>>().Get(optionsName)));
 
 		SchemaVersionCheck.Register(serviceDescriptors, npgsqlDataSourceServiceKey);
 

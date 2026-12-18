@@ -88,34 +88,19 @@ public static class WorkflowStepsDataWorkerBuilderExtensions
 			.Validate(static options => !string.IsNullOrWhiteSpace(options.ProviderName), "DatabaseOptions.ProviderName is required.")
 			.ValidateOnStart();
 
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+
+		// The default instance keeps IOptions<DatabaseOptions>, which never reloads.
+		builder.Services.TryAddKeyedTransient<IDatabaseSteps>(key, (provider, _) =>
 		{
-			// Register a keyed transient for IDatabaseSteps using the provided serviceKey.
-			builder.Services.TryAddKeyedTransient<IDatabaseSteps>(serviceKey, (a, _) =>
-			{
-				// Resolve options monitor for the specific service key
-				IOptionsMonitor<DatabaseOptions> optionsSnap = a.GetRequiredService<IOptionsMonitor<DatabaseOptions>>();
-				DatabaseOptions databaseOptions = optionsSnap.Get(serviceKey);
-				// Resolve logger and optional meter factory
-				ILogger<DatabaseSteps> logger = a.GetRequiredService<ILogger<DatabaseSteps>>();
-				IMeterFactory? meterFactory = a.GetService<IMeterFactory>();
-				// Instantiate DatabaseSteps with resolved dependencies
-				return new DatabaseSteps(databaseOptions, logger, meterFactory);
-			});
-		}
-		else
-		{
-			// Register a transient for IDatabaseSteps without a service key.
-			builder.Services.TryAddTransient<IDatabaseSteps>(a =>
-			{
-				// Resolve options, logger, and optional meter factory
-				IOptions<DatabaseOptions> databaseOptions = a.GetRequiredService<IOptions<DatabaseOptions>>();
-				ILogger<DatabaseSteps> logger = a.GetRequiredService<ILogger<DatabaseSteps>>();
-				IMeterFactory? meterFactory = a.GetService<IMeterFactory>();
-				// Instantiate DatabaseSteps with resolved dependencies
-				return new DatabaseSteps(databaseOptions.Value, logger, meterFactory);
-			});
-		}
+			DatabaseOptions databaseOptions = key is null
+				? provider.GetRequiredService<IOptions<DatabaseOptions>>().Value
+				: provider.GetRequiredService<IOptionsMonitor<DatabaseOptions>>().Get(key);
+			ILogger<DatabaseSteps> logger = provider.GetRequiredService<ILogger<DatabaseSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new DatabaseSteps(databaseOptions, logger, meterFactory);
+		});
 
 		// Register all steps annotated in IDatabaseSteps interface for automatic discovery
 		return builder.AddAnnotatedStepsFromInterface<IDatabaseSteps>(serviceKey);

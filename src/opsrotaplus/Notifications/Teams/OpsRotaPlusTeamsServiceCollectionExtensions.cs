@@ -64,39 +64,26 @@ public static class OpsRotaPlusTeamsServiceCollectionExtensions
 	{
 		// The data annotations of the options (for example [Required]) are enforced when the options are read and, in a host, when it starts.
 		serviceDescriptors.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusTeamsOptions>, OpsRotaPlusTeamsOptionsValidator>());
-		_ = serviceDescriptors.AddOptions<OpsRotaPlusTeamsOptions>(string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey).ValidateOnStart();
+		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
+		_ = serviceDescriptors.AddOptions<OpsRotaPlusTeamsOptions>(optionsName).ValidateOnStart();
 
 		string httpClientKey = string.IsNullOrWhiteSpace(serviceKey) ? DefaultKey : serviceKey;
 
 		// The factory's loggers write the request path, and a Teams webhook URL carries its secret token there.
 		serviceDescriptors.AddHttpClient(httpClientKey).RemoveAllLoggers();
 
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		serviceDescriptors.TryAddKeyedTransient<IOpsRotaPlusTeamsNotificationService>(key, (sp, _) =>
 		{
-			serviceDescriptors.TryAddKeyedTransient<IOpsRotaPlusTeamsNotificationService>(serviceKey, (sp, _) =>
-			{
-				IHttpClientFactory httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
-				HttpClient httpClient = httpClientFactory.CreateClient(httpClientKey);
-				IOptionsMonitor<OpsRotaPlusTeamsOptions> teamsOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusTeamsOptions>>();
-				OpsRotaPlusTeamsOptions teamsOptions = teamsOptionsMonitor.Get(serviceKey);
-				ILogger<OpsRotaPlusTeamsNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusTeamsNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusTeamsNotificationService(httpClient, teamsOptions, logger, redactorProvider);
-			});
-		}
-		else
-		{
-			serviceDescriptors.TryAddTransient<IOpsRotaPlusTeamsNotificationService>(sp =>
-			{
-				IHttpClientFactory httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
-				HttpClient httpClient = httpClientFactory.CreateClient(httpClientKey);
-				IOptionsMonitor<OpsRotaPlusTeamsOptions> teamsOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusTeamsOptions>>();
-				OpsRotaPlusTeamsOptions teamsOptions = teamsOptionsMonitor.CurrentValue;
-				ILogger<OpsRotaPlusTeamsNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusTeamsNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusTeamsNotificationService(httpClient, teamsOptions, logger, redactorProvider);
-			});
-		}
+			IHttpClientFactory httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
+			HttpClient httpClient = httpClientFactory.CreateClient(httpClientKey);
+			IOptionsMonitor<OpsRotaPlusTeamsOptions> teamsOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusTeamsOptions>>();
+			OpsRotaPlusTeamsOptions teamsOptions = teamsOptionsMonitor.Get(optionsName);
+			ILogger<OpsRotaPlusTeamsNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusTeamsNotificationService>>();
+			IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
+			return new OpsRotaPlusTeamsNotificationService(httpClient, teamsOptions, logger, redactorProvider);
+		});
 
 		return serviceDescriptors;
 	}

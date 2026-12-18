@@ -71,18 +71,19 @@ public static class WorkflowStoreHttpServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configureOptions);
 
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.Configure(configureOptions);
-			services.TryAddSingleton(sp => CreateStore(sp.GetRequiredService<IOptions<HttpWorkflowStoreOptions>>().Value, configureClient, sp.GetService<IMeterFactory>()));
-			services.TryAddSingleton<IWorkflowStore>(sp => sp.GetRequiredService<HttpWorkflowStore>());
-		}
-		else
-		{
-			services.Configure(serviceKey, configureOptions);
-			services.TryAddKeyedSingleton(serviceKey, (sp, key) => CreateStore(sp.GetRequiredService<IOptionsMonitor<HttpWorkflowStoreOptions>>().Get((string)key!), configureClient, sp.GetService<IMeterFactory>()));
-			services.TryAddKeyedSingleton<IWorkflowStore>(serviceKey, (sp, key) => sp.GetRequiredKeyedService<HttpWorkflowStore>(key));
-		}
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+
+		// Configure with a null name would configure every named instance.
+		services.Configure(key ?? Options.DefaultName, configureOptions);
+		// The default instance keeps IOptions<HttpWorkflowStoreOptions>, which never reloads.
+		services.TryAddKeyedSingleton(key, (sp, _) => CreateStore(
+			key is null
+				? sp.GetRequiredService<IOptions<HttpWorkflowStoreOptions>>().Value
+				: sp.GetRequiredService<IOptionsMonitor<HttpWorkflowStoreOptions>>().Get(key),
+			configureClient,
+			sp.GetService<IMeterFactory>()));
+		services.TryAddKeyedSingleton<IWorkflowStore>(key, (sp, _) => sp.GetRequiredKeyedService<HttpWorkflowStore>(key));
 
 		return services;
 	}
