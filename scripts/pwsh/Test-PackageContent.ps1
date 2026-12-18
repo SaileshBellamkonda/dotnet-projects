@@ -5,7 +5,7 @@
 
 <#
 .SYNOPSIS
-	Package content check: opens the packed .nupkg files and fails when a file that package-content.json lists is missing or empty, when a package has no read-me or no icon, or when a GoldBull assembly has no PDB.
+	Package content check: opens the packed .nupkg files and fails when a file that package-content.json lists is missing or empty, when a package has no read-me, icon, license or product tag, or when a GoldBull assembly has no PDB.
 
 .DESCRIPTION
 	The UI packages carry files that nothing compiles: fonts and their licence files, style sheets, scripts, the MSBuild files that make a consumer serve them, the font
@@ -18,6 +18,9 @@
 	- The list names a read-me and the package lacks it, or its .nuspec does not declare it.
 	- In any package of the directory, listed or not: the .nuspec declares no read-me, or the package lacks the one it declares, or it is empty.
 	- In any package of the directory, listed or not: the .nuspec does not declare the icon package-icon.png (the logo of the repository), or the package lacks it, or it is empty.
+	- In any package of the directory, listed or not: the .nuspec declares no license expression 'MIT' (a license file is not one).
+	- In any package of the directory, listed or not: the package lacks LICENSE at its root, or it is empty.
+	- In any package of the directory, listed or not: the .nuspec tags lack 'GoldBull', or hold no tag besides it.
 	- In any package of the directory, listed or not: a lib/**/GoldBull.*.dll or analyzers/**/GoldBull.*.dll has no .pdb of the same name beside it, or the .pdb is empty.
 	Symbols ship in the package (portable PDB, no symbol package). A third-party assembly and a satellite assembly (*.resources.dll, which has no PDB) are not checked.
 
@@ -90,6 +93,10 @@ function Read-Manifest {
 # The entry, and the .nuspec value, of the icon that every package carries.
 $iconEntry = 'package-icon.png';
 
+# PackageMetadataRuleTests pins the same identifier to the title of the LICENSE file.
+$licenseExpression = 'MIT';
+$licenseEntry = 'LICENSE';
+
 # Everything a package must hold: its listed files and, where the list names one, its read-me.
 function Get-RequiredFiles {
 	param([Parameter(Mandatory)]$Expected)
@@ -102,7 +109,7 @@ function Get-RequiredFiles {
 	return $files;
 }
 
-# Reads the id and the declared read-me and icon from the .nuspec of a package, and the length of each of its entries.
+# Reads the id and the declared read-me, icon, license and tags from the .nuspec of a package, and the length of each of its entries.
 function Read-Package {
 	param([Parameter(Mandatory)][string]$Path)
 
@@ -137,7 +144,13 @@ function Read-Package {
 		$readme = $document.SelectSingleNode("$metadata/*[local-name()='readme']");
 		$icon = $document.SelectSingleNode("$metadata/*[local-name()='icon']");
 
+		$license = $document.SelectSingleNode("$metadata/*[local-name()='license']");
+		$tags = $document.SelectSingleNode("$metadata/*[local-name()='tags']");
+
 		return [pscustomobject]@{
+			LicenseType = $(if ($null -ne $license) { $license.GetAttribute('type') } else { '' });
+			License = $(if ($null -ne $license) { $license.InnerText.Trim() } else { '' });
+			Tags = @(if ($null -ne $tags) { $tags.InnerText -split '[;\s]+' | Where-Object { $_ } });
 			Id = $(if ($null -ne $id) { $id.InnerText.Trim() } else { '' });
 			Readme = $(if ($null -ne $readme) { $readme.InnerText.Trim() } else { '' });
 			Icon = $(if ($null -ne $icon) { $icon.InnerText.Trim() } else { '' });
@@ -206,6 +219,9 @@ function Invoke-Check {
 	$before = $problems.Count;
 	$readmes = [System.Collections.Generic.List[string]]::new();
 	$icons = [System.Collections.Generic.List[string]]::new();
+	$licenses = [System.Collections.Generic.List[string]]::new();
+	$licenseFiles = [System.Collections.Generic.List[string]]::new();
+	$tagLists = [System.Collections.Generic.List[string]]::new();
 	foreach ($archive in @($archives | Sort-Object -Property Name)) {
 		$package = Read-Package -Path $archive.FullName;
 
@@ -223,6 +239,21 @@ function Invoke-Check {
 		}
 		elseif (-not $package.Entries.ContainsKey($iconEntry) -or $package.Entries[$iconEntry] -eq 0) {
 			$icons.Add("$($package.Id): the icon '$iconEntry' is missing or empty");
+		}
+
+		if ($package.LicenseType -cne 'expression' -or $package.License -cne $licenseExpression) {
+			$licenses.Add("$($package.Id): the .nuspec declares no license expression '$licenseExpression'");
+		}
+
+		if (-not $package.Entries.ContainsKey($licenseEntry) -or $package.Entries[$licenseEntry] -eq 0) {
+			$licenseFiles.Add("$($package.Id): the package lacks $licenseEntry");
+		}
+
+		if ($package.Tags -cnotcontains 'GoldBull') {
+			$tagLists.Add("$($package.Id): the tags lack 'GoldBull'");
+		}
+		elseif (@($package.Tags | Where-Object { $_ -cne 'GoldBull' }).Count -eq 0) {
+			$tagLists.Add("$($package.Id): the tags hold only 'GoldBull'");
 		}
 
 		foreach ($name in @($package.Entries.Keys | Sort-Object)) {
@@ -259,6 +290,27 @@ function Invoke-Check {
 		$problems.AddRange($icons);
 	}
 
+	if ($licenses.Count -eq 0) {
+		$passed.Add("ok   $($archives.Count) package(s) declare the license expression '$licenseExpression'");
+	}
+	else {
+		$problems.AddRange($licenses);
+	}
+
+	if ($licenseFiles.Count -eq 0) {
+		$passed.Add("ok   $($archives.Count) package(s) hold $licenseEntry");
+	}
+	else {
+		$problems.AddRange($licenseFiles);
+	}
+
+	if ($tagLists.Count -eq 0) {
+		$passed.Add("ok   $($archives.Count) package(s) have the tag 'GoldBull' and another");
+	}
+	else {
+		$problems.AddRange($tagLists);
+	}
+
 	return [pscustomobject]@{ Problems = $problems; Passed = $passed };
 }
 
@@ -290,7 +342,12 @@ function New-FixturePackage {
 		# The read-me is one of -Files already, or is to be missing.
 		[switch]$NoReadmeEntry,
 		# The icon is one of -Files already, or is to be missing.
-		[switch]$NoIconEntry
+		[switch]$NoIconEntry,
+		[AllowEmptyString()][string]$LicenseType = 'expression',
+		[AllowEmptyString()][string]$License = $licenseExpression,
+		[AllowEmptyString()][string]$Tags = 'GoldBull fixture',
+		# The package is to lack LICENSE.
+		[switch]$NoLicenseEntry
 	)
 
 	if ($Readme -and -not $NoReadmeEntry -and $Files -cnotcontains $Readme) {
@@ -301,11 +358,17 @@ function New-FixturePackage {
 		$Files = @($Files) + $Icon;
 	}
 
+	if (-not $NoLicenseEntry -and $Files -cnotcontains $licenseEntry) {
+		$Files = @($Files) + $licenseEntry;
+	}
+
 	$archive = [System.IO.Compression.ZipFile]::Open((Join-Path $Directory "$Id.$Version.nupkg"), [System.IO.Compression.ZipArchiveMode]::Create);
 	try {
 		$declared = if ($Readme) { "<readme>$Readme</readme>" } else { '' };
 		$declaredIcon = if ($Icon) { "<icon>$Icon</icon>" } else { '' };
-		$nuspec = "<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>$Id</id><version>$Version</version>$declared$declaredIcon</metadata></package>";
+		$declaredLicense = if ($License) { "<license type=`"$LicenseType`">$License</license>" } else { '' };
+		$declaredTags = if ($Tags) { "<tags>$Tags</tags>" } else { '' };
+		$nuspec = "<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>$Id</id><version>$Version</version>$declared$declaredIcon$declaredLicense$declaredTags</metadata></package>";
 		Add-FixtureEntry -Archive $archive -Name "$Id.nuspec" -Content $nuspec;
 		foreach ($file in $Files) {
 			Add-FixtureEntry -Archive $archive -Name $file -Content $(if ($file -ceq $EmptyFile) { '' } else { 'x' });
@@ -428,6 +491,25 @@ function Invoke-SelfTest {
 			$directory = New-FixtureDirectory -Manifest $Manifest -Root $work;
 			New-FixturePackage -Directory $directory -Id 'GoldBull.Fixture.Icon' -Files @('other.txt') -Icon $iconCase['Icon'] -EmptyFile $iconCase['Empty'] -NoIconEntry:$iconCase['Omit'];
 			$cases.Add(@{ Name = $iconCase['Name']; Directory = $directory; Message = $iconCase['Message'] });
+		}
+
+		$noExpression = "the .nuspec declares no license expression '$licenseExpression'";
+		$metadataCases = @(
+			@{ Name = 'a package with the license expression, LICENSE and two tags passes'; Arguments = @{}; Message = '' },
+			@{ Name = 'a package that declares no license fails'; Arguments = @{ License = '' }; Message = $noExpression },
+			@{ Name = 'a package that declares a license file fails'; Arguments = @{ LicenseType = 'file'; License = $licenseEntry }; Message = $noExpression },
+			@{ Name = 'a package that declares another license fails'; Arguments = @{ License = 'Apache-2.0' }; Message = $noExpression },
+			@{ Name = 'a package without LICENSE fails'; Arguments = @{ NoLicenseEntry = $true }; Message = "the package lacks $licenseEntry" },
+			@{ Name = 'a package with an empty LICENSE fails'; Arguments = @{ EmptyFile = $licenseEntry }; Message = "the package lacks $licenseEntry" },
+			@{ Name = 'a package tagged GoldBull only fails'; Arguments = @{ Tags = 'GoldBull' }; Message = "the tags hold only 'GoldBull'" },
+			@{ Name = 'a package without the GoldBull tag fails'; Arguments = @{ Tags = 'fixture' }; Message = "the tags lack 'GoldBull'" },
+			@{ Name = 'a package without tags fails'; Arguments = @{ Tags = '' }; Message = "the tags lack 'GoldBull'" }
+		);
+		foreach ($metadataCase in $metadataCases) {
+			$directory = New-FixtureDirectory -Manifest $Manifest -Root $work;
+			$arguments = $metadataCase['Arguments'];
+			New-FixturePackage -Directory $directory -Id 'GoldBull.Fixture.Metadata' -Files @('other.txt') @arguments;
+			$cases.Add(@{ Name = $metadataCase['Name']; Directory = $directory; Message = $metadataCase['Message'] });
 		}
 
 		$cases.Add(@{ Name = 'a missing directory fails'; Directory = (Join-Path $work 'nowhere'); Message = 'does not exist' });
