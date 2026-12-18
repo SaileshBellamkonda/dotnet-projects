@@ -111,7 +111,7 @@ public sealed partial class UmbrellaTemplatesHostTests
 	}
 
 	/// <summary>
-	/// Verifies, with the owner's chain and the real verb, that <c>UseTextExtractTemplates</c> and an engine of a third party that reads only its own format and is given the pack of the Vyos package are a start-up problem in either order, and that the problem names the engine, the pack and the platform, once for each of the three names, so a host learns that nothing is served for any of them.
+	/// Verifies, with the chain of verbs and the real verb, that <c>UseTextExtractTemplates</c> and an engine of a third party that reads only its own format and is given the pack of the Vyos package are a start-up problem in either order, and that the problem names the engine, the pack and the platform, once for each of the three names, so a host learns that nothing is served for any of them.
 	/// </summary>
 	/// <param name="textExtractFirst">Whether TextExtract is registered before the engine of the third party.</param>
 	[Theory]

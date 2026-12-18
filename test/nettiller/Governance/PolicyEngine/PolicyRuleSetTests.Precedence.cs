@@ -67,7 +67,7 @@ public sealed partial class PolicyRuleSetTests
 	}
 
 	/// <summary>
-	/// Verifies the case that made the precedence a rule of safety: a denial on a command is not lifted by an allowance that has more conditions (a role and a device type), which a narrower allowance used to do.
+	/// Verifies the case that made the precedence a rule of safety: a denial on a command is not lifted by an allowance that has more conditions (a role and a device type), even though it is the narrower one.
 	/// </summary>
 	[Fact]
 	public void Decide_WithAMoreSpecificAllowance_NeverLiftsADenial()

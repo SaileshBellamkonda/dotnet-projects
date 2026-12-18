@@ -12,7 +12,7 @@ public sealed partial class DialogLoginStateMachineTests
 	/// <summary>
 	/// Verifies the race this region exists for: the device echoes the user name at once and prints the <c>Password:</c> prompt only after a gap
 	/// (a real <c>login</c> program asks PAM first). The echo alone matches nothing, but it is not a quiet channel either, so the login must keep
-	/// waiting and answer the prompt with the real password. Before the fix the loop sent an Enter right after the echo, which a real device takes as an
+	/// waiting and answer the prompt with the real password. A loop that sent an Enter right after the echo would give a real device an
 	/// empty password (the scripted device does the same). The gaps cover a gap shorter than the quiet period, a gap longer than it, and a gap near
 	/// the read timeout.
 	/// </summary>

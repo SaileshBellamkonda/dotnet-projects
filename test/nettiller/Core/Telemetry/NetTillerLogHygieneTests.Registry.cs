@@ -55,7 +55,7 @@ public sealed partial class NetTillerLogHygieneTests
 	}
 
 	/// <summary>
-	/// Verifies that the rows that named a transport, a management protocol or a family of protocols hold the one neutral phrase that says the block is free for a package, at the same ids as before.
+	/// Verifies that the rows that named a transport, a management protocol or a family of protocols hold the one neutral phrase that says the block is free for a package, at the same pinned ids.
 	/// </summary>
 	[Fact]
 	public void RowsOfThePackages_ThatOnceNamedAProtocol_AreReservedForPackages_AtTheSameIds()

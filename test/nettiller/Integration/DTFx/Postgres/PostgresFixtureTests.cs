@@ -118,8 +118,8 @@ public sealed partial class PostgresFixtureTests
 
 	/// <summary>
 	/// Verifies that an attempt that fails with a transient error after the step timeout has passed (the attempt is cut short by the limit and ends in the connection error) is reported as
-	/// the timeout, naming that error as the last one: the bug this guards against reported it as the bare error, so the same wait gave a different reason depending on whether the limit
-	/// passed during an attempt or during the pause after it (which made a test of the wait fail now and then on a busy machine).
+	/// the timeout, naming that error as the last one: reported as the bare error, the same wait would give a different reason depending on whether the limit
+	/// passed during an attempt or during the pause after it (and a test of the wait would fail now and then on a busy machine).
 	/// </summary>
 	[Fact]
 	public async Task WaitUntilReachableAsync_WhenAnAttemptFailsAfterTheTimeIsUp_ReportsTheTimeoutNamingTheLastError()

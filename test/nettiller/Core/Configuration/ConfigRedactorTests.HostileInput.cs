@@ -29,8 +29,8 @@ public sealed partial class ConfigRedactorTests
 	/// <summary>
 	/// Verifies that redaction stays idempotent for a line that the mask makes longer than the scan limit (the mask is longer than a short secret): a line of
 	/// about 2400 characters whose 600 secrets each grow from one character to the mask is far over 4096 characters afterwards, and it mentions a secret-like
-	/// word, so the first redaction masks it whole, as a second one would. Before, the first redaction returned the line with each value masked, and the second
-	/// masked it whole, so redacted text changed when it was redacted again.
+	/// word, so the first redaction masks it whole, as a second one would. A first redaction that returned the line with each value masked would let the second
+	/// mask it whole, so redacted text would change when redacted again.
 	/// </summary>
 	[Fact]
 	public void Redact_WhenMaskingGrowsALineBeyondTheScanLimit_MasksItWholeAndIsIdempotent()

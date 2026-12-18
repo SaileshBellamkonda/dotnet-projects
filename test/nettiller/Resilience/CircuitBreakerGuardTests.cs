@@ -262,7 +262,7 @@ public sealed partial class CircuitBreakerGuardTests
 
 	/// <summary>
 	/// Verifies the rule for a failure that shows the device answered: a login that the device refused (the kind is an authentication failure and the outcome says the device refused the credentials), a rejected host key or an authorization refusal (the device answered, whatever the outcome says about credentials) clears the count, as a connection does, so
-	/// two connect failures, one of them, and two more connect failures leave the circuit closed and the entry of the device is gone after it. The rule is one line of the guard, so a later ruling flips this test and the probe test below.
+	/// two connect failures, one of them, and two more connect failures leave the circuit closed and the entry of the device is gone after it. The rule is one line of the guard, so a change of that rule flips this test and the probe test below.
 	/// </summary>
 	/// <param name="kind">The failure kind that shows the device answered.</param>
 	/// <param name="deviceRefusal">Whether the outcome says the device refused the credentials.</param>

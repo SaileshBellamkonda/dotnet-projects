@@ -335,7 +335,7 @@ public sealed partial class DeviceDtoSerializationTests
 		DeviceConfigOptions[] flags = [.. Enum.GetValues<DeviceConfigOptions>().Where(static value => value != DeviceConfigOptions.None)];
 
 		// Act: 48 = SaveAfter (1<<4) | CommitAfter (1<<5), the numeric form a legacy payload (or one from before the
-		// string-enum wire format) would carry -- System.Text.Json's enum converter accepts a bare number for a
+		// string-enum wire format) would carry; System.Text.Json's enum converter accepts a bare number for a
 		// flags enum even with JsonStringEnumConverter registered, so this still round-trips like the typeless converter of the Durable Task layer did.
 		DeviceConfigRequestV2 legacy = (DeviceConfigRequestV2)_serializer.Deserialize("""{"commands":["a"],"options":48}""", typeof(DeviceConfigRequestV2))!;
 

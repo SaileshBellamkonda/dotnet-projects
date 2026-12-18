@@ -11,7 +11,7 @@ public partial class FortinetSessionTests
 
 	/// <summary>
 	/// Verifies the in-session rollback case: a push that dies in the middle of an edit (the device never answers a line) leaves the block open, and the
-	/// inverse lines that the caller then sends on the same session start with an <c>abort</c>, so they run at the top level. Without it they were typed
+	/// inverse lines that the caller then sends on the same session start with an <c>abort</c>, so they run at the top level. Without it they would be typed
 	/// into the open edit, where the closing <c>end</c> applies the half-entered edit as well.
 	/// </summary>
 	[Fact]
@@ -43,7 +43,7 @@ public partial class FortinetSessionTests
 	/// <summary>
 	/// Verifies that a rejection with <see cref="ConfigOptions.ExitConfigMode"/> off leaves its block open on purpose (no abort now), but marks it as left
 	/// open: the next send, which is what an in-session rollback is (it runs with the default options), starts with an <c>abort</c> so its lines run at the
-	/// top level. Without the mark they were typed into the open edit, where the closing <c>end</c> applies the half-entered edit too.
+	/// top level. Without the mark they would be typed into the open edit, where the closing <c>end</c> applies the half-entered edit too.
 	/// </summary>
 	[Fact]
 	public async Task SendConfigAsync_AfterARejectionWithExitDisabled_AbortsTheOpenBlockBeforeTheNextLines()
@@ -168,7 +168,7 @@ public partial class FortinetSessionTests
 
 	/// <summary>
 	/// Verifies that the effect of the last abort is looked at: a device that needs all four aborts to leave the block ends at the top level, so the cleanup
-	/// restores the console output mode. Without the look after the fourth abort the block was reported as still open, and the restore was skipped.
+	/// restores the console output mode. Without the look after the fourth abort the block would be reported as still open, and the restore skipped.
 	/// </summary>
 	[Fact]
 	public async Task DisposeAsync_WhenTheFourthAbortLeavesTheBlock_RestoresTheOutputMode()
@@ -197,7 +197,7 @@ public partial class FortinetSessionTests
 	/// <summary>
 	/// Verifies that a block that survives every abort, which fails nothing (the device answers each abort with a prompt that still shows the block), is not
 	/// reported as harmless: after the rejection reaches the caller and is reported to the session, as the client does, the shell state is unknown. Without the
-	/// mark the result of the abort was dropped, and the session claimed to know where the shell was.
+	/// mark the result of the abort would be dropped, and the session would claim to know where the shell is.
 	/// </summary>
 	[Fact]
 	public async Task SendConfigAsync_WhenTheRejectedLinesBlockSurvivesEveryAbort_MarksTheShellUnknown()
@@ -270,7 +270,7 @@ public partial class FortinetSessionTests
 	/// <summary>
 	/// Verifies that a cancellation in the middle of the abort that follows a rejected line does not lose the open block: the next send (the inverse lines of a
 	/// rollback, run after the caller lifted the cancellation) looks at the prompt and aborts before it types anything. Without the flag set before the abort,
-	/// the cancellation left the driver believing the block was closed, and the lines were typed into it.
+	/// the cancellation would leave the driver believing the block was closed, and the lines would be typed into it.
 	/// </summary>
 	[Fact]
 	public async Task SendConfigAsync_WhenTheAbortAfterARejectionIsCancelled_AbortsTheBlockBeforeTheNextSend()

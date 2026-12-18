@@ -17,7 +17,7 @@ internal sealed partial class NetTillerWorkerHost
 {
 	/// <summary>
 	/// Copies every property of one set of Core options onto another: the scalars one by one and the patterns of <see cref="NetTillerOptions.SecretLinePatterns"/> as a new list and the entries of <see cref="NetTillerOptions.EnterSequences"/> as a new map. The copy is typed, a line per
-	/// property: the field-by-field copy it replaced silently dropped <c>DeviceType</c>, <c>PrivateKey</c> and <c>MaxConcurrentSessionsPerDevice</c>, and the reflection copy after it was a reflection use in a
+	/// property: a field-by-field copy can silently drop <c>DeviceType</c>, <c>PrivateKey</c> and <c>MaxConcurrentSessionsPerDevice</c>, and a reflection copy would be a reflection use in a
 	/// fixture of a library that is built to be AOT-clean. A property added to <see cref="NetTillerOptions"/> later is not copied until a line for it is added here; <c>NetTillerWorkerHostTests</c> fails until it is.
 	/// The SSH settings are copied by <see cref="CopySshOptions"/>.
 	/// </summary>

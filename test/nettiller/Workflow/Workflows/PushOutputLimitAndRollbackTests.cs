@@ -137,7 +137,7 @@ public sealed partial class PushOutputLimitAndRollbackTests
 	}
 
 	/// <summary>
-	/// Verifies the scenario of the finding through the whole workflow: the device prints <c>ntp server 10.0.0.12</c>, the worker cuts it to <c>ntp server
+	/// Verifies the cut-output case through the whole workflow: the device prints <c>ntp server 10.0.0.12</c>, the worker cuts it to <c>ntp server
 	/// 10.0.0.1</c>, and the verification expects <c>ntp server 10.0.0.1$</c>. The pattern matches only because of the cut, so the push must not end as applied
 	/// and saved.
 	/// </summary>

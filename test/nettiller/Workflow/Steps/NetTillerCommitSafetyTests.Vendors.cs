@@ -45,7 +45,7 @@ public sealed partial class NetTillerCommitSafetyTests
 	}
 
 	/// <summary>
-	/// Verifies when the session is asked, by a dry run of the send with the save, whether the save could follow: only for a send that commits and requires it. The lines themselves are then sent as before.
+	/// Verifies when the session is asked, by a dry run of the send with the save, whether the save could follow: only for a send that commits and requires it. The lines themselves are then sent normally.
 	/// </summary>
 	/// <param name="deviceType">The device type.</param>
 	/// <param name="options">The options of the send.</param>

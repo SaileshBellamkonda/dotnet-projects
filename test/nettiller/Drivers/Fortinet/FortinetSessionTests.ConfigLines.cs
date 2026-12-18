@@ -93,7 +93,7 @@ public partial class FortinetSessionTests
 	}
 
 	/// <summary>
-	/// Verifies the scenario of the finding: a rejected line inside <c>edit port1</c>. The block is aborted at once, so what was typed before the rejected
+	/// Verifies a rejected line inside <c>edit port1</c>. The block is aborted at once, so what was typed before the rejected
 	/// line (<c>set alias x</c>) is discarded and the block is left at the top-level prompt for whatever the session does next.
 	/// </summary>
 	[Fact]

@@ -97,7 +97,7 @@ public sealed partial class CommandOutputRedactionTests
 	}
 
 	/// <summary>
-	/// Verifies that without redaction a session log directory and a transcript sink are taken as before.
+	/// Verifies that without redaction a session log directory and a transcript sink are taken.
 	/// </summary>
 	/// <param name="way">How the recording is switched on.</param>
 	[Theory]
@@ -185,7 +185,7 @@ public sealed partial class CommandOutputRedactionTests
 	}
 
 	/// <summary>
-	/// Verifies that without redaction such a factory serves the command as before.
+	/// Verifies that without redaction such a factory serves the command.
 	/// </summary>
 	[Fact]
 	public async Task ASessionThatAFactoryGivesARecording_IsUsedWhileTheSwitchIsOff()

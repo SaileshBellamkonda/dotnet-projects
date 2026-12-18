@@ -139,7 +139,7 @@ public sealed partial class NetTillerFailureTests
 	// The failure exception of the Durable Task layer carried an extra opaque "Details" string beside its structured
 	// failure details, and a test there proved that the reader finds a code that appears ONLY in that string, not in
 	// the message. StepFailureException, StepFailedException, and SubWorkflowFailedException have no such separate
-	// field -- only FailureDetails.ErrorType/ErrorMessage/InnerFailure -- so that scenario has no shape here to test;
+	// field (only FailureDetails.ErrorType/ErrorMessage/InnerFailure), so that scenario has no shape here to test;
 	// TryGetCode_FailureDetails_ReadsErrorMessageAndInnerFailure below already covers the "code only in
 	// FailureDetails" case through the field that still exists.
 

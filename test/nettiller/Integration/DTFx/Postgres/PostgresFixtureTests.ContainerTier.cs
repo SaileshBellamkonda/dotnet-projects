@@ -248,8 +248,8 @@ public sealed partial class PostgresFixtureTests
 	}
 
 	/// <summary>
-	/// Verifies that a fault inside the fixture (here: the environment cannot be read) is a failure, not a skip, and not a faulted task: the bug this guards against let the exception out of
-	/// the cached search, so every test of the assembly that asked for a database threw it, and the disposal at the end of the run threw it again.
+	/// Verifies that a fault inside the fixture (here: the environment cannot be read) is a failure, not a skip, and not a faulted task: an exception that got out of
+	/// the cached search would be thrown by every test of the assembly that asked for a database, and again by the disposal at the end of the run.
 	/// </summary>
 	[Fact]
 	public async Task ResolveAsync_WhenLookingForAServerFailsUnexpectedly_FailsInsteadOfFaultingTheTask()

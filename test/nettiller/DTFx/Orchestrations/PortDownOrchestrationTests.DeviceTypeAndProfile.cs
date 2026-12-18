@@ -68,7 +68,7 @@ public sealed partial class PortDownOrchestrationTests
 		Assert.All(device.ConfigRequests, static request => Assert.Equal(DETECTED, request.Connection?.DeviceType));
 	}
 
-	/// <summary>Verifies that a device type the caller supplied is sent exactly as before: no detection runs, and every call and both pushes carry it.</summary>
+	/// <summary>Verifies that a device type the caller supplied is sent unchanged: no detection runs, and every call and both pushes carry it.</summary>
 	[Fact]
 	public async Task PortDown_DeviceTypeSupplied_SkipsDetectionAndCarriesItOnEveryCall()
 	{
@@ -220,7 +220,7 @@ public sealed partial class PortDownOrchestrationTests
 	}
 
 	/// <summary>
-	/// Verifies that no profile is read when no device type is known: a detection that finds nothing, and one that cannot reach the device, end the device exactly as they did before the profile was an activity.
+	/// Verifies that no profile is read when no device type is known: a detection that finds nothing, and one that cannot reach the device, end the device without any read of a profile.
 	/// </summary>
 	/// <param name="connected">Whether the detection reached the device.</param>
 	[Theory]

@@ -74,7 +74,7 @@ public sealed partial class FeatureCatalogTests
 	}
 
 	/// <summary>
-	/// Verifies the owner's scenario: selecting telnet after ssh in a domain leaves telnet only, and another domain keeps its protocol.
+	/// Verifies that selecting telnet after ssh in a domain leaves telnet only, and another domain keeps its protocol.
 	/// </summary>
 	[Fact]
 	public void Effective_SessionProtocol_SelectingAnotherLeavesTheLastOneOfTheDomain()
