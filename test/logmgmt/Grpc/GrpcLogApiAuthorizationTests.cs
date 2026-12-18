@@ -61,6 +61,23 @@ public sealed class GrpcLogApiAuthorizationTests
 		_ = Assert.Single(repository.Singles);
 	}
 
+	[Fact]
+	public async Task ARefusedCall_IsWarnedAboutOnce()
+	{
+		RecordingLogger<GrpcLogApi> logger = new();
+		GrpcLogApi api = new(new RecordingLogRepository(), Microsoft.Extensions.Options.Options.Create(new GrpcLogApiOptions()), null, logger, new RefusingAuthorizer());
+
+		for (int call = 0; call < 2; call++)
+		{
+			await Assert.ThrowsAsync<RpcException>(
+				() => api.Write(WireLogEntryFactory.Valid(), new StubServerCallContext(TestContext.Current.CancellationToken))).ConfigureAwait(true);
+		}
+
+		(Microsoft.Extensions.Logging.LogLevel level, string message) = Assert.Single(logger.Entries);
+		Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, level);
+		Assert.Contains(nameof(LogCallAuthorizationInterceptor), message, StringComparison.Ordinal);
+	}
+
 	private static ServiceProvider Services(RecordingLogRepository repository, bool allowAnonymous)
 	{
 		ServiceCollection services = new();

@@ -171,4 +171,20 @@ public sealed class GrpcLogApiBoundsTests
 		Assert.Equal(LogLevel.Warning, level);
 		Assert.Contains("truncated 2 ", message, StringComparison.Ordinal);
 	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Stream_WithoutATimestampWindow_SaysAnyTimeInItsWarning()
+	{
+		RecordingLogger<GrpcLogApi> logger = new();
+		GrpcLogApiOptions options = SmallBounds();
+		options.TimestampMonthsBack = null;
+		options.TimestampMonthsAhead = null;
+
+		_ = await Api(new RecordingLogRepository(), options, logger)
+			.Stream(new SequenceStreamReader<WireLogEntry>([WireLogEntryFactory.Valid(new string('a', 11))]), Context()).ConfigureAwait(true);
+
+		(_, string message) = Assert.Single(logger.Entries, entry => entry.Message.Contains("truncated", StringComparison.Ordinal));
+		Assert.Contains("any time", message, StringComparison.Ordinal);
+	}
 }

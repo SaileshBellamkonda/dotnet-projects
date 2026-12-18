@@ -138,6 +138,39 @@ public sealed class GrpcLogApiWriteTests
 		_ = Assert.Single(repository.Singles);
 	}
 
+	[Theory]
+	[InlineData(1, null, 2001, "Timestamp must be not before ")]
+	[InlineData(null, 3, 2090, "Timestamp must be before ")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Write_OutsideAWindowOpenOnOneSide_NamesTheOtherSide(int? monthsBack, int? monthsAhead, int year, string expected)
+	{
+		GrpcLogApiOptions options = new() { TimestampMonthsBack = monthsBack, TimestampMonthsAhead = monthsAhead };
+		GrpcLogApi api = new(new RecordingLogRepository(), Options.Create(options), new FixedTimeProvider(Now));
+
+		RpcException error = await Assert.ThrowsAsync<RpcException>(
+			() => api.Write(At(new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero)), new StubServerCallContext(TestContext.Current.CancellationToken))).ConfigureAwait(true);
+
+		Assert.StartsWith(expected, error.Status.Detail, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(-62_135_596_801L, 0)]
+	[InlineData(0L, -1)]
+	[InlineData(0L, 1_000_000_000)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Write_WithATimestampThatIsNoPointInTime_IsRefused(long seconds, int nanos)
+	{
+		RecordingLogRepository repository = new();
+		Core.Logging.LogEntry entry = WireLogEntryFactory.Valid();
+		entry.Timestamp = new Google.Protobuf.WellKnownTypes.Timestamp { Seconds = seconds, Nanos = nanos };
+
+		RpcException error = await Assert.ThrowsAsync<RpcException>(
+			() => new GrpcLogApi(repository).Write(entry, new StubServerCallContext(TestContext.Current.CancellationToken))).ConfigureAwait(true);
+
+		Assert.Equal("Timestamp must be present and a valid point in time.", error.Status.Detail);
+		Assert.Empty(repository.Singles);
+	}
+
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Write_WithANullWindow_StoresAnOldAndAFutureEntry()
