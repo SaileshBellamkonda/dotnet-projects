@@ -146,15 +146,29 @@ public sealed class WorkflowApiFactory : WebApplicationFactory<Program>
 
 	/// <summary>Hosts the API with a fake dynamic API-key store standing in for one a real deployment would register via <c>AddPostgreSqlApiKeyStore</c>.</summary>
 	/// <param name="apiKeyStore">The fake to resolve.</param>
+	/// <param name="timeProvider">A clock to resolve for <see cref="TimeProvider"/>, or <see langword="null"/> to leave the host's own.</param>
 	/// <returns>A factory whose host resolves the fake. Dispose it, not this one.</returns>
 	/// <remarks>
 	/// Registered non-keyed, matching <see cref="IWorkflowApiKeyStore"/>'s own shape — one store serves every hub
 	/// via a call parameter, unlike the per-hub-keyed <see cref="IWorkflowStore"/> the other <c>With*</c> helpers
 	/// register.
 	/// </remarks>
-	public WebApplicationFactory<Program> WithApiKeyStore(IWorkflowApiKeyStore apiKeyStore)
-		=> WithWebHostBuilder(builder => builder.ConfigureTestServices(
-			services => services.AddSingleton(apiKeyStore)));
+	public WebApplicationFactory<Program> WithApiKeyStore(IWorkflowApiKeyStore apiKeyStore, TimeProvider? timeProvider = null)
+		=> WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+		{
+			services.AddSingleton(apiKeyStore);
+			if (timeProvider is not null)
+			{
+				services.AddSingleton(timeProvider);
+			}
+		}));
+
+	/// <summary>Hosts the API with a clock a test moves, which the API-key failure throttle reads.</summary>
+	/// <param name="timeProvider">The clock to resolve for <see cref="TimeProvider"/>.</param>
+	/// <returns>A factory whose host resolves the clock. Dispose it, not this one.</returns>
+	/// <remarks>Does not compose with the other <c>With*</c> members; to combine it with a fake key store, pass the clock to <see cref="WithApiKeyStore"/>.</remarks>
+	public WebApplicationFactory<Program> WithTimeProvider(TimeProvider timeProvider)
+		=> WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton(timeProvider)));
 
 	/// <summary>Hosts the API with both a fake store and a fake dynamic API-key store, for callers that need both at once.</summary>
 	/// <param name="store">The fake to resolve for <paramref name="taskHub"/>.</param>

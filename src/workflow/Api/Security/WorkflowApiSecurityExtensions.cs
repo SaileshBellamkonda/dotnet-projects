@@ -77,6 +77,8 @@ internal static class WorkflowApiSecurityExtensions
 				+ "authority would be accepted.");
 		}
 
+		ValidateApiKeyFailureThrottle(options.Authentication.ApiKeyFailureThrottle);
+
 		for (int index = 0; index < options.Authentication.ApiKeys.Count; index++)
 		{
 			WorkflowApiKeyOptions apiKey = options.Authentication.ApiKeys[index];
@@ -109,6 +111,9 @@ internal static class WorkflowApiSecurityExtensions
 		// remarks. The policy scheme below only ever dispatches to ApiKey when X-API-Key is present, so a
 		// Bearer-JWT caller's request is untouched by any of this, and a deployment with zero configured keys
 		// simply fails every ApiKey-scheme authentication attempt rather than never registering the scheme.
+		// The throttle on the guessing of API keys is on by default, wherever the API's security is added; TryAdd, so a host's own registration wins.
+		services.TryAddSingleton(provider => new ApiKeyFailureThrottle(options.Authentication.ApiKeyFailureThrottle, provider.GetService<TimeProvider>() ?? TimeProvider.System));
+
 		services
 			.AddAuthentication(authentication => authentication.DefaultScheme = "Selector")
 			.AddPolicyScheme("Selector", "Selector", policy => policy.ForwardDefaultSelector = context =>
@@ -133,6 +138,43 @@ internal static class WorkflowApiSecurityExtensions
 		services.AddAuthorizationBuilder().AddPolicies(assertScopes: true);
 
 		return services;
+	}
+
+	/// <summary>
+	/// Refuses a throttle setting that would make the throttle block every caller or none, naming the setting; nothing is checked while the throttle is off.
+	/// </summary>
+	/// <param name="throttle">The throttle options.</param>
+	/// <exception cref="InvalidOperationException">A limit, the key prefix length or the table size is not above zero, or the window is not above zero and at most one hour.</exception>
+	private static void ValidateApiKeyFailureThrottle(ApiKeyFailureThrottleOptions throttle)
+	{
+		if (!throttle.Enabled)
+		{
+			return;
+		}
+
+		const string SECTION = WorkflowApiOptions.SECTION_NAME + ":Authentication:ApiKeyFailureThrottle";
+		RequirePositive(throttle.MaxFailuresPerAddress, $"{SECTION}:{nameof(ApiKeyFailureThrottleOptions.MaxFailuresPerAddress)}");
+		RequirePositive(throttle.MaxFailuresPerKeyPrefix, $"{SECTION}:{nameof(ApiKeyFailureThrottleOptions.MaxFailuresPerKeyPrefix)}");
+		RequirePositive(throttle.MaxTrackedEntries, $"{SECTION}:{nameof(ApiKeyFailureThrottleOptions.MaxTrackedEntries)}");
+		RequirePositive(throttle.KeyPrefixLength, $"{SECTION}:{nameof(ApiKeyFailureThrottleOptions.KeyPrefixLength)}");
+		if (throttle.Window <= TimeSpan.Zero || throttle.Window > TimeSpan.FromHours(1))
+		{
+			throw new InvalidOperationException($"{SECTION}:{nameof(ApiKeyFailureThrottleOptions.Window)} must be above zero and at most one hour. Set it, or switch the throttle off with {SECTION}:Enabled.");
+		}
+	}
+
+	/// <summary>
+	/// Requires a count above zero.
+	/// </summary>
+	/// <param name="value">The setting.</param>
+	/// <param name="name">The configuration key of the setting, for the message.</param>
+	/// <exception cref="InvalidOperationException"><paramref name="value"/> is zero or negative.</exception>
+	private static void RequirePositive(int value, string name)
+	{
+		if (value <= 0)
+		{
+			throw new InvalidOperationException($"{name} must be above zero. Set it, or switch the throttle off.");
+		}
 	}
 
 	/// <summary>

@@ -32,14 +32,21 @@ namespace GoldBull.Workflow.Api.Security;
 /// <para>
 /// <strong>What a failed attempt costs.</strong> A presented key that no configured key matches and that is shorter than 32
 /// characters is refused without a lookup, because <see cref="IWorkflowApiKeyStore"/> holds no key that short. A longer one
-/// still reaches <see cref="IWorkflowApiKeyStore.ValidateKeyAsync"/>, which this handler does not throttle: limiting the
-/// rate of requests is the host's, for example with <c>UseRateLimiter</c>.
+/// reaches <see cref="IWorkflowApiKeyStore.ValidateKeyAsync"/>.
+/// </para>
+/// <para>
+/// <strong>The failure throttle.</strong> A key that matched nothing is counted by <see cref="ApiKeyFailureThrottle"/>, per client address and per key
+/// prefix. When a limit is reached, a request that presents a key is refused with <c>429 Too Many Requests</c> and a <c>Retry-After</c> header before any
+/// comparison or lookup: a valid key presented by a blocked caller is refused as well, and a static key does not bypass the block. A key that matched
+/// (a configured key, or one the store accepted) is never counted, even when the hub check then refuses it, because the secret was not a guess. A request
+/// without the header, or with a blank one, is not counted and not throttled.
 /// </para>
 /// </remarks>
 /// <param name="schemeOptions">The base handler's own per-scheme options (unused beyond what the base class needs).</param>
 /// <param name="loggerFactory">Supplies this handler's logger, required by the base class.</param>
 /// <param name="encoder">Required by the base class; unused here since this scheme issues no redirects.</param>
 /// <param name="apiOptions">Supplies the configured API keys to validate against.</param>
+/// <param name="throttle">Counts the keys that matched nothing and blocks a caller that guesses.</param>
 /// <param name="apiKeyStore">
 /// Resolved from DI when a host registers one (e.g. via <c>AddPostgreSqlApiKeyStore</c>); <see langword="null"/>
 /// otherwise, via the default-value fallback the built-in DI container applies when a constructor parameter can't
@@ -51,6 +58,7 @@ internal sealed class ApiKeyAuthenticationHandler(
 	ILoggerFactory loggerFactory,
 	UrlEncoder encoder,
 	WorkflowApiOptions apiOptions,
+	ApiKeyFailureThrottle throttle,
 	IWorkflowApiKeyStore? apiKeyStore = null)
 	: AuthenticationHandler<AuthenticationSchemeOptions>(schemeOptions, loggerFactory, encoder)
 {
@@ -58,6 +66,9 @@ internal sealed class ApiKeyAuthenticationHandler(
 
 	/// <summary>The length no issued key is shorter than. Only the length: the format of a key belongs to the store that issues it.</summary>
 	private const int MINIMUM_DYNAMIC_KEY_LENGTH = 32;
+
+	/// <summary>The key of <c>HttpContext.Items</c> under which a throttled request keeps the delay after which it may try again.</summary>
+	private const string RETRY_AFTER_ITEM = "GoldBull.Workflow.Api.ApiKeyThrottleRetryAfter";
 
 	/// <inheritdoc/>
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -73,6 +84,13 @@ internal sealed class ApiKeyAuthenticationHandler(
 			// An empty header names no key: it must match nothing, not even a configured key that is itself empty, and it
 			// is not worth a dynamic lookup
 			return AuthenticateResult.NoResult();
+		}
+
+		ApiKeyThrottleDecision decision = throttle.TryAcquire(Context.Connection.RemoteIpAddress, presentedKey);
+		if (!decision.Allowed)
+		{
+			Context.Items[RETRY_AFTER_ITEM] = decision.RetryAfter;
+			return AuthenticateResult.Fail("Too many API keys were refused for this caller or key prefix.");
 		}
 
 		byte[] presentedKeyBytes = Encoding.UTF8.GetBytes(presentedKey);
@@ -111,7 +129,22 @@ internal sealed class ApiKeyAuthenticationHandler(
 			}
 		}
 
+		throttle.RecordFailure(Context.Connection.RemoteIpAddress, presentedKey);
 		return AuthenticateResult.Fail("The presented API key does not match any configured or registered key.");
+	}
+
+	/// <inheritdoc/>
+	protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+	{
+		if (Context.Items.TryGetValue(RETRY_AFTER_ITEM, out object? value) && value is TimeSpan retryAfter)
+		{
+			// Whole seconds, rounded up and at least one, as the header requires; the body is the problem details that the status code pages write for an empty 4xx answer.
+			Response.StatusCode = (int)HttpStatusCode.TooManyRequests;
+			Response.Headers.RetryAfter = Math.Max(1, (long)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+			return Task.CompletedTask;
+		}
+
+		return base.HandleChallengeAsync(properties);
 	}
 
 	/// <summary>Builds a successful <see cref="AuthenticateResult"/> carrying the matched key's scopes as a <c>scope</c> claim and its hubs as hub claims.</summary>

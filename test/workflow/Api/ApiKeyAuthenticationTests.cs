@@ -255,6 +255,7 @@ public sealed class ApiKeyAuthenticationTests
 			services.GetRequiredService<ILoggerFactory>(),
 			UrlEncoder.Default,
 			apiOptions,
+			new ApiKeyFailureThrottle(new ApiKeyFailureThrottleOptions(), TimeProvider.System),
 			apiKeyStore);
 		DefaultHttpContext context = new();
 		context.Request.Headers["X-API-Key"] = string.Empty;
@@ -281,7 +282,8 @@ public sealed class ApiKeyAuthenticationTests
 			services.GetRequiredService<IOptionsMonitor<AuthenticationSchemeOptions>>(),
 			services.GetRequiredService<ILoggerFactory>(),
 			UrlEncoder.Default,
-			apiOptions);
+			apiOptions,
+			new ApiKeyFailureThrottle(new ApiKeyFailureThrottleOptions(), TimeProvider.System));
 		DefaultHttpContext context = new();
 		context.Request.Headers["X-API-Key"] = "secret-key";
 		await handler.InitializeAsync(new AuthenticationScheme("ApiKey", null, typeof(ApiKeyAuthenticationHandler)), context).ConfigureAwait(true);

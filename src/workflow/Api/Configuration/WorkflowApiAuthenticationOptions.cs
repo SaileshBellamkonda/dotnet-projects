@@ -62,4 +62,8 @@ public sealed class WorkflowApiAuthenticationOptions
 	/// provider-agnostic decision above.
 	/// </remarks>
 	public IReadOnlyList<WorkflowApiKeyOptions> ApiKeys { get; set; } = [];
+
+	/// <summary>Gets the throttle on the guessing of API keys.</summary>
+	/// <value>The throttle options; on by default (<c>WorkflowApi:Authentication:ApiKeyFailureThrottle</c>).</value>
+	public ApiKeyFailureThrottleOptions ApiKeyFailureThrottle { get; set; } = new();
 }

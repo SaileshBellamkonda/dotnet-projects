@@ -26,6 +26,10 @@ public sealed class Program
 
 		builder.Services.AddWorkflowApi(apiOptions, builder.Environment);
 
+		// The API-key failure throttle counts failures per client address, which behind a reverse proxy is the address of the proxy
+		// unless this host trusts the forwarded headers of that proxy: add app.UseForwardedHeaders with KnownProxies or KnownNetworks
+		// (and no wider trust) in a deployment that sits behind one, or every caller shares one counter.
+
 		// Who may decide which approval is the host's call, and until it makes one nobody may. This host takes the groups
 		// from a claim when told which; a bare string, like the telemetry endpoint below.
 		string? approvalGroupClaimType = builder.Configuration["Approvals:GroupClaimType"];
