@@ -6,9 +6,12 @@
 using System.Diagnostics;
 
 using GoldBull.NetTiller.Core.Capabilities;
+using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Files;
 
 using static GoldBull.NetTiller.Protocol.Ssh.ScpScript;
+
+#pragma warning disable GBNP0005 // The neutral channel contract is experimental; the SSH package implements it.
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -106,6 +109,20 @@ public sealed class ChannelOnlyConnectTests
 
 		Assert.Same(transport.Channels, channels);
 		Assert.Equal("scp", Assert.IsType<ScpFileTransferProvider>(files).Protocol);
+	}
+
+	/// <summary>Verifies that the neutral channel provider is offered over a connection without a shell, with the whole budget of the connection.</summary>
+	[Fact]
+	public async Task NeutralChannelProvider_IsOfferedForAConnectionWithoutAShell()
+	{
+		using CarrierServer server = new();
+		await using SshChannelOnlyTransport transport = await ConnectAsync(server, static options => options.MaxConcurrentChannels = 3);
+
+		IDeviceChannelProvider? channels = await new SshDeviceChannelCapabilityProvider().TryProvideAsync(new TransportContext(transport), Ct);
+
+		Assert.NotNull(channels);
+		Assert.Equal(3, channels.Capabilities.MaxConcurrentChannels);
+		Assert.Equal(0, server.ChannelRequests);
 	}
 
 	#endregion

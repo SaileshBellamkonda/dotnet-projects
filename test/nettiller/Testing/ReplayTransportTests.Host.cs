@@ -104,7 +104,7 @@ public sealed partial class ReplayTransportTests
 		Assert.Equal(SshHostKeyVerificationMode.AcceptAny, provider.GetRequiredService<IOptionsMonitor<SshOptions>>().CurrentValue.HostKeyVerification);
 		Assert.Single(provider.GetServices<IValidateOptions<SshOptions>>());
 		Assert.Equal(new FeatureRecord(FeatureSeams.SESSION_PROTOCOL, "replay", FeatureAction.Replaced, FeatureScope.Domain, null, PACKAGE), Assert.Single(Hosts.Records(provider, FeatureSeams.SESSION_PROTOCOL)));
-		Assert.Equal(2, Hosts.Records(provider, FeatureSeams.CAPABILITY_PROVIDER).Length);
+		Assert.Equal(3, Hosts.Records(provider, FeatureSeams.CAPABILITY_PROVIDER).Length);
 	}
 
 	/// <summary>

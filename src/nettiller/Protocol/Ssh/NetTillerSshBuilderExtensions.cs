@@ -3,7 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Files;
+
+#pragma warning disable GBNP0005 // The neutral channel contract is experimental; the SSH package implements it.
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -15,8 +18,9 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// NetTiller itself speaks no wire protocol: a device connects over SSH only when this package selects SSH for the credential domain. Without it, a connection attempt fails with a
 /// <see cref="DeviceUnsupportedException"/> whose fixed text points at the <c>Use...Protocol</c> verbs. <c>UseSshProtocol</c> registers the <see cref="IDeviceTransportFactory"/> named <see cref="SshOptions.PROTOCOL_KEY"/> together with the <see cref="TransportDescriptor"/> of SSH, the
 /// <see cref="ISecretsContributor"/> that supplies the password, the private key and the key passphrase of the jump host to the layers that scrub secrets from the text they return, the
-/// <c>IDeviceCapabilityProvider&lt;ISshChannelProvider&gt;</c> that hands the channels of a connection to NETCONF, the <c>IDeviceCapabilityProvider&lt;IFileTransferProvider&gt;</c> that
-/// transfers files with SCP over an exec channel of that connection, and the <see cref="SshOptions"/> of the credential domain. The descriptor carries the default port of SSH, <see cref="SshOptions.DEFAULT_PORT"/>, or the <see cref="SshOptions.DefaultPort"/> of the options of the domain, which is read once when the descriptor is first resolved. It registers the options validator and the two capability providers, which the
+/// <c>IDeviceCapabilityProvider&lt;ISshChannelProvider&gt;</c> that hands the channels of a connection to NETCONF, the <c>IDeviceCapabilityProvider&lt;IDeviceChannelProvider&gt;</c> that offers
+/// the same connection through the experimental, protocol-neutral channel contract of <c>NetTiller.Core</c>, the <c>IDeviceCapabilityProvider&lt;IFileTransferProvider&gt;</c> that
+/// transfers files with SCP over an exec channel of that connection, and the <see cref="SshOptions"/> of the credential domain. The descriptor carries the default port of SSH, <see cref="SshOptions.DEFAULT_PORT"/>, or the <see cref="SshOptions.DefaultPort"/> of the options of the domain, which is read once when the descriptor is first resolved. It registers the options validator and the three capability providers, which the
 /// container shares, and selects the protocol with
 /// <see cref="NetTillerBuilderExtensions.UseCustomProtocol(INetTillerBuilder, string, TransportDescriptor, Func{IServiceProvider, IDeviceTransportFactory})"/>, the verb every protocol uses. The transport primitives it builds on (the read
 /// inbox, the bounded closer, the disposal sequence and the start-bounded file transfer contract of <c>NetTiller.Core</c>) are public types that a protocol package of a third party has as well; the host-key pin lookup is
@@ -114,9 +118,11 @@ public static class NetTillerSshBuilderExtensions
 	{
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SshOptions>, SshOptionsValidator>());
 
-		// The first provider is stateless and shared: it answers null for a lease that is not on the SSH shell transport of this package. The second is SCP over an exec channel of the same connection: the file channel of a transfer.
+		// The first two providers are stateless and shared: they answer null for a lease that is not on an SSH connection of this package, and offer the same connection as SSH channels and as neutral channels. The third
+		// is SCP over an exec channel of that connection: the file channel of a transfer.
 		_ = builder.ConfigureCapabilities(static capabilities => capabilities
 			.AddCapabilityProvider<ISshChannelProvider, SshChannelCapabilityProvider>()
+			.AddCapabilityProvider<IDeviceChannelProvider, SshDeviceChannelCapabilityProvider>()
 			.AddCapabilityProvider<IFileTransferProvider, ScpCapabilityProvider>());
 
 		// The selection removes the secrets contributors of the domain with the protocol they belonged to, so the contributor of SSH is registered after it. It reads the options of the domain each time it is asked, in the
