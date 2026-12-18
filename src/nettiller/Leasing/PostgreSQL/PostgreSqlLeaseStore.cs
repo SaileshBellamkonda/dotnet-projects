@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.PostgreSQL;
+
 namespace GoldBull.NetTiller.Leasing.PostgreSQL;
 
 /// <summary>
@@ -27,13 +29,16 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 
 	private const string CALL_FAILED_MESSAGE = "The PostgreSQL lease store could not complete the call.";
 
+	private const string RIGHT_MISSING_MESSAGE = "The database refused the PostgreSQL lease store for a missing right. Grant its role USAGE on the schema nettiller and EXECUTE on nettiller.get_version(), "
+		+ "nettiller.fn_try_acquire_lease, nettiller.fn_renew_lease and nettiller.sp_release_lease, as docs/guide/database-setup.md says.";
+
 	private const string ACQUIRE_STATEMENT = "SELECT status, fence_token, slots, retry_after_ms FROM nettiller.fn_try_acquire_lease($1, $2, $3, $4)";
 
 	private const string RENEW_STATEMENT = "SELECT nettiller.fn_renew_lease($1, $2)";
 
 	private const string RELEASE_STATEMENT = "CALL nettiller.sp_release_lease($1, $2)";
 
-	private const string VERSION_STATEMENT = "SELECT nettiller.get_version()";
+	private const string SCHEMA = "nettiller";
 
 	private readonly NpgsqlDataSource _dataSource;
 
@@ -140,8 +145,11 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the schema is known to be good enough.</returns>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-	/// <exception cref="DeviceLeaseStoreException">The database could not be reached or refused the question, or the schema is missing or too old; the message then names the scripts to run.</exception>
+	/// <exception cref="DeviceLeaseStoreException">The database could not be reached or refused the question, or the schema is missing or too old, and the message then names the scripts to run, or the role lacks a right, and the message then names the rights the store needs.</exception>
 	/// <remarks>
+	/// <para>
+	/// The check asks for the version of the schema only, so a role that may read it and lacks <c>EXECUTE</c> on another routine passes it; the first call of that routine then fails with the message that names the rights.
+	/// </para>
 	/// <para>
 	/// The first call of the store runs this check by itself, and a check that succeeded is not repeated. A host that wants a database that is not ready to fail its start calls it at start: resolve
 	/// <see cref="IDeviceLeaseStore"/> and cast it to this class. A lease coordinator reports any failure of the store with a fixed message, so this is also where the reason is to be read.
@@ -197,7 +205,7 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 	private static Exception Failed(NpgsqlException exception, CancellationToken cancellationToken) =>
 		cancellationToken.IsCancellationRequested
 			? new OperationCanceledException("The call to the lease store was cancelled.", exception, cancellationToken)
-			: new DeviceLeaseStoreException(CALL_FAILED_MESSAGE, exception);
+			: new DeviceLeaseStoreException(exception is PostgresException { SqlState: PostgresErrorCodes.InsufficientPrivilege } ? RIGHT_MISSING_MESSAGE : CALL_FAILED_MESSAGE, exception);
 
 	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The statements are the constants of this class; every value is a parameter.")]
 	private async Task<T> CallAsync<T>(string statement, NpgsqlParameter[] parameters, Func<NpgsqlCommand, CancellationToken, Task<T>> execute, CancellationToken cancellationToken)
@@ -269,28 +277,10 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 			return;
 		}
 
-		int version;
-		PostgresException? missing = null;
-		try
-		{
-			NpgsqlCommand command = new(VERSION_STATEMENT, connection);
-			await using (command.ConfigureAwait(false))
-			{
-				version = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is int reported ? reported : 0;
-			}
-		}
-		catch (PostgresException exception) when (exception.SqlState is PostgresErrorCodes.UndefinedFunction or PostgresErrorCodes.InvalidSchemaName)
-		{
-			// An older schema has no version function, or does not exist at all.
-			version = 0;
-			missing = exception;
-		}
-
+		(int version, PostgresException? missing) = await PostgreSqlSchema.ReadVersionAsync(connection, SCHEMA, cancellationToken).ConfigureAwait(false);
 		if (version < REQUIRED_VERSION)
 		{
-			string message = $"The 'nettiller' schema of the PostgreSQL database is at version {version}; the lease store requires version {REQUIRED_VERSION}. "
-				+ "Run the scripts of database/postgresql/core and then of database/postgresql/nettiller that are numbered above the version each schema reports "
-				+ "(every script where it reports none), in number order, as docs/guide/database-setup.md says.";
+			string message = PostgreSqlSchema.OutdatedMessage(SCHEMA, version, REQUIRED_VERSION, "lease store");
 
 			throw missing is null ? new DeviceLeaseStoreException(message) : new DeviceLeaseStoreException(message, missing);
 		}

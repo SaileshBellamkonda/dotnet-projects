@@ -71,17 +71,10 @@ internal sealed partial class SchemaVersionCheck(
 	private async Task CheckAsync(NpgsqlDataSource dataSource, string? dataSourceKey, CancellationToken cancellationToken)
 	{
 		int version;
-		PostgresException? missing = null;
+		PostgresException? missing;
 		try
 		{
-			// Npgsql does not observe the token while a connection handshake is pending; WaitAsync does.
-			version = await ReadVersionAsync(dataSource, cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (PostgresException exception) when (exception.SqlState is PostgresErrorCodes.UndefinedFunction or PostgresErrorCodes.InvalidSchemaName)
-		{
-			// An older schema has no version function, or does not exist at all.
-			version = 0;
-			missing = exception;
+			(version, missing) = await PostgreSqlSchema.ReadVersionAsync(dataSource, "logging", cancellationToken).ConfigureAwait(false);
 		}
 		catch (NpgsqlException exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -91,21 +84,9 @@ internal sealed partial class SchemaVersionCheck(
 
 		if (version < REQUIRED_VERSION)
 		{
-			string database = dataSourceKey is null ? "the PostgreSQL database" : $"the PostgreSQL database of the data source '{dataSourceKey}'";
-			string message = $"The 'logging' schema of {database} is at version {version}; the log store requires version {REQUIRED_VERSION}. "
-				+ "Run the scripts of database/postgresql/core and then of database/postgresql/logging that are numbered above the version each schema reports "
-				+ "(every script where it reports none), in number order, as docs/guide/database-setup.md says.";
+			string message = PostgreSqlSchema.OutdatedMessage("logging", version, REQUIRED_VERSION, "log store", dataSourceKey);
 
 			throw new InvalidOperationException(message, missing);
-		}
-	}
-
-	private static async Task<int> ReadVersionAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
-	{
-		NpgsqlCommand command = dataSource.CreateCommand("SELECT logging.get_version()");
-		await using (command.ConfigureAwait(false))
-		{
-			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is int version ? version : 0;
 		}
 	}
 

@@ -55,6 +55,45 @@ public sealed class PostgreSqlLeaseStoreSchemaCheckTests(NetTillerPostgreSqlCont
 		Assert.Equal(DeviceLeaseAcquisitionStatus.Granted, answer.Status);
 	}
 
+	/// <summary>A role that lacks a right on the schema or on a routine gets a message that names every right the store needs, whether the version check or the call itself meets the refusal.</summary>
+	/// <param name="grants">The statements that grant the role what it has, with <c>{0}</c> for its name.</param>
+	[Theory]
+	[InlineData("")]
+	[InlineData("GRANT USAGE ON SCHEMA nettiller TO {0}")]
+	[InlineData("GRANT USAGE ON SCHEMA nettiller TO {0}; GRANT EXECUTE ON FUNCTION nettiller.get_version() TO {0}")]
+	public async Task TryAcquire_WithoutARight_FailsAndNamesTheRights(string grants)
+	{
+		await using ScratchDatabase database = await CreateInstalledAsync();
+		string role = "app_" + Guid.NewGuid().ToString("N");
+		string password = Guid.NewGuid().ToString("N");
+		string setup = $"CREATE ROLE {role} LOGIN PASSWORD '{password}'; " + string.Format(CultureInfo.InvariantCulture, grants, role);
+		await SchemaScripts.RunAsync(database.DataSource, setup, Ct);
+		try
+		{
+			NpgsqlConnectionStringBuilder builder = new(fixture.ConnectionString)
+			{
+				Database = new NpgsqlConnectionStringBuilder(database.DataSource.ConnectionString).Database,
+				Username = role,
+				Password = password,
+				Pooling = false,
+			};
+			await using NpgsqlDataSource restricted = NpgsqlDataSource.Create(builder.ConnectionString);
+			PostgreSqlLeaseStore store = new(restricted);
+
+			DeviceLeaseStoreException failure = await Assert.ThrowsAsync<DeviceLeaseStoreException>(async () => await store.TryAcquireAsync(Claim, Ct));
+
+			Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
+			Assert.All(
+				["USAGE", "EXECUTE", "nettiller.get_version", "nettiller.fn_try_acquire_lease", "nettiller.fn_renew_lease", "nettiller.sp_release_lease", "docs/guide/database-setup.md"],
+				part => Assert.Contains(part, failure.Message, StringComparison.Ordinal));
+		}
+		finally
+		{
+			// A role belongs to the server, not to the scratch database, and it cannot be dropped while it holds a grant.
+			await SchemaScripts.RunAsync(database.DataSource, $"DROP OWNED BY {role}; DROP ROLE {role}", CancellationToken.None);
+		}
+	}
+
 	/// <summary>Once the schema was found good enough, no later call asks for its version again, whether the check ran by itself or at the start of the host.</summary>
 	/// <param name="checkedAtStart">Whether the host called <see cref="PostgreSqlLeaseStore.EnsureSchemaAsync"/> first.</param>
 	[Theory]
@@ -111,14 +150,11 @@ public sealed class PostgreSqlLeaseStoreSchemaCheckTests(NetTillerPostgreSqlCont
 		await other.ReleaseAsync(afterTheRelease.Grant!, Ct);
 	}
 
-	private static void AssertNamesTheScripts(DeviceLeaseStoreException failure)
-	{
-		Assert.Contains("version 0", failure.Message, StringComparison.Ordinal);
-		Assert.Contains("version 1", failure.Message, StringComparison.Ordinal);
-		Assert.Contains("database/postgresql/core", failure.Message, StringComparison.Ordinal);
-		Assert.Contains("database/postgresql/nettiller", failure.Message, StringComparison.Ordinal);
-		Assert.Contains("docs/guide/database-setup.md", failure.Message, StringComparison.Ordinal);
-	}
+	private static void AssertNamesTheScripts(DeviceLeaseStoreException failure) =>
+		Assert.Equal(
+			"The 'nettiller' schema of the PostgreSQL database is at version 0; the lease store requires version 1. Run the scripts of database/postgresql/core and then of database/postgresql/nettiller "
+				+ "that are numbered above the version each schema reports (every script where it reports none), in number order, as docs/guide/database-setup.md says.",
+			failure.Message);
 
 	private async Task<ScratchDatabase> CreateInstalledAsync()
 	{

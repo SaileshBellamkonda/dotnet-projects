@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -15,13 +14,12 @@ namespace GoldBull.PostgreSQL;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The version comes from the function <c>get_version()</c> of the schema. A schema or a function that does not exist counts as
-/// version 0. The data of a result holds <c>schema</c>, <c>version</c> and <c>required</c>; neither the data nor the
+/// The version is read with <see cref="PostgreSqlSchema"/>. The data of a result holds <c>schema</c>, <c>version</c> and <c>required</c>; neither the data nor the
 /// description names the server or holds the connection string. The exception of a database that cannot be reached is
 /// attached as <see cref="HealthCheckResult.Exception"/> and can name the server.
 /// </para>
 /// </remarks>
-public sealed partial class PostgreSqlSchemaHealthCheck : IHealthCheck
+public sealed class PostgreSqlSchemaHealthCheck : IHealthCheck
 {
 	private readonly NpgsqlDataSource _dataSource;
 	private readonly string _schema;
@@ -42,11 +40,7 @@ public sealed partial class PostgreSqlSchemaHealthCheck : IHealthCheck
 		ArgumentNullException.ThrowIfNull(schema);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(requiredVersion);
 
-		// The name goes into the statement as it is, so only a plain identifier is accepted.
-		if (!SchemaName().IsMatch(schema))
-		{
-			throw new ArgumentException("A schema name holds lower-case letters, digits and underscores and does not start with a digit.", nameof(schema));
-		}
+		PostgreSqlSchema.ThrowIfNotSchemaName(schema);
 
 		_dataSource = dataSource;
 		_schema = schema;
@@ -63,12 +57,7 @@ public sealed partial class PostgreSqlSchemaHealthCheck : IHealthCheck
 		int version;
 		try
 		{
-			// Npgsql does not observe the token while a connection handshake is pending; WaitAsync does.
-			version = await ReadVersionAsync(cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (PostgresException exception) when (exception.SqlState is PostgresErrorCodes.UndefinedFunction or PostgresErrorCodes.InvalidSchemaName)
-		{
-			version = 0;
+			(version, _) = await PostgreSqlSchema.ReadVersionAsync(_dataSource, _schema, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -80,9 +69,6 @@ public sealed partial class PostgreSqlSchemaHealthCheck : IHealthCheck
 			: new HealthCheckResult(context.Registration.FailureStatus, "The schema is older than required, or missing.", data: Data(version));
 	}
 
-	[GeneratedRegex(@"^[a-z_][a-z0-9_]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-	private static partial Regex SchemaName();
-
 	private Dictionary<string, object> Data(int? version)
 	{
 		Dictionary<string, object> data = new(StringComparer.Ordinal) { ["schema"] = _schema, ["required"] = _requiredVersion };
@@ -93,15 +79,5 @@ public sealed partial class PostgreSqlSchemaHealthCheck : IHealthCheck
 		}
 
 		return data;
-	}
-
-	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The constructor accepts a plain identifier only.")]
-	private async Task<int> ReadVersionAsync(CancellationToken cancellationToken)
-	{
-		NpgsqlCommand command = _dataSource.CreateCommand($"SELECT {_schema}.get_version()");
-		await using (command.ConfigureAwait(false))
-		{
-			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is int version ? version : 0;
-		}
 	}
 }
