@@ -55,6 +55,11 @@ app.Run();
 Routes start at `/v1/api/{taskHub}`. A hub is created in the store when a worker starts against it. Also available:
 `MapWorkflowStoreApi`, `MapWorkflowAdminApi` and `MapWorkflowApprovalApi`, each opt-in.
 
+Failed API keys are throttled: 10 failures per client address and 50 per key prefix in a one-minute window end in
+`429 Too Many Requests` with `Retry-After`, even for a valid key. Set it under
+`WorkflowApi:Authentication:ApiKeyFailureThrottle`, or switch it off with `Enabled = false`. Behind a reverse proxy call
+`UseForwardedHeaders` with the trusted proxies, or every caller shares the proxy's address.
+
 ## Works with
 
 - `GoldBull.Workflow` (installed with this package) and a store such as `GoldBull.Workflow.Store.PostgreSQL`.
