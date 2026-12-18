@@ -158,19 +158,22 @@ a call with a token that is already cancelled ends with the cancellation before 
 
 ```csharp
 services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
-    .UseInMemoryLeaseStore();   // package NetTiller.Leasing.InMemory; or .UseLeaseStore<MyStore>() / .UseLeaseStore(sharedStore)
+    .UseInMemoryLeaseStore();   // package NetTiller.Leasing.InMemory
+    // or .UseLeaseStore<MyStore>(), .UseLeaseStore(sharedStore) or .UseLeaseStore(owner, provider => new MyStore(...))
 ```
 
-`UseLeaseStore<T>()` and `UseLeaseStore(store)` of `NetTiller.Core`, and `UseInMemoryLeaseStore()` of the package
-`NetTiller.Leasing.InMemory`, remove every registration of `IDeviceLeaseStore` and `IDeviceLeaseCoordinator`, whoever
-made it, and register the store and a coordinator over it, so the store and the coordinator are one choice of the
-container, made once. The later of `UseLeaseCoordinator<T>()` and a store verb wins, and the same selection from two
-builders is reported as a problem like any other selection of the seam. A package that brings a store of its own writes
-its verb on the public feature operations, registers the store and adds the coordinator over it with the public
-`services.AddStoreBackedCoordinator()`. The container disposes a store it created, and the coordinator with it, which
-stops the heartbeat of every lease still held; a store you pass as an instance is yours, so two containers can share
-one, as two workers do. The coordinator is built from the store, the `TimeProvider` and the logger of the container, and
-the client still reaches it through the wrapper that counts the slots for the health checks.
+`UseLeaseStore<T>()`, `UseLeaseStore(store)` and `UseLeaseStore(owner, factory)` of `NetTiller.Core`, and
+`UseInMemoryLeaseStore()` of the package `NetTiller.Leasing.InMemory`, remove every registration of `IDeviceLeaseStore`
+and `IDeviceLeaseCoordinator`, whoever made it, and register the store and a coordinator over it, so the store and the
+coordinator are one choice of the container, made once. The later of `UseLeaseCoordinator<T>()` and a store verb wins,
+and the same selection from two builders is reported as a problem like any other selection of the seam. A package that
+brings a store of its own writes its verb as one call of the form with a factory, which records the owner it is given:
+the full name of the assembly that supplies the verb (`UseLeaseStore<T>()` and `UseLeaseStore(store)` record
+`GoldBull.NetTiller.Core`). The key of the selection is the name of the type the factory is declared to return, so
+declare it to return the store type itself. The container disposes a store it created, by type or by factory, and the
+coordinator with it, which stops the heartbeat of every lease still held; a store you pass as an instance is yours, so
+two containers can share one, as two workers do. The coordinator is built from the store, the `TimeProvider` and the
+logger of the container, and the client still reaches it through the wrapper that counts the slots for the health checks.
 
 The coordinator over a store behaves like this:
 

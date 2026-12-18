@@ -6,14 +6,15 @@
 namespace GoldBull.NetTiller.Core.Connections;
 
 /// <summary>
-/// Extension methods that select the store behind the lease coordinator of the container: a store of a type, or a store that the host created.
+/// Extension methods that select the store behind the lease coordinator of the container: a store of a type, a store that the host created, or a store that a factory creates.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A static class because its members are extension methods on <see cref="INetTillerBuilder"/>. The lease store shares the exclusive seam of the lease coordinator (<see cref="FeatureSeams.LEASE_COORDINATOR"/>, "the
 /// coordinator, or the store behind it"): the container has one lease coordinator, and a store is chosen by replacing it with a coordinator that keeps its leases in that store. So a store replaces the coordinator that was
 /// there, and <see cref="NetTillerBuilderExtensions.UseLeaseCoordinator{T}"/> replaces the store in turn. Every verb is flat on the root builder, belongs to the whole container (a keyed builder registers the same single
-/// store, shared by every credential domain), and is recorded in the feature log under the owner of NetTiller.Core, with the name of the store type as the key.
+/// store, shared by every credential domain), and is recorded in the feature log with the name of the store type as the key. The type and instance verbs record the owner of NetTiller.Core; the factory verb records the
+/// owner that its caller passes.
 /// </para>
 /// <para>
 /// The coordinator is built from the store, the <see cref="TimeProvider"/> and the logger of the container. It limits the sessions to a device through the store, renews each lease at a third of its time-to-live, cancels
@@ -23,7 +24,8 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// coordinator through the wrapper that counts the slots for the health checks.
 /// </para>
 /// <para>
-/// A package that supplies a store of its own writes its verb on the public feature operations, with its own owner, and wires the coordinator with <see cref="AddStoreBackedCoordinator"/>.
+/// A package that supplies a store of its own writes its verb as one call of <see cref="UseLeaseStore{TStore}(INetTillerBuilder, string, Func{IServiceProvider, TStore})"/>, with its own owner and a factory that returns
+/// its store type. That overload records the given owner and not the core, so the package may wrap it, and the wiring stays in one place.
 /// </para>
 /// </remarks>
 public static class LeaseStoreBuilderExtensions
@@ -68,7 +70,7 @@ public static class LeaseStoreBuilderExtensions
 	/// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="store"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// <para>
-	/// The rules are those of <see cref="UseLeaseStore{T}"/>: the store is shared by every credential domain, replaces the lease coordinator and any earlier store, and a selection from a second builder is reported as a
+	/// The rules are those of <see cref="UseLeaseStore{T}(INetTillerBuilder)"/>: the store is shared by every credential domain, replaces the lease coordinator and any earlier store, and a selection from a second builder is reported as a
 	/// problem. The feature log records the name of the type of the instance, so two instances of one type are one key; the instance is owned by the caller. A store that keeps time on a clock of its own (for
 	/// example an in-memory store built with a fake clock in a test) agrees with the coordinator only when both use the same clock; the clock of the coordinator is the <see cref="TimeProvider"/> of the container.
 	/// </para>
@@ -85,19 +87,54 @@ public static class LeaseStoreBuilderExtensions
 		return builder;
 	}
 
+	/// <summary>Uses the store that <paramref name="configureStore"/> creates behind the lease coordinator, in place of the in-process coordinator or any earlier registration.</summary>
+	/// <typeparam name="TStore">The store type that the factory returns. Its name is the key of the selection in the feature log.</typeparam>
+	/// <param name="builder">The NetTiller builder.</param>
+	/// <param name="owner">The owner the feature log records: the full name of the assembly of the package that supplies the verb, as for <see cref="FeatureOperations.Select"/>.</param>
+	/// <param name="configureStore">Creates the store from the service provider. The container calls it once, when the store is first resolved, and disposes what it returns when the container is disposed.</param>
+	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/>, <paramref name="owner"/> or <paramref name="configureStore"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><paramref name="owner"/> is not a feature name (<see cref="FeatureNames.IsValidName"/>). The call that throws changes nothing.</exception>
+	/// <remarks>
+	/// <para>
+	/// The rules are those of <see cref="UseLeaseStore{T}(INetTillerBuilder)"/>: the store is shared by every credential domain, replaces the lease coordinator and any earlier store, and a selection from a second builder is reported as a
+	/// problem. Use it for a store that the container cannot construct on its own, such as one built on a keyed service. A package writes the verb that selects its store on it too.
+	/// </para>
+	/// <para>
+	/// <b>Owner.</b> This overload records the owner it is given, so a package that wraps it is listed under the package and not under NetTiller.Core. A host that selects a store of its own passes the full name of its own
+	/// assembly. The key is the name of <typeparamref name="TStore"/>, so declare the factory to return the concrete store type: one that is declared to return <see cref="IDeviceLeaseStore"/> is recorded under the name of
+	/// that interface.
+	/// </para>
+	/// </remarks>
+	public static INetTillerBuilder UseLeaseStore<TStore>(this INetTillerBuilder builder, string owner, Func<IServiceProvider, TStore> configureStore)
+		where TStore : class, IDeviceLeaseStore
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		FeatureNames.Require(owner, nameof(owner));
+		ArgumentNullException.ThrowIfNull(configureStore);
+
+		ReplaceLeaseServices(builder.Services);
+
+		// Registered as it is, not wrapped: the descriptor then still says which store type it creates.
+		_ = builder.Services.AddSingleton<IDeviceLeaseStore>(configureStore);
+		_ = builder.Services.AddStoreBackedCoordinator();
+		FeatureOperations.Select(builder, owner, FeatureSeams.LEASE_COORDINATOR, FeatureNames.OfType(typeof(TStore)), FeatureScope.Container);
+		return builder;
+	}
+
 	/// <summary>Registers a lease coordinator that keeps its leases in the <see cref="IDeviceLeaseStore"/> of the container.</summary>
 	/// <param name="services">The service collection.</param>
 	/// <returns>The same <paramref name="services"/>, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// <para>
-	/// This is the wiring that <see cref="UseLeaseStore{T}"/> performs after it registered the store. A package that supplies a store of its own writes its verb with it: the registration of the store, this call, and
-	/// <see cref="FeatureOperations.Select"/> under the owner of the package, so the feature log names the package and not <c>NetTiller.Core</c>. The coordinator is a singleton that the container creates from the store, the
-	/// <see cref="TimeProvider"/> and the logger of the container when the first client asks for it, and the container disposes it, which stops the heartbeat of every lease still held.
+	/// This is the wiring that the <c>UseLeaseStore</c> verbs perform after they registered the store. A package whose verb does more than select its store calls
+	/// <see cref="UseLeaseStore{TStore}(INetTillerBuilder, string, Func{IServiceProvider, TStore})"/> and adds to it; this method is for wiring that registers the store itself. The coordinator is a singleton that the container
+	/// creates from the store, the <see cref="TimeProvider"/> and the logger of the container when the first client asks for it, and the container disposes it, which stops the heartbeat of every lease still held.
 	/// </para>
 	/// <para>
 	/// The call registers the coordinator and removes nothing: the verb removes every earlier registration of <see cref="IDeviceLeaseStore"/> and of <see cref="IDeviceLeaseCoordinator"/> before it registers its own, as
-	/// <see cref="UseLeaseStore{T}"/> does.
+	/// <see cref="UseLeaseStore{T}(INetTillerBuilder)"/> does.
 	/// </para>
 	/// </remarks>
 	public static IServiceCollection AddStoreBackedCoordinator(this IServiceCollection services)

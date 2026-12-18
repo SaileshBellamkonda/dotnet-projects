@@ -8,7 +8,7 @@ using GoldBull.NetTiller.TestKit.Contracts;
 namespace GoldBull.NetTiller.Core.Connections;
 
 /// <summary>
-/// The feature-verb contract, run against the two verbs of NetTiller.Core that select a lease store: <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/> and its instance overload.
+/// The feature-verb contract, run against the verbs of NetTiller.Core that select a lease store: <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/> and its instance and factory overloads.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,6 +32,13 @@ public sealed class LeaseStoreVerbContractTests
 	[Fact]
 	public Task Use_OfAnInstanceAndAType_EachReplacesWhatThePreviousSelectionOwned() => RunAsync(nameof(FirstStore), nameof(SecondStore));
 
+	/// <summary>
+	/// Verifies that the factory verb replaces a store of a type, and that the type verb replaces the factory, with the registrations each owned.
+	/// </summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task Use_OfAFactoryAndAType_EachReplacesWhatThePreviousSelectionOwned() => RunAsync(nameof(FirstStore), nameof(ThirdStore));
+
 	private sealed class StoreHarness(string[] keys) : IFeatureVerbContractHarness
 	{
 		public IReadOnlyList<FeatureVerbSet> VerbSets { get; } =
@@ -45,6 +52,7 @@ public sealed class LeaseStoreVerbContractTests
 				{
 					nameof(FirstStore) => builder.UseLeaseStore<FirstStore>(),
 					nameof(SecondStore) => builder.UseLeaseStore(new SecondStore()),
+					nameof(ThirdStore) => builder.UseLeaseStore("GoldBull.NetTiller.Core.Tests", static _ => new ThirdStore()),
 					_ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown store."),
 				},
 				Owns = static (services, key, _) => services.Any(descriptor => descriptor.ServiceType == typeof(IDeviceLeaseStore) && !descriptor.IsKeyedService && Implements(descriptor, key)),
@@ -59,9 +67,9 @@ public sealed class LeaseStoreVerbContractTests
 			return provider.GetRequiredService<FeatureCatalog>();
 		}
 
-		// The verbs register a type or an instance.
+		// The verbs register a type, an instance or a factory, whose return type is the store it creates.
 		private static bool Implements(ServiceDescriptor descriptor, string key) =>
-			string.Equals((descriptor.ImplementationType ?? descriptor.ImplementationInstance?.GetType())?.Name, key, StringComparison.Ordinal);
+			string.Equals((descriptor.ImplementationType ?? descriptor.ImplementationInstance?.GetType() ?? descriptor.ImplementationFactory?.Method.ReturnType)?.Name, key, StringComparison.Ordinal);
 	}
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by the container under test.")]
@@ -76,6 +84,16 @@ public sealed class LeaseStoreVerbContractTests
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by the test.")]
 	private sealed class SecondStore : IDeviceLeaseStore
+	{
+		public ValueTask<DeviceLeaseAcquisition> TryAcquireAsync(DeviceLeaseClaim claim, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+		public ValueTask<bool> RenewAsync(DeviceLeaseGrant grant, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+		public ValueTask ReleaseAsync(DeviceLeaseGrant grant, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by the factory of the verb.")]
+	private sealed class ThirdStore : IDeviceLeaseStore
 	{
 		public ValueTask<DeviceLeaseAcquisition> TryAcquireAsync(DeviceLeaseClaim claim, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

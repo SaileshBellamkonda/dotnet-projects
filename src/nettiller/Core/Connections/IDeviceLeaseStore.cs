@@ -31,8 +31,8 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// <see cref="ArgumentException"/> before anything is taken. Release is idempotent and never frees the slots of a later holder.
 /// </para>
 /// <para>
-/// <b>Registering a store.</b> A plugin, or the host, registers its store with <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/> (or the overload that takes an instance) on the builder that <c>AddNetTiller</c>
-/// returned; a package that supplies a store has a verb of its own, written on the public feature operations with <see cref="LeaseStoreBuilderExtensions.AddStoreBackedCoordinator"/>. The call replaces the lease coordinator
+/// <b>Registering a store.</b> A plugin, or the host, registers its store with <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/> (or an overload that takes an instance or a factory) on the builder that
+/// <c>AddNetTiller</c> returned; a package that supplies a store has a verb of its own, written on the factory overload, which records the owner the package passes. The call replaces the lease coordinator
 /// of the container by one that keeps its leases in the store, and a later <see cref="NetTillerBuilderExtensions.UseLeaseCoordinator{T}"/> replaces the store in turn. The store and the coordinator are one choice of the container, made once: the same selection from two builders is reported
 /// as a problem when the options of NetTiller are validated.
 /// </para>

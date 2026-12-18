@@ -24,7 +24,8 @@ namespace GoldBull.NetTiller.Core.Features;
 /// </para>
 /// <para>
 /// <see cref="Select"/>, <see cref="Add"/>, <see cref="Remove"/> and <see cref="Update"/> are public so that a package writes its verbs on the same operations as the verbs of NetTiller.Core, with its own owner constant and its own registrations,
-/// and does not wrap a verb of the core, which would record the core as the owner. A verb that has a remark of its own writes it with <see cref="FeatureRecording.RecordFinding{TBuilder}"/>, and a verb that has to know what is in force at
+/// and does not wrap a verb of the core that records the core as the owner.
+/// <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{TStore}(INetTillerBuilder, string, Func{IServiceProvider, TStore})"/> records the owner it is given, so a package writes the verb of its lease store on it. A verb that has a remark of its own writes it with <see cref="FeatureRecording.RecordFinding{TBuilder}"/>, and a verb that has to know what is in force at
 /// registration reads it with <see cref="FeatureRecording.Effective"/>. What only the verbs of the core use stays internal: the selection of a default group, the update of an implementation that is always there, the keys of implementation types,
 /// the helpers that write a record without asking the log, and the reports.
 /// Callbacks are not rolled back and nothing here is thread-safe, because the registration of features is configuration-time work on one thread.

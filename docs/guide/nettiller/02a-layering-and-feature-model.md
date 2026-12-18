@@ -157,6 +157,8 @@ or underscores. The verbs of the core record `GoldBull.NetTiller.Core`, and the 
 `GoldBull.NetTiller.Resilience`, `GoldBull.NetTiller.Testing`, `GoldBull.NetTiller.Drivers.Juniper` and so on). A verb of
 the core records the core also when a package calls it: the volatile-line rules, config family switches and file-transfer
 command sets that a vendor package puts in force are listed under the core, while its driver is listed under the package.
+One verb of the core records the owner it is given: `UseLeaseStore(owner, factory)`, so a package writes the verb of its
+store as one call of it.
 
 `FeatureOperations` writes the record and the findings by the rules of [the four verbs](#the-four-verbs) and tells the
 verb whether to act. A package writes its verbs on it:
@@ -220,7 +222,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Device type detector | `device-type-detector` | exclusive | `UseDeviceTypeDetector<T>`, `UseSignatureDetector` (the default group selects it) | the credential domain |
 | Session factory | `session-factory` | exclusive | `UseSessionFactory<T>` | the credential domain |
 | Connect retry policy | `connect-retry-policy` | exclusive | `UseConnectRetryPolicy`, `UseConnectRetryPolicy<T>` select; `UpdateConnectRetry` updates the built-in policy (`NetTiller.Resilience`) | the credential domain |
-| Lease coordinator, and the store behind it | `lease-coordinator` | exclusive | `UseLeaseCoordinator<T>`, `UseLeaseCoordinator(coordinator)`, `UseInProcessLeases`; `UseLeaseStore<T>`, `UseLeaseStore(store)`; `UseInMemoryLeaseStore` (`NetTiller.Leasing.InMemory`) | the whole container |
+| Lease coordinator, and the store behind it | `lease-coordinator` | exclusive | `UseLeaseCoordinator<T>`, `UseLeaseCoordinator(coordinator)`, `UseInProcessLeases`; `UseLeaseStore<T>`, `UseLeaseStore(store)`, `UseLeaseStore(owner, factory)`; `UseInMemoryLeaseStore` (`NetTiller.Leasing.InMemory`) | the whole container |
 | Actor provider | `actor-provider` | exclusive | `UseActorProvider<T>`, `UseActorProvider(provider)` | the whole container |
 | Secret decoder | `secret-decoder` | keyed | `AddSecretDecoder<T>`, `AddSecretDecoder(decoder)`, `RemoveSecretDecoder(scheme)` | the whole container from the default builder, the credential domain from a keyed one |
 | Template engine | `template-engine` | exclusive per key (the format) | `UseTextExtractTemplates` (`NetTiller.Templates.TextExtract`) | the whole container |

@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// capacity, the slots of one request are granted together or not at all, a wait is bounded by <see cref="DeviceLeaseRequest.WaitTimeout"/> and ends with a
 /// <see cref="DeviceBusyException"/>, and a cancelled wait holds nothing. A coordinator that shares the count between processes usually keeps it in an <see cref="IDeviceLeaseStore"/>: it renews each lease while it is held,
 /// cancels <see cref="DeviceLease.LostToken"/> when a lease is lost, and, when the store cannot be reached, either refuses the request with a <see cref="DeviceLeaseStoreException"/> or continues under the limit of the process,
-/// as <see cref="DeviceLeaseRequest.FailurePolicy"/> says; the store is chosen with <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/>.
+/// as <see cref="DeviceLeaseRequest.FailurePolicy"/> says; the store is chosen with <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/>.
 /// </para>
 /// <para>
 /// An implementation is shared by every credential domain of the service provider, is safe for concurrent calls, and must not use the key as a metric tag.

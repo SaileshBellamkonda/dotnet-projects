@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Core.Connections;
 
 /// <summary>
-/// Tests of <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/> and its instance overload: the store replaces the lease coordinator by a coordinator that
+/// Tests of <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/> and its instance and factory overloads: the store replaces the lease coordinator by a coordinator that
 /// keeps its leases in the store and the reverse, the client takes its leases through it, it is shared by every credential domain, the container disposes what it created and no more, and a selection from a second builder is a
 /// problem of the features.
 /// </summary>
@@ -409,6 +409,128 @@ public sealed class UseLeaseStoreTests : IDisposable
 
 	#endregion
 
+	#region The store of a factory
+
+	/// <summary>
+	/// Verifies that the factory overload creates the store once, from the provider of the container, registers a coordinator over it, and that the client takes its leases from it.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task UseLeaseStore_OfAFactory_CreatesTheStoreOnceFromTheContainer_AndTheClientUsesIt()
+	{
+		// Arrange
+		ServiceCollection services = NewServices();
+		List<TimeProvider> clocksSeen = [];
+		_ = services.AddNetTillerWithDefaultDrivers(Domain).UseCustomProtocol(OWNER, TransportDescriptor.ForSshLike(), Scripted()).UseLeaseStore(OWNER, provider =>
+		{
+			clocksSeen.Add(provider.GetRequiredService<TimeProvider>());
+			return new CountingStore();
+		});
+		using ServiceProvider provider = Build(services);
+
+		// Act
+		_ = await provider.GetRequiredService<INetTillerClient>().SendCommandAsync(_target, "uname -r", cancellationToken: Ct);
+		_ = await provider.GetRequiredService<INetTillerClient>().SendCommandAsync(_target, "uname -r", cancellationToken: Ct);
+
+		// Assert
+		CountingStore created = Assert.IsType<CountingStore>(provider.GetRequiredService<IDeviceLeaseStore>());
+		Assert.Same(_time, Assert.Single(clocksSeen));
+		Assert.Equal(2, created.Acquisitions);
+		ServiceDescriptor store = Assert.Single(services, static candidate => candidate.ServiceType == typeof(IDeviceLeaseStore));
+		Assert.Equal(ServiceLifetime.Singleton, store.Lifetime);
+		_ = Assert.Single(services, static candidate => candidate.ServiceType == typeof(IDeviceLeaseCoordinator));
+		_ = Assert.IsType<StoreBackedDeviceLeaseCoordinator>(provider.GetRequiredService<IDeviceLeaseCoordinator>());
+	}
+
+	/// <summary>
+	/// Verifies that the container disposes a store that the factory gave it.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task UseLeaseStore_OfAFactory_TheContainerDisposesTheStore()
+	{
+		// Arrange
+		using DisposableStore store = new();
+		ServiceCollection services = NewServices();
+		_ = services.AddNetTillerWithDefaultDrivers(Domain).UseLeaseStore(OWNER, _ => store);
+		ServiceProvider provider = Build(services);
+		_ = provider.GetRequiredService<IDeviceLeaseStore>();
+
+		// Act
+		await provider.DisposeAsync();
+
+		// Assert
+		Assert.True(store.Disposed);
+	}
+
+	/// <summary>
+	/// Verifies that the factory overload replaces the store and the coordinator that were there, a coordinator that the host registered included.
+	/// </summary>
+	[Fact]
+	public void UseLeaseStore_OfAFactory_ReplacesTheEarlierRegistrations()
+	{
+		// Arrange
+		ServiceCollection services = NewServices();
+		_ = services.AddSingleton<IDeviceLeaseCoordinator>(static _ => throw new InvalidOperationException("The host coordinator was not replaced."));
+
+		// Act
+		_ = services.AddNetTillerWithDefaultDrivers(Domain).UseLeaseStore(new CountingStore()).UseLeaseStore(OWNER, static _ => new SimpleLeaseStore(TimeProvider.System));
+		using ServiceProvider provider = Build(services);
+
+		// Assert
+		_ = Assert.Single(services, static candidate => candidate.ServiceType == typeof(IDeviceLeaseStore));
+		_ = Assert.Single(services, static candidate => candidate.ServiceType == typeof(IDeviceLeaseCoordinator));
+		_ = Assert.IsType<SimpleLeaseStore>(provider.GetRequiredService<IDeviceLeaseStore>());
+		_ = Assert.IsType<StoreBackedDeviceLeaseCoordinator>(provider.GetRequiredService<IDeviceLeaseCoordinator>());
+		Assert.Equal(FeatureSeverity.Information, Assert.Single(LeaseFindings(provider), static finding => finding.Owner == OWNER).Severity);
+	}
+
+	/// <summary>
+	/// Verifies that the factory overload records the selection under the owner it is given, with the name of the type the factory returns as the key.
+	/// </summary>
+	[Fact]
+	public void UseLeaseStore_OfAFactory_IsRecordedUnderTheGivenOwner()
+	{
+		// Arrange
+		ServiceCollection services = NewServices();
+
+		// Act
+		_ = services.AddNetTillerWithDefaultDrivers(Domain).UseLeaseStore("Contoso.Leases", static _ => new CountingStore());
+		using ServiceProvider provider = Build(services);
+
+		// Assert
+		FeatureRecord record = Assert.Single(provider.GetRequiredService<FeatureCatalog>().Effective, static candidate => candidate.Seam == FeatureSeams.LEASE_COORDINATOR);
+		Assert.Equal((nameof(CountingStore), "Contoso.Leases"), (record.Key, record.Owner));
+	}
+
+	/// <summary>
+	/// Verifies that the factory overload refuses an owner that is missing or is not a feature name before it changes anything, so the earlier store and coordinator stay.
+	/// </summary>
+	/// <param name="owner">The owner.</param>
+	[Theory]
+	[InlineData(null)]
+	[InlineData("")]
+	[InlineData("   ")]
+	[InlineData("Contoso Leases")]
+	[InlineData("aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffggggg")]
+	public void UseLeaseStore_OfAFactory_WithAnInvalidOwner_ThrowsAndChangesNothing(string? owner)
+	{
+		// Arrange
+		ServiceCollection services = NewServices();
+		INetTillerBuilder builder = services.AddNetTillerWithDefaultDrivers(Domain).UseLeaseStore(new CountingStore());
+		ServiceDescriptor[] before = [.. services];
+
+		// Act
+		ArgumentException exception = Assert.ThrowsAny<ArgumentException>(() => builder.UseLeaseStore(owner!, static _ => new CountingStore()));
+
+		// Assert
+		Assert.Equal("owner", exception.ParamName);
+		Assert.Equal(owner is null, exception is ArgumentNullException);
+		Assert.Equal(before, services);
+	}
+
+	#endregion
+
 	#region Arguments
 
 	/// <summary>
@@ -426,9 +548,15 @@ public sealed class UseLeaseStoreTests : IDisposable
 		// Act and Assert
 		_ = Assert.Throws<ArgumentNullException>(static () => LeaseStoreBuilderExtensions.UseLeaseStore<CountingStore>(null!));
 		_ = Assert.Throws<ArgumentNullException>(static () => LeaseStoreBuilderExtensions.UseLeaseStore(null!, new CountingStore()));
-		_ = Assert.Throws<ArgumentNullException>(() => builder.UseLeaseStore(null!));
+		ArgumentNullException instance = Assert.Throws<ArgumentNullException>(() => builder.UseLeaseStore(null!));
+		_ = Assert.Throws<ArgumentNullException>(static () => LeaseStoreBuilderExtensions.UseLeaseStore(null!, OWNER, static _ => new CountingStore()));
+		ArgumentNullException factory = Assert.Throws<ArgumentNullException>(() => builder.UseLeaseStore(OWNER, (Func<IServiceProvider, CountingStore>)null!));
 		_ = Assert.Throws<ArgumentNullException>(static () => LeaseStoreBuilderExtensions.AddStoreBackedCoordinator(null!));
 		Assert.Equal(before, services.Count);
+
+		// A bare null is the instance overload: the compiler cannot infer a store type from it.
+		Assert.Equal("store", instance.ParamName);
+		Assert.Equal("configureStore", factory.ParamName);
 	}
 
 	#endregion

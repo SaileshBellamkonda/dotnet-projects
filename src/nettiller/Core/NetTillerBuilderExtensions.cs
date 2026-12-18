@@ -157,7 +157,7 @@ public static partial class NetTillerBuilderExtensions
 	/// <c>NetTiller.Testing</c> (<c>LeaseCoordinatorContractScenarios</c>, run through a test adapter such as the
 	/// <c>LeaseCoordinatorContractTests</c> of the repository test kit) check it. This call is for a coordinator
 	/// that a package or the host provides, for example one that shares the limit between processes. A coordinator that keeps its leases in a shared store is chosen by choosing the store instead
-	/// (<see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/>, or the verb of a package that supplies a store): the container has one of the two, so this call also removes any store, and a store
+	/// (<see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/>, or the verb of a package that supplies a store): the container has one of the two, so this call also removes any store, and a store
 	/// selected later replaces this coordinator.
 	/// </para>
 	/// </remarks>
@@ -203,7 +203,7 @@ public static partial class NetTillerBuilderExtensions
 	/// <remarks>
 	/// <para>
 	/// The in-process coordinator counts the sessions of a device inside one process. It is one of the default groups that <c>AddNetTiller</c> applies, and it is exclusive: there is no verb that removes it, and
-	/// <see cref="RemoveDefaults"/> leaves it alone; a host replaces it by selecting another coordinator (<see cref="UseLeaseCoordinator{T}"/>, <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/>). This verb goes the other way: it
+	/// <see cref="RemoveDefaults"/> leaves it alone; a host replaces it by selecting another coordinator (<see cref="UseLeaseCoordinator{T}"/>, <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/>). This verb goes the other way: it
 	/// selects the in-process coordinator again after a package or the host selected another one.
 	/// </para>
 	/// <para>
@@ -258,7 +258,7 @@ public static partial class NetTillerBuilderExtensions
 		return builder;
 	}
 
-		/// <summary>Uses <typeparamref name="T"/> as the provider that tells who is calling when neither the target nor an ambient scope names the actor.</summary>
+	/// <summary>Uses <typeparamref name="T"/> as the provider that tells who is calling when neither the target nor an ambient scope names the actor.</summary>
 	/// <typeparam name="T">The provider implementation; it is created by the container as a singleton, so it must be safe for concurrent calls.</typeparam>
 	/// <param name="builder">The NetTiller builder.</param>
 	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
