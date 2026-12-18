@@ -76,6 +76,10 @@ public static class UiShellServerHostApplicationBuilderExtensions
 	/// stops the host.
 	/// </para>
 	/// <para>
+	/// The sign-ins live in the memory of the process; <see cref="UiShellServerSessionExtensions.AddUiShellServerDistributedSessions"/>
+	/// keeps them in a distributed cache, so that a restart or a second node does not sign users out.
+	/// </para>
+	/// <para>
 	/// The forwarder passes on only the request headers an API call needs; a host that relies on another one adds it to
 	/// <see cref="UiShellServerOptions.ForwarderAdditionalRequestHeaders"/>.
 	/// </para>

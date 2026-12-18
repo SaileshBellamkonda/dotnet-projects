@@ -145,7 +145,8 @@ public sealed partial class SignInTests
 		Assert.False(before.SignInRequired);
 
 		UiUserSessionStore sessions = host.App.Services.GetRequiredService<UiUserSessionStore>();
-		Assert.True(sessions.TryGet(host.LastUser!, out UiUserSession? session));
+		UiUserSession? session = await sessions.TryGetAsync(host.LastUser!, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.NotNull(session);
 		// As while another call of the same sign-in has its turn, during which the sign-in ends.
 		await session.RefreshGate.WaitAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 		Task<ApiCredentialResult> waiting = credentials.GetCredentialAsync(_api, TestContext.Current.CancellationToken).AsTask();

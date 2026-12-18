@@ -157,7 +157,7 @@ internal static class UiOidcSignIn
 
 		foreach (ClaimsPrincipal? user in new[] { context.HttpContext.User, fromCookie })
 		{
-			if (user is not null && sessions.TryGet(user, out UiUserSession? session))
+			if (user is not null && await sessions.TryGetAsync(user, context.HttpContext.RequestAborted).ConfigureAwait(false) is { } session)
 			{
 				await sessions.EndAsync(session).WaitAsync(context.HttpContext.RequestAborted).ConfigureAwait(false);
 			}
@@ -193,7 +193,7 @@ internal static class UiOidcSignIn
 		options.Events.OnTokenValidated = async context =>
 		{
 			await tokenValidated(context).ConfigureAwait(false);
-			StartSession(context);
+			await StartSessionAsync(context).ConfigureAwait(false);
 		};
 
 		Func<RedirectContext, Task> redirectForSignOut = options.Events.OnRedirectToIdentityProviderForSignOut;
@@ -237,7 +237,7 @@ internal static class UiOidcSignIn
 				.WaitAsync(context.HttpContext.RequestAborted)
 			: Task.CompletedTask;
 
-	private static void StartSession(TokenValidatedContext context)
+	private static async Task StartSessionAsync(TokenValidatedContext context)
 	{
 		if (context.Result is not null)
 		{
@@ -272,8 +272,9 @@ internal static class UiOidcSignIn
 			context.Principal.FindFirst("iss")?.Value is { Length: > 0 } issuer && context.Principal.FindFirst("sid")?.Value is { Length: > 0 } providerSessionId
 				? (issuer, providerSessionId)
 				: null;
-		string session = context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
-			.Create(subject, token, string.IsNullOrEmpty(response.IdToken) ? null : response.IdToken, providerSession);
+		string session = await context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
+			.CreateAsync(subject, token, string.IsNullOrEmpty(response.IdToken) ? null : response.IdToken, providerSession, context.HttpContext.RequestAborted)
+			.ConfigureAwait(false);
 
 		identity.AddClaim(new Claim(UiUserSessionStore.SESSION_CLAIM, session));
 	}
@@ -298,7 +299,7 @@ internal static class UiOidcSignIn
 		UiUserSessionStore sessions = context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>();
 
 		// A cookie whose tokens are gone - after a restart, a sign-out elsewhere or a long pause - signs nobody in.
-		if (context.Principal is null || !sessions.TryTouch(context.Principal, out _))
+		if (context.Principal is null || await sessions.TryTouchAsync(context.Principal, context.HttpContext.RequestAborted).ConfigureAwait(false) is null)
 		{
 			context.RejectPrincipal();
 			await context.HttpContext.SignOutAsync(context.Scheme.Name).ConfigureAwait(false);

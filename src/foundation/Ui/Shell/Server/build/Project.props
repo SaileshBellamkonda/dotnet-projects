@@ -8,5 +8,6 @@
 		<Using Include="GoldBull.Ui.Shell.Server" />
 		<Using Include="GoldBull.Ui.Shell.Server.Headers" />
 		<Using Include="GoldBull.Ui.Shell.Server.Proxy" />
+		<Using Include="GoldBull.Ui.Shell.Server.Tokens" />
 	</ItemGroup>
 </Project>

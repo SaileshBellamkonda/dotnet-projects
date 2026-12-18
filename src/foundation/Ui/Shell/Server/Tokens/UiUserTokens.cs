@@ -44,7 +44,7 @@ internal sealed partial class UiUserTokens(
 	/// </exception>
 	public async Task<ApiCredentialResult> GetCredentialAsync(ClaimsPrincipal user, UiDownstreamApi api, CancellationToken cancellationToken)
 	{
-		if (user.Identity is not { IsAuthenticated: true } || !sessions.TryTouch(user, out UiUserSession? session))
+		if (user.Identity is not { IsAuthenticated: true } || await sessions.TryTouchAsync(user, cancellationToken).ConfigureAwait(false) is not { } session)
 		{
 			return ApiCredentialResult.RequiresSignIn;
 		}
@@ -68,7 +68,7 @@ internal sealed partial class UiUserTokens(
 	/// <returns>The identity token of the sign-in, or <see langword="null"/> when there is none.</returns>
 	public async Task<string?> EndSessionAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
 	{
-		if (!sessions.TryGet(user, out UiUserSession? session))
+		if (await sessions.TryGetAsync(user, cancellationToken).ConfigureAwait(false) is not { } session)
 		{
 			return null;
 		}
@@ -113,7 +113,7 @@ internal sealed partial class UiUserTokens(
 		{
 			// The sign-in may have ended while this call waited its turn. The entry in hand still holds its access tokens,
 			// which are not to be used any more.
-			if (!sessions.TryGet(user, out _))
+			if (await sessions.TryGetAsync(user, timeoutToken).ConfigureAwait(false) is null)
 			{
 				return ApiCredentialResult.RequiresSignIn;
 			}

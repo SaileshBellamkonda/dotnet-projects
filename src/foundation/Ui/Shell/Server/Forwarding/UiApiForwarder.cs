@@ -80,7 +80,7 @@ internal static partial class UiApiForwarder
 		// here on cancels the call.
 		if (context.RequestServices.GetRequiredService<UiShellServerSettings>().AuthenticationMode == UiAuthenticationMode.Oidc)
 		{
-			if (!context.RequestServices.GetRequiredService<UiUserSessionStore>().TryGet(context.User, out UiUserSession? session))
+			if (await context.RequestServices.GetRequiredService<UiUserSessionStore>().TryGetAsync(context.User, context.RequestAborted).ConfigureAwait(false) is not { } session)
 			{
 				context.Response.StatusCode = StatusCodes.Status401Unauthorized;
 				return;
