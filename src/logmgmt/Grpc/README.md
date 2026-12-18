@@ -51,8 +51,8 @@ builder.Services.AddLogCallAuthorization<ApiKeyAuthorizer>();
 builder.Services.AddGrpc(options => options.Interceptors.Add<LogCallAuthorizationInterceptor>());
 ```
 
-A refused caller gets `Unauthenticated`; an accepted one writes only under its own application id. Without the
-interceptor the first call logs one warning, unless `AllowAnonymous` is `true`. Transport security and the authorizer
+A refused caller gets `Unauthenticated`; an accepted one writes only under its own application id. If an authorizer is registered
+and the interceptor is missing, every call is refused with `Unauthenticated`. Transport security and the authorizer
 stay yours; do not expose the service to a network you do not trust.
 
 ## Works with

@@ -84,8 +84,9 @@ builder.Services.AddGrpc(options => options.Interceptors.Add<LogCallAuthorizatio
 The authorizer is a singleton and runs once per call, not per streamed entry. It returns the `LogCallIdentity` (an
 application id) of an accepted caller, or `null` to refuse it with `Unauthenticated`. With an identity, the service stores
 every entry under that application id and refuses an entry that names another with `PermissionDenied`. A host with no
-interceptor accepts every caller and trusts the application id of each entry; the first such call logs one warning, unless
-`AllowAnonymous` is `true` (for a host on a trusted network). The `x-api-key` composition of the sample, which compares a
+authorizer accepts every caller and trusts the application id of each entry; the first such call logs one warning, unless
+`AllowAnonymous` is `true` (for a host on a trusted network). A host that registers an authorizer and leaves out the
+interceptor has every call refused with `Unauthenticated`. The `x-api-key` composition of the sample, which compares a
 request header with a configured key and answers with the application id of the sample, is in `samples/Web/GrpcTest`.
 
 **Bounds.** The options are bound from the `LogMgmt:Grpc` section of the configuration, or set in code with
