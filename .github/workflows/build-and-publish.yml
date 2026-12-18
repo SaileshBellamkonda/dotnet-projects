@@ -604,6 +604,7 @@ jobs:
         with:
           project: test/foundation/Http/Http.Tests.csproj
           name: http
+          coverage: true
 
       - name: Json.Tests
         if: ${{ !cancelled() }}
@@ -611,6 +612,7 @@ jobs:
         with:
           project: test/foundation/Json/Json.Tests.csproj
           name: json
+          coverage: true
 
       - name: Logging.Abstractions.Tests
         if: ${{ !cancelled() }}
@@ -627,6 +629,7 @@ jobs:
           project: test/foundation/PostgreSQL/PostgreSQL.Tests.csproj
           filter: --filter-not-trait Category=Docker
           name: postgresql-hermetic
+          coverage: true
 
       - name: PostgreSQL.Tests (Docker)
         if: ${{ !cancelled() }}
@@ -650,6 +653,7 @@ jobs:
         with:
           project: test/foundation/Ui/Ui.Tests.csproj
           name: ui
+          coverage: true
 
       - name: Ui.Abstractions.Tests
         if: ${{ !cancelled() }}
@@ -657,6 +661,7 @@ jobs:
         with:
           project: test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj
           name: ui-abstractions
+          coverage: true
 
       - name: Ui.Shell.Tests
         if: ${{ !cancelled() }}
@@ -664,6 +669,7 @@ jobs:
         with:
           project: test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
           name: ui-shell
+          coverage: true
 
       - name: Ui.Shell.Server.Tests
         if: ${{ !cancelled() }}
@@ -671,6 +677,7 @@ jobs:
         with:
           project: test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
           name: ui-shell-server
+          coverage: true
 
       - name: Utils.Tests
         if: ${{ !cancelled() }}
@@ -749,6 +756,7 @@ jobs:
         with:
           project: test/workflow/Workflow.Tests.csproj
           name: workflow
+          coverage: true
 
       - name: Workflow.Steps.Data.Tests
         if: ${{ !cancelled() }}
@@ -756,6 +764,7 @@ jobs:
         with:
           project: test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
           name: workflow-steps-data
+          coverage: true
 
       - name: Workflow.Steps.Http.Tests
         if: ${{ !cancelled() }}
@@ -763,6 +772,7 @@ jobs:
         with:
           project: test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
           name: workflow-steps-http
+          coverage: true
 
       - name: Workflow.Steps.Mail.Tests
         if: ${{ !cancelled() }}
@@ -770,6 +780,7 @@ jobs:
         with:
           project: test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
           name: workflow-steps-mail
+          coverage: true
 
       - name: Workflow.Steps.Ssh.Tests
         if: ${{ !cancelled() }}
@@ -777,6 +788,7 @@ jobs:
         with:
           project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
           name: workflow-steps-ssh
+          coverage: true
 
       - name: Workflow.Ui.Approvals.Tests
         if: ${{ !cancelled() }}
@@ -784,6 +796,7 @@ jobs:
         with:
           project: test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
           name: workflow-ui-approvals
+          coverage: true
 
       - name: Workflow.Ui.Tests
         if: ${{ !cancelled() }}
@@ -791,6 +804,7 @@ jobs:
         with:
           project: test/workflow/Ui/Workflow.Ui.Tests.csproj
           name: workflow-ui
+          coverage: true
 
       - name: Workflow.Store.PostgreSQL.Tests
         if: ${{ !cancelled() }}
@@ -805,6 +819,7 @@ jobs:
         with:
           project: test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
           name: workflow-store-http
+          coverage: true
 
       - name: Workflow.Api.Tests
         if: ${{ !cancelled() }}
@@ -812,6 +827,7 @@ jobs:
         with:
           project: test/workflow/Api/Workflow.Api.Tests.csproj
           name: workflow-api
+          coverage: true
 
       - name: Agent.General.Tests
         if: ${{ !cancelled() }}
@@ -852,6 +868,15 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-workflow
+          path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
   # test/dtfx and the DTFx agent samples.
   test-dtfx:
     name: Test (DTFx)
@@ -881,6 +906,7 @@ jobs:
         with:
           project: test/dtfx/Core/DTFx.Core.Tests.csproj
           name: dtfx-core
+          coverage: true
 
       - name: DTFx.Activities.Data.Tests
         if: ${{ !cancelled() }}
@@ -888,6 +914,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
           name: dtfx-activities-data
+          coverage: true
 
       - name: DTFx.Activities.Http.Tests
         if: ${{ !cancelled() }}
@@ -895,6 +922,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
           name: dtfx-activities-http
+          coverage: true
 
       - name: DTFx.Activities.Mail.Tests
         if: ${{ !cancelled() }}
@@ -902,6 +930,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
           name: dtfx-activities-mail
+          coverage: true
 
       - name: DTFx.Activities.Ssh.Tests
         if: ${{ !cancelled() }}
@@ -909,6 +938,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
           name: dtfx-activities-ssh
+          coverage: true
 
       - name: Agent.DTFx.General.Tests
         if: ${{ !cancelled() }}
@@ -930,6 +960,15 @@ jobs:
         with:
           name: test-results-dtfx
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-dtfx
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -962,6 +1001,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
           name: opsrotaplus-notifications-azurenotificationhubs
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Gmail.Tests
         if: ${{ !cancelled() }}
@@ -969,6 +1009,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
           name: opsrotaplus-notifications-gmail
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Outlook.Tests
         if: ${{ !cancelled() }}
@@ -976,6 +1017,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
           name: opsrotaplus-notifications-outlook
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Plivo.Tests
         if: ${{ !cancelled() }}
@@ -983,6 +1025,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
           name: opsrotaplus-notifications-plivo
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Sinch.Tests
         if: ${{ !cancelled() }}
@@ -990,6 +1033,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
           name: opsrotaplus-notifications-sinch
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Slack.Tests
         if: ${{ !cancelled() }}
@@ -997,6 +1041,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
           name: opsrotaplus-notifications-slack
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Smtp.Tests
         if: ${{ !cancelled() }}
@@ -1004,6 +1049,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
           name: opsrotaplus-notifications-smtp
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Teams.Tests
         if: ${{ !cancelled() }}
@@ -1011,6 +1057,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
           name: opsrotaplus-notifications-teams
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Telnyx.Tests
         if: ${{ !cancelled() }}
@@ -1018,6 +1065,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
           name: opsrotaplus-notifications-telnyx
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Twilio.Tests
         if: ${{ !cancelled() }}
@@ -1025,6 +1073,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
           name: opsrotaplus-notifications-twilio
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Vonage.Tests
         if: ${{ !cancelled() }}
@@ -1032,6 +1081,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
           name: opsrotaplus-notifications-vonage
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Webhook.Tests
         if: ${{ !cancelled() }}
@@ -1039,6 +1089,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
           name: opsrotaplus-notifications-webhook
+          coverage: true
 
       - name: OpsRotaPlus.Workflow.Abstractions.Tests
         if: ${{ !cancelled() }}
@@ -1060,6 +1111,15 @@ jobs:
         with:
           name: test-results-opsrotaplus
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-opsrotaplus
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1092,6 +1152,7 @@ jobs:
         with:
           project: test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
           name: logmgmt-grpc
+          coverage: true
 
       - name: LogMgmt.Serilog.Tests
         if: ${{ !cancelled() }}
@@ -1099,6 +1160,7 @@ jobs:
         with:
           project: test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
           name: logmgmt-serilog
+          coverage: true
 
       - name: LogMgmt.PostgreSQL.Tests
         if: ${{ !cancelled() }}
@@ -1113,6 +1175,15 @@ jobs:
         with:
           name: test-results-logmgmt
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-logmgmt
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1141,6 +1212,7 @@ jobs:
         with:
           project: test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
           name: servicenow-api-client
+          coverage: true
 
       - name: ServiceNow.DTFx.Tests
         if: ${{ !cancelled() }}
@@ -1148,6 +1220,7 @@ jobs:
         with:
           project: test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
           name: servicenow-dtfx
+          coverage: true
 
       - name: ServiceNow.Workflow.Tests
         if: ${{ !cancelled() }}
@@ -1155,6 +1228,7 @@ jobs:
         with:
           project: test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
           name: servicenow-workflow
+          coverage: true
 
       - name: Upload test results
         if: ${{ always() }}
@@ -1162,6 +1236,15 @@ jobs:
         with:
           name: test-results-servicenow
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-servicenow
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -2359,6 +2442,11 @@ jobs:
       - test-nettiller
       - test-nettiller-drivers
       - test-nettiller-engines
+      - test-workflow
+      - test-dtfx
+      - test-opsrotaplus
+      - test-logmgmt
+      - test-servicenow
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
