@@ -29,6 +29,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 |--------|-------|
 | `core` | Shared objects: extensions, the audit functions and the row-access table, the schema version history, `users`, `groups`, `group_members`, `applications` |
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
+| `nettiller` | NetTiller's device session leases, shared by the workers that use one database: `device_leases` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
 | `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers |
 
@@ -46,7 +47,7 @@ exception: a name that is a reserved word and had to be quoted may be renamed.
 **Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
 `uuidv7()` is not used while 16 is the minimum.
 
-**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. The core scripts create it
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all five schemas. The core scripts create it
 behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
 neither create it nor grant it anything.
 
@@ -106,9 +107,14 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 The exemption, its criteria and where it must be declared are the skill's "Hot-path tables".
 
 **Currently classified hot-path**: `workflow.instances`, `workflow.executions`, `workflow.history`, `workflow.messages`,
-`workflow.step_messages`. `workflow.hubs` is explicitly **not** hot-path and keeps full conformance. This list is
-exhaustive: adding a table to it requires the same review as changing this document. `SqlStandardsConformanceTests` holds
-a copy of this list, of the audited tables and of the append-only tables, so they change together.
+`workflow.step_messages`, `nettiller.device_leases`. `workflow.hubs` is explicitly **not** hot-path and keeps full
+conformance. This list is exhaustive: adding a table to it requires the same review as changing this document.
+`SqlStandardsConformanceTests` holds a copy of the `workflow` part of this list, of the audited tables and of the
+append-only tables, so they change together; `NettillerSchemaTests` checks the `nettiller` table.
+
+`nettiller.device_leases` is hot-path because every held lease writes its row at each heartbeat, so an audit trigger would
+double the cost of a renewal, and the table holds no personal data and nothing a person reads. It keeps the audit columns,
+which the renewal sets itself.
 
 **How the `workflow` scripts apply row-access auditing** (the schema header says the same):
 
@@ -182,6 +188,9 @@ the schema touches, the order is:
 Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LOCKED`), are outside the rule. A new
 routine does not reach for an advisory lock or a table lock to avoid thinking about the order: they serialize calls that
 have nothing in common.
+
+The `nettiller` lease routines do take an advisory lock, on their one device key: a claim counts rows that may not exist
+yet, so there is no row to lock. Only calls on the same key wait for each other.
 
 The rule governs the engine's per-call write routines (checkpoint, send, step completion, create, decision, log
 append), `sp_delete_hub`, which locks the hub row and then passes over the

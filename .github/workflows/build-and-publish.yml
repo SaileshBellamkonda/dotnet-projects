@@ -316,6 +316,7 @@ jobs:
             test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
             test/nettiller/Health/NetTiller.Health.Tests.csproj
             test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
+            test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
             test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
             test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
@@ -1337,6 +1338,13 @@ jobs:
           project: test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
           name: nettiller-leasing-inmemory
           coverage: true
+
+      - name: NetTiller.Leasing.PostgreSQL.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj
+          name: nettiller-leasing-postgresql
 
       - name: NetTiller.Profiles.Tests
         if: ${{ !cancelled() }}

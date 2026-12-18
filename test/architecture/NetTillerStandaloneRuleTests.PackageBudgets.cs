@@ -54,6 +54,29 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the PostgreSQL lease store package references only <c>NetTiller.Core</c> and the foundation <c>PostgreSQL</c> project, and declares no <c>PackageReference</c>: the database driver reaches it
+	/// through that project.
+	/// </summary>
+	[Fact]
+	public void LeasingPostgreSqlPackage_ShouldReferenceOnlyCoreAndPostgreSqlAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode leasing = graph.Find(LEASING_POSTGRESQL_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(leasing, AllowedLeasingPostgreSqlReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([leasing], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedLeasingPostgreSqlReferences.Order(StringComparer.Ordinal), leasing.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The PostgreSQL lease store package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the health package references only <c>NetTiller.Core</c> and declares exactly one <c>PackageReference</c>, the abstractions of the health checks, so a consumer that does not add the package does not carry
 	/// the health check package. It must reference the core, or the rule would pass on a package that lost its only dependency.
 	/// </summary>

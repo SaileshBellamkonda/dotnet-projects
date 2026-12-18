@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Leasing.PostgreSQL.Tests
+	Tests of the PostgreSQL lease store package: the lease store contract of NetTiller.TestKit run against the store on a real database, in a Docker container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Leasing\PostgreSQL\NetTiller.Leasing.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+</Project>
