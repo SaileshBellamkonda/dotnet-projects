@@ -111,7 +111,7 @@ internal sealed class OpsRotaPlusWebhookNotificationService(
 			if (!IsAllowedHost(webhookUri.IdnHost))
 			{
 				throw new InvalidOperationException(
-					$"The host of the webhook URL is not listed in {nameof(OpsRotaPlusWebhookOptions)}.{nameof(OpsRotaPlusWebhookOptions.AllowedHosts)}.");
+					$"The host of the webhook URL is not listed in {nameof(OpsRotaPlusWebhookOptions)}.{nameof(OpsRotaPlusWebhookOptions.AllowedHosts)}. List the host there, or '*' to allow any host.");
 			}
 
 			using StringContent content = new(payload, Encoding.UTF8, "application/json");
@@ -129,10 +129,10 @@ internal sealed class OpsRotaPlusWebhookNotificationService(
 
 	/// <summary>Tells whether the allow-list lets the adapter post to <paramref name="host"/>.</summary>
 	/// <param name="host">The host of the URL, in its ASCII form.</param>
-	/// <returns><see langword="true"/> when the list is empty, names the host, or has a <c>*.</c> entry for a parent domain of it.</returns>
+	/// <returns><see langword="true"/> when the list names the host, has a <c>*.</c> entry for a parent domain of it, or has the entry <c>*</c>.</returns>
 	private bool IsAllowedHost(string host)
-		=> _options.AllowedHosts.Count == 0
-			|| _options.AllowedHosts.Any(allowed => allowed.Length > 2 && allowed.StartsWith("*.", StringComparison.Ordinal)
+		=> _options.AllowedHosts.Any(allowed => allowed == "*"
+			|| (allowed.Length > 2 && allowed.StartsWith("*.", StringComparison.Ordinal)
 				? host.Length >= allowed.Length && host.EndsWith(allowed[1..], StringComparison.OrdinalIgnoreCase)
-				: string.Equals(host, allowed, StringComparison.OrdinalIgnoreCase));
+				: string.Equals(host, allowed, StringComparison.OrdinalIgnoreCase)));
 }

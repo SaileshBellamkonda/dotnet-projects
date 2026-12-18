@@ -74,8 +74,8 @@ public static class OpsRotaPlusWebhookServiceCollectionExtensions
 		// The factory's loggers write the request path, and a webhook URL carries its secret token there.
 		serviceDescriptors.AddHttpClient(httpClientKey).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler((handler, sp) =>
 		{
-			// A followed redirect would leave the allow-list: only the first URL is checked.
-			if (sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName).AllowedHosts.Count == 0)
+			// A followed redirect would leave the allow-list: only the first URL is checked. A list of '*' alone restricts nothing.
+			if (sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName).AllowedHosts is ["*"])
 			{
 				return;
 			}

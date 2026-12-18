@@ -32,7 +32,7 @@ public sealed class OpsRotaPlusWebhookClientLoggingTests
 		using CapturingLoggerProvider logs = new();
 		ServiceCollection services = new();
 		services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
-		services.AddOpsRotaPlusWebhook(KEY);
+		services.AddOpsRotaPlusWebhook(KEY, static options => options.AllowedHosts.Add("hooks.contoso.example.test"));
 		services.AddHttpClient(KEY).ConfigurePrimaryHttpMessageHandler(() => new StatusHandler(status));
 
 		using ServiceProvider provider = services.BuildServiceProvider();

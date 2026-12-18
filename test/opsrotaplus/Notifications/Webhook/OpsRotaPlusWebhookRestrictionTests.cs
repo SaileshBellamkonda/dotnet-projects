@@ -35,8 +35,10 @@ public sealed class OpsRotaPlusWebhookRestrictionTests
 	public async Task SendWebhookAsync_WithAnHttpUrlAndRequireHttpsOff_Sends()
 	{
 		using CountingHandler handler = new();
+		OpsRotaPlusWebhookOptions options = new() { RequireHttps = false };
+		options.AllowedHosts.Add("hooks.example.test");
 
-		bool sent = await SendAsync(handler, new OpsRotaPlusWebhookOptions { RequireHttps = false }, "http://hooks.example.test/x").ConfigureAwait(true);
+		bool sent = await SendAsync(handler, options, "http://hooks.example.test/x").ConfigureAwait(true);
 
 		Assert.True(sent);
 		Assert.Equal(1, handler.Count);
@@ -80,6 +82,40 @@ public sealed class OpsRotaPlusWebhookRestrictionTests
 		Assert.Equal(0, handler.Count);
 	}
 
+	[Fact]
+	public async Task SendWebhookAsync_WithAnEmptyAllowList_IsRefused_AndSaysHowToAllowHosts()
+	{
+		using CountingHandler handler = new();
+
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => SendAsync(handler, options: null, $"https://hooks.example.test/{SECRET}")).ConfigureAwait(true);
+
+		Assert.Contains($"{nameof(OpsRotaPlusWebhookOptions)}.{nameof(OpsRotaPlusWebhookOptions.AllowedHosts)}", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("'*'", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(SECRET, exception.ToString(), StringComparison.Ordinal);
+		Assert.DoesNotContain("hooks.example.test", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(0, handler.Count);
+	}
+
+	[Theory]
+	[InlineData(new object[] { new[] { "*" } })]
+	[InlineData(new object[] { new[] { "hooks.example.test", "*" } })]
+	public async Task SendWebhookAsync_WithTheWildcardEntry_SendsToAnyHost(string[] allowed)
+	{
+		ArgumentNullException.ThrowIfNull(allowed);
+		using CountingHandler handler = new();
+		OpsRotaPlusWebhookOptions options = new();
+		foreach (string entry in allowed)
+		{
+			options.AllowedHosts.Add(entry);
+		}
+
+		bool sent = await SendAsync(handler, options, "https://anything.example.net/x").ConfigureAwait(true);
+
+		Assert.True(sent);
+		Assert.Equal(1, handler.Count);
+	}
+
 	[Theory]
 	[InlineData(null)]
 	[InlineData("tenant")]
@@ -99,18 +135,20 @@ public sealed class OpsRotaPlusWebhookRestrictionTests
 	}
 
 	[Theory]
-	[InlineData(null, true, false)]
-	[InlineData(null, false, true)]
-	[InlineData("tenant", true, false)]
-	[InlineData("tenant", false, true)]
-	public void AddOpsRotaPlusWebhook_FollowsRedirectsOnlyWithoutAnAllowList(string? serviceKey, bool restricted, bool followsRedirects)
+	[InlineData(null, new string[0], false)]
+	[InlineData(null, new[] { "hooks.example.test" }, false)]
+	[InlineData(null, new[] { "*" }, true)]
+	[InlineData(null, new[] { "*", "hooks.example.test" }, false)]
+	[InlineData("tenant", new[] { "hooks.example.test" }, false)]
+	[InlineData("tenant", new[] { "*" }, true)]
+	public void AddOpsRotaPlusWebhook_FollowsRedirectsOnlyForTheWildcardAlone(string? serviceKey, string[] allowed, bool followsRedirects)
 	{
 		ServiceCollection services = new();
 		services.AddOpsRotaPlusWebhook(serviceKey, options =>
 		{
-			if (restricted)
+			foreach (string entry in allowed)
 			{
-				options.AllowedHosts.Add("hooks.example.test");
+				options.AllowedHosts.Add(entry);
 			}
 		});
 		using ServiceProvider provider = services.BuildServiceProvider();

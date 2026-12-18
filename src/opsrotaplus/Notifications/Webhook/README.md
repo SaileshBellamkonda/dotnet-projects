@@ -24,9 +24,9 @@ await webhook.SendWebhookAsync("https://hooks.example.com/alerts", """{"title":"
 | Option | Default | Meaning |
 |---|---|---|
 | `RequireHttps` | `true` | Plain `http` URLs are refused. |
-| `AllowedHosts` | empty | Empty allows any host. Entries are host names or `*.example.com`. |
+| `AllowedHosts` | empty | Empty refuses every URL. Entries are host names, `*.example.com`, or `*` for any host. |
 
-Set `AllowedHosts` whenever a URL can come from user or ticket data. With a non-empty list, redirects are not followed.
+List the hosts you post to, above all when a URL can come from user or ticket data. Redirects are not followed, except when the list is `*` alone.
 
 A refused URL, a malformed URL, a non-success status or a transport failure throws. A webhook URL often carries a
 secret, so the registration turns off the HTTP client's request logging.

@@ -13,7 +13,7 @@ namespace GoldBull.OpsRotaPlus.Notifications;
 /// The caller of <see cref="IOpsRotaPlusWebhookNotificationService.SendWebhookAsync"/> supplies the URL, so a host that forwards URLs it does
 /// not trust is open to server-side request forgery. The adapter does not block loopback or private network addresses: a host name can
 /// resolve to a different address between a check and the request (DNS rebinding), which makes address filtering unreliable.
-/// <see cref="AllowedHosts"/> is the control, and such a host must set it.
+/// <see cref="AllowedHosts"/> is the control: the adapter posts only to the hosts it lists, so a host that sends webhooks must set it.
 /// </para>
 /// </remarks>
 public sealed class OpsRotaPlusWebhookOptions
@@ -25,15 +25,16 @@ public sealed class OpsRotaPlusWebhookOptions
 	public bool RequireHttps { get; set; } = true;
 
 	/// <summary>
-	/// Gets the hosts the adapter may post to; when empty, every host is allowed.
+	/// Gets the hosts the adapter may post to; when empty, every URL is refused.
 	/// </summary>
 	/// <value>
-	/// Exact host names, such as <c>hooks.example.com</c>, or <c>*.example.com</c> for every subdomain of <c>example.com</c> (not
-	/// <c>example.com</c> itself). The comparison ignores case, and an internationalized name is written in its ASCII (punycode) form.
+	/// Exact host names, such as <c>hooks.example.com</c>, <c>*.example.com</c> for every subdomain of <c>example.com</c> (not
+	/// <c>example.com</c> itself), or <c>*</c> for any host. The comparison ignores case, and an internationalized name is written in
+	/// its ASCII (punycode) form.
 	/// </value>
 	/// <remarks>
-	/// While the list is not empty the HTTP client of the registration does not follow redirects, so an allowed host cannot send the request
-	/// on to another one; a redirect answer then fails the send.
+	/// The HTTP client of the registration does not follow redirects, so an allowed host cannot send the request on to another one; a
+	/// redirect answer then fails the send. Only when the list is the entry <c>*</c> alone, which restricts no host, are redirects followed.
 	/// </remarks>
 	public IList<string> AllowedHosts { get; } = [];
 }

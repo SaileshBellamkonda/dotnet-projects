@@ -70,9 +70,9 @@ builder.Services.Configure<OpsRotaPlusTwilioOptions>(options =>
 builder.Services.AddOpsRotaPlusTwilio();
 ```
 
-`AddOpsRotaPlusPostgreSQL(serviceKey, npgsqlDataSourceServiceKey)` has two optional arguments. `serviceKey` registers
-the store as a keyed singleton, and `npgsqlDataSourceServiceKey` makes it use a keyed `NpgsqlDataSource` instead of the
-unkeyed one. The store also needs logging, which a generic or web host already registers.
+`AddOpsRotaPlusPostgreSQL(serviceKey, npgsqlDataSourceServiceKey, configure)` has three optional arguments. `serviceKey`
+registers the store as a keyed singleton, `npgsqlDataSourceServiceKey` makes it use a keyed `NpgsqlDataSource` instead of
+the unkeyed one, and `configure` sets the `OpsRotaPlusPostgreSqlOptions` of that registration. The store also needs logging, which a generic or web host already registers.
 
 A service then asks for the contracts, not the implementations:
 
@@ -203,7 +203,7 @@ contract wins.
 | `AddOpsRotaPlusAzureNotificationHubs` | `OpsRotaPlusAzureNotificationHubsOptions` | `ConnectionString`, `HubName` | none |
 | `AddOpsRotaPlusSlack` | `OpsRotaPlusSlackOptions` | `BotToken` | none |
 | `AddOpsRotaPlusTeams` | `OpsRotaPlusTeamsOptions` | `ChannelWebhookUrls` (channel name to webhook URL) | none |
-| `AddOpsRotaPlusWebhook` | `OpsRotaPlusWebhookOptions` | none | `RequireHttps` (`true`), `AllowedHosts`; argument `configure` |
+| `AddOpsRotaPlusWebhook` | `OpsRotaPlusWebhookOptions` | none | `RequireHttps` (`true`), `AllowedHosts` (empty refuses every URL, `*` allows any host); argument `configure` |
 
 Required options are validated when the host starts. `AddOpsRotaPlusTwilio` builds its client from `AccountSid` and
 `AuthToken`. With `twilioServiceKey` it uses the `ITwilioRestClient` you registered under that key instead, and those two
@@ -288,8 +288,10 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 
 ## Limits
 
-- ⚠️ The queries that list all active rows return at most 100,000 rows and throw `InvalidOperationException` beyond that.
-  There is no paging.
+- ⚠️ A host that sends webhooks must set `OpsRotaPlusWebhookOptions.AllowedHosts`: an empty list refuses every URL, and
+  the entry `*` allows any host.
+- ⚠️ The queries that list all active rows return at most `OpsRotaPlusPostgreSqlOptions.MaxActiveRows` rows (100,000 by
+  default, at least 1) and throw `InvalidOperationException` beyond that. There is no paging.
 - 🔒 A recipient, address, vendor message id or URL is never a tag of a metric or a span, so telemetry cannot show what
   happened to one message.
 - There is no in-memory store and no store for another database.

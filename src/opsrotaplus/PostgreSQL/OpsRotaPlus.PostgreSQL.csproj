@@ -20,6 +20,8 @@
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
 		<!-- The schema version check runs as a hosted service. -->
 		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+		<!-- The options of the store and their check at host start. -->
+		<PackageReference Include="Microsoft.Extensions.Options" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -35,5 +37,6 @@
 		<Using Include="Microsoft.Extensions.DependencyInjection" />
 		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
 		<Using Include="Microsoft.Extensions.Hosting" />
+		<Using Include="Microsoft.Extensions.Options" />
 	</ItemGroup>
 </Project>

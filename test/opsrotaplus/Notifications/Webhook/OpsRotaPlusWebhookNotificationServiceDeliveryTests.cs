@@ -26,7 +26,7 @@ public sealed class OpsRotaPlusWebhookNotificationServiceDeliveryTests
 	{
 		using RecordingHandler handler = new(HttpStatusCode.OK);
 		using HttpClient httpClient = new(handler);
-		OpsRotaPlusWebhookNotificationService service = new(httpClient, NullLogger<OpsRotaPlusWebhookNotificationService>.Instance);
+		OpsRotaPlusWebhookNotificationService service = new(httpClient, NullLogger<OpsRotaPlusWebhookNotificationService>.Instance, webhookOptions: new() { AllowedHosts = { "hooks.example.test" } });
 
 		bool sent = await service.SendWebhookAsync(URL, PAYLOAD, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
@@ -47,7 +47,7 @@ public sealed class OpsRotaPlusWebhookNotificationServiceDeliveryTests
 	{
 		using RecordingHandler handler = new(status);
 		using HttpClient httpClient = new(handler);
-		OpsRotaPlusWebhookNotificationService service = new(httpClient, NullLogger<OpsRotaPlusWebhookNotificationService>.Instance);
+		OpsRotaPlusWebhookNotificationService service = new(httpClient, NullLogger<OpsRotaPlusWebhookNotificationService>.Instance, webhookOptions: new() { AllowedHosts = { "hooks.example.test" } });
 
 		HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(
 			() => service.SendWebhookAsync(URL, PAYLOAD, TestContext.Current.CancellationToken)).ConfigureAwait(true);
@@ -61,7 +61,7 @@ public sealed class OpsRotaPlusWebhookNotificationServiceDeliveryTests
 	{
 		using RecordingHandler handler = new(HttpStatusCode.OK);
 		using HttpClient httpClient = new(handler);
-		OpsRotaPlusWebhookNotificationService service = new(httpClient, NullLogger<OpsRotaPlusWebhookNotificationService>.Instance);
+		OpsRotaPlusWebhookNotificationService service = new(httpClient, NullLogger<OpsRotaPlusWebhookNotificationService>.Instance, webhookOptions: new() { AllowedHosts = { "hooks.example.test" } });
 		using CancellationTokenSource canceled = new();
 		await canceled.CancelAsync().ConfigureAwait(true);
 

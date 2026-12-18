@@ -25,7 +25,7 @@ public sealed class WebhookTelemetryTests
 	public async Task ADelivery_IsCountedByItsOutcome_AndTheUrlIsNowhereInIt(HttpStatusCode status, bool accepted)
 	{
 		using HttpClient httpClient = new(new StubHandler(status));
-		OpsRotaPlusWebhookNotificationService service = new(httpClient, logger: null);
+		OpsRotaPlusWebhookNotificationService service = new(httpClient, logger: null, webhookOptions: new() { AllowedHosts = { "hooks.example.test" } });
 		using NotificationTelemetryRecorder telemetry = new();
 
 		Exception? error = await Record.ExceptionAsync(() => service.SendWebhookAsync(URL, "{}", TestContext.Current.CancellationToken)).ConfigureAwait(true);
@@ -48,7 +48,7 @@ public sealed class WebhookTelemetryTests
 	public async Task ACancelledDelivery_IsCountedAsCancelled()
 	{
 		using HttpClient httpClient = new(new FailingHandler(new TaskCanceledException()));
-		OpsRotaPlusWebhookNotificationService service = new(httpClient, logger: null);
+		OpsRotaPlusWebhookNotificationService service = new(httpClient, logger: null, webhookOptions: new() { AllowedHosts = { "hooks.example.test" } });
 		using NotificationTelemetryRecorder telemetry = new();
 
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.SendWebhookAsync(URL, "{}", TestContext.Current.CancellationToken)).ConfigureAwait(true);
@@ -61,7 +61,7 @@ public sealed class WebhookTelemetryTests
 	{
 		// What HttpClient throws when its own timeout passes.
 		using HttpClient httpClient = new(new FailingHandler(new TaskCanceledException("Timed out.", new TimeoutException())));
-		OpsRotaPlusWebhookNotificationService service = new(httpClient, logger: null);
+		OpsRotaPlusWebhookNotificationService service = new(httpClient, logger: null, webhookOptions: new() { AllowedHosts = { "hooks.example.test" } });
 		using NotificationTelemetryRecorder telemetry = new();
 
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.SendWebhookAsync(URL, "{}", TestContext.Current.CancellationToken)).ConfigureAwait(true);
