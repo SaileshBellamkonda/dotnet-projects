@@ -32,7 +32,8 @@ public static class LogMgmtTelemetry
 
 	/// <summary>
 	/// The counter of the entries, tagged with <see cref="TAG_OUTCOME"/>: <c>accepted</c> (stored), <c>rejected_invalid</c>
-	/// (refused or skipped by the service) or <c>failed_storage</c> (the store failed).
+	/// (refused as invalid, or skipped by <c>Stream</c> as dated outside the window) or <c>failed_storage</c> (the store failed).
+	/// Entries with the level <c>None</c> are not counted.
 	/// </summary>
 	public const string INGEST_ENTRIES = "logmgmt.ingest.entries";
 
