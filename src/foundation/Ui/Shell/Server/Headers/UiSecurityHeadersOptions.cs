@@ -83,8 +83,8 @@ public sealed class UiSecurityHeadersOptions
 	/// <description>
 	/// <c>connect-src</c> names the origin of the identity provider when the host signs in with OpenID Connect. With the
 	/// WebAssembly render mode a link to the sign-in address is followed by a request of the page, which the host answers
-	/// with a redirect to the identity provider; the policy checks that redirect too, and refusing it left the page on the
-	/// sign-in address with a page that was not found, where the browser otherwise falls back to loading the address.
+	/// with a redirect to the identity provider; the policy checks that redirect too, and refusing it leaves the
+	/// browser on the sign-in address with a not-found page, where it would otherwise fall back to loading the address.
 	/// </description>
 	/// </item>
 	/// </list>

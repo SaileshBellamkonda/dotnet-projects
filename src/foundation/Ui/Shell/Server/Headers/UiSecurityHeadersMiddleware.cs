@@ -28,7 +28,7 @@ internal sealed class UiSecurityHeadersMiddleware
 {
 	private const int NONCE_BYTES = 16;
 
-	// What the framework puts on an interactive server page while it is left to protect it.
+	// The policy that the framework adds to an interactive server page unless it is suppressed.
 	private const string FRAMEWORK_POLICY = "frame-ancestors 'self'";
 
 	private readonly RequestDelegate _next;
