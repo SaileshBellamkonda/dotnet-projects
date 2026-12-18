@@ -60,8 +60,8 @@ The token handler records on the meter `GoldBull.Http` (`HttpTelemetry.METER_NAM
 | `http.oauth2.token.requests` | counter | each time a request needed a token, tagged `http.oauth2.outcome` |
 | `http.oauth2.token.duration` | histogram, ms | each call of the token endpoint |
 
-`http.oauth2.outcome` is `acquired`, `reused` (the cached token), `refreshed_after_401` or `failed`. No client name, URL,
-scope or client id is a tag.
+`http.oauth2.outcome` is `acquired`, `reused` (the cached token), `refreshed_after_401`, `failed` or `cancelled` (the request
+was cancelled while it waited for the token). No client name, URL, scope or client id is a tag.
 
 ## What you also need
 

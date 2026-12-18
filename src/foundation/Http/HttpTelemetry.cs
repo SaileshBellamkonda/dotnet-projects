@@ -24,7 +24,8 @@ public static class HttpTelemetry
 
 	/// <summary>
 	/// The counter of the times a request needed a token, tagged with <see cref="TAG_OAUTH2_OUTCOME"/>: <c>acquired</c>,
-	/// <c>reused</c> (the cached token), <c>refreshed_after_401</c> or <c>failed</c>.
+	/// <c>reused</c> (the cached token), <c>refreshed_after_401</c>, <c>failed</c> or <c>cancelled</c> (the request was
+	/// cancelled while it waited for the token).
 	/// </summary>
 	public const string OAUTH2_TOKEN_REQUESTS = "http.oauth2.token.requests";
 

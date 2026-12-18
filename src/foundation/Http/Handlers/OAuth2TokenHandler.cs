@@ -154,7 +154,16 @@ internal sealed class OAuth2TokenHandler : DelegatingHandler, IDisposable
 		}
 
 		// Use SemaphoreSlim to avoid concurrent token requests
-		await _tokenSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await _tokenSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			HttpTelemetry.TokenNeeded("cancelled");
+			throw;
+		}
+
 		try
 		{
 			// Double-check after acquiring the semaphore: another request may have acquired a token meanwhile
@@ -184,9 +193,9 @@ internal sealed class OAuth2TokenHandler : DelegatingHandler, IDisposable
 		{
 			return await AcquireTokenAsync(cancellationToken).ConfigureAwait(false);
 		}
-		catch when (!cancellationToken.IsCancellationRequested)
+		catch
 		{
-			HttpTelemetry.TokenNeeded("failed");
+			HttpTelemetry.TokenNeeded(cancellationToken.IsCancellationRequested ? "cancelled" : "failed");
 			throw;
 		}
 		finally
