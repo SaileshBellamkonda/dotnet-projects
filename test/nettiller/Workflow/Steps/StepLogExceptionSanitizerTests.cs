@@ -16,6 +16,9 @@ namespace GoldBull.NetTiller.Workflow.Steps;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class StepLogExceptionSanitizerTests
 {
+	// What the results and failures of a step or an activity show in place of a secret.
+	private const string REPLACEMENT = "***";
+
 	private const string MARKER = "DEVICE-SENT-TEXT-4d21";
 
 	/// <summary>Verifies that a plain exception with no SSH stack or socket exception anywhere in its chain is returned unchanged.</summary>
@@ -75,7 +78,7 @@ public sealed class StepLogExceptionSanitizerTests
 	{
 		// Arrange
 		const string secret = "Sup3r-Secret-Passw0rd";
-		SecretScrubber scrubber = new([secret]);
+		SecretMasker scrubber = SecretMasker.ForCredentialDomain(new NetTillerOptions(), [new FixedSecretsContributor(secret)]);
 		InvalidOperationException exception = new($"defect near {secret}", new FormatException($"inner {secret}"));
 
 		// Act
@@ -85,7 +88,7 @@ public sealed class StepLogExceptionSanitizerTests
 		Assert.NotSame(exception, result);
 		Assert.DoesNotContain(secret, result.ToString(), StringComparison.Ordinal);
 		Assert.Contains(nameof(InvalidOperationException), result.Message, StringComparison.Ordinal);
-		Assert.Contains("defect near " + SecretScrubber.REPLACEMENT, result.Message, StringComparison.Ordinal);
+		Assert.Contains("defect near " + REPLACEMENT, result.Message, StringComparison.Ordinal);
 		Assert.Null(result.InnerException);
 	}
 
@@ -100,7 +103,7 @@ public sealed class StepLogExceptionSanitizerTests
 		InvalidOperationException exception = new("defect", new FormatException($"inner {secret}"));
 
 		// Act
-		Exception result = StepLogExceptionSanitizer.ForLog(exception, new SecretScrubber([secret]));
+		Exception result = StepLogExceptionSanitizer.ForLog(exception, SecretMasker.ForCredentialDomain(new NetTillerOptions(), [new FixedSecretsContributor(secret)]));
 
 		// Assert
 		Assert.NotSame(exception, result);
@@ -117,8 +120,8 @@ public sealed class StepLogExceptionSanitizerTests
 		InvalidOperationException exception = new("a plain failure");
 
 		// Act and Assert
-		Assert.Same(exception, StepLogExceptionSanitizer.ForLog(exception, new SecretScrubber(["Sup3r-Secret-Passw0rd"])));
-		Assert.Same(exception, StepLogExceptionSanitizer.ForLog(exception, new SecretScrubber([])));
+		Assert.Same(exception, StepLogExceptionSanitizer.ForLog(exception, SecretMasker.ForCredentialDomain(new NetTillerOptions(), [new FixedSecretsContributor("Sup3r-Secret-Passw0rd")])));
+		Assert.Same(exception, StepLogExceptionSanitizer.ForLog(exception, SecretMasker.ForCredentialDomain(new NetTillerOptions())));
 	}
 
 	/// <summary>Verifies that an exception declared by a protocol package, found as an inner exception, is replaced by a stand-in that names its type and keeps none of its text.</summary>

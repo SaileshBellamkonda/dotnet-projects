@@ -174,14 +174,14 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   member whose name matches `password|secret|key|passphrase|token|credential` or embeds `DeviceTargetV2` (its
   `ServiceKey` selects a credential domain and is not a credential; the result types are out of scope because the probe
   result carries only public host key fingerprints).
-- **The scrubber.** The executor builds a `SecretScrubber` from the credential domain: the device `Password`, `PrivilegedModeSecret`,
+- **The scrubber.** The executor builds it with `SecretMasker.ForCredentialDomain`: the device `Password`, `PrivilegedModeSecret`,
   `PrivateKey` and `PrivateKeyPassphrase` of `NetTillerOptions` and the secrets that the `ISecretsContributor`
   registrations of the same service key return (the SSH package: the jump host `Password`, `PrivateKey` and
   `PrivateKeyPassphrase`; Telnet contributes none). The contributors are asked when the executor is created, and only a
   domain that selected SSH with `UseSshProtocol` has the jump host ones. It replaces each of them with `***` in every
-  returned output, prompt, parsed value, snapshot and failure text, longest first. A secret of four characters or more
-  is replaced wherever it occurs; a secret of one to three characters only as a whole token (the characters next to it are
-  not letters, digits or underscores). A multi-line secret (a PEM key) is also scrubbed line by line, for lines of eight
+  returned output, prompt, parsed value, snapshot and failure text; occurrences that overlap or touch share one mask. A
+  secret of four characters or more is replaced wherever it occurs; a secret of one to three characters only as a whole
+  token (the characters next to it are not letters, digits or underscores, a masked character not counting). A multi-line secret (a PEM key) is also scrubbed line by line, for lines of eight
   characters or more, in its `\n`-escaped form and unwrapped (every line break removed, at whatever line width).
 - **What it does not know.** Credentials that an `IDeviceCredentialProvider` supplies per device, and the content of a
   key file that an option names by path, are protected by the scrubbing of Core only. Supply such secrets as option

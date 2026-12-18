@@ -178,13 +178,15 @@ detection order), `PoolKeyTests`, `EnterSequenceContractTests` in the Workflow a
 
 The login password and the enable secret of a session, with the private key and its passphrase (which are scrubbed and
 never typed; a value that was decoded from a [secret reference](../../guide/nettiller/01-standalone-use.md#secret-references) is in the set exactly like a literal
-one), are held by one `SecretSet` (the workflow step layer scrubs the secrets of its own options separately,
-[section 9](../../guide/nettiller/09-security-model.md#9-security-model)). The engine types a secret from it by kind, so a driver hook names the secret and never
+one), are held by one `SecretSet`. The workflow and Durable Task layers mask what they return with
+`SecretMasker.ForCredentialDomain`, a second set with the lengths, the mask and the extra forms of `SecretProfile.CredentialDomain`
+([section 9](../../guide/nettiller/09-security-model.md#9-security-model)). The engine types a secret from it by kind, so a driver hook names the secret and never
 holds its text, and every text that can reach a transcript or an exception property is scrubbed by it first. The
 scrubber is token aware: a secret of eight characters or more is masked wherever it occurs, a secret of three to seven
 only where it stands alone as a token, a shorter one not at all, and a secret split across two reads is masked whole.
 
 **Enforced by** `SecretScrubberTests` (the length thresholds, overlapping and multi-line secrets),
+`CredentialDomainMaskerTests` (the profile of results and failures, whole and in pieces),
 `SecretScrubberStreamTests` (a secret split across pieces is masked whole and no fragment is released) and
 `ChaosScenarioTests` (a secret that a device echoes in two pieces is masked whole in the transcript, wherever the cut
 falls).

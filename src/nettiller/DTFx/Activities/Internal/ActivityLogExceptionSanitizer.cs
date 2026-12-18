@@ -57,7 +57,7 @@ internal static class ActivityLogExceptionSanitizer
 	/// exception of the original.
 	/// </returns>
 	/// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
-	internal static Exception ForLog(Exception exception, SecretScrubber? scrubber = null)
+	internal static Exception ForLog(Exception exception, SecretMasker? scrubber = null)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
 
@@ -72,9 +72,9 @@ internal static class ActivityLogExceptionSanitizer
 		if (scrubber is { IsEmpty: false })
 		{
 			string text = exception.ToString();
-			if (!string.Equals(scrubber.Scrub(text), text, StringComparison.Ordinal))
+			if (!string.Equals(scrubber.Mask(text), text, StringComparison.Ordinal))
 			{
-				return new InvalidOperationException($"{exception.GetType().Name}: {scrubber.Scrub(exception.Message)} (The stack trace and the inner exceptions are withheld because the text of the exception held a secret of the credential domain.)");
+				return new InvalidOperationException($"{exception.GetType().Name}: {scrubber.Mask(exception.Message)} (The stack trace and the inner exceptions are withheld because the text of the exception held a secret of the credential domain.)");
 			}
 		}
 

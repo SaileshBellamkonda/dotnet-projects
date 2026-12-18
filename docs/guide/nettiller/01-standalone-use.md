@@ -339,7 +339,7 @@ builder.Services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").AddSe
 - **Not covered.** The commands of a configuration (`ConfigChangeV2.Commands`, `SendConfigAsync`) are not decoded: a secret in a
   command is still cleartext in workflow history and in the device echo ([section 9](09-security-model.md#9-security-model)). The credentials of a
   **jump host** (`SshOptions`) are literals. A caller that builds a `DeviceConnectionOptions` itself and opens a session through
-  `IDeviceSessionFactory` passes values, not references: only the client resolves them. The step layer's `SecretScrubber` knows
+  `IDeviceSessionFactory` passes values, not references: only the client resolves them. The step layer's scrubber knows
   the text of the options, which for a reference is the reference and not the secret. And what a decoder keeps in memory, or logs
   on its own, is the decoder's.
 

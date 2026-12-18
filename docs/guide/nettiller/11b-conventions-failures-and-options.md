@@ -360,11 +360,12 @@ configuration snapshots and the other masking of Core are in [section 9](09-secu
 `PrivilegedModeSecret`, `PrivateKey` and `PrivateKeyPassphrase` of `NetTillerOptions`, and from the secrets the session protocol of the
 domain contributes through `ISecretsContributor` (the SSH package contributes the `Password`, `PrivateKey` and
 `PrivateKeyPassphrase` of the jump host, `SshOptions.JumpHost`; Telnet contributes none). The steps read the contributors
-of their own credential domain when the executor is created and reference no protocol package. It replaces every
-occurrence of a secret with
-`***`, longest secret first, comparing case-sensitively. A secret of four characters or more is replaced wherever it
+of their own credential domain when the executor is created and reference no protocol package. The scrubber is the masker
+of `SecretMasker.ForCredentialDomain`: it replaces every occurrence of a secret with `***`, comparing case-sensitively,
+and occurrences that overlap or touch share one mask. A secret of four characters or more is replaced wherever it
 occurs; a secret of one to three characters is replaced only as a whole token (the characters next to it are not letters,
-digits or underscores), so a short password that is echoed on its own is masked and `ab` inside `table` is not. A
+digits or underscores, a masked character not counting), so a short password that is echoed on its own is masked and `ab`
+inside `table` is not. A
 multi-line secret such as a PEM key is scrubbed whole, line by line (lines of at least eight characters), in its form with
 `\n` (backslash and n) instead of the line breaks, and unwrapped (every line break removed, at whatever line width the
 text is wrapped). The jump host secrets are scrubbed only for a domain that selected SSH with

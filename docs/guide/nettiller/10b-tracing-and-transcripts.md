@@ -410,6 +410,11 @@ string released = stream.Push(chunk);
 string rest = stream.Complete();
 ```
 
+`SecretMasker.ForCredentialDomain(options, contributors, additionalSecret)` makes the masker that the workflow steps and
+the Durable Task activities use on what they return: it takes every secret of the options and of the secrets contributors,
+writes `***`, masks shorter secrets and more shapes of a key than the rule of the session
+([section 11.8](11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)). Use it for a result or a failure that leaves your own code.
+
 A custom sink implements two interfaces. The transcript receives entries from several threads and must serialize them:
 
 ```csharp

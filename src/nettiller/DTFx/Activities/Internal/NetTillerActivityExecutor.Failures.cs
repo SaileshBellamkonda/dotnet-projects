@@ -13,7 +13,7 @@ internal sealed partial class NetTillerActivityExecutor
 	/// <param name="text">The text, or <see langword="null"/>.</param>
 	/// <returns>The scrubbed text; <see langword="null"/> when <paramref name="text"/> is <see langword="null"/>.</returns>
 	[return: NotNullIfNotNull(nameof(text))]
-	public string? Scrub(string? text) => Scrubber.Scrub(text);
+	public string? Scrub(string? text) => text is null ? null : Scrubber.Mask(text);
 
 	/// <summary>
 	/// Scrubs and bounds a diagnostic message for inclusion in a result or failure.
@@ -32,7 +32,7 @@ internal sealed partial class NetTillerActivityExecutor
 	/// </para>
 	/// </remarks>
 	public string SafeMessage(string? message)
-		=> NetTillerOutputPolicy.Bound(NetTillerFailure.NeutralizeMarkers(Scrubber.Scrub(message)), MAX_FAILURE_MESSAGE_LENGTH);
+		=> NetTillerOutputPolicy.Bound(NetTillerFailure.NeutralizeMarkers(Scrub(message)), MAX_FAILURE_MESSAGE_LENGTH);
 
 	/// <summary>
 	/// Classifies an exception into a code and a scrubbed, bounded message.

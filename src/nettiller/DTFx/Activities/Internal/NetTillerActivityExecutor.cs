@@ -99,7 +99,7 @@ internal sealed partial class NetTillerActivityExecutor
 
 		Options = options;
 		CoreOptions = coreOptions;
-		Scrubber = SecretScrubber.FromCredentialDomain(coreOptions, secretsContributors, options.ConfigHashKey);
+		Scrubber = SecretMasker.ForCredentialDomain(coreOptions, secretsContributors, options.ConfigHashKey);
 		_telemetry = telemetry ?? NetTillerActivityTelemetry.Default;
 		_timeProvider = timeProvider ?? TimeProvider.System;
 		_logger = logger;
@@ -138,7 +138,7 @@ internal sealed partial class NetTillerActivityExecutor
 	/// Gets the scrubber for the secrets of the credential domain.
 	/// </summary>
 	/// <value>The scrubber for the secrets of the Core options and of the secrets contributors of the credential domain.</value>
-	public SecretScrubber Scrubber { get; }
+	public SecretMasker Scrubber { get; }
 
 	/// <summary>
 	/// Gets the overall timeout of the file activities (upload and download).
