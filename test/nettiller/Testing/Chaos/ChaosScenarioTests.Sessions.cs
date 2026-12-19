@@ -81,6 +81,8 @@ public sealed partial class ChaosScenarioTests
 		_clock.Advance(TimeSpan.FromTicks(1));
 		await UntilAsync(() => !session.IsShellStateKnown, "The close never gave up on the running operation at half the timeout.");
 		await UntilAsync(() => _clock.LiveTimerCount == timersBefore + 1, "The close never gave the cancelled operation its grace.");
+		// The close cancels the operation on the thread pool without waiting. Advance the clock only after the cancellation has reached the call. Otherwise the read timeout, which has passed too, can end the call first.
+		await UntilAsync(() => transport.HeldToken.IsCancellationRequested, "The close never cancelled the running operation.");
 		(bool closedAtTheHalf, int abortsAtTheHalf, bool blockedAtTheHalf, long slotsHeldWhileClosing) = (closing.IsCompleted, transport.Aborts, blocked.IsCompleted, Leases(provider).HeldSlots);
 		_clock.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromTicks(1));
 		await LetPendingWorkRunAsync();
@@ -135,6 +137,7 @@ public sealed partial class ChaosScenarioTests
 		_clock.Advance(TimeSpan.FromTicks(1));
 		await UntilAsync(() => !session.IsShellStateKnown, "The close never gave up on the running operation at half the timeout.");
 		await UntilAsync(() => _clock.LiveTimerCount == timersWithTheWaiter, "The close never gave the cancelled operation its grace.");
+		await UntilAsync(() => gates.Transports[0].HeldToken.IsCancellationRequested, "The close never cancelled the running operation.");
 		_clock.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromTicks(1));
 		await LetPendingWorkRunAsync();
 		(bool admittedBeforeTheAbort, bool closedBeforeTheAbort, long slotsBeforeTheAbort) = (waiting.IsCompleted, closing.IsCompleted, Leases(provider).HeldSlots);
