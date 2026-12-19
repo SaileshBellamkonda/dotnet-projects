@@ -85,6 +85,27 @@ public sealed class PostgreSqlLeaseStoreDatabaseTests(NetTillerPostgreSqlContain
 		Assert.InRange(second.RetryAfter!.Value, TimeSpan.FromDays(365_000), TimeSpan.MaxValue);
 	}
 
+	/// <summary>
+	/// A connection that breaks at the commit of a claim leaves no slot held: the store gives the grant back on a new connection, whether or not the database had made the commit.
+	/// </summary>
+	/// <param name="commitReachesTheServer">Whether the database is given the commit and only its answer is lost.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task TryAcquire_WhenTheConnectionBreaksAtTheCommit_LeavesNoSlotHeld(bool commitReachesTheServer)
+	{
+		await using CommitCuttingProxy proxy = new(fixture.ConnectionString, commitReachesTheServer);
+		await using NpgsqlDataSource broken = NpgsqlDataSource.Create(proxy.ConnectionString);
+		PostgreSqlLeaseStore store = new(broken);
+		string key = NewKey();
+
+		_ = await Assert.ThrowsAsync<DeviceLeaseStoreException>(async () => await store.TryAcquireAsync(Claim(key, TimeSpan.FromMinutes(10)), Ct));
+		DeviceLeaseAcquisition next = await new PostgreSqlLeaseStore(fixture.DataSource).TryAcquireAsync(Claim(key, TimeSpan.FromMinutes(1)), Ct);
+
+		Assert.Equal(1, proxy.Cuts);
+		Assert.Equal(DeviceLeaseAcquisitionStatus.Granted, next.Status);
+	}
+
 	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The statements are fixed text of this test and a number the database returned.")]
 	private static async Task<object?> ScalarAsync(NpgsqlDataSource dataSource, string statement)
 	{

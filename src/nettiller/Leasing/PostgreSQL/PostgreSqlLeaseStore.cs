@@ -40,6 +40,8 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 
 	private const string SCHEMA = "nettiller";
 
+	private static readonly TimeSpan _inDoubtReleaseLimit = TimeSpan.FromSeconds(5);
+
 	private readonly NpgsqlDataSource _dataSource;
 
 	private volatile bool _schemaVerified;
@@ -67,6 +69,10 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 	/// The database keeps the time-to-live in whole milliseconds, rounded up.
 	/// </para>
 	/// <para>
+	/// A claim whose commit fails, as when the connection is lost at that point, may have been made although the call fails. The store then releases the grant on a new connection, for at most five seconds, before the failure reaches the caller. When
+	/// that release fails too, the slots lapse by their time-to-live.
+	/// </para>
+	/// <para>
 	/// This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.
 	/// </para>
 	/// </remarks>
@@ -81,16 +87,31 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return await CallAsync(
-			ACQUIRE_STATEMENT,
-			[
-				new NpgsqlParameter<string> { TypedValue = claim.Key },
-				new NpgsqlParameter<int> { TypedValue = claim.Slots },
-				new NpgsqlParameter<int> { TypedValue = claim.Capacity },
-				new NpgsqlParameter<long> { TypedValue = WholeMillisecondsOf(claim.Ttl) },
-			],
-			(command, token) => ReadAcquisitionAsync(command, claim, token),
-			cancellationToken).ConfigureAwait(false);
+		// The grant is read before the commit, so a failed commit leaves a grant whose fencing token is known.
+		DeviceLeaseGrant? read = null;
+		try
+		{
+			return await CallAsync(
+				ACQUIRE_STATEMENT,
+				[
+					new NpgsqlParameter<string> { TypedValue = claim.Key },
+					new NpgsqlParameter<int> { TypedValue = claim.Slots },
+					new NpgsqlParameter<int> { TypedValue = claim.Capacity },
+					new NpgsqlParameter<long> { TypedValue = WholeMillisecondsOf(claim.Ttl) },
+				],
+				async (command, token) =>
+				{
+					DeviceLeaseAcquisition answer = await ReadAcquisitionAsync(command, claim, token).ConfigureAwait(false);
+					read = answer.Grant;
+					return answer;
+				},
+				cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception failure) when (read is not null && failure is not OutOfMemoryException)
+		{
+			await ReleaseInDoubtAsync(read).ConfigureAwait(false);
+			throw;
+		}
 	}
 
 	/// <summary>Extends a grant by its time-to-live, counted from now on the clock of the database.</summary>
@@ -177,6 +198,22 @@ public sealed class PostgreSqlLeaseStore : IDeviceLeaseStore
 		catch (NpgsqlException exception)
 		{
 			throw Failed(exception, cancellationToken);
+		}
+	}
+
+	// Gives back a grant whose commit is in doubt. The routine takes the lock of the key, which the transaction of the claim holds until it ends, so the release comes after it: it removes a grant that was committed and finds nothing for one that
+	// was rolled back. The fencing token is from a sequence, so the release cannot meet another grant.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The failure of the claim is what the caller is told; a release that fails too leaves the grant to lapse by its time-to-live.")]
+	private async ValueTask ReleaseInDoubtAsync(DeviceLeaseGrant grant)
+	{
+		using CancellationTokenSource limit = new(_inDoubtReleaseLimit);
+		try
+		{
+			await ReleaseAsync(grant, limit.Token).ConfigureAwait(false);
+		}
+		catch (Exception failure) when (failure is not OutOfMemoryException)
+		{
+			// Swallowed on purpose: see above.
 		}
 	}
 
