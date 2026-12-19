@@ -19,7 +19,10 @@ public interface ISapGuiTableControl : ISapGuiComponent
 	/// <summary>
 	/// Gets the number of rows in the table.
 	/// </summary>
-	/// <value>The total row count, not only the visible rows.</value>
+	/// <value>
+	/// The row count that SAP GUI reports. It can exceed the number of rows that <see cref="ReadRows"/> returns, because SAP GUI counts the empty lines behind the
+	/// last row of a scrollable table.
+	/// </value>
 	int RowCount { get; }
 
 	/// <summary>
@@ -32,6 +35,11 @@ public interface ISapGuiTableControl : ISapGuiComponent
 	/// Reads the rows of the table.
 	/// </summary>
 	/// <returns>One list of cell values per row, in column order.</returns>
+	/// <remarks>
+	/// <para>
+	/// The read scrolls through the table and stops behind the last row that has cells.
+	/// </para>
+	/// </remarks>
 	IReadOnlyList<IReadOnlyList<string>> ReadRows();
 
 	/// <summary>

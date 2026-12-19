@@ -31,6 +31,9 @@ internal static class ComHResults
 	/// <summary>SAP GUI error: no component has the name that was passed to <c>FindByName</c> or <c>FindByLabel</c>.</summary>
 	internal const int SAP_NAME_NOT_FOUND = 620;
 
+	/// <summary>SAP GUI error: the method got an invalid argument, such as a row behind the last row of a table control.</summary>
+	internal const int SAP_INVALID_ARGUMENT = 613;
+
 	/// <summary>
 	/// Determines whether an HRESULT means that the callee is busy and the call may be retried.
 	/// </summary>
@@ -44,4 +47,11 @@ internal static class ComHResults
 	/// <param name="exception">The exception raised by the dispatcher.</param>
 	/// <returns><see langword="true"/> when SAP GUI reported error 619 or 620; otherwise, <see langword="false"/>.</returns>
 	internal static bool IsComponentNotFound(SapGuiException exception) => exception.InnerException is COMException { HResult: SAP_ID_NOT_FOUND or SAP_NAME_NOT_FOUND };
+
+	/// <summary>
+	/// Determines whether a failed call failed because SAP GUI rejected an argument.
+	/// </summary>
+	/// <param name="exception">The exception raised by the dispatcher.</param>
+	/// <returns><see langword="true"/> when SAP GUI reported error 613; otherwise, <see langword="false"/>.</returns>
+	internal static bool IsInvalidArgument(SapGuiException exception) => exception.InnerException is COMException { HResult: SAP_INVALID_ARGUMENT };
 }
