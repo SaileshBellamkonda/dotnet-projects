@@ -17,6 +17,8 @@ internal sealed partial class DeviceOperationRunner
 		cancellationToken.ThrowIfCancellationRequested();
 
 		ResolvedEndpoint endpoint = _opener.Resolve(request);
+		RefuseUnredacted(request.Descriptor);
+		IPayloadRedactor redactor = RedactorFor(endpoint.Protocol);
 		DeviceOperationContext context = _opener.CreateContext(DeviceOperationKind.Open, request, endpoint);
 
 		// A filter may fail after the continuation returned, or run it more than once: every lease that was made is tracked so that none but the returned one outlives the call.
@@ -35,6 +37,7 @@ internal sealed partial class DeviceOperationRunner
 					}
 
 					context.EndpointSessionId = lease.SessionId;
+					lease.PayloadRedactor = redactor;
 
 					return lease;
 				},
@@ -66,6 +69,8 @@ internal sealed partial class DeviceOperationRunner
 		cancellationToken.ThrowIfCancellationRequested();
 
 		ResolvedEndpoint endpoint = _opener.Resolve(request);
+		RefuseUnredacted(request.Descriptor);
+		IPayloadRedactor redactor = RedactorFor(endpoint.Protocol);
 		DeviceOperationContext context = CreateContext(endpoint, request.Descriptor.EffectiveTelemetryName, request.Descriptor.NetworkTransport, request.Target.Actor, spec);
 
 		// A refused operation claims no slot and never connects.
@@ -78,6 +83,7 @@ internal sealed partial class DeviceOperationRunner
 				DeviceEndpointLease lease = await _opener.OpenAsync(context, endpoint, request, token).ConfigureAwait(false);
 				await using ConfiguredAsyncDisposable scope = lease.ConfigureAwait(false);
 				context.EndpointSessionId = lease.SessionId;
+				lease.PayloadRedactor = redactor;
 				return await WorkAsync(context, lease, work, token).ConfigureAwait(false);
 			},
 			cancellationToken).ConfigureAwait(false);

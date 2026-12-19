@@ -99,6 +99,9 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 
 	internal string? TelemetryName { get; init; }
 
+	// The redactor of the payloads of the protocol, resolved when the runner opened the lease: what records the operations of the lease redacts with it.
+	internal IPayloadRedactor? PayloadRedactor { get; set; }
+
 	internal EndpointNetworkTransport NetworkTransport { get; init; }
 
 	// The identifier that the spans of this lease carry; the identifier of a command-line session is that of its transcript.

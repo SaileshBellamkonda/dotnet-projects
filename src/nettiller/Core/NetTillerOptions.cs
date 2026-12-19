@@ -325,7 +325,8 @@ public sealed class NetTillerOptions
 	/// <b>Refused while on,</b> because what would result cannot be redacted: <see cref="DeviceSession.ReadAsync"/>; the
 	/// facilities of a leased session (<see cref="DeviceSessionLease.GetCapabilityAsync{T}"/>), whose own channels would
 	/// hand out raw text; an operation of a driver whose result is not text; a configuration line that holds
-	/// <see cref="ConfigRedactor.MASK"/>, which is a redacted copy that would write the mask to the device; and more sent lines that hold a secret than a session can remember.
+	/// <see cref="ConfigRedactor.MASK"/>, which is a redacted copy that would write the mask to the device; and more sent lines that hold a secret than a session can remember. The operation runner refuses an endpoint
+	/// whose protocol does not set <c>PayloadRedaction</c> on its descriptor.
 	/// </para>
 	/// <para>
 	/// <b>Never beside a recording,</b> which receives the text as the device printed it. The options are refused with

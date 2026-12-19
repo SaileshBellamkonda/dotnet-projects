@@ -18,6 +18,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// text into a log store. This class is the one place that decides what is safe, with an allow-list instead of a list of known offenders: it trusts the message of an exception only when the exception is a
 /// <see cref="NetTillerException"/> of this assembly, whose messages are fixed text by contract, and it reports every other exception by its type name alone (a socket failure also by its error code, an enumeration and not
 /// text). It does not know any SSH type and does not need to; the plugins that talk to a library wrap its exceptions in the exceptions of this assembly and attach a stand-in without text as the inner exception.
+/// Because the message of an exception of this assembly is trusted as it is, a protocol package that throws one from a typed operation builds the message from fixed text, or from text that it has scrubbed of secrets; a
+/// payload is never part of a message.
 /// </para>
 /// <para>
 /// <see cref="Describe"/> answers with a <see cref="DeviceFailureDiagnostic"/> for logs, span attributes and reports. <see cref="ForLog"/> answers with an exception for the code that still has to hand an exception to a

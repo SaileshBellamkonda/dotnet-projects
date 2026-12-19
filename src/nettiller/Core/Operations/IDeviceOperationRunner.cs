@@ -29,6 +29,7 @@ public interface IDeviceOperationRunner
 	/// <param name="cancellationToken">A token to cancel the open.</param>
 	/// <returns>The lease, which the caller disposes.</returns>
 	/// <exception cref="ArgumentException">The request breaks a rule.</exception>
+	/// <exception cref="DeviceUnsupportedException">The output of the container is redacted (<see cref="NetTillerOptions.RedactCommandOutput"/>) and the protocol does not redact typed payloads; nothing was claimed or connected.</exception>
 	/// <remarks>Idle pooled connections give up their slot to a new one only within their own pool: an idle command-line session of the client and an idle endpoint connection in the group <see cref="EndpointLeaseGroups.Session"/> do not make room for each other, so such a call can find the device busy until the idle one expires.</remarks>
 	ValueTask<DeviceEndpointLease> OpenEndpointAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default);
 
@@ -53,12 +54,13 @@ public interface IDeviceOperationRunner
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
 	/// <returns>How the operation ended.</returns>
 	/// <exception cref="ArgumentException">The request or the spec breaks a rule.</exception>
-	/// <exception cref="DeviceUnsupportedException">A policy, an approval or a write gate refused the operation; nothing was sent.</exception>
+	/// <exception cref="DeviceUnsupportedException">A policy, an approval or a write gate refused the operation, or the output of the container is redacted and the protocol does not redact typed payloads; nothing was sent.</exception>
 	ValueTask<DeviceOperationOutcome<T>> RunAsync<T>(DeviceEndpointRequest request, DeviceOperationSpec spec, Func<DeviceOperationScope, CancellationToken, ValueTask<T>> work, CancellationToken cancellationToken = default);
 
 	/// <summary>Connects to an endpoint and reports how it went, without an operation. It goes on when the lease store fails, as a connection test does.</summary>
 	/// <param name="request">The device, the protocol and the connect step.</param>
 	/// <param name="cancellationToken">A token to cancel the probe.</param>
 	/// <returns>The result.</returns>
+	/// <exception cref="DeviceUnsupportedException">The output of the container is redacted and the protocol does not redact typed payloads; nothing was claimed or connected.</exception>
 	ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default);
 }

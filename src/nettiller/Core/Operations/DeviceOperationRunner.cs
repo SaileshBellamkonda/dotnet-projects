@@ -14,11 +14,17 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// </summary>
 /// <remarks>
 /// It asks the same command policies, approval hooks, write gates, connection guards and audit sinks as the client, through the same code, and runs the same operation pipeline: the telemetry filter, then the audit filter, the approval
-/// filter and the registered filters. It owns the opener, and so the pooled endpoint connections.
+/// filter and the registered filters. It owns the opener, and so the pooled endpoint connections. While the output of the container is redacted it opens only an endpoint whose protocol redacts typed payloads.
 /// </remarks>
 internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, IDisposable, IAsyncDisposable
 {
 	private readonly EndpointLeaseOpener _opener;
+
+	private readonly IReadOnlyList<IPayloadRedactor> _redactors;
+
+	private readonly Func<IPayloadRedactor> _defaultRedactor;
+
+	private readonly bool _redactsOutput;
 
 	private readonly OperationPipeline _pipeline;
 
@@ -47,6 +53,9 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 	/// <param name="writeGate">The write gate, already bounded by the time limit of a governance call.</param>
 	/// <param name="actorProvider">The provider of the actor, asked when neither the target nor the ambient scope names one.</param>
 	/// <param name="failureClassifier">The classifier of failures that are not NetTiller failures.</param>
+	/// <param name="redactors">The payload redactors that were registered, in the order of registration.</param>
+	/// <param name="defaultRedactor">The redactor of a protocol that none of <paramref name="redactors"/> handles.</param>
+	/// <param name="redactsOutput">Whether the output of the container is redacted (<see cref="NetTillerOptions.RedactCommandOutput"/>).</param>
 	/// <param name="logger">The logger.</param>
 	internal DeviceOperationRunner(
 		EndpointLeaseOpener opener,
@@ -57,6 +66,9 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 		ISessionWriteGate? writeGate,
 		IActorProvider? actorProvider,
 		IFailureClassifier? failureClassifier,
+		IEnumerable<IPayloadRedactor> redactors,
+		Func<IPayloadRedactor> defaultRedactor,
+		bool redactsOutput,
 		ILogger? logger)
 	{
 		ArgumentNullException.ThrowIfNull(opener);
@@ -64,6 +76,8 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 		ArgumentNullException.ThrowIfNull(timeProvider);
 		ArgumentNullException.ThrowIfNull(filters);
 		ArgumentNullException.ThrowIfNull(commandPolicies);
+		ArgumentNullException.ThrowIfNull(redactors);
+		ArgumentNullException.ThrowIfNull(defaultRedactor);
 
 		_opener = opener;
 		_timeProvider = timeProvider;
@@ -71,6 +85,9 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 		_writeGate = writeGate;
 		_actorProvider = actorProvider;
 		_failureClassifier = failureClassifier;
+		_redactors = [.. redactors];
+		_defaultRedactor = defaultRedactor;
+		_redactsOutput = redactsOutput;
 		_logger = logger ?? NullLogger.Instance;
 
 		INetTillerOperationFilter[] chain = [.. filters];

@@ -237,6 +237,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			services.TryAddSingleton<IConnectRetryPolicy>(static _ => SingleAttemptConnectRetryPolicy.Instance);
 			services.TryAddSingleton<INetTillerClient>(static provider => CreateClient(provider, null));
 			services.TryAddSingleton<IDeviceOperationRunner>(static provider => CreateOperationRunner(provider, null));
+			services.TryAddSingleton(static provider => CreatePayloadRedactor(provider, null));
 			services.TryAddSingleton<IDeviceEndpointResolver>(static provider => CreateEndpointResolver(provider, null));
 			services.TryAddSingleton<IDeviceEndpointRegistry>(static provider => new DeviceEndpointRegistry(provider.GetServices<DeviceEndpointRegistry.Registration>()));
 			services.TryAddSingleton(static provider => StructuredParserServices.CreateChain(provider, null));
@@ -255,6 +256,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			services.TryAddKeyedSingleton<IConnectRetryPolicy>(key, static (_, _) => SingleAttemptConnectRetryPolicy.Instance);
 			services.TryAddKeyedSingleton<INetTillerClient>(key, static (provider, serviceKey) => CreateClient(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton<IDeviceOperationRunner>(key, static (provider, serviceKey) => CreateOperationRunner(provider, (string)serviceKey!));
+			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => CreatePayloadRedactor(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton<IDeviceEndpointResolver>(key, static (provider, serviceKey) => CreateEndpointResolver(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton<IDeviceEndpointRegistry>(key, static (provider, serviceKey) => new DeviceEndpointRegistry(provider.GetKeyedServices<DeviceEndpointRegistry.Registration>(serviceKey)));
 			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => StructuredParserServices.CreateChain(provider, (string)serviceKey!));
@@ -373,8 +375,18 @@ public static class CoreNetTillerServiceCollectionExtensions
 			SessionWriteGates.Bound(GovernanceServices.ComposeWriteGate(provider), CallBound.Of(options.GovernanceCallTimeout, timeProvider, logger)),
 			actorProvider,
 			failureClassifiers,
+			provider.GetServices<IPayloadRedactor>(),
+			() => key is null ? provider.GetRequiredService<NameBasedPayloadRedactor>() : provider.GetRequiredKeyedService<NameBasedPayloadRedactor>(key),
+			options.RedactCommandOutput,
 			logger);
 	}
+
+	// The redactor by name of a domain: its own names, and the secrets of its options and contributors.
+	private static NameBasedPayloadRedactor CreatePayloadRedactor(IServiceProvider provider, string? key) =>
+		new(
+			provider.GetRequiredService<IOptionsMonitor<PayloadRedactionOptions>>().Get(key ?? Options.DefaultName),
+			SecretMasker.ForCredentialDomain(OptionsOf(provider, key), key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key)),
+			provider.GetService<ILogger<NameBasedPayloadRedactor>>());
 
 	// The descriptor of the session protocol is read the same way as the credentials: a keyed domain has the descriptor of its own selection and never falls back to the default domain, which has the unkeyed one; a
 	// domain that selected no protocol has none. The descriptor is created by the container once, when it is first asked for, so the default port a protocol reads from its options is read once.

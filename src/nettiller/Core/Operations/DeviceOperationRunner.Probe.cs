@@ -17,6 +17,7 @@ internal sealed partial class DeviceOperationRunner
 		cancellationToken.ThrowIfCancellationRequested();
 
 		ResolvedEndpoint endpoint = _opener.Resolve(request);
+		RefuseUnredacted(request.Descriptor);
 		DeviceOperationContext context = _opener.CreateContext(DeviceOperationKind.TestConnection, request, endpoint);
 
 		// Whatever the connect step of the package throws is a failure to connect, so it is noted to be told from a refusal by governance.

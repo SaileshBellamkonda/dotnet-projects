@@ -12,6 +12,7 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <para>
 /// A protocol package that knows more than names, for example the paths of its secrets, registers its own implementation as an <see cref="IPayloadRedactor"/> in the container. The services are asked in the order of
 /// registration and the first whose <see cref="Handles"/> returns <see langword="true"/> is used; <see cref="NameBasedPayloadRedactor"/> handles every protocol and is used when no other does, so it comes last.
+/// The operation runner asks once for each lease it opens, before anything is claimed or connected, so an exception of <see cref="Handles"/> fails the call.
 /// </para>
 /// <para>An implementation must not return the input when it cannot redact it: it returns <see cref="OperationPayload.Withheld"/>. It is called from any thread.</para>
 /// </remarks>
