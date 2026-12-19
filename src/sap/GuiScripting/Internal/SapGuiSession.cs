@@ -17,12 +17,7 @@ namespace GoldBull.Sap.GuiScripting.Internal;
 internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 {
 	private const string MAIN_WINDOW_ID = "wnd[0]";
-	private const string STATUS_BAR_ID = "wnd[0]/sbar";
-
-	// The ABAP program behind SAP's system message popups.
-	private const string SYSTEM_MESSAGE_PROGRAM = "SAPMSDYP";
 	private const string USER_AREA_ID = "wnd[0]/usr";
-	private const int MAX_MESSAGE_PARAMETERS = 4;
 
 	private readonly List<object> _tracked = [];
 	private readonly SapGuiComObject? _owner;
@@ -89,30 +84,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	}
 
 	/// <inheritdoc />
-	public SapGuiStatusMessage StatusBar
-	{
-		get
-		{
-			ThrowIfDisposed();
-			IComDispatcher dispatcher = Context.Dispatcher;
-			object? bar = dispatcher.Invoke(ComObject, SapGuiMembers.FIND_BY_ID, STATUS_BAR_ID, false);
-			if (bar is null)
-			{
-				return ReadStatusMessage(dispatcher, null);
-			}
-
-			try
-			{
-				return ReadStatusMessage(dispatcher, bar);
-			}
-			finally
-			{
-				dispatcher.Release(bar);
-			}
-		}
-	}
-
-	/// <inheritdoc />
 	public ISapGuiWindow MainWindow => FindById<ISapGuiWindow>(MAIN_WINDOW_ID);
 
 	/// <inheritdoc />
@@ -135,164 +106,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	}
 
 	/// <inheritdoc />
-	public void StartTransaction(string transactionCode)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(transactionCode);
-		ThrowIfDisposed();
-
-		string code = NormalizeTransactionCode(transactionCode);
-		SapGuiLog.TransactionStarted(Context.Logger, code);
-		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.START_TRANSACTION, code);
-		WaitReady();
-		ThrowIfSystemMessage();
-	}
-
-	/// <inheritdoc />
-	public void EndTransaction()
-	{
-		ThrowIfDisposed();
-		SapGuiLog.TransactionEnded(Context.Logger);
-		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.END_TRANSACTION);
-		WaitReady();
-	}
-
-	/// <inheritdoc />
-	public void SendCommand(string command)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(command);
-		ThrowIfDisposed();
-
-		SapGuiLog.CommandSent(Context.Logger);
-		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.SEND_COMMAND, command);
-		WaitReady();
-		ThrowIfSystemMessage();
-	}
-
-	/// <inheritdoc />
-	public void SendVKey(SapGuiVKey key)
-	{
-		ThrowIfDisposed();
-
-		object window = Context.Dispatcher.GetProperty(ComObject, SapGuiMembers.ACTIVE_WINDOW) ?? throw new SapGuiException("The session has no active window.") { MemberName = SapGuiMembers.ACTIVE_WINDOW };
-		try
-		{
-			SapGuiWindow.SendKey(this, window, key);
-		}
-		finally
-		{
-			Context.Dispatcher.Release(window);
-		}
-	}
-
-	/// <inheritdoc />
-	public void PressEnter() => SendVKey(SapGuiVKey.Enter);
-
-	/// <inheritdoc />
-	public void PressBack() => SendVKey(SapGuiVKey.F3);
-
-	/// <inheritdoc />
-	public void PressExecute() => SendVKey(SapGuiVKey.F8);
-
-	/// <inheritdoc />
-	public void PressSave() => SendVKey(SapGuiVKey.CtrlS);
-
-	/// <inheritdoc />
-	public void PressCancel() => SendVKey(SapGuiVKey.F12);
-
-	/// <inheritdoc />
-	public void ThrowIfStatusError()
-	{
-		SapGuiStatusMessage status = StatusBar;
-		if (status.IsError)
-		{
-			throw new SapGuiStatusMessageException(string.Create(CultureInfo.InvariantCulture, $"SAP reported a {status.Type} message {status.MessageId} {status.MessageNumber}: {status.Text}"))
-			{
-				StatusMessage = status,
-			};
-		}
-	}
-
-	/// <inheritdoc />
-	public ISapGuiSession CreateSession(TimeSpan? timeout = null)
-	{
-		ThrowIfDisposed();
-
-		IComDispatcher dispatcher = Context.Dispatcher;
-		object connection = dispatcher.GetProperty(ComObject, SapGuiMembers.PARENT) ?? throw new SapGuiException("The session has no connection.") { MemberName = SapGuiMembers.PARENT };
-		try
-		{
-			List<object> existing = dispatcher.GetChildren(connection);
-			HashSet<string> knownIds = [];
-			try
-			{
-				foreach (object child in existing)
-				{
-					knownIds.Add(dispatcher.GetString(child, SapGuiMembers.ID));
-				}
-			}
-			finally
-			{
-				dispatcher.ReleaseAll(existing);
-			}
-
-			SapGuiLog.SessionCreating(Context.Logger);
-			dispatcher.Invoke(ComObject, SapGuiMembers.CREATE_SESSION);
-
-			object created = Context.Waiter.For(() => FindNewSession(connection, knownIds), timeout, "the new session to appear");
-			SapGuiSession session = new(Context, created, _owner);
-			_owner?.Adopt(session);
-
-			session.WaitReady(timeout);
-			if (Context.Options.IconifyNewWindows)
-			{
-				session.MainWindow.Iconify();
-			}
-
-			return session;
-		}
-		finally
-		{
-			dispatcher.Release(connection);
-		}
-	}
-
-	/// <inheritdoc />
-	public void Logoff()
-	{
-		ThrowIfDisposed();
-		SapGuiLog.ConnectionClosing(Context.Logger);
-		InvokeOnConnection(SapGuiMembers.CLOSE_CONNECTION);
-	}
-
-	/// <inheritdoc />
-	public void Close()
-	{
-		ThrowIfDisposed();
-		SapGuiLog.SessionClosing(Context.Logger);
-		InvokeOnConnection(SapGuiMembers.CLOSE_SESSION, Id);
-	}
-
-	/// <inheritdoc />
-	public bool CanExecute(SapGuiCommand command)
-	{
-		SapGuiVKey key = ToVKey(command);
-		ThrowIfDisposed();
-
-		object window = Context.Dispatcher.GetProperty(ComObject, SapGuiMembers.ACTIVE_WINDOW) ?? throw new SapGuiException("The session has no active window.") { MemberName = SapGuiMembers.ACTIVE_WINDOW };
-		try
-		{
-			return SapGuiWindow.IsKeyAllowed(Context.Dispatcher, window, key);
-		}
-		finally
-		{
-			Context.Dispatcher.Release(window);
-		}
-	}
-
-	/// <inheritdoc />
-	public void Execute(SapGuiCommand command) => SendVKey(ToVKey(command));
-
-	/// <inheritdoc />
 	public string GetObjectTree(string id = MAIN_WINDOW_ID)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -306,26 +119,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	{
 		ThrowIfDisposed();
 		ReleaseAllTracked();
-	}
-
-	/// <summary>
-	/// Removes a leading <c>/n</c> or <c>/N</c> from a transaction code.
-	/// </summary>
-	/// <param name="transactionCode">The code as the caller wrote it.</param>
-	/// <returns>The bare transaction code.</returns>
-	/// <exception cref="ArgumentException">The code is empty after the prefix is removed.</exception>
-	internal static string NormalizeTransactionCode(string transactionCode)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(transactionCode);
-
-		string code = transactionCode.Trim();
-		if (code.StartsWith("/n", StringComparison.OrdinalIgnoreCase))
-		{
-			code = code[2..].Trim();
-		}
-
-		ArgumentException.ThrowIfNullOrEmpty(code, nameof(transactionCode));
-		return code;
 	}
 
 	/// <summary>
@@ -356,60 +149,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	/// <inheritdoc />
 	protected override void OnDisposing() => ReleaseAllTracked();
 
-	private static SapGuiStatusMessage ReadStatusMessage(IComDispatcher dispatcher, object? bar)
-	{
-		if (bar is null)
-		{
-			return new SapGuiStatusMessage
-			{
-				Type = SapGuiMessageType.None,
-				Text = string.Empty,
-				MessageId = string.Empty,
-				MessageNumber = string.Empty,
-				Parameters = [],
-				IsPopup = false,
-			};
-		}
-
-		List<string> parameters = [];
-		for (int index = 0; index < MAX_MESSAGE_PARAMETERS; index++)
-		{
-			try
-			{
-				parameters.Add(dispatcher.GetString(bar, SapGuiMembers.MESSAGE_PARAMETER, index));
-			}
-			catch (SapGuiException)
-			{
-				break;
-			}
-		}
-
-		while (parameters.Count > 0 && parameters[^1].Length == 0)
-		{
-			parameters.RemoveAt(parameters.Count - 1);
-		}
-
-		return new SapGuiStatusMessage
-		{
-			Type = MapMessageType(dispatcher.GetString(bar, SapGuiMembers.MESSAGE_TYPE)),
-			Text = dispatcher.GetString(bar, SapGuiMembers.TEXT),
-			MessageId = dispatcher.GetString(bar, SapGuiMembers.MESSAGE_ID),
-			MessageNumber = dispatcher.GetString(bar, SapGuiMembers.MESSAGE_NUMBER),
-			Parameters = parameters,
-			IsPopup = dispatcher.GetBoolean(bar, SapGuiMembers.MESSAGE_AS_POPUP),
-		};
-	}
-
-	private static SapGuiMessageType MapMessageType(string messageType) => messageType.Trim().ToUpperInvariant() switch
-	{
-		"S" => SapGuiMessageType.Success,
-		"W" => SapGuiMessageType.Warning,
-		"E" => SapGuiMessageType.Error,
-		"I" => SapGuiMessageType.Information,
-		"A" => SapGuiMessageType.Abort,
-		_ => SapGuiMessageType.None,
-	};
-
 	private object? TryAcquire(string id)
 	{
 		SapGuiLog.ComponentLookup(Context.Logger, id);
@@ -423,73 +162,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	}
 
 	private object Acquire(string id) => TryAcquire(id) ?? throw new SapGuiComponentNotFoundException($"No component with the ID '{id}' exists.") { ComponentId = id };
-
-	private object? FindNewSession(object connection, HashSet<string> knownIds)
-	{
-		IComDispatcher dispatcher = Context.Dispatcher;
-		List<object> children = dispatcher.GetChildren(connection);
-		object? found = null;
-		foreach (object child in children)
-		{
-			if (found is null && !knownIds.Contains(dispatcher.GetString(child, SapGuiMembers.ID)))
-			{
-				found = child;
-			}
-			else
-			{
-				dispatcher.Release(child);
-			}
-		}
-
-		return found;
-	}
-
-	private void ThrowIfSystemMessage()
-	{
-		ISapGuiPopup? popup = GetPopup();
-		if (popup is null || !string.Equals(Info.Program, SYSTEM_MESSAGE_PROGRAM, StringComparison.OrdinalIgnoreCase))
-		{
-			return;
-		}
-
-		string title = popup.Title;
-		string text = popup.Message;
-		throw new SapGuiPopupException($"SAP answered with a message popup: {text}")
-		{
-			Title = title,
-			PopupMessage = text,
-		};
-	}
-
-	private static SapGuiVKey ToVKey(SapGuiCommand command) => command switch
-	{
-		SapGuiCommand.Save => SapGuiVKey.CtrlS,
-		SapGuiCommand.Back => SapGuiVKey.F3,
-		SapGuiCommand.Exit => SapGuiVKey.ShiftF3,
-		SapGuiCommand.Cancel => SapGuiVKey.F12,
-		SapGuiCommand.Print => SapGuiVKey.CtrlP,
-		SapGuiCommand.Find => SapGuiVKey.CtrlF,
-		SapGuiCommand.FindNext => SapGuiVKey.CtrlG,
-		SapGuiCommand.FirstPage => SapGuiVKey.CtrlPageUp,
-		SapGuiCommand.PreviousPage => SapGuiVKey.PageUp,
-		SapGuiCommand.NextPage => SapGuiVKey.PageDown,
-		SapGuiCommand.LastPage => SapGuiVKey.CtrlPageDown,
-		_ => throw new ArgumentOutOfRangeException(nameof(command), command, "The command is not defined."),
-	};
-
-	private void InvokeOnConnection(string member, params object?[] args)
-	{
-		IComDispatcher dispatcher = Context.Dispatcher;
-		object connection = dispatcher.GetProperty(ComObject, SapGuiMembers.PARENT) ?? throw new SapGuiException("The session has no connection.") { MemberName = SapGuiMembers.PARENT };
-		try
-		{
-			dispatcher.Invoke(connection, member, args);
-		}
-		finally
-		{
-			dispatcher.Release(connection);
-		}
-	}
 
 	private void ReleaseAllTracked()
 	{
