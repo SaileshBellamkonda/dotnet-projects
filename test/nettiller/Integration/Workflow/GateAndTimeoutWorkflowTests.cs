@@ -21,6 +21,12 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 
 	private static readonly TimeSpan _soon = TimeSpan.FromSeconds(60);
 
+	// The limit of a step counts from its start, so it also pays for the SSH login and the preparation of the session, about a second on an idle machine and several in a busy test run. It has to leave room for that: these tests need the command to reach the
+	// device before the limit passes. The read timeout is longer still, so that the limit of the step is what ends the wait.
+	private static readonly TimeSpan _stepLimit = TimeSpan.FromSeconds(10);
+
+	private static readonly TimeSpan _readLimit = TimeSpan.FromSeconds(30);
+
 	private WorkflowIntegrationHost _host = null!;
 
 	private WorkflowIntegrationHost Host => _host;
@@ -133,10 +139,10 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 	{
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
-		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = TimeSpan.FromSeconds(3) };
+		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = _stepLimit };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
 		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
-		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = TimeSpan.FromSeconds(8) });
+		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = _readLimit });
 		long start = Stopwatch.GetTimestamp();
 
 		// Act
@@ -162,10 +168,10 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 	{
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
-		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = TimeSpan.FromSeconds(3) };
+		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = _stepLimit };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
 		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
-		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = TimeSpan.FromSeconds(8), Intent = DeviceCommandIntent.ReadOnly }) { Retry = WorkflowOperations.Retry(2) };
+		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = _readLimit, Intent = DeviceCommandIntent.ReadOnly }) { Retry = WorkflowOperations.Retry(2) };
 
 		// Act
 		WorkflowRun<DeviceRunResultV2> run = await host.RunDeviceAsync(input, testToken);
@@ -184,7 +190,7 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 	{
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
-		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = TimeSpan.FromSeconds(3) };
+		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = _stepLimit };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
 		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
 		ConfigChangeV2 change = new(["ntp server 10.0.0.1"]) { Guard = new DeviceConfigGuardV2("show hang", SkipIfMatches: "never-matches"), CommitAfter = false, BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None };
