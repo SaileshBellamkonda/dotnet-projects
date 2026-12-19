@@ -44,9 +44,10 @@ namespace GoldBull.NetTiller.DTFx.Activities.Internal;
 /// connection, a cancellation, a condition not met, a discard that was not confirmed) the lines may stay pending: the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/> and
 /// <see cref="DeviceConfigResultV2.RollbackAttempted"/> is <see langword="false"/>. A refusal of the write gate reads the same way, because the activity is not told whether Core discarded. After a commit that succeeded
 /// (a result that reports the commit and a failure) the rollback lines of a push that commits are committed too, so that they are in effect; a refused or unconfirmed commit of them is
-/// <see cref="NetTillerRollbackOutcome.Unknown"/>. They are committed too when the device accepted a commit line among the lines of the push, because the lines before it are live; a commit line that was refused, or
-/// whose reply did not arrive, does not count. On every other commit-model platform they are sent without a commit, so they only reach the
-/// candidate configuration; a rollback there is reported as not rolled back, with the reason, so a result never claims a rollback that is not in effect.
+/// <see cref="NetTillerRollbackOutcome.Unknown"/>. When the device accepted a commit line in the middle of the lines of the push and the push then failed, none is sent: the lines before that commit are live, the ones
+/// after it are not, and the rollback lines are written for the whole change, so the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>. A commit line that is the last line of the push keeps the rollback, and one
+/// that was refused, or whose reply did not arrive, does not count. On every other commit-model platform they are sent without a commit, so they only reach the candidate configuration; a rollback there is reported as
+/// not rolled back, with the reason, so a result never claims a rollback that is not in effect.
 /// </para>
 /// <para>
 /// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> is passed to Core as <see cref="ConfigOptions.DiscardCandidateOnError"/> (never to the rollback's own send). A request that sets it without
@@ -371,7 +372,8 @@ internal sealed partial class NetTillerConfigActivities : INetTillerConfigActivi
 	/// <param name="Discarded">Whether the lines were discarded after a failure without a line position; only the wording of <paramref name="DeviceHoldsNone"/> depends on it.</param>
 	/// <param name="DiscardRequested">Whether the rollback was skipped because the request discards the candidate on error and the discard is not confirmed.</param>
 	/// <param name="PendingInSharedCandidate">Whether the rollback was skipped because the push failed on a shared candidate before any commit of it is known to have succeeded, and no discard of its lines is known, so the lines the device accepted may still be pending there.</param>
-	private readonly record struct RollbackReport(bool Attempted, bool RolledBack, string? Error, bool NothingSent = false, bool Interrupted = false, bool ConnectionLost = false, bool DeviceHoldsNone = false, bool StateUnknown = false, bool CommitRefused = false, bool PositionUnknown = false, bool Discarded = false, bool DiscardRequested = false, bool PendingInSharedCandidate = false)
+	/// <param name="CommittedPartway">Whether the rollback was skipped because a commit line in the middle of the push made only part of the change live on a shared candidate.</param>
+	private readonly record struct RollbackReport(bool Attempted, bool RolledBack, string? Error, bool NothingSent = false, bool Interrupted = false, bool ConnectionLost = false, bool DeviceHoldsNone = false, bool StateUnknown = false, bool CommitRefused = false, bool PositionUnknown = false, bool Discarded = false, bool DiscardRequested = false, bool PendingInSharedCandidate = false, bool CommittedPartway = false)
 	{
 		public static RollbackReport NotRun { get; } = new(false, false, null);
 

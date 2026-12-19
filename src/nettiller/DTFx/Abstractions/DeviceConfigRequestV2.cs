@@ -98,8 +98,9 @@ public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, Devic
 	/// only where the host left the automatic rollback on for the driver, the request does not set <see cref="DeviceConfigOptions.StayInConfigMode"/>, no line is a commit command and the candidate was clean before
 	/// the send. After a confirmed discard for a rejected line or a refused commit there is nothing to undo. Otherwise (a read timeout, a lost prompt, a closed connection, a cancellation, one of those conditions not
 	/// met, a discard that was not confirmed) the lines may stay pending in the shared candidate and the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>: read the candidate and discard it. A refusal of the
-	/// write gate reads as <see cref="NetTillerRollbackOutcome.Unknown"/> as well, because the activity is not told whether Core discarded. The rollback lines run on a shared candidate only after a commit that succeeded,
-	/// or when the device accepted a commit line of the push (and are then committed), and on the platforms whose lines are live (no candidate configuration). With
+	/// write gate reads as <see cref="NetTillerRollbackOutcome.Unknown"/> as well, because the activity is not told whether Core discarded. On a shared candidate the rollback lines run only after a commit that succeeded,
+	/// and are then committed. They also run on the platforms whose lines are live (no candidate configuration). A push that fails after the device accepted a commit line in the middle of its lines runs none of them either:
+	/// the lines before that commit stay live, the rollback lines are written for the whole change, and the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>. With
 	/// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> the request arms the discard itself and no rollback line is sent.
 	/// </remarks>
 	public IReadOnlyList<string>? RollbackCommands { get; init; }

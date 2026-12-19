@@ -109,10 +109,17 @@ internal sealed partial class NetTillerConfigSteps
 		RollbackReport rollback = RollbackReport.NotRun;
 		if (failed && !requestPatternTimedOut && request.RollbackCommands is { Count: > 0 } rollbackCommands)
 		{
+			// A commit line in the middle of a push on a shared candidate made the lines before it live and left the ones after it out. The rollback lines are written for the whole change, so sent whole they would
+			// also remove what was never applied, so none is sent. A commit line as the last line leaves nothing out, and after a confirmed commit the whole change is live.
+			if (sharedCandidate && applied is not { Committed: true } && CommitLineAmong(request.Commands, Math.Min(linesTaken, request.Commands.Count - 1)))
+			{
+				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, CommittedPartway: true);
+			}
+
 			// Inverse lines are only safe once the device holds something to undo: a failure before the first line (entering configuration mode timed out), a rejection
 			// of the first line, and a rejection after which the device holds none of the earlier lines (the candidate was discarded, the FortiOS block was aborted) all
 			// leave it untouched, and "no ..." lines would remove configuration that was there before.
-			if (linesAccepted < 1)
+			else if (linesAccepted < 1)
 			{
 				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, NothingSent: !outcome.DeviceHoldsNone, DeviceHoldsNone: outcome.DeviceHoldsNone, CommitRefused: !outcome.LineRejected, PositionUnknown: outcome.PositionUnknown, Discarded: outcome.Discarded);
 			}
@@ -151,7 +158,7 @@ internal sealed partial class NetTillerConfigSteps
 
 		// The device may hold part of the change when it still holds accepted lines (linesAccepted is what it holds after a rejection) and no rollback is confirmed; a raised failure says so in its reason.
 		// A push that did not fail has nothing to undo, whatever it wrote: a success is never partial, and without a rollback or a partial change the outcome is NotNeeded.
-		bool partiallyApplied = failed && linesAccepted >= 1 && !rollback.RolledBack;
+		bool partiallyApplied = failed && (linesAccepted >= 1 || rollback.CommittedPartway) && !rollback.RolledBack;
 		NetTillerRollbackOutcome rollbackOutcome = rollback.Outcome(partiallyApplied);
 		string? errorLine = rejection?.Command ?? applied?.ErrorLine;
 
@@ -311,6 +318,11 @@ internal sealed partial class NetTillerConfigSteps
 			return partiallyApplied
 				? " Configuration lines had been accepted and no rollback commands were requested, so the device may hold part of the change."
 				: string.Empty;
+		}
+
+		if (rollback.CommittedPartway)
+		{
+			return " The push has a commit line before the failure, so the lines before that commit stay live. The rollback commands were not run, because they are written for the whole change. Later lines may still be pending in the shared candidate configuration, where any later commit activates them. Read the running and the candidate configuration.";
 		}
 
 		if (rollback.NothingSent)
