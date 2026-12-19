@@ -196,5 +196,5 @@ if ($Tier -eq 'Unit') {
 Write-Host "  - Browser projects (they need Chrome and run dotnet themselves): $($browser -join ', ').";
 Write-Host '  - ContainerLab labs and the Gated tier (vendor images): dotnet test --project <test project> --filter-trait Category=ContainerLab [--filter-not-trait Lab=Gated]';
 Write-Host "    (docs/dev/development-process.md, 'Docker-backed test tiers').";
-Write-Host '  - Outside dotnet-projects.linux.slnf: the SAP projects, WinNative.Tests and the native-AOT smoke hosts.';
+Write-Host '  - Outside dotnet-projects.linux.slnf: Sap.NCo, the SAP tests, WinNative.Tests and the native-AOT smoke hosts.';
 exit $code;

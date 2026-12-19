@@ -24,6 +24,7 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Sap.GuiScripting.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Sap.GuiScripting.Testing$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">

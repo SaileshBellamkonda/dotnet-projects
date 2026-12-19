@@ -89,6 +89,7 @@
   <Folder Name="/src/sap/">
     <Project Path="src/sap/GuiScripting/Sap.GuiScripting.csproj" />
     <Project Path="src/sap/NCo/Sap.NCo.csproj" />
+    <Project Path="src/sap/Testing/Sap.GuiScripting.Testing.csproj" />
   </Folder>
   <Folder Name="/src/servicenow/" />
   <Folder Name="/src/servicenow/Api/">
@@ -483,6 +484,7 @@
   </Folder>
   <Folder Name="/test/sap/">
     <Project Path="test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj" />
+    <Project Path="test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj" />
   </Folder>
   <Folder Name="/test/servicenow/" />
   <Folder Name="/test/servicenow/Api/">

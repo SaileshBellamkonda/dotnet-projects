@@ -146,6 +146,11 @@ services.AddSapGuiScripting(options => options.IconifyNewWindows = true);
 SAP Logon and an interactive Windows session are still required. `HardCopy` restores a minimized window for the
 capture.
 
+## Unit testing
+
+Code that uses this library can be tested without SAP GUI. `GoldBull.Sap.GuiScripting.Testing` provides an in-memory
+SAP GUI: declare screens and logon outcomes, run your code against the real connector and sessions, and verify what it did.
+
 ## Requirements
 
 - A project that targets `net10.0-windows`. The package cannot be trimmed or compiled ahead of time.
