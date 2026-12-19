@@ -6,8 +6,8 @@
 namespace GoldBull.Sap.GuiScripting.Internal;
 
 /// <summary>
-/// Tests of <see cref="SapGuiTableControl"/> over a fake table whose component references go stale after every round-trip: paging through the vertical scrollbar, the clamp
-/// of the scroll position, and the re-resolution of the table by its ID.
+/// Tests of <see cref="SapGuiTableControl"/> over a fake table whose component references go stale after every round-trip: paging through the vertical scrollbar, the end
+/// of the rows, and the re-resolution of the table by its ID.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The harness owns the session and disposes it.")]
@@ -22,7 +22,7 @@ public sealed class SapGuiTableControlTests
 	}
 
 	/// <summary>
-	/// Verifies that every row is read exactly once, in order, including the last page that SAP GUI clamps to start before the requested row, and that the table is
+	/// Verifies that every row is read exactly once, in order, up to the last row that has cells, although the row count includes the lines behind it, and that the table is
 	/// re-resolved after every page.
 	/// </summary>
 	[Fact]
@@ -43,7 +43,7 @@ public sealed class SapGuiTableControlTests
 			Assert.Equal([$"{row}:0", $"{row}:1"], rows[row]);
 		}
 
-		Assert.Equal([0, 10, 15], probe.ScrollPositions);
+		Assert.Equal([0, 10, 20], probe.ScrollPositions);
 		Assert.Equal(3, probe.Resolves);
 	}
 
@@ -146,6 +146,14 @@ public sealed class SapGuiTableControlTests
 
 		internal bool HideRows { get; init; }
 
+		private int Maximum => Math.Max(total - 1, 0);
+
+		[SuppressMessage("Usage", "CA2201:Do not raise reserved exception types", Justification = "Stands in for the error that SAP GUI raises.")]
+		private FakeComNode Cell(int visibleRow, int column) =>
+			Position + visibleRow < total
+				? new FakeComNode("cell").WithValue("Text", $"{Position + visibleRow}:{column}")
+				: throw new SapGuiException("The method got an invalid argument.", new COMException("The method got an invalid argument.", 613));
+
 		internal int Resolves => _generation - 1;
 
 		private int Position { get; set; }
@@ -155,11 +163,13 @@ public sealed class SapGuiTableControlTests
 			int generation = ++_generation;
 			FakeComNode scrollbar = new FakeComNode("scrollbar")
 				.WithGetter("Position", _ => Position)
+				.WithValue("Maximum", Maximum)
 				.WithSetter(
 					"Position",
 					value =>
 					{
-						Position = Math.Min(Convert.ToInt32(value, CultureInfo.InvariantCulture), Math.Max(total - visible, 0));
+						int requested = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+						Position = requested <= Maximum ? requested : Position;
 						ScrollPositions.Add(Position);
 					});
 			return FakeComNode.Component(TABLE_ID, SapGuiComponentType.TableControl)
@@ -171,11 +181,11 @@ public sealed class SapGuiTableControlTests
 							throw new SapGuiException("The table reference is stale.");
 						}
 					})
-				.WithValue("RowCount", total)
+				.WithValue("RowCount", total == 0 ? 0 : Maximum + visible)
 				.WithValue("VisibleRowCount", visible)
 				.WithGetter("Columns", _ => FakeComNode.Collection([new FakeComNode("c0").WithValue("Title", "Column 0"), new FakeComNode("c1").WithValue("Title", "Column 1")]))
 				.WithValue("VerticalScrollbar", scrollbar)
-				.WithMethod("GetCell", args => new FakeComNode("cell").WithValue("Text", $"{Position + (int)args[0]!}:{(int)args[1]!}"))
+				.WithMethod("GetCell", args => Cell((int)args[0]!, (int)args[1]!))
 				.WithMethod("GetAbsoluteRow", args => HideRows ? null : Rows[(int)args[0]!] = new FakeComNode("row").WithProperty("Selected", false));
 		}
 	}

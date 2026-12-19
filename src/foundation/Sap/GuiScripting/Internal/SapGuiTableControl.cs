@@ -60,7 +60,7 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 		int position = 0;
 		while (position < total)
 		{
-			int actual = current.ScrollTo(position);
+			(int actual, int maximum) = current.ScrollTo(position);
 			current = Resolve(id);
 
 			int visible = current.VisibleRowCount;
@@ -69,21 +69,29 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 				break;
 			}
 
-			for (int index = 0; index < visible; index++)
+			for (int index = 0; index < visible && actual + index < total; index++)
 			{
-				int absolute = actual + index;
-				if (absolute >= total)
+				if (actual + index < rows.Count)
 				{
-					break;
+					continue;
 				}
 
-				if (absolute >= position)
+				List<string>? cells = current.TryReadVisibleRow(index, columnCount);
+				if (cells is null)
 				{
-					rows.Add(current.ReadVisibleRow(index, columnCount));
+					// SAP GUI counts lines behind the last row, which have no cells.
+					return rows;
 				}
+
+				rows.Add(cells);
 			}
 
-			position += visible;
+			if (actual >= maximum)
+			{
+				break;
+			}
+
+			position = Math.Min(actual + visible, maximum);
 		}
 
 		return rows;
@@ -115,20 +123,33 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 
 	private SapGuiTableControl Resolve(string id) => (SapGuiTableControl)Session.FindById<ISapGuiTableControl>(id);
 
-	private int ScrollTo(int position)
+	private (int Position, int Maximum) ScrollTo(int position)
 	{
 		object scrollbar = Dispatcher.GetProperty(ComObject, SapGuiMembers.VERTICAL_SCROLLBAR) ?? throw new SapGuiException("The table control has no vertical scrollbar.") { MemberName = SapGuiMembers.VERTICAL_SCROLLBAR };
 		try
 		{
-			Dispatcher.SetProperty(scrollbar, SapGuiMembers.POSITION, position);
+			// SAP GUI ignores a position behind the maximum instead of stopping at it.
+			int maximum = Dispatcher.GetInt32(scrollbar, SapGuiMembers.MAXIMUM);
+			Dispatcher.SetProperty(scrollbar, SapGuiMembers.POSITION, Math.Min(position, maximum));
 			WaitReady();
 
-			// SAP GUI clamps the position near the end, so the page may start before the requested row.
-			return Dispatcher.GetInt32(scrollbar, SapGuiMembers.POSITION);
+			return (Dispatcher.GetInt32(scrollbar, SapGuiMembers.POSITION), maximum);
 		}
 		finally
 		{
 			Dispatcher.Release(scrollbar);
+		}
+	}
+
+	private List<string>? TryReadVisibleRow(int visibleIndex, int columnCount)
+	{
+		try
+		{
+			return ReadVisibleRow(visibleIndex, columnCount);
+		}
+		catch (SapGuiException ex) when (ComHResults.IsInvalidArgument(ex))
+		{
+			return null;
 		}
 	}
 
