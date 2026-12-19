@@ -95,6 +95,18 @@ public abstract class EndpointContractTests
 	[Fact]
 	public Task Cancel_DuringWork_ReturnsWithinTheBound() => RunAsync(nameof(Cancel_DuringWork_ReturnsWithinTheBound));
 
+	[Fact]
+	public Task Secrets_NeverAppearInAnySink() => RunAsync(nameof(Secrets_NeverAppearInAnySink));
+
+	[Fact]
+	public Task RedactCommandOutput_RefusesAnEndpointWithoutPayloadRedaction() => RunAsync(nameof(RedactCommandOutput_RefusesAnEndpointWithoutPayloadRedaction));
+
+	[Fact]
+	public Task Transcript_RecordsRpcKindSchema2_WithCorrelation_AndRedactedBodies() => RunAsync(nameof(Transcript_RecordsRpcKindSchema2_WithCorrelation_AndRedactedBodies));
+
+	[Fact]
+	public Task Transcript_WithoutRedaction_RecordsEnvelopeOnly() => RunAsync(nameof(Transcript_WithoutRedaction_RecordsEnvelopeOnly));
+
 	private async Task RunAsync(string name)
 	{
 		ContractScenario<IEndpointContractHarness> scenario = EndpointContractScenarios.Find(name);

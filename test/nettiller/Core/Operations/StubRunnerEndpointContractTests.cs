@@ -91,6 +91,8 @@ public sealed class StubRunnerEndpointContractTests
 
 		public IDeviceOperationRunner RunnerWithoutApprovalHook => _runner;
 
+		public IDeviceOperationRunner RunnerWithRedactedOutput => _runner;
+
 		public RecordingSinks Sinks { get; } = new(new object());
 
 		public LoopbackDeviceBase Device => _device;

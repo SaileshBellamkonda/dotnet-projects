@@ -19,4 +19,9 @@ public sealed class EndpointContractCapabilities
 
 	/// <summary>Gets a value indicating whether a connection of the protocol can be kept for the next call. The default is <see langword="true"/>.</summary>
 	public bool SupportsReuse { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the host of the harness records the messages of its operations: the transcript sink of the recording sinks is registered.
+	/// </summary>
+	public bool RecordsTranscripts { get; init; } = true;
 }

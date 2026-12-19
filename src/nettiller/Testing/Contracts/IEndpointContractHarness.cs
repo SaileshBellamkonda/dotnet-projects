@@ -29,6 +29,11 @@ public interface IEndpointContractHarness : IAsyncDisposable
 	/// <summary>Gets the runner of a host that has no approval hook.</summary>
 	IDeviceOperationRunner RunnerWithoutApprovalHook { get; }
 
+	/// <summary>
+	/// Gets a runner of a host like that of <see cref="Runner"/> with <see cref="NetTillerOptions.RedactCommandOutput"/> set.
+	/// </summary>
+	IDeviceOperationRunner RunnerWithRedactedOutput { get; }
+
 	/// <summary>Gets the recording seams. Their meters are those of the runners of this harness.</summary>
 	RecordingSinks Sinks { get; }
 

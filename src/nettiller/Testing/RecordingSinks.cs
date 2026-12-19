@@ -37,6 +37,8 @@ public sealed class RecordingSinks : IDisposable
 
 	private readonly Recorder<RecordedMeasurement> _measurements = new();
 
+	private readonly Recorder<TranscriptSessionInfo> _sessions = new();
+
 	private readonly Recorder<RecordedPolicyCall> _policyCalls = new();
 
 	private readonly Recorder<DeviceOperationContext> _approvalCalls = new();
@@ -127,6 +129,9 @@ public sealed class RecordingSinks : IDisposable
 	/// <summary>Gets the recorded transcript entries, in order.</summary>
 	public IReadOnlyList<TranscriptEntry> TranscriptEntries => _transcript.Snapshot;
 
+	/// <summary>Gets the sessions that a transcript was opened for, in order.</summary>
+	public IReadOnlyList<TranscriptSessionInfo> TranscriptSessions => _sessions.Snapshot;
+
 	/// <summary>Gets the recorded log entries, in order.</summary>
 	public IReadOnlyList<RecordedLogEntry> LogEntries => _logs.Snapshot;
 
@@ -210,7 +215,11 @@ public sealed class RecordingSinks : IDisposable
 			return ValueTask.CompletedTask;
 		}
 
-		public ValueTask<ISessionTranscript> OpenAsync(TranscriptSessionInfo session, CancellationToken cancellationToken = default) => ValueTask.FromResult<ISessionTranscript>(this);
+		public ValueTask<ISessionTranscript> OpenAsync(TranscriptSessionInfo session, CancellationToken cancellationToken = default)
+		{
+			owner._sessions.Add(session);
+			return ValueTask.FromResult<ISessionTranscript>(this);
+		}
 
 		public ValueTask AppendAsync(TranscriptEntry entry, CancellationToken cancellationToken = default)
 		{

@@ -5,6 +5,8 @@
 
 using System.Globalization;
 
+#pragma warning disable GBNP0003 // the typed members of the experimental transcript
+
 namespace GoldBull.NetTiller.Testing.Contracts;
 
 /// <summary>
@@ -41,6 +43,7 @@ public static class SessionTranscriptSinkContractScenarios
 		new("Store_WhenItFails_NeverThrowsOutOfTheSink", "A failure of the store does not leave the sink as an exception: opening, appending and disposing a transcript over a store that fails complete without throwing.", StoreFailureAsync),
 		new("OpenAsync_WithACancelledToken_CancelsOrOpens", "OpenAsync with a token that is already cancelled throws OperationCanceledException or opens a transcript that can be disposed; it never fails otherwise.", CancelledOpenAsync),
 		new("AppendAsync_WithACancelledToken_CancelsOrStores", "AppendAsync with a token that is already cancelled throws OperationCanceledException or stores the entry; it never fails otherwise, and the entries around it are kept intact.", CancelledAppendAsync),
+		new("AppendAsync_OfATypedMessage_KeepsCorrelationAndOperation", "In a session of typed messages an entry keeps its correlation and its operation name, and the entries of a command-line session have neither.", TypedMessagesAsync),
 	];
 
 	/// <summary>Finds a scenario by its name.</summary>
@@ -92,7 +95,7 @@ public static class SessionTranscriptSinkContractScenarios
 	}
 
 	private static string KeyOf(TranscriptEntry entry) =>
-		string.Create(CultureInfo.InvariantCulture, $"{entry.Direction}|{Math.Round(entry.Offset.TotalMilliseconds)}|{entry.Text ?? string.Empty}");
+		string.Create(CultureInfo.InvariantCulture, $"{entry.Direction}|{Math.Round(entry.Offset.TotalMilliseconds)}|{entry.Text ?? string.Empty}|{entry.Correlation}|{entry.Operation}");
 
 	/// <summary>Judges what the store holds against what was appended.</summary>
 	/// <param name="capabilities">The behaviours the harness states.</param>
@@ -175,6 +178,27 @@ public static class SessionTranscriptSinkContractScenarios
 
 		AssertStored(harness.Capabilities, first, await harness.ReadStoredAsync(firstSession, cancellationToken).ConfigureAwait(false), "the first session");
 		AssertStored(harness.Capabilities, second, await harness.ReadStoredAsync(secondSession, cancellationToken).ConfigureAwait(false), "the second session");
+	}
+
+	private static async Task TypedMessagesAsync(ISessionTranscriptSinkContractHarness harness, CancellationToken cancellationToken)
+	{
+		ContractCheck.Requires(harness.Capabilities.SupportsTypedMessages, "The sink records command-line sessions only.");
+
+		TranscriptSessionInfo session = new() { SessionId = Guid.CreateVersion7(), DeviceType = "linux", Kind = TranscriptKind.Rpc };
+		TranscriptEntry[] entries =
+		[
+			EntryOf(1, TranscriptDirection.Write, "<get/>") with { Correlation = "101", Operation = "config.get" },
+			EntryOf(2, TranscriptDirection.Read, "<reply/>") with { Correlation = "101", Operation = "config.get" },
+			EntryOf(3, TranscriptDirection.Read, "{}") with { Operation = "config.watch" },
+			EntryOf(4, TranscriptDirection.Error, "ReadFailed") with { Correlation = "102" },
+		];
+
+		ISessionTranscript transcript = await OpenAsync(harness.Sink, session, cancellationToken).ConfigureAwait(false);
+		await AppendAllAsync(transcript, entries, cancellationToken).ConfigureAwait(false);
+		await DisposeAsync(transcript).ConfigureAwait(false);
+
+		IReadOnlyList<TranscriptEntry> stored = await harness.ReadStoredAsync(session, cancellationToken).ConfigureAwait(false);
+		AssertStored(harness.Capabilities, entries, stored, "a session of typed messages");
 	}
 
 	private static async Task UseAfterDisposeAsync(ISessionTranscriptSinkContractHarness harness, CancellationToken cancellationToken)

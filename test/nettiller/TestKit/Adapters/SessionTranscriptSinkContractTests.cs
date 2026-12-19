@@ -61,6 +61,9 @@ public abstract class SessionTranscriptSinkContractTests
 	[Fact]
 	public Task AppendAsync_WithACancelledToken_CancelsOrStores() => RunAsync(nameof(AppendAsync_WithACancelledToken_CancelsOrStores));
 
+	[Fact]
+	public Task AppendAsync_OfATypedMessage_KeepsCorrelationAndOperation() => RunAsync(nameof(AppendAsync_OfATypedMessage_KeepsCorrelationAndOperation));
+
 	private async Task RunAsync(string name)
 	{
 		ContractScenario<ISessionTranscriptSinkContractHarness> scenario = SessionTranscriptSinkContractScenarios.Find(name);

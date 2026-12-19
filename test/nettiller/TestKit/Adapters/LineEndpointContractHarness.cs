@@ -65,6 +65,7 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 		Health = services.GetRequiredService<NetTillerHealth>();
 		FailClosedRunner = Build(static options => options.AuditFailureMode = AuditFailureMode.FailClosed).GetRequiredService<IDeviceOperationRunner>();
 		RunnerWithoutApprovalHook = Build(approvalHook: false).GetRequiredService<IDeviceOperationRunner>();
+		RunnerWithRedactedOutput = Build(static options => options.RedactCommandOutput = true).GetRequiredService<IDeviceOperationRunner>();
 	}
 
 	public EndpointContractCapabilities Capabilities { get; } = new();
@@ -74,6 +75,8 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 	public IDeviceOperationRunner FailClosedRunner { get; }
 
 	public IDeviceOperationRunner RunnerWithoutApprovalHook { get; }
+
+	public IDeviceOperationRunner RunnerWithRedactedOutput { get; }
 
 	public RecordingSinks Sinks { get; }
 
@@ -137,6 +140,7 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 		_ = services.AddSingleton(Sinks.Policy);
 		_ = services.AddSingleton(Sinks.WriteGate);
 		_ = services.AddSingleton(Sinks.Guard);
+		_ = services.AddSingleton(Sinks.Transcripts);
 		if (approvalHook)
 		{
 			_ = services.AddSingleton(Sinks.Approval);

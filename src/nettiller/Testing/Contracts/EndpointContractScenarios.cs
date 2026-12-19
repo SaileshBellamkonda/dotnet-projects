@@ -46,6 +46,10 @@ public static partial class EndpointContractScenarios
 		new("AuthorizationDenied_DoesNotCountTowardLockout", "A refusal for lack of rights is not reported to the guards as an authentication failure.", AuthorizationAsync),
 		new("Probe_FailOpenOnLeaseStoreFailure_ReturnsResult", "A probe connects although the lease store fails.", ProbeAsync),
 		new("Cancel_DuringWork_ReturnsWithinTheBound", "A cancelled operation ends at once, is audited and gives its slot back.", CancelAsync),
+		new("Secrets_NeverAppearInAnySink", "No audit event, transcript entry, log entry, span attribute or refusal holds a secret of the call or a redacted value of a payload.", SecretsEverywhereAsync),
+		new("RedactCommandOutput_RefusesAnEndpointWithoutPayloadRedaction", "A host that redacts command output refuses a protocol that cannot redact its payloads, before anything is connected.", RedactedOutputRefusesAsync),
+		new("Transcript_RecordsRpcKindSchema2_WithCorrelation_AndRedactedBodies", "An operation is recorded as typed messages with their correlation and redacted bodies, which the schema of typed messages holds.", TranscriptAsync),
+		new("Transcript_WithoutRedaction_RecordsEnvelopeOnly", "A protocol without payload redaction is recorded without a body.", EnvelopeOnlyAsync),
 	];
 
 	/// <summary>Finds a scenario by its name.</summary>

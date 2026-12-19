@@ -299,10 +299,11 @@ its operations are governed like command-line calls with `EndpointContractScenar
 (`GoldBull.NetTiller.Testing.Contracts`). No protocol package ships yet, and the harness is experimental (`GBNP0003`).
 
 Run each scenario with your test framework and give it a fresh `IEndpointContractHarness`. The harness supplies the
-runners (the normal one, one that fails closed and one without an approval hook), the specs and work of a read, a write
+runners (the normal one, one that fails closed, one without an approval hook and one that redacts command output), the specs and work of a read, a write
 and a control operation, a request for a host, and ways to lose the leases or fail the lease store. It says in
 `EndpointContractCapabilities` what it cannot do, and a scenario that cannot run throws
-`ContractNotApplicableException`.
+`ContractNotApplicableException`. Register `RecordingSinks.Transcripts` in the host of each runner for the transcript
+scenarios, or set `RecordsTranscripts` to `false`.
 
 | Double | What it does |
 |---|---|
