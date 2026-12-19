@@ -23,8 +23,8 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	private const string LOGON_USER_ID = "wnd[0]/usr/txtRSYST-BNAME";
 	private const string LOGON_PASSWORD_ID = "wnd[0]/usr/pwdRSYST-BCODE";
 	private const string LOGON_LANGUAGE_ID = "wnd[0]/usr/txtRSYST-LANGU";
-	private const string MULTI_LOGON_CONTINUE_ID = "wnd[1]/usr/radMULTI_LOGON_OPT1";
-	private const string MULTI_LOGON_END_OTHERS_ID = "wnd[1]/usr/radMULTI_LOGON_OPT2";
+	private const string MULTI_LOGON_END_OTHERS_ID = "wnd[1]/usr/radMULTI_LOGON_OPT1";
+	private const string MULTI_LOGON_KEEP_OTHERS_ID = "wnd[1]/usr/radMULTI_LOGON_OPT2";
 	private const string MULTI_LOGON_TERMINATE_ID = "wnd[1]/usr/radMULTI_LOGON_OPT3";
 	private const int MAX_MESSAGE_PARAMETERS = 4;
 
@@ -283,6 +283,14 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		{
 			throw new SapGuiLogonException($"Logon failed: {status.Text}") { StatusMessage = status };
 		}
+
+		// A new-password prompt and other dialogs keep the logon screen without reporting a status error.
+		if (TryFindById(LOGON_PASSWORD_ID, out ISapGuiTextField? _))
+		{
+			ISapGuiPopup? popup = GetPopup();
+			string reason = popup is null ? status.Text : $"SAP shows the popup '{popup.Title}'.";
+			throw new SapGuiLogonException($"Logon did not leave the logon screen. {reason}".TrimEnd()) { StatusMessage = status };
+		}
 	}
 
 	/// <inheritdoc />
@@ -439,7 +447,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 
 	private void AnswerMultipleLogonDialog(SapGuiMultipleLogonAction action)
 	{
-		if (!TryFindById(MULTI_LOGON_CONTINUE_ID, out ISapGuiRadioButton? _))
+		if (!TryFindById(MULTI_LOGON_END_OTHERS_ID, out ISapGuiRadioButton? _))
 		{
 			return;
 		}
@@ -448,11 +456,19 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		string optionId = action switch
 		{
 			SapGuiMultipleLogonAction.EndOtherLogons => MULTI_LOGON_END_OTHERS_ID,
-			SapGuiMultipleLogonAction.ContinueWithoutEnding => MULTI_LOGON_CONTINUE_ID,
+			SapGuiMultipleLogonAction.ContinueWithoutEnding => MULTI_LOGON_KEEP_OTHERS_ID,
 			_ => MULTI_LOGON_TERMINATE_ID,
 		};
-		FindById<ISapGuiRadioButton>(optionId).Select();
+
+		// A system can leave out the option that keeps the other logons; the logon is then stopped rather than answered with another option.
+		bool offered = TryFindById(optionId, out ISapGuiRadioButton? option);
+		(option ?? FindById<ISapGuiRadioButton>(MULTI_LOGON_TERMINATE_ID)).Select();
 		PressEnter();
+
+		if (!offered)
+		{
+			throw new SapGuiLogonException("Logon stopped because the system does not offer to continue without ending the other logons.");
+		}
 
 		if (action == SapGuiMultipleLogonAction.Fail)
 		{

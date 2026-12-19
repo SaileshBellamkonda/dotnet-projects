@@ -51,12 +51,15 @@ public sealed partial class SapGuiSessionTests
 		Assert.Throws<SapGuiTimeoutException>(() => harness.Session.CreateSession(TimeSpan.FromSeconds(1)));
 	}
 
-	private static FakeSessionHarness NewLogonHarness(out List<int> sent, out List<string> selected, string statusType = "S", ILogger? logger = null)
+	private static FakeSessionHarness NewLogonHarness(out List<int> sent, out List<string> selected, string statusType = "S", ILogger? logger = null, bool leavesLogonScreen = true)
 	{
 		FakeSessionHarness harness = new(logger: logger);
-		sent = [];
+		List<int> pressed = [];
+		sent = pressed;
 		selected = [];
-		harness.Node.WithValue("ActiveWindow", NewWindow(sent));
+		harness.Node
+			.WithValue("ActiveWindow", NewWindow(sent))
+			.WithMethod("FindById", args => leavesLogonScreen && pressed.Count > 0 && (string)args[0]! == "wnd[0]/usr/pwdRSYST-BCODE" ? null : harness.Components.GetValueOrDefault((string)args[0]!));
 		harness.Add("wnd[0]/usr/txtRSYST-MANDT", NewTextField("wnd[0]/usr/txtRSYST-MANDT"));
 		harness.Add("wnd[0]/usr/txtRSYST-BNAME", NewTextField("wnd[0]/usr/txtRSYST-BNAME"));
 		harness.Add("wnd[0]/usr/pwdRSYST-BCODE", NewTextField("wnd[0]/usr/pwdRSYST-BCODE", SapGuiComponentType.PasswordField));
@@ -142,8 +145,8 @@ public sealed partial class SapGuiSessionTests
 	/// <param name="optionId">The option that is expected to be selected.</param>
 	/// <param name="fails">Whether the logon is expected to fail.</param>
 	[Theory]
-	[InlineData(SapGuiMultipleLogonAction.EndOtherLogons, "wnd[1]/usr/radMULTI_LOGON_OPT2", false)]
-	[InlineData(SapGuiMultipleLogonAction.ContinueWithoutEnding, "wnd[1]/usr/radMULTI_LOGON_OPT1", false)]
+	[InlineData(SapGuiMultipleLogonAction.EndOtherLogons, "wnd[1]/usr/radMULTI_LOGON_OPT1", false)]
+	[InlineData(SapGuiMultipleLogonAction.ContinueWithoutEnding, "wnd[1]/usr/radMULTI_LOGON_OPT2", false)]
 	[InlineData(SapGuiMultipleLogonAction.Fail, "wnd[1]/usr/radMULTI_LOGON_OPT3", true)]
 	public void Logon_MultipleLogonDialog_SelectsTheOptionForTheAction(SapGuiMultipleLogonAction action, string optionId, bool fails)
 	{
@@ -198,5 +201,35 @@ public sealed partial class SapGuiSessionTests
 		Assert.DoesNotContain("s3cret!", text, StringComparison.Ordinal);
 		Assert.Contains("Password = ***", text, StringComparison.Ordinal);
 		Assert.Contains("BOB", text, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a logon that stays on the logon screen without a status error, as a new-password prompt does, is a failure.
+	/// </summary>
+	[Fact]
+	public void Logon_StaysOnTheLogonScreen_ThrowsLogonException()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewLogonHarness(out _, out _, leavesLogonScreen: false);
+
+		// Act & Assert
+		Assert.Throws<SapGuiLogonException>(() => harness.Session.Logon(new SapGuiLogonRequest { Client = "100", User = "BOB", Password = "pw" }));
+	}
+
+	/// <summary>
+	/// Verifies that the logon is terminated, not answered with another option, when the system does not offer to keep the other logons.
+	/// </summary>
+	[Fact]
+	public void Logon_KeepingOtherLogonsNotOffered_TerminatesAndThrows()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewLogonHarness(out _, out List<string> selected);
+		harness.Add("wnd[1]/usr/radMULTI_LOGON_OPT1", NewRadio("wnd[1]/usr/radMULTI_LOGON_OPT1", selected));
+		harness.Add("wnd[1]/usr/radMULTI_LOGON_OPT3", NewRadio("wnd[1]/usr/radMULTI_LOGON_OPT3", selected));
+		SapGuiLogonRequest request = new() { Client = "100", User = "BOB", Password = "pw", MultipleLogon = SapGuiMultipleLogonAction.ContinueWithoutEnding };
+
+		// Act & Assert
+		Assert.Throws<SapGuiLogonException>(() => harness.Session.Logon(request));
+		Assert.Equal(["wnd[1]/usr/radMULTI_LOGON_OPT3"], selected);
 	}
 }
