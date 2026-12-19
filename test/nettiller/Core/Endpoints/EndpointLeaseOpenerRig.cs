@@ -77,6 +77,7 @@ internal sealed class EndpointLeaseOpenerRig : IAsyncDisposable
 		AllDrivers.Registry,
 		Sessions,
 		Coordinator ?? Leases,
+		new IdleSessionRegistry(),
 		Telemetry,
 		Time,
 		Retry,

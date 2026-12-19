@@ -102,6 +102,7 @@ internal sealed class ClientRig : IDisposable
 			drivers,
 			Sessions,
 			Leases,
+			new IdleSessionRegistry(),
 			Telemetry,
 			Time,
 			detector ?? new SignatureDeviceTypeDetector(drivers, Time),

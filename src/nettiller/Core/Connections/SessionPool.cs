@@ -14,14 +14,17 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// <para>
 /// <b>Hand-over.</b> <see cref="AcquireAsync"/> gives a call a session: a pooled one for the same device, device type and credentials that is alive, young enough and answers the health check (Enter, and a prompt
 /// within <see cref="HealthCheckLimit"/>), else a new one that the caller's delegate opens. <see cref="ReleaseAsync"/> takes it back: the session goes into the pool when the call ended well and the session is
-/// reusable (see <see cref="DeviceSession"/>: ready, shell state known, at a prompt of the user or privileged mode, with no configuration lines waiting for a commit), is younger than the maximum lifetime, no call waits for a slot of its device, and the pool is not
-/// disposed; otherwise it is closed. A session that is closed by the pool is closed by the delegate the pool was given, which also releases its device slot, so a slot is never kept by a closed session.
+/// reusable (see <see cref="DeviceSession"/>: ready, shell state known, at a prompt of the user or privileged mode, with no configuration lines waiting for a commit), is younger than the maximum lifetime, holds its device slot still, no call waits for or claims a slot of its device, and the
+/// pool is not disposed; otherwise it is closed. A session that is closed by the pool is closed by the delegate the pool was given, which also releases its device slot, so a slot is never kept by a closed session.
 /// </para>
 /// <para>
 /// <b>Slots.</b> A pooled session keeps its slot. A call that misses the pool first closes the idle sessions of its device (they hold slots for other credentials), then waits for a slot as an unpooled call
 /// does; while it waits, a session that comes back for that device is closed and not pooled, which frees the slot it
-/// holds, so a waiting call is never starved by the pool. A call that does not use the pool closes the idle sessions of
-/// its device only when it is refused a slot (see <see cref="CloseIdleSessionsOfAsync(string)"/>).
+/// holds, so a waiting call is never starved by the pool. The pool registers with the <see cref="IdleSessionRegistry"/> of its container, through which a claim of any pool or client closes the idle sessions that hold slots of its key when the slots are not
+/// free (see <see cref="CloseIdleOfAsync(string)"/>), and through which a session that comes back while a claim is under way is closed too.
+/// </para>
+/// <para>
+/// <b>Lost leases.</b> A session whose device slot is lost (<see cref="DeviceLease.LostToken"/>) is never pooled or handed out: an idle one is closed at once, and one that a call holds is closed when the call gives it back. The call is not cancelled.
 /// </para>
 /// <para>
 /// <b>Sweep.</b> A timer on the <see cref="TimeProvider"/> of the client wakes <see cref="SweepAsync"/>, which closes the idle sessions that are past their idle time or their lifetime, or that the device closed.
@@ -57,6 +60,11 @@ internal sealed class SessionPool : IPooledSessions
 
 	private readonly Func<PooledSession, ValueTask> _close;
 
+	private readonly IdleSessionRegistry _registry;
+
+	// The closes of sessions that lost their lease while idle, so that the disposal ends after them.
+	private readonly List<Task> _closing = [];
+
 	private readonly byte[] _hashKey = RandomNumberGenerator.GetBytes(32);
 
 	private readonly Lock _gate = new();
@@ -78,8 +86,9 @@ internal sealed class SessionPool : IPooledSessions
 	/// <param name="timeProvider">The clock of the idle times, the lifetimes and the sweep.</param>
 	/// <param name="observer">Told what the pool does.</param>
 	/// <param name="close">Closes a session and releases its device slot; it never throws.</param>
+	/// <param name="registry">The registry of the idle connections of the container; one of its own when <see langword="null"/>.</param>
 	/// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
-	internal SessionPool(SessionPoolOptions options, TimeProvider timeProvider, ISessionPoolObserver observer, Func<PooledSession, ValueTask> close)
+	internal SessionPool(SessionPoolOptions options, TimeProvider timeProvider, ISessionPoolObserver observer, Func<PooledSession, ValueTask> close, IdleSessionRegistry? registry = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(timeProvider);
@@ -92,6 +101,8 @@ internal sealed class SessionPool : IPooledSessions
 		_timeProvider = timeProvider;
 		_observer = observer;
 		_close = close;
+		_registry = registry ?? new IdleSessionRegistry();
+		_registry.Add(this);
 	}
 
 	/// <summary>Gets the number of idle sessions in the pool.</summary>
@@ -170,22 +181,25 @@ internal sealed class SessionPool : IPooledSessions
 		_observer.InUseChanged(-1);
 		PooledSession? evicted = null;
 		bool pooledNow = false;
-		if (succeeded && pooled.Session.IsReusable)
+		if (succeeded && pooled.Session.IsReusable && !pooled.Lease.LostToken.IsCancellationRequested)
 		{
 			lock (_gate)
 			{
-				if (!_disposed && _timeProvider.GetElapsedTime(pooled.CreatedAt) < _maxLifetime && !_waiting.ContainsKey(pooled.Key.Identity))
+				if (!_disposed && _timeProvider.GetElapsedTime(pooled.CreatedAt) < _maxLifetime && !_waiting.ContainsKey(pooled.Key.Identity) && !_registry.IsClaimed(pooled.Key.Identity))
 				{
 					if (_idle.Count >= _maxIdle)
 					{
 						evicted = _idle[0];
-						_idle.RemoveAt(0);
+						TakeOut(evicted);
 					}
 
 					pooled.IdleSince = _timeProvider.GetTimestamp();
 					_idle.Add(pooled);
 					pooledNow = true;
 					_sweepTimer ??= CreateSweepTimer();
+
+					// A lease that is lost already runs the callback here, inside the gate, which the thread holds and may enter again.
+					pooled.LostRegistration = pooled.Lease.LostToken.Register(() => Drop(pooled));
 				}
 			}
 		}
@@ -223,7 +237,7 @@ internal sealed class SessionPool : IPooledSessions
 
 			foreach ((PooledSession session, _) in due)
 			{
-				_ = _idle.Remove(session);
+				TakeOut(session);
 			}
 		}
 
@@ -247,8 +261,13 @@ internal sealed class SessionPool : IPooledSessions
 			timer = _sweepTimer;
 			_sweepTimer = null;
 			idle = [.. _idle];
-			_idle.Clear();
+			foreach (PooledSession session in idle)
+			{
+				TakeOut(session);
+			}
 		}
+
+		_registry.Remove(this);
 
 		if (timer is not null)
 		{
@@ -260,6 +279,11 @@ internal sealed class SessionPool : IPooledSessions
 		if (Volatile.Read(ref _runningSweep) is { } sweep)
 		{
 			pending.Add(sweep);
+		}
+
+		lock (_gate)
+		{
+			pending.AddRange(_closing);
 		}
 
 		await Task.WhenAll(pending).ConfigureAwait(false);
@@ -284,7 +308,7 @@ internal sealed class SessionPool : IPooledSessions
 						continue;
 					}
 
-					_idle.RemoveAt(index);
+					TakeOut(entry);
 					if (WhyStale(entry) is { } reason)
 					{
 						stale.Add((entry, reason));
@@ -321,6 +345,14 @@ internal sealed class SessionPool : IPooledSessions
 				throw;
 			}
 
+			if (answers && candidate.Lease.LostToken.IsCancellationRequested)
+			{
+				// The lease was lost during the health check, while the session was out of the pool and nothing watched it.
+				_observer.InUseChanged(-1);
+				await CloseEvictedAsync(candidate, SessionPoolEviction.LeaseLost, idle: false).ConfigureAwait(false);
+				continue;
+			}
+
 			if (answers)
 			{
 				candidate.IdleSince = 0;
@@ -348,25 +380,25 @@ internal sealed class SessionPool : IPooledSessions
 		}
 	}
 
-	/// <summary>Gets whether the pool keeps an idle session of a device.</summary>
-	/// <param name="identity">The identity of the device (<see cref="ResolvedDevice.Identity"/>), in any case.</param>
+	/// <summary>Gets whether an idle session holds a slot under a lease key.</summary>
+	/// <param name="leaseKey">The key of the lease, which is the identity of the device (<see cref="ResolvedDevice.Identity"/>), in any case.</param>
 	/// <returns><see langword="true"/> when at least one idle session of the device is pooled now; a session that a call is using is not idle. The answer can be out of date by the time the caller acts on it.</returns>
-	public bool HasIdleSessionsOf(string identity)
+	public bool HasIdleOf(string leaseKey)
 	{
-		string key = identity.ToUpperInvariant();
+		string key = leaseKey.ToUpperInvariant();
 		lock (_gate)
 		{
 			return _idle.Exists(session => string.Equals(session.Key.Identity, key, StringComparison.Ordinal));
 		}
 	}
 
-	/// <summary>Closes the idle sessions of a device, for a caller that does not use the pool and was refused a slot of the device, so that an idle session does not hold the slot it needs.</summary>
-	/// <param name="identity">The identity of the device (<see cref="ResolvedDevice.Identity"/>), in any case.</param>
+	/// <summary>Closes the idle sessions of a device, for a caller that was refused a slot of the device, so that an idle session does not hold the slot it needs.</summary>
+	/// <param name="leaseKey">The key of the lease, which is the identity of the device (<see cref="ResolvedDevice.Identity"/>), in any case.</param>
 	/// <returns>A task that completes when the idle sessions of the device are closed. It never throws. A session that a
 	/// call is using is not idle and stays open, and so do the sessions of other devices. Each close is bounded by the
 	/// close timeout of the session and is reported to the pool instruments as an eviction
 	/// (<see cref="SessionPoolEviction.DeviceSlot"/>).</returns>
-	public ValueTask CloseIdleSessionsOfAsync(string identity) => EvictDeviceAsync(identity.ToUpperInvariant());
+	public ValueTask CloseIdleOfAsync(string leaseKey) => EvictDeviceAsync(leaseKey.ToUpperInvariant());
 
 	/// <summary>Closes the idle sessions of a device, whatever their credentials, because they hold the slots a call is about to wait for.</summary>
 	/// <param name="identity">The identity of the device in upper case, as <see cref="PoolKey.Identity"/> holds it.</param>
@@ -378,15 +410,56 @@ internal sealed class SessionPool : IPooledSessions
 			held = [.. _idle.Where(session => string.Equals(session.Key.Identity, identity, StringComparison.Ordinal))];
 			foreach (PooledSession session in held)
 			{
-				_ = _idle.Remove(session);
+				TakeOut(session);
 			}
 		}
 
 		await Task.WhenAll(held.Select(session => CloseEvictedAsync(session, SessionPoolEviction.DeviceSlot).AsTask())).ConfigureAwait(false);
 	}
 
+	// Called inside the gate. Unregister does not wait for a callback that is running, which may be waiting for the gate.
+	private void TakeOut(PooledSession session)
+	{
+		_ = _idle.Remove(session);
+		_ = session.LostRegistration.Unregister();
+	}
+
+	// The callback of a lost lease: the session is closed without holding up the thread that reported the loss. The close is noted here, so a disposal that comes in between waits for it.
+	private void Drop(PooledSession session)
+	{
+		lock (_gate)
+		{
+			if (!_idle.Contains(session))
+			{
+				return;
+			}
+
+			TakeOut(session);
+			_ = _closing.RemoveAll(static task => task.IsCompleted);
+			_closing.Add(Task.Run(() => CloseLostAsync(session), CancellationToken.None));
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nobody awaits this close but the disposal, which it must not fail: a failure is reported to the observer, as one of a sweep is.")]
+	private async Task CloseLostAsync(PooledSession session)
+	{
+		try
+		{
+			await CloseEvictedAsync(session, SessionPoolEviction.LeaseLost).ConfigureAwait(false);
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_observer.SweepFailed(ex);
+		}
+	}
+
 	private SessionPoolEviction? WhyStale(PooledSession session)
 	{
+		if (session.Lease.LostToken.IsCancellationRequested)
+		{
+			return SessionPoolEviction.LeaseLost;
+		}
+
 		if (_timeProvider.GetElapsedTime(session.CreatedAt) >= _maxLifetime)
 		{
 			return SessionPoolEviction.Lifetime;

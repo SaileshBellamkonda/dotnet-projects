@@ -99,8 +99,8 @@ old event does not keep a check degraded and a process that has done nothing is 
   `LeaseBusyUnhealthyAt`), and the callers waiting at the moment of the check (`LeaseWaitersDegradedAt`; degraded
   only). The result takes the worst of the three and its description names the cause (lost before busy before waiting
   when several are as bad). Held slots against capacity are reported but do not grade: a device with one session slot,
-  the default, is full whenever it works. The slot probe that the client makes before it closes idle pooled sessions
-  of a device is not counted as a busy rejection.
+  the default, is full whenever it works. The slot probe made before idle pooled connections of a device are closed, for a
+  command or for an endpoint request, is not counted as a busy rejection.
 - **`nettiller-closes`** grades the closes abandoned in the window (`AbandonedClosesDegradedAt`,
   `AbandonedClosesUnhealthyAt`); an old abandoned close is forgotten once the window has passed.
 - **`nettiller-domain-<domain>`** judges only a domain that is failing at the moment of the check: an operation of the

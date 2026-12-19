@@ -30,7 +30,8 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// <see cref="DeviceLeaseFailurePolicy.FailClosed"/> is lost once no renewal has worked within its time-to-live, counted from the start of the last renewal that worked, because the store has lapsed it by then; a lease with
 /// <see cref="DeviceLeaseFailurePolicy.FailOpen"/> is never lost by a failing renewal, so a read goes on while the store is down. A lost lease cancels <see cref="DeviceLease.LostToken"/> once, stops its heartbeat, and stays
 /// held by the caller until the caller disposes it. A lease that is released normally never cancels its token, also when a renewal that was in flight is answered false or fails after the release began, because the store
-/// handled the release first. A heartbeat belongs to its lease: a lease that is never disposed is renewed until the coordinator is disposed.
+/// handled the release first. A heartbeat belongs to its lease: a lease that is never disposed is renewed until the coordinator is disposed. The disposal loses every lease that is still held, whatever its
+/// policy, because nothing renews it afterwards.
 /// </para>
 /// <para>
 /// <b>A store that fails.</b> Any exception of the store other than a cancellation of the caller's token means the store is unavailable, at the first call and at any later poll of a wait. With
@@ -162,8 +163,11 @@ internal sealed partial class StoreBackedDeviceLeaseCoordinator : IDeviceLeaseCo
 		}
 	}
 
-	/// <summary>Stops the heartbeat of every lease that is still held, and wakes the requests that wait, which then fail with an <see cref="ObjectDisposedException"/>.</summary>
-	/// <remarks>The leases that are still held are not released in the store: they lapse by their time-to-live. A lease that is disposed later still releases its grant.</remarks>
+	/// <summary>Cancels <see cref="DeviceLease.LostToken"/> of every lease that is still held and stops its heartbeat, and wakes the requests that wait, which then fail with an <see cref="ObjectDisposedException"/>.</summary>
+	/// <remarks>
+	/// The holders are told because nothing renews their leases from here on. What a holder registered on its token runs on the thread that disposes. The leases are not released in the store, as a holder may still be connected. They lapse by their
+	/// time-to-live. A lease that is disposed later still releases its grant.
+	/// </remarks>
 	public void Dispose()
 	{
 		if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -173,7 +177,7 @@ internal sealed partial class StoreBackedDeviceLeaseCoordinator : IDeviceLeaseCo
 
 		foreach (Heartbeat heartbeat in _heartbeats.Keys)
 		{
-			heartbeat.Stop();
+			heartbeat.Abandon();
 		}
 
 		Signal();
@@ -234,7 +238,7 @@ internal sealed partial class StoreBackedDeviceLeaseCoordinator : IDeviceLeaseCo
 		_ = _heartbeats.TryAdd(heartbeat, 0);
 		if (Volatile.Read(ref _disposed) != 0)
 		{
-			heartbeat.Stop();
+			heartbeat.Abandon();
 		}
 
 		return new DeviceLease(key, grant.Slots, grant.FenceToken, heartbeat.ReleaseAsync, heartbeat.LostToken);

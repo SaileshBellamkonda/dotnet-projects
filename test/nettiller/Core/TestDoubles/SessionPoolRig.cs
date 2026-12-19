@@ -36,8 +36,14 @@ internal sealed class SessionPoolRig : IAsyncDisposable
 		Time = new ManualTimeProvider();
 		Observer = new RecordingPoolObserver();
 		_leases = new InProcessDeviceLeaseCoordinator(Time);
-		Pool = new SessionPool(options ?? new SessionPoolOptions { Enabled = true }, Time, Observer, CloseAsync);
+		Pool = new SessionPool(options ?? new SessionPoolOptions { Enabled = true }, Time, Observer, CloseAsync, Registry);
 	}
+
+	/// <summary>Gets the registry of idle connections that the pool is in.</summary>
+	public IdleSessionRegistry Registry { get; } = new();
+
+	/// <summary>Gets the coordinator that counts the slots of the sessions of the rig.</summary>
+	public IDeviceLeaseCoordinator Leases => _leases;
 
 	/// <summary>Gets the clock of the pool.</summary>
 	public ManualTimeProvider Time { get; }

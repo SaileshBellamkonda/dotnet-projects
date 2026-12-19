@@ -223,6 +223,9 @@ public static class CoreNetTillerServiceCollectionExtensions
 		// The audit events of every credential domain are numbered from one counter, because the audit sinks are shared by every domain.
 		services.TryAddSingleton<AuditSequence>();
 
+		// The pools of every credential domain register their idle connections here, because the cap of a device is one for all of them.
+		services.TryAddSingleton<IdleSessionRegistry>();
+
 		// The default domain has a session factory over its own (unkeyed) transport factories. A keyed domain gets one over its keyed transport factories, unless the factory of the default domain is not the built-in one (the
 		// application registered its own, or a verb selected one), which then serves every domain that has none of its own. The built-in factory sets a flag when the container creates it, and the keyed domains read the flag.
 		services.TryAddSingleton<BuiltInSessionFactoryFlag>();
@@ -304,6 +307,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			provider.GetRequiredService<DeviceDriverRegistry>(),
 			sessions,
 			new ObservedDeviceLeaseCoordinator(provider.GetRequiredService<IDeviceLeaseCoordinator>(), provider.GetRequiredService<NetTillerTelemetry>().HealthCounters.Leases),
+			provider.GetRequiredService<IdleSessionRegistry>(),
 			provider.GetRequiredService<NetTillerTelemetry>(),
 			timeProvider,
 			detector,
@@ -354,6 +358,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			provider.GetRequiredService<DeviceDriverRegistry>(),
 			SessionFactoryOf(provider, key),
 			new ObservedDeviceLeaseCoordinator(provider.GetRequiredService<IDeviceLeaseCoordinator>(), telemetry.HealthCounters.Leases),
+			provider.GetRequiredService<IdleSessionRegistry>(),
 			telemetry,
 			timeProvider,
 			ConnectRetryOf(provider, key),

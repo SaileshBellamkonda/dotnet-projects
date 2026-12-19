@@ -33,7 +33,7 @@ public interface IDeviceOperationRunner
 	/// <returns>The lease, which the caller disposes.</returns>
 	/// <exception cref="ArgumentException">The request breaks a rule.</exception>
 	/// <exception cref="DeviceUnsupportedException">The output of the container is redacted (<see cref="NetTillerOptions.RedactCommandOutput"/>) and the protocol does not redact typed payloads; nothing was claimed or connected.</exception>
-	/// <remarks>Idle pooled connections give up their slot to a new one only within their own pool: an idle command-line session of the client and an idle endpoint connection in the group <see cref="EndpointLeaseGroups.Session"/> do not make room for each other, so such a call can find the device busy until the idle one expires.</remarks>
+	/// <remarks>An idle pooled connection gives up its slot to a new one that needs it: an idle command-line session of a client makes room for an endpoint in the group <see cref="EndpointLeaseGroups.Session"/>, and the other way round, in any credential domain of the container. Idle connections of other processes that share a lease store keep their slots until their idle time passes.</remarks>
 	ValueTask<DeviceEndpointLease> OpenEndpointAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Runs one operation on an open lease.</summary>

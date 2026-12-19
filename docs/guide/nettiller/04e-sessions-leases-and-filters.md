@@ -24,7 +24,7 @@ filters run (it is one operation, `DeviceOperationKind.Open`), a slot of the dev
 `IDeviceLeaseCoordinator` (waiting up to `SessionAcquireTimeout`), the session is opened under the connect retry policy
 of the domain, and the privileged mode is entered when asked for. The open is recorded as a connect operation by the
 telemetry (one connect span). It never takes part in the session pool
-([section 4.7](#47-connect-retry-and-the-session-pool)): when its slot is refused because idle pooled sessions of the
+([section 4.7](#47-connect-retry-and-the-session-pool)): when its slot is refused because idle pooled connections of the
 device hold it, the client closes them and asks again, and the leased session is closed, not pooled, when the lease
 ends.
 
@@ -48,7 +48,7 @@ the limit of the local process because its store was down, `FailOpen`, see **The
 - **Cancellation.** The token passed to `OpenAsync` ends the open (waiting for a slot, the connect); a cancelled open
   holds nothing. The lease does not retain the token.
 - **A lost lease.** When the coordinator cancels the `LostToken` of the lease it granted (a lease in a store that could not
-  be renewed, or that the store lapsed), the lease marks itself lost: it poisons the session (no logout, no cleanup writes to a device that
+  be renewed, that the store lapsed, or that is held when the coordinator is disposed), the lease marks itself lost: it poisons the session (no logout, no cleanup writes to a device that
   another holder may already own), aborts the transport once and logs the loss. `LostToken` is the token of the
   coordinator's lease. A session reference the caller kept fails on its next use
   with a connection error; `Session` and `GetCapabilityAsync` throw a `DeviceConnectionException` with fixed text
@@ -195,7 +195,8 @@ brings a store of its own writes its verb as one call of the form with a factory
 the full name of the assembly that supplies the verb (`UseLeaseStore<T>()` and `UseLeaseStore(store)` record
 `GoldBull.NetTiller.Core`). The key of the selection is the name of the type the factory is declared to return, so
 declare it to return the store type itself. The container disposes a store it created, by type or by factory, and the
-coordinator with it, which stops the heartbeat of every lease still held; a store you pass as an instance is yours, so
+coordinator with it, which cancels the `LostToken` of every lease still held and stops its heartbeat. The leases lapse by
+their time-to-live, as a holder may still be connected. A store you pass as an instance is yours, so
 two containers can share one, as two workers do. The coordinator is built from the store, the `TimeProvider` and the
 logger of the container, and the client still reaches it through the wrapper that counts the slots for the health checks.
 
@@ -213,7 +214,8 @@ The coordinator over a store behaves like this:
   the lease is lost under either failure policy, and `LostToken` is cancelled once (**A lost lease**, above). A renewal that
   throws is repeated at the next beat; a lease that fails closed is lost once no renewal has worked within its time-to-live, a
   lease that fails open is never lost by a failing renewal. A release that fails does not make the disposal throw: the slots lapse by their
-  time-to-live.
+  time-to-live. Disposing the coordinator loses every lease that is still held, under either policy, because nothing renews
+  it afterwards.
 - **A store that fails.** Any exception of the store other than the cancellation of the caller means that the store is
   unavailable. With `DeviceLeaseFailurePolicy.FailClosed` the request fails at once with a `DeviceLeaseStoreException`, whose
   message is the fixed text *The lease store could not be reached, so no lease was granted.* and which has no inner exception
@@ -269,6 +271,8 @@ from the container and never builds a connection string. The store does not disp
 - ℹ️ Each call takes a connection, runs one routine in a `READ COMMITTED` transaction of its own and commits it. The
   fencing tokens come from one sequence of the database.
 - ⚠️ A worker that dies keeps its slots until the time-to-live of its leases ends.
+- ℹ️ A claim whose commit fails, as when the connection is lost at that point, is released again on a new connection before
+  the failure is reported. When that release fails too, the slots are free when the time-to-live ends.
 - ⚠️ While the database is down, a call that changes a device is refused with a `DeviceLeaseStoreException`, and a call
   that only reads goes on under the limit of its own process, as for any store.
 - ⚠️ The schema is checked on the first use, not when the host starts, and the coordinator reports a missing or old schema
@@ -374,8 +378,10 @@ with the same identity, protocol, device type, group and credential fingerprint.
   alive or loses its lease.
 - ℹ️ An idle connection still holds its slot. A request that needs the slot closes it first. The pool keeps at most 256
   idle connections.
-- ⚠️ In the group `session`, idle pooled command-line sessions and idle endpoint leases do not give up slots to each
-  other. The request waits for `SessionAcquireTimeout` and can end with `DeviceBusyException`.
+- ℹ️ Idle pooled command-line sessions and idle endpoint connections give up their slots to each other, in any credential
+  domain of the container. In the group `session` they share the slots of a device. Idle connections of another process
+  that shares a lease store cannot be asked. They keep their slots until their idle time ends, and a request can end with
+  `DeviceBusyException` until then.
 
 **One identity per device.** The identity is `DeviceTarget.DeviceKey`, or `host:port` when there is none. A device that is
 reached by more than one protocol therefore counts as several devices for slots, circuit breaker and lockout: give all
@@ -487,11 +493,14 @@ seconds per session) and whose commands leave nothing behind.
   within one second. A session that fails it is poisoned, closed and counted. The call then takes another pooled session
   of its key, or connects anew.
 - **Device slots.** A pooled idle session keeps the slot it was opened with, so it counts against
-  `MaxConcurrentSessionsPerDevice`. A pooled call that finds the slots of its device taken by idle sessions of other
-  credentials closes them; a call that does not use the pool asks for its slot without waiting and, when that is
-  refused and the pool holds idle sessions of the device, closes them and asks again with the usual wait. A session
-  that a call is using is never closed this way. With a limit of 1 and two credential sets that alternate, the pool
-  never hits: it closes and reconnects each time.
+  `MaxConcurrentSessionsPerDevice`. A pooled call that has to connect first closes the idle sessions that its own client
+  holds for the device. Any call that needs a slot while idle connections of the device are pooled, in the pool of any
+  client or of the endpoint requests of the container, asks for the slot without waiting and, when that is refused, closes
+  them and asks again with the usual wait. A session that comes back while a call asks for a slot of its device is closed,
+  not pooled. A session that a call is using is never closed this way. With a limit of 1 and two credential sets that
+  alternate, the pool never hits and each call closes the other session and connects again.
+- **Lost leases.** A pooled session whose lease is lost is never handed out again. An idle one is closed at once. One that
+  a call holds is closed when the call gives it back. The call is not cancelled.
 - **Limits.** `SessionPoolMaxIdleSessions` idle sessions (the one idle longest is closed to make room),
   `SessionPoolIdleTimeout` (keep it below the VTY idle timeout of the devices), `SessionPoolMaxLifetime` counted from
   the connect however often the session is reused. One timer on the client's `TimeProvider`, created when the first

@@ -597,6 +597,7 @@ public sealed class EndpointLeaseOpenerTests
 			AllDrivers.Registry,
 			rig.Sessions,
 			rig.Leases,
+			new IdleSessionRegistry(),
 			rig.Telemetry,
 			rig.Time,
 			SingleAttemptConnectRetryPolicy.Instance,

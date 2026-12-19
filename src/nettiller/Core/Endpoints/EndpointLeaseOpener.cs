@@ -78,6 +78,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	private readonly EndpointPool _pool;
 
+	private readonly IdleSessionRegistry _idleSessions;
+
 	private readonly EndpointIdentityTracker _identities;
 
 	// The protocols whose missing channel was reported: it is a matter of the registrations, so once says it.
@@ -89,6 +91,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		DeviceDriverRegistry registry,
 		IDeviceSessionFactory sessions,
 		IDeviceLeaseCoordinator leases,
+		IdleSessionRegistry idleSessions,
 		NetTillerTelemetry telemetry,
 		TimeProvider timeProvider,
 		IConnectRetryPolicy connectRetry,
@@ -109,6 +112,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		ArgumentNullException.ThrowIfNull(registry);
 		ArgumentNullException.ThrowIfNull(sessions);
 		ArgumentNullException.ThrowIfNull(leases);
+		ArgumentNullException.ThrowIfNull(idleSessions);
 		ArgumentNullException.ThrowIfNull(telemetry);
 		ArgumentNullException.ThrowIfNull(timeProvider);
 		ArgumentNullException.ThrowIfNull(connectRetry);
@@ -133,7 +137,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		_logger = logger;
 		_failureClassifier = failureClassifier;
 		_identities = identities ?? EndpointIdentityTracker.Shared;
-		_pool = new EndpointPool(pools.PoolIdleTimeout, timeProvider, telemetry.HealthCounters);
+		_idleSessions = idleSessions;
+		_pool = new EndpointPool(pools.PoolIdleTimeout, timeProvider, telemetry.HealthCounters, _idleSessions);
 	}
 
 	/// <summary>Resolves the endpoint of a request and opens its lease, as an operation of the kind <see cref="DeviceOperationKind.Open"/>.</summary>
@@ -216,7 +221,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 	/// <para>The credentials are those of the target, else of the credential provider, else of the options, as for a command-line call. They are checked before they are decoded, so a refused call asks no vault and takes no slot.</para>
 	/// <para>
 	/// A request with <see cref="DeviceEndpointRequest.Reuse"/> is served an idle connection of the same key when the pool has one, and no guard is asked, as for a pooled session. An idle connection that holds the only free slot of a caller that it cannot
-	/// serve is closed for that caller.
+	/// serve is closed for that caller, as is an idle connection of another pool of the container that holds it.
 	/// </para>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
 	/// </remarks>
@@ -264,11 +269,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		EndpointSession session;
 		try
 		{
-			// While the caller asks for the slot, a connection that comes back under its key is closed; one that came back before is found idle by the claim, which closes it when it holds the slot.
-			using (_pool.BeginWait(endpoint.PoolKey))
-			{
-				slot = await AcquireSlotAsync(LeaseRequestOf(request, endpoint), cancellationToken).ConfigureAwait(false);
-			}
+			// An idle connection of any pool that holds the slot is closed for the caller, and one that comes back while the caller asks is closed too.
+			slot = await _idleSessions.ClaimAsync(_leases, LeaseRequestOf(request, endpoint), cancellationToken).ConfigureAwait(false);
 
 			session = await ConnectAsync(context, endpoint, request, credentials, keyPath, fingerprint, slot, scope, cancellationToken).ConfigureAwait(false);
 			scope?.Succeeded();
@@ -335,24 +337,6 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			TelemetryName = protocol,
 			NetworkTransport = request.Descriptor.NetworkTransport,
 		};
-	}
-
-	// As for a command-line call that never uses the pool: when idle connections hold slots of the key, a claim without waiting comes first, and they are closed only when it is refused.
-	private async ValueTask<DeviceLease> AcquireSlotAsync(DeviceLeaseRequest request, CancellationToken cancellationToken)
-	{
-		if (_pool.HasIdleOf(request.Key))
-		{
-			try
-			{
-				return await _leases.AcquireAsync(request with { WaitTimeout = TimeSpan.Zero, IsProbe = true }, cancellationToken).ConfigureAwait(false);
-			}
-			catch (DeviceBusyException)
-			{
-				await _pool.CloseIdleOfAsync(request.Key).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
-			}
-		}
-
-		return await _leases.AcquireAsync(request, cancellationToken).ConfigureAwait(false);
 	}
 
 	// The rules of the command-line check, over the kinds of secret that an endpoint can have: a kind that the protocol cannot use is refused instead of being ignored.

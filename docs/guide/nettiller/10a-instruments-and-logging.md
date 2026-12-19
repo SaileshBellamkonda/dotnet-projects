@@ -478,7 +478,7 @@ Enumeration-typed parameters print the member name:
 |---|---|---|---|
 | 1204 | `TelnetProtocolViolation` | `Violation` | `None`, `SubnegotiationTooLong`, `TooManyNegotiations` |
 | 4000 | `FilePermissionsNotCopied` | `Outcome` | `Unknown`, `Default`, `Copied`, `Restricted`, `Failed` |
-| 6000 | `PooledSessionEvicted` | `Reason` | `IdleTimeout`, `Lifetime`, `Closed`, `Capacity`, `DeviceSlot`, `Disposed`, `HealthCheck` |
+| 6000 | `PooledSessionEvicted` | `Reason` | `IdleTimeout`, `Lifetime`, `Closed`, `Capacity`, `DeviceSlot`, `Disposed`, `HealthCheck`, `LeaseLost` |
 | 6101, 6102 | `LeaseStoreUnavailable`, `LeaseRenewalFailed` | `Policy` | `FailClosed`, `FailOpen` |
 | 9002 | `OperationFailed` | `FailureKind` | `Unknown`, `ConnectFailed`, `ConnectTimeout`, `AuthenticationFailed`, `HostKeyRejected`, `ReadFailed`, `ReadTimeout`, `OutputLimitExceeded`, `PromptNotFound`, `ModeChangeFailed`, `ConfigRejected`, `CommitOutcomeUnknown`, `DeviceBusy`, `Unsupported`, `FileTransferFailed`, `LeaseStoreUnavailable`, `LockoutGuard` |
 | 9002 | `OperationFailed` | `StateImpact` | `None`, `Unknown`, `Changed` |

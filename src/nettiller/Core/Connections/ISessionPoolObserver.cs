@@ -30,6 +30,9 @@ internal enum SessionPoolEviction
 
 	/// <summary>The session did not answer the health check of a reuse.</summary>
 	HealthCheck = 6,
+
+	/// <summary>The device slot of the session was lost.</summary>
+	LeaseLost = 7,
 }
 
 /// <summary>

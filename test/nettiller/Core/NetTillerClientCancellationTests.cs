@@ -88,7 +88,7 @@ public sealed class NetTillerClientCancellationTests : IDisposable
 		InProcessDeviceLeaseCoordinator leases = new(_time);
 		NetTillerTelemetry telemetry = new(_meters, _time);
 		CapturingLogger logger = new();
-		NetTillerClient client = new(options, serviceKey: null, AllDrivers.Registry, factory, leases, telemetry, _time, new SignatureDeviceTypeDetector(AllDrivers.Registry, _time), HostNormalizer.Instance, SingleAttemptConnectRetryPolicy.Instance, filters: null, logger, outputParser: null, credentialProvider: null, transport: TransportDescriptor.ForSshLike());
+		NetTillerClient client = new(options, serviceKey: null, AllDrivers.Registry, factory, leases, new IdleSessionRegistry(), telemetry, _time, new SignatureDeviceTypeDetector(AllDrivers.Registry, _time), HostNormalizer.Instance, SingleAttemptConnectRetryPolicy.Instance, filters: null, logger, outputParser: null, credentialProvider: null, transport: TransportDescriptor.ForSshLike());
 		_disposables.Add(client);
 		return new Harness(client, leases, logger, devices ?? []);
 	}

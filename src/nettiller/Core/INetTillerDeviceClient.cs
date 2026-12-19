@@ -18,7 +18,7 @@ namespace GoldBull.NetTiller.Core;
 /// <b>Pipeline.</b> An open goes through the same steps as every other call: the target is resolved against the credential domain and checked before anything is opened, the credentials are looked up, the operation
 /// filters run, a slot of the device is taken from the <see cref="IDeviceLeaseCoordinator"/> (waiting up to <see cref="NetTillerOptions.SessionAcquireTimeout"/>), the session is opened with the connect retry of the
 /// domain, and the privileged mode is entered when it is asked for. It is recorded as a connect operation of the telemetry. The session is not closed when the call returns, and it never takes part in the session pool
-/// of the client: when the slot is refused because idle pooled sessions of the device hold it, the client closes them and asks again, and the leased session is closed, not pooled, when the lease ends.
+/// of the client: when the slot is refused because idle pooled connections of the device hold it, the client closes them and asks again, and the leased session is closed, not pooled, when the lease ends.
 /// </para>
 /// <para>
 /// <b>Ownership.</b> The caller owns the lease it gets and disposes it. Disposing the client, or the container that holds it, closes the sessions the pool keeps; it does not end the leases callers hold, so a host

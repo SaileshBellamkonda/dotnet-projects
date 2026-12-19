@@ -72,6 +72,7 @@ public sealed partial class ClientFileTransferTests
 				AllDrivers.Registry,
 				fileConnections ? Sessions : new SessionsWithoutFileConnections(Sessions),
 				Leases,
+				new IdleSessionRegistry(),
 				new NetTillerTelemetry(_meters, Time),
 				Time,
 				new SignatureDeviceTypeDetector(AllDrivers.Registry, Time),

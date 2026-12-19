@@ -19,7 +19,7 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// </para>
 /// <para>All members are thread-safe, and no close runs while the gate of the pool is held.</para>
 /// </remarks>
-internal sealed class EndpointPool : IAsyncDisposable
+internal sealed class EndpointPool : IAsyncDisposable, IIdleSessionHolder
 {
 	internal const int MAX_IDLE = 256;
 
@@ -35,12 +35,11 @@ internal sealed class EndpointPool : IAsyncDisposable
 
 	private readonly NetTillerHealthCounters _counters;
 
+	private readonly IdleSessionRegistry _registry;
+
 	private readonly Lock _gate = new();
 
 	private readonly List<PooledEndpoint> _idle = [];
-
-	// The callers that are asking for a slot, by the key of the lease: a connection that comes back for that key is closed and not pooled, so the caller gets the slot.
-	private readonly Dictionary<string, int> _waiting = new(StringComparer.OrdinalIgnoreCase);
 
 	// The closes that are running, so that the disposal ends after them.
 	private readonly List<Task> _closing = [];
@@ -49,14 +48,17 @@ internal sealed class EndpointPool : IAsyncDisposable
 
 	private bool _disposed;
 
-	internal EndpointPool(TimeSpan idleTimeout, TimeProvider timeProvider, NetTillerHealthCounters counters)
+	internal EndpointPool(TimeSpan idleTimeout, TimeProvider timeProvider, NetTillerHealthCounters counters, IdleSessionRegistry registry)
 	{
 		ArgumentNullException.ThrowIfNull(timeProvider);
 		ArgumentNullException.ThrowIfNull(counters);
+		ArgumentNullException.ThrowIfNull(registry);
 
 		_idleTimeout = idleTimeout;
 		_timeProvider = timeProvider;
 		_counters = counters;
+		_registry = registry;
+		_registry.Add(this);
 	}
 
 	/// <summary>Takes the idle connection of a key out of the pool, closing the ones of the key that can no longer serve.</summary>
@@ -114,7 +116,7 @@ internal sealed class EndpointPool : IAsyncDisposable
 		{
 			lock (_gate)
 			{
-				if (!_disposed && !_waiting.ContainsKey(entry.Endpoint.PoolKey))
+				if (!_disposed && !_registry.IsClaimed(entry.Endpoint.PoolKey))
 				{
 					if (_idle.Count >= MAX_IDLE)
 					{
@@ -144,7 +146,7 @@ internal sealed class EndpointPool : IAsyncDisposable
 	/// <summary>Gets whether an idle connection holds a slot under a lease key.</summary>
 	/// <param name="leaseKey">The key of the lease.</param>
 	/// <returns><see langword="true"/> when one does.</returns>
-	internal bool HasIdleOf(string leaseKey)
+	public bool HasIdleOf(string leaseKey)
 	{
 		lock (_gate)
 		{
@@ -155,7 +157,7 @@ internal sealed class EndpointPool : IAsyncDisposable
 	/// <summary>Closes the idle connections that hold a slot under a lease key, whatever their credentials.</summary>
 	/// <param name="leaseKey">The key of the lease.</param>
 	/// <returns>A task that ends when their slots are given back.</returns>
-	internal async ValueTask CloseIdleOfAsync(string leaseKey)
+	public async ValueTask CloseIdleOfAsync(string leaseKey)
 	{
 		Task[] closes;
 		lock (_gate)
@@ -165,19 +167,6 @@ internal sealed class EndpointPool : IAsyncDisposable
 		}
 
 		await Task.WhenAll(closes).ConfigureAwait(false);
-	}
-
-	/// <summary>Registers a caller that is about to ask for a slot, until the returned object is disposed.</summary>
-	/// <param name="leaseKey">The key of the lease.</param>
-	/// <returns>The registration.</returns>
-	internal IDisposable BeginWait(string leaseKey)
-	{
-		lock (_gate)
-		{
-			_waiting[leaseKey] = _waiting.GetValueOrDefault(leaseKey) + 1;
-		}
-
-		return new Waiter(this, leaseKey);
 	}
 
 	/// <summary>Closes the idle connections that can no longer serve, at most sixteen of them.</summary>
@@ -213,6 +202,8 @@ internal sealed class EndpointPool : IAsyncDisposable
 
 			closing = [.. _closing];
 		}
+
+		_registry.Remove(this);
 
 		if (timer is not null)
 		{
@@ -262,26 +253,6 @@ internal sealed class EndpointPool : IAsyncDisposable
 	{
 		TimeSpan period = TimeSpan.FromTicks(Math.Clamp((_idleTimeout / 2).Ticks, _minSweepPeriod.Ticks, _maxSweepPeriod.Ticks));
 		return _timeProvider.CreateTimer(static state => _ = ((EndpointPool)state!).SweepAsync(), this, period, period);
-	}
-
-	private void EndWait(string leaseKey)
-	{
-		lock (_gate)
-		{
-			if (_waiting.TryGetValue(leaseKey, out int count) && count > 1)
-			{
-				_waiting[leaseKey] = count - 1;
-			}
-			else
-			{
-				_ = _waiting.Remove(leaseKey);
-			}
-		}
-	}
-
-	private sealed class Waiter(EndpointPool pool, string leaseKey) : IDisposable
-	{
-		public void Dispose() => pool.EndWait(leaseKey);
 	}
 }
 

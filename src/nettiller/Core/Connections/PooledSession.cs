@@ -39,4 +39,8 @@ internal sealed class PooledSession(DeviceSession session, DeviceLease lease, Po
 	/// <summary>Gets or sets the timestamp at which the session was last returned to the pool.</summary>
 	/// <value>Zero while the session is out of the pool.</value>
 	internal long IdleSince { get; set; }
+
+	/// <summary>Gets or sets what watches the lease of the session while it is idle.</summary>
+	/// <value>The registration of the pool on <see cref="DeviceLease.LostToken"/>; the default while the session was never pooled.</value>
+	internal CancellationTokenRegistration LostRegistration { get; set; }
 }

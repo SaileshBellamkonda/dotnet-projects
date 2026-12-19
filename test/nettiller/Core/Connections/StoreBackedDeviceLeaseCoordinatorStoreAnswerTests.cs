@@ -128,12 +128,12 @@ public sealed class StoreBackedDeviceLeaseCoordinatorStoreAnswerTests : IDisposa
 	}
 
 	/// <summary>
-	/// Verifies that a coordinator that is disposed while the store is still answering a claim does not fail that claim, but hands out a lease whose heartbeat is stopped: it is not renewed and cannot be lost, and releasing it still
-	/// releases the grant in the store.
+	/// Verifies that a claim completes when the coordinator is disposed while the store is still answering it. The lease it returns is lost already, as nothing will renew it, and releasing it still releases the grant in the
+	/// store.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>
 	[Fact]
-	public async Task AcquireAsync_WhenTheCoordinatorIsDisposedWhileTheStoreAnswers_GrantsALeaseThatIsNotRenewed()
+	public async Task AcquireAsync_WhenTheCoordinatorIsDisposedWhileTheStoreAnswers_GrantsALeaseThatIsLost()
 	{
 		// Arrange
 		DeviceLeaseGrant grant = await TakeGrantDirectlyAsync();
@@ -154,7 +154,7 @@ public sealed class StoreBackedDeviceLeaseCoordinatorStoreAnswerTests : IDisposa
 		// Assert
 		Assert.Equal(grant.FenceToken, lease.FenceToken);
 		Assert.Equal(0, renewals);
-		Assert.False(lostWhileHeld);
+		Assert.True(lostWhileHeld);
 		Assert.Equal(1, _store.ReleaseCalls);
 	}
 

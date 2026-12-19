@@ -39,7 +39,7 @@ public static class LeaseStoreBuilderExtensions
 	/// <para>
 	/// <b>Shared by every credential domain.</b> The store counts the sessions of a device, not of a credential domain, so a keyed builder registers the same single store as the default one and no domain has one of its own.
 	/// The call removes every registration of <see cref="IDeviceLeaseStore"/> and of <see cref="IDeviceLeaseCoordinator"/>, including a coordinator that the host registered in the service collection before or after
-	/// <c>AddNetTiller</c>, and registers the store and a coordinator over it. The container disposes the store when it created it, and the coordinator with it, which stops the heartbeat of every lease still held.
+	/// <c>AddNetTiller</c>, and registers the store and a coordinator over it. The container disposes the store when it created it, and the coordinator with it, which cancels <see cref="DeviceLease.LostToken"/> of every lease still held and stops its heartbeat.
 	/// </para>
 	/// <para>
 	/// <b>Last registration wins</b>, as for <see cref="NetTillerBuilderExtensions.UseLeaseCoordinator{T}"/>: a later selection from the same builder, a store or a coordinator, replaces this one and is information. A later
@@ -117,7 +117,7 @@ public static class LeaseStoreBuilderExtensions
 	/// <para>
 	/// This is the wiring that the <c>UseLeaseStore</c> verbs perform after they registered the store. A package whose verb does more than select its store calls
 	/// <see cref="UseLeaseStore{TStore}(INetTillerBuilder, string, Func{IServiceProvider, TStore})"/> and adds to it; this method is for wiring that registers the store itself. The coordinator is a singleton that the container
-	/// creates from the store, the <see cref="TimeProvider"/> and the logger of the container when the first client asks for it, and the container disposes it, which stops the heartbeat of every lease still held.
+	/// creates from the store, the <see cref="TimeProvider"/> and the logger of the container when the first client asks for it, and the container disposes it, which cancels <see cref="DeviceLease.LostToken"/> of every lease still held and stops its heartbeat.
 	/// </para>
 	/// <para>
 	/// The call registers the coordinator and removes nothing: the verb removes every earlier registration of <see cref="IDeviceLeaseStore"/> and of <see cref="IDeviceLeaseCoordinator"/> before it registers its own, as

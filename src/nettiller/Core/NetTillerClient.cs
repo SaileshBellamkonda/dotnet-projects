@@ -59,8 +59,8 @@ namespace GoldBull.NetTiller.Core;
 /// <para>
 /// <b>Session pool.</b> With <see cref="NetTillerOptions.SessionPoolEnabled"/> the client owns a <see cref="SessionPool"/> (behind <see cref="IPooledSessions"/>) that keeps the sessions of commands and configuration sends between calls. Without it no pool object exists, no
 /// timer runs, and a call opens, runs and closes its session as described above. Disposing the client closes the pooled sessions with the usual close bound (<see cref="NetTillerOptions.SessionCloseTimeout"/>).
-/// An idle pooled session holds a slot of its device, so a call that never uses the pool (a caller-defined operation, a configuration retrieval, a detection, a probe, a file transfer, an open lease) first closes the idle pooled
-/// sessions of its device, whatever their credentials, when it is refused its slot; see <see cref="AcquireLeaseAsync"/>. A pooled session that a call is using is not idle and is never closed this way.
+/// An idle pooled connection holds a slot of its device, so a call that is refused its slot closes the idle ones of the device first, in the pool of this client and in every other pool of the container; see <see cref="AcquireLeaseAsync"/>. A pooled
+/// session that a call is using is not idle and is never closed this way.
 /// </para>
 /// </remarks>
 internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposable, IDisposable
@@ -93,6 +93,8 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 
 	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The pool is internal behind an interface on purpose: it is not a seam, and the client does not name the class that implements it.")]
 	private readonly IPooledSessions? _pool;
+
+	private readonly IdleSessionRegistry _idleSessions;
 	private readonly IDeviceTypeDetector _detector;
 
 	private readonly IDeviceCapabilityRegistry _capabilities;
@@ -125,6 +127,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 	/// <param name="registry">The driver registry that knows the device types.</param>
 	/// <param name="sessions">Opens the sessions.</param>
 	/// <param name="leases">Limits the sessions to one device.</param>
+	/// <param name="idleSessions">The registry of the idle connections of the container, which the pools of every client and domain share.</param>
 	/// <param name="telemetry">The spans, metrics and health of the client.</param>
 	/// <param name="timeProvider">The time source for durations and timeouts.</param>
 	/// <param name="detector">The detector of device types, which the container resolves (<see cref="IDeviceTypeDetector"/>).</param>
@@ -163,6 +166,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		DeviceDriverRegistry registry,
 		IDeviceSessionFactory sessions,
 		IDeviceLeaseCoordinator leases,
+		IdleSessionRegistry idleSessions,
 		NetTillerTelemetry telemetry,
 		TimeProvider timeProvider,
 		IDeviceTypeDetector detector,
@@ -189,6 +193,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		ArgumentNullException.ThrowIfNull(registry);
 		ArgumentNullException.ThrowIfNull(sessions);
 		ArgumentNullException.ThrowIfNull(leases);
+		ArgumentNullException.ThrowIfNull(idleSessions);
 		ArgumentNullException.ThrowIfNull(telemetry);
 		ArgumentNullException.ThrowIfNull(timeProvider);
 		ArgumentNullException.ThrowIfNull(detector);
@@ -229,8 +234,9 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		_pipeline = new OperationPipeline([new TelemetryOperationFilter(telemetry, logger, failureClassifier), .. chain]);
 		_fileTransferProviders = [.. fileTransferProviders ?? []];
 		_connectRetry = connectRetry;
+		_idleSessions = idleSessions;
 		SessionPoolOptions poolOptions = options.ToSessionPoolOptions();
-		_pool = poolOptions.Enabled ? new SessionPool(poolOptions, timeProvider, new SessionPoolTelemetry(telemetry, logger), ClosePooledAsync) : null;
+		_pool = poolOptions.Enabled ? new SessionPool(poolOptions, timeProvider, new SessionPoolTelemetry(telemetry, logger), ClosePooledAsync, _idleSessions) : null;
 	}
 
 	/// <summary>Gets whether this client keeps a session pool.</summary>
