@@ -61,4 +61,12 @@ internal sealed class SapGuiConnection : SapGuiComObject, ISapGuiConnection
 			return sessions;
 		}
 	}
+
+	/// <inheritdoc />
+	public void Close()
+	{
+		ThrowIfDisposed();
+		SapGuiLog.ConnectionClosing(Context.Logger);
+		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.CLOSE_CONNECTION);
+	}
 }

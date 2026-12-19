@@ -41,12 +41,50 @@ await dispatcher.InvokeAsync(() =>
 SAP GUI objects belong to the thread that obtained them. The dispatcher runs your code on its own STA thread; do not
 return SAP GUI objects out of the delegate.
 
+## Log on, run commands, log off
+
+Call this inside the dispatcher delegate, with the application from `connector.Connect()`.
+
+```csharp
+SapGuiLogonRequest request = new() { Client = "100", User = user, Password = password, Language = "EN" };
+
+// Through an SAP Logon entry, or with app.LogonByConnectionString("/H/sap.example.com/S/3200", request).
+using ISapGuiSession session = application.Logon("PRD", request);
+
+session.StartTransaction("SE16");
+if (session.CanExecute(SapGuiCommand.NextPage))
+{
+    session.Execute(SapGuiCommand.NextPage);
+}
+
+session.Logoff();
+```
+
+- `OpenConnectionByConnectionString` connects to a server that has no SAP Logon entry. It adds no entry.
+- `Execute` runs Save, Back, Exit, Cancel, Print, Find, Find Next and the four paging commands, where the screen
+  allows them.
+- `Logoff` closes the connection and `Close` closes one session. Neither asks for confirmation, so unsaved data is
+  lost.
+- `SapGuiLogonRequest.MultipleLogon` decides what happens when the user is already logged on. The default stops the
+  new logon; `EndOtherLogons` ends the other logons and loses their unsaved data.
+
+## Minimized windows
+
+SAP GUI has no headless mode. To keep its windows out of the way, set `IconifyNewWindows`, or call `Iconify()` on a
+window:
+
+```csharp
+services.AddSapGuiScripting(options => options.IconifyNewWindows = true);
+```
+
+SAP Logon and an interactive Windows session are still required. `HardCopy` restores a minimized window for the
+capture.
+
 ## Requirements
 
 - A project that targets `net10.0-windows`. The package cannot be trimmed or compiled ahead of time.
 - SAP Logon running in the same interactive Windows session as your process. It does not work from a Windows service.
 - Scripting enabled on the SAP server (`sapgui/user_scripting`) and in SAP GUI.
-- SAP GUI release 8.0 to 8.10 by default. Set `SapGuiScriptingOptions.SupportedVersions` to accept another range, at
-  your own risk.
+- SAP GUI release 8.00 to 8.10. `SapGuiScriptingOptions.SupportedVersions` can narrow this range but not widen it.
 
 `GoldBull.WinNative` is installed with this package.

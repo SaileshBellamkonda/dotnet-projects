@@ -11,7 +11,8 @@ namespace GoldBull.Sap.GuiScripting.Internal;
 /// <remarks>
 /// <para>
 /// Late binding has no compile-time check, so every member name the library uses is listed here and exercised by the integration suite. The names follow the SAP GUI
-/// scripting API documentation and were confirmed against the 8.00 and 8.10 type libraries.
+/// scripting API documentation and were confirmed against the 8.00 and 8.10 type libraries, except the members that open and close connections and sessions by
+/// connection string or ID and minimize windows, which were confirmed against a 7.40 client.
 /// </para>
 /// </remarks>
 internal static class SapGuiMembers
@@ -43,11 +44,14 @@ internal static class SapGuiMembers
 	internal const string MAJOR_VERSION = "MajorVersion";
 	internal const string ACTIVE_SESSION = "ActiveSession";
 	internal const string OPEN_CONNECTION = "OpenConnection";
+	internal const string OPEN_CONNECTION_BY_STRING = "OpenConnectionByConnectionString";
 	internal const string CONNECTION_ERROR_TEXT = "ConnectionErrorText";
 
 	// GuiConnection
 	internal const string DESCRIPTION = "Description";
 	internal const string DISABLED_BY_SERVER = "DisabledByServer";
+	internal const string CLOSE_CONNECTION = "CloseConnection";
+	internal const string CLOSE_SESSION = "CloseSession";
 
 	// GuiSession
 	internal const string INFO = "Info";
@@ -73,6 +77,9 @@ internal static class SapGuiMembers
 	internal const string SEND_V_KEY = "SendVKey";
 	internal const string IS_V_KEY_ALLOWED = "IsVKeyAllowed";
 	internal const string MAXIMIZE = "Maximize";
+	internal const string ICONIFY = "Iconify";
+	internal const string RESTORE = "Restore";
+	internal const string ICONIC = "Iconic";
 	internal const string CLOSE = "Close";
 	internal const string HARD_COPY_TO_MEMORY = "HardCopyToMemory";
 	internal const string POPUP_DIALOG_TEXT = "PopupDialogText";

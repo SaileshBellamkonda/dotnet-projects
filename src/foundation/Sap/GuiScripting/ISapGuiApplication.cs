@@ -69,4 +69,46 @@ public interface ISapGuiApplication : IDisposable
 	/// </para>
 	/// </remarks>
 	ISapGuiConnection OpenConnection(string logonEntry);
+
+	/// <summary>
+	/// Opens a connection to an SAP system that has no SAP Logon entry.
+	/// </summary>
+	/// <param name="connectionString">
+	/// The SAP connection string, for example <c>/H/sap.example.com/S/3200</c> for the application server with instance number 00, or
+	/// <c>/M/msg.example.com/S/3600/G/PUBLIC</c> for a logon group of a message server.
+	/// </param>
+	/// <returns>The new connection, at the logon screen.</returns>
+	/// <remarks>
+	/// <para>
+	/// The call waits until the connection is established and does not add an entry to SAP Logon. When SAP GUI cannot open it, the call raises a
+	/// <see cref="SapGuiLogonException"/> that carries the connection error text. SAP Logon must already be running.
+	/// </para>
+	/// </remarks>
+	ISapGuiConnection OpenConnectionByConnectionString(string connectionString);
+
+	/// <summary>
+	/// Opens a connection through an SAP Logon entry and logs on.
+	/// </summary>
+	/// <param name="logonEntry">The text of the SAP Logon entry.</param>
+	/// <param name="request">The credentials and options.</param>
+	/// <returns>The logged-on session. It is released with the application; <see cref="ISapGuiSession.Logoff"/> ends it.</returns>
+	/// <remarks>
+	/// <para>
+	/// The logon is done as <see cref="ISapGuiSession.Logon"/> describes. When it fails, the new connection is closed again.
+	/// </para>
+	/// </remarks>
+	ISapGuiSession Logon(string logonEntry, SapGuiLogonRequest request);
+
+	/// <summary>
+	/// Opens a connection from an SAP connection string and logs on.
+	/// </summary>
+	/// <param name="connectionString">The SAP connection string; see <see cref="OpenConnectionByConnectionString"/>.</param>
+	/// <param name="request">The credentials and options.</param>
+	/// <returns>The logged-on session. It is released with the application; <see cref="ISapGuiSession.Logoff"/> ends it.</returns>
+	/// <remarks>
+	/// <para>
+	/// The logon is done as <see cref="ISapGuiSession.Logon"/> describes. When it fails, the new connection is closed again.
+	/// </para>
+	/// </remarks>
+	ISapGuiSession LogonByConnectionString(string connectionString, SapGuiLogonRequest request);
 }

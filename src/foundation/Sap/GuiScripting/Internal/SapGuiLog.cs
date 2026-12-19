@@ -81,6 +81,16 @@ internal static partial class SapGuiLog
 	[LoggerMessage(LogLevel.Information, "Creating an additional session.")]
 	internal static partial void SessionCreating(ILogger logger);
 
+	/// <summary>Logs that a connection is being closed.</summary>
+	/// <param name="logger">The logger.</param>
+	[LoggerMessage(LogLevel.Information, "Closing a connection.")]
+	internal static partial void ConnectionClosing(ILogger logger);
+
+	/// <summary>Logs that a session is being closed.</summary>
+	/// <param name="logger">The logger.</param>
+	[LoggerMessage(LogLevel.Information, "Closing a session.")]
+	internal static partial void SessionClosing(ILogger logger);
+
 	/// <summary>Logs that the STA dispatcher thread started.</summary>
 	/// <param name="logger">The logger.</param>
 	[LoggerMessage(LogLevel.Debug, "The SAP GUI STA dispatcher thread started.")]

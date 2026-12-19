@@ -34,6 +34,15 @@ internal class SapGuiWindow : SapGuiComponent, ISapGuiWindow
 	public void Maximize() => Dispatcher.Invoke(ComObject, SapGuiMembers.MAXIMIZE);
 
 	/// <inheritdoc />
+	public bool IsIconified => Dispatcher.GetBoolean(ComObject, SapGuiMembers.ICONIC);
+
+	/// <inheritdoc />
+	public void Iconify() => Dispatcher.Invoke(ComObject, SapGuiMembers.ICONIFY);
+
+	/// <inheritdoc />
+	public void Restore() => Dispatcher.Invoke(ComObject, SapGuiMembers.RESTORE);
+
+	/// <inheritdoc />
 	public void Close() => Dispatcher.Invoke(ComObject, SapGuiMembers.CLOSE);
 
 	/// <inheritdoc />
@@ -44,12 +53,29 @@ internal class SapGuiWindow : SapGuiComponent, ISapGuiWindow
 			throw new ArgumentOutOfRangeException(nameof(format), format, "The image format is not defined.");
 		}
 
-		return Dispatcher.Invoke(ComObject, SapGuiMembers.HARD_COPY_TO_MEMORY, (int)format) switch
+		// A minimized window renders as a blank image.
+		bool iconified = IsIconified;
+		if (iconified)
 		{
-			byte[] bytes => bytes,
-			Array array => [.. array.Cast<object>().Select(static item => Convert.ToByte(item, CultureInfo.InvariantCulture))],
-			_ => throw new SapGuiException("SAP GUI returned no image data.") { MemberName = SapGuiMembers.HARD_COPY_TO_MEMORY },
-		};
+			Restore();
+		}
+
+		try
+		{
+			return Dispatcher.Invoke(ComObject, SapGuiMembers.HARD_COPY_TO_MEMORY, (int)format) switch
+			{
+				byte[] bytes => bytes,
+				Array array => [.. array.Cast<object>().Select(static item => Convert.ToByte(item, CultureInfo.InvariantCulture))],
+				_ => throw new SapGuiException("SAP GUI returned no image data.") { MemberName = SapGuiMembers.HARD_COPY_TO_MEMORY },
+			};
+		}
+		finally
+		{
+			if (iconified)
+			{
+				Iconify();
+			}
+		}
 	}
 
 	/// <summary>
@@ -71,7 +97,14 @@ internal class SapGuiWindow : SapGuiComponent, ISapGuiWindow
 		session.WaitReady();
 	}
 
-	private static bool IsKeyAllowed(IComDispatcher dispatcher, object window, SapGuiVKey key)
+	/// <summary>
+	/// Determines whether a window currently allows a virtual key.
+	/// </summary>
+	/// <param name="dispatcher">The dispatcher.</param>
+	/// <param name="window">The window COM object.</param>
+	/// <param name="key">The key to test.</param>
+	/// <returns><see langword="true"/> when the key is allowed; otherwise, <see langword="false"/>.</returns>
+	internal static bool IsKeyAllowed(IComDispatcher dispatcher, object window, SapGuiVKey key)
 	{
 		object? allowed = dispatcher.Invoke(window, SapGuiMembers.IS_V_KEY_ALLOWED, (int)key);
 		return allowed is not null && Convert.ToBoolean(allowed, CultureInfo.InvariantCulture);
