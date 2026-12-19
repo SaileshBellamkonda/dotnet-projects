@@ -35,7 +35,7 @@ public static partial class EndpointContractScenarios
 		new("WriteGate_IsAskedOncePerOperation_WithAllIntents", "The write gate is asked once, with every intent of the operation.", GateOnceAsync),
 		new("DryRun_ReturnsPlannedText_AndTouchesNothing", "A dry run returns the planned text, runs no work and sends nothing.", DryRunAsync),
 		new("ReadOperation_IsPolicyChecked_OnItsSummary", "A read is judged by the command policy on its summary.", ReadPolicyAsync),
-		new("Audit_RecordsStartedThenSucceeded_WithTheOperationName", "A fail-closed host records that an operation started and then how it ended, with its name, access and protocol.", AuditRecordsAsync),
+		new("Audit_RecordsStartedThenSucceeded_WithProtocolOperationAndAccess", "A fail-closed host records that an operation started and then how it ended, and records a refused one, each with its protocol, operation name and access.", AuditRecordsAsync),
 		new("Audit_FailClosed_RefusesWhenTheSinkFails", "A fail-closed host refuses an operation that it cannot record, before anything is sent.", AuditFailClosedAsync),
 		new("Audit_NeverContainsPayloadOrSecrets", "No audit event holds a credential or a result.", AuditSecretsAsync),
 		new("Span_HasTheCatalogAttributes_AndOnlyTheirClosedValues", "An operation has one span with the attributes of the catalog and no other.", SpanAsync),

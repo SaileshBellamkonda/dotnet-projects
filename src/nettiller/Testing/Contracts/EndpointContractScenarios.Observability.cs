@@ -27,10 +27,25 @@ public static partial class EndpointContractScenarios
 
 		List<AuditEvent> events = EventsOf(harness, harness.WriteSpec);
 		ContractCheck.Equal("Started,Succeeded", string.Join(',', events.Select(static auditEvent => auditEvent.Outcome)), "The outcomes of the audit events of the operation");
-		ContractCheck.True(
-			events.TrueForAll(auditEvent => auditEvent.Access == harness.WriteSpec.Access && auditEvent.Protocol == request.Descriptor.Key && auditEvent.Kind == DeviceOperationKind.Management),
-			"An audit event does not carry the kind, access and protocol of the operation.");
+		ContractCheck.True(events[0].Sequence < events[1].Sequence, "The events are not numbered in the order they happened.");
+		AssertTyped(events, harness.WriteSpec, request);
+
+		harness.Sinks.PolicyVerdict = RecordingVerdict.Deny;
+		DeviceEndpointRequest refused = harness.NewRequest(NewHost());
+		_ = await ContractCheck.ThrowsAnyAsync(() => RunAsync(harness, harness.FailClosedRunner, harness.ControlSpec, cancellationToken, refused), "The refused operation").ConfigureAwait(false);
+
+		List<AuditEvent> denials = [.. EventsOf(harness, harness.ControlSpec).Where(static auditEvent => auditEvent.Outcome == AuditOutcome.Denied)];
+		ContractCheck.Equal(1, denials.Count, "The Denied events of the refused operation");
+		ContractCheck.Equal(RecordingSinks.DENIED_CODE, denials[0].ReasonCode, "The reason code of the denial");
+		AssertTyped(denials, harness.ControlSpec, refused);
 	}
+
+	// Every event names the operation: its protocol, its name and the access it asks for.
+	private static void AssertTyped(List<AuditEvent> events, DeviceOperationSpec spec, DeviceEndpointRequest request) =>
+		ContractCheck.True(
+			events.Select(static auditEvent => (auditEvent.Kind, auditEvent.Protocol, auditEvent.OperationName, auditEvent.Access))
+				.SequenceEqual(Enumerable.Repeat<(DeviceOperationKind, string?, string?, DeviceOperationAccess?)>((DeviceOperationKind.Management, request.Descriptor.Key, spec.Name, spec.Access), events.Count)),
+			"An audit event does not carry the kind, protocol, operation name and access of the operation.");
 
 	private static async Task AuditFailClosedAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)
 	{

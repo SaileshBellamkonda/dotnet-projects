@@ -63,7 +63,7 @@ public abstract class EndpointContractTests
 	public Task ReadOperation_IsPolicyChecked_OnItsSummary() => RunAsync(nameof(ReadOperation_IsPolicyChecked_OnItsSummary));
 
 	[Fact]
-	public Task Audit_RecordsStartedThenSucceeded_WithTheOperationName() => RunAsync(nameof(Audit_RecordsStartedThenSucceeded_WithTheOperationName));
+	public Task Audit_RecordsStartedThenSucceeded_WithProtocolOperationAndAccess() => RunAsync(nameof(Audit_RecordsStartedThenSucceeded_WithProtocolOperationAndAccess));
 
 	[Fact]
 	public Task Audit_FailClosed_RefusesWhenTheSinkFails() => RunAsync(nameof(Audit_FailClosed_RefusesWhenTheSinkFails));

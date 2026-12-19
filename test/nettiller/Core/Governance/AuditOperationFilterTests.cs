@@ -78,6 +78,31 @@ public sealed partial class AuditOperationFilterTests
 	#region One event for every kind and every end
 
 	/// <summary>
+	/// Verifies that the event of a typed operation carries its protocol, operation name and access, and that the event of a command-line call carries none of the three.
+	/// </summary>
+	[Fact]
+	public async Task InvokeAsync_CopiesTheProtocolOperationNameAndAccess_OfATypedOperationOnly()
+	{
+		// Arrange
+		RecordingAuditSink sink = new();
+		AuditOperationFilter filter = Filter(sink);
+		DeviceOperationContext typed = new(DeviceOperationKind.Management, "device.example.com", 830, "linux", "cmdb-9")
+		{
+			Protocol = "echo",
+			OperationName = "config.set",
+			Access = DeviceOperationAccess.Write,
+		};
+
+		// Act
+		_ = await InvokeAsync(filter, typed);
+		_ = await InvokeAsync(filter, ContextOf());
+
+		// Assert
+		(string? Protocol, string? OperationName, DeviceOperationAccess? Access)[] expected = [("echo", "config.set", DeviceOperationAccess.Write), (null, null, null)];
+		Assert.Equal(expected, sink.Events.Select(static auditEvent => (auditEvent.Protocol, auditEvent.OperationName, auditEvent.Access)));
+	}
+
+	/// <summary>
 	/// Verifies, for every kind of operation, that a success returns the result of the operation unchanged and writes exactly one event: the kind and the fields of the context, the start of the operation as the time, the
 	/// time the operation took as the duration, the outcome Succeeded and no classification.
 	/// </summary>

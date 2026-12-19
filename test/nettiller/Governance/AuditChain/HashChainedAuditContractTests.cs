@@ -63,6 +63,8 @@ public sealed class HashChainedAuditContractTests
 			await _destination.DisposeAsync();
 		}
 
+		private static string? Optional(JsonElement root, string name) => root.TryGetProperty(name, out JsonElement value) ? value.GetString() : null;
+
 		private static AuditEvent Read(string line)
 		{
 			using JsonDocument document = JsonDocument.Parse(line);
@@ -85,6 +87,11 @@ public sealed class HashChainedAuditContractTests
 				Actor = root.GetProperty("actor").GetString(),
 				ReasonCode = root.GetProperty("reasonCode").GetString(),
 				Duration = TimeSpan.FromTicks(root.GetProperty("durationTicks").GetInt64()),
+
+				// Only a record of a typed operation has these members.
+				Protocol = Optional(root, "protocol"),
+				OperationName = Optional(root, "operationName"),
+				Access = Optional(root, "access") is { } access ? Enum.Parse<DeviceOperationAccess>(access) : null,
 			};
 		}
 	}
