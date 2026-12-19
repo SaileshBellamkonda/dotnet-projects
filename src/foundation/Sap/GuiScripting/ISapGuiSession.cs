@@ -256,6 +256,16 @@ public interface ISapGuiSession : IDisposable
 		where T : class, ISapGuiComponent;
 
 	/// <summary>
+	/// Finds every component of a type below a container.
+	/// </summary>
+	/// <typeparam name="T">The typed interface of the components to return; <see cref="ISapGuiComponent"/> for all of them.</typeparam>
+	/// <param name="name">The name that a component must have, such as <c>RSYST-BNAME</c>, compared without regard to case; <see langword="null"/> for any name.</param>
+	/// <param name="rootId">The ID of the container to search; the whole main window by default, which includes docked controls such as a grid beside the user area.</param>
+	/// <returns>The components, each container before its children; empty when none matches.</returns>
+	IReadOnlyList<T> FindAll<T>(string? name = null, string rootId = "wnd[0]")
+		where T : class, ISapGuiComponent;
+
+	/// <summary>
 	/// Gets the popup that is currently open.
 	/// </summary>
 	/// <returns>The popup, or <see langword="null"/> when the active window is the main window.</returns>

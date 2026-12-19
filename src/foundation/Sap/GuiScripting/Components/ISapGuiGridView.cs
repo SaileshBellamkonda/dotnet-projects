@@ -107,4 +107,40 @@ public interface ISapGuiGridView : ISapGuiComponent
 	/// </summary>
 	/// <param name="functionCode">The function code of the entry.</param>
 	void SelectContextMenuItem(string functionCode);
+
+	/// <summary>
+	/// Determines whether a cell accepts input.
+	/// </summary>
+	/// <param name="row">The zero-based row index.</param>
+	/// <param name="column">The column name.</param>
+	/// <returns><see langword="true"/> when the cell can be changed; otherwise, <see langword="false"/>.</returns>
+	bool IsCellChangeable(int row, string column);
+
+	/// <summary>
+	/// Determines whether the check box in a cell is checked.
+	/// </summary>
+	/// <param name="row">The zero-based row index.</param>
+	/// <param name="column">The column name.</param>
+	/// <returns><see langword="true"/> when it is checked; otherwise, <see langword="false"/>.</returns>
+	bool IsCheckBoxChecked(int row, string column);
+
+	/// <summary>
+	/// Checks or clears the check box in a cell.
+	/// </summary>
+	/// <param name="row">The zero-based row index.</param>
+	/// <param name="column">The column name.</param>
+	/// <param name="isChecked"><see langword="true"/> to check the box.</param>
+	void SetCheckBox(int row, string column, bool isChecked);
+
+	/// <summary>
+	/// Presses the button in a cell.
+	/// </summary>
+	/// <param name="row">The zero-based row index.</param>
+	/// <param name="column">The column name.</param>
+	void PressCellButton(int row, string column);
+
+	/// <summary>
+	/// Selects all rows and columns.
+	/// </summary>
+	void SelectAll();
 }

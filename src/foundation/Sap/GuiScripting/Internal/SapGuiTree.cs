@@ -64,6 +64,42 @@ internal sealed class SapGuiTree : SapGuiComponent, ISapGuiTree
 	/// <inheritdoc />
 	public void DoubleClickNode(string nodeKey) => InvokeNodeAction(SapGuiMembers.DOUBLE_CLICK_NODE, nodeKey);
 
+	/// <inheritdoc />
+	public IReadOnlyList<string> GetColumnNames() => Dispatcher.ReadStrings(Dispatcher.Invoke(ComObject, SapGuiMembers.GET_COLUMN_NAMES));
+
+	/// <inheritdoc />
+	public void SelectItem(string nodeKey, string itemName) => InvokeItemAction(SapGuiMembers.SELECT_ITEM, nodeKey, itemName);
+
+	/// <inheritdoc />
+	public void DoubleClickItem(string nodeKey, string itemName) => InvokeItemAction(SapGuiMembers.DOUBLE_CLICK_ITEM, nodeKey, itemName);
+
+	/// <inheritdoc />
+	public void PressItemButton(string nodeKey, string itemName) => InvokeItemAction(SapGuiMembers.PRESS_BUTTON, nodeKey, itemName);
+
+	/// <inheritdoc />
+	public void ClickItemLink(string nodeKey, string itemName) => InvokeItemAction(SapGuiMembers.CLICK_LINK, nodeKey, itemName);
+
+	/// <inheritdoc />
+	public bool IsItemChecked(string nodeKey, string itemName)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(nodeKey);
+		ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
+
+		return Convert.ToBoolean(Dispatcher.Invoke(ComObject, SapGuiMembers.GET_CHECK_BOX_STATE, nodeKey, itemName), CultureInfo.InvariantCulture);
+	}
+
+	/// <inheritdoc />
+	public void SetItemChecked(string nodeKey, string itemName, bool isChecked) => InvokeItemAction(SapGuiMembers.CHANGE_CHECK_BOX, nodeKey, itemName, isChecked);
+
+	private void InvokeItemAction(string member, string nodeKey, string itemName, params object[] arguments)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(nodeKey);
+		ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
+
+		Dispatcher.Invoke(ComObject, member, [nodeKey, itemName, .. arguments]);
+		WaitReady();
+	}
+
 	private void InvokeNodeAction(string member, string nodeKey)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(nodeKey);

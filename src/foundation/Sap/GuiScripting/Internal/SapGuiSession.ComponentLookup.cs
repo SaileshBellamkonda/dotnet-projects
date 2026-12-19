@@ -127,16 +127,65 @@ internal sealed partial class SapGuiSession
 		throw new SapGuiComponentNotFoundException($"No {typeof(T).Name} with the label '{label}' was found.") { ComponentId = USER_AREA_ID };
 	}
 
+	/// <inheritdoc />
+	public IReadOnlyList<T> FindAll<T>(string? name = null, string rootId = MAIN_WINDOW_ID)
+		where T : class, ISapGuiComponent
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(rootId);
+		ThrowIfDisposed();
+
+		object root = Acquire(rootId);
+		List<object> descendants = [];
+		List<T> matches = [];
+		try
+		{
+			CollectDescendants(root, descendants);
+			foreach (object com in descendants.ToArray())
+			{
+				if (name is not null && !string.Equals(Context.Dispatcher.GetString(com, SapGuiMembers.NAME), name, StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+
+				if (Wrap(com) is T typed)
+				{
+					descendants.Remove(com);
+					Track(com);
+					matches.Add(typed);
+				}
+			}
+		}
+		finally
+		{
+			Context.Dispatcher.ReleaseAll(descendants);
+		}
+
+		return matches;
+	}
+
 	private void CollectDescendants(object container, List<object> found)
 	{
 		List<object> children = Context.Dispatcher.GetChildren(container);
+
+		// The children are listed before the recursion so that the caller releases them even when a lower level fails.
+		int position = found.Count;
 		found.AddRange(children);
 		foreach (object child in children)
 		{
-			if (Context.Dispatcher.GetBoolean(child, SapGuiMembers.CONTAINER_TYPE))
+			position++;
+			if (!Context.Dispatcher.GetBoolean(child, SapGuiMembers.CONTAINER_TYPE))
 			{
-				CollectDescendants(child, found);
+				continue;
 			}
+
+			int end = found.Count;
+			CollectDescendants(child, found);
+
+			// Move the descendants directly behind their container.
+			List<object> below = found.GetRange(end, found.Count - end);
+			found.RemoveRange(end, below.Count);
+			found.InsertRange(position, below);
+			position += below.Count;
 		}
 	}
 
