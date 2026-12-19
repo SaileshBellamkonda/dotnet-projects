@@ -55,7 +55,7 @@ internal class SapGuiComponent : ISapGuiComponent
 	public bool IsChangeable => Dispatcher.GetBoolean(ComObject, SapGuiMembers.CHANGEABLE);
 
 	/// <summary>Gets the wrapped COM object.</summary>
-	internal object ComObject { get; }
+	internal object ComObject { get; private protected set; }
 
 	/// <summary>Gets the session that tracks the COM object.</summary>
 	protected SapGuiSession Session { get; }

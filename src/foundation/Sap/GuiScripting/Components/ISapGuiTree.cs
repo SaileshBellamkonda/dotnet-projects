@@ -72,4 +72,54 @@ public interface ISapGuiTree : ISapGuiComponent
 	/// </summary>
 	/// <param name="nodeKey">The node key.</param>
 	void DoubleClickNode(string nodeKey);
+
+	/// <summary>
+	/// Gets the names of the columns of a column tree.
+	/// </summary>
+	/// <returns>The names, which are the item names that the item members take.</returns>
+	IReadOnlyList<string> GetColumnNames();
+
+	/// <summary>
+	/// Selects one item of a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The item (column) name.</param>
+	void SelectItem(string nodeKey, string itemName);
+
+	/// <summary>
+	/// Double-clicks one item of a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The item (column) name.</param>
+	void DoubleClickItem(string nodeKey, string itemName);
+
+	/// <summary>
+	/// Presses the button of an item.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The item (column) name.</param>
+	void PressItemButton(string nodeKey, string itemName);
+
+	/// <summary>
+	/// Clicks the link of an item.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The item (column) name.</param>
+	void ClickItemLink(string nodeKey, string itemName);
+
+	/// <summary>
+	/// Determines whether the check box of an item is checked.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The item (column) name.</param>
+	/// <returns><see langword="true"/> when it is checked; otherwise, <see langword="false"/>.</returns>
+	bool IsItemChecked(string nodeKey, string itemName);
+
+	/// <summary>
+	/// Checks or clears the check box of an item.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The item (column) name.</param>
+	/// <param name="isChecked"><see langword="true"/> to check the box.</param>
+	void SetItemChecked(string nodeKey, string itemName, bool isChecked);
 }

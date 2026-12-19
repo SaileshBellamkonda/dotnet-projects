@@ -68,6 +68,35 @@ session.Logoff();
 - `SapGuiLogonRequest.MultipleLogon` decides what happens when the user is already logged on. The default stops the
   new logon; `EndOtherLogons` ends the other logons and loses their unsaved data.
 
+## Find and read controls
+
+```csharp
+// By the label next to the field, in the logon language.
+session.FindByLabel<ISapGuiTextField>("Material").Text = "100-100";
+
+// Every control of a type below the main window, or only those with a name.
+ISapGuiGridView grid = session.FindAll<ISapGuiGridView>()[0];
+IReadOnlyList<ISapGuiTextField> clients = session.FindAll<ISapGuiTextField>("RSYST-MANDT");
+
+IReadOnlyList<IReadOnlyList<string>> rows = session.FindById<ISapGuiTableControl>(tableId).ReadRows();
+session.FindAll<ISapGuiTabStrip>()[0].SelectTab("Fields");
+```
+
+- Grid views have cell check boxes and buttons; trees have item actions and check boxes; `ISapGuiTextEdit` reads and
+  writes long texts.
+- A tab selection, like every server round-trip, makes the other components that you found stale: find them again. A
+  table control is the exception and stays usable after `ReadRows` and `SelectRow`.
+
+## Popups and errors
+
+- Every failure is a `SapGuiException` or a type derived from it.
+- `session.GetPopup()` gives the open popup. `Cancel()` presses F12, or the dialog's Cancel or No button where F12 is
+  not allowed.
+- When SAP refuses a transaction or command with a message popup, `StartTransaction` and `SendCommand` raise
+  `SapGuiPopupException` and leave the popup open.
+- Set `ConnectTimeout` to wait for an SAP Logon that is still starting:
+  `services.AddSapGuiScripting(options => options.ConnectTimeout = TimeSpan.FromSeconds(30));`
+
 ## Minimized windows
 
 SAP GUI has no headless mode. To keep its windows out of the way, set `IconifyNewWindows`, or call `Iconify()` on a

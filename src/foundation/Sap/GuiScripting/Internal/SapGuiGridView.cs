@@ -161,6 +161,48 @@ internal sealed class SapGuiGridView : SapGuiComponent, ISapGuiGridView
 		WaitReady();
 	}
 
+	/// <inheritdoc />
+	public bool IsCellChangeable(int row, string column) => ReadCellFlag(SapGuiMembers.GET_CELL_CHANGEABLE, row, column);
+
+	/// <inheritdoc />
+	public bool IsCheckBoxChecked(int row, string column) => ReadCellFlag(SapGuiMembers.GET_CELL_CHECK_BOX_CHECKED, row, column);
+
+	/// <inheritdoc />
+	public void SetCheckBox(int row, string column, bool isChecked)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(row);
+		ArgumentException.ThrowIfNullOrWhiteSpace(column);
+
+		Dispatcher.Invoke(ComObject, SapGuiMembers.MODIFY_CHECK_BOX, row, column, isChecked);
+		Dispatcher.Invoke(ComObject, SapGuiMembers.TRIGGER_MODIFIED);
+		WaitReady();
+	}
+
+	/// <inheritdoc />
+	public void PressCellButton(int row, string column)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(row);
+		ArgumentException.ThrowIfNullOrWhiteSpace(column);
+
+		Dispatcher.Invoke(ComObject, SapGuiMembers.PRESS_BUTTON, row, column);
+		WaitReady();
+	}
+
+	/// <inheritdoc />
+	public void SelectAll()
+	{
+		Dispatcher.Invoke(ComObject, SapGuiMembers.SELECT_ALL);
+		WaitReady();
+	}
+
+	private bool ReadCellFlag(string member, int row, string column)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(row);
+		ArgumentException.ThrowIfNullOrWhiteSpace(column);
+
+		return Convert.ToBoolean(Dispatcher.Invoke(ComObject, member, row, column), CultureInfo.InvariantCulture);
+	}
+
 	private void ForEachRow(Func<int, bool> visit)
 	{
 		int total = RowCount;

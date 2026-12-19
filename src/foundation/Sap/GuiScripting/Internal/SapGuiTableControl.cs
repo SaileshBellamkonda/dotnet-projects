@@ -56,14 +56,13 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 		int columnCount = ColumnTitles.Count;
 		List<IReadOnlyList<string>> rows = [];
 
-		SapGuiTableControl current = this;
 		int position = 0;
 		while (position < total)
 		{
-			(int actual, int maximum) = current.ScrollTo(position);
-			current = Resolve(id);
+			(int actual, int maximum) = ScrollTo(position);
+			Refresh(id);
 
-			int visible = current.VisibleRowCount;
+			int visible = VisibleRowCount;
 			if (visible <= 0)
 			{
 				break;
@@ -76,7 +75,7 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 					continue;
 				}
 
-				List<string>? cells = current.TryReadVisibleRow(index, columnCount);
+				List<string>? cells = TryReadVisibleRow(index, columnCount);
 				if (cells is null)
 				{
 					// SAP GUI counts lines behind the last row, which have no cells.
@@ -104,9 +103,9 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 
 		string id = Id;
 		ScrollTo(absoluteRow);
-		SapGuiTableControl current = Resolve(id);
+		Refresh(id);
 
-		object row = Dispatcher.Invoke(current.ComObject, SapGuiMembers.GET_ABSOLUTE_ROW, absoluteRow) ?? throw new SapGuiException($"The table control has no row {absoluteRow}.") { MemberName = SapGuiMembers.GET_ABSOLUTE_ROW };
+		object row = Dispatcher.Invoke(ComObject, SapGuiMembers.GET_ABSOLUTE_ROW, absoluteRow) ?? throw new SapGuiException($"The table control has no row {absoluteRow}.") { MemberName = SapGuiMembers.GET_ABSOLUTE_ROW };
 		try
 		{
 			Dispatcher.SetProperty(row, SapGuiMembers.SELECTED, true);
@@ -121,7 +120,8 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 
 	private int VisibleRowCount => Dispatcher.GetInt32(ComObject, SapGuiMembers.VISIBLE_ROW_COUNT);
 
-	private SapGuiTableControl Resolve(string id) => (SapGuiTableControl)Session.FindById<ISapGuiTableControl>(id);
+	// SAP GUI replaces the table object on every round-trip; the wrapper follows it, so that the caller can keep using the same instance.
+	private void Refresh(string id) => ComObject = ((SapGuiTableControl)Session.FindById<ISapGuiTableControl>(id)).ComObject;
 
 	private (int Position, int Maximum) ScrollTo(int position)
 	{

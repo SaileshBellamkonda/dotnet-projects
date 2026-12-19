@@ -126,6 +126,10 @@ internal static class SapGuiMembers
 	internal const string TRIGGER_MODIFIED = "TriggerModified";
 	internal const string PRESS_TOOLBAR_BUTTON = "PressToolbarButton";
 	internal const string SELECT_CONTEXT_MENU_ITEM = "SelectContextMenuItem";
+	internal const string GET_CELL_CHANGEABLE = "GetCellChangeable";
+	internal const string GET_CELL_CHECK_BOX_CHECKED = "GetCellCheckBoxChecked";
+	internal const string MODIFY_CHECK_BOX = "ModifyCheckBox";
+	internal const string SELECT_ALL = "SelectAll";
 
 	// GuiTableControl
 	internal const string COLUMNS = "Columns";
@@ -146,6 +150,20 @@ internal static class SapGuiMembers
 	internal const string COLLAPSE_NODE = "CollapseNode";
 	internal const string SELECT_NODE = "SelectNode";
 	internal const string DOUBLE_CLICK_NODE = "DoubleClickNode";
+	internal const string GET_COLUMN_NAMES = "GetColumnNames";
+	internal const string SELECT_ITEM = "SelectItem";
+	internal const string DOUBLE_CLICK_ITEM = "DoubleClickItem";
+	internal const string CLICK_LINK = "ClickLink";
+	internal const string GET_CHECK_BOX_STATE = "GetCheckBoxState";
+	internal const string CHANGE_CHECK_BOX = "ChangeCheckbox";
+
+	// GuiTextedit
+	internal const string LINE_COUNT = "LineCount";
+	internal const string GET_LINE_TEXT = "GetLineText";
+	internal const string SET_SELECTION_INDEXES = "SetSelectionIndexes";
+
+	// GuiTabStrip
+	internal const string SELECTED_TAB = "SelectedTab";
 
 	// GuiToolbarControl
 	internal const string BUTTON_COUNT = "ButtonCount";

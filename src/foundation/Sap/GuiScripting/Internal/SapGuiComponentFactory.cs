@@ -19,6 +19,7 @@ internal static class SapGuiComponentFactory
 	private const string GRID_SUB_TYPE = "GridView";
 	private const string TREE_SUB_TYPE = "Tree";
 	private const string TOOLBAR_SUB_TYPE = "Toolbar";
+	private const string TEXT_EDIT_SUB_TYPE = "TextEdit";
 
 	/// <summary>
 	/// Reads the component type of a COM object.
@@ -58,6 +59,7 @@ internal static class SapGuiComponentFactory
 			SapGuiComponentType.RadioButton => new SapGuiRadioButton(session, comObject, type),
 			SapGuiComponentType.CheckBox => new SapGuiCheckBox(session, comObject, type),
 			SapGuiComponentType.TableControl => new SapGuiTableControl(session, comObject, type),
+			SapGuiComponentType.TabStrip => new SapGuiTabStrip(session, comObject, type),
 			SapGuiComponentType.Tab => new SapGuiTab(session, comObject, type),
 			SapGuiComponentType.Menu => new SapGuiMenu(session, comObject, type),
 			SapGuiComponentType.Shell => CreateShell(session, comObject, type),
@@ -120,6 +122,7 @@ internal static class SapGuiComponentFactory
 			_ when string.Equals(subType, GRID_SUB_TYPE, StringComparison.OrdinalIgnoreCase) => new SapGuiGridView(session, comObject, type),
 			_ when string.Equals(subType, TREE_SUB_TYPE, StringComparison.OrdinalIgnoreCase) => new SapGuiTree(session, comObject, type),
 			_ when string.Equals(subType, TOOLBAR_SUB_TYPE, StringComparison.OrdinalIgnoreCase) => new SapGuiToolbarControl(session, comObject, type),
+			_ when string.Equals(subType, TEXT_EDIT_SUB_TYPE, StringComparison.OrdinalIgnoreCase) => new SapGuiTextEdit(session, comObject, type),
 			_ => new SapGuiComponent(session, comObject, type),
 		};
 	}
