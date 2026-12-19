@@ -71,9 +71,9 @@ public sealed record DeviceProbeResult
 	public TimeSpan Duration { get; init; }
 
 	// The result of a connection test that failed: the failure as data, with a message that holds no secret.
-	internal static DeviceProbeResult Failed(Exception failure, string host, int port, string deviceType, TimeSpan duration)
+	internal static DeviceProbeResult Failed(Exception failure, string host, int port, string deviceType, TimeSpan duration, Func<SecretMasker>? secrets = null)
 	{
-		DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.Describe(failure);
+		DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.DescribeMasked(failure, classifier: null, secrets is null ? null : text => secrets().Mask(text));
 		DeviceHostKeyException? hostKey = failure as DeviceHostKeyException;
 		return new DeviceProbeResult
 		{

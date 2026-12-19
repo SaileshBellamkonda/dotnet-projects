@@ -33,7 +33,7 @@ internal sealed partial class NetTillerClient : INetTillerDeviceClient
 
 	private async Task<DeviceSessionLease> RunOpenAsync(DeviceOperationContext context, DeviceTarget target, ResolvedDevice device, DeviceOpenOptions options, CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 
 		// A filter may fail after the continuation returned, or run it more than once: every lease the continuation made is tracked so that none but the returned one outlives the call.
 		List<DeviceSessionLease> made = [];

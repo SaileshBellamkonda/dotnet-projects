@@ -323,7 +323,8 @@ public static class CoreNetTillerServiceCollectionExtensions
 			transport: transport,
 			actorProvider: provider.GetService<IActorProvider>(),
 			writeGate: GovernanceServices.ComposeWriteGate(provider),
-			connectionGuards: provider.GetServices<IConnectionGuard>());
+			connectionGuards: provider.GetServices<IConnectionGuard>(),
+			secretsContributors: key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key));
 	}
 
 	// A keyed domain has its own credential provider and never falls back to the default one, so credentials cannot leak between domains.
@@ -364,7 +365,8 @@ public static class CoreNetTillerServiceCollectionExtensions
 			provider.GetServices<IConnectionGuard>(),
 			failureClassifiers,
 			new ServiceProviderCapabilityRegistry(provider),
-			logger);
+			logger,
+			secretsContributors: key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key));
 
 		return new DeviceOperationRunner(
 			opener,

@@ -122,6 +122,9 @@ public sealed class DeviceOperationContext
 	/// <summary>Gets or sets the session identifier of the endpoint lease of the call, for the span; <see langword="null"/> while the call holds none and for a command-line call.</summary>
 	internal Guid? EndpointSessionId { get; set; }
 
+	/// <summary>Gets or sets what makes the masker of the secrets of an endpoint call, for the text of its failure; <see langword="null"/> for a command-line call.</summary>
+	internal Func<SecretMasker>? FailureSecrets { get; set; }
+
 	/// <summary>Gets the number of command or configuration lines the call carries.</summary>
 	/// <value>Zero for an operation that sends none (a probe, a configuration read, an <see cref="INetTillerClient.ExecuteAsync{T}"/> operation).</value>
 	public int CommandCount { get; }

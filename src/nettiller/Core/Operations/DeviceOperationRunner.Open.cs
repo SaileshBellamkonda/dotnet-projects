@@ -73,6 +73,8 @@ internal sealed partial class DeviceOperationRunner
 		IPayloadRedactor redactor = RedactorFor(endpoint.Protocol);
 		DeviceOperationContext context = CreateContext(endpoint, request.Descriptor.EffectiveTelemetryName, request.Descriptor.NetworkTransport, request.Target.Actor, spec);
 
+		context.FailureSecrets = _opener.SecretsOf(request.Target.Credentials);
+
 		// A refused operation claims no slot and never connects.
 		await GovernAsync(context, spec).ConfigureAwait(false);
 		return await RunPipelineAsync<T>(

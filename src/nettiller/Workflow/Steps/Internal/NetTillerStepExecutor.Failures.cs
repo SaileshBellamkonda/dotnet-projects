@@ -46,8 +46,12 @@ internal sealed partial class NetTillerStepExecutor
 
 		string code = classify?.Invoke(exception) ?? NetTillerFailureMapper.CodeFor(exception, _classifier);
 		NetTillerFailureMapper.FailureData data = NetTillerFailureMapper.DataFor(exception, code, _classifier);
-		return new(code, SafeMessage(NetTillerFailureMapper.MessageFor(exception)), data.Kind, data.IsRetriable, data.Impact);
+		return new(code, SafeMessage(MaskCall(exception, NetTillerFailureMapper.MessageFor(exception))), data.Kind, data.IsRetriable, data.Impact);
 	}
+
+	// A text about a failed call, masked with the secrets of that call, which those of the domain do not include when a credential provider answered with them; the type name when they cannot be read.
+	private static string? MaskCall(Exception? cause, string? text) =>
+		cause is null || text is null ? text : SecretMasker.MaskForFailure(cause, text) ?? cause.GetType().Name;
 
 	// A task that nobody waits for any more must not leave a failure unobserved: the failure is read, and that is all that is done with it.
 	private static void ObserveLaterFault(Task abandoned) =>
@@ -172,7 +176,7 @@ internal sealed partial class NetTillerStepExecutor
 
 		// A device that may hold part of the change is not in the state it was in before: the outcome can be Unknown or RolledBack, never NotNeeded.
 		NetTillerRollbackOutcome outcome = partiallyApplied && rollback == NetTillerRollbackOutcome.NotNeeded ? NetTillerRollbackOutcome.Unknown : rollback;
-		return NetTillerFailure.Create(code, SafeMessage(message), outcome, partiallyApplied, rollbackAttempted, cause?.GetType().FullName);
+		return NetTillerFailure.Create(code, SafeMessage(MaskCall(cause, message)), outcome, partiallyApplied, rollbackAttempted, cause?.GetType().FullName);
 	}
 
 	/// <summary>

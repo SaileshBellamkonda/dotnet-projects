@@ -174,7 +174,7 @@ internal sealed partial class NetTillerClient
 		}
 		catch (Exception ex)
 		{
-			scope?.Failed(ex, _failureClassifier);
+			scope?.Failed(ex, _failureClassifier, context.FailureSecrets);
 			if (lease is not null)
 			{
 				await lease.DisposeAsync().ConfigureAwait(false);

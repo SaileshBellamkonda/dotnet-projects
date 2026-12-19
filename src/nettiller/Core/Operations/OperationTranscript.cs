@@ -110,7 +110,7 @@ internal sealed class OperationTranscript : IAsyncDisposable
 	/// <returns>A task that completes when the event reached the sinks. It does not throw.</returns>
 	internal Task RecordFailureAsync(string operationName, Exception failure, IFailureClassifier? classifier)
 	{
-		Append(TranscriptDirection.Error, _secrets.Mask(DeviceExceptionSanitizer.Describe(failure, classifier).ToString()), correlation: null, operationName);
+		Append(TranscriptDirection.Error, _secrets.Mask(DeviceExceptionSanitizer.DescribeMasked(failure, classifier, _secrets.Mask).ToString()), correlation: null, operationName);
 		return FlushAsync();
 	}
 

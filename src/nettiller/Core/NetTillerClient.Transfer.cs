@@ -52,7 +52,7 @@ internal sealed partial class NetTillerClient
 
 	private async Task<FileTransferResult> RunTransferAsync(DeviceOperationContext context, DeviceTarget target, ResolvedDevice device, FileTransferPlan plan, CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 		if (connection.WriteGate is { } gate && SessionWriteGates.IsMutation(plan.Request))
 		{
 			// The approval filter asks this question before its first hook, so an approver is never asked about an upload that the gate refuses; a refusal still passes through the audit filter, which records the call as denied. A client without an
@@ -157,7 +157,7 @@ internal sealed partial class NetTillerClient
 		}
 		catch (Exception ex)
 		{
-			scope.Failed(ex, _failureClassifier);
+			scope.Failed(ex, _failureClassifier, context.FailureSecrets);
 			if (shell is not null)
 			{
 				await ReleaseAsync(lease!, shell, device.DeviceType).ConfigureAwait(false);

@@ -79,7 +79,7 @@ internal sealed partial class DeviceOperationRunner
 		catch (Exception ex) when (probeFailure is not null && ReferenceEquals(ex, probeFailure))
 		{
 			NetTillerLog.ProbeCompleted(_logger, NetTillerTagValues.DeviceType(endpoint.DeviceType), connected: false, NetTillerTagValues.OutcomeOf(ex));
-			return DeviceProbeResult.Failed(ex, endpoint.Host, endpoint.Port, endpoint.DeviceType, _timeProvider.GetElapsedTime(start)) with { Protocol = endpoint.Protocol };
+			return DeviceProbeResult.Failed(ex, endpoint.Host, endpoint.Port, endpoint.DeviceType, _timeProvider.GetElapsedTime(start), context.FailureSecrets) with { Protocol = endpoint.Protocol };
 		}
 	}
 }

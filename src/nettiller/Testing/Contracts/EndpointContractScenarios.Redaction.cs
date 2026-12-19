@@ -57,8 +57,8 @@ public static partial class EndpointContractScenarios
 		string[] hidden = [.. ownSecrets.OfType<string>(), REQUEST_SECRET, REPLY_SECRET];
 		string echoed = string.Join(' ', ownSecrets.OfType<string>());
 
-		// The work sends and receives the values and then fails. Its message is its own: a package builds the message of an exception from text that holds no secret.
-		DeviceReadException failure = new("failure-fake");
+		// The work sends and receives the values and then fails with a message that repeats the secrets of the call, as a package that quotes the device can.
+		DeviceReadException failure = new($"failure-fake {echoed}");
 		_ = await ContractCheck.ThrowsAsync<DeviceReadException>(
 			() => harness.FailClosedRunner.RunAsync<string>(
 				request,
@@ -72,11 +72,19 @@ public static partial class EndpointContractScenarios
 				},
 				cancellationToken).AsTask(),
 			"The failing operation").ConfigureAwait(false);
+		ContractCheck.True(harness.Sinks.AuditEvents.Count > 0, "Nothing was audited.");
+
+		// The same message fails a connect step, in a one-shot operation and in a connection test.
+		DeviceEndpointRequest unreachable = request with { Reuse = false, Connect = (_, _) => throw new DeviceConnectionException($"failure-fake {echoed}") };
+		_ = await ContractCheck.ThrowsAsync<DeviceConnectionException>(
+			() => RunAsync(harness, harness.FailClosedRunner, harness.ReadSpec, cancellationToken, unreachable), "The operation that cannot connect").ConfigureAwait(false);
+		DeviceProbeResult probe = await ContractCheck.CompletesWithinAsync(
+			harness.Runner.ProbeAsync(unreachable, cancellationToken).AsTask(), _bound, "The connection test", cancellationToken).ConfigureAwait(false);
 
 		harness.Sinks.PolicyVerdict = RecordingVerdict.Deny;
 		Exception refusal = await ContractCheck.ThrowsAnyAsync(() => RunAsync(harness, harness.Runner, harness.ReadSpec, cancellationToken, request), "The refused operation").ConfigureAwait(false);
 
-		List<string?> written = [refusal.ToString()];
+		List<string?> written = [refusal.ToString(), probe.Error];
 		foreach (AuditEvent auditEvent in harness.Sinks.AuditEvents)
 		{
 			written.AddRange(
@@ -92,12 +100,12 @@ public static partial class EndpointContractScenarios
 
 		written.AddRange(harness.Sinks.LogEntries.Select(static entry => entry.Text));
 		written.AddRange(harness.Sinks.Activities.SelectMany(static activity => activity.Tags.Values).Select(static value => value?.ToString()));
+		written.AddRange(harness.Sinks.Measurements.SelectMany(static measurement => measurement.Tags.Values).Select(static value => value?.ToString()));
 
-		ContractCheck.True(harness.Sinks.AuditEvents.Count > 0, "Nothing was audited.");
 		ContractCheck.True(!harness.Capabilities.RecordsTranscripts || harness.Sinks.TranscriptEntries.Count > 0, "Nothing was recorded in the transcript.");
 		ContractCheck.False(
 			hidden.Any(secret => written.Any(text => text?.Contains(secret, StringComparison.Ordinal) == true)),
-			"An audit event, a transcript entry, a log entry, a span attribute or the message of a refusal holds a secret.");
+			"An audit event, a transcript entry, a log entry, a span attribute, a metric tag, the error of a connection test or the message of a refusal holds a secret.");
 	}
 
 	private static async Task RedactedOutputRefusesAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)

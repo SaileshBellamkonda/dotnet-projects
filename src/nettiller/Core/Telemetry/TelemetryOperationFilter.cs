@@ -85,7 +85,12 @@ internal sealed class TelemetryOperationFilter : INetTillerOperationFilter
 		catch (Exception ex)
 		{
 			NoteSession(scope, context);
-			scope.Failed(ex, _classifier);
+			if (context.FailureSecrets is { } secrets)
+			{
+				SecretMasker.NoteFailedCall(ex, secrets);
+			}
+
+			scope.Failed(ex, _classifier, context.FailureSecrets);
 			throw;
 		}
 	}

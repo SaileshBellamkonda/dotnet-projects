@@ -64,6 +64,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	private readonly SecretDecoders _secretDecoders;
 
+	private readonly ISecretsContributor[] _secretsContributors;
+
 	private readonly IActorProvider? _actorProvider;
 
 	private readonly ConnectionGuardChain? _connectionGuards;
@@ -99,7 +101,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		IFailureClassifier? failureClassifier = null,
 		IDeviceCapabilityRegistry? capabilities = null,
 		ILogger? logger = null,
-		EndpointIdentityTracker? identities = null)
+		EndpointIdentityTracker? identities = null,
+		IEnumerable<ISecretsContributor>? secretsContributors = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(pools);
@@ -122,6 +125,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		_transport = transport;
 		_credentialProvider = credentialProvider;
 		_secretDecoders = secretDecoders ?? SecretDecoders.None;
+		_secretsContributors = [.. secretsContributors ?? []];
 		_actorProvider = actorProvider;
 		IConnectionGuard[] guards = [.. connectionGuards ?? []];
 		_connectionGuards = guards.Length == 0 ? null : new ConnectionGuardChain(guards, timeProvider, options.SessionCloseTimeout, logger, failureClassifier, options.GovernanceCallTimeout);
@@ -196,6 +200,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		return new DeviceOperationContext(kind, endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Identity, endpoint.DeviceKey, _serviceKey, endpoint.Protocol, commandCount: 0, ActorResolver.Resolve(request.Target.Actor, _actorProvider))
 		{
 			Protocol = endpoint.Protocol,
+			FailureSecrets = SecretsOf(request.Target.Credentials),
 			TelemetryName = request.Descriptor.EffectiveTelemetryName,
 			NetworkTransport = request.Descriptor.NetworkTransport,
 		};
@@ -232,8 +237,10 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		// The key file of the options signs in the connection that carries a channel; a connect delegate is given credentials, and no file.
 		string? keyPath = source is null && descriptor.Carrier == EndpointCarrier.Channel ? _options.PrivateKeyPath : null;
 		source ??= new DeviceCredentials(_options.Username, _options.Password, _options.PrivilegedModeSecret, _options.PrivateKey, _options.PrivateKeyPassphrase);
+		context.FailureSecrets = SecretsOf(source);
 		CheckCredentials(descriptor, source, keyPath);
 		DeviceCredentials credentials = await EndpointCredentials.ResolveAsync(source, _secretDecoders, cancellationToken).ConfigureAwait(false);
+		context.FailureSecrets = SecretsOf(credentials);
 		string fingerprint = CredentialFingerprints.Of(credentials, keyPath);
 		EndpointPoolKey? poolKey = request.Reuse
 			? new EndpointPoolKey(endpoint.Identity.ToUpperInvariant(), endpoint.Protocol, endpoint.DeviceType, fingerprint, EndpointLeaseKey.GroupOf(request.PoolGroup, descriptor))
@@ -268,7 +275,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		}
 		catch (Exception ex)
 		{
-			scope?.Failed(ex, _failureClassifier);
+			scope?.Failed(ex, _failureClassifier, context.FailureSecrets);
 			if (slot is not null)
 			{
 				await slot.DisposeAsync().ConfigureAwait(false);
@@ -288,6 +295,9 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	/// <summary>Closes the idle connections of the pool. A lease that is disposed afterwards closes its connection.</summary>
 	/// <returns>A task that ends when the idle connections are closed. It does not throw.</returns>
+	// What the text of a failure is masked with before it leaves the process: the secrets of the domain and, when they are known, of the call.
+	internal Func<SecretMasker> SecretsOf(DeviceCredentials? credentials) => SecretMasker.Deferred(_options, _secretsContributors, credentials);
+
 	public ValueTask DisposeAsync() => _pool.DisposeAsync();
 
 	private DeviceEndpointLease Lend(PooledEndpoint pooled, DeviceEndpointRequest request, DeviceCredentials credentials) =>

@@ -570,6 +570,13 @@ code, not data). The rules, as an allow-list:
   exception (an SSH library, a socket, a parser, a `NetTillerException` subclass written by a package or an application)
   is reported by its type name alone; a `SocketException` also by its `SocketError` name. A package subclass still
   gives its classification, not its message.
+- The client and the operation runner also mask the secrets of the credential domain and of the call (from the target,
+  a credential provider or the options) in a trusted message, before it is cut to length, with `***`. This covers their
+  logs, the `error` entry of a transcript and `DeviceProbeResult.Error`; in a session transcript of the command line the
+  secrets of the session itself read `********`, as in the rest of that transcript. When the secrets cannot be read, the
+  message is left out. The exception that the caller gets is not changed: for a text about it that you log or store, use
+  `SecretMasker.MaskForFailure(exception, text)`. The workflow steps and Durable Task activities do this for their
+  failures and logs.
 - `Exception.Data` is never read, and a property that throws is caught.
 - Limits:
 

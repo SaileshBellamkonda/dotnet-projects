@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.NetTiller.Core.Engine;
 
 namespace GoldBull.NetTiller.Core.Telemetry;
@@ -49,6 +51,11 @@ public sealed class SecretMasker
 {
 	/// <summary>The text that replaces a secret: eight asterisks, whatever the length of the secret. A masker of <see cref="ForCredentialDomain"/> writes <c>***</c> instead.</summary>
 	public const string MASK = SecretSet.MASK;
+
+	private const int MAX_FAILURE_CHAIN = 64;
+
+	// The secrets of the calls that failed, by the exception each failed with, so that a layer above the client can mask them in a text about the failure.
+	private static readonly ConditionalWeakTable<Exception, Func<SecretMasker>> _failedCalls = new();
 
 	private readonly SecretSet _secrets;
 
@@ -131,6 +138,61 @@ public sealed class SecretMasker
 	}
 
 	/// <summary>Gets the secrets the masker knows, for a transcript recorder.</summary>
+	// What makes the masker of a call, for a failure of it: built only when something failed. Without credentials it masks the secrets of the domain.
+	internal static Func<SecretMasker> Deferred(NetTillerOptions options, IReadOnlyCollection<ISecretsContributor> contributors, DeviceCredentials? credentials) =>
+		() => credentials is null ? ForCredentialDomain(options, contributors) : ForCall(options, contributors, credentials);
+
+	internal static void NoteFailedCall(Exception failure, Func<SecretMasker> secrets) => _failedCalls.AddOrUpdate(failure, secrets);
+
+	/// <summary>Masks, in a text about the failure of a call, the secrets of that call: those of its credential domain and the credentials it signed in with.</summary>
+	/// <param name="failure">The exception that the call of a NetTiller client or operation runner failed with, or an exception that wraps it.</param>
+	/// <param name="text">The text, such as the message of the exception. It is masked as it is, so mask before you shorten it.</param>
+	/// <returns>The masked text; <paramref name="text"/> itself when no call is known for the failure; <see langword="null"/> when <paramref name="text"/> is, or when the secrets of the call cannot be read, and the text must then be left out.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="failure"/> is <see langword="null"/>.</exception>
+	/// <remarks>The exception itself is not changed: its message can still hold a secret. Use this for a text that leaves the process, such as a log or the recorded outcome of a task.</remarks>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A secret that cannot be read, or a hostile exception chain, leaves the text out instead of replacing the failure that is being reported.")]
+	public static string? MaskForFailure(Exception failure, string? text)
+	{
+		ArgumentNullException.ThrowIfNull(failure);
+
+		try
+		{
+			string? masked = text;
+			Stack<Exception> pending = new();
+			pending.Push(failure);
+			for (int inspected = 0; masked is not null && pending.TryPop(out Exception? current); inspected++)
+			{
+				if (inspected == MAX_FAILURE_CHAIN)
+				{
+					return null;
+				}
+
+				if (_failedCalls.TryGetValue(current, out Func<SecretMasker>? secrets))
+				{
+					masked = secrets().Mask(masked);
+				}
+
+				if (current is AggregateException aggregate)
+				{
+					foreach (Exception member in aggregate.InnerExceptions)
+					{
+						pending.Push(member);
+					}
+				}
+				else if (current.InnerException is { } inner)
+				{
+					pending.Push(inner);
+				}
+			}
+
+			return masked;
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			return null;
+		}
+	}
+
 	internal SecretSet Secrets => _secrets;
 
 	private static List<string?> SecretsOf(DeviceCredentials credentials)

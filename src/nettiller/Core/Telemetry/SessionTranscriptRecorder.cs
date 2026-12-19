@@ -65,6 +65,8 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 
 	private readonly SecretMaskStream _stream;
 
+	private Func<SecretMasker>? _callSecrets;
+
 	private Exception? _lastError;
 
 	private bool _final;
@@ -134,7 +136,9 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 		Guid sessionId = options.SessionId ?? Guid.CreateVersion7(timeProvider.GetUtcNow());
 		TranscriptSessionInfo session = new() { SessionId = sessionId, DeviceType = options.DeviceType.Trim() };
 
-		return await OpenAsync(sink, session, secrets, timeProvider, logger, options.TranscriptRecordsWrites, options.SessionCloseTimeout, cancellationToken).ConfigureAwait(false);
+		SessionTranscriptRecorder recorder = await OpenAsync(sink, session, secrets, timeProvider, logger, options.TranscriptRecordsWrites, options.SessionCloseTimeout, cancellationToken).ConfigureAwait(false);
+		recorder._callSecrets = options.FailureSecrets;
+		return recorder;
 	}
 
 	/// <summary>Opens a transcript in a sink.</summary>
@@ -285,13 +289,20 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 			}
 
 			_lastError = exception;
-			await AppendLockedAsync(TranscriptDirection.Error, DeviceExceptionSanitizer.Describe(exception).ToString()).ConfigureAwait(false);
+			await AppendLockedAsync(TranscriptDirection.Error, DeviceExceptionSanitizer.DescribeMasked(exception, classifier: null, MaskError).ToString()).ConfigureAwait(false);
 			_ = ConsumeFailure();
 		}
 		finally
 		{
 			_ = _gate.Release();
 		}
+	}
+
+	// The message of a failure, masked before it is cut: with the secrets of the session and, when the client gave them, those of the call and its domain.
+	private string MaskError(string message)
+	{
+		string masked = _secrets.Scrub(message);
+		return _callSecrets is null ? masked : _callSecrets().Mask(masked);
 	}
 
 	/// <summary>Ends the transcript: records what is still held back (masked), the close, and disposes the transcript.</summary>

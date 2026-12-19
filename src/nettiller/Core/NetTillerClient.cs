@@ -117,6 +117,8 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 
 	private readonly ConnectionGuardChain? _connectionGuards;
 
+	private readonly ISecretsContributor[] _secretsContributors;
+
 	/// <summary>Initializes a new instance of the <see cref="NetTillerClient"/> class.</summary>
 	/// <param name="options">The options of the credential domain this client serves.</param>
 	/// <param name="serviceKey">The service key of the credential domain, or <see langword="null"/> for the default domain.</param>
@@ -152,6 +154,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 	/// none. When <see cref="NetTillerOptions.GovernanceCallTimeout"/> is set the client puts that bound on each gate
 	/// (<see cref="SessionWriteGates.Bound"/>) before it hands the gate to its sessions.</param>
 	/// <param name="connectionGuards">The guards that decide whether a connection may be made (<see cref="IConnectionGuard"/>), in registration order, or <see langword="null"/> for none. <see cref="NetTillerOptions.GovernanceCallTimeout"/> bounds each decision.</param>
+	/// <param name="secretsContributors">The secrets contributors of the credential domain, whose secrets are masked in the text of a failure, or <see langword="null"/> for none.</param>
 	/// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
 	/// <exception cref="InvalidOperationException"><see cref="NetTillerOptions.RedactCommandOutput"/> is on and a transcript sink was given or <see cref="NetTillerOptions.SessionLogDirectory"/> is set; the message is fixed.</exception>
 	internal NetTillerClient(
@@ -179,7 +182,8 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		TransportDescriptor? transport = null,
 		IActorProvider? actorProvider = null,
 		ISessionWriteGate? writeGate = null,
-		IEnumerable<IConnectionGuard>? connectionGuards = null)
+		IEnumerable<IConnectionGuard>? connectionGuards = null,
+		IEnumerable<ISecretsContributor>? secretsContributors = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(registry);
@@ -198,6 +202,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		}
 
 		_options = options;
+		_secretsContributors = [.. secretsContributors ?? []];
 		_registry = registry;
 		_serviceKey = serviceKey;
 		_sessions = sessions;
@@ -253,6 +258,16 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 	private NetTillerOperationContext ConnectContext(ResolvedDevice device) =>
 		new(device.Host, device.Port, device.DeviceType, device.TransportName, SessionId: null, _serviceKey, device.Transport?.TelemetryName);
 
+	// The options of the session of a call. From here on the call knows what the text of a failure of it is masked with: the secrets of the domain and the credentials it signs in with, wherever they came from.
+	private async ValueTask<DeviceConnectionOptions> ResolveConnectionAsync(DeviceOperationContext context, ResolvedDevice device, DeviceTarget target, CancellationToken cancellationToken)
+	{
+		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		context.FailureSecrets = SecretMasker.Deferred(
+			_options, _secretsContributors, new DeviceCredentials(connection.Username, connection.Password, connection.PrivilegedModeSecret, connection.PrivateKey, connection.PrivateKeyPassphrase));
+		connection.FailureSecrets = context.FailureSecrets;
+		return connection;
+	}
+
 	private async Task<T> RunAsync<T>(
 		DeviceOperationContext context,
 		DeviceTarget target,
@@ -261,7 +276,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		Func<DeviceSession, CancellationToken, Task<T>> body,
 		CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 		return await _pipeline.RunAsync<T>(
 			context,
 			token => new ValueTask<T>(OpenAndRunAsync(context, device, connection, enable, body, token)),

@@ -189,7 +189,7 @@ internal sealed partial class NetTillerClient
 	// The probe of a target that has passed the checks of TestConnectionAsync.
 	private async Task<DeviceProbeResult> TestConnectionCoreAsync(DeviceTarget target, ResolvedDevice device, DeviceOperationContext context, CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 		long start = _timeProvider.GetTimestamp();
 
 		// The failure of the probe travels through the filters as the exception it is, so that they and the telemetry see it; only an exception that the probe itself raised is turned into data here.
@@ -219,7 +219,7 @@ internal sealed partial class NetTillerClient
 				NetTillerLog.ProbeCompleted(_logger, NetTillerTagValues.DeviceType(device.DeviceType), connected: false, NetTillerTagValues.OutcomeOf(ex));
 			}
 
-			return DeviceProbeResult.Failed(ex, device.Host, device.Port, device.DeviceType, _timeProvider.GetElapsedTime(start));
+			return DeviceProbeResult.Failed(ex, device.Host, device.Port, device.DeviceType, _timeProvider.GetElapsedTime(start), context.FailureSecrets);
 		}
 	}
 

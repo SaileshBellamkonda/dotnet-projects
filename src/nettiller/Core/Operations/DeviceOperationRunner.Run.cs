@@ -24,6 +24,7 @@ internal sealed partial class DeviceOperationRunner
 
 		DeviceOperationContext context = CreateContext(lease.Endpoint, lease.TelemetryName, lease.NetworkTransport, lease.TargetActor, spec);
 		context.EndpointSessionId = lease.SessionId;
+		context.FailureSecrets = _opener.SecretsOf(lease.Credentials);
 		await GovernAsync(context, spec).ConfigureAwait(false);
 		return await RunPipelineAsync<T>(context, spec, token => WorkAsync(context, lease, work, token), cancellationToken).ConfigureAwait(false);
 	}
