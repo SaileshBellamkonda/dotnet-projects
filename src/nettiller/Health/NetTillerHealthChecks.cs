@@ -12,7 +12,8 @@ namespace GoldBull.NetTiller.Health;
 /// <para>
 /// <b>Checks.</b> <see cref="ENGINE_NAME"/> says whether the engine can still run an operation (<see cref="LIVE_TAG"/> and <see cref="READY_TAG"/>); <see cref="POOL_NAME"/>, <see cref="LEASES_NAME"/> and
 /// <see cref="CLOSES_NAME"/> grade the session pool, the device slots and the session closes of the whole process (<see cref="READY_TAG"/>); <see cref="DOMAIN_NAME"/> followed by <c>-</c> and the credential domain
-/// grades one domain (<see cref="READY_TAG"/>). A liveness probe maps the checks tagged <see cref="LIVE_TAG"/>, a readiness probe those tagged <see cref="READY_TAG"/>. Thresholds are in
+/// grades one domain (<see cref="READY_TAG"/>); <see cref="PROTOCOL_NAME"/> followed by <c>-</c> and the key of an endpoint protocol grades the calls of the operation runner to that protocol (<see cref="READY_TAG"/>, see
+/// <see cref="CreateProtocolRegistrations"/>). A liveness probe maps the checks tagged <see cref="LIVE_TAG"/>, a readiness probe those tagged <see cref="READY_TAG"/>. Thresholds are in
 /// <see cref="NetTillerHealthOptions"/>.
 /// </para>
 /// <para>
@@ -56,6 +57,10 @@ public static class NetTillerHealthChecks
 	/// <summary>The start of the name of the check of a credential domain; the name of the domain follows after a hyphen.</summary>
 	public const string DOMAIN_NAME = "nettiller-domain";
 
+	/// <summary>The start of the name of the check of an endpoint protocol; the key of the protocol follows after a hyphen.</summary>
+	[Experimental("GBNP0003", Message = "The per-protocol health is experimental: no protocol package feeds it yet and it may change in a minor release.")]
+	public const string PROTOCOL_NAME = "nettiller-protocol";
+
 	/// <summary>Creates the registrations of the NetTiller health checks: the four checks of the process and one check for each credential domain.</summary>
 	/// <param name="credentialDomains">
 	/// The credential domains to check: the service key of each <c>AddNetTiller</c> registration, and <see langword="null"/> for the default registration. <see langword="null"/> checks the default domain only.
@@ -89,6 +94,57 @@ public static class NetTillerHealthChecks
 					provider => provider.GetKeyedService<NetTillerDomainHealthCheck>(bound) ?? (IHealthCheck)NetTillerMissingHealthCheck.Instance,
 					failureStatus,
 					[READY_TAG]));
+			}
+		}
+
+		return registrations;
+	}
+
+	/// <summary>Creates the registrations of the checks of the endpoint protocols: one for each protocol that a registry lists.</summary>
+	/// <param name="registries">The registries of the endpoint protocols, one for each credential domain that has any. A protocol that several of them list gets one check, because its counts are those of the process.</param>
+	/// <param name="failureStatus">The status that an unhealthy result is reported as, or <see langword="null"/> for <see cref="HealthStatus.Unhealthy"/>.</param>
+	/// <returns>The registrations, with unique names.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="registries"/> or one of them is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// The registries exist only once the container is built, so add the registrations where the health check options are configured:
+	/// </para>
+	/// <code>
+	/// services.AddOptions&lt;HealthCheckServiceOptions&gt;().Configure&lt;IDeviceEndpointRegistry&gt;(static (checks, registry) =&gt;
+	/// {
+	///     foreach (HealthCheckRegistration registration in NetTillerHealthChecks.CreateProtocolRegistrations([registry]))
+	///     {
+	///         checks.Registrations.Add(registration);
+	///     }
+	/// });
+	/// </code>
+	/// <para>
+	/// The services behind them are those of <see cref="NetTillerHealthChecksBuilderExtensions.AddHealthChecks"/>; without them a check reports the failure status and says what to add.
+	/// </para>
+	/// </remarks>
+	[Experimental("GBNP0003", Message = "The per-protocol health is experimental: no protocol package feeds it yet and it may change in a minor release.")]
+	public static IReadOnlyList<HealthCheckRegistration> CreateProtocolRegistrations(IEnumerable<IDeviceEndpointRegistry> registries, HealthStatus? failureStatus = null)
+	{
+		ArgumentNullException.ThrowIfNull(registries);
+
+		List<HealthCheckRegistration> registrations = [];
+		HashSet<string> seen = new(StringComparer.Ordinal);
+		foreach (IDeviceEndpointRegistry registry in registries)
+		{
+			ArgumentNullException.ThrowIfNull(registry, nameof(registries));
+			foreach (DeviceEndpointDescriptor descriptor in registry.Descriptors)
+			{
+				string protocol = descriptor.Key;
+				if (seen.Add(protocol))
+				{
+					registrations.Add(new HealthCheckRegistration(
+						$"{PROTOCOL_NAME}-{protocol}",
+						provider => provider.GetService<IHealthSource>() is { } source
+							? new NetTillerProtocolHealthCheck(source, provider.GetRequiredService<IOptionsMonitor<NetTillerHealthOptions>>(), protocol)
+							: (IHealthCheck)NetTillerMissingHealthCheck.Instance,
+						failureStatus,
+						[READY_TAG]));
+				}
 			}
 		}
 

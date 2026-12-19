@@ -249,7 +249,9 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			? null
 			: _telemetry.StartOperation(
 				NetTillerOperation.Connect,
-				new NetTillerOperationContext(endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Protocol, SessionId: null, _serviceKey, descriptor.EffectiveTelemetryName, descriptor.NetworkTransport),
+				new NetTillerOperationContext(
+					endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Protocol, SessionId: null, _serviceKey, descriptor.EffectiveTelemetryName, descriptor.NetworkTransport,
+					EndpointProtocol: endpoint.Protocol, ConnectStepOfAnOperation: true),
 				_logger);
 		DeviceLease? slot = null;
 		EndpointSession session;
@@ -298,6 +300,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		string protocol = request.Descriptor.EffectiveTelemetryName;
 		_telemetry.LeaseHeld(deviceType);
 		_telemetry.EndpointOpened(protocol);
+		_telemetry.HealthCounters.Protocols.EndpointOpened(endpoint.Protocol);
 		Action? forget = endpoint.DeviceKey is null ? _identities.Open(endpoint.Host, endpoint.Identity, _logger) : null;
 		return new DeviceEndpointLease(
 			endpoint,
@@ -307,6 +310,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			{
 				_telemetry.LeaseReleased(deviceType);
 				_telemetry.EndpointClosed(protocol);
+				_telemetry.HealthCounters.Protocols.EndpointClosed(endpoint.Protocol);
 				forget?.Invoke();
 				return giveBack(open, reusable);
 			},

@@ -27,6 +27,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// <param name="NetworkTransport">The network transport under the protocol; TCP for every command-line transport.</param>
 /// <param name="OperationName">The name of a typed operation, which is put on the span of a typed operation only.</param>
 /// <param name="Access">The access of a typed operation, which is put on its span and instruments only.</param>
+/// <param name="EndpointProtocol">The key of the endpoint protocol whose health the scope counts in, or <see langword="null"/> for a command-line call.</param>
+/// <param name="ConnectStepOfAnOperation">Whether the scope is the connect step of a one-shot operation of the runner, whose own scope counts the call.</param>
 internal readonly record struct NetTillerOperationContext(
 	string? Host,
 	int Port,
@@ -37,4 +39,6 @@ internal readonly record struct NetTillerOperationContext(
 	string? TelemetryName = null,
 	EndpointNetworkTransport NetworkTransport = EndpointNetworkTransport.Tcp,
 	string? OperationName = null,
-	DeviceOperationAccess Access = DeviceOperationAccess.Unspecified);
+	DeviceOperationAccess Access = DeviceOperationAccess.Unspecified,
+	string? EndpointProtocol = null,
+	bool ConnectStepOfAnOperation = false);

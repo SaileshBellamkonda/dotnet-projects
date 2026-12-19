@@ -270,6 +270,12 @@ internal sealed class NetTillerOperationScope : IDisposable
 
 	private void RecordMetrics(string outcome, TimeSpan elapsed)
 	{
+		// The health of an endpoint protocol: only the scopes of the operation runner name one.
+		if (_context.EndpointProtocol is { } protocol)
+		{
+			_telemetry.HealthCounters.Protocols.Finished(protocol, _operation, outcome, _context.ConnectStepOfAnOperation);
+		}
+
 		if (_operation == NetTillerOperation.Connect)
 		{
 			_telemetry.Metrics.ConnectFinished(_deviceType, outcome, elapsed);

@@ -22,17 +22,38 @@ public sealed class ScriptedSshServerPortTests
 {
 	private const string BANNER = "SSH-2.0-NetTillerScriptedDevice";
 
+	// The candidates of these tests lie below the ephemeral ports of Linux and Windows. The system never offers such a port to a server that asks for a free one, so no server of another test takes a candidate between its choice and its use.
+	private const int FIRST_CANDIDATE = 20000;
+
+	private const int CANDIDATES = 10000;
+
+	private static int _chosen = Environment.ProcessId % CANDIDATES;
+
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	private static ScriptedDevice NoShell() => throw new NotSupportedException("These tests open no shell.");
 
 	private static ScriptedSshServer Construct(Func<int> probe) => new(NoShell, null, probe);
 
+	// A candidate port on which nothing listens, another one at each call.
 	private static int FreePort()
 	{
-		using TcpListener probe = new(IPAddress.Loopback, 0);
-		probe.Start();
-		return ((IPEndPoint)probe.LocalEndpoint).Port;
+		for (int attempt = 0; attempt < CANDIDATES; attempt++)
+		{
+			int port = FIRST_CANDIDATE + (Interlocked.Increment(ref _chosen) % CANDIDATES);
+			try
+			{
+				using TcpListener probe = new(IPAddress.Loopback, port);
+				probe.Start();
+				return port;
+			}
+			catch (SocketException)
+			{
+				// Something else on this computer holds the port.
+			}
+		}
+
+		throw new InvalidOperationException("No candidate port is free.");
 	}
 
 	private static async Task<string> ReadBannerAsync(int port, CancellationToken cancellationToken)
@@ -388,10 +409,11 @@ public sealed class ScriptedSshServerPortTests
 		{
 			Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 			_sockets.Add(socket);
-			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+			int port = FreePort();
+			socket.Bind(new IPEndPoint(IPAddress.Loopback, port));
 			socket.Listen(1);
 
-			return ((IPEndPoint)socket.LocalEndPoint!).Port;
+			return port;
 		}
 
 		public void Dispose()

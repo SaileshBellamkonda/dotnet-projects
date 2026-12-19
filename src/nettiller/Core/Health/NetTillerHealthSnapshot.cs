@@ -88,4 +88,9 @@ public sealed record NetTillerHealthSnapshot
 	/// <summary>Gets the number of pooled sessions that did not answer the health check of a reuse, within the window of the snapshot.</summary>
 	/// <value>A count.</value>
 	public long PoolFailuresWithin { get; init; }
+
+	/// <summary>Gets what the operation runner has done with each endpoint protocol, keyed by the protocol key.</summary>
+	/// <value>Empty while nothing has gone through the runner: the command-line calls are not listed, so the other members say the same with and without this one.</value>
+	[Experimental("GBNP0003", Message = "The per-protocol health is experimental: no protocol package feeds it yet and it may change in a minor release.")]
+	public IReadOnlyDictionary<string, ProtocolHealth> ByProtocol { get; init; } = FrozenDictionary<string, ProtocolHealth>.Empty;
 }

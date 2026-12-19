@@ -88,4 +88,12 @@ public sealed class NetTillerHealthOptions
 	/// <summary>Gets or sets how long a credential domain may go without a success, while it fails, before it is reported unhealthy.</summary>
 	/// <value>From <see cref="DomainDegradedAfter"/> to 30 days; 15 minutes by default.</value>
 	public TimeSpan DomainUnhealthyAfter { get; set; } = TimeSpan.FromMinutes(15);
+
+	/// <summary>Gets or sets how many calls of an endpoint protocol the window needs before the share of failed calls is judged.</summary>
+	/// <value>At least 1; 10 by default. A call is a typed operation, an open or a connection test of the operation runner.</value>
+	public int ProtocolMinimumCalls { get; set; } = 10;
+
+	/// <summary>Gets or sets the share of calls, in percent, at which an endpoint protocol is reported unhealthy.</summary>
+	/// <value>From 1 to 100; 50 by default. The share is the calls of the protocol that failed, of all its calls within the window; a cancellation, a busy device and an unsupported request count in neither.</value>
+	public int ProtocolFailureUnhealthyPercent { get; set; } = 50;
 }

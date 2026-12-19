@@ -72,7 +72,8 @@ internal sealed class TelemetryOperationFilter : INetTillerOperationFilter
 			context.TelemetryName,
 			context.NetworkTransport,
 			context.OperationName,
-			context.Access);
+			context.Access,
+			context.Protocol);
 		using NetTillerOperationScope scope = _telemetry.StartOperation(OperationFor(context.Kind), scopeContext, _logger);
 		try
 		{

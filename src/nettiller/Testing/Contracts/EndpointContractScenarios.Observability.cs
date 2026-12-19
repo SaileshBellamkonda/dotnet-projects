@@ -104,13 +104,14 @@ public static partial class EndpointContractScenarios
 
 	private static async Task HealthAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)
 	{
-		long before = harness.Health.GetSnapshot().ConnectAttempts;
+		DeviceEndpointRequest request = harness.NewRequest(NewHost());
+		long before = harness.Health.GetSnapshot().ByProtocol.TryGetValue(request.Descriptor.Key, out ProtocolHealth? counted) ? counted.Operations : 0;
 
-		_ = await RunAsync(harness, harness.Runner, harness.ReadSpec, cancellationToken).ConfigureAwait(false);
+		_ = await RunAsync(harness, harness.Runner, harness.ReadSpec, cancellationToken, request).ConfigureAwait(false);
 
-		NetTillerHealthSnapshot after = harness.Health.GetSnapshot();
-		ContractCheck.True(after.ConnectAttempts > before, "The operation did not count as a connect attempt.");
-		ContractCheck.True(after.LastSuccessAt is not null, "The operation did not count as a success.");
+		ContractCheck.True(harness.Health.GetSnapshot().ByProtocol.TryGetValue(request.Descriptor.Key, out ProtocolHealth? after), "The health of the host has no counts of the protocol.");
+		ContractCheck.True(after!.Operations > before, "The operation did not count for its protocol.");
+		ContractCheck.True(after.LastSuccess is not null, "The operation did not count as a success of its protocol.");
 	}
 
 	private static async Task FailureKindAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)

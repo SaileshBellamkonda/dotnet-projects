@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the per-protocol health is experimental; NetTiller.Core implements it
+
 namespace GoldBull.NetTiller.Core.Health;
 
 /// <summary>
@@ -177,6 +179,9 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 	/// <value>The counters; one set for the whole process.</value>
 	internal NetTillerLeaseCounters Leases { get; } = new(timeProvider);
 
+	/// <summary>Gets the counts of the endpoint protocols.</summary>
+	internal NetTillerProtocolCounters Protocols { get; } = new(timeProvider);
+
 	/// <summary>Gets the time the counters were created, which is when the telemetry of this process started.</summary>
 	/// <value>A UTC time; the point a credential domain that never succeeded is measured from.</value>
 	internal DateTimeOffset StartedAt { get; } = timeProvider.GetUtcNow();
@@ -237,7 +242,7 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 	/// <remarks>A cancellation is the caller's decision, a busy device is the lease limit working as designed (the lease check reports it), and an unsupported request is the caller's mistake; none of them is a sign that the domain is failing.</remarks>
 	internal void NoteFailure(string? domain, string outcome)
 	{
-		if (outcome is NetTillerTelemetryNames.OUTCOME_CANCELED or NetTillerTelemetryNames.OUTCOME_BUSY or NetTillerTelemetryNames.OUTCOME_UNSUPPORTED)
+		if (!CountsAgainstHealth(outcome))
 		{
 			return;
 		}
@@ -249,6 +254,12 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 			times.Failure = Math.Max(times.Failure, ticks);
 		}
 	}
+
+	/// <summary>Says whether a failure with an outcome is a sign that something is not working, see <see cref="NoteFailure"/>.</summary>
+	/// <param name="outcome">One of the outcomes of <see cref="NetTillerTelemetryNames"/>.</param>
+	/// <returns><see langword="false"/> for a cancellation, a busy device and an unsupported request.</returns>
+	internal static bool CountsAgainstHealth(string outcome) =>
+		outcome is not (NetTillerTelemetryNames.OUTCOME_CANCELED or NetTillerTelemetryNames.OUTCOME_BUSY or NetTillerTelemetryNames.OUTCOME_UNSUPPORTED);
 
 	/// <summary>Reads when a credential domain last succeeded and last failed.</summary>
 	/// <param name="domain">The credential domain (the service key), or <see langword="null"/> for the default domain.</param>
@@ -320,6 +331,7 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 			AbandonedClosesWithin = AbandonedClosesWithin(window),
 			PoolHitsWithin = hits,
 			PoolFailuresWithin = failedReuses,
+			ByProtocol = Protocols.Snapshot(window),
 		};
 	}
 
