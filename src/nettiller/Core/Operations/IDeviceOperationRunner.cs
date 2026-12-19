@@ -20,6 +20,9 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// The runner never repeats a typed write. The work has to observe its token: it is canceled when the caller cancels and when the lease is lost, and the lease is held until the work ends. A failure after
 /// <see cref="DeviceOperationScope.NoteWriteSent"/> is reported with an unknown state of the device, unless the exception states an impact of its own.
 /// </para>
+/// <para>
+/// Each lease it opens has a transcript of its messages where a transcript sink records (<see cref="IOperationTranscript"/>); a transcript that cannot be kept ends the lease. A probe records nothing.
+/// </para>
 /// </remarks>
 [Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 public interface IDeviceOperationRunner

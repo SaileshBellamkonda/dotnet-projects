@@ -45,6 +45,9 @@ public sealed partial class NameBasedPayloadRedactor : IPayloadRedactor
 
 	private const string UNKNOWN_PROTOCOL = "unknown";
 
+	// What the redactor of a protocol returns can be longer than what it was given: a writer escapes a character as up to six.
+	private const int MAX_REDACTED_CHARS = 8 * MAX_INPUT_CHARS;
+
 	private static readonly ConcurrentDictionary<string, bool> _warned = new(StringComparer.Ordinal);
 
 	private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -54,6 +57,8 @@ public sealed partial class NameBasedPayloadRedactor : IPayloadRedactor
 	private readonly SecretMasker _masker;
 
 	private readonly ILogger _logger;
+
+	private readonly int _maxInputChars = MAX_INPUT_CHARS;
 
 	/// <summary>Initializes a new instance of the <see cref="NameBasedPayloadRedactor"/> class.</summary>
 	/// <param name="options">The names to mask. They are read once, here.</param>
@@ -70,6 +75,17 @@ public sealed partial class NameBasedPayloadRedactor : IPayloadRedactor
 		_logger = logger ?? NullLogger.Instance;
 	}
 
+	private NameBasedPayloadRedactor(SecretMasker masker, ILogger logger)
+	{
+		_names = [];
+		_masker = masker;
+		_logger = logger;
+		_maxInputChars = MAX_REDACTED_CHARS;
+	}
+
+	// The masking of secrets alone, over a payload that the redactor of a protocol already returned.
+	internal static NameBasedPayloadRedactor ForSecretsOnly(SecretMasker masker, ILogger logger) => new(masker, logger);
+
 	/// <inheritdoc/>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever goes wrong, the payload is withheld; the input must never come back.")]
 	public OperationPayload Redact(OperationPayload payload, PayloadRedactionContext context)
@@ -80,7 +96,7 @@ public sealed partial class NameBasedPayloadRedactor : IPayloadRedactor
 		string content = payload.Content ?? string.Empty;
 		try
 		{
-			if (content.Length <= MAX_INPUT_CHARS)
+			if (content.Length <= _maxInputChars)
 			{
 				string? redacted = payload.Format switch
 				{
@@ -182,7 +198,7 @@ public sealed partial class NameBasedPayloadRedactor : IPayloadRedactor
 		{
 			DtdProcessing = DtdProcessing.Prohibit,
 			XmlResolver = null,
-			MaxCharactersInDocument = MAX_INPUT_CHARS,
+			MaxCharactersInDocument = _maxInputChars,
 			MaxCharactersFromEntities = 1024,
 		};
 		XmlWriterSettings writerSettings = new() { OmitXmlDeclaration = true, NewLineHandling = NewLineHandling.Entitize };

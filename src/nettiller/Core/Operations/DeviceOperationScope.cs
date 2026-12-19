@@ -15,6 +15,8 @@ public sealed class DeviceOperationScope
 
 	private int _writeSent;
 
+	private IOperationTranscript? _transcript;
+
 	internal DeviceOperationScope(DeviceOperationContext context, DeviceEndpointLease lease, TimeProvider timeProvider, ILogger logger)
 	{
 		ArgumentNullException.ThrowIfNull(context);
@@ -42,6 +44,10 @@ public sealed class DeviceOperationScope
 
 	/// <summary>Gets the logger of the operation.</summary>
 	public ILogger Logger { get; }
+
+	/// <summary>Gets the handle that records the messages of the operation in the transcript of the lease.</summary>
+	/// <value>A handle whose <see cref="IOperationTranscript.IsRecording"/> is <see langword="false"/> when no transcript sink is registered.</value>
+	public IOperationTranscript Transcript => _transcript ??= _lease.Transcript?.For(Context.OperationName!) ?? OperationTranscript.None.Instance;
 
 	internal bool WriteSent => Volatile.Read(ref _writeSent) != 0;
 

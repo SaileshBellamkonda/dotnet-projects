@@ -37,7 +37,7 @@ internal sealed partial class DeviceOperationRunner
 					}
 
 					context.EndpointSessionId = lease.SessionId;
-					lease.PayloadRedactor = redactor;
+					await PrepareAsync(lease, request.Descriptor, redactor, token).ConfigureAwait(false);
 
 					return lease;
 				},
@@ -83,9 +83,19 @@ internal sealed partial class DeviceOperationRunner
 				DeviceEndpointLease lease = await _opener.OpenAsync(context, endpoint, request, token).ConfigureAwait(false);
 				await using ConfiguredAsyncDisposable scope = lease.ConfigureAwait(false);
 				context.EndpointSessionId = lease.SessionId;
-				lease.PayloadRedactor = redactor;
+				await PrepareAsync(lease, request.Descriptor, redactor, token).ConfigureAwait(false);
 				return await WorkAsync(context, lease, work, token).ConfigureAwait(false);
 			},
 			cancellationToken).ConfigureAwait(false);
+	}
+
+	// What the lease records with: the redactor of its protocol and, when a sink records, its transcript. A transcript that cannot be opened fails the call, and the caller disposes the lease.
+	private async ValueTask PrepareAsync(DeviceEndpointLease lease, DeviceEndpointDescriptor descriptor, IPayloadRedactor redactor, CancellationToken cancellationToken)
+	{
+		lease.PayloadRedactor = redactor;
+		if (_transcripts is not null)
+		{
+			lease.Transcript = await _transcripts.OpenAsync(lease, lease.Credentials!, descriptor, redactor, cancellationToken).ConfigureAwait(false);
+		}
 	}
 }

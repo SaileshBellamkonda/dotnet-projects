@@ -102,6 +102,12 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 	// The redactor of the payloads of the protocol, resolved when the runner opened the lease: what records the operations of the lease redacts with it.
 	internal IPayloadRedactor? PayloadRedactor { get; set; }
 
+	// The decoded credentials of this caller's call, whose secrets the transcript of the lease masks.
+	internal DeviceCredentials? Credentials { get; set; }
+
+	// The transcript of the typed messages of the lease, or null when nothing records them. The end of the lease closes it.
+	internal OperationTranscript? Transcript { get; set; }
+
 	internal EndpointNetworkTransport NetworkTransport { get; init; }
 
 	// The identifier that the spans of this lease carry; the identifier of a command-line session is that of its transcript.
@@ -134,6 +140,7 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 	}
 
 	/// <summary>Ends the lease. The connection of a request with <see cref="DeviceEndpointRequest.Reuse"/> that is still good goes back to the pool with its facilities and its slot; any other has its facilities and then its connection closed and its slot given back.
+	/// Then the transcript of the lease is closed, within the close timeout.
 	/// It does not throw, and only the first call does anything.</summary>
 	/// <returns>A task that ends when the connection is pooled, or when its slot is given back.</returns>
 	public async ValueTask DisposeAsync()
@@ -147,11 +154,18 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		if (_giveBack is null)
 		{
 			await _session.DisposeAsync().ConfigureAwait(false);
-			return;
+		}
+		else
+		{
+			bool reusable = Volatile.Read(ref _failed) == 0 && Volatile.Read(ref _lost) == 0 && Transcript?.HasFailed != true;
+			await _giveBack(_session, reusable).ConfigureAwait(false);
 		}
 
-		bool reusable = Volatile.Read(ref _failed) == 0 && Volatile.Read(ref _lost) == 0;
-		await _giveBack(_session, reusable).ConfigureAwait(false);
+		// Last, so that a sink that hangs does not hold the slot of the device.
+		if (Transcript is { } transcript)
+		{
+			await transcript.DisposeAsync().ConfigureAwait(false);
+		}
 	}
 
 	// An operation that failed may have left the connection in an unknown state, so it is not pooled.
@@ -172,5 +186,8 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		{
 			throw new DeviceConnectionException(DeviceSessionLease.LOST_MESSAGE);
 		}
+
+		// A lease does not go on without its transcript.
+		Transcript?.ThrowIfFailed();
 	}
 }

@@ -378,7 +378,22 @@ public static class CoreNetTillerServiceCollectionExtensions
 			provider.GetServices<IPayloadRedactor>(),
 			() => key is null ? provider.GetRequiredService<NameBasedPayloadRedactor>() : provider.GetRequiredKeyedService<NameBasedPayloadRedactor>(key),
 			options.RedactCommandOutput,
+			CreateOperationTranscripts(provider, key, options, timeProvider, logger),
 			logger);
+	}
+
+	// The transcripts of the leases of a domain go where those of its command-line sessions go: the registered sinks, else the files of the session log directory; null when there is neither.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "A file sink holds nothing to release.")]
+	private static OperationTranscripts? CreateOperationTranscripts(IServiceProvider provider, string? key, NetTillerOptions options, TimeProvider timeProvider, ILogger? logger)
+	{
+		ISessionTranscriptSink? sink = TranscriptSinkServices.Resolve(provider, key, options, timeProvider, logger) ?? NetTillerClient.CreateTranscriptSink(options, timeProvider, logger);
+		if (sink is null)
+		{
+			return null;
+		}
+
+		ISecretsContributor[] contributors = [.. key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key)];
+		return new OperationTranscripts(sink, credentials => SecretMasker.ForCall(options, contributors, credentials), options.SessionCloseTimeout, timeProvider, logger ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
 	}
 
 	// The redactor by name of a domain: its own names, and the secrets of its options and contributors.

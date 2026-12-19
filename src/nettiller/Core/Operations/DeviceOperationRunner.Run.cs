@@ -54,12 +54,24 @@ internal sealed partial class DeviceOperationRunner
 		try
 		{
 			T value = await work(scope, linked.Token).ConfigureAwait(false);
+			if (lease.Transcript is { } transcript)
+			{
+				// The operation ends only when what it recorded has reached the sinks.
+				await transcript.FlushAsync().ConfigureAwait(false);
+				transcript.ThrowIfFailed();
+			}
+
 			return new DeviceOperationOutcome<T>(Executed: true, value, PlannedText: null);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
 			// The connection may be in an unknown state, so it is not pooled.
 			lease.NoteFailure();
+			if (lease.Transcript is { } transcript)
+			{
+				await transcript.RecordFailureAsync(context.OperationName!, ex, _failureClassifier).ConfigureAwait(false);
+			}
+
 			if (ReplacementFor(ex, lease, scope, cancellationToken) is { } replacement)
 			{
 				throw replacement;

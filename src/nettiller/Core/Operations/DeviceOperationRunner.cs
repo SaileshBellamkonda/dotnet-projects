@@ -26,6 +26,8 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 
 	private readonly bool _redactsOutput;
 
+	private readonly OperationTranscripts? _transcripts;
+
 	private readonly OperationPipeline _pipeline;
 
 	private readonly AuditOperationFilter? _audit;
@@ -56,6 +58,7 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 	/// <param name="redactors">The payload redactors that were registered, in the order of registration.</param>
 	/// <param name="defaultRedactor">The redactor of a protocol that none of <paramref name="redactors"/> handles.</param>
 	/// <param name="redactsOutput">Whether the output of the container is redacted (<see cref="NetTillerOptions.RedactCommandOutput"/>).</param>
+	/// <param name="transcripts">The transcripts of the leases, or <see langword="null"/> when nothing records them.</param>
 	/// <param name="logger">The logger.</param>
 	internal DeviceOperationRunner(
 		EndpointLeaseOpener opener,
@@ -69,6 +72,7 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 		IEnumerable<IPayloadRedactor> redactors,
 		Func<IPayloadRedactor> defaultRedactor,
 		bool redactsOutput,
+		OperationTranscripts? transcripts,
 		ILogger? logger)
 	{
 		ArgumentNullException.ThrowIfNull(opener);
@@ -88,6 +92,7 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 		_redactors = [.. redactors];
 		_defaultRedactor = defaultRedactor;
 		_redactsOutput = redactsOutput;
+		_transcripts = transcripts;
 		_logger = logger ?? NullLogger.Instance;
 
 		INetTillerOperationFilter[] chain = [.. filters];

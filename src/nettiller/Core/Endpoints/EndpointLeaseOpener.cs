@@ -241,7 +241,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 		if (poolKey is { } wanted && await _pool.TryTakeAsync(wanted).ConfigureAwait(false) is { } idle)
 		{
-			return Lend(idle, request);
+			return Lend(idle, request, credentials);
 		}
 
 		// As for a command-line call: an open and a connection test have their span from the pipeline, and any other call has a connect span of its own over the claim of the slot and the connect.
@@ -279,22 +279,22 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 		if (poolKey is not { } key)
 		{
-			return Lend(endpoint, request, slot, session, static (open, _) => open.DisposeAsync());
+			return Lend(endpoint, request, credentials, slot, session, static (open, _) => open.DisposeAsync());
 		}
 
 		_pool.Opened();
-		return Lend(new PooledEndpoint(key, endpoint, slot, session), request);
+		return Lend(new PooledEndpoint(key, endpoint, slot, session), request, credentials);
 	}
 
 	/// <summary>Closes the idle connections of the pool. A lease that is disposed afterwards closes its connection.</summary>
 	/// <returns>A task that ends when the idle connections are closed. It does not throw.</returns>
 	public ValueTask DisposeAsync() => _pool.DisposeAsync();
 
-	private DeviceEndpointLease Lend(PooledEndpoint pooled, DeviceEndpointRequest request) =>
-		Lend(pooled.Endpoint, request, pooled.Slot, pooled.Session, (_, reusable) => _pool.ReturnAsync(pooled, reusable));
+	private DeviceEndpointLease Lend(PooledEndpoint pooled, DeviceEndpointRequest request, DeviceCredentials credentials) =>
+		Lend(pooled.Endpoint, request, credentials, pooled.Slot, pooled.Session, (_, reusable) => _pool.ReturnAsync(pooled, reusable));
 
 	// The lease of one caller over an open connection, counted while the caller holds it.
-	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
+	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceCredentials credentials, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
 	{
 		string deviceType = endpoint.DeviceType;
 		string protocol = request.Descriptor.EffectiveTelemetryName;
@@ -319,6 +319,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			slot.LostToken)
 		{
 			TargetActor = request.Target.Actor,
+			Credentials = credentials,
 			TelemetryName = protocol,
 			NetworkTransport = request.Descriptor.NetworkTransport,
 		};

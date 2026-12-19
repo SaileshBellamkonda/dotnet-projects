@@ -468,7 +468,7 @@ internal static class TranscriptNdjson
 	}
 
 	/// <summary>Cuts text to a length without leaving half of a surrogate pair at the end.</summary>
-	private static string CutWithoutSplittingAPair(string text, int maxChars)
+	internal static string CutWithoutSplittingAPair(string text, int maxChars)
 	{
 		int length = maxChars;
 		if (length > 0 && char.IsHighSurrogate(text[length - 1]))

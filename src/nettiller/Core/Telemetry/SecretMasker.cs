@@ -112,8 +112,31 @@ public sealed class SecretMasker
 	{
 		ArgumentNullException.ThrowIfNull(credentials);
 
+		return new SecretMasker(new SecretSet(null, null, SecretsOf(credentials), profile: SecretProfile.CredentialDomain));
+	}
+
+	/// <summary>Creates the masker of one call: the secrets of the options of the domain and of its contributors, and those of the credentials that the call signs in with.</summary>
+	/// <param name="options">The options of the domain.</param>
+	/// <param name="contributors">The secrets contributors of the domain.</param>
+	/// <param name="credentials">The decoded credentials of the call.</param>
+	/// <returns>The masker.</returns>
+	internal static SecretMasker ForCall(NetTillerOptions options, IEnumerable<ISecretsContributor> contributors, DeviceCredentials credentials)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+		ArgumentNullException.ThrowIfNull(contributors);
+		ArgumentNullException.ThrowIfNull(credentials);
+
+		List<string?> secrets = [options.Password, options.PrivilegedModeSecret, options.PrivateKey, options.PrivateKeyPassphrase, .. contributors.SelectMany(static contributor => contributor.GetSecrets()), .. SecretsOf(credentials)];
+		return new SecretMasker(new SecretSet(null, null, secrets, profile: SecretProfile.CredentialDomain));
+	}
+
+	/// <summary>Gets the secrets the masker knows, for a transcript recorder.</summary>
+	internal SecretSet Secrets => _secrets;
+
+	private static List<string?> SecretsOf(DeviceCredentials credentials)
+	{
 #pragma warning disable GBNP0003 // the experimental members of the endpoint credentials
-		List<string?> secrets =
+		return
 		[
 			credentials.Password,
 			credentials.PrivilegedModeSecret,
@@ -125,8 +148,6 @@ public sealed class SecretMasker
 			.. credentials.Additional?.Values ?? [],
 		];
 #pragma warning restore GBNP0003
-
-		return new SecretMasker(new SecretSet(null, null, secrets, profile: SecretProfile.CredentialDomain));
 	}
 
 	/// <summary>Gets whether the masker masks nothing.</summary>
