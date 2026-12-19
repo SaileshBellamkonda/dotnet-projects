@@ -39,6 +39,11 @@ internal sealed class SapGuiScriptingOptionsValidator : IValidateOptions<SapGuiS
 			failures.Add($"SupportedVersions {range} must lie within the validated releases {validated}.");
 		}
 
+		if (options.ConnectTimeout < TimeSpan.Zero)
+		{
+			failures.Add("ConnectTimeout must not be negative.");
+		}
+
 		if (options.DefaultTimeout <= TimeSpan.Zero)
 		{
 			failures.Add("DefaultTimeout must be positive.");

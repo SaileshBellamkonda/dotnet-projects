@@ -81,4 +81,12 @@ public sealed class SapGuiScriptingOptions
 	/// </para>
 	/// </remarks>
 	public bool IconifyNewWindows { get; set; }
+
+	/// <summary>
+	/// Gets or sets how long <see cref="ISapGuiConnector.Connect"/> waits for SAP Logon to become available, for example right after it was started.
+	/// </summary>
+	/// <value>
+	/// Zero, the default, to fail at once; otherwise, the longest time to try, at <see cref="PollInterval"/>.
+	/// </value>
+	public TimeSpan ConnectTimeout { get; set; }
 }
