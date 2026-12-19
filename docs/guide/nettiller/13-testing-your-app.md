@@ -291,3 +291,21 @@ A package that provides the contract itself runs `DeviceChannelProviderContractS
 `IDeviceChannelProviderContractHarness`, which supplies the provider, the bytes that reached the network, a request for a
 given behaviour of the remote end and a way to lose the connection. The harness also states what the provider cannot do,
 such as half-closing a forwarded connection. A scenario that cannot run throws `ContractNotApplicableException`.
+
+### 13.17 The endpoint contract suite
+
+🧪 A protocol package for the [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) proves that
+its operations are governed like command-line calls with `EndpointContractScenarios.All`
+(`GoldBull.NetTiller.Testing.Contracts`). No protocol package ships yet, and the harness is experimental (`GBNP0003`).
+
+Run each scenario with your test framework and give it a fresh `IEndpointContractHarness`. The harness supplies the
+runners (the normal one, one that fails closed and one without an approval hook), the specs and work of a read, a write
+and a control operation, a request for a host, and ways to lose the leases or fail the lease store. It says in
+`EndpointContractCapabilities` what it cannot do, and a scenario that cannot run throws
+`ContractNotApplicableException`.
+
+| Double | What it does |
+|---|---|
+| `RecordingSinks` | Stands for the audit and transcript sinks, the logger, the span and meter listeners, the command policy, the approval hook, the write gate and the connection guard. It records every call and can be told to refuse or throw. |
+| `LoopbackDeviceBase` | The base of a test device. It counts the connections, requests and bytes, so that a test can assert that nothing was sent. |
+| `InMemoryEndpointDevice` | A message device whose replies (`Reply`), faults (`Fail`) and delays you script. Delays run on the `TimeProvider` that you give it. |

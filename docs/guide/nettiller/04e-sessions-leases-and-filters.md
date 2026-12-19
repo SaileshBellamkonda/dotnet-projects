@@ -307,9 +307,8 @@ the first only.
 #### Endpoint leases
 
 🧪 The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
-It is experimental (`GBNP0003`). No protocol package uses it yet, and `NetTiller.Core` has no public way to open an
-endpoint lease: a host can register protocols, read the registry and configure the pool options, and nothing more. The
-rest of this part says what the model does.
+It is experimental (`GBNP0003`), and no protocol package ships yet. `IDeviceOperationRunner` opens endpoint leases and
+runs typed operations on them.
 
 A protocol is a `DeviceEndpointDescriptor`, registered per credential domain with `AddEndpointProtocol`
 (`UpdateEndpointProtocol`, `RemoveEndpointProtocol`) and read through `IDeviceEndpointRegistry`. A
@@ -320,8 +319,43 @@ which connects and returns a `DeviceEndpointConnection`.
 |---|---|---|
 | Holds | a command-line session | the object that the delegate connected (`Connection<T>()`) and its `DeviceEndpointInfo` |
 | Common members (`IDeviceLeaseHandle`) | the lease does not implement the interface | `Identity`, `FenceToken`, `LostToken`, `GetCapabilityAsync`, disposal |
-| Filtering | the operation filters see the open, not what the caller then does on the session | the open asks the connection guards (purpose `Endpoint`); the operation filters do not run at the open, and no operation runner ships |
+| Filtering | the operation filters see the open, not what the caller then does on the session | the operation filters see the open and then every `RunAsync` on the lease |
 | Redacted output (`RedactCommandOutput`) | no facility is handed out | every `GetCapabilityAsync` throws `DeviceUnsupportedException` |
+
+**The runner.** `AddNetTiller` registers one `IDeviceOperationRunner` for each credential domain, keyed like the client.
+
+| Method | What it does |
+|---|---|
+| `OpenEndpointAsync(request)` | Opens a lease through the operation pipeline as an `Open`: filters, approval hooks and audit see it, and the connection guards are asked (purpose `Endpoint`). |
+| `RunAsync(lease, spec, work)` | Governs one typed operation and runs `work` on the lease. |
+| `RunAsync(request, spec, work)` | The same, with a lease that is opened for the operation and disposed after it. |
+| `ProbeAsync(request)` | A connection test that returns a `DeviceProbeResult`. It never reuses a pooled connection and goes on when the lease store fails. |
+
+A `DeviceOperationSpec` names the operation and its `Access`
+([typed operations](04f-approval-actor-and-write-gate.md#typed-operations) says how each governance feature judges it).
+`work` gets a `DeviceOperationScope`, which has the `Endpoint`, `Connection<T>()` for the object that the delegate
+connected, `GetCapabilityAsync`, `IsDryRun`, a logger and a `TimeProvider`:
+
+```csharp
+IDeviceOperationRunner runner = provider.GetRequiredService<IDeviceOperationRunner>();
+DeviceOperationSpec spec = new()
+{
+    Name = "config.set",
+    Access = DeviceOperationAccess.Write,
+    Writes = [new DeviceWriteIntent { Kind = WriteKind.Operation, Text = DeviceIntentText.Create("echo", "set", "/system/name") }],
+};
+DeviceOperationOutcome<string> outcome = await runner.RunAsync(request, spec, async (scope, token) =>
+{
+    scope.NoteWriteSent();   // before the first byte that can change the device
+    return await scope.Connection<MyConnection>().SetAsync(token);   // MyConnection: the type of the protocol package
+}, ct);
+```
+
+After `NoteWriteSent`, a failure of `work` says that the state of the device is not known (`DeviceStateImpact`), so
+read it before you repeat the operation. A lost lease ends a running operation with a `DeviceConnectionException`.
+
+`OpenEndpointAsync` and `ProbeAsync` write only the connect span. The health of each protocol is a `ProtocolHealth` in
+the health snapshot ([section 10.6](10c-health-and-audit.md#106-health-checks)).
 
 **Lease keys.** A lease takes one slot of the key `identity` for the group `session` (`EndpointLeaseGroups.Session`) and
 of `identity#group` for any other group. The group is the `PoolGroup` of the request, else the `LeaseGroup` of the
@@ -340,6 +374,8 @@ with the same identity, protocol, device type, group and credential fingerprint.
   alive or loses its lease.
 - ℹ️ An idle connection still holds its slot. A request that needs the slot closes it first. The pool keeps at most 256
   idle connections.
+- ⚠️ In the group `session`, idle pooled command-line sessions and idle endpoint leases do not give up slots to each
+  other. The request waits for `SessionAcquireTimeout` and can end with `DeviceBusyException`.
 
 **One identity per device.** The identity is `DeviceTarget.DeviceKey`, or `host:port` when there is none. A device that is
 reached by more than one protocol therefore counts as several devices for slots, circuit breaker and lockout: give all

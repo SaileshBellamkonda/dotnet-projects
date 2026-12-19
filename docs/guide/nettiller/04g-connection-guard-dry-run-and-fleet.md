@@ -160,9 +160,15 @@ connection itself; to plan without a device, judge the text in the policy or the
 event of a `SendCommandAsync`, `SendCommandsAsync` or `SendConfigAsync` call made with `DryRun` carries the flag, the `Denied` event
 of a refused request included, so a trail tells a plan from a change ([section 10.7](10c-health-and-audit.md#107-audit-events)). A dry run that a caller
 asks for on a session it holds (inside `ExecuteAsync` or `OpenAsync`) is not marked, because the event of that call stands for the
-whole call. The approval hooks and the operation filters are asked as for a real send and cannot tell a dry run from a change:
-`DeviceOperationContext` has no public marker for it. The `DryRun` input of the Port/Down workflow
+whole call. The approval hooks and the operation filters are asked as for a real send; `DeviceOperationContext.IsDryRun` tells a dry
+run from a change. The `DryRun` input of the Port/Down workflow
 ([section 12.7](12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)) is that workflow's own: it plans the bounce and does not set these options.
+
+**A dry run of a typed operation is plan only** (experimental, `GBNP0003`). With `DeviceOperationSpec.DryRun`, the
+command policies, the approval hooks, the operation filters and the write gate are asked as for a real run. Then the
+runner returns `Executed = false` with the `PlannedText` of the spec. It opens no connection and does not call `work`,
+so nothing checks the change on the device. A check by the device is a separate operation, governed like any other
+([typed operations](04f-approval-actor-and-write-gate.md#typed-operations)).
 
 ### 4.14 The fleet runner
 

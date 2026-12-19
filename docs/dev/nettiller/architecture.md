@@ -132,11 +132,20 @@ The `Endpoints` folder holds two experimental surfaces. The neutral channel cont
 - internal: `EndpointLeaseOpener`, `EndpointPool`, `EndpointSession`, `EndpointLeaseKey`, `EndpointPoolKey`,
   `EndpointIdentityTracker`, `DeviceEndpointRegistry`, `InertDeviceTransport` and the options validator.
 
+The `Operations` folder is the device operation runner, also `GBNP0003`: the public `IDeviceOperationRunner`,
+`DeviceOperationSpec`, `DeviceWriteIntent`, `DeviceOperationOutcome<T>`, `DeviceOperationScope` and `DeviceIntentText`,
+and the internal `DeviceOperationRunner`. The runner owns one `EndpointLeaseOpener` per credential domain, so the
+container disposes the pooled connections with it. It validates the spec, asks the command policies before the pipeline
+and binds the write gate to the context as its admission, which the pipeline runs after the filters. A dry run ends
+there. `DeviceIntentText` builds and checks the intent grammar `protocol verb [target] key=value ...`: a protocol key,
+a lower-case verb, a target without white space, quotes, `?`, `#` or a user part in a URL, and named values with spaces,
+quotes, `=` and `%` percent-encoded, at most 2048 ASCII characters. The spec itself only requires each intent to be one
+line.
+
 `EndpointLeaseOpener` is the counterpart of `NetTillerClient.AcquireAndConnectAsync` for endpoints. Both take a slot from
 the `IDeviceLeaseCoordinator` before they connect, under the connection guards and the connect retry policy. The opener
-runs the delegate of the protocol in place of opening a session, pools in `EndpointPool` and runs no operation filters.
-Nothing in the product constructs it yet; only `NetTiller.Core.Tests` does, through the one `InternalsVisibleTo` grant of
-Core, which the endpoint work leaves unchanged.
+runs the delegate of the protocol in place of opening a session and pools in `EndpointPool`. The opener runs no operation
+filters; the runner does. The one `InternalsVisibleTo` grant of Core, to `NetTiller.Core.Tests`, is unchanged.
 
 Tests check the boundary, most of them in `test/architecture`:
 

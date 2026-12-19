@@ -230,6 +230,44 @@ The codes of the guards are refusals of a connect and not denials: they come as 
 them carries a command, a pattern, a host value or the text of a hook. The exception is a gate or guard call that exceeds
 `GovernanceCallTimeout`, which logs the Warning 11020 ([section 10.3](10a-instruments-and-logging.md#103-logging)).
 
+#### Typed operations
+
+🧪 The [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) governs a typed operation of a
+management protocol with the same seams as a command-line call. The context has the kind `Management`, the
+`OperationName`, the `Access`, the `Protocol` and `IsDryRun`, and `CommandCount` is the `ItemCount` of the spec. The
+surface is experimental (`GBNP0003`), and no protocol package ships yet.
+
+| Feature | What it does with a typed operation |
+|---|---|
+| Command policy | Judges the texts of the `Writes`, or the `Summary` of an operation that writes nothing, with `Access` and `OperationName` in the `PolicyContext`. It refuses before the pipeline and before a connection |
+| Approval hook | Asked for every run. A policy that asks for approval needs a hook, as on the command line |
+| Operation filters | Run once per `RunAsync` |
+| Session write gate | Asked once, after the filters and before a connection is opened, with every intent of the spec in one `WriteGateRequest`. An operation without `Writes` does not reach it |
+| Dry run (`DeviceOperationSpec.DryRun`) | Plan only ([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)) |
+| Audit | The events carry `Protocol`, `OperationName` and `Access` |
+
+The command-line gate is asked as a session writes, so it can refuse a later line after earlier ones reached the device.
+A typed operation is judged up front, with all its intents, so a refusal means that nothing was sent.
+
+**Access.** A spec declares `Read`, `Write`, `Control` or `Subscribe`. `Write` and `Control` need at least one
+`DeviceWriteIntent`. `Read` and `Subscribe` take none and need a `Summary`. A command-line call has the access
+`Unspecified`, which anything that decides on access must treat as a write. This hook allows reading only, so it also
+denies every command-line call:
+
+```csharp
+public sealed class ReadOnlyHook : IApprovalHook
+{
+    public ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(context.Access is DeviceOperationAccess.Read or DeviceOperationAccess.Subscribe
+            ? ApprovalDecision.Allow()
+            : ApprovalDecision.Deny());
+}
+```
+
+**Intent texts.** A policy matches the text of an intent. `DeviceIntentText.Create` builds it in one form,
+`protocol verb [target] key=value ...`, and encodes spaces and quotes in values, so that a protocol package gives
+policies a stable text to match.
+
 ### 4.10 The actor of a call
 
 Governance needs to know who is asking: a policy that treats an operator and a viewer differently, an audit event that says who

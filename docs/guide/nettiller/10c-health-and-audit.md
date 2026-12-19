@@ -54,6 +54,22 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
   check reports the failure status with a fixed description that tells you to call `AddHealthChecks` in the observability
   scope of the builder of that credential domain ("The NetTiller health checks were not added for this credential domain;
   call AddHealthChecks in the observability scope of its builder.").
+- The checks of the endpoint protocols of the device operation runner are experimental (`GBNP0003`) and have their own
+  method, `NetTillerHealthChecks.CreateProtocolRegistrations(registries, failureStatus)`: one check for each protocol
+  that an `IDeviceEndpointRegistry` lists, and one check for a protocol that several credential domains have. The
+  protocols are known only once the container is built, so add these registrations where the health check options are
+  configured, after `AddHealthChecks` in the observability scope:
+
+```csharp
+// HealthCheckServiceOptions: Microsoft.Extensions.Diagnostics.HealthChecks
+services.AddOptions<HealthCheckServiceOptions>().Configure<IDeviceEndpointRegistry>((checks, registry) =>
+{
+    foreach (HealthCheckRegistration registration in NetTillerHealthChecks.CreateProtocolRegistrations([registry]))
+    {
+        checks.Registrations.Add(registration);
+    }
+});
+```
 
 | Check | Tags | Data keys | Descriptions (fixed text) |
 |---|---|---|---|
@@ -62,6 +78,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 | `nettiller-leases` | `nettiller-ready` | `devices`, `devicesAtCapacity`, `heldSlots`, `capacitySlots`, `waiters`, `granted`, `busyRejections`, `lostLeases`, `windowBusyRejections`, `windowLostLeases` | Healthy: Device slots are granted and released as designed. / Lost: Leases were lost within the window. / Busy: Callers gave up waiting for a busy device within the window. / Waiting: Many callers wait for a device slot. |
 | `nettiller-closes` | `nettiller-ready` | `abandonedCloses`, `windowAbandonedCloses`, `activeSessions` | Healthy: Session closes finish within the close timeout. / Degraded: Some session closes were abandoned within the window. / Failing: Many session closes were abandoned within the window. |
 | `nettiller-domain-<domain>` | `nettiller-ready` | `failing`, `lastSuccessAgeSeconds`, `lastFailureAgeSeconds` (the last two once such an event happened) | Healthy: The credential domain is not failing. / Degraded: The credential domain fails and has not succeeded for a while. / Failing: The credential domain fails and has not succeeded for a long time. |
+| `nettiller-protocol-<key>` | `nettiller-ready` | `activeEndpoints`, `operations`, `failures`, `connectFailures`, `windowCalls`, `windowFailedCalls` | Healthy: The calls of the protocol are not failing too often. / Failing: Too many calls of the protocol failed within the window. |
 
 **What each check judges.** All checks grade by what happened in a window (default 5 minutes), not by totals, so one
 old event does not keep a check degraded and a process that has done nothing is healthy.
@@ -93,6 +110,11 @@ old event does not keep a check degraded and a process that has done nothing is 
   healthy, so an idle process is ready. A cancelled, a busy and an unsupported operation are not failures of the
   domain. The default domain is `default`; a key that is not a plain name (letters, digits and `_`, `-`, `.`, `:`, at
   most 64 characters), and a key beyond the first 32 domains, counts under `other`, so such keys share one check.
+- **`nettiller-protocol-<key>`** judges the share of failed calls of one endpoint protocol in the window. A call is a
+  typed operation, an open or a connection test of the device operation runner. With at least `ProtocolMinimumCalls`
+  calls in the window the protocol is unhealthy from `ProtocolFailureUnhealthyPercent`. A cancelled, a busy and an
+  unsupported call count in neither number. The counts are those of the process, so it says that a protocol fails, not
+  which device; a probe of the runner tells whether one device answers. Command-line calls are not counted.
 
 **Results.** Every result has a fixed description per state (the table above) and a data map of counts, durations in
 seconds and flags. No host, user, credential, domain name, device key, device text or exception is part of a result.
@@ -100,8 +122,8 @@ An unhealthy grade is reported as the failure status of the registration. A chec
 the failure status and the description *The health options are not valid.* (the options are validated when a check
 runs, not at start-up, and the message of the validator names the option and its limits, never the value).
 
-**Options.** `NetTillerHealthOptions` holds the thresholds. The four process checks read the options without a name
-(configure them with `AddHealthChecks` on the default registration or with
+**Options.** `NetTillerHealthOptions` holds the thresholds. The four process checks and the protocol checks read the
+options without a name (configure them with `AddHealthChecks` on the default registration or with
 `services.Configure<NetTillerHealthOptions>`); the check of a credential domain reads the options named by its service
 key and uses `Window`, `DomainDegradedAfter` and `DomainUnhealthyAfter` of them. The options are read on every run
 through `IOptionsMonitor`. A batch that runs once a night wants a longer `Window` and `DomainDegradedAfter`.
@@ -123,6 +145,8 @@ through `IOptionsMonitor`. A batch that runs once a night wants a longer `Window
 | `AbandonedClosesUnhealthyAt` | `int` | 10 | At least `AbandonedClosesDegradedAt` | `nettiller-closes` | The number of closes abandoned within the window at which the closes are reported unhealthy. |
 | `DomainDegradedAfter` | `TimeSpan` | 5 minutes | From 1 second to 30 days | `nettiller-domain-<domain>` | How long a credential domain may go without a success, while it fails, before it is reported degraded. |
 | `DomainUnhealthyAfter` | `TimeSpan` | 15 minutes | From `DomainDegradedAfter` to 30 days | `nettiller-domain-<domain>` | How long a credential domain may go without a success, while it fails, before it is reported unhealthy. |
+| `ProtocolMinimumCalls` | `int` | 10 | At least 1 | `nettiller-protocol-<key>` | How many calls of an endpoint protocol the window needs before the share of failed calls is judged. |
+| `ProtocolFailureUnhealthyPercent` | `int` | 50 | From 1 to 100 | `nettiller-protocol-<key>` | The share of calls, in percent, at which the protocol is reported unhealthy. |
 
 The window is counted in buckets of 10 seconds and includes the bucket that is running, so a window of five minutes
 covers between 290 and 300 seconds.
@@ -163,6 +187,14 @@ below zero for a moment.
 | `AbandonedClosesWithin` | `long` | Session closes abandoned within the window. |
 | `PoolHitsWithin` | `long` | Reuses of pooled sessions that answered the health check, within the window. |
 | `PoolFailuresWithin` | `long` | Pooled sessions that did not answer the health check of a reuse, within the window. |
+| `ByProtocol` | `IReadOnlyDictionary<string, ProtocolHealth>` | Experimental (`GBNP0003`). One entry for each endpoint protocol that the device operation runner has used, keyed by the protocol key; empty in a host that only runs command-line calls. |
+
+A `ProtocolHealth` holds `Protocol`, `ActiveEndpoints` (endpoint leases that callers hold), `ActiveStreams`
+(zero: nothing opens a stream yet), `Operations` (typed operations, dry runs included and refusals by a command policy
+left out), `Failures` (of those operations, canceled ones included), `ConnectFailures` (failed connect steps),
+`LastSuccess` and `LastFailure`, all since the process started, and `CallsWithin` and `FailedCallsWithin`, the calls of
+the window that the protocol check judges. The protocols beyond the first 32 count together under `other`. No shipped
+package registers an endpoint protocol yet.
 
 **What health does not cover.** The state of an optional package is not graded: the hash-chained audit can report
 `IAuditChainStatus.IsFaulted` or dropped records while every check, the feature catalog check included, stays healthy,
