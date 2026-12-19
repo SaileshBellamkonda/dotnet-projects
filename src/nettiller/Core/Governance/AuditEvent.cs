@@ -27,7 +27,7 @@ namespace GoldBull.NetTiller.Core.Governance;
 /// <see cref="IsDryRun"/> is set on its event, so a reader of the trail tells a plan from a change by the event alone. The flag is the only difference: the outcomes, the sequence and the intent event of a domain that fails closed are those of any call.
 /// </para>
 /// <para>
-/// <b>Typed operations.</b> <see cref="Protocol"/>, <see cref="OperationName"/> and <see cref="Access"/> describe an operation of a management protocol and are empty for the operations of the command line. The hash-chained audit sink signs the three members when an event has one of them. A sink of another author signs what it chooses to.
+/// <b>Typed operations.</b> <see cref="Protocol"/>, <see cref="OperationName"/> and <see cref="Access"/> describe an operation of a management protocol and are empty for the operations of the command line, except the <see cref="Access"/> of a configuration read with a command that the caller chose. The hash-chained audit sink signs the three members when an event has one of them. A sink of another author signs what it chooses to.
 /// </para>
 /// <para>
 /// <b>Sequence.</b> <see cref="Sequence"/> is assigned from one counter of the container when the event is created, so it is unique among the events that the clients of one container write, whatever their credential domain, and it
@@ -101,7 +101,7 @@ public sealed record AuditEvent
 		init => field = value is null ? null : OperationNames.Check(value);
 	}
 
-	/// <summary>Gets the kind of access that a typed operation declared.</summary>
+	/// <summary>Gets the kind of access that the operation stated. It is what a typed operation declared, or <see cref="DeviceOperationAccess.Write"/> for a configuration read with a command of the caller.</summary>
 	/// <value>The <see cref="DeviceOperationContext.Access"/> of the call, or <see langword="null"/> when it was left <see cref="DeviceOperationAccess.Unspecified"/>.</value>
 	public DeviceOperationAccess? Access { get; init; }
 

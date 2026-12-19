@@ -247,7 +247,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | `ReasonCode` | `string?` | Set only on a `Denied` event: the reason code of the first refusal of the call (`policy.denied`, `approval.timeout`, `gate.failed`, ...); `null` on every other event |
 | `Duration` | `TimeSpan` | From `Timestamp` to the end of the operation; zero on a `Started` event |
 | `Protocol`, `OperationName` | `string?` | The protocol key and the operation name of a typed operation of the device operation runner (experimental, `GBNP0003`); `null` for a command-line call |
-| `Access` | `DeviceOperationAccess?` | The access that a typed operation declared; `null` for a command-line call |
+| `Access` | `DeviceOperationAccess?` | The access that a typed operation declared; `Write` for a configuration read with a command that the caller chose (`ConfigRetrievalOptions.Command`); `null` for every other command-line call |
 
 - **No free text, by construction.** The event has no member that can hold a command, an output, a configuration line, the
   message of an exception or a secret. Its members are a time, enumerations, three numbers (the port, the count of lines and the
@@ -336,7 +336,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   (`Sequence` numbers the events of one container and has gaps; it is not a chain), the actor is asserted by the caller and never
   verified, and the roles are not recorded. `AddHashChainedAudit` of `NetTiller.Governance.AuditChain` adds a sink that writes one
   record of a SHA-256 chain per event to a stream the host supplies, with a chain index of its own and no command text
-  (format `/2` for typed operations)
+  (format `/2` for typed operations and for a configuration read with a command of the caller)
   ([section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The chain has no signature and no key, so records cut off the end, or an edit with
   the rest chained again, show only against a head that the host keeps elsewhere; a destination takes one writer, and an event that
   the sink drops leaves no trace in the file. Approving or refusing an operation is the job of an approval hook, a

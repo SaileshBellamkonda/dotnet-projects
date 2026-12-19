@@ -90,13 +90,13 @@ public class PolicyRule
 	/// <value>A list of <see cref="DeviceOperationAccess.Read"/>, <see cref="DeviceOperationAccess.Write"/>, <see cref="DeviceOperationAccess.Control"/> and <see cref="DeviceOperationAccess.Subscribe"/>, empty by default (no condition); never <see langword="null"/>.</value>
 	/// <remarks>
 	/// <para>
-	/// A typed operation says what it does, and matches a rule that lists that access. A call of the command line says nothing (<see cref="DeviceOperationAccess.Unspecified"/>): it matches a rule that lists
+	/// A typed operation says what it does, and matches a rule that lists that access. A configuration read with a command of the caller says that it is a <see cref="DeviceOperationAccess.Write"/>, because the command can do anything. Every other call of the command line says nothing
+	/// (<see cref="DeviceOperationAccess.Unspecified"/>): it matches a rule that lists
 	/// <see cref="DeviceOperationAccess.Write"/>, and no other, unless its kind is one that is known to read (<see cref="DeviceOperationKind.GetConfig"/>, <see cref="DeviceOperationKind.TestConnection"/> or
 	/// <see cref="DeviceOperationKind.DetectDeviceType"/>). A rule on writes therefore refuses a show command too.
 	/// </para>
 	/// <para>
-	/// A session that a caller holds is of the kind <see cref="DeviceOperationKind.Open"/> at the write gate for everything that is sent through it, so it counts as a write. A configuration read with a command of the caller is of the kind
-	/// <see cref="DeviceOperationKind.GetConfig"/> and counts as a read, so guard such a command with a rule on <see cref="Commands"/>.
+	/// A session that a caller holds is of the kind <see cref="DeviceOperationKind.Open"/> at the write gate for everything that is sent through it, so it counts as a write.
 	/// </para>
 	/// </remarks>
 	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "Options classes expose a mutable list so configuration binding and callers can append values.")]

@@ -313,7 +313,9 @@ internal sealed partial class NetTillerClient
 			ConfigRetrievalPreflight.ThrowIfNotRetrievable(_registry.Resolve(device.DeviceType), device.DeviceType, source, options);
 		}
 
-		DeviceOperationContext context = CreateContext(DeviceOperationKind.GetConfig, target, device, commandCount: 1);
+		// A command that the caller chose can do anything, so a read with one is a write for anything that decides on access. The built-in command of a platform only reads, and the call states no access.
+		DeviceOperationAccess access = options?.Command is null ? DeviceOperationAccess.Unspecified : DeviceOperationAccess.Write;
+		DeviceOperationContext context = CreateContext(DeviceOperationKind.GetConfig, target, device, commandCount: 1, access: access);
 
 		// The command that the caller chose for the read is a command like any other; the built-in command of a platform is not the caller's and is not shown to the policy.
 		if (options?.Command is { } readCommand && Judge(context, readCommand) is { } denial)

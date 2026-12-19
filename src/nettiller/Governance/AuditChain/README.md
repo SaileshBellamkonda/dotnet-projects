@@ -44,10 +44,11 @@ it, removal of the last records cannot be detected. Use one writer for each dest
 
 ## Record formats
 
-A record of an operation of the command line is of format `/1`. A record of a typed operation, which has a protocol, an
-operation name or an access, is of format `/2` and signs those three too. One chain can hold both, and the verifier reads
-both. No member of a line names its format: the format is part of the hash, so a record that is changed from one to the
-other does not verify.
+A record of an operation of the command line is of format `/1`. A record of an event that has a protocol, an operation
+name or an access is of format `/2` and signs those three too. Such events come from typed operations and from a
+configuration read with a command that the caller chose, whose access is `Write`. One chain can hold both, and the
+verifier reads both. No member of a line names its format: the format is part of the hash, so a record that is changed
+from one to the other does not verify.
 
 A verifier of 3.0.0-alpha.3 or earlier does not know `/2` and reports such a record as malformed. Verify a chain with a
 package at least as new as the one that wrote it.

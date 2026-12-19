@@ -105,8 +105,8 @@ options.Rules.Add(new PolicyRule
 An unspecified access counts as a write, except for the operation kinds that only read: `GetConfig`, `TestConnection` and
 `DetectDeviceType`. A call of the command line says nothing about its access, so this rule refuses a `show` command too. A
 session that a caller holds is of the kind `Open` at the write gate, so everything sent through it counts as a write. A
-configuration read with a command of the caller is still `GetConfig` and counts as a read: guard such a command with a rule
-on `Commands`.
+configuration read with a command that the caller chose (`ConfigRetrievalOptions.Command`) has the access `Write`,
+because the command can do anything, so this rule refuses it; the read with the built-in command of the platform passes.
 
 **Rules on typed operations.** 🧪 `TypedOperationRule` is a `PolicyRule` with two more conditions, `Protocols` (protocol
 keys, ignoring case) and `OperationNames` (globs over the operation name: `*` stays inside one dot-separated segment and a
@@ -302,8 +302,8 @@ strict UTF-8 (`null` has the length `0xFFFFFFFF`), numbers as 8 bytes big-endian
 name, the timestamp in UTC round-trip form, the duration in ticks. The hash before the first record (the genesis) is 64 zeros.
 
 **Formats `/1` and `/2`.** The record above is of format `/1`. An event that has a `Protocol`, an `OperationName` or an
-`Access`, which only a [typed operation](04f-approval-actor-and-write-gate.md#typed-operations) has, is written in format
-`/2`: the members `protocol`, `operationName` and `access` follow `reasonCode`, all three present (`null` for one without
+`Access`, which a [typed operation](04f-approval-actor-and-write-gate.md#typed-operations) and a configuration read with a
+command of the caller have, is written in format `/2`: the members `protocol`, `operationName` and `access` follow `reasonCode`, all three present (`null` for one without
 a value), the hash covers them and the format tag is `GoldBull.NetTiller.AuditChain/2`. Every other record is written
 exactly as before. One chain can hold both formats, and the verifier reads both. A line does not name its format: the
 tag is inside the hash, so a record that gains or loses the three members does not verify. A verifier of

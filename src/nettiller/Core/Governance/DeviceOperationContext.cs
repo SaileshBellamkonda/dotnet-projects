@@ -146,7 +146,7 @@ public sealed class DeviceOperationContext
 	}
 
 	/// <summary>Gets the kind of access that the operation needs.</summary>
-	/// <value>The access that the operation declares; <see cref="DeviceOperationAccess.Unspecified"/> by default, which anything that decides on access treats as a write. The operations of the command line leave it unspecified.</value>
+	/// <value>The access that the operation declares; <see cref="DeviceOperationAccess.Unspecified"/> by default, which anything that decides on access treats as a write. The operations of the command line leave it unspecified, except a configuration read with a command that the caller chose (<see cref="ConfigRetrievalOptions.Command"/>), which is a <see cref="DeviceOperationAccess.Write"/>.</value>
 	public DeviceOperationAccess Access { get; init; }
 
 	/// <summary>Gets the key of the protocol that carries the operation.</summary>

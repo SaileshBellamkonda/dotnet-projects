@@ -251,8 +251,8 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 
 	// The actor is resolved here, once for each call, after the member that was called has resolved the target and checked the request: the target, then the ambient scope, then the provider. The context that this method makes is the one the policy, the filters and
 	// the session see, so they all see the same actor. A call that plans and writes nothing says so here, before the command policies are asked, so that the audit filter marks every event of it, the event of a request that a policy refuses included.
-	private DeviceOperationContext CreateContext(DeviceOperationKind kind, DeviceTarget target, ResolvedDevice device, int commandCount, bool isDryRun = false) =>
-		new(kind, device.Host, device.Port, device.DeviceType, device.Identity, device.DeviceKey, _serviceKey, device.TransportName, commandCount, ActorResolver.Resolve(target.Actor, _actorProvider)) { TelemetryName = device.Transport?.TelemetryName, IsDryRun = isDryRun };
+	private DeviceOperationContext CreateContext(DeviceOperationKind kind, DeviceTarget target, ResolvedDevice device, int commandCount, bool isDryRun = false, DeviceOperationAccess access = DeviceOperationAccess.Unspecified) =>
+		new(kind, device.Host, device.Port, device.DeviceType, device.Identity, device.DeviceKey, _serviceKey, device.TransportName, commandCount, ActorResolver.Resolve(target.Actor, _actorProvider)) { TelemetryName = device.Transport?.TelemetryName, IsDryRun = isDryRun, Access = access };
 
 	// The value of the protocol attribute is the one that the descriptor of the protocol of the credential domain declares; a domain without a descriptor leaves it to the name of the transport.
 	private NetTillerOperationContext ConnectContext(ResolvedDevice device) =>

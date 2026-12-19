@@ -33,8 +33,10 @@ internal sealed class ChangeWindowHook(TimeProvider time) : IApprovalHook
     {
         // Execute carries the batch and configuration steps of the product, so a change window that leaves it out leaves the workflow push open.
         bool write = context.Kind is DeviceOperationKind.SendConfig or DeviceOperationKind.TransferFile or DeviceOperationKind.Execute
-            // An operation of a management protocol carries its access. Unspecified counts as a write; the command-line kinds above carry no access.
-            || (context.Kind is DeviceOperationKind.Management && context.Access is not (DeviceOperationAccess.Read or DeviceOperationAccess.Subscribe));
+            // A configuration read with a command of the caller states Write, and an operation of a management protocol states its access.
+            || context.Access is DeviceOperationAccess.Write or DeviceOperationAccess.Control
+            // An operation of a management protocol that states none counts as a write.
+            || (context.Kind is DeviceOperationKind.Management && context.Access is DeviceOperationAccess.Unspecified);
         bool open = time.GetUtcNow().Hour is >= 2 and < 4;
         return ValueTask.FromResult(write && !open ? ApprovalDecision.Deny("change-window.closed") : ApprovalDecision.Allow());
     }
@@ -55,9 +57,10 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
 - **Contract.** `ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken)`.
   The hook is a singleton, called concurrently, and decides on what the context holds. It sees every `DeviceOperationKind`,
   reads and probes included; `context.CredentialDomain` says which domain the call belongs to. A hook that wants to
-  gate only writes tests `context.Kind`, and for `DeviceOperationKind.Management` also `context.Access`. A typed operation of a
-  management protocol sets `OperationName` (a bounded name, never free text), `Access` (`Read`, `Write`, `Control`, `Subscribe`, or
-  `Unspecified`, the default) and `Protocol`; the operations of the command line leave them unset.
+  gate only writes tests `context.Kind` and `context.Access`. A typed operation of a management protocol sets `OperationName`
+  (a bounded name, never free text), `Access` (`Read`, `Write`, `Control`, `Subscribe`, or `Unspecified`, the default) and
+  `Protocol`. The operations of the command line leave them unset, except `GetConfigAsync` with a command that the caller
+  chose (`ConfigRetrievalOptions.Command`), whose `Access` is `Write`.
 - **Kinds that grow.** The sets of operation kinds, write kinds, failure kinds, access values, `error.type` values,
   `network.transport` values and transcript kinds grow in minor releases, and a number is never reused. A consumer that decides
   on one of them must have a default arm: a kind it does not know is a write (for a policy or a hook) or unknown (for a
@@ -252,7 +255,8 @@ A typed operation is judged up front, with all its intents, so a refusal means t
 
 **Access.** A spec declares `Read`, `Write`, `Control` or `Subscribe`. `Write` and `Control` need at least one
 `DeviceWriteIntent`. `Read` and `Subscribe` take none and need a `Summary`. A command-line call has the access
-`Unspecified`, which anything that decides on access must treat as a write. This hook allows reading only, so it also
+`Unspecified`, which anything that decides on access must treat as a write. A configuration read with a command of the
+caller has `Write`. This hook allows reading only, so it also
 denies every command-line call:
 
 ```csharp

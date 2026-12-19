@@ -34,7 +34,7 @@ options.Rules.Add(new PolicyRule { Effect = PolicyEffect.Deny, ReasonCode = "cha
 
 A call of the command line says nothing about its access, so it counts as a write unless it is a configuration read, a
 connection test or a device type detection. Such a rule refuses a `show` command too. A configuration read with a
-command of your own counts as a read, so guard that command with a rule on `Commands`. A typed operation of an endpoint
+command of your own is a write as well, because the command can do anything. A typed operation of an endpoint
 protocol can also be matched by its protocol and by a glob over its name, with a `TypedOperationRule` (experimental).
 In configuration those rules go under `TypedRules`.
 

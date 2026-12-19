@@ -96,6 +96,29 @@ public sealed class PolicyEngineClientTests : IDisposable
 	}
 
 	/// <summary>
+	/// Verifies that a rule on writes refuses a configuration read with a command of the caller, which can do anything, and lets the read with the command of the platform run.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task AReadOnlyRule_RefusesAConfigurationReadWithACommandOfTheCaller_AndNotTheOneOfThePlatform()
+	{
+		// Arrange
+		using EngineRig rig = RigWith(Rule(PolicyEffect.Deny, "policy.read-only", access: [DeviceOperationAccess.Write]));
+		DeviceTarget target = Target(deviceType: "cisco_ios");
+
+		// Act
+		DeviceUnsupportedException refusal = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.GetConfigAsync(target, ConfigSource.Running, new ConfigRetrievalOptions { Command = "show clock" }, Ct));
+		int transportsAfterRefusal = rig.Ssh.Transports.Count;
+		Exception? builtIn = await Record.ExceptionAsync(() => rig.Client.GetConfigAsync(target, ConfigSource.Running, Ct));
+
+		// Assert
+		Assert.Equal(PolicyRefusal("policy.read-only"), refusal.Message);
+		Assert.Equal(0, transportsAfterRefusal);
+		Assert.DoesNotContain("refused", builtIn?.Message ?? string.Empty, StringComparison.Ordinal);
+		Assert.Contains(rig.Ssh.Writes, static write => write.Contains("show running-config", StringComparison.Ordinal));
+	}
+
+	/// <summary>
 	/// Verifies that a command that no rule matches runs and returns its output.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>
