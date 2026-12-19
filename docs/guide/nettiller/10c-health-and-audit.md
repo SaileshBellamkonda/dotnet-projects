@@ -54,6 +54,22 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
   check reports the failure status with a fixed description that tells you to call `AddHealthChecks` in the observability
   scope of the builder of that credential domain ("The NetTiller health checks were not added for this credential domain;
   call AddHealthChecks in the observability scope of its builder.").
+- The checks of the endpoint protocols of the device operation runner are experimental (`GBNP0003`) and have their own
+  method, `NetTillerHealthChecks.CreateProtocolRegistrations(registries, failureStatus)`: one check for each protocol
+  that an `IDeviceEndpointRegistry` lists, and one check for a protocol that several credential domains have. The
+  protocols are known only once the container is built, so add these registrations where the health check options are
+  configured, after `AddHealthChecks` in the observability scope:
+
+```csharp
+// HealthCheckServiceOptions: Microsoft.Extensions.Diagnostics.HealthChecks
+services.AddOptions<HealthCheckServiceOptions>().Configure<IDeviceEndpointRegistry>((checks, registry) =>
+{
+    foreach (HealthCheckRegistration registration in NetTillerHealthChecks.CreateProtocolRegistrations([registry]))
+    {
+        checks.Registrations.Add(registration);
+    }
+});
+```
 
 | Check | Tags | Data keys | Descriptions (fixed text) |
 |---|---|---|---|
@@ -62,6 +78,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 | `nettiller-leases` | `nettiller-ready` | `devices`, `devicesAtCapacity`, `heldSlots`, `capacitySlots`, `waiters`, `granted`, `busyRejections`, `lostLeases`, `windowBusyRejections`, `windowLostLeases` | Healthy: Device slots are granted and released as designed. / Lost: Leases were lost within the window. / Busy: Callers gave up waiting for a busy device within the window. / Waiting: Many callers wait for a device slot. |
 | `nettiller-closes` | `nettiller-ready` | `abandonedCloses`, `windowAbandonedCloses`, `activeSessions` | Healthy: Session closes finish within the close timeout. / Degraded: Some session closes were abandoned within the window. / Failing: Many session closes were abandoned within the window. |
 | `nettiller-domain-<domain>` | `nettiller-ready` | `failing`, `lastSuccessAgeSeconds`, `lastFailureAgeSeconds` (the last two once such an event happened) | Healthy: The credential domain is not failing. / Degraded: The credential domain fails and has not succeeded for a while. / Failing: The credential domain fails and has not succeeded for a long time. |
+| `nettiller-protocol-<key>` | `nettiller-ready` | `activeEndpoints`, `operations`, `failures`, `connectFailures`, `windowCalls`, `windowFailedCalls` | Healthy: The calls of the protocol are not failing too often. / Failing: Too many calls of the protocol failed within the window. |
 
 **What each check judges.** All checks grade by what happened in a window (default 5 minutes), not by totals, so one
 old event does not keep a check degraded and a process that has done nothing is healthy.
@@ -82,8 +99,8 @@ old event does not keep a check degraded and a process that has done nothing is 
   `LeaseBusyUnhealthyAt`), and the callers waiting at the moment of the check (`LeaseWaitersDegradedAt`; degraded
   only). The result takes the worst of the three and its description names the cause (lost before busy before waiting
   when several are as bad). Held slots against capacity are reported but do not grade: a device with one session slot,
-  the default, is full whenever it works. The slot probe that the client makes before it closes idle pooled sessions
-  of a device is not counted as a busy rejection.
+  the default, is full whenever it works. The slot probe made before idle pooled connections of a device are closed, for a
+  command or for an endpoint request, is not counted as a busy rejection.
 - **`nettiller-closes`** grades the closes abandoned in the window (`AbandonedClosesDegradedAt`,
   `AbandonedClosesUnhealthyAt`); an old abandoned close is forgotten once the window has passed.
 - **`nettiller-domain-<domain>`** judges only a domain that is failing at the moment of the check: an operation of the
@@ -93,6 +110,11 @@ old event does not keep a check degraded and a process that has done nothing is 
   healthy, so an idle process is ready. A cancelled, a busy and an unsupported operation are not failures of the
   domain. The default domain is `default`; a key that is not a plain name (letters, digits and `_`, `-`, `.`, `:`, at
   most 64 characters), and a key beyond the first 32 domains, counts under `other`, so such keys share one check.
+- **`nettiller-protocol-<key>`** judges the share of failed calls of one endpoint protocol in the window. A call is a
+  typed operation, an open or a connection test of the device operation runner. With at least `ProtocolMinimumCalls`
+  calls in the window the protocol is unhealthy from `ProtocolFailureUnhealthyPercent`. A cancelled, a busy and an
+  unsupported call count in neither number. The counts are those of the process, so it says that a protocol fails, not
+  which device; a probe of the runner tells whether one device answers. Command-line calls are not counted.
 
 **Results.** Every result has a fixed description per state (the table above) and a data map of counts, durations in
 seconds and flags. No host, user, credential, domain name, device key, device text or exception is part of a result.
@@ -100,8 +122,8 @@ An unhealthy grade is reported as the failure status of the registration. A chec
 the failure status and the description *The health options are not valid.* (the options are validated when a check
 runs, not at start-up, and the message of the validator names the option and its limits, never the value).
 
-**Options.** `NetTillerHealthOptions` holds the thresholds. The four process checks read the options without a name
-(configure them with `AddHealthChecks` on the default registration or with
+**Options.** `NetTillerHealthOptions` holds the thresholds. The four process checks and the protocol checks read the
+options without a name (configure them with `AddHealthChecks` on the default registration or with
 `services.Configure<NetTillerHealthOptions>`); the check of a credential domain reads the options named by its service
 key and uses `Window`, `DomainDegradedAfter` and `DomainUnhealthyAfter` of them. The options are read on every run
 through `IOptionsMonitor`. A batch that runs once a night wants a longer `Window` and `DomainDegradedAfter`.
@@ -123,6 +145,8 @@ through `IOptionsMonitor`. A batch that runs once a night wants a longer `Window
 | `AbandonedClosesUnhealthyAt` | `int` | 10 | At least `AbandonedClosesDegradedAt` | `nettiller-closes` | The number of closes abandoned within the window at which the closes are reported unhealthy. |
 | `DomainDegradedAfter` | `TimeSpan` | 5 minutes | From 1 second to 30 days | `nettiller-domain-<domain>` | How long a credential domain may go without a success, while it fails, before it is reported degraded. |
 | `DomainUnhealthyAfter` | `TimeSpan` | 15 minutes | From `DomainDegradedAfter` to 30 days | `nettiller-domain-<domain>` | How long a credential domain may go without a success, while it fails, before it is reported unhealthy. |
+| `ProtocolMinimumCalls` | `int` | 10 | At least 1 | `nettiller-protocol-<key>` | How many calls of an endpoint protocol the window needs before the share of failed calls is judged. |
+| `ProtocolFailureUnhealthyPercent` | `int` | 50 | From 1 to 100 | `nettiller-protocol-<key>` | The share of calls, in percent, at which the protocol is reported unhealthy. |
 
 The window is counted in buckets of 10 seconds and includes the bucket that is running, so a window of five minutes
 covers between 290 and 300 seconds.
@@ -163,13 +187,22 @@ below zero for a moment.
 | `AbandonedClosesWithin` | `long` | Session closes abandoned within the window. |
 | `PoolHitsWithin` | `long` | Reuses of pooled sessions that answered the health check, within the window. |
 | `PoolFailuresWithin` | `long` | Pooled sessions that did not answer the health check of a reuse, within the window. |
+| `ByProtocol` | `IReadOnlyDictionary<string, ProtocolHealth>` | Experimental (`GBNP0003`). One entry for each endpoint protocol that the device operation runner has used, keyed by the protocol key; empty in a host that only runs command-line calls. |
+
+A `ProtocolHealth` holds `Protocol`, `ActiveEndpoints` (endpoint leases that callers hold), `ActiveStreams`
+(zero: nothing opens a stream yet), `Operations` (typed operations, dry runs included and refusals by a command policy
+left out), `Failures` (of those operations, canceled ones included), `ConnectFailures` (failed connect steps),
+`LastSuccess` and `LastFailure`, all since the process started, and `CallsWithin` and `FailedCallsWithin`, the calls of
+the window that the protocol check judges. The protocols beyond the first 32 count together under `other`. No shipped
+package registers an endpoint protocol yet.
 
 **What health does not cover.** The state of an optional package is not graded: the hash-chained audit can report
 `IAuditChainStatus.IsFaulted` or dropped records while every check, the feature catalog check included, stays healthy,
-so a host that must know watches the status itself ([section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The checks never
-connect to a device and never look at a device's answer: they grade
-counters, so a device that is down shows up as failed operations: in the instruments, in the snapshot and, once a
-credential domain has no success, in the check of that domain. Counts are per process; a second process has its own,
+so a host that must know watches the status itself ([section
+4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The checks never connect to a device and never look at a
+device's answer. They grade counters, so a device that is down shows up as failed operations in the instruments, in the
+snapshot and, once a credential domain has no success, in the check of that domain. Counts are per process; a second
+process has its own,
 and the in-process lease coordinator sees only its own process. A device is never named, so there is no per-device
 status. Health emits no log event and no instrument of its own: the instruments of
 [section 10.1](10a-instruments-and-logging.md#101-core-instruments) and the snapshot are fed by the same calls.
@@ -199,7 +232,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | Member | Type | Meaning |
 |---|---|---|
 | `Timestamp` | `DateTimeOffset` | The UTC time the operation started, from the `TimeProvider` of the client |
-| `Kind` | `DeviceOperationKind` | The client member that was called (`SendCommand`, `SendCommands`, `SendConfig`, `GetConfig`, `TransferFile`, `TestConnection`, `Execute`, `DetectDeviceType`, `Open`) |
+| `Kind` | `DeviceOperationKind` | The client member that was called (`SendCommand`, `SendCommands`, `SendConfig`, `GetConfig`, `TransferFile`, `TestConnection`, `Execute`, `DetectDeviceType`, `Open`), or `Management` for a typed operation |
 | `Host`, `Port` | `string`, `int` | The resolved endpoint the connection used |
 | `DeviceType` | `string` | The resolved device type |
 | `Identity` | `string` | The device key of the target when it has one, otherwise `host:port` |
@@ -213,12 +246,14 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | `Actor` | `string?` | The `OperationActor.Id` of the call, `null` for an anonymous caller; asserted by the caller and not verified, and the roles are not recorded ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)) |
 | `ReasonCode` | `string?` | Set only on a `Denied` event: the reason code of the first refusal of the call (`policy.denied`, `approval.timeout`, `gate.failed`, ...); `null` on every other event |
 | `Duration` | `TimeSpan` | From `Timestamp` to the end of the operation; zero on a `Started` event |
+| `Protocol`, `OperationName` | `string?` | The protocol key and the operation name of a typed operation of the device operation runner (experimental, `GBNP0003`); `null` for a command-line call |
+| `Access` | `DeviceOperationAccess?` | The access that a typed operation declared; `Write` for a configuration read with a command that the caller chose (`ConfigRetrievalOptions.Command`); `null` for every other command-line call |
 
 - **No free text, by construction.** The event has no member that can hold a command, an output, a configuration line, the
   message of an exception or a secret. Its members are a time, enumerations, three numbers (the port, the count of lines and the
   sequence), one flag (`IsDryRun`), a duration, the five strings that name the device and the route to it (`Host`, `DeviceType`, `Identity`,
-  `CredentialDomain`, `TransportName`; they come from the target of the call and the configuration, never from the device), and two
-  strings that a grammar bounds: the `Actor`, the one text that a caller supplies, which is validated when the actor is created (1 to
+  `CredentialDomain`, `TransportName`; they come from the target of the call and the configuration, never from the device), and the
+  strings that a grammar bounds: the `Protocol` and `OperationName` of a typed operation, the `Actor`, the one text that a caller supplies, which is validated when the actor is created (1 to
   128 characters, no control, format or private-use character, no white space at either end), and the `ReasonCode`, which can only
   hold a reason code (lowercase letters and digits with single separators, at most 64 characters; a value outside the grammar is
   refused when it is set). A failure is its classification, never its message. So "no secrets" needs no filter and no scrubbing,
@@ -236,10 +271,13 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   `finally`: for a result, for a failure of NetTiller, for a refusal by a filter of yours (an exception that is not one of
   NetTiller: `Failed`, no classification), and for a cancellation (`Failed`, no classification; the sink is given a token that
   is not the caller's, so a cancelled operation is recorded). `TestConnectionAsync` returns a failed probe as data, but the
-  operation failed and is audited as `Failed` with the classification of the connection failure. A request that is refused
-  before the pipeline by the **pre-flight** (a null or invalid argument, a request the pre-flight rejects, a token that is already
-  cancelled), an empty list of commands (it returns at once, and only a policy that refuses it writes an event, `Denied`), a provider of the actor that throws (`actor.failed`: the actor is resolved while the context of the call is made, before the policies and the pipeline) and a credential lookup that fails are not operations of the pipeline and write no event; what
-  a caller does with a leased session after `Open` is not seen, as for the filters ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
+  operation failed and is audited as `Failed` with the classification of the connection failure. These are not
+  operations of the pipeline and write no event: a request that the **pre-flight** refuses before the pipeline (a null
+  or invalid argument, a request the pre-flight rejects, a token that is already cancelled); an empty list of commands
+  (it returns at once, and only a policy that refuses it writes an event, `Denied`); a provider of the actor that throws
+  (`actor.failed`: the actor is resolved while the context of the call is made, before the policies and the pipeline);
+  and a credential lookup that fails. What a caller does with a leased session after `Open` is not seen either, as for
+  the filters ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **`Denied`: a refusal by governance is audited.** A call that a **command policy**, an **approval hook** or a **session write gate**
   refused is recorded as `Denied` with the reason code of the first refusal, whatever the call came to afterwards: the filter reads
   the note the refusal left on the context of the call and not the exception that left the operation, because a step of the
@@ -298,6 +336,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   (`Sequence` numbers the events of one container and has gaps; it is not a chain), the actor is asserted by the caller and never
   verified, and the roles are not recorded. `AddHashChainedAudit` of `NetTiller.Governance.AuditChain` adds a sink that writes one
   record of a SHA-256 chain per event to a stream the host supplies, with a chain index of its own and no command text
+  (format `/2` for typed operations and for a configuration read with a command of the caller)
   ([section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The chain has no signature and no key, so records cut off the end, or an edit with
   the rest chained again, show only against a head that the host keeps elsewhere; a destination takes one writer, and an event that
   the sink drops leaves no trace in the file. Approving or refusing an operation is the job of an approval hook, a

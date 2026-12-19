@@ -30,6 +30,13 @@ internal sealed class FakeFleet
 	/// </summary>
 	public Func<int, PortProfileRequestV2, PortProfileResultV2?>? OnPortProfile { get; set; }
 
+	/// <summary>
+	/// Gets or sets the key of the keyed hash that the fake worker holds, as the <c>ConfigHashKey</c> option of the real one does. With no key, a configuration read that asks for the keyed hash fails with the
+	/// <c>Unsupported</c> code before any device is touched (nothing is logged); with a key, the hash of the read is the HMAC-SHA256 of its text under the key.
+	/// </summary>
+	/// <value>The key bytes, or <see langword="null"/> (the default) for a worker without one.</value>
+	public byte[]? ConfigHashKey { get; set; }
+
 	/// <summary>Gets the number of port profile step calls, including the ones that failed.</summary>
 	public int PortProfileCalls
 	{

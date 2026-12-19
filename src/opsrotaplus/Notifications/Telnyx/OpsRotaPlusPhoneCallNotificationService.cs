@@ -54,15 +54,6 @@ internal sealed partial class OpsRotaPlusPhoneCallNotificationService(
 {
 	private readonly IRedactorProvider _redactors = redactorProvider ?? RedactorProvider.Default;
 
-	#region Private
-	/// <summary>
-	/// Returns the source-generated regular expression for validating E.164 phone numbers.
-	/// </summary>
-	/// <returns>A <see cref="Regex"/> instance for E.164 phone number validation.</returns>
-	[GeneratedRegex(@"^\+\d{10,15}$")]
-	private partial Regex GetPhoneNumberRegex();
-	#endregion Private
-
 	/// <summary>
 	/// Retrieves the current status of a previously initiated phone call by its call control ID.
 	/// </summary>
@@ -124,11 +115,17 @@ internal sealed partial class OpsRotaPlusPhoneCallNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
-		if (!GetPhoneNumberRegex().IsMatch(phoneNumber))
-		{
-			throw new FormatException("Phone number must be in E.164 format (e.g., +1234567890).");
-		}
+		OpsRotaPlusPhoneNumber.ThrowIfNotE164(phoneNumber);
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.PHONE_CALL,
+			OpsRotaPlusTelemetry.Providers.TELNYX,
+			() => MakePhoneCallCoreAsync(phoneNumber, message, cancellationToken),
+			static id => id is not null).ConfigureAwait(false);
+	}
+
+	private async Task<string?> MakePhoneCallCoreAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			CallControlDialOptions dialOptions = new()

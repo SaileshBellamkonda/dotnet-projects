@@ -80,7 +80,8 @@ public sealed partial class DeviceDtoSerializationTests
 
 		foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static p => p.Name != "EqualityContract"))
 		{
-			if (_credentialMemberName.IsMatch(property.Name))
+			// The request for keyed hashes is a bool: it asks the worker for a keyed hash and carries no key, which is the point of it. A member of another type that is named like a key is still reported.
+			if (_credentialMemberName.IsMatch(property.Name) && !(property.Name == "KeyedHash" && property.PropertyType == typeof(bool)))
 			{
 				violations.Add($"{path}.{property.Name}");
 			}

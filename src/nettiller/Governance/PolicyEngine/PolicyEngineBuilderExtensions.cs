@@ -129,64 +129,41 @@ public static class PolicyEngineBuilderExtensions
 	/// <param name="services">The service collection of the container.</param>
 	internal static void RegisterEngine(IServiceCollection services)
 	{
-		if (FindRegistrations(services) is not null)
+		if (FeatureRegistrations.Find<EngineRegistrations>(services) is not null)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.AddOptions<PolicyEngineOptions>().BindConfiguration(SECTION_PATH).ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PolicyEngineOptions>, PolicyEngineOptionsValidator>());
-		services.AddSingleton(static provider => PolicyRuleSet.Create(provider.GetRequiredService<IOptions<PolicyEngineOptions>>().Value));
-		services.AddSingleton<ICommandPolicy, PolicyEngineCommandPolicy>();
-		services.AddSingleton<ISessionWriteGate, PolicyEngineWriteGate>();
-
 		EngineRegistrations registrations = new();
-		Record(services, start, registrations);
+		registrations.Record(services, static added =>
+		{
+			_ = added.AddOptions<PolicyEngineTypedOptions>().BindConfiguration(SECTION_PATH);
+			_ = added.AddOptions<PolicyEngineOptions>()
+				.BindConfiguration(SECTION_PATH)
+				.PostConfigure<IOptions<PolicyEngineTypedOptions>>(static (options, typed) => options.Rules.AddRange(typed.Value.TypedRules))
+				.ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PolicyEngineOptions>, PolicyEngineOptionsValidator>());
+			added.AddSingleton(static provider => PolicyRuleSet.Create(provider.GetRequiredService<IOptions<PolicyEngineOptions>>().Value));
+			added.AddSingleton<ICommandPolicy, PolicyEngineCommandPolicy>();
+			added.AddSingleton<ISessionWriteGate, PolicyEngineWriteGate>();
+		});
 		services.AddSingleton(registrations);
 	}
 
 	/// <summary>Removes the registrations that <see cref="RegisterEngine"/> and <see cref="ConfigureOptions"/> made and the record of them, and nothing else.</summary>
 	/// <param name="services">The service collection of the container.</param>
-	internal static void UnregisterEngine(IServiceCollection services)
-	{
-		if (FindRegistrations(services) is not { } registrations)
-		{
-			return;
-		}
-
-		foreach (ServiceDescriptor descriptor in registrations.Descriptors)
-		{
-			_ = services.Remove(descriptor);
-		}
-
-		_ = services.Remove(services.First(static descriptor => descriptor.ServiceType == typeof(EngineRegistrations)));
-	}
+	internal static void UnregisterEngine(IServiceCollection services) => _ = FeatureRegistrations.Remove<EngineRegistrations>(services);
 
 	// The change is registered after what the engine registered, and recorded with it when there is a record to add it to.
 	private static void ConfigureOptions(IServiceCollection services, Action<PolicyEngineOptions> configure)
 	{
-		int start = services.Count;
-		_ = services.Configure(configure);
-		if (FindRegistrations(services) is { } registrations)
+		if (FeatureRegistrations.Find<EngineRegistrations>(services) is { } registrations)
 		{
-			Record(services, start, registrations);
+			registrations.Record(services, added => added.Configure(configure));
+		}
+		else
+		{
+			_ = services.Configure(configure);
 		}
 	}
-
-	// What the registrations added to the collection after position start, except the registrations that every package shares and registers once: the open generic services of the options and the startup validator.
-	private static void Record(IServiceCollection services, int start, EngineRegistrations registrations)
-	{
-		for (int index = start; index < services.Count; index++)
-		{
-			ServiceDescriptor descriptor = services[index];
-			if (!descriptor.ServiceType.IsGenericTypeDefinition && descriptor.ServiceType != typeof(IStartupValidator))
-			{
-				registrations.Descriptors.Add(descriptor);
-			}
-		}
-	}
-
-	private static EngineRegistrations? FindRegistrations(IServiceCollection services) =>
-		services.FirstOrDefault(static descriptor => descriptor.ServiceType == typeof(EngineRegistrations))?.ImplementationInstance as EngineRegistrations;
 }

@@ -55,6 +55,8 @@ public sealed class FileSessionTranscriptSink : ISessionTranscriptSink
 
 	private readonly int _entryCharLimit;
 
+	private readonly int _typedEntryCharLimit;
+
 	/// <summary>Initializes a new instance of the <see cref="FileSessionTranscriptSink"/> class.</summary>
 	/// <param name="options">Where transcripts go and how large they can grow.</param>
 	/// <param name="timeProvider">The clock of the file names, or <see langword="null"/> for <see cref="TimeProvider.System"/>.</param>
@@ -81,10 +83,14 @@ public sealed class FileSessionTranscriptSink : ISessionTranscriptSink
 		_options = options;
 		_timeProvider = timeProvider ?? TimeProvider.System;
 		_logger = logger;
-		_entryCharLimit = Math.Min(
-			options.MaxEntryChars,
-			(options.MaxFileBytes - TranscriptNdjson.END_MARKER_RESERVE - TranscriptNdjson.HEADER_ALLOWANCE - TranscriptNdjson.ENTRY_OVERHEAD) / TranscriptNdjson.MAX_BYTES_PER_CHAR);
+		_entryCharLimit = EntryCharLimit(options, TranscriptNdjson.ENTRY_OVERHEAD);
+		_typedEntryCharLimit = EntryCharLimit(options, TranscriptNdjson.TYPED_ENTRY_OVERHEAD);
 	}
+
+	// An entry that is cut to this many characters fits an empty file, whatever the characters are.
+	private static int EntryCharLimit(SessionTranscriptFileOptions options, int entryOverhead) => Math.Min(
+		options.MaxEntryChars,
+		(options.MaxFileBytes - TranscriptNdjson.END_MARKER_RESERVE - TranscriptNdjson.HEADER_ALLOWANCE - entryOverhead) / TranscriptNdjson.MAX_BYTES_PER_CHAR);
 
 	/// <inheritdoc/>
 	/// <remarks>Nothing is created yet: the directory and the first file are created when the first entry is appended.</remarks>
@@ -93,6 +99,6 @@ public sealed class FileSessionTranscriptSink : ISessionTranscriptSink
 	{
 		ArgumentNullException.ThrowIfNull(session);
 
-		return ValueTask.FromResult<ISessionTranscript>(new FileSessionTranscript(session, _options, _entryCharLimit, _timeProvider, _logger));
+		return ValueTask.FromResult<ISessionTranscript>(new FileSessionTranscript(session, _options, session.Kind == TranscriptKind.Rpc ? _typedEntryCharLimit : _entryCharLimit, _timeProvider, _logger));
 	}
 }

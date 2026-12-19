@@ -32,6 +32,10 @@ public sealed partial class ConnectionGuardContractSuiteTests
 
 	private const string TWO_DEVICES = "Evaluate_ForTwoDevices_JudgesEachOnItsOwn";
 
+	private const string ENDPOINT = "Evaluate_ForAnEndpointAttempt_AllowsItAndLearnsHowItEnded";
+
+	private const string PROTOCOLS_APART = "Evaluate_AfterTheCommandLineIsRefused_AllowsAnotherProtocolOfTheDevice";
+
 	private const string TOLD_HOW_IT_ENDED = "Observe_AfterEveryAttempt_IsToldHowItEnded";
 
 	private const string FAILS_TO_LEARN = "Observe_WhenTheGuardFailsToLearn_DoesNotChangeTheResultOfTheAttempt";
@@ -76,6 +80,8 @@ public sealed partial class ConnectionGuardContractSuiteTests
 		(REFUSAL_CODE, ConnectionGuardFault.RefusesWithTheWrongKind, Mode.LockingOut, "the refusal of the guard is of the kind Busy, but the harness declares LockedOut"),
 		(TWO_DEVICES, ConnectionGuardFault.SharesOneStateAcrossDevices, Mode.RateLimited, "the call to a device that the guard was not driven to refuse ended with DeviceBusyException, judged by what the guard learned about another device"),
 		(TWO_DEVICES, ConnectionGuardFault.RemembersOnlyTheLastDevice, Mode.RateLimited, "the call to the device that the guard was driven to refuse was allowed after a call to another device connected: the guard forgot what it had learned"),
+		(ENDPOINT, ConnectionGuardFault.RefusesAnEndpoint, Mode.RateLimited, "the guard did not allow the first attempt of an endpoint"),
+		(PROTOCOLS_APART, ConnectionGuardFault.SharesOneStateAcrossProtocols, Mode.RateLimited, "the guard refused another protocol of the device"),
 		(TOLD_HOW_IT_ENDED, ConnectionGuardFault.ThrowsOnObserve, Mode.RateLimited, THREW_FROM_OBSERVE),
 		(FAILS_TO_LEARN, ConnectionGuardFault.ThrowsOnObserve, Mode.RateLimited, THREW_FROM_OBSERVE),
 		(NOT_ATTEMPTED, ConnectionGuardFault.KeepsTheReservationAfterNotAttempted, Mode.RateLimited, "the call after an attempt that the guard allowed and that was never made ended with DeviceBusyException: the guard kept what it held for that attempt"),
@@ -92,7 +98,7 @@ public sealed partial class ConnectionGuardContractSuiteTests
 	];
 
 	// The scenarios that need a refusal, which a harness that cannot drive its guard to one is not held to.
-	private static readonly string[] _needRefusal = [DRIVEN_TO_REFUSE, REFUSAL_CODE, TWO_DEVICES];
+	private static readonly string[] _needRefusal = [DRIVEN_TO_REFUSE, REFUSAL_CODE, TWO_DEVICES, PROTOCOLS_APART];
 
 	// The scenarios that need a time bound, which a harness that sets none is not held to.
 	private static readonly string[] _needATimeBound = [HUNG_LATER];
@@ -196,7 +202,13 @@ public sealed partial class ConnectionGuardContractSuiteTests
 		// Act
 		Exception? failure = await Record.ExceptionAsync(() => ConnectionGuardContractScenarios.Find(scenario).RunAsync(harness, cancellationToken));
 
-		// Assert
+		// Assert: the lockout guard is of the credentials, so it is not held to a state for each protocol.
+		if (scenario == PROTOCOLS_APART && mode == nameof(Mode.LockingOut))
+		{
+			_ = Assert.IsType<ContractNotApplicableException>(failure);
+			return;
+		}
+
 		Assert.Null(failure);
 	}
 

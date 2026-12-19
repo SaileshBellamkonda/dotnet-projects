@@ -22,6 +22,7 @@ public sealed partial class NetTillerOperationScopeTests
 	[InlineData(nameof(NetTillerOperation.ConfigGet), "nettiller.config.get", false)]
 	[InlineData(nameof(NetTillerOperation.FileTransfer), "nettiller.file.transfer", false)]
 	[InlineData(nameof(NetTillerOperation.Detect), "nettiller.detect", false)]
+	[InlineData(nameof(NetTillerOperation.Management), "nettiller.operation", false)]
 	public void EveryOperation_HasItsSpanAndItsFamilyOfInstruments(string operationName, string spanName, bool connection)
 	{
 		// Arrange

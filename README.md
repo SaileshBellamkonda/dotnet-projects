@@ -16,8 +16,9 @@ The libraries are NuGet packages named `GoldBull.<Product>[.<Component>]`. Publi
 
 ```bash
 dotnet add package GoldBull.Workflow
-dotnet add package GoldBull.Workflow --prerelease   # includes alpha, beta and rc versions
 ```
+
+Add `--prerelease` to take the newest pre-release (alpha, beta or release candidate) instead of the newest stable version.
 
 [Getting started](docs/guide/getting-started.md) lists the packages of each product and shows how to build them yourself.
 

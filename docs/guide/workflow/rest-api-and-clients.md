@@ -105,8 +105,8 @@ new instance cannot be given one, and workflow code cannot send to one (see the
 The database checks only the portable part of the rule: on instances, approvals and message targets it refuses `/`, `\`,
 `%`, `.` and the control characters U+0001 to U+001F and U+007F to U+009F, and an empty id (SQLSTATE `23514`). The
 full rule is enforced in code, on every write path, because a PostgreSQL regular expression has no portable class for
-Unicode letters. A database built by an earlier version of the script keeps its old checks until it is rebuilt (see
-[Database setup](../database-setup.md)).
+Unicode letters. A database built by an earlier version of the script keeps its old checks until a numbered script that changes
+them is run (see [Database setup](../database-setup.md)).
 
 The notes that follow concern ids that predate the rule, since a new id never holds a slash, a dot or a percent sign.
 
@@ -146,8 +146,8 @@ Above the task hubs, mapped by `MapWorkflowApi`:
 One extra endpoint lives directly on the group, outside `WorkflowEndpoints`:
 
 - `GET /v1/api/{taskHub}` (`Entrypoint`): a discovery document that lists which store-backed features this deployment's
-  configured store actually offers (`Features`), and which of the API's named policies the calling principal
-  actually satisfies (`Authorized`), checked live per policy through `IPolicyEvaluator` (the evaluator the
+  configured store offers (`Features`), and which of the API's named policies the calling principal
+  satisfies (`Authorized`), checked live per policy through `IPolicyEvaluator` (the evaluator the
   authorization middleware uses), so a policy's pinned authentication scheme counts (§3): a JWT is never reported as
   satisfying `workflow.store`, nor an API key `workflow.admin`. This is what lets a client hide an action rather than
   show it disabled.
@@ -272,7 +272,7 @@ five methods:
   1,024 characters), `startAt` (a UTC instant to defer the instance's first dispatch until; it exists
   immediately but is not claimable, and any control message sent before then is held and applied once the
   instance's first turn actually runs), and `reuseIfStatus` (replaces an existing same-id instance only if it is
-  currently in this status; must be a terminal status and requires `instanceId` to be set), and `isHidden` (`false` by
+  currently in this status; must be a terminal status and requires `instanceId` to be set) and `isHidden` (`false` by
   default; [Hidden instances](rest-api-and-clients-planes-and-authorization.md#hidden-instances)). A validation failure
   on any of these (including sending `reuseIfStatus` with no `instanceId`) is `400`, not a silent no-op.
 - `POST /workflows/{instanceId}/terminate`, `/suspend`, `/resume`, `/rewind`: each `202 Accepted`; these queue a

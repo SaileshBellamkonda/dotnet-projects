@@ -278,6 +278,8 @@ public partial class CorePurityRuleTests
 		("netconf", PurityWordClass.Protocol),
 		("restconf", PurityWordClass.Protocol),
 		("gnmi", PurityWordClass.Protocol),
+		("gnoi", PurityWordClass.Protocol),
+		("grpc", PurityWordClass.Protocol),
 		("scp", PurityWordClass.Protocol),
 		("sftp", PurityWordClass.Protocol),
 	];

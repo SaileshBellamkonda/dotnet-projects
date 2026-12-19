@@ -5,6 +5,8 @@
 
 using GoldBull.NetTiller.TestKit.Contracts;
 
+#pragma warning disable GBNP0003 // the tests exercise the typed members of the experimental transcript
+
 namespace GoldBull.NetTiller.Core.Contracts;
 
 /// <summary>
@@ -30,6 +32,8 @@ public sealed class SessionTranscriptSinkContractSuiteTests
 
 	private const string CANCELLED_APPEND = "AppendAsync_WithACancelledToken_CancelsOrStores";
 
+	private const string TYPED = "AppendAsync_OfATypedMessage_KeepsCorrelationAndOperation";
+
 	private enum Fault
 	{
 		None,
@@ -45,6 +49,7 @@ public sealed class SessionTranscriptSinkContractSuiteTests
 		ThrowsOnACancelledAppend,
 		DropsEntriesWithoutText,
 		SharesOneListBetweenSessions,
+		DropsTheTypedMembers,
 	}
 
 	// A sink broken in one place: the scenario that must fail, the name of the case, and what the message must say.
@@ -62,6 +67,7 @@ public sealed class SessionTranscriptSinkContractSuiteTests
 		(STORE_FAILURE, Fault.ThrowsWhenTheStoreFails, "OpenAsync over a store that fails: expected to complete but IOException was thrown."),
 		(CANCELLED_OPEN, Fault.ThrowsOnACancelledOpen, "OpenAsync with a cancelled token threw InvalidOperationException, but it must cancel or open."),
 		(CANCELLED_APPEND, Fault.ThrowsOnACancelledAppend, "AppendAsync with a cancelled token threw InvalidOperationException, but it must cancel or store the entry."),
+		(TYPED, Fault.DropsTheTypedMembers, "entry 0 stored for a session of typed messages"),
 	];
 
 	/// <summary>Gets the failing examples: the scenario that must fail and the name of the fault.</summary>
@@ -187,6 +193,22 @@ public sealed class SessionTranscriptSinkContractSuiteTests
 
 		// Assert
 		Assert.Contains("cannot make the store", skipped.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a sink that records command-line sessions only is not judged on typed messages.
+	/// </summary>
+	[Fact]
+	public async Task TypedScenario_WhenTheSinkTakesNoTypedMessages_IsNotApplicable()
+	{
+		// Arrange
+		await using BrokenHarness harness = new(Fault.DropsTheTypedMembers, new SessionTranscriptSinkContractCapabilities { SupportsTypedMessages = false });
+
+		// Act
+		ContractNotApplicableException skipped = await Assert.ThrowsAsync<ContractNotApplicableException>(() => SessionTranscriptSinkContractScenarios.Find(TYPED).RunAsync(harness, Ct));
+
+		// Assert
+		Assert.Contains("command-line sessions only", skipped.Message, StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -410,6 +432,11 @@ public sealed class SessionTranscriptSinkContractSuiteTests
 
 				harness.Store(sessionId, entry with { Text = "<<interleaved>>" });
 				return;
+			}
+
+			if (fault == Fault.DropsTheTypedMembers)
+			{
+				entry = entry with { Correlation = null, Operation = null };
 			}
 
 			harness.Store(sessionId, entry, atTheFront: fault == Fault.ReversesTheOrder);

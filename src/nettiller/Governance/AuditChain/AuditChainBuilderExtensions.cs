@@ -110,7 +110,7 @@ public static class AuditChainBuilderExtensions
 		{
 			RegisterChain(builder.Services, destination, continueFrom);
 		}
-		else if (FindRegistrations(builder.Services) is { } registered && !registered.Matches(destination, continueFrom))
+		else if (FeatureRegistrations.Find<ChainRegistrations>(builder.Services) is { } registered && !registered.Matches(destination, continueFrom))
 		{
 			// The audit is in force with what the first call asked for; a second call that asks for another destination or head is a problem, not a quiet change that is ignored.
 			_ = builder.RecordFinding(FeatureSeams.GOVERNANCE, HASH_CHAINED_AUDIT_KEY, FeatureSeverity.Problem, ANOTHER_DESTINATION, OWNER);
@@ -146,53 +146,24 @@ public static class AuditChainBuilderExtensions
 	/// <param name="continueFrom">The head the chain continues from.</param>
 	internal static void RegisterChain(IServiceCollection services, Func<Stream> destination, AuditChainHead continueFrom)
 	{
-		if (FindRegistrations(services) is not null)
+		if (FeatureRegistrations.Find<ChainRegistrations>(services) is not null)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.AddOptions<AuditChainOptions>().BindConfiguration(SECTION_PATH).ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AuditChainOptions>, AuditChainOptionsValidator>());
-		services.AddSingleton(provider => new HashChainedAuditSink(destination, continueFrom, provider.GetRequiredService<IOptions<AuditChainOptions>>().Value.MaxPendingRecords, provider.GetService<TimeProvider>()));
-		services.AddSingleton<IAuditSink>(static provider => provider.GetRequiredService<HashChainedAuditSink>());
-		services.AddSingleton<IAuditChainStatus>(static provider => provider.GetRequiredService<HashChainedAuditSink>());
-
 		ChainRegistrations registrations = new(destination, continueFrom);
-		Record(services, start, registrations);
+		registrations.Record(services, added =>
+		{
+			_ = added.AddOptions<AuditChainOptions>().BindConfiguration(SECTION_PATH).ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AuditChainOptions>, AuditChainOptionsValidator>());
+			added.AddSingleton(provider => new HashChainedAuditSink(destination, continueFrom, provider.GetRequiredService<IOptions<AuditChainOptions>>().Value.MaxPendingRecords, provider.GetService<TimeProvider>()));
+			added.AddSingleton<IAuditSink>(static provider => provider.GetRequiredService<HashChainedAuditSink>());
+			added.AddSingleton<IAuditChainStatus>(static provider => provider.GetRequiredService<HashChainedAuditSink>());
+		});
 		services.AddSingleton(registrations);
 	}
 
 	/// <summary>Removes the registrations that <see cref="RegisterChain"/> made and the record of them, and nothing else.</summary>
 	/// <param name="services">The service collection of the container.</param>
-	internal static void UnregisterChain(IServiceCollection services)
-	{
-		if (FindRegistrations(services) is not { } registrations)
-		{
-			return;
-		}
-
-		foreach (ServiceDescriptor descriptor in registrations.Descriptors)
-		{
-			_ = services.Remove(descriptor);
-		}
-
-		_ = services.Remove(services.First(static descriptor => descriptor.ServiceType == typeof(ChainRegistrations)));
-	}
-
-	// What the registrations added to the collection after position start, except the registrations that every package shares and registers once: the open generic services of the options and the startup validator.
-	private static void Record(IServiceCollection services, int start, ChainRegistrations registrations)
-	{
-		for (int index = start; index < services.Count; index++)
-		{
-			ServiceDescriptor descriptor = services[index];
-			if (!descriptor.ServiceType.IsGenericTypeDefinition && descriptor.ServiceType != typeof(IStartupValidator))
-			{
-				registrations.Descriptors.Add(descriptor);
-			}
-		}
-	}
-
-	private static ChainRegistrations? FindRegistrations(IServiceCollection services) =>
-		services.FirstOrDefault(static descriptor => descriptor.ServiceType == typeof(ChainRegistrations))?.ImplementationInstance as ChainRegistrations;
+	internal static void UnregisterChain(IServiceCollection services) => _ = FeatureRegistrations.Remove<ChainRegistrations>(services);
 }

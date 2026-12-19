@@ -173,6 +173,18 @@ public static class DeviceErrorCodes
 	/// </remarks>
 	public const string UNKNOWN_AFTER_CHANGE = "UnknownAfterChange";
 
+	/// <summary>The device refused a request of an identity that it had authenticated: the identity is known and the request is not permitted for it.</summary>
+	/// <remarks>
+	/// Not <see cref="AUTH_FAILED"/>: the credentials were accepted, so repeating or changing them does not help, and the refusal must not count as a credential refusal. Not retried by a policy built on <c>NetTillerFailure.IsNonRetriable</c>.
+	/// </remarks>
+	public const string AUTHORIZATION_DENIED = "AuthorizationDenied";
+
+	/// <summary>The device sent something that breaks the rules of the protocol: a malformed message, a reply that violates the schema, an unexpected message, or a message that cannot be decoded.</summary>
+	/// <remarks>
+	/// What the device did with the request is not known, so a repeat is not safe by itself. Not retried by a policy built on <c>NetTillerFailure.IsNonRetriable</c>.
+	/// </remarks>
+	public const string PROTOCOL_ERROR = "ProtocolError";
+
 	private static readonly FrozenSet<string> _all = FrozenSet.ToFrozenSet(
 		[
 			AUTH_FAILED,
@@ -193,6 +205,8 @@ public static class DeviceErrorCodes
 			OUTPUT_LIMIT_EXCEEDED,
 			READ_FAILED,
 			LEASE_STORE_UNAVAILABLE,
+			AUTHORIZATION_DENIED,
+			PROTOCOL_ERROR,
 			PATTERN_TIMEOUT,
 			READ_INCOMPLETE,
 			TIMEOUT_AFTER_CHANGE,

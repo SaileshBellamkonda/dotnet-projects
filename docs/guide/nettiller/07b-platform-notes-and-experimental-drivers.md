@@ -88,7 +88,7 @@ from a real node or container, and everything not marked comes from scripted tra
   `set cli screen-width 511`. Context lines (`[edit]`, `{master:0}`) belong to the prompt. The candidate is **shared**
   (plain `configure`, not private or exclusive): leaving the mode with uncommitted changes answers
   `Exit with uncommitted changes?` with `yes`, leaving them pending and inactive until *any* later commit, by any
-  administrator, activates them. A committing send that fails discards its own lines first ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). A commit is a success only on `commit complete` (a trial commit:
+  administrator, activates them. A committing send discards its own lines after a rejected line, a line the write gate refuses or a refused commit, where the automatic rollback applies, also when the request has rollback commands; after any other failure they stay pending ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). A commit is a success only on `commit complete` (a trial commit:
   `commit confirmed will be automatically rolled back in`; a check: `configuration check succeeds`); a failed commit
   prints a report no pattern lists, and the missing marker fails it. A trial commit takes whole minutes (a delay is
   rounded up). With `ConfigOptions.DiscardCandidateOnError` the candidate is read with `show | compare` (an empty
@@ -413,8 +413,21 @@ leaves the question with Ctrl-C, so the secret is still typed once. A login as `
 shell: a configuration send neither enters nor leaves a mode, and the close only logs out. Otherwise the close leaves
 the root shell (`exit`) and then logs out. A shell has no save and no commit model, and no error pattern: `SaveAfter`
 and `CommitAfter` are refused before connecting, and a rejected command is detected only through
-`ConfigOptions.ErrorPattern`. Verified live on an OpenSSH container: the elevation works on every new connection (the
+`ConfigOptions.ErrorPattern`: a configuration send with lines and no pattern is refused before anything is written, in a
+dry run too (a send with no lines is not). Verified live on an OpenSSH container: the elevation works on every new connection (the
 first sudo prints a lecture), and without a secret the session stays the login user.
+
+Two ways out of the refusal. A pattern for a shell names what the shell prints for a refused line; the opt-out is an
+explicit empty string, and the consequence is that a refused line then reads as accepted, so something else (a
+verification command) has to tell. On the steps and the fleet push the opt-out is `NoDefaultErrorPattern`.
+
+```csharp
+// A pattern of your own: the shell's usual refusals.
+ConfigOptions withPattern = new() { ErrorPattern = "Permission denied|No such file or directory|Is a directory|command not found" };
+
+// The explicit opt-out: no rejection can be detected, so a refused line reads as accepted.
+ConfigOptions noDetection = new() { ErrorPattern = "" };
+```
 
 A user prompt ends in `$` and a root prompt in `#`. A `#` that nothing but blanks precede counts only at the start of a
 line, so the first-sudo lecture line `    #1) Respect the privacy of others.` cut mid-buffer is not mistaken for a root
@@ -450,6 +463,17 @@ shares, the workflow steps included.
 | Package | Diagnostic id |
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
+| `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
+| `GoldBull.NetTiller.Core`: the endpoint model, the device operation runner and the health of each protocol; `GoldBull.NetTiller.Testing`: the endpoint contract suite and in-memory endpoint device | `GBNP0003` |
+| Reserved: streams | `GBNP0004` |
+| `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
+
+**What ends the status** of the Huawei drivers (`GBNP0001`): they stay experimental until they are tested and their
+device output is captured in a lab built with CloudLabBox UNL and checked with the sample application. A later minor
+release then ends the status.
+
+`GBNP0004` is reserved for a surface of a later minor release. No type carries it yet, so there is nothing to opt in to
+today.
 
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**
 until the project opts in. A `using` directive alone raises nothing. Opt in for a whole project:
@@ -471,6 +495,20 @@ drivers.AddHuaweiDrivers();
 
 To keep the reminder in the build without failing it, list the id in `WarningsNotAsErrors` instead: it is then
 reported as a warning.
+
+**The state-source seam of `GoldBull.NetTiller.Core` is experimental too.** The rest of the package is not. `IStateSource`,
+`StateSourceRegistry`, `AddStateSource<TSource>()`, `RemoveStateSource<TSource>()` and `UpdateStateSourceOrder(...)`, the
+contract scenarios of `GoldBull.NetTiller.Testing` for it (`StateSourceContractScenarios`, `IStateSourceContractHarness`)
+and `FeatureSeams.STATE_SOURCE` carry `GBNP0002`. The seam has no state records yet, so it may change, or go, in a minor
+release ([the state-source limitation](15-known-limitations.md#157-extension-seams-and-absent-features)). Opt in the same
+way as above, with the id `GBNP0002`:
+
+```csharp
+#pragma warning disable GBNP0002 // The state-source seam is experimental.
+services.AddNetTiller("NetTiller")
+    .ConfigureState(static state => state.AddStateSource<MyStateSource>());
+#pragma warning restore GBNP0002
+```
 
 **The umbrella package leaves it out.** `AddDefaultDrivers` and `AddDefaultTemplates` of
 `GoldBull.NetTiller.Drivers` do not add the package: no `huawei`, `huawei_vrp` or `huawei_vrpv8` driver, detection

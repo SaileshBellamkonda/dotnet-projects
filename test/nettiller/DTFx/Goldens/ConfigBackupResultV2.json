@@ -1,0 +1,22 @@
+{
+  "deviceName": "DeviceName",
+  "outcome": "Failed",
+  "errorCode": "ErrorCode",
+  "error": "Error",
+  "keyedHash": true,
+  "sha256": "Sha256",
+  "previousSha256": "PreviousSha256",
+  "changed": true,
+  "snapshots": [
+    {
+      "source": "Startup",
+      "sha256": "Sha256",
+      "length": 7,
+      "truncated": true,
+      "text": "Text"
+    }
+  ],
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

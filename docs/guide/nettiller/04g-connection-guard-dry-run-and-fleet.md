@@ -17,13 +17,21 @@ the session factory, so it also guards a factory that the application replaced a
 builds by hand is not a connect of the client and is not guarded, and a session that the pool hands out again is not a connect
 either.
 
+🧪 The [endpoint leases](04e-sessions-leases-and-filters.md#endpoint-leases) of the device operation runner ask the same
+guards at each connect. A protocol whose descriptor sets `GuardEveryOperation` keeps no connection state that a guard could
+limit, so the guards are also asked before each of its operations, as attempt 1 of 1, after the policies and the write gate
+and before the work. They are told how the work ended, and a refusal sends nothing and leaves the connection usable. A
+connect of such a protocol that succeeds is reported as `NotAttempted`, so it takes no token and clears no count; a failed
+connect and a connection test are reported as they are.
+
 **What a guard is given.** `ConnectionAttempt` (a sealed class with init-only members) carries:
 
 | Member | Meaning |
 |---|---|
 | `Operation` | The `PolicyContext` of the call: the device (`Identity`, `DeviceKey`, `Host`, `Port`), the `DeviceType`, the `CredentialDomain`, the kind of call (probes and detections included) and the `Actor` |
+| `Protocol` | 🧪 The key of the endpoint protocol; `null` for the command line |
 | `Number`, `MaxAttempts` | The number of the attempt from 1, and the most the connect retry allows (1 when the connect is not repeated) |
-| `Purpose` | `ConnectionPurpose.Session` (a session with a shell: the commands of a call, a probe, a detection, a lease a caller holds, the shell of a transfer) or `FileChannel` (the connection that carries the bytes of a transfer; a guard that counts connections tells the two apart) |
+| `Purpose` | `ConnectionPurpose.Session` (a session with a shell: the commands of a call, a probe, a detection, a lease a caller holds, the shell of a transfer) or `FileChannel` (the connection that carries the bytes of a transfer; a guard that counts connections tells the two apart); 🧪 `Endpoint` for an endpoint lease and for a guarded operation |
 | `CredentialFingerprint` | An opaque text that lets a guard tell credentials apart without seeing them |
 
 The fingerprint is a keyed hash of the user name, the password, the enable secret, the private key, the path of a private key file
@@ -141,7 +149,7 @@ ConfigResult change = await client.SendConfigAsync(target, ["hostname lab1", "in
 
 | | `CommandOptions.DryRun` | `ConfigOptions.DryRun` |
 |---|---|---|
-| What runs | The input checks; the write gate of the session, asked about the command exactly as for a real send; the command policies of the client, which refuse it before a session is opened. A gate or a policy that denies the command denies the dry run, with the same `DeviceUnsupportedException` | The request is checked as for a real send (`SendConfigAsync` runs the input checks, `SendConfigAsync` also refuses a change that would not persist); the gate is asked about the whole list, the configuration-mode command of the caller, the commit and the save included; the command policies judge the text before a session is opened. A gate or a policy that denies the send denies the dry run |
+| What runs | The input checks; the write gate of the session, asked about the command exactly as for a real send; the command policies of the client, which refuse it before a session is opened. A gate or a policy that denies the command denies the dry run, with the same `DeviceUnsupportedException` | The request is checked as for a real send (`SendConfigAsync` runs the input checks and also refuses a change that would not persist); the gate is asked about the whole list, the configuration-mode command of the caller, the commit and the save included; the command policies judge the text before a session is opened. A gate or a policy that denies the send denies the dry run |
 | What does not run | The Enter that finds the prompt is not written, nothing is read, the command is not typed: the state of the shell does not change | Configuration mode is not entered, no line is written, nothing is committed or saved, the candidate configuration is not read (`DiscardCandidateOnError` has nothing to discard), and `ConfigLinesSent` stays `0` |
 | Result | `CommandResult.IsDryRun` is `true`; `PlannedText` holds the text a real send would have written, which is the text the gate was asked about: the command without the white space at its end while `AppendEnter` is on, as it was passed while it is off, in both cases without the line terminator; `Output` is empty | `ConfigResult.IsDryRun` is `true`; `PlannedLines` lists the configuration lines, in order, each as the gate was asked about it (no white space at its end, no line terminator); the configuration-mode command, the commit and the save are not lines and are not part of the list; `Output` is empty and `Saved` and `Committed` are `false` whatever `SaveAfter` and `CommitAfter` say |
 | Without effect | `ParseOutput`, `FailedWhenContains` and `ReplyEndPattern`, because nothing is read | |
@@ -160,9 +168,15 @@ connection itself; to plan without a device, judge the text in the policy or the
 event of a `SendCommandAsync`, `SendCommandsAsync` or `SendConfigAsync` call made with `DryRun` carries the flag, the `Denied` event
 of a refused request included, so a trail tells a plan from a change ([section 10.7](10c-health-and-audit.md#107-audit-events)). A dry run that a caller
 asks for on a session it holds (inside `ExecuteAsync` or `OpenAsync`) is not marked, because the event of that call stands for the
-whole call. The approval hooks and the operation filters are asked as for a real send and cannot tell a dry run from a change:
-`DeviceOperationContext` has no public marker for it. The `DryRun` input of the Port/Down workflow
+whole call. The approval hooks and the operation filters are asked as for a real send; `DeviceOperationContext.IsDryRun` tells a dry
+run from a change. The `DryRun` input of the Port/Down workflow
 ([section 12.7](12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)) is that workflow's own: it plans the bounce and does not set these options.
+
+**A dry run of a typed operation is plan only** (experimental, `GBNP0003`). With `DeviceOperationSpec.DryRun`, the
+command policies, the approval hooks, the operation filters and the write gate are asked as for a real run. Then the
+runner returns `Executed = false` with the `PlannedText` of the spec. It opens no connection and does not call `work`,
+so nothing checks the change on the device. A check by the device is a separate operation, governed like any other
+([typed operations](04f-approval-actor-and-write-gate.md#typed-operations)).
 
 ### 4.14 The fleet runner
 
@@ -257,8 +271,9 @@ otherwise `Cancelled`.
 
 - The calls that were in flight are cancelled, and **each of them closes its session and releases its slot on its own**, as a cancelled
   call of the client does, bounded by `NetTillerOptions.SessionCloseTimeout`. The closes that are still running when the run returns
-  finish in the background within that bound, and the leases are released; the run has nothing to throw about them, because the runner
-  keeps reading the outcome of every call it started, so a call that fails after the run returned is read and dropped.
+  finish in the background within that bound, and the leases are released. The run has nothing to throw about them: the
+  runner keeps reading the outcome of every call it started, so a call that fails after the run returned is read and
+  dropped.
 - Targets that were not started are never started after the cancellation. A token that is already cancelled gives a run in which
   every target is `Cancelled`; the streaming form goes on with a `Cancelled` result for every target without one, and ends.
 - **A `Cancelled` target that has a `StartedAt` is not a promise that nothing happened on the device.** Its operation was running,
@@ -269,9 +284,9 @@ otherwise `Cancelled`.
   steps the client takes after the operation. The run does not wait for them, how they end is never reported, and the `Duration`
   of such a target ends at the cancellation. A call that had ended well but whose result was not yet recorded is `Succeeded`
   without the flag. A call that ended badly at that moment (the operation threw, a later step failed, or the call was cut short) is
-  `Cancelled` with no value and no error, even when its operation had returned. Where the steps after the operation observe the
-  token of the run, which of the three a target gets depends on whether its call ended before the run reported it, so one
-  cancellation can report such targets differently.
+  `Cancelled` with no value and no error, even when its operation had returned. The steps after the operation can
+  observe the token of the run. Which of the three a target then gets depends on whether its call ended before the run
+  reported it, so one cancellation can report such targets differently.
 - **What the flag does not say.** `Value` is what the operation returned as the run saw it. A host `INetTillerOperationFilter` can
   replace the value after the operation returned, fail after the cancellation or run the operation again, and the run reports none
   of that.

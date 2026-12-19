@@ -33,7 +33,7 @@ public sealed partial class CommandOutputRedactionTests
 	}
 
 	/// <summary>
-	/// Verifies that with the switch off the exception of a refused line carries the text as before.
+	/// Verifies that with the switch off the exception of a refused line carries the text unredacted.
 	/// </summary>
 	[Fact]
 	public async Task SendConfig_ThatTheDeviceRefusesWithTheSwitchOff_KeepsTheException()

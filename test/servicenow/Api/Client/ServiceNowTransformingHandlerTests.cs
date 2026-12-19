@@ -17,9 +17,8 @@ namespace GoldBull.ServiceNow.Api.Client;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The transformer unwraps ServiceNow's <c>{"result": ...}</c> envelope for the generic Table and Attachment client methods and
-/// leaves everything else alone: the six legacy table methods (whose return types model the envelope themselves), the Import Set
-/// client, errors, bodies without content, and bodies that are not a JSON object with a <c>result</c> property.
+/// The transformer unwraps ServiceNow's <c>{"result": ...}</c> wrapper for the generic Table and Attachment client methods and
+/// leaves everything else alone: the Import Set client, errors, bodies without content, and bodies that are not a JSON object with a <c>result</c> property.
 /// </para>
 /// <para>
 /// Unless a test says otherwise the retry layer is switched off (a predicate that handles nothing), so each call reaches the scripted
@@ -129,25 +128,6 @@ public sealed partial class ServiceNowTransformingHandlerTests
 		Assert.NotNull(list.Content);
 		Assert.Equal(2, list.Content.Count());
 		AssertIncident(created.Content);
-	}
-
-	/// <summary>
-	/// Verifies the unified client leaves its legacy table methods enveloped.
-	/// </summary>
-	[Fact]
-	public async Task UnifiedClient_KeepsTheEnvelopeOfTheLegacyMethods()
-	{
-		// Arrange
-		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json(INCIDENT_LIST_ENVELOPE));
-		using ServiceProvider provider = BuildApi(handler);
-		IServiceNowApiClient client = provider.GetRequiredKeyedService<IServiceNowApiClient>(API_KEY);
-
-		// Act
-		using ApiResponse<ServiceNowTableQueryResult> response = await client.GetRecordsAsync("incident", "active=true", cancellationToken: TestContext.Current.CancellationToken);
-
-		// Assert
-		Assert.NotNull(response.Content);
-		Assert.Equal(2, response.Content.Result.Count());
 	}
 
 	/// <summary>

@@ -59,8 +59,8 @@ namespace GoldBull.NetTiller.Core;
 /// <para>
 /// <b>Session pool.</b> With <see cref="NetTillerOptions.SessionPoolEnabled"/> the client owns a <see cref="SessionPool"/> (behind <see cref="IPooledSessions"/>) that keeps the sessions of commands and configuration sends between calls. Without it no pool object exists, no
 /// timer runs, and a call opens, runs and closes its session as described above. Disposing the client closes the pooled sessions with the usual close bound (<see cref="NetTillerOptions.SessionCloseTimeout"/>).
-/// An idle pooled session holds a slot of its device, so a call that never uses the pool (a caller-defined operation, a configuration retrieval, a detection, a probe, a file transfer, an open lease) first closes the idle pooled
-/// sessions of its device, whatever their credentials, when it is refused its slot; see <see cref="AcquireLeaseAsync"/>. A pooled session that a call is using is not idle and is never closed this way.
+/// An idle pooled connection holds a slot of its device, so a call that is refused its slot closes the idle ones of the device first, in the pool of this client and in every other pool of the container; see <see cref="AcquireLeaseAsync"/>. A pooled
+/// session that a call is using is not idle and is never closed this way.
 /// </para>
 /// </remarks>
 internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposable, IDisposable
@@ -93,6 +93,8 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 
 	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The pool is internal behind an interface on purpose: it is not a seam, and the client does not name the class that implements it.")]
 	private readonly IPooledSessions? _pool;
+
+	private readonly IdleSessionRegistry _idleSessions;
 	private readonly IDeviceTypeDetector _detector;
 
 	private readonly IDeviceCapabilityRegistry _capabilities;
@@ -117,12 +119,15 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 
 	private readonly ConnectionGuardChain? _connectionGuards;
 
+	private readonly ISecretsContributor[] _secretsContributors;
+
 	/// <summary>Initializes a new instance of the <see cref="NetTillerClient"/> class.</summary>
 	/// <param name="options">The options of the credential domain this client serves.</param>
 	/// <param name="serviceKey">The service key of the credential domain, or <see langword="null"/> for the default domain.</param>
 	/// <param name="registry">The driver registry that knows the device types.</param>
 	/// <param name="sessions">Opens the sessions.</param>
 	/// <param name="leases">Limits the sessions to one device.</param>
+	/// <param name="idleSessions">The registry of the idle connections of the container, which the pools of every client and domain share.</param>
 	/// <param name="telemetry">The spans, metrics and health of the client.</param>
 	/// <param name="timeProvider">The time source for durations and timeouts.</param>
 	/// <param name="detector">The detector of device types, which the container resolves (<see cref="IDeviceTypeDetector"/>).</param>
@@ -152,6 +157,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 	/// none. When <see cref="NetTillerOptions.GovernanceCallTimeout"/> is set the client puts that bound on each gate
 	/// (<see cref="SessionWriteGates.Bound"/>) before it hands the gate to its sessions.</param>
 	/// <param name="connectionGuards">The guards that decide whether a connection may be made (<see cref="IConnectionGuard"/>), in registration order, or <see langword="null"/> for none. <see cref="NetTillerOptions.GovernanceCallTimeout"/> bounds each decision.</param>
+	/// <param name="secretsContributors">The secrets contributors of the credential domain, whose secrets are masked in the text of a failure, or <see langword="null"/> for none.</param>
 	/// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
 	/// <exception cref="InvalidOperationException"><see cref="NetTillerOptions.RedactCommandOutput"/> is on and a transcript sink was given or <see cref="NetTillerOptions.SessionLogDirectory"/> is set; the message is fixed.</exception>
 	internal NetTillerClient(
@@ -160,6 +166,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		DeviceDriverRegistry registry,
 		IDeviceSessionFactory sessions,
 		IDeviceLeaseCoordinator leases,
+		IdleSessionRegistry idleSessions,
 		NetTillerTelemetry telemetry,
 		TimeProvider timeProvider,
 		IDeviceTypeDetector detector,
@@ -179,12 +186,14 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		TransportDescriptor? transport = null,
 		IActorProvider? actorProvider = null,
 		ISessionWriteGate? writeGate = null,
-		IEnumerable<IConnectionGuard>? connectionGuards = null)
+		IEnumerable<IConnectionGuard>? connectionGuards = null,
+		IEnumerable<ISecretsContributor>? secretsContributors = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(registry);
 		ArgumentNullException.ThrowIfNull(sessions);
 		ArgumentNullException.ThrowIfNull(leases);
+		ArgumentNullException.ThrowIfNull(idleSessions);
 		ArgumentNullException.ThrowIfNull(telemetry);
 		ArgumentNullException.ThrowIfNull(timeProvider);
 		ArgumentNullException.ThrowIfNull(detector);
@@ -198,6 +207,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		}
 
 		_options = options;
+		_secretsContributors = [.. secretsContributors ?? []];
 		_registry = registry;
 		_serviceKey = serviceKey;
 		_sessions = sessions;
@@ -224,8 +234,9 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		_pipeline = new OperationPipeline([new TelemetryOperationFilter(telemetry, logger, failureClassifier), .. chain]);
 		_fileTransferProviders = [.. fileTransferProviders ?? []];
 		_connectRetry = connectRetry;
+		_idleSessions = idleSessions;
 		SessionPoolOptions poolOptions = options.ToSessionPoolOptions();
-		_pool = poolOptions.Enabled ? new SessionPool(poolOptions, timeProvider, new SessionPoolTelemetry(telemetry, logger), ClosePooledAsync) : null;
+		_pool = poolOptions.Enabled ? new SessionPool(poolOptions, timeProvider, new SessionPoolTelemetry(telemetry, logger), ClosePooledAsync, _idleSessions) : null;
 	}
 
 	/// <summary>Gets whether this client keeps a session pool.</summary>
@@ -246,12 +257,22 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 
 	// The actor is resolved here, once for each call, after the member that was called has resolved the target and checked the request: the target, then the ambient scope, then the provider. The context that this method makes is the one the policy, the filters and
 	// the session see, so they all see the same actor. A call that plans and writes nothing says so here, before the command policies are asked, so that the audit filter marks every event of it, the event of a request that a policy refuses included.
-	private DeviceOperationContext CreateContext(DeviceOperationKind kind, DeviceTarget target, ResolvedDevice device, int commandCount, bool isDryRun = false) =>
-		new(kind, device.Host, device.Port, device.DeviceType, device.Identity, device.DeviceKey, _serviceKey, device.TransportName, commandCount, ActorResolver.Resolve(target.Actor, _actorProvider)) { TelemetryName = device.Transport?.TelemetryName, IsDryRun = isDryRun };
+	private DeviceOperationContext CreateContext(DeviceOperationKind kind, DeviceTarget target, ResolvedDevice device, int commandCount, bool isDryRun = false, DeviceOperationAccess access = DeviceOperationAccess.Unspecified) =>
+		new(kind, device.Host, device.Port, device.DeviceType, device.Identity, device.DeviceKey, _serviceKey, device.TransportName, commandCount, ActorResolver.Resolve(target.Actor, _actorProvider)) { TelemetryName = device.Transport?.TelemetryName, IsDryRun = isDryRun, Access = access };
 
 	// The value of the protocol attribute is the one that the descriptor of the protocol of the credential domain declares; a domain without a descriptor leaves it to the name of the transport.
 	private NetTillerOperationContext ConnectContext(ResolvedDevice device) =>
 		new(device.Host, device.Port, device.DeviceType, device.TransportName, SessionId: null, _serviceKey, device.Transport?.TelemetryName);
+
+	// The options of the session of a call. From here on the call knows what the text of a failure of it is masked with: the secrets of the domain and the credentials it signs in with, wherever they came from.
+	private async ValueTask<DeviceConnectionOptions> ResolveConnectionAsync(DeviceOperationContext context, ResolvedDevice device, DeviceTarget target, CancellationToken cancellationToken)
+	{
+		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		context.FailureSecrets = SecretMasker.Deferred(
+			_options, _secretsContributors, new DeviceCredentials(connection.Username, connection.Password, connection.PrivilegedModeSecret, connection.PrivateKey, connection.PrivateKeyPassphrase));
+		connection.FailureSecrets = context.FailureSecrets;
+		return connection;
+	}
 
 	private async Task<T> RunAsync<T>(
 		DeviceOperationContext context,
@@ -261,7 +282,7 @@ internal sealed partial class NetTillerClient : INetTillerClient, IAsyncDisposab
 		Func<DeviceSession, CancellationToken, Task<T>> body,
 		CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 		return await _pipeline.RunAsync<T>(
 			context,
 			token => new ValueTask<T>(OpenAndRunAsync(context, device, connection, enable, body, token)),

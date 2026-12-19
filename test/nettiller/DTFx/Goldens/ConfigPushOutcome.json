@@ -1,0 +1,8 @@
+[
+  "Applied",
+  "AlreadyApplied",
+  "RolledBack",
+  "Failed",
+  "NotApplied",
+  "Unknown"
+]

@@ -24,7 +24,7 @@ filters run (it is one operation, `DeviceOperationKind.Open`), a slot of the dev
 `IDeviceLeaseCoordinator` (waiting up to `SessionAcquireTimeout`), the session is opened under the connect retry policy
 of the domain, and the privileged mode is entered when asked for. The open is recorded as a connect operation by the
 telemetry (one connect span). It never takes part in the session pool
-([section 4.7](#47-connect-retry-and-the-session-pool)): when its slot is refused because idle pooled sessions of the
+([section 4.7](#47-connect-retry-and-the-session-pool)): when its slot is refused because idle pooled connections of the
 device hold it, the client closes them and asks again, and the leased session is closed, not pooled, when the lease
 ends.
 
@@ -48,7 +48,7 @@ the limit of the local process because its store was down, `FailOpen`, see **The
 - **Cancellation.** The token passed to `OpenAsync` ends the open (waiting for a slot, the connect); a cancelled open
   holds nothing. The lease does not retain the token.
 - **A lost lease.** When the coordinator cancels the `LostToken` of the lease it granted (a lease in a store that could not
-  be renewed, or that the store lapsed), the lease marks itself lost: it poisons the session (no logout, no cleanup writes to a device that
+  be renewed, that the store lapsed, or that is held when the coordinator is disposed), the lease marks itself lost: it poisons the session (no logout, no cleanup writes to a device that
   another holder may already own), aborts the transport once and logs the loss. `LostToken` is the token of the
   coordinator's lease. A session reference the caller kept fails on its next use
   with a connection error; `Session` and `GetCapabilityAsync` throw a `DeviceConnectionException` with fixed text
@@ -72,11 +72,34 @@ the limit of the local process because its store was down, `FailOpen`, see **The
   facilities of the same lease. `null` means no package offers it. A provider failure is a `NetTillerException` with
   fixed text; a cancellation passes through. With `NetTillerOptions.RedactCommandOutput` on, a lease hands out no
   facility: `GetCapabilityAsync` throws a `DeviceUnsupportedException`, because a facility could return text as the
-  device printed it. The SSH package offers `ISshChannelProvider` (exec, subsystem and direct-TCP channels on the
+  device printed it. The SSH package offers `ISshChannelProvider` (exec and direct-TCP channels on the
   connection of the lease; the channel types are public types of `NetTiller.Protocol.Ssh`; a channel beyond
   `SshOptions.MaxConcurrentChannels` fails at once with `DeviceBusyException`) and `IFileTransferProvider` (the SCP
   transfer); the exec channel and the shell share the one connection of the lease, and so does the SCP exchange of a
   platform that accepts further channels on its shell connection ([section 6](06-file-transfer.md#6-file-transfer)).
+- **Channels without the protocol package.** A package that needs a byte stream on a connection that another package
+  opened asks the lease for `IDeviceChannelProvider` (namespace `GoldBull.NetTiller.Core.Endpoints`), so it references
+  `NetTiller.Core` only. 🧪 The contract is experimental: using it is a compile error until the project opts in with
+  `GBNP0005` ([section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
+
+  ```csharp
+  IDeviceChannelProvider? provider = await lease.GetCapabilityAsync<IDeviceChannelProvider>(ct);   // null: nobody offers it
+  if (provider is null) return;
+  await using IDeviceChannel channel = await provider.OpenAsync(DeviceChannelRequest.ForCommand("show version"), ct);
+  using StreamReader reader = new(channel.Stream, leaveOpen: true);
+  string output = await reader.ReadToEndAsync(ct);
+  ```
+
+  A request is for one command (`ForCommand`), a named service of the device (`ForService`) or a TCP connection that
+  the device opens (`ForForward`). `Capabilities` says which kinds the connection can open and how many at once. A kind
+  that it cannot open fails with `DeviceUnsupportedException`, and a channel beyond the number with
+  `DeviceBusyException`. The SSH package provides the contract on the connection of the lease, with the same channel
+  budget as `ISshChannelProvider`. It has these limits:
+
+  - ⚠️ `Service` channels are refused: the SSH library behind the transport offers none.
+  - ⚠️ A lost connection makes reads and writes throw `DeviceConnectionException`.
+  - ⚠️ A `Forward` channel cannot half-close. `CompleteWritingAsync` ends the whole channel, so read the answer first.
+  - ⚠️ The normal end of a `Forward` channel is reported after 250 ms, the time the connection is given to report a loss.
 - **Registration.** An application that registered its own `INetTillerClient` (a fake) keeps it; asking such a
   container for `INetTillerDeviceClient` then throws `InvalidOperationException` unless the application registered that
   service too.
@@ -128,10 +151,10 @@ The older way still works and is kept: an `IDeviceLeaseCoordinator` registered i
 `AddNetTiller` (the default is added with `TryAdd`, so it is never created and never replaces yours). A later
 `UseLeaseCoordinator` replaces that one too. A registration in the service collection **after** `AddNetTiller` with
 `AddSingleton` is also the one the container uses (the last registration wins), but it leaves the default registered
-beside it, and one with `TryAddSingleton` is ignored; `UseLeaseCoordinator` removes the default, so prefer the builder
-method. The feature log sees only the builder methods: a replacement made directly in the service collection is not
-recorded, does not settle a reported problem and leaves the default listed in the catalog although the container uses the
-replacement, so use `UseLeaseCoordinator` when packages select coordinators too.
+beside it, and one with `TryAddSingleton` is ignored. `UseLeaseCoordinator` removes the default, so prefer the builder
+method. The feature log sees only the builder methods. A replacement made directly in the service collection is not
+recorded, does not settle a reported problem and leaves the default listed in the catalog although the container uses
+the replacement, so use `UseLeaseCoordinator` when packages select coordinators too.
 
 ```csharp
 public static class ContosoLeaseBuilderExtensions
@@ -158,19 +181,24 @@ a call with a token that is already cancelled ends with the cancellation before 
 
 ```csharp
 services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
-    .UseInMemoryLeaseStore();   // package NetTiller.Leasing.InMemory; or .UseLeaseStore<MyStore>() / .UseLeaseStore(sharedStore)
+    .UseInMemoryLeaseStore();   // package NetTiller.Leasing.InMemory
+    // or .UsePostgreSqlLeaseStore(), package NetTiller.Leasing.PostgreSQL
+    // or .UseLeaseStore<MyStore>(), .UseLeaseStore(sharedStore) or .UseLeaseStore(owner, provider => new MyStore(...))
 ```
 
-`UseLeaseStore<T>()` and `UseLeaseStore(store)` of `NetTiller.Core`, and `UseInMemoryLeaseStore()` of the package
-`NetTiller.Leasing.InMemory`, remove every registration of `IDeviceLeaseStore` and `IDeviceLeaseCoordinator`, whoever
-made it, and register the store and a coordinator over it, so the store and the coordinator are one choice of the
-container, made once: the later of `UseLeaseCoordinator<T>()` and a store verb wins, and the same selection from two
-builders is reported as a problem like any other selection of the seam. A package that brings a store of its own writes
-its verb on the public feature operations, registers the store and adds the coordinator over it with the public
-`services.AddStoreBackedCoordinator()`. The container disposes a store it created, and the coordinator with it, which
-stops the heartbeat of every lease still held; a store you pass as an instance is yours, so two containers can share
-one, as two workers do. The coordinator is built from the store, the `TimeProvider` and the logger of the container, and
-the client still reaches it through the wrapper that counts the slots for the health checks.
+`UseLeaseStore<T>()`, `UseLeaseStore(store)` and `UseLeaseStore(owner, factory)` of `NetTiller.Core`, and
+`UseInMemoryLeaseStore()` and `UsePostgreSqlLeaseStore()` of the two lease packages, remove every registration of `IDeviceLeaseStore`
+and `IDeviceLeaseCoordinator`, whoever made it, and register the store and a coordinator over it, so the store and the
+coordinator are one choice of the container, made once. The later of `UseLeaseCoordinator<T>()` and a store verb wins,
+and the same selection from two builders is reported as a problem like any other selection of the seam. A package that
+brings a store of its own writes its verb as one call of the form with a factory, which records the owner it is given:
+the full name of the assembly that supplies the verb (`UseLeaseStore<T>()` and `UseLeaseStore(store)` record
+`GoldBull.NetTiller.Core`). The key of the selection is the name of the type the factory is declared to return, so
+declare it to return the store type itself. The container disposes a store it created, by type or by factory, and the
+coordinator with it, which cancels the `LostToken` of every lease still held and stops its heartbeat. The leases lapse by
+their time-to-live, as a holder may still be connected. A store you pass as an instance is yours, so
+two containers can share one, as two workers do. The coordinator is built from the store, the `TimeProvider` and the
+logger of the container, and the client still reaches it through the wrapper that counts the slots for the health checks.
 
 The coordinator over a store behaves like this:
 
@@ -186,7 +214,8 @@ The coordinator over a store behaves like this:
   the lease is lost under either failure policy, and `LostToken` is cancelled once (**A lost lease**, above). A renewal that
   throws is repeated at the next beat; a lease that fails closed is lost once no renewal has worked within its time-to-live, a
   lease that fails open is never lost by a failing renewal. A release that fails does not make the disposal throw: the slots lapse by their
-  time-to-live.
+  time-to-live. Disposing the coordinator loses every lease that is still held, under either policy, because nothing renews
+  it afterwards.
 - **A store that fails.** Any exception of the store other than the cancellation of the caller means that the store is
   unavailable. With `DeviceLeaseFailurePolicy.FailClosed` the request fails at once with a `DeviceLeaseStoreException`, whose
   message is the fixed text *The lease store could not be reached, so no lease was granted.* and which has no inner exception
@@ -214,8 +243,44 @@ that lives elsewhere (a database, a cache) and the way to test code that handles
 store instance, so two service providers that share one instance limit the sessions together. It keeps time on the
 monotonic timestamp of the `TimeProvider` it is built with (the container passes its own, so the store and the
 coordinator agree on the time), a key exists only while a grant of it is held, and grants that lapsed are dropped on a
-sweep that runs at most once a minute. **No store that crosses processes ships**: the stores for PostgreSQL, Redis,
-Consul, etcd or SQL Server are on the roadmap ([section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)), each as a package
+sweep that runs at most once a minute.
+
+**The PostgreSQL lease store.** `PostgreSqlLeaseStore` keeps the leases in a PostgreSQL database, so that the session limit
+of a device holds across every worker process that uses the database. It is in the package
+`NetTiller.Leasing.PostgreSQL` (namespace `GoldBull.NetTiller.Leasing.PostgreSQL`), and the feature log records its
+selection under the owner `GoldBull.NetTiller.Leasing.PostgreSQL`. Run the scripts of `database/postgresql/core` and then
+of `database/postgresql/nettiller` on the database, and grant the role of the application the
+[routines of the schema](../database-setup.md#routine-privileges). Then register an `NpgsqlDataSource` and select the
+store:
+
+```csharp
+builder.Services.AddNpgsqlDataSource(connectionString);   // package Npgsql.DependencyInjection
+builder.Services.AddNetTiller("NetTiller")
+    .UseSshProtocol("NetTiller:Ssh")
+    .UsePostgreSqlLeaseStore();
+```
+
+`UsePostgreSqlLeaseStore("leases")` uses the data source registered with that service key. The verb reads the data source
+from the container and never builds a connection string. The store does not dispose it.
+
+| Store | Verb | The limit holds across | Time that decides expiry |
+|---|---|---|---|
+| `InMemoryLeaseStore` | `UseInMemoryLeaseStore` | the service providers that share the instance | the `TimeProvider` of the store |
+| `PostgreSqlLeaseStore` | `UsePostgreSqlLeaseStore` | every worker process that uses the database | the clock of the database |
+
+- ℹ️ Each call takes a connection, runs one routine in a `READ COMMITTED` transaction of its own and commits it. The
+  fencing tokens come from one sequence of the database.
+- ⚠️ A worker that dies keeps its slots until the time-to-live of its leases ends.
+- ℹ️ A claim whose commit fails, as when the connection is lost at that point, is released again on a new connection before
+  the failure is reported. When that release fails too, the slots are free when the time-to-live ends.
+- ⚠️ While the database is down, a call that changes a device is refused with a `DeviceLeaseStoreException`, and a call
+  that only reads goes on under the limit of its own process, as for any store.
+- ⚠️ The schema is checked on the first use, not when the host starts, and the coordinator reports a missing or old schema
+  only as a store that could not be reached. `EnsureSchemaAsync` shows the reason
+  ([the lease store check](../database-setup.md#the-nettiller-lease-store)).
+
+Stores for Redis, Consul, etcd or SQL Server are on the roadmap
+([section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)), each as a package
 `NetTiller.Leasing.<Store>`.
 
 **Checking a store.** `LeaseStoreContractScenarios` in `NetTiller.Testing` (namespace
@@ -242,6 +307,90 @@ message, how many devices it tracks, the order of tokens across different keys).
 in-process coordinator and against the coordinator over a minimal lease store of the tests of `NetTiller.Core`; the three
 scenarios that pin what the in-process coordinator does with a time-to-live, a failure policy and a lost token apply to
 the first only.
+
+#### Endpoint leases
+
+🧪 The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
+It is experimental (`GBNP0003`), and no protocol package ships yet. `IDeviceOperationRunner` opens endpoint leases and
+runs typed operations on them.
+
+A protocol is a `DeviceEndpointDescriptor`, registered per credential domain with `AddEndpointProtocol`
+(`UpdateEndpointProtocol`, `RemoveEndpointProtocol`) and read through `IDeviceEndpointRegistry`. A
+`DeviceEndpointRequest` names the target, the descriptor and a `DeviceEndpointConnect` delegate of the protocol package,
+which connects and returns a `DeviceEndpointConnection`.
+
+| | `DeviceSessionLease` | `DeviceEndpointLease` |
+|---|---|---|
+| Holds | a command-line session | the object that the delegate connected (`Connection<T>()`) and its `DeviceEndpointInfo` |
+| Common members (`IDeviceLeaseHandle`) | the lease does not implement the interface | `Identity`, `FenceToken`, `LostToken`, `GetCapabilityAsync`, disposal |
+| Filtering | the operation filters see the open, not what the caller then does on the session | the operation filters see the open and then every `RunAsync` on the lease |
+| Redacted output (`RedactCommandOutput`) | no facility is handed out | every `GetCapabilityAsync` throws `DeviceUnsupportedException` |
+
+**The runner.** `AddNetTiller` registers one `IDeviceOperationRunner` for each credential domain, keyed like the client.
+
+| Method | What it does |
+|---|---|
+| `OpenEndpointAsync(request)` | Opens a lease through the operation pipeline as an `Open`: filters, approval hooks and audit see it, and the connection guards are asked (purpose `Endpoint`). |
+| `RunAsync(lease, spec, work)` | Governs one typed operation and runs `work` on the lease. |
+| `RunAsync(request, spec, work)` | The same, with a lease that is opened for the operation and disposed after it. |
+| `ProbeAsync(request)` | A connection test that returns a `DeviceProbeResult`. It never reuses a pooled connection and goes on when the lease store fails. |
+
+A `DeviceOperationSpec` names the operation and its `Access`
+([typed operations](04f-approval-actor-and-write-gate.md#typed-operations) says how each governance feature judges it).
+`work` gets a `DeviceOperationScope`, which has the `Endpoint`, `Connection<T>()` for the object that the delegate
+connected, `GetCapabilityAsync`, `IsDryRun`, a logger and a `TimeProvider`:
+
+```csharp
+IDeviceOperationRunner runner = provider.GetRequiredService<IDeviceOperationRunner>();
+DeviceOperationSpec spec = new()
+{
+    Name = "config.set",
+    Access = DeviceOperationAccess.Write,
+    Writes = [new DeviceWriteIntent { Kind = WriteKind.Operation, Text = DeviceIntentText.Create("echo", "set", "/system/name") }],
+};
+DeviceOperationOutcome<string> outcome = await runner.RunAsync(request, spec, async (scope, token) =>
+{
+    scope.NoteWriteSent();   // before the first byte that can change the device
+    return await scope.Connection<MyConnection>().SetAsync(token);   // MyConnection: the type of the protocol package
+}, ct);
+```
+
+After `NoteWriteSent`, a failure of `work` says that the state of the device is not known (`DeviceStateImpact`), so
+read it before you repeat the operation. A lost lease ends a running operation with a `DeviceConnectionException`.
+
+`OpenEndpointAsync` and `ProbeAsync` write only the connect span. The health of each protocol is a `ProtocolHealth` in
+the health snapshot ([section 10.6](10c-health-and-audit.md#106-health-checks)).
+
+**Lease keys.** A lease takes one slot of the key `identity` for the group `session` (`EndpointLeaseGroups.Session`) and
+of `identity#group` for any other group. The group is the `PoolGroup` of the request, else the `LeaseGroup` of the
+descriptor, else the key of the protocol. The group `session` shares the slots of the command-line sessions and has the
+capacity `MaxConcurrentSessionsPerDevice`. Any other group has the capacity of the protocol: `Capacity` of
+[the endpoint pool options](03-options.md#endpoint-pools), or the `DefaultCapacity` of the descriptor. As for every
+lease key, the first live claim fixes the capacity, so give protocols that share a group the same one. The wait for a
+slot ends after `SessionAcquireTimeout`, and `FailOpenOnLeaseStoreFailure` selects what a lease store that is down means.
+
+**Reuse.** A request with `Reuse = true` keeps its connection when the lease is disposed and hands it to the next request
+with the same identity, protocol, device type, group and credential fingerprint. A descriptor with
+`GuardEveryOperation` refuses `Reuse`.
+
+- ⚠️ The pool key does not include the connect delegate. A caller can get a connection that another delegate opened.
+- ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, is no longer
+  alive or loses its lease.
+- ℹ️ An idle connection still holds its slot. A request that needs the slot closes it first. The pool keeps at most 256
+  idle connections.
+- ℹ️ Idle pooled command-line sessions and idle endpoint connections give up their slots to each other, in any credential
+  domain of the container. In the group `session` they share the slots of a device. Idle connections of another process
+  that shares a lease store cannot be asked. They keep their slots until their idle time ends, and a request can end with
+  `DeviceBusyException` until then.
+
+**One identity per device.** The identity is `DeviceTarget.DeviceKey`, or `host:port` when there is none. A device that is
+reached by more than one protocol therefore counts as several devices for slots, circuit breaker and lockout: give all
+its targets the same `DeviceKey`. When an endpoint lease opens for a host that already has one under another identity,
+and the new one has no device key, Core logs warning 6105 once per process and host. It sees endpoint leases only, not
+command-line sessions.
+
+**Channel carriers.** A descriptor with `Carrier = Channel` runs over a connection of the session protocol of the domain.
+The delegate gets an `IDeviceChannelProvider` in its context, or `null` when that protocol offers none (warning 6104).
 
 ### 4.7 Connect retry and the session pool
 
@@ -344,11 +493,14 @@ seconds per session) and whose commands leave nothing behind.
   within one second. A session that fails it is poisoned, closed and counted. The call then takes another pooled session
   of its key, or connects anew.
 - **Device slots.** A pooled idle session keeps the slot it was opened with, so it counts against
-  `MaxConcurrentSessionsPerDevice`. A pooled call that finds the slots of its device taken by idle sessions of other
-  credentials closes them; a call that does not use the pool asks for its slot without waiting and, when that is
-  refused and the pool holds idle sessions of the device, closes them and asks again with the usual wait. A session
-  that a call is using is never closed this way. With a limit of 1 and two credential sets that alternate, the pool
-  never hits: it closes and reconnects each time.
+  `MaxConcurrentSessionsPerDevice`. A pooled call that has to connect first closes the idle sessions that its own client
+  holds for the device. Any call that needs a slot while idle connections of the device are pooled, in the pool of any
+  client or of the endpoint requests of the container, asks for the slot without waiting and, when that is refused, closes
+  them and asks again with the usual wait. A session that comes back while a call asks for a slot of its device is closed,
+  not pooled. A session that a call is using is never closed this way. With a limit of 1 and two credential sets that
+  alternate, the pool never hits and each call closes the other session and connects again.
+- **Lost leases.** A pooled session whose lease is lost is never handed out again. An idle one is closed at once. One that
+  a call holds is closed when the call gives it back. The call is not cancelled.
 - **Limits.** `SessionPoolMaxIdleSessions` idle sessions (the one idle longest is closed to make room),
   `SessionPoolIdleTimeout` (keep it below the VTY idle timeout of the devices), `SessionPoolMaxLifetime` counted from
   the connect however often the session is reused. One timer on the client's `TimeProvider`, created when the first

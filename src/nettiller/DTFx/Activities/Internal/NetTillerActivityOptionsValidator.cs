@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 namespace GoldBull.NetTiller.DTFx.Activities.Internal;
 
 /// <summary>
@@ -78,6 +80,21 @@ internal sealed class NetTillerActivityOptionsValidator : IValidateOptions<NetTi
 		if (options.MaxCommandsPerRequest is < 1 or > MAX_COMMANDS_PER_REQUEST)
 		{
 			failures.Add($"{nameof(options.MaxCommandsPerRequest)} must be between 1 and {MAX_COMMANDS_PER_REQUEST}.");
+		}
+
+		if (options.ConfigHashKey is not null)
+		{
+			bool usable = NetTillerRequestValidation.TryDecodeConfigHashKey(options.ConfigHashKey, out byte[]? key);
+			if (key is not null)
+			{
+				CryptographicOperations.ZeroMemory(key);
+			}
+
+			if (!usable)
+			{
+				// The message never quotes the key, however wrong it is.
+				failures.Add($"{nameof(options.ConfigHashKey)} must be base64 text of at least {ConfigHash.MINIMUM_KEY_LENGTH} bytes, or unset.");
+			}
 		}
 
 		if (failures.Count == 0)

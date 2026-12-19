@@ -65,7 +65,7 @@ namespace GoldBull.ServiceNow.Api.Client;
 /// </example>
 /// <seealso cref="ServiceNowImportSetResultItem"/>
 /// <seealso href="https://docs.servicenow.com/bundle/utah-application-development/page/integrate/import-sets/concept/c_ImportSets.html"/>
-public class ServiceNowImportSetResponse
+public sealed class ServiceNowImportSetResponse
 {
 	/// <summary>
 	/// Gets or sets the import set number or identifier assigned by ServiceNow.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The helpers that the test projects of the notification adapters share. A plain library: its name does not end in .Tests. -->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="xunit.v3.assert" />
+	</ItemGroup>
+
+	<ItemGroup Label="Framework Usings">
+		<Using Include="Xunit" />
+	</ItemGroup>
+</Project>

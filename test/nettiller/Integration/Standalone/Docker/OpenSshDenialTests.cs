@@ -168,9 +168,9 @@ public sealed class OpenSshDenialTests(SshTargetFixture fixture)
 			using TargetClient governed = Governed(target, Touch(deniedMarker), elevate: true);
 
 			// Act
-			_ = await control.Client.SendConfigAsync(control.DeviceTarget, [Touch(controlAllowed), Touch(controlDenied)], cancellationToken: testToken);
+			_ = await control.Client.SendConfigAsync(control.DeviceTarget, [Touch(controlAllowed), Touch(controlDenied)], new ConfigOptions { ErrorPattern = string.Empty }, testToken);
 			DeviceUnsupportedException refused = await Assert.ThrowsAsync<DeviceUnsupportedException>(
-				() => governed.Client.SendConfigAsync(governed.DeviceTarget, [Touch(allowedMarker), Touch(deniedMarker)], cancellationToken: testToken));
+				() => governed.Client.SendConfigAsync(governed.DeviceTarget, [Touch(allowedMarker), Touch(deniedMarker)], new ConfigOptions { ErrorPattern = string.Empty }, testToken));
 
 			// Assert
 			Assert.True(await ExistsAsync(container, controlAllowed, testToken), "The control send did not write its first line.");

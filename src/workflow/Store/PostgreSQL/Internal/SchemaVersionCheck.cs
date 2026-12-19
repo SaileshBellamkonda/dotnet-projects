@@ -71,17 +71,10 @@ internal sealed partial class SchemaVersionCheck(
 	private async Task CheckAsync(NpgsqlDataSource dataSource, string? dataSourceKey, CancellationToken cancellationToken)
 	{
 		int version;
-		PostgresException? missing = null;
+		PostgresException? missing;
 		try
 		{
-			// Npgsql does not observe the token while a connection handshake is pending; WaitAsync does.
-			version = await ReadVersionAsync(dataSource, cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (PostgresException exception) when (exception.SqlState is PostgresErrorCodes.UndefinedFunction or PostgresErrorCodes.InvalidSchemaName)
-		{
-			// An older schema has no version function, or does not exist at all.
-			version = 0;
-			missing = exception;
+			(version, missing) = await PostgreSqlSchema.ReadVersionAsync(dataSource, "workflow", cancellationToken).ConfigureAwait(false);
 		}
 		catch (NpgsqlException exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -91,22 +84,9 @@ internal sealed partial class SchemaVersionCheck(
 
 		if (version < REQUIRED_VERSION)
 		{
-			string database = dataSourceKey is null ? "the PostgreSQL database" : $"the PostgreSQL database of the data source '{dataSourceKey}'";
-			string message = $"The 'workflow' schema of {database} is at version {version}; the workflow store requires version {REQUIRED_VERSION}. "
-				+ "Run the scripts of database/postgresql/core and then of database/postgresql/workflow that are numbered above the version each schema reports "
-				+ "(every script where it reports none), in number order, as docs/guide/database-setup.md says. "
-				+ "A database built from a prerelease is rebuilt instead: create a new database and run the scripts on it.";
+			string message = PostgreSqlSchema.OutdatedMessage("workflow", version, REQUIRED_VERSION, "workflow store", dataSourceKey);
 
 			throw new WorkflowStoreConfigurationException(message, providerErrorCode: null, missing);
-		}
-	}
-
-	private static async Task<int> ReadVersionAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
-	{
-		NpgsqlCommand command = dataSource.CreateCommand("SELECT workflow.get_version()");
-		await using (command.ConfigureAwait(false))
-		{
-			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is int version ? version : 0;
 		}
 	}
 

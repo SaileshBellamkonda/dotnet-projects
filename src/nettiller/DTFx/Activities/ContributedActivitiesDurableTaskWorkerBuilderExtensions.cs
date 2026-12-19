@@ -106,14 +106,7 @@ public static class ContributedActivitiesDurableTaskWorkerBuilderExtensions
 
 				_ = builder.AddAnnotatedActivitiesFromInterface(contract, serviceKey);
 				NetTillerActivityRegistration.AddSharedActivityServices(builder.Services);
-				if (serviceKey is null)
-				{
-					builder.Services.TryAddTransient(provider => create(NetTillerActivityRegistration.CreateDeviceContext(provider, null, activityNames)));
-				}
-				else
-				{
-					builder.Services.TryAddKeyedTransient(serviceKey, (provider, key) => create(NetTillerActivityRegistration.CreateDeviceContext(provider, (string)key!, activityNames)));
-				}
+				builder.Services.TryAddKeyedTransient(serviceKey, (provider, key) => create(NetTillerActivityRegistration.CreateDeviceContext(provider, (string?)key, activityNames)));
 			});
 
 		return builder;

@@ -33,6 +33,10 @@ namespace GoldBull.NetTiller.Governance.DenyLists;
 /// text, and a denial of either is a denial (several gates are asked in registration order). There is no record of either in the feature log besides the lists.
 /// </para>
 /// <para>
+/// <b>Typed operations.</b> An operation of an endpoint protocol has a name and no command line that a list could match, so the same call registers a second session write gate. It refuses, with the same reason code, an operation whose name a pattern of
+/// <see cref="DeviceEndpointDescriptor.DangerousOperations"/> of its protocol matches, in the credential domain of the call. The patterns belong to the protocol package; this package ships none.
+/// </para>
+/// <para>
 /// <b>What is not covered.</b> The text that the engine writes by itself (the login, the pager keys, the line that leaves a mode, the commands of a file transfer) is not judged, as for any gate. A session that was built by hand is governed only when its author sets
 /// <see cref="DeviceConnectionOptions.WriteGate"/>, which the gate of this package, an internal type, cannot be handed to. A raw write that is split across calls is judged call by call, and what a list does not match as text (see <see cref="DangerousCommandList"/>) is not
 /// refused by either. A raw write is not validated by the core, so a control character in it (a NUL, a backspace, Ctrl-U, an ESC editing sequence) is not matched, and a device or transport that discards or applies it can run a denied command; the commands, configuration lines and
@@ -60,7 +64,7 @@ public static class DenyListsBuilderExtensions
 	/// </para>
 	/// <para>
 	/// The lists that no integration test checks against a device are marked <see cref="DangerousCommandList.Unverified"/>, and the library supplies no list for the generic platform and for FRR (see <see cref="DangerousCommandList"/>). The first call registers the command policy, the session write
-	/// gate and the options of the package (see the remarks of the class).
+	/// gates and the options of the package (see the remarks of the class).
 	/// </para>
 	/// </remarks>
 	public static IDriversBuilder AddDangerousCommandLists(this IDriversBuilder builder)
@@ -88,7 +92,7 @@ public static class DenyListsBuilderExtensions
 	/// <para>
 	/// <b>Scope: the container.</b> The list is attached to the platform that a driver answers to when the registry is built, whichever call comes first, and a device type that no driver answers to then (a mistyped key) is a start-up problem, unlike the lists of
 	/// <see cref="AddDangerousCommandLists(IDriversBuilder)"/>, which are attached if present. A list that is equal by content to the one held for the platform is no change and no problem; a different list is a problem of the feature log that is recorded for this package, and nothing
-	/// is attached then: <see cref="UpdateDangerousCommandLists"/> replaces the list that is held. The first call registers the command policy, the session write gate and the options of the package.
+	/// is attached then: <see cref="UpdateDangerousCommandLists"/> replaces the list that is held. The first call registers the command policy, the session write gates and the options of the package.
 	/// </para>
 	/// </remarks>
 	public static IDriversBuilder AddDangerousCommandLists(this IDriversBuilder builder, string deviceType, DangerousCommandList list)
@@ -149,7 +153,7 @@ public static class DenyListsBuilderExtensions
 		return builder;
 	}
 
-	/// <summary>Registers the command policy, the session write gate, the options of the lists, their binding to the configuration section, their validation when the host starts and their validators, once: a call that finds the validator of the options in the collection registers nothing.</summary>
+	/// <summary>Registers the command policy, the session write gates, the options of the lists, their binding to the configuration section, their validation when the host starts and their validators, once: a call that finds the validator of the options in the collection registers nothing.</summary>
 	/// <param name="services">The service collection of the container.</param>
 	internal static void RegisterRuntime(IServiceCollection services)
 	{
@@ -163,5 +167,6 @@ public static class DenyListsBuilderExtensions
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<DenyListsOptions>, ListLimitsValidator>());
 		services.AddSingleton<ICommandPolicy>(static provider => new DangerousCommandPolicy(provider.GetRequiredService<DeviceDriverRegistry>()));
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<ISessionWriteGate, DangerousCommandWriteGate>(static provider => new DangerousCommandWriteGate(provider.GetRequiredService<DeviceDriverRegistry>())));
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<ISessionWriteGate, DangerousOperationWriteGate>(static provider => new DangerousOperationWriteGate(provider)));
 	}
 }

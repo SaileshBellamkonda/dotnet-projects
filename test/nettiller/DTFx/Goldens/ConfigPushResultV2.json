@@ -1,0 +1,19 @@
+{
+  "deviceName": "DeviceName",
+  "outcome": "Unknown",
+  "errorCode": "ErrorCode",
+  "error": "Error",
+  "beforeSha256": "BeforeSha256",
+  "afterSha256": "AfterSha256",
+  "changeApplied": true,
+  "partiallyApplied": true,
+  "saved": true,
+  "rollbackAttempted": true,
+  "verifyAttempts": 15,
+  "committed": true,
+  "commitReconciled": true,
+  "saveUnsupported": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

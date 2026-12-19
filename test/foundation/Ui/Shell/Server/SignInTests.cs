@@ -145,7 +145,8 @@ public sealed partial class SignInTests
 		Assert.False(before.SignInRequired);
 
 		UiUserSessionStore sessions = host.App.Services.GetRequiredService<UiUserSessionStore>();
-		Assert.True(sessions.TryGet(host.LastUser!, out UiUserSession? session));
+		UiUserSession? session = await sessions.TryGetAsync(host.LastUser!, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.NotNull(session);
 		// As while another call of the same sign-in has its turn, during which the sign-in ends.
 		await session.RefreshGate.WaitAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 		Task<ApiCredentialResult> waiting = credentials.GetCredentialAsync(_api, TestContext.Current.CancellationToken).AsTask();
@@ -359,6 +360,64 @@ public sealed partial class SignInTests
 		Assert.False(endedByOthers);
 		Assert.True(await RequiresSignInAsync(host, user).ConfigureAwait(true));
 		Assert.Equal(1, host.IdentityProvider.RevocationCount);
+	}
+
+	[Theory]
+	[InlineData(true, false)]
+	[InlineData(false, true)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AFrontChannelSignOutThatTheSessionStoreCannotComplete_IsNotAnsweredWithSuccess(bool failFind, bool failRemove)
+	{
+		FailingPersistence persistence = new();
+		await using SignInTestHost host = await SignInTestHost.StartAsync([_api], services: services => services.AddSingleton<IUiSessionPersistence>(persistence)).ConfigureAwait(true);
+		host.IdentityProvider.SessionId = "provider-session";
+		using TestBrowser browser = host.CreateBrowser();
+		await browser.NavigateAsync(SIGN_IN).ConfigureAwait(true);
+		using TestBrowser frame = host.CreateBrowser();
+		persistence.FailFind = failFind;
+		persistence.FailRemove = failRemove;
+
+		(HttpStatusCode status, _, _) = await frame.NavigateAsync("/signout-oidc?iss=https%3A%2F%2Flocal-test-idp&sid=provider-session").ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AFrontChannelSignOutAnsweredWith503_StillClearsTheSignInCookie()
+	{
+		FailingPersistence persistence = new();
+		await using SignInTestHost host = await SignInTestHost.StartAsync([_api], services: services => services.AddSingleton<IUiSessionPersistence>(persistence)).ConfigureAwait(true);
+		host.IdentityProvider.SessionId = "provider-session";
+		using TestBrowser browser = host.CreateBrowser();
+		await browser.NavigateAsync(SIGN_IN).ConfigureAwait(true);
+		persistence.FailFind = true;
+		using HttpRequestMessage request = new(HttpMethod.Get, new Uri(SignInTestHost.ORIGIN + "/signout-oidc?iss=https%3A%2F%2Flocal-test-idp&sid=provider-session"));
+
+		using HttpResponseMessage response = await browser.SendAsync(request).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+		Assert.Contains(response.Headers.GetValues("Set-Cookie"), static cookie =>
+			cookie.StartsWith(".AspNetCore.Cookies=;", StringComparison.Ordinal) && cookie.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase));
+	}
+
+	private sealed class FailingPersistence : IUiSessionPersistence
+	{
+		private readonly MemoryUiSessionPersistence _inner = new(TimeProvider.System);
+
+		public bool FailFind { get; set; }
+
+		public bool FailRemove { get; set; }
+
+		public Task SaveAsync(UiSessionSnapshot snapshot, CancellationToken cancellationToken = default) => _inner.SaveAsync(snapshot, cancellationToken);
+
+		public Task<UiSessionSnapshot?> LoadAsync(string id, CancellationToken cancellationToken = default) => _inner.LoadAsync(id, cancellationToken);
+
+		public Task RemoveAsync(string id, CancellationToken cancellationToken = default)
+			=> FailRemove ? throw new IOException("The cache is down.") : _inner.RemoveAsync(id, cancellationToken);
+
+		public Task<IReadOnlyList<string>> FindByProviderSessionAsync(string issuer, string providerSessionId, CancellationToken cancellationToken = default)
+			=> FailFind ? throw new IOException("The cache is down.") : _inner.FindByProviderSessionAsync(issuer, providerSessionId, cancellationToken);
 	}
 
 	internal static async Task<List<Uri>> SignOutAsync(TestBrowser browser)

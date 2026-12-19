@@ -116,6 +116,15 @@ public sealed class DeviceOperationContext
 	/// <c>other</c>.</value>
 	internal string? TelemetryName { get; init; }
 
+	/// <summary>Gets the network transport under the protocol of an endpoint call, for the telemetry; TCP for every command-line call.</summary>
+	internal EndpointNetworkTransport NetworkTransport { get; init; }
+
+	/// <summary>Gets or sets the session identifier of the endpoint lease of the call, for the span; <see langword="null"/> while the call holds none and for a command-line call.</summary>
+	internal Guid? EndpointSessionId { get; set; }
+
+	/// <summary>Gets or sets what makes the masker of the secrets of an endpoint call, for the text of its failure; <see langword="null"/> for a command-line call.</summary>
+	internal Func<SecretMasker>? FailureSecrets { get; set; }
+
 	/// <summary>Gets the number of command or configuration lines the call carries.</summary>
 	/// <value>Zero for an operation that sends none (a probe, a configuration read, an <see cref="INetTillerClient.ExecuteAsync{T}"/> operation).</value>
 	public int CommandCount { get; }
@@ -125,7 +134,29 @@ public sealed class DeviceOperationContext
 	/// <see langword="true"/> when the client built the context for a call that was made with <see cref="CommandOptions.DryRun"/> or <see cref="ConfigOptions.DryRun"/>; <see langword="false"/> for every other call and for a context that the client did not build.
 	/// The audit filter copies it to <see cref="AuditEvent.IsDryRun"/>.
 	/// </value>
-	internal bool IsDryRun { get; init; }
+	public bool IsDryRun { get; init; }
+
+	/// <summary>Gets the name of the typed operation.</summary>
+	/// <value>A name of 1 to 64 lower-case ASCII letters, digits, dots or hyphens that a management protocol gives to the operation, or <see langword="null"/> for an operation that has none (every command-line operation). It is bounded by its grammar, so it cannot carry free text.</value>
+	/// <exception cref="ArgumentException">The value being set is outside the grammar; the message does not repeat it.</exception>
+	public string? OperationName
+	{
+		get;
+		init => field = value is null ? null : OperationNames.Check(value);
+	}
+
+	/// <summary>Gets the kind of access that the operation needs.</summary>
+	/// <value>The access that the operation declares; <see cref="DeviceOperationAccess.Unspecified"/> by default, which anything that decides on access treats as a write. The operations of the command line leave it unspecified, except a configuration read with a command that the caller chose (<see cref="ConfigRetrievalOptions.Command"/>), which is a <see cref="DeviceOperationAccess.Write"/>.</value>
+	public DeviceOperationAccess Access { get; init; }
+
+	/// <summary>Gets the key of the protocol that carries the operation.</summary>
+	/// <value>A protocol key (1 to 32 lower-case ASCII letters, digits or hyphens, starting with a letter), or <see langword="null"/> when the call is not a typed operation of a protocol.</value>
+	/// <exception cref="ArgumentException">The value being set is not a protocol key; the message does not repeat it.</exception>
+	public string? Protocol
+	{
+		get;
+		init => field = value is null ? null : ProtocolKeys.Require(value, nameof(Protocol));
+	}
 
 	/// <summary>Gets the actor of the call.</summary>
 	/// <value>The actor that the client resolved once for the call, after the target was resolved and the request checked

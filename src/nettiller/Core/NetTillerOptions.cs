@@ -325,7 +325,8 @@ public sealed class NetTillerOptions
 	/// <b>Refused while on,</b> because what would result cannot be redacted: <see cref="DeviceSession.ReadAsync"/>; the
 	/// facilities of a leased session (<see cref="DeviceSessionLease.GetCapabilityAsync{T}"/>), whose own channels would
 	/// hand out raw text; an operation of a driver whose result is not text; a configuration line that holds
-	/// <see cref="ConfigRedactor.MASK"/>, which is a redacted copy that would write the mask to the device; and more sent lines that hold a secret than a session can remember.
+	/// <see cref="ConfigRedactor.MASK"/>, which is a redacted copy that would write the mask to the device; and more sent lines that hold a secret than a session can remember. The operation runner refuses an endpoint
+	/// whose protocol does not set <c>PayloadRedaction</c> on its descriptor.
 	/// </para>
 	/// <para>
 	/// <b>Never beside a recording,</b> which receives the text as the device printed it. The options are refused with
@@ -414,8 +415,8 @@ public sealed class NetTillerOptions
 	/// credentials share it. Use the pool for devices whose connect is slow (some platforms need several seconds per session) and whose commands leave nothing behind.
 	/// </para>
 	/// <para>
-	/// <b>Device slots.</b> A pooled session keeps the device slot it was opened with (see <see cref="MaxConcurrentSessionsPerDevice"/>), so an idle session counts against the limit. A call that finds
-	/// the slots of its device taken by idle sessions of other credentials closes them (a call that does not use the pool, such as a file transfer, does so when it is refused its slot); a session is not pooled while another call waits for a slot of its device. Idle sessions are closed after
+	/// <b>Device slots.</b> A pooled session keeps the device slot it was opened with (see <see cref="MaxConcurrentSessionsPerDevice"/>), so an idle session counts against the limit. A pooled call that has to connect closes the idle sessions its client holds for the device, and any call
+	/// that is refused a slot closes the idle connections of the device in every pool of the container. A session is not pooled while another call asks for a slot of its device, nor after its lease is lost. Idle sessions are closed after
 	/// <see cref="SessionPoolIdleTimeout"/> by a sweep that closes at most a bounded number of sessions at a time, and every pooled session is closed with the usual close bound
 	/// (<see cref="SessionCloseTimeout"/>) when the client is disposed.
 	/// </para>

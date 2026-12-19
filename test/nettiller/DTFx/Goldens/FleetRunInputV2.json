@@ -1,0 +1,100 @@
+{
+  "targets": [
+    {
+      "name": "Name",
+      "host": "Host",
+      "port": 5,
+      "deviceType": "DeviceType",
+      "serviceKey": "ServiceKey",
+      "site": "Site",
+      "role": "Role",
+      "tags": {
+        "TagsKey": "TagsValue"
+      },
+      "enterSequence": "EnterSequence"
+    }
+  ],
+  "spec": {
+    "commands": [
+      "Commands"
+    ],
+    "options": "SkipOutput, OnErrorReturnOutput, OnErrorRaiseException, ParseOutput, ReturnParsedOnly",
+    "readTimeout": "00:00:11.5000000",
+    "errorPattern": "ErrorPattern",
+    "stopOnError": true,
+    "intent": "ReadOnly"
+  },
+  "maxParallel": 12,
+  "continueOnDeviceFailure": true,
+  "maxFailurePercent": 18,
+  "includeOutputs": true,
+  "retry": {
+    "maxAttempts": 12,
+    "firstInterval": "00:00:13.5000000",
+    "backoffCoefficient": 18.5,
+    "maxInterval": "00:00:11.5000000"
+  },
+  "continueAsNewEvery": 19,
+  "progress": {
+    "total": 6,
+    "devices": [
+      {
+        "name": "Name",
+        "outcome": "Outcome",
+        "failed": true,
+        "errorCode": "ErrorCode",
+        "beforeSha256": "BeforeSha256",
+        "afterSha256": "AfterSha256",
+        "changed": true,
+        "text": "Text",
+        "keyedHash": true,
+        "uncertain": true,
+        "commands": {
+          "results": [
+            {
+              "command": "Command",
+              "output": "Output",
+              "prompt": "Prompt",
+              "outputTruncated": true,
+              "parsed": [
+                {
+                  "values": {
+                    "ValuesKey": "ValuesValue"
+                  },
+                  "listValues": {
+                    "ListValuesKey": [
+                      "ListValuesValue"
+                    ]
+                  }
+                }
+              ],
+              "errorCode": "ErrorCode",
+              "error": "Error",
+              "duration": "00:00:08.5000000",
+              "parsedTruncated": true,
+              "failureKind": "ActivityTimeout",
+              "isRetriable": true,
+              "additionalData": {
+                "AdditionalDataKey": "AdditionalDataValue"
+              }
+            }
+          ],
+          "completed": true,
+          "duration": "00:00:08.5000000",
+          "additionalData": {
+            "AdditionalDataKey": "AdditionalDataValue"
+          }
+        }
+      }
+    ],
+    "succeeded": 10,
+    "failed": 7,
+    "notAttempted": 13,
+    "aborted": true,
+    "abortReason": "AbortReason",
+    "wavesCompleted": 15
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

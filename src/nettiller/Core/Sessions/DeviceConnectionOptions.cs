@@ -80,6 +80,10 @@ public sealed class DeviceConnectionOptions
 	/// <value>A callback, or <see langword="null"/>. Set by the client, which counts the abandonment; it never throws into the close.</value>
 	internal Action<string>? OnSessionCloseAbandoned { get; init; }
 
+	/// <summary>Gets or sets what makes the masker of the secrets of the call, for the text of a failure that the session records.</summary>
+	/// <value>Set by the client once the credentials are resolved; <see langword="null"/> for options that the client did not build.</value>
+	internal Func<SecretMasker>? FailureSecrets { get; set; }
+
 	/// <summary>Gets the redaction of the device text that the session hands to its caller.</summary>
 	/// <value>The redaction, or <see langword="null"/> (the default) when the text is handed over as the device printed it. Set by the client of a credential domain that redacts command output (<see cref="NetTillerOptions.RedactCommandOutput"/>).</value>
 	internal ConfigRedaction? OutputRedaction { get; init; }

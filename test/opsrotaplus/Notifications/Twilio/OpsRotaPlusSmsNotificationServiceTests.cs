@@ -67,6 +67,22 @@ public sealed class OpsRotaPlusSmsNotificationServiceTests
 		Assert.Equal(1, restClient.Requests);
 	}
 
+	[Theory]
+	[InlineData("2025551234")]
+	[InlineData("+1202555")]
+	[InlineData("+1abc5551234")]
+	public async Task SendSmsAsync_WithANonE164PhoneNumber_ThrowsFormatExceptionWithoutCallingTwilio(string phoneNumber)
+	{
+		HeldRestClient restClient = new();
+		restClient.Answer.SetException(new InvalidOperationException("Twilio must not be called."));
+
+		FormatException exception = await Assert.ThrowsAsync<FormatException>(
+			() => CreateService(restClient).SendSmsAsync(phoneNumber, "hello", TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+		Assert.Equal("Phone number must be in E.164 format (e.g., +1234567890).", exception.Message);
+		Assert.Equal(0, restClient.Requests);
+	}
+
 	private static OpsRotaPlusSmsNotificationService CreateService(ITwilioRestClient restClient)
 	{
 		OpsRotaPlusTwilioOptions options = new()

@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The state-source seam is experimental; NetTiller.Core registers, validates and lists it itself.
+#pragma warning disable GBNP0003 // The endpoint model is experimental; NetTiller.Core registers its registry.
+
 using System.Diagnostics.Metrics;
 
 namespace GoldBull.NetTiller.Core;
@@ -148,9 +151,17 @@ public static class CoreNetTillerServiceCollectionExtensions
 
 		string? key = NormalizeKey(serviceKey);
 		OptionsBuilder<NetTillerOptions> optionsBuilder = AddOptionsFor(services, key).BindConfiguration(configurationSectionName);
+#pragma warning disable GBNP0003 // the endpoint options have their own experimental type and are read from a subsection
+		OptionsBuilder<EndpointPoolOptions> endpoints = services.AddOptions<EndpointPoolOptions>(key ?? Options.DefaultName)
+			.BindConfiguration(Microsoft.Extensions.Configuration.ConfigurationPath.Combine(configurationSectionName, EndpointPoolOptions.SECTION_NAME));
+		OptionsBuilder<PayloadRedactionOptions> redaction = services.AddOptions<PayloadRedactionOptions>(key ?? Options.DefaultName)
+			.BindConfiguration(Microsoft.Extensions.Configuration.ConfigurationPath.Combine(configurationSectionName, PayloadRedactionOptions.SECTION_NAME));
+#pragma warning restore GBNP0003
 		if (validateOptionsOnStart)
 		{
 			optionsBuilder.ValidateOnStart();
+			endpoints.ValidateOnStart();
+			redaction.ValidateOnStart();
 		}
 
 		AddCoreServices(services, key);
@@ -180,6 +191,10 @@ public static class CoreNetTillerServiceCollectionExtensions
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetTillerOptions>, NetTillerOptionsValidator>());
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetTillerOptions>, DriverExtensionValidator>());
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetTillerOptions>, AuditFailureModeValidator>());
+#pragma warning disable GBNP0003 // the validator of the experimental endpoint options
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EndpointPoolOptions>, EndpointPoolOptionsValidator>());
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PayloadRedactionOptions>, PayloadRedactionOptionsValidator>());
+#pragma warning restore GBNP0003
 		services.TryAddSingleton(TimeProvider.System);
 		services.TryAddSingleton(static provider => new NetTillerTelemetry(provider.GetService<IMeterFactory>(), provider.GetRequiredService<TimeProvider>()));
 		services.TryAddSingleton(static provider => provider.GetRequiredService<NetTillerTelemetry>().Metrics);
@@ -208,6 +223,9 @@ public static class CoreNetTillerServiceCollectionExtensions
 		// The audit events of every credential domain are numbered from one counter, because the audit sinks are shared by every domain.
 		services.TryAddSingleton<AuditSequence>();
 
+		// The pools of every credential domain register their idle connections here, because the cap of a device is one for all of them.
+		services.TryAddSingleton<IdleSessionRegistry>();
+
 		// The default domain has a session factory over its own (unkeyed) transport factories. A keyed domain gets one over its keyed transport factories, unless the factory of the default domain is not the built-in one (the
 		// application registered its own, or a verb selected one), which then serves every domain that has none of its own. The built-in factory sets a flag when the container creates it, and the keyed domains read the flag.
 		services.TryAddSingleton<BuiltInSessionFactoryFlag>();
@@ -221,7 +239,10 @@ public static class CoreNetTillerServiceCollectionExtensions
 		{
 			services.TryAddSingleton<IConnectRetryPolicy>(static _ => SingleAttemptConnectRetryPolicy.Instance);
 			services.TryAddSingleton<INetTillerClient>(static provider => CreateClient(provider, null));
+			services.TryAddSingleton<IDeviceOperationRunner>(static provider => CreateOperationRunner(provider, null));
+			services.TryAddSingleton(static provider => CreatePayloadRedactor(provider, null));
 			services.TryAddSingleton<IDeviceEndpointResolver>(static provider => CreateEndpointResolver(provider, null));
+			services.TryAddSingleton<IDeviceEndpointRegistry>(static provider => new DeviceEndpointRegistry(provider.GetServices<DeviceEndpointRegistry.Registration>()));
 			services.TryAddSingleton(static provider => StructuredParserServices.CreateChain(provider, null));
 			services.TryAddSingleton(static provider => DeviceClientOf(provider.GetRequiredService<INetTillerClient>()));
 		}
@@ -237,7 +258,10 @@ public static class CoreNetTillerServiceCollectionExtensions
 			});
 			services.TryAddKeyedSingleton<IConnectRetryPolicy>(key, static (_, _) => SingleAttemptConnectRetryPolicy.Instance);
 			services.TryAddKeyedSingleton<INetTillerClient>(key, static (provider, serviceKey) => CreateClient(provider, (string)serviceKey!));
+			services.TryAddKeyedSingleton<IDeviceOperationRunner>(key, static (provider, serviceKey) => CreateOperationRunner(provider, (string)serviceKey!));
+			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => CreatePayloadRedactor(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton<IDeviceEndpointResolver>(key, static (provider, serviceKey) => CreateEndpointResolver(provider, (string)serviceKey!));
+			services.TryAddKeyedSingleton<IDeviceEndpointRegistry>(key, static (provider, serviceKey) => new DeviceEndpointRegistry(provider.GetKeyedServices<DeviceEndpointRegistry.Registration>(serviceKey)));
 			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => StructuredParserServices.CreateChain(provider, (string)serviceKey!));
 			services.TryAddKeyedSingleton(key, static (provider, serviceKey) => DeviceClientOf(provider.GetRequiredKeyedService<INetTillerClient>(serviceKey)));
 		}
@@ -255,8 +279,8 @@ public static class CoreNetTillerServiceCollectionExtensions
 	{
 		NetTillerOptions options = OptionsOf(provider, key);
 
-		// A keyed domain has its own credential provider and never falls back to the default one, so credentials cannot leak between domains; the output parser does fall back.
-		IDeviceCredentialProvider? credentials = key is null ? provider.GetService<IDeviceCredentialProvider>() : provider.GetKeyedService<IDeviceCredentialProvider>(key);
+		// The output parser of a keyed domain falls back to the default one; its credential provider does not.
+		IDeviceCredentialProvider? credentials = CredentialProviderOf(provider, key);
 
 		TransportDescriptor? transport = TransportOf(provider, key);
 
@@ -266,8 +290,8 @@ public static class CoreNetTillerServiceCollectionExtensions
 		IDeviceTypeDetector detector = key is null
 			? provider.GetRequiredService<IDeviceTypeDetector>()
 			: provider.GetKeyedService<IDeviceTypeDetector>(key) ?? provider.GetRequiredService<IDeviceTypeDetector>();
-		IDeviceSessionFactory sessions = key is null ? provider.GetRequiredService<IDeviceSessionFactory>() : provider.GetRequiredKeyedService<IDeviceSessionFactory>(key);
-		IConnectRetryPolicy connectRetry = key is null ? provider.GetRequiredService<IConnectRetryPolicy>() : provider.GetRequiredKeyedService<IConnectRetryPolicy>(key);
+		IDeviceSessionFactory sessions = SessionFactoryOf(provider, key);
+		IConnectRetryPolicy connectRetry = ConnectRetryOf(provider, key);
 
 		// The transcript sinks that were registered for the domain (null when there are none, and the client then writes the files of the session log directory, if any), and the filters: the audit filter (when an audit sink
 		// was registered) and the approval filter (when a hook was registered), in that order, in front of the registered filters and behind the telemetry filter of the client.
@@ -283,6 +307,7 @@ public static class CoreNetTillerServiceCollectionExtensions
 			provider.GetRequiredService<DeviceDriverRegistry>(),
 			sessions,
 			new ObservedDeviceLeaseCoordinator(provider.GetRequiredService<IDeviceLeaseCoordinator>(), provider.GetRequiredService<NetTillerTelemetry>().HealthCounters.Leases),
+			provider.GetRequiredService<IdleSessionRegistry>(),
 			provider.GetRequiredService<NetTillerTelemetry>(),
 			timeProvider,
 			detector,
@@ -302,8 +327,88 @@ public static class CoreNetTillerServiceCollectionExtensions
 			transport: transport,
 			actorProvider: provider.GetService<IActorProvider>(),
 			writeGate: GovernanceServices.ComposeWriteGate(provider),
-			connectionGuards: provider.GetServices<IConnectionGuard>());
+			connectionGuards: provider.GetServices<IConnectionGuard>(),
+			secretsContributors: key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key));
 	}
+
+	// A keyed domain has its own credential provider and never falls back to the default one, so credentials cannot leak between domains.
+	private static IDeviceCredentialProvider? CredentialProviderOf(IServiceProvider provider, string? key) =>
+		key is null ? provider.GetService<IDeviceCredentialProvider>() : provider.GetKeyedService<IDeviceCredentialProvider>(key);
+
+	private static IDeviceSessionFactory SessionFactoryOf(IServiceProvider provider, string? key) =>
+		key is null ? provider.GetRequiredService<IDeviceSessionFactory>() : provider.GetRequiredKeyedService<IDeviceSessionFactory>(key);
+
+	private static IConnectRetryPolicy ConnectRetryOf(IServiceProvider provider, string? key) =>
+		key is null ? provider.GetRequiredService<IConnectRetryPolicy>() : provider.GetRequiredKeyedService<IConnectRetryPolicy>(key);
+
+	// The runner of typed operations of a domain, over the same shared services and domain options as its client. It owns the opener of the endpoint leases of the domain, so the container disposes the pooled connections with it. An endpoint
+	// request carries its descriptor, so the runner reads no endpoint registry.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The runner owns the opener and disposes it when the container disposes the runner.")]
+	private static DeviceOperationRunner CreateOperationRunner(IServiceProvider provider, string? key)
+	{
+		NetTillerOptions options = OptionsOf(provider, key);
+		TimeProvider timeProvider = provider.GetRequiredService<TimeProvider>();
+		NetTillerTelemetry telemetry = provider.GetRequiredService<NetTillerTelemetry>();
+		ILogger<DeviceOperationRunner>? logger = provider.GetService<ILogger<DeviceOperationRunner>>();
+		IFailureClassifier? failureClassifiers = provider.GetService<FailureClassifierChain>();
+		IActorProvider? actorProvider = provider.GetService<IActorProvider>();
+		EndpointLeaseOpener opener = new(
+			options,
+			provider.GetRequiredService<IOptionsMonitor<EndpointPoolOptions>>().Get(key ?? Options.DefaultName),
+			provider.GetRequiredService<DeviceDriverRegistry>(),
+			SessionFactoryOf(provider, key),
+			new ObservedDeviceLeaseCoordinator(provider.GetRequiredService<IDeviceLeaseCoordinator>(), telemetry.HealthCounters.Leases),
+			provider.GetRequiredService<IdleSessionRegistry>(),
+			telemetry,
+			timeProvider,
+			ConnectRetryOf(provider, key),
+			key,
+			TransportOf(provider, key),
+			CredentialProviderOf(provider, key),
+			SecretDecoders.Of(provider, key),
+			actorProvider,
+			provider.GetServices<IConnectionGuard>(),
+			failureClassifiers,
+			new ServiceProviderCapabilityRegistry(provider),
+			logger,
+			secretsContributors: key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key));
+
+		return new DeviceOperationRunner(
+			opener,
+			telemetry,
+			timeProvider,
+			GovernanceServices.ComposeFilters(provider, options, timeProvider, logger),
+			provider.GetServices<ICommandPolicy>(),
+			SessionWriteGates.Bound(GovernanceServices.ComposeWriteGate(provider), CallBound.Of(options.GovernanceCallTimeout, timeProvider, logger)),
+			actorProvider,
+			failureClassifiers,
+			provider.GetServices<IPayloadRedactor>(),
+			() => key is null ? provider.GetRequiredService<NameBasedPayloadRedactor>() : provider.GetRequiredKeyedService<NameBasedPayloadRedactor>(key),
+			options.RedactCommandOutput,
+			CreateOperationTranscripts(provider, key, options, timeProvider, logger),
+			logger);
+	}
+
+	// The transcripts of the leases of a domain go where those of its command-line sessions go: the registered sinks, else the files of the session log directory; null when there is neither.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "A file sink holds nothing to release.")]
+	private static OperationTranscripts? CreateOperationTranscripts(IServiceProvider provider, string? key, NetTillerOptions options, TimeProvider timeProvider, ILogger? logger)
+	{
+		ISessionTranscriptSink? sink = TranscriptSinkServices.Resolve(provider, key, options, timeProvider, logger) ?? NetTillerClient.CreateTranscriptSink(options, timeProvider, logger);
+		if (sink is null)
+		{
+			return null;
+		}
+
+		ISecretsContributor[] contributors = [.. key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key)];
+		return new OperationTranscripts(sink, credentials => SecretMasker.ForCall(options, contributors, credentials), options.SessionCloseTimeout, timeProvider, logger ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+	}
+
+	// The redactor by name of a domain: its own names, and the secrets of its options and contributors.
+	private static NameBasedPayloadRedactor CreatePayloadRedactor(IServiceProvider provider, string? key) =>
+		new(
+			provider.GetRequiredService<IOptionsMonitor<PayloadRedactionOptions>>().Get(key ?? Options.DefaultName),
+			SecretMasker.ForCredentialDomain(OptionsOf(provider, key), key is null ? provider.GetServices<ISecretsContributor>() : provider.GetKeyedServices<ISecretsContributor>(key)),
+			provider.GetService<ILogger<NameBasedPayloadRedactor>>());
 
 	// The descriptor of the session protocol is read the same way as the credentials: a keyed domain has the descriptor of its own selection and never falls back to the default domain, which has the unkeyed one; a
 	// domain that selected no protocol has none. The descriptor is created by the container once, when it is first asked for, so the default port a protocol reads from its options is read once.

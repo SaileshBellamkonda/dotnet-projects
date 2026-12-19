@@ -7,7 +7,7 @@ namespace GoldBull.Workflow.Api.Client;
 
 /// <summary>The feature names <see cref="EntrypointResponse.Features"/> reports.</summary>
 /// <remarks>
-/// Mirrors the API's own <c>WorkflowApiFeatures</c>, which is internal to the server project — see
+/// Mirrors the API's own <c>WorkflowApiFeatures</c>, which is internal to the server project; see
 /// <see cref="EntrypointResponse"/>'s remarks for why the client keeps its own copy rather than sharing the type.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",

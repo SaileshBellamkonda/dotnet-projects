@@ -84,6 +84,25 @@ internal static class SessionWriteGates
 		}
 	}
 
+	/// <summary>Asks the gate about the writes of a call before anything is sent, and refuses the call when the gate does: the admission of a call whose writes are all known up front.</summary>
+	/// <param name="operation">The context of the call, which keeps the reason code of a refusal for the audit.</param>
+	/// <param name="gate">The write gate.</param>
+	/// <param name="writes">The writes of the call.</param>
+	/// <param name="cancellationToken">A token to cancel the question.</param>
+	/// <returns>A task that ends when the gate has allowed the writes.</returns>
+	/// <exception cref="DeviceUnsupportedException">The gate refused.</exception>
+	internal static async ValueTask AdmitAsync(DeviceOperationContext operation, ISessionWriteGate gate, GatedWrite[] writes, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(operation);
+
+		CommandPolicyDecision decision = await AskAsync(gate, RequestOf(writes, operation.DeviceType, operation), cancellationToken).ConfigureAwait(false);
+		if (!decision.Allowed)
+		{
+			operation.NoteDenial(decision.ReasonCode);
+			throw Refusal(decision, earlierLinesWritten: false);
+		}
+	}
+
 	/// <summary>Puts the time bound on the gate that the container hands over, whatever its shape.</summary>
 	/// <param name="gate">The gate of the container: a composition of the registered gates (<see cref="CompositeSessionWriteGate"/>), a single registered gate as it is, or <see langword="null"/> when none was registered.</param>
 	/// <param name="bound">The time bound of the credential domain, or <see langword="null"/> for none.</param>

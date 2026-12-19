@@ -35,7 +35,7 @@ public sealed partial class WorkflowStoreBinding
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			// A store failure, not an unreadable payload — always backs off and retries, never poisoned: retrying
+			// A store failure, not an unreadable payload: always backs off and retries, never poisoned, since retrying
 			// is exactly what might fix it, unlike the deserialize failure handled below.
 			await _store.AbandonWorkflowAsync(claim.InstanceId, claim.LockToken, ComputeConfiguredRetryDelay(claim.DequeueCount), CancellationToken.None).ConfigureAwait(false);
 			throw;
@@ -44,7 +44,7 @@ public sealed partial class WorkflowStoreBinding
 		try
 		{
 			// History payloads are bare events; only queued messages are addressed envelopes. The asymmetry is not
-			// incidental — a history event belongs to the execution it is stored under and needs no addressing,
+			// incidental: a history event belongs to the execution it is stored under and needs no addressing,
 			// whereas a message has to say where it is going.
 			//
 			// Store order is the contract. Sorting here would paper over a provider that returned history out of
@@ -55,10 +55,10 @@ public sealed partial class WorkflowStoreBinding
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			// The claim already succeeded and its payload is unreadable — a genuinely different problem from a
+			// The claim already succeeded and its payload is unreadable: a genuinely different problem from a
 			// store failure above, and one retrying can never fix on its own. Below MaxDeliveryAttempts this still
 			// backs off and retries (a provider or serializer upgrade mid-rollout can still resolve it); at the
-			// ceiling it is treated as poisoned instead of retried forever — without this, the claim would sit
+			// ceiling it is treated as poisoned instead of retried forever: without this, the claim would sit
 			// locked until its lease expired on its own, then repeat identically forever.
 			if (MaxDeliveryAttempts > 0 && claim.DequeueCount >= MaxDeliveryAttempts)
 			{
@@ -165,10 +165,10 @@ public sealed partial class WorkflowStoreBinding
 	/// <summary>Fails an instance outright at the store level when its claim's payload could not be read after <see cref="MaxDeliveryAttempts"/>, with no in-memory <see cref="WorkflowReplayState"/> to route through the ordinary checkpoint path.</summary>
 	/// <remarks>
 	/// Deliberately writes no new history: the existing history is what is unreadable, and appending on top of it
-	/// without knowing what is already there risks corrupting it further for no benefit — a poisoned instance is
+	/// without knowing what is already there risks corrupting it further for no benefit: a poisoned instance is
 	/// not going to be usefully rewound regardless. <see cref="WorkflowSnapshot.Name"/> is a placeholder; the store
 	/// leaves the real, already-persisted name alone for an execution row that already exists (confirmed against
-	/// <c>SP_CHECKPOINT_WORKFLOW</c> in the workflow scripts — its insert column list is only load-bearing the
+	/// <c>SP_CHECKPOINT_WORKFLOW</c> in the workflow scripts: its insert column list only matters the
 	/// first time a given execution is ever checkpointed, which an already-claimable instance never is). The
 	/// same holds for the input and the parent linkage, which this state leaves <see langword="null"/>: the
 	/// conflict branch fills them only while they are still <c>NULL</c>, so the persisted values stay. The custom
@@ -269,7 +269,7 @@ public sealed partial class WorkflowStoreBinding
 		DateTime now = TimeProvider.GetUtcNow().UtcDateTime;
 		bool isNewExecution = request.NewExecution is not null;
 
-		// A new execution — continue-as-new or rewind — is seeded from ITS OWN history, starting at sequence
+		// A new execution (continue-as-new or rewind) is seeded from ITS OWN history, starting at sequence
 		// zero. The old execution's trailing events (the ContinueAsNew record and the marker before it) are
 		// deliberately dropped: the checkpoint carries one execution's history, and appending the old tail under
 		// the new execution id would corrupt sequence numbering for the rest of the instance's life.
@@ -332,7 +332,7 @@ public sealed partial class WorkflowStoreBinding
 	/// <exception cref="ArgumentNullException"><paramref name="workItem"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// This is the hook a processing failure abandons through, so the delay is not optional here the way it is on
-	/// the explicit <see cref="AbandonWorkflowAsync(WorkflowWorkItem, TimeSpan)"/> overload — an item that keeps
+	/// the explicit <see cref="AbandonWorkflowAsync(WorkflowWorkItem, TimeSpan)"/> overload: an item that keeps
 	/// failing must back off further each time, or it hot-loops the claim back onto the queue the instant it
 	/// fails. Kept as a plain one-argument method, not an optional <c>retryDelay</c> parameter on this overload: a
 	/// method group conversion (this is assigned directly to <c>WorkflowDispatcher.AbandonWorkItem</c>, a

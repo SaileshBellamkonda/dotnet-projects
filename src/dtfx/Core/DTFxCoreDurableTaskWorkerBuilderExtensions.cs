@@ -5,6 +5,8 @@
 
 using GoldBull.DTFx.Core.Internal;
 
+using Microsoft.Extensions.Hosting;
+
 namespace GoldBull.DTFx.Core;
 
 /// <summary>
@@ -31,6 +33,14 @@ public static class DTFxCoreDurableTaskWorkerBuilderExtensions
 	/// <typeparam name="TService">The interface type containing activity methods decorated with <see cref="ActivityAttribute"/>.</typeparam>
 	/// <param name="builder">The durable task worker builder to configure.</param>
 	/// <param name="serviceKey">Optional service key for keyed dependency injection scenarios. When provided, activity names are prefixed with the key.</param>
+	/// <param name="cancelOnHostStopping">
+	/// <see langword="true"/> to hand every <see cref="CancellationToken"/> parameter of these activities the
+	/// <see cref="IHostApplicationLifetime.ApplicationStopping"/> token of the host; <see langword="false"/> (the default), or a container
+	/// without an <see cref="IHostApplicationLifetime"/>, hands them <see cref="CancellationToken.None"/>. An activity that stops on the
+	/// token ends with <see cref="OperationCanceledException"/>, which the framework treats as a failure of the activity, not as work for
+	/// another worker to take again. Use it for activities that may fail and be retried by a retry policy of the orchestration, never for a
+	/// change that must happen once.
+	/// </param>
 	/// <returns>The <paramref name="builder"/> instance for method chaining.</returns>
 	/// <remarks>
 	/// <para>
@@ -45,8 +55,9 @@ public static class DTFxCoreDurableTaskWorkerBuilderExtensions
 	/// </remarks>
 	public static IDurableTaskWorkerBuilder AddAnnotatedActivitiesFromInterface<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] TService>(
 		this IDurableTaskWorkerBuilder builder,
-		string? serviceKey = null)
-		=> builder.AddAnnotatedActivitiesFromInterface(typeof(TService), serviceKey);
+		string? serviceKey = null,
+		bool cancelOnHostStopping = false)
+		=> builder.AddAnnotatedActivitiesFromInterface(typeof(TService), serviceKey, cancelOnHostStopping);
 
 	/// <summary>
 	/// Registers all annotated activities from the specified interface type with the worker builder.
@@ -54,6 +65,14 @@ public static class DTFxCoreDurableTaskWorkerBuilderExtensions
 	/// <param name="builder">The durable task worker builder to configure.</param>
 	/// <param name="interfaceType">The interface type to scan for activity methods decorated with <see cref="ActivityAttribute"/>.</param>
 	/// <param name="serviceKey">Optional service key for keyed dependency injection scenarios. When provided, activity names are prefixed with the key.</param>
+	/// <param name="cancelOnHostStopping">
+	/// <see langword="true"/> to hand every <see cref="CancellationToken"/> parameter of these activities the
+	/// <see cref="IHostApplicationLifetime.ApplicationStopping"/> token of the host; <see langword="false"/> (the default), or a container
+	/// without an <see cref="IHostApplicationLifetime"/>, hands them <see cref="CancellationToken.None"/>. An activity that stops on the
+	/// token ends with <see cref="OperationCanceledException"/>, which the framework treats as a failure of the activity, not as work for
+	/// another worker to take again. Use it for activities that may fail and be retried by a retry policy of the orchestration, never for a
+	/// change that must happen once.
+	/// </param>
 	/// <returns>The <paramref name="builder"/> instance for method chaining.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="interfaceType"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">Thrown when <paramref name="interfaceType"/> is not an interface type.</exception>
@@ -80,7 +99,8 @@ public static class DTFxCoreDurableTaskWorkerBuilderExtensions
 	public static IDurableTaskWorkerBuilder AddAnnotatedActivitiesFromInterface(
 		this IDurableTaskWorkerBuilder builder,
 		[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] Type interfaceType,
-		string? serviceKey = null)
+		string? serviceKey = null,
+		bool cancelOnHostStopping = false)
 	{
 		// Validate input arguments
 		ArgumentNullException.ThrowIfNull(builder);
@@ -119,7 +139,10 @@ public static class DTFxCoreDurableTaskWorkerBuilderExtensions
 			// InternalMethodTaskActivity, not the upstream MethodTaskActivity: it works around the serialization and invocation
 			// limits of the upstream class (generic activity methods, date-shaped argument text); see its remarks
 			builder.AddActivity(
-				provider => new InternalMethodTaskActivity(methodInfo.IsStatic ? null : resolveService(provider), methodInfo),
+				provider => new InternalMethodTaskActivity(
+					methodInfo.IsStatic ? null : resolveService(provider),
+					methodInfo,
+					cancelOnHostStopping ? provider.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? CancellationToken.None : CancellationToken.None),
 				activityName,
 				methodActivityAttribute.Version);
 		}

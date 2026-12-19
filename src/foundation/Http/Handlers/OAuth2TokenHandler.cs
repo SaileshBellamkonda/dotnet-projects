@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
+
 using GoldBull.Http.Enums;
 using GoldBull.Http.Models;
 using GoldBull.Http.Options;
@@ -147,27 +149,58 @@ internal sealed class OAuth2TokenHandler : DelegatingHandler, IDisposable
 		OAuth2TokenResponse? current = _tokenResponse;
 		if (IsUsable(current, rejectedAccessToken))
 		{
+			HttpTelemetry.TokenNeeded("reused");
 			return current;
 		}
 
 		// Use SemaphoreSlim to avoid concurrent token requests
-		await _tokenSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await _tokenSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			HttpTelemetry.TokenNeeded("cancelled");
+			throw;
+		}
+
 		try
 		{
 			// Double-check after acquiring the semaphore: another request may have acquired a token meanwhile
 			current = _tokenResponse;
 			if (IsUsable(current, rejectedAccessToken))
 			{
+				HttpTelemetry.TokenNeeded("reused");
 				return current;
 			}
 
-			OAuth2TokenResponse acquired = await AcquireTokenAsync(cancellationToken).ConfigureAwait(false);
+			OAuth2TokenResponse acquired = await MeasureAcquireAsync(cancellationToken).ConfigureAwait(false);
+			HttpTelemetry.TokenNeeded(rejectedAccessToken is null ? "acquired" : "refreshed_after_401");
 			_tokenResponse = acquired;
 			return acquired;
 		}
 		finally
 		{
 			_tokenSemaphore.Release();
+		}
+	}
+
+	private async Task<OAuth2TokenResponse> MeasureAcquireAsync(CancellationToken cancellationToken)
+	{
+		long started = Stopwatch.GetTimestamp();
+
+		try
+		{
+			return await AcquireTokenAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			HttpTelemetry.TokenNeeded(cancellationToken.IsCancellationRequested ? "cancelled" : "failed");
+			throw;
+		}
+		finally
+		{
+			HttpTelemetry.TokenEndpointCalled(Stopwatch.GetElapsedTime(started));
 		}
 	}
 

@@ -182,6 +182,42 @@ convention from `NetTiller:Telnet`).
 
 The public constants are `TelnetOptions.PROTOCOL_KEY` (`"telnet"`) and `TelnetOptions.DEFAULT_PORT` (23).
 
+### Endpoint pools
+
+`EndpointPoolOptions` is experimental (`GBNP0003`). It holds the settings of the pools of the endpoint protocols of a
+credential domain. The options are named after the service key of the domain. A domain added with
+`AddNetTiller("NetTiller")` reads them from the `Endpoints` subsection of its section, for example
+`NetTiller:Endpoints:Capacity:echo`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `Capacity` | empty | Concurrent leases of one endpoint protocol per device identity, by the key of the protocol (compared ignoring case); each value is at least 1. A protocol without an entry has the default capacity of its descriptor. A shared lease store fixes the capacity of a key with the first live claim, so processes that are configured differently get the first one until its rows expire. |
+| `PoolIdleTimeout` | 1 min | How long an endpoint lease that is kept for reuse may stay idle (1 s to 24 h). |
+
+`NetTillerOptions.MaxConcurrentSessionsPerDevice` bounds the concurrent command-line sessions plus the leases of the
+endpoint protocols that declare the lease group `session`, per device identity, per process or per lease store. It does
+not bound a protocol that has a group of its own, whose capacity is `Capacity`.
+
+The validation reports every `Capacity` entry that names no protocol or is below 1, and a `PoolIdleTimeout` outside its
+range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hours.`
+
+### Payload redaction
+
+`PayloadRedactionOptions` is experimental (`GBNP0003`), and no protocol package uses it yet. It holds the names that
+`NameBasedPayloadRedactor` masks in the XML and JSON payloads of typed operations. A domain added with
+`AddNetTiller("NetTiller")` reads it from the `PayloadRedaction` subsection of its section, for example
+`NetTiller:PayloadRedaction:RedactedNames:0`. `AddNetTiller` registers a redactor with these options for each domain,
+which the device operation runner uses when no registered `IPayloadRedactor` handles the protocol.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `RedactedNames` | `password`, `secret`, `passphrase`, `private-key`, `community`, `token`, `auth-key`, `priv-key`, `psk`, `key`, `md5`, `sha`, `md5-key`, `sha-key`, `hmac-key`, `key-string`, `key-value`, `authentication-key`, `auth-password`, `priv-password`, `encrypted-password`, `hashed-password`, `pre-shared-key`, `shared-secret`, `client-secret`, `api-key`, `access-token` | The XML elements and attributes and the JSON properties whose values are masked. Configured names are added to the defaults. At most 256 names of at most 64 characters, none blank or with a control character. |
+
+A name is compared with the local name, ignoring a namespace or module prefix, letter case, hyphens and underscores.
+Redaction by name is best effort: a secret under an unlisted name, or inside free text, is masked only when it is a
+registered secret. A payload that is not valid XML or JSON, has a document type declaration, is nested more than 64
+levels deep or is longer than 1,048,576 characters is withheld as a whole.
+
 ### Validation
 
 `NetTillerOptionsValidator` (an `IValidateOptions<NetTillerOptions>`, registered with the first `AddNetTiller`) checks

@@ -162,7 +162,7 @@ ContainerLabTopology topology = ContainerLabTopologyBuilder.Create("lab1")
     .Build();
 ```
 
-renders to (the field order the writer actually emits: `kind`, `image`, `ports`, `env`, `labels`, `cmd`,
+renders to (the field order the writer emits: `kind`, `image`, `ports`, `env`, `labels`, `cmd`,
 `cap-add`):
 
 ```yaml

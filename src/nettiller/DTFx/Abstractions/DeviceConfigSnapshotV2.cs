@@ -32,4 +32,11 @@ public sealed record DeviceConfigSnapshotV2(
 	bool Truncated = false,
 	int Length = 0,
 	TimeSpan Duration = default
-	) : BaseResult;
+	) : BaseResult
+{
+	/// <summary>
+	/// Gets or sets whether <see cref="Sha256"/> is a keyed hash (HMAC-SHA256 under the key of the worker) instead of a plain SHA-256.
+	/// </summary>
+	/// <value><see langword="true"/> when the request asked for the keyed hash and the worker made it; <see langword="false"/> otherwise, including for a worker that predates the option. Hashes of both kinds are not comparable.</value>
+	public bool KeyedHash { get; init; }
+}

@@ -173,10 +173,10 @@ public sealed partial class WorkflowDispatcher
 	/// <summary>Decides whether a failure that escaped the generation loop should fail the workflow outright rather than let the pump retry it again.</summary>
 	/// <remarks>
 	/// Only once <see cref="MaxDeliveryAttempts"/> is exhausted, and only for a failure that is not itself evidence
-	/// of a struggling store — a lost lease means another worker already owns the work, and a configuration or
+	/// of a struggling store: a lost lease means another worker already owns the work, and a configuration or
 	/// transient store exception will not be fixed by failing the workflow, only by fixing the store. Everything
 	/// else escaping here is an infrastructure failure (a middleware component, catalog resolution, or the
-	/// checkpoint write itself), never the workflow body — see <see cref="WorkflowReplayExecutor.Execute"/>, which
+	/// checkpoint write itself), never the workflow body; see <see cref="WorkflowReplayExecutor.Execute"/>, which
 	/// already turns a throwing body into a normal <see cref="WorkflowStatus.Failed"/> completion rather than an
 	/// exception.
 	/// </remarks>
@@ -188,18 +188,18 @@ public sealed partial class WorkflowDispatcher
 	/// <summary>Fails a workflow outright after it exceeded <see cref="MaxDeliveryAttempts"/>, instead of retrying it again.</summary>
 	/// <param name="workItem">The work item being poisoned.</param>
 	/// <param name="state">
-	/// The original execution's replay state — always <c>originalReplayState</c> from <see cref="ProcessBatchAsync"/>,
+	/// The original execution's replay state, always <c>originalReplayState</c> from <see cref="ProcessBatchAsync"/>,
 	/// never a later continue-as-new generation's seed state, so the checkpoint this produces always addresses the
 	/// same execution <paramref name="workItem"/> itself names. A crash on a later generation within the same
 	/// dispatched batch is therefore recorded against the generation that received the batch, not the one that
-	/// actually crashed — a known, accepted imprecision for a rare edge case, not a correctness gap in the common
+	/// actually crashed; a known, accepted imprecision for a rare edge case, not a correctness gap in the common
 	/// case (every claim without a mid-batch continue-as-new).
 	/// </param>
 	/// <param name="cause">The exception that kept recurring.</param>
 	/// <remarks>
 	/// Mirrors <see cref="TranslateRunawayChainFailure"/>'s shape: append an <see cref="ExecutionCompletedRecord"/>
 	/// with <see cref="WorkflowStatus.Failed"/>, notify a waiting parent, and checkpoint through the same
-	/// <see cref="BuildCheckpointRequest"/> path every other batch uses — which is also what makes every claimed
+	/// <see cref="BuildCheckpointRequest"/> path every other batch uses, which is also what makes every claimed
 	/// message get consumed automatically, the same way any other checkpoint consumes them. The instance stays
 	/// rewindable: this is an ordinary terminal completion, not a purge.
 	/// </remarks>
@@ -208,7 +208,7 @@ public sealed partial class WorkflowDispatcher
 		if (state.ExecutionStartedEvent is null)
 		{
 			// No ExecutionStarted was ever folded into this execution's history. The only way that can still be
-			// true here is an instance whose every previous claim crashed before Reconcile ever ran — Name is
+			// true here is an instance whose every previous claim crashed before Reconcile ever ran; Name is
 			// unresolvable without a real start event, so this is a placeholder, not a guess.
 			state.AddEvent(new ExecutionStartedRecord
 			{
@@ -249,14 +249,14 @@ public sealed partial class WorkflowDispatcher
 		await CheckpointAsync(BuildCheckpointRequest(workItem, state, [], [], workflowMessages, newExecution: null, approvals: approvals)).ConfigureAwait(false);
 	}
 
-	/// <summary>Collects a link for every new message this batch delivered that carries — or can be traced back to — its own trace context.</summary>
+	/// <summary>Collects a link for every new message this batch delivered that carries, or can be traced back to, its own trace context.</summary>
 	/// <param name="state">The replay state whose history resolves a firing timer's own trace context.</param>
 	/// <param name="newMessages">The batch's new messages.</param>
 	/// <returns>The links, or <see langword="null"/> if no delivered event carried a context.</returns>
 	/// <remarks>
 	/// Links rather than parents, deliberately: a workflow that raises an event into another instance does not wait
 	/// for it, so the two turns are causally related but not nested. This is also what makes
-	/// <see cref="EventRaisedRecord.TraceParent"/> a field something actually reads — persisting a value nothing
+	/// <see cref="EventRaisedRecord.TraceParent"/> a field something actually reads: persisting a value nothing
 	/// consumes would be wire weight on every history row for nothing.
 	/// <para>
 	/// A <see cref="TimerFiredRecord"/> carries no trace context of its own; it names the

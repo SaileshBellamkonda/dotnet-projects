@@ -89,8 +89,8 @@ public sealed partial class SshTargetFixtureTests
 	private static DeviceProbeResult Refusal(SshTarget target, string errorKind) => new() { Connected = false, Host = target.Host, Port = target.Port, ErrorKind = errorKind, Error = "The connection failed." };
 
 	/// <summary>
-	/// Verifies that a bring-your-own host with a port setting that is not a port number is a failure, reported before any connection is tried: the bug this guards against quietly
-	/// fell back to port 22, so the tests ran against a different server than the one that was asked for.
+	/// Verifies that a bring-your-own host with a port setting that is not a port number is a failure, reported before any connection is tried: the risk is a quiet
+	/// fallback to port 22, which would run the tests against a different server than the one asked for.
 	/// </summary>
 	/// <param name="port">The value of <c>NETTILLER_IT_PORT</c>.</param>
 	[Theory]
@@ -170,8 +170,8 @@ public sealed partial class SshTargetFixtureTests
 	}
 
 	/// <summary>
-	/// Verifies that a probe that throws is a failure of the host, not a skip: the bug this guards against let a catch-all report any exception as an unavailable target, so a
-	/// bring-your-own host that could not be used ended as skipped tests.
+	/// Verifies that a probe that throws is a failure of the host, not a skip: a catch-all would report any exception as an unavailable target, so a
+	/// bring-your-own host that could not be used would end as skipped tests.
 	/// </summary>
 	[Fact]
 	public async Task ResolveAsync_WhenTheProbeThrows_FailsInsteadOfSkipping()

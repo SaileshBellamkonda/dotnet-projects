@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves an <see cref="AssignmentGroup"/> entity from the database by its unique identifier.
-	/// Enables lookup of assignment group details using a system-assigned GUID.
 	/// </summary>
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the assignment group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -64,7 +63,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves an <see cref="AssignmentGroup"/> entity from the database by its external identifier.
-	/// Enables lookup of assignment group details using an external system ID (e.g., Azure AD object ID).
+	/// The external ID can be, for example, an Azure AD object ID.
 	/// </summary>
 	/// <param name="groupId">The external identifier (<see cref="string"/>) of the assignment group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -114,7 +113,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves an <see cref="AssignmentGroup"/> entity from the database by its name.
-	/// Enables lookup of assignment group details using a unique group name.
 	/// </summary>
 	/// <param name="groupName">The name (<see cref="string"/>) of the assignment group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -164,7 +162,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="AssignmentGroup"/> entities from the database.
-	/// Enables enumeration of enabled, non-deleted assignment groups with full details.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>
@@ -214,7 +211,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new assignment group in the system.
-	/// Enables registration of assignment groups for shift management and automation.
 	/// </summary>
 	/// <param name="assignmentGroup">The <see cref="AssignmentGroupCreateRequest"/> entity containing assignment group details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -266,7 +262,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing assignment group in the system.
-	/// Enables modification of assignment group details by unique identifier.
 	/// </summary>
 	/// <param name="assignmentGroup">The <see cref="AssignmentGroupUpdateRequest"/> entity with updated information.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

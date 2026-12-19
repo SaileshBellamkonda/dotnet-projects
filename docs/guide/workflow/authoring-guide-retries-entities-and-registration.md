@@ -411,7 +411,7 @@ The contract an implementation must honour:
 What it does **not** touch: history events, message envelopes, failure details, tags, entity status tokens and the HTTP
 store's transport always use the fixed wire format (`JsonPayloadSerializer.Default`), so history stays readable whatever serializer is plugged in (see
 [`workflow/store-and-observability.md` section 5](store-and-observability.md#5-the-iworkflowstore-spi)). The `TerminateAsync` reason is
-stored as a raw string, as before. Payload text carries no format marker, so after changing the serializer on a store
+stored as a raw string. Payload text carries no format marker, so after changing the serializer on a store
 that already holds instances, their old input, output and state strings are readable only with the old serializer.
 
 ## 7. Worked example: `EntityRoundTripWorkflow`

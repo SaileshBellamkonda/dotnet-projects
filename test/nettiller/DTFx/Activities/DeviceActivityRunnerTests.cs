@@ -374,7 +374,9 @@ public sealed partial class DeviceActivityRunnerTests
 		using ActivityListener listener = Listen(stopped);
 		DeviceActivityRunner runner = Runner();
 		DeviceTarget target = new(TestHarness.HOST, DeviceType: "cisco_ios");
+		using Activity other = StartParent();
 		_ = await runner.RunAsync("Sample/Echo", target, static _ => Task.FromResult("competing"), _reads).ConfigureAwait(true);
+		other.Stop();
 		using Activity parent = StartParent();
 
 		// Act
@@ -382,7 +384,7 @@ public sealed partial class DeviceActivityRunnerTests
 
 		// Assert
 		parent.Stop();
-		Assert.Equal(2, stopped.Count(static candidate => candidate.OperationName == "nettiller.activity.sample.echo"));
+		_ = Assert.Single(SpansOf(stopped, other), static candidate => candidate.OperationName == "nettiller.activity.sample.echo");
 		Activity span = Assert.Single(SpansOf(stopped, parent), static candidate => candidate.OperationName == "nettiller.activity.sample.echo");
 		Assert.Equal(parent.SpanId, span.ParentSpanId);
 	}
@@ -399,7 +401,12 @@ public sealed partial class DeviceActivityRunnerTests
 		return listener;
 	}
 
-	private static Activity StartParent() => _testSource.StartActivity("activity:Test") ?? throw new InvalidOperationException("The test listener did not sample the parent span.");
+	// Each parent is the root of its own trace. One that is started while another activity is current joins that trace, and the spans of the two cannot be told apart.
+	private static Activity StartParent()
+	{
+		Activity.Current = null;
+		return _testSource.StartActivity("activity:Test") ?? throw new InvalidOperationException("The test listener did not sample the parent span.");
+	}
 
 	private static Activity[] SpansOf(ConcurrentBag<Activity> stopped, Activity parent) => [.. stopped.Where(span => span.TraceId == parent.TraceId && span.Source.Name == NetTillerTelemetryNames.ACTIVITY_SOURCE_NAME)];
 

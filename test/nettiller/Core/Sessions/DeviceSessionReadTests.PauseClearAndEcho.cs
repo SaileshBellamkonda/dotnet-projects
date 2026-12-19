@@ -132,7 +132,7 @@ public sealed partial class DeviceSessionReadTests
 
 		// Act
 		DeviceReadTimeoutException exception = await Assert.ThrowsAsync<DeviceReadTimeoutException>(
-			() => session.SendConfigAsync([COMMAND], new ConfigOptions { EnterConfigMode = false, ExitConfigMode = false, ReadTimeout = TimeSpan.FromSeconds(2) }, Ct));
+			() => session.SendConfigAsync([COMMAND], new ConfigOptions { EnterConfigMode = false, ExitConfigMode = false, ReadTimeout = TimeSpan.FromSeconds(2), ErrorPattern = string.Empty }, Ct));
 
 		// Assert
 		Assert.Null(exception.InnerException);

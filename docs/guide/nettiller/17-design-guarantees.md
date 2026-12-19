@@ -113,7 +113,7 @@ that names the capture, transcript or document it came from. The platforms that 
 lock, whose text comes from a public forum post), as does `mikrotik_routeros`, captured from a RouterOS 7.23.8 Cloud
 Hosted Router (its pattern for a configuration line is in the driver); the platforms with no evidence at all (`linux`,
 `generic`, `generic_termserver`, `terminal_server`) declare none, so a rejected line there is found only through
-`ConfigOptions.ErrorPattern` ([section 15.3](15-known-limitations.md#153-drivers-and-platforms)).
+`ConfigOptions.ErrorPattern`, and a send with lines that passes none is refused ([section 15.3](15-known-limitations.md#153-drivers-and-platforms)).
 
 **Enforced by** `VyosDataTests`, `FrrDataTests` and `MikroTikPlatformTests` (the origins of those platforms),
 `CiscoPlatformTests` (the `Transcript` origin of `cisco_ios`) and `DefaultErrorPatternTests`. No test pins the origins
@@ -249,21 +249,24 @@ areas that have been checked against real devices are listed in [section 15.1](1
 limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features).
 
 - **One wire family.** NetTiller drives the interactive command line over SSH and Telnet. It has no NETCONF, RESTCONF,
-  SNMP or gNMI client, and the SSH transport refuses a subsystem channel (`OpenSubsystemAsync` throws a
-  `DeviceUnsupportedException` without touching the network) because the SSH library offers no raw subsystem stream
-  ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
+  SNMP or gNMI client. The SSH package opens exec and direct-TCP channels only: NETCONF over SSH needs a service
+  channel, which the SSH library offers no raw byte stream for, so it waits for a protocol-neutral channel contract in a
+  later release ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
 - **One SSH carrier, one thread per shell session.** `NetTiller.Protocol.Ssh` has a single carrier on SSH.NET: no
   asynchronous carrier, no second carrier inside the package and no public seam for one. A different SSH stack replaces
   the whole `ssh` transport through `UseCustomProtocol`. No limit on the sessions of a process exists in the code, and
   no test measures a ceiling, so the number of reader threads is whatever a worker holds
   (section 17.2 of `docs/dev/nettiller/design-rules.md`).
-- **No device limit shared between processes.** The coordinator that is the default counts the sessions of one service
-  provider; the lease of another process is invisible to it, and its leases cannot be lost. A package or the host
-  replaces it with `UseLeaseCoordinator`, or keeps the leases in an `IDeviceLeaseStore` with `UseLeaseStore`: the store
-  contract and a coordinator over it (renewal, the failure policy, the lost lease) ship in `NetTiller.Core`, and the
-  scenario sets for both in `NetTiller.Testing`. The only store that ships, `InMemoryLeaseStore` of
-  `NetTiller.Leasing.InMemory` (`UseInMemoryLeaseStore`), holds its leases in the process, so a limit that two processes
-  share needs a store from a package or the host ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases),
+- **A device limit across processes needs a shared store.** The coordinator that is the default counts the sessions of
+  one service provider; the lease of another process is invisible to it, and its leases cannot be lost. A package or the
+  host replaces it with `UseLeaseCoordinator`, or keeps the leases in an `IDeviceLeaseStore` with `UseLeaseStore`: the
+  store contract and a coordinator over it (renewal, the failure policy, the lost lease) ship in `NetTiller.Core`, and the
+  scenario sets for both in `NetTiller.Testing`. `PostgreSqlLeaseStore` of `NetTiller.Leasing.PostgreSQL`
+  (`UsePostgreSqlLeaseStore`) holds one limit for all workers that use one database, and every grant carries a fencing
+  token from a sequence of that database. It does not hold a limit across databases, and it is no lock on the device:
+  a session opened without it, by another tool or a person, is not counted. `InMemoryLeaseStore` of
+  `NetTiller.Leasing.InMemory` holds its leases in the process
+  ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases),
   [section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
 - **Core ships seams and a reference policy; the rules are optional packages.** `NetTiller.Core` ships the contracts of
   the operation filter, the approval hook, the command policy (with the context and the actor of the call), the session
@@ -289,9 +292,10 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   steps exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), but there is no API that loads, compares, commits, confirms and
   rolls back a candidate as one object; the three-state rollback outcome belongs to the workflow and Durable Task
   layers.
-- **State sources carry a name only.** There are no getters and no state records, and a platform is data that only code
-  builds: no declarative loader exists, and no code is discovered by name or from a directory, so there is no runtime
-  plugin loading ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
+- **State sources carry a name only.** There are no getters and no state records, and the seam is experimental
+  (`GBNP0002`, [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)). A platform is
+  data that only code builds: no declarative loader exists, and no code is discovered by name or from a directory, so
+  there is no runtime plugin loading ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
 - **Output is collected whole.** A read ends at a prompt or a reply end pattern and the text is held in memory up to
   `MaxBufferedOutputLength`; nothing is streamed ([section 15.2](15-known-limitations.md#152-transport-sessions-and-leases)).
 - **Only the connect is repeated.** `NetTiller.Core` makes one connect attempt for each call; a policy, such as the one
@@ -337,8 +341,8 @@ Test-framework integration is out of scope.
 
 - **NETCONF over SSH and TLS.** A session type with get, get-config, edit-config, locking, confirmed commit, schema
   retrieval and notifications, a framed codec, vendor profiles and a lease capability. Intended home:
-  `NetTiller.Protocol.NetConf`. The lease capability seam exists; the SSH package refuses subsystem channels today, which
-  NETCONF over SSH needs.
+  `NetTiller.Protocol.NetConf`. The lease capability seam exists; NETCONF over SSH needs a service channel that the SSH package
+  does not open yet, so the first NETCONF support is over TLS.
 - **SNMP, RESTCONF and gNMI/gNOI.** One package each, as lease capabilities and as additional state sources, under
   `src/nettiller/Protocol/`. The capability seam and the state-source seam exist.
 - **More SSH carriers.** A public seam for a second SSH implementation (a system `ssh` process, optionally a dev-tunnel
@@ -387,14 +391,13 @@ Test-framework integration is out of scope.
 
 **Coordination**
 
-- **Cross-worker device leases.** A limit on the sessions of a device that several processes share needs a store that
-  lives outside the process: PostgreSQL and Redis stores, and configuration steps that take a fail-closed lease and
-  return the fence. The store contract (`IDeviceLeaseStore`), the coordinator over it (a renewing heartbeat, fail closed
-  for changes and open for reads, the lost lease), `UseLeaseStore` and `AddStoreBackedCoordinator` are in
-  `NetTiller.Core` ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)), the contract suite for stores is in
-  `NetTiller.Testing`, and `InMemoryLeaseStore` (`UseInMemoryLeaseStore`) is in `NetTiller.Leasing.InMemory`. So a backend
-  is a class that passes the store scenarios; no backend that crosses processes and no step that returns the fence
-  exists. Intended homes: `NetTiller.Leasing.PostgreSQL` and `NetTiller.Leasing.Redis`.
+- **Fenced device changes and further lease stores.** No configuration step takes a fail-closed lease and returns the
+  fence, and no Redis store exists. The store contract (`IDeviceLeaseStore`), the coordinator over it (a renewing
+  heartbeat, fail closed for changes and open for reads, the lost lease), `UseLeaseStore` and `AddStoreBackedCoordinator`
+  are in `NetTiller.Core` ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)),
+  the contract suite for stores is in `NetTiller.Testing`, and the stores for one process and for PostgreSQL are in
+  `NetTiller.Leasing.InMemory` and `NetTiller.Leasing.PostgreSQL`. So another backend is a class that passes the store
+  scenarios. Intended home of the Redis store: `NetTiller.Leasing.Redis`.
 
 **Governance**
 

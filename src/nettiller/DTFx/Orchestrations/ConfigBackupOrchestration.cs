@@ -34,12 +34,14 @@ internal sealed class ConfigBackupOrchestration : OrchestrationBase<ConfigBackup
 		INetTillerConfigActivities activities = NetTillerOrchestrationSupport.CreateConfigReader(context, input.Target, input.Retry);
 		DeviceConnectionOverrideV2 connection = NetTillerOrchestrationSupport.ToConnection(input.Target);
 		List<ConfigBackupSnapshotV2> snapshots = [];
+		bool allKeyed = true;
 
 		foreach (DeviceConfigSource source in input.Sources)
 		{
 			try
 			{
-				DeviceConfigSnapshotV2 snapshot = await activities.GetConfigV2Async(new DeviceGetConfigRequestV2(connection) { Source = source }).ConfigureAwait(true);
+				DeviceConfigSnapshotV2 snapshot = await activities.GetConfigV2Async(new DeviceGetConfigRequestV2(connection) { Source = source, KeyedHash = input.KeyedHash }).ConfigureAwait(true);
+				allKeyed &= snapshot.KeyedHash;
 				snapshots.Add(new ConfigBackupSnapshotV2(source, snapshot.Sha256)
 				{
 					Length = snapshot.Length,
@@ -66,6 +68,7 @@ internal sealed class ConfigBackupOrchestration : OrchestrationBase<ConfigBackup
 			Sha256 = sha256,
 			PreviousSha256 = input.PreviousSha256,
 			Changed = !string.Equals(sha256, input.PreviousSha256, StringComparison.OrdinalIgnoreCase),
+			KeyedHash = input.KeyedHash && allKeyed,
 			Snapshots = snapshots,
 		};
 	}

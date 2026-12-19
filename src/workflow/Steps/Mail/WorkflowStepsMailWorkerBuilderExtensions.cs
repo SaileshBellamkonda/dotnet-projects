@@ -92,35 +92,19 @@ public static class WorkflowStepsMailWorkerBuilderExtensions
 			.Validate(static settings => !string.IsNullOrWhiteSpace(settings.Host), "SmtpSettings.Host is required.")
 			.ValidateOnStart();
 
-		// If no serviceKey is provided, register as transient for default SMTP email steps
-		if (string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+
+		// The default instance keeps IOptions<SmtpSettings>, which never reloads.
+		builder.Services.TryAddKeyedTransient<IEmailSteps>(key, (provider, _) =>
 		{
-			builder.Services.TryAddTransient<IEmailSteps>(provider =>
-			{
-				// Resolve SMTP settings from options (default instance)
-				IOptions<SmtpSettings> smtpDetailsSnapshot = provider.GetRequiredService<IOptions<SmtpSettings>>();
-				// Resolve optional logger and meter factory
-				ILogger<SmtpEmailSteps>? logger = provider.GetService<ILogger<SmtpEmailSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate SmtpEmailSteps with resolved dependencies
-				return new SmtpEmailSteps(smtpDetailsSnapshot.Value, logger, meterFactory);
-			});
-		}
-		else
-		{
-			// Register a keyed transient for IEmailSteps using the provided serviceKey
-			builder.Services.TryAddKeyedTransient<IEmailSteps>(serviceKey, (provider, _) =>
-			{
-				// Resolve SMTP settings for the specific service key
-				IOptionsMonitor<SmtpSettings> smtpDetailsSnapshot = provider.GetRequiredService<IOptionsMonitor<SmtpSettings>>();
-				SmtpSettings smtpDetails = smtpDetailsSnapshot.Get(serviceKey);
-				// Resolve optional logger and meter factory
-				ILogger<SmtpEmailSteps>? logger = provider.GetService<ILogger<SmtpEmailSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate SmtpEmailSteps with resolved dependencies
-				return new SmtpEmailSteps(smtpDetails, logger, meterFactory);
-			});
-		}
+			SmtpSettings smtpSettings = key is null
+				? provider.GetRequiredService<IOptions<SmtpSettings>>().Value
+				: provider.GetRequiredService<IOptionsMonitor<SmtpSettings>>().Get(key);
+			ILogger<SmtpEmailSteps>? logger = provider.GetService<ILogger<SmtpEmailSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new SmtpEmailSteps(smtpSettings, logger, meterFactory);
+		});
 		// Register all steps annotated in IEmailSteps interface for automatic discovery
 		return builder.AddAnnotatedStepsFromInterface<IEmailSteps>(serviceKey);
 	}

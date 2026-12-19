@@ -10,9 +10,9 @@ namespace GoldBull.Workflow.Api.Contracts;
 /// </summary>
 /// <remarks>
 /// <strong>Mapped from <see cref="WorkflowSnapshot"/> rather than reusing it, deliberately.</strong> The engine
-/// model carries <c>[JsonPropertyName]</c> pins that fix its persisted wire names — <c>Instance</c>
+/// model carries <c>[JsonPropertyName]</c> pins that fix its persisted wire names: <c>Instance</c>
 /// serializes as <c>orchestrationInstance</c>, <c>Parent</c> as <c>parentInstance</c>, <c>Status</c> as
-/// <c>orchestrationStatus</c>, and — worst of the four — <c>CustomStatus</c> as plain <c>status</c>, so the two
+/// <c>orchestrationStatus</c>, and (worst of the four) <c>CustomStatus</c> as plain <c>status</c>, so the two
 /// status fields read as each other's. Reusing the type would publish all of that into the public contract and
 /// into three generated clients, permanently and un-renameably. The mapping cost is one method; the alternative
 /// is a wire format nobody chose.
@@ -51,8 +51,8 @@ internal sealed record WorkflowInstanceResponse
 
 	/// <summary>Gets the instance's input, already serialized.</summary>
 	/// <remarks>
-	/// Surfaced as a string and never re-parsed. The engine does not guarantee this is JSON — it is whatever the
-	/// configured payload serializer wrote — so parsing it here would corrupt a payload this API only forwards.
+	/// Surfaced as a string and never re-parsed. The engine does not guarantee this is JSON; it is whatever the
+	/// configured payload serializer wrote, so parsing it here would corrupt a payload this API only forwards.
 	/// </remarks>
 	public string? Input { get; init; }
 

@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_interface_print_detail.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (the legend in capitals, and an interface wrapped over several lines).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -25,7 +25,31 @@ field VRF `\S+`
 
 state Start
   match `\s*Flags:\s+D\s+-\s+dynamic(;|,)\s+X\s+-\s+disabled,\s+R\s+-\s+running(;|,)\s+S\s+-\s+slave(;|,)?\s*(P\s+-\s+passthrough)?\s*$` then goto Interface
+  match `\s*Flags:\s+D\s+-\s+DYNAMIC;.*$` then goto Interface7
   match `\s*$`
+  match `.` then abort
+
+# RouterOS 7.23: the legend may go on to a second line, and at 80 columns an interface is wrapped over several lines.
+state Interface7
+  match `\s*[A-Z]\s+-\s+[A-Z]+(?:(?:[;,]\s*|\s+)[A-Z]\s+-\s+[A-Z]+)*[;,]?\s*$`
+  match `\s*\d+\s+` then emit, fall-through
+  match `\s*{{ID}}(?:\s+{{DYNAMIC}})?(?:\s*{{STATUS}})?(?:\s*I)?(?:\s*{{SLAVE}})?(?:\s*P)?\s+name="{{NAME}}"(?:\s+default-name="{{DEFAULT_NAME}}")?(?:\s+type="{{TYPE}}")?(?:\s+mtu={{MTU}})?(?:\s+actual-mtu={{ACTUAL_MTU}})?(?:\s+l2mtu={{L2MTU}})?(?:\s+max-l2mtu={{MAX_L2MTU}})?(?:\s+vrf={{VRF}})?(?:\s+mac-address={{MAC_ADDRESS}})?(?:\s+last-link-down-time={{LAST_LINK_DOWN_TIME}})?(?:\s+last-link-up-time={{LAST_LINK_UP_TIME}})?(?:\s+link-downs={{LINK_DOWNS}})?\s*$`
+  match `\s*{{ID}}(?:\s+{{DYNAMIC}})?(?:\s*{{STATUS}})?(?:\s*I)?(?:\s*{{SLAVE}})?(?:\s*P)?\s+;{3}\s+{{DESCRIPTION}}\s*$`
+  match `\s*$`
+  # A wrapped line holds some of the keys. A rule for each key leaves a field whose key is not on the line as it is.
+  match `\s+(?:.*\s)?name="{{NAME}}` then fall-through
+  match `\s+(?:.*\s)?default-name="{{DEFAULT_NAME}}` then fall-through
+  match `\s+(?:.*\s)?type="{{TYPE}}` then fall-through
+  match `\s+(?:.*\s)?mtu={{MTU}}` then fall-through
+  match `\s+(?:.*\s)?actual-mtu={{ACTUAL_MTU}}` then fall-through
+  match `\s+(?:.*\s)?l2mtu={{L2MTU}}` then fall-through
+  match `\s+(?:.*\s)?max-l2mtu={{MAX_L2MTU}}` then fall-through
+  match `\s+(?:.*\s)?vrf={{VRF}}` then fall-through
+  match `\s+(?:.*\s)?mac-address={{MAC_ADDRESS}}` then fall-through
+  match `\s+(?:.*\s)?last-link-down-time={{LAST_LINK_DOWN_TIME}}` then fall-through
+  match `\s+(?:.*\s)?last-link-up-time={{LAST_LINK_UP_TIME}}` then fall-through
+  match `\s+(?:.*\s)?link-downs={{LINK_DOWNS}}` then fall-through
+  match `\s+[a-z0-9-]+=`
   match `.` then abort
 
 state Interface

@@ -351,7 +351,8 @@ font).
   in a closed network: where a firewall leaves the requests open, each page load waits before it falls back.
 - **Content-Security-Policy.** Allow `https://fonts.googleapis.com` under `style-src` and `https://fonts.gstatic.com`
   under `font-src`. A policy without them gets the copies, and the browser reports the violation. `fonts.js` is a file of
-  the application (`script-src 'self'`) and `ShellFonts` has nothing inline. This is about the fonts only: the shell's
-  document has inline scripts and inline styles of its own, which a policy has to allow as well
-  ([Theming](shell-sign-in-modules-and-theming.md#9-theming)).
+  the application (`script-src 'self'`) and `ShellFonts` has nothing inline. With the default policy of the shell host
+  list the two services in `Ui:SecurityHeaders:AdditionalStyleSources` and `Ui:SecurityHeaders:AdditionalFontSources`
+  ([security headers](shell.md#uisecurityheadersoptions)). The document's own inline scripts and styles are handled by
+  that policy ([Theming](shell-sign-in-modules-and-theming.md#9-theming)).
 - **Other fonts.** The switch does not follow `UiShellOptions.Appearance`: a scheme with other fonts leaves it off.

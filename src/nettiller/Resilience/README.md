@@ -31,6 +31,15 @@ builder.Services
 
 Each guard has `Remove...` and `Update...` verbs. The state of the guards is held in the memory of the process.
 
+| Guard | Counts by, for the command line | Counts by, for an endpoint protocol |
+|---|---|---|
+| Token bucket | credential domain, site and device | the same and the protocol |
+| Circuit breaker | device | device and protocol |
+| Lockout guard | device and credential | device and credential, shared with the command line |
+
+A device takes one entry of the circuit breaker (`MaxTrackedDevices`) and of the token bucket (`MaxKeys`) for each
+protocol. `TokenBucketProtocolOptions.PerProtocol` gives a protocol its own `Burst` and `RefillInterval` (experimental).
+
 ## You also need
 
 - `GoldBull.NetTiller.Core` (installed as a dependency).

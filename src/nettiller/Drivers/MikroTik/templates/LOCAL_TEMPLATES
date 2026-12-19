@@ -1,0 +1,18 @@
+# The templates of this folder that were changed by hand after their conversion: one file name per line, the reason after the number sign.
+# Each of them says in the second line of its header what was changed. A re-sync writes the converted files over them; a test of the MikroTik
+# package then names the templates whose change has to be applied again from the git history.
+mikrotik_routeros_interface_ethernet_print.textextract  # the columns of RouterOS 7.23
+mikrotik_routeros_interface_print_brief.textextract  # the legend and the columns of RouterOS 7.23
+mikrotik_routeros_interface_print_detail.textextract  # the legend and the wrapped lines of RouterOS 7.23
+mikrotik_routeros_ip_address_print.textextract  # the VRF column of RouterOS 7.23
+mikrotik_routeros_ip_arp_print_terse_without-paging.textextract  # the status and vrf keys of RouterOS 7.23
+mikrotik_routeros_ip_arp_print_without-paging.textextract  # the VRF column of RouterOS 7.23
+mikrotik_routeros_ip_route_print_detail.textextract  # the legend, the flags and the wrapped lines of RouterOS 7.23
+mikrotik_routeros_ip_route_print_terse_without-paging.textextract  # the flags and the unnumbered dynamic routes of RouterOS 7.23
+mikrotik_routeros_log_print_detail_without-paging.textextract  # the date and the wrapped lines of RouterOS 7.23
+mikrotik_routeros_ping.textextract  # the times and the wrapped summary of RouterOS 7.23
+mikrotik_routeros_snmp_community_print_without-paging.textextract  # the header of RouterOS 7.23
+mikrotik_routeros_system_clock_print.textextract  # the date of RouterOS 7.23
+mikrotik_routeros_system_resource_print.textextract  # the build time of RouterOS 7.23
+mikrotik_routeros_user_active_print.textextract  # the Columns: line and the date of RouterOS 7.23
+mikrotik_routeros_user_print.textextract  # the legend, the columns and the date of RouterOS 7.23

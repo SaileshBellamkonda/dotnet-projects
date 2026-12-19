@@ -118,13 +118,21 @@ internal sealed class FakeNetTillerSteps(FakeFleet fleet, string domain) : INetT
 	/// <inheritdoc/>
 	public async Task<DeviceConfigSnapshotV2> GetConfigV2Async(DeviceGetConfigRequestV2 request, CancellationToken cancellationToken = default)
 	{
+		// The worker refuses a request for the keyed hash when it holds no key, before any device is touched.
+		if (request.KeyedHash && fleet.ConfigHashKey is null)
+		{
+			throw NetTillerFailure.Create(DeviceErrorCodes.UNSUPPORTED, "The keyed hash is not available on this worker: set the ConfigHashKey option.");
+		}
+
 		FakeDevice device = fleet.Device(HostOf(request.Connection));
 		int index = await device.BeginAsync(domain, "Get").ConfigureAwait(false);
 		try
 		{
 			string text = device.OnGetConfig?.Invoke(index, request.Source) ?? device.ConfigText(request.Source);
-			string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-			return new DeviceConfigSnapshotV2(text, hash, request.Source, Length: text.Length);
+			string hash = request.KeyedHash
+				? ConfigHash.ComputeKeyed(text, fleet.ConfigHashKey!)
+				: Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+			return new DeviceConfigSnapshotV2(text, hash, request.Source, Length: text.Length) { KeyedHash = request.KeyedHash };
 		}
 		finally
 		{
@@ -299,8 +307,8 @@ internal sealed class FakeNetTillerSteps(FakeFleet fleet, string domain) : INetT
 
 			bool rollbackLines = request.RollbackCommands is { Count: > 0 };
 
-			// Like Core: a committing send that leaves configuration mode discards a failed send by itself on a shared candidate that was clean, unless the step turned that off for rollback lines.
-			bool automaticRollback = commit && !request.Options.HasFlag(DeviceConfigOptions.StayInConfigMode) && !rollbackLines && device.SupportsCandidateDiscard && device.CandidateIsClean;
+			// Like Core: a committing send that leaves configuration mode discards a failed send by itself on a shared candidate that was clean, with rollback lines or without: the step leaves it on for every request.
+			bool automaticRollback = commit && !request.Options.HasFlag(DeviceConfigOptions.StayInConfigMode) && device.SupportsCandidateDiscard && device.CandidateIsClean;
 			string? rejected = device.ApplyToCandidate(request.Commands);
 			if (rejected is not null && (discard || automaticRollback))
 			{
@@ -330,17 +338,16 @@ internal sealed class FakeNetTillerSteps(FakeFleet fleet, string domain) : INetT
 
 			if (rejected is not null)
 			{
-				// Like the step: the rollback lines of a committing push are committed on a shared candidate. Elsewhere they only reach the candidate and are never reported as a rollback in effect.
+				// Like the step: a committing push on a shared candidate that Core could not discard (it held changes before the send, or the configuration mode was kept) has no commit that succeeded, so no rollback line is sent and
+				// the lines stay pending; the outcome is unknown. Elsewhere the rollback lines only reach the candidate and are never reported as a rollback in effect.
 				int accepted = request.Commands.ToList().IndexOf(rejected);
-				bool rollbackAttempted = accepted >= 1 && rollbackLines;
-				bool rolledBack = false;
+				bool pendingInSharedCandidate = commit && device.SupportsCandidateDiscard;
+				bool rollbackAttempted = accepted >= 1 && rollbackLines && !pendingInSharedCandidate;
 				string? rollbackError = null;
 				if (rollbackAttempted)
 				{
 					_ = device.ApplyToCandidate(request.RollbackCommands!);
-					(rolledBack, rollbackError) = commit && device.SupportsCandidateDiscard
-						? CommitRollback(device)
-						: (false, "The rollback lines were applied to the candidate configuration only and were not committed.");
+					rollbackError = "The rollback lines were applied to the candidate configuration only and were not committed.";
 				}
 
 				return Rejection(
@@ -348,7 +355,6 @@ internal sealed class FakeNetTillerSteps(FakeFleet fleet, string domain) : INetT
 						Applied: false,
 						ErrorDetected: true,
 						ErrorLine: rejected,
-						RolledBack: rolledBack,
 						RollbackError: rollbackError)
 					{
 						RollbackAttempted = rollbackAttempted,
@@ -382,17 +388,5 @@ internal sealed class FakeNetTillerSteps(FakeFleet fleet, string domain) : INetT
 		{
 			device.EndSession();
 		}
-	}
-
-	private static (bool RolledBack, string? Error) CommitRollback(FakeDevice device)
-	{
-		FakeCommitResult outcome = device.OnCommit?.Invoke(device.NextCommitIndex()) ?? FakeCommitResult.Confirmed;
-		if (outcome == FakeCommitResult.Unconfirmed)
-		{
-			return (false, "The device did not report the outcome of the commit of the rollback lines.");
-		}
-
-		device.CommitCandidate();
-		return (true, null);
 	}
 }

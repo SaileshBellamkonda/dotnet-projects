@@ -73,7 +73,7 @@ public sealed partial class EntityDispatcher
 
 	/// <summary>Renews, processes and checkpoints one claimed batch, cancelling it early on a lost lease or a pump abort.</summary>
 	/// <param name="workItem">The claimed batch to process.</param>
-	/// <param name="abortToken">Cancelled on a forced <see cref="StopAsync"/> or a graceful one that outran <see cref="GracefulStopTimeout"/> — see <see cref="WorkItemPump{T}"/>'s abort-aware constructor.</param>
+	/// <param name="abortToken">Cancelled on a forced <see cref="StopAsync"/> or a graceful one that outran <see cref="GracefulStopTimeout"/>; see <see cref="WorkItemPump{T}"/>'s abort-aware constructor.</param>
 	private async Task ProcessAsync(WorkflowWorkItem workItem, CancellationToken abortToken)
 	{
 		using IDisposable? dispatchScope = Logger.DispatchScope(workItem.InstanceId, workItem.ExecutionId);
@@ -82,7 +82,7 @@ public sealed partial class EntityDispatcher
 
 		// Kept separate from abortToken, not merely linked into the combined token below, so the catch after
 		// ProcessBatchAsync can tell the two apart: an abort must propagate as a plain OperationCanceledException
-		// (the pump's own abort handling releases it, no backoff), while a lease loss must not — it is a failure
+		// (the pump's own abort handling releases it, no backoff), while a lease loss must not: it is a failure
 		// the pump should back off from immediately retrying only because ComputeBackoffSeconds special-cases
 		// LeaseLostException, not because it looks like a cancellation. Shares that binding with WorkflowDispatcher
 		// (WorkItemKind.Entity selects the same code path), so the same rethrow keeps this dispatcher's backoff
@@ -139,10 +139,10 @@ public sealed partial class EntityDispatcher
 		long batchStartedAt = TimeProvider.GetTimestamp();
 
 		// Parsed from the instance id, never from the replay state. An entity auto-started by a signal has an
-		// INSTANCES row but no history at all, so its replay state has no ExecutionStarted event — and
+		// INSTANCES row but no history at all, so its replay state has no ExecutionStarted event, and
 		// WorkflowReplayState.Name throws rather than returning null in exactly that case. Stays outside the
-		// pipeline entirely, before any Activity exists — analogous to StepDispatcher's own DequeueCount poison
-		// gate living before DispatchAsync — since there is no entity name yet for middleware to key off.
+		// pipeline entirely, before any Activity exists, analogous to StepDispatcher's own DequeueCount poison
+		// gate living before DispatchAsync, since there is no entity name yet for middleware to key off.
 		if (!EntityInstanceId.TryParse(workItem.InstanceId, out string? entityName, out string? entityKey)
 			|| string.IsNullOrWhiteSpace(entityName))
 		{
@@ -154,7 +154,7 @@ public sealed partial class EntityDispatcher
 		}
 
 		// Server: the worker side of signals raised elsewhere. Every signal that carried a context becomes a
-		// LINK rather than a parent, because signalling is fire-and-forget — the sender did not wait for this
+		// LINK rather than a parent, because signalling is fire-and-forget: the sender did not wait for this
 		// batch, so the two are causally related but not nested. Rooted explicitly so a batch never attaches to
 		// whatever ambient activity the host happened to be in.
 		using Activity? activity = EngineTracing.StartRooted(
@@ -178,7 +178,7 @@ public sealed partial class EntityDispatcher
 		context.SetProperty(ENTITY_KEY_PROPERTY, entityKey);
 		if (serviceProvider is not null)
 		{
-			// The explicit type argument matters here too — see StepDispatcher.DispatchAsync's identical remark.
+			// The explicit type argument matters here too; see StepDispatcher.DispatchAsync's identical remark.
 			context.SetProperty<IServiceProvider>(serviceProvider);
 		}
 
@@ -222,7 +222,7 @@ public sealed partial class EntityDispatcher
 	/// <summary>
 	/// The pipeline's terminal stage: resolves the entity and its definition, then folds the batch's messages
 	/// over its state. Everything up to but not including <see cref="ParkAsync"/>/<see cref="CommitAsync"/>,
-	/// which the caller applies once after the whole pipeline — including every registered middleware — returns,
+	/// which the caller applies once after the whole pipeline (including every registered middleware) returns,
 	/// mirroring <see cref="StepDispatcher.DispatchAsync"/>'s own terminal-stage split.
 	/// </summary>
 	private async Task RunBatchAsync(
@@ -243,7 +243,7 @@ public sealed partial class EntityDispatcher
 				// Parks at DequeueCount > MaxDeliveryAttempts (attempt Max+1), matching StepDispatcher's and
 				// WorkflowDispatcher's own crash-loop gates exactly, so the same configured value means the same
 				// number of attempts across every dispatcher.
-				// Thrown so the pump abandons it — safe now that abandon backs off by a growing delay instead of
+				// Thrown so the pump abandons it: safe now that abandon backs off by a growing delay instead of
 				// resetting visibility to the oldest pending message, which is what the old park-on-first-sight
 				// design existed solely to avoid (a typo'd name would otherwise sort first on every subsequent
 				// claim and throttle the whole entity pool forever). Propagates through every registered
@@ -333,13 +333,13 @@ public sealed partial class EntityDispatcher
 
 				case ExecutionTerminatedRecord:
 					// Terminating an entity deletes it, which is the same thing an operation setting its state to
-					// null does — "has no state" and "does not exist" are one condition. Handled explicitly
+					// null does: "has no state" and "does not exist" are one condition. Handled explicitly
 					// because the alternative is the worst option available: consuming an operator's terminate,
 					// reporting success, and changing nothing.
 					//
 					// The fold CONTINUES rather than stopping here. Messages are delivered in send order, so
 					// anything after the terminate was sent after it, and a signal to a deleted entity creates it
-					// again — exactly as a signal to one that never existed does. Stopping instead would consume
+					// again, exactly as a signal to one that never existed does. Stopping instead would consume
 					// those messages (they are all in this claim's ConsumedMessageIds) without applying them,
 					// which is silent operation loss rather than a decision anyone made.
 					state = null;
@@ -347,7 +347,7 @@ public sealed partial class EntityDispatcher
 
 				case ExecutionStartedRecord started:
 					// Two different messages arrive as this type. The auto-start bootstrap's own genesis message
-					// carries no input and needs nothing done — the instance row it asked for already exists. A
+					// carries no input and needs nothing done: the instance row it asked for already exists. A
 					// client that started the instance explicitly, however, carries the initial state in Input,
 					// and dropping that would create the entity empty and say nothing about it.
 					state = started.Input ?? state;
@@ -370,7 +370,7 @@ public sealed partial class EntityDispatcher
 	/// </summary>
 	/// <remarks>
 	/// Seeded with the batch's pre-fold state before the pipeline ever runs, so a middleware component that never
-	/// calls its continuation leaves it unchanged — <see cref="ParkReason"/> stays <see langword="null"/>, and the
+	/// calls its continuation leaves it unchanged, <see cref="ParkReason"/> stays <see langword="null"/>, and the
 	/// batch commits exactly as it started, with no operation applied. See <see cref="EntityDispatcher.Use"/>.
 	/// </remarks>
 	private sealed class EntityBatchOutcome
@@ -393,8 +393,8 @@ public sealed partial class EntityDispatcher
 
 	/// <summary>Collects a link for every message in this batch that carried a trace context.</summary>
 	/// <remarks>
-	/// Links rather than parents, even for a call. A batch mixes work from many senders — a caller that is
-	/// genuinely waiting alongside signals that are not — so there is no single parent that would be true of the
+	/// Links rather than parents, even for a call. A batch mixes work from many senders: a caller that is
+	/// genuinely waiting alongside signals that are not, so there is no single parent that would be true of the
 	/// batch, and nesting under any one of them would misreport the rest. One long-lived entity would also
 	/// accumulate every sender it ever heard from into a single unbounded trace.
 	/// </remarks>

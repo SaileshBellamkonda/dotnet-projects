@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_ip_route_print_detail.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (the legend, the flags and the order of the keys of RouterOS 7, and a route wrapped over several lines).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -21,9 +21,26 @@ field DISTANCE `\d+`
 field TYPE `\S+`
 
 state Start
+  match `\s*Flags:\s+D\s+-\s+DYNAMIC;.*$` then goto Routes7
   match `\s*Flags:\s+X\s+-\s+disabled,\s+A\s+-\s+active,\s+D\s+-\s+dynamic,\s+C\s+-\s+connect,\s+S\s+-\s+static,\s+r\s+-\s+rip,\s+b\s+-\s+bgp,\s+o\s+-\s+ospf,\s+m\s+-\s+mme,\s+B\s+-\s+blackhole,\s+U\s+-\s+unreachable,\s+P\s+-\s+prohibit\s*$`
   match `\s*{{NUMBER}}\s+{{ACTIVE}}{{DYNAMIC}}{{PROTOCOL}}{{DISCARD_PACKET}}\s+dst-address={{NETWORK}}/{{MASK}}(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway\={{GATEWAY}})?(?:\s+gateway-status={{GATEWAY_STATUS}})?.*?(?:\s+check-gateway={{CHECK_GATEWAY}})?\s+distance={{DISTANCE}}.*?(\s+ospf-type={{TYPE}})?.*$` then emit
   match `\s*{{NUMBER}}\s+{{ACTIVE}}{{DYNAMIC}}{{PROTOCOL}}{{DISCARD_PACKET}}\s+;{3}\s*{{COMMENT}}\s*$`
   match `\s*dst-address={{NETWORK}}/{{MASK}}(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway\={{GATEWAY}})?(?:\s+gateway-status={{GATEWAY_STATUS}})?.*?(?:\s+check-gateway={{CHECK_GATEWAY}})?\s+distance={{DISTANCE}}.*?(\s+ospf-type={{TYPE}})?.*$` then emit
   match `\s*$`
+  match `.` then abort
+
+# RouterOS 7.23: the legend may go on to further lines, only a static route has a number, and at 80 columns a route is wrapped over several lines.
+state Routes7
+  match `\s*[A-Za-z+*]\s+-\s+[A-Z0-9-]+(?:(?:[;,]\s*|\s+)[A-Za-z+*]\s+-\s+[A-Z0-9-]+)*[;,]?\s*$`
+  match `\s*(?:\d+\s+)?[DXIAcsrbodivmyH+]+\s+(?:dst-address=|;;;)` then emit, fall-through
+  match `\s+dst-address={{NETWORK}}/{{MASK}}(?:\s+routing-table=\S+)?(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway={{GATEWAY}})?(?:\s+immediate-gw=\S+)?(?:\s+check-gateway={{CHECK_GATEWAY}})?(?:\s+distance={{DISTANCE}})?(?:\s+[a-z-]+=\S+)*\s*$`
+  match `\s*(?:{{NUMBER}}\s+)?(?:(?=D){{DYNAMIC}})?[XI]?(?:(?=A){{ACTIVE}})?(?:(?=[csrbodivmy]){{PROTOCOL}})?H?\+?\s+dst-address={{NETWORK}}/{{MASK}}(?:\s+routing-table=\S+)?(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway={{GATEWAY}})?(?:\s+immediate-gw=\S+)?(?:\s+check-gateway={{CHECK_GATEWAY}})?(?:\s+distance={{DISTANCE}})?(?:\s+[a-z-]+=\S+)*\s*$`
+  match `\s*(?:{{NUMBER}}\s+)?(?:(?=D){{DYNAMIC}})?[XI]?(?:(?=A){{ACTIVE}})?(?:(?=[csrbodivmy]){{PROTOCOL}})?H?\+?\s+;{3}\s*{{COMMENT}}\s*$`
+  match `\s*$`
+  # A wrapped line holds some of the keys. A rule for each key leaves a field whose key is not on the line as it is.
+  match `\s+(?:.*\s)?pref-src={{PREF_SRC}}` then fall-through
+  match `\s+(?:.*\s)?gateway={{GATEWAY}}` then fall-through
+  match `\s+(?:.*\s)?check-gateway={{CHECK_GATEWAY}}` then fall-through
+  match `\s+(?:.*\s)?distance={{DISTANCE}}` then fall-through
+  match `\s+[a-z-]+=`
   match `.` then abort

@@ -4,6 +4,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Notifications\Twilio\OpsRotaPlus.Notifications.Twilio.csproj" />
+		<ProjectReference Include="..\Testing\OpsRotaPlus.Notifications.Testing.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">

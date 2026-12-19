@@ -23,6 +23,8 @@ public sealed class ConnectionGuardContractGuardTests
 		"Evaluate_WhenDrivenToRefuse_RefusesTheCallBeforeAnythingIsOpened",
 		"Evaluate_WhenItRefuses_NamesItsOwnReasonCodeAndTheKindItDeclares",
 		"Evaluate_ForTwoDevices_JudgesEachOnItsOwn",
+		"Evaluate_ForAnEndpointAttempt_AllowsItAndLearnsHowItEnded",
+		"Evaluate_AfterTheCommandLineIsRefused_AllowsAnotherProtocolOfTheDevice",
 		"Observe_AfterEveryAttempt_IsToldHowItEnded",
 		"Observe_WhenTheGuardFailsToLearn_DoesNotChangeTheResultOfTheAttempt",
 		"Observe_WhenALaterGuardRefuses_IsToldNotAttemptedAndGivesBackWhatItHeld",

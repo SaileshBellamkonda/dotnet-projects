@@ -1,10 +1,11 @@
 name: Docs
 
 # Builds the usage guide (docs/guide) with DocFX, failing on any warning such as a broken link or heading anchor. A pull
-# request and a push to main only build. The site is deployed to GitHub Pages when a release is published (the build then
-# checks out the release tag), or by a manual run started from a tag, and it shows the guide of that release only. The
-# github-pages environment has to accept deployments from the tags v*. See docs/docfx.json; DocFX is the local tool pinned
-# in .config/dotnet-tools.json.
+# request and a push to main only build. The site is deployed to GitHub Pages when a stable release is published (the
+# build then checks out the release tag), when a pre-release is published while the repository has no stable release
+# yet, or by a manual run started from a tag, and it shows the guide of that release only. A pre-release published after
+# a stable release never replaces the stable guide. The github-pages environment has to accept deployments from the tags
+# v*. See docs/docfx.json; DocFX is the local tool pinned in .config/dotnet-tools.json.
 on:
   pull_request:
     paths:
@@ -31,12 +32,14 @@ jobs:
     name: Build the usage guide
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -46,16 +49,48 @@ jobs:
       - name: Build the site
         run: dotnet tool run docfx build docs/docfx.json --warningsAsErrors
 
+      - name: Decide whether to deploy
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          deploy=false
+          if [ "$EVENT_NAME" = "release" ]; then
+            case "$IS_PRERELEASE" in
+              false)
+                deploy=true
+                ;;
+              true)
+                # A failed call stops the step; it never falls back to deploying. A draft is not a release.
+                stable=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.prerelease == false and .draft == false) | .tag_name')
+                if [ -z "$stable" ]; then
+                  deploy=true
+                fi
+                ;;
+              *)
+                echo "Unexpected release.prerelease value: '$IS_PRERELEASE'" >&2
+                exit 1
+                ;;
+            esac
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$REF_TYPE" = "tag" ]; then
+            deploy=true
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
       - name: Upload the site
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag')
-        uses: actions/upload-pages-artifact@v5
+        if: steps.decide.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: docs/obj/_site
 
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag')
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -70,4 +105,4 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

@@ -9,12 +9,12 @@
 --                 A stored entry cannot be updated or deleted: a trigger rejects both for every role, the owner
 --                 included. The application role needs INSERT and SELECT on logging.logs only. Detaching or dropping a
 --                 partition is not a row operation, so the trigger does not stand in the way of retention.
--- Version:        2.4.0
+-- Version:        3.0.0
 -- Dependencies:   the core scripts, database/postgresql/core, at core version 1 or later (schema core, role
 --                 goldbull_owner, core.get_actor(), core.get_version(), core.schema_versions). Run it as a superuser,
 --                 or as a role that is already a member of goldbull_owner and may create schemas in the database and
 --                 extensions.
--- Last Updated:   2026-12-16
+-- Last Updated:   2026-12-17
 -- ====================================================================================================
 
 -- ====================================================================================================

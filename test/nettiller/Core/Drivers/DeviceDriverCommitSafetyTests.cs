@@ -156,7 +156,9 @@ public sealed class DeviceDriverCommitSafetyTests
 		DeviceDriver driver = AllDrivers.Registry.Resolve(deviceType);
 		Family family = FamilyOf(driver);
 		string[] commands = lineCount == 0 ? [] : _lines;
-		ConfigOptions options = new() { ExitConfigMode = exit, SaveAfter = save, CommitAfter = commit };
+
+		// The guard under test is the persistence rule; the empty pattern is the explicit opt-out, so a platform without a default error pattern is not refused for that.
+		ConfigOptions options = new() { ExitConfigMode = exit, SaveAfter = save, CommitAfter = commit, ErrorPattern = string.Empty };
 		Expected expected = ExpectedFor(family, lineCount, exit, save, commit);
 
 		// Act

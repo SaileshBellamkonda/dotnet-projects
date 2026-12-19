@@ -440,6 +440,9 @@ internal sealed class PortDownWorkflow : WorkflowBase<PortDownInputV2, PortDownR
 				BackupBeforeChange = false,
 				CaptureAfterChange = false,
 				CommitAfter = profile.CommitAfter,
+
+				// Linux (the only platform that requires an explicit allow pattern) has no default error pattern, so the push opts out of detection on purpose: the state read back by the verification decides, not the reply to a line.
+				NoDefaultErrorPattern = profile.RequiresExplicitAllow,
 			};
 
 			ConfigPushInputV2 pushInput = new(target, change) { Retry = input.Retry };

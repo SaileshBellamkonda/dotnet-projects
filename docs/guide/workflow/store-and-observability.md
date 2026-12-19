@@ -270,7 +270,7 @@ configured with it. A static key from the deployment's configuration is not a dy
 `null`, unknown, from a server that predates the route or whose store lacks the facet), `IWorkflowLogStore` (whose
 append is dropped without an error, and whose read is `null`, in the same cases), `IWorkflowWorkerRegistry` (whose
 register and remove are dropped, whose heartbeat answers `false` and whose list is `null`, likewise) and
-`IWorkflowChangeFeed` (below), but none of `IWorkflowEntityStore`, `IWorkflowInsightsStore` or
+`IWorkflowChangeFeed` (below). It implements none of `IWorkflowEntityStore`, `IWorkflowInsightsStore` or
 `IWorkflowStoreMaintenance`, so a worker registered against it reports `501` for every entity route (the
 deliberate-501 pattern documented in `docs/guide/workflow/rest-api-and-clients.md` §7) and never runs store maintenance
 locally (maintenance is the remote deployment's own concern).
@@ -352,7 +352,7 @@ vocabulary of `{operation}:{resolved-name}` (`create_workflow:*`, `workflow:*`, 
 unsuffixed `rewind_workflow` and `rerun_workflow`, since both target an *instance* and an instance id must never be in
 a span name). `EngineTracing.StartRooted` explicitly nulls `Activity.Current` before starting a
 root span: `Task.Run` flows the ambient `ExecutionContext` captured when the worker started, so on the dispatch
-path `Activity.Current` is very often non-null but entirely unrelated, so without `StartRooted`, every turn with no
+path `Activity.Current` is very often non-null but entirely unrelated. Without `StartRooted`, every turn with no
 persisted parent context would silently attach to whatever the host happened to be doing at process start and
 stay there for the process's whole life.
 

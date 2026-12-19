@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the circuit of an attempt is kept by the experimental protocol it names
+
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.NetTiller.Resilience.CircuitBreaker;
@@ -31,8 +33,9 @@ namespace GoldBull.NetTiller.Resilience.CircuitBreaker;
 /// failure that is not classified. For a probe such an outcome gives the probe back, so the circuit stays half-open and the next attempt becomes the probe at once.
 /// </para>
 /// <para>
-/// <b>Keys and state.</b> The state is kept for each device, by the identity of the device that the client computes (the device key of the target when it has one, otherwise host and port), compared without regard to the case of the letters, as the session pool does. The
-/// identity is not canonical: a device that is reached under a name and under an address has two circuits. The credential domain is not part of the key: a device that cannot be reached cannot be reached with any credentials, and the guard is shared by every domain. The
+/// <b>Keys and state.</b> The state of a command-line attempt is kept for each device, by the identity of the device that the client computes (the device key of the target when it has one, otherwise host and port), compared without regard to the case of the letters, as the session pool does. The
+/// identity is not canonical: a device that is reached under a name and under an address has two circuits. The credential domain is not part of the key: a device that cannot be reached cannot be reached with any credentials, and the guard is shared by every domain. An
+/// attempt over an endpoint protocol (<see cref="ConnectionAttempt.Protocol"/>) is kept by the device and the protocol: a management service that is switched off refuses every connect and must not open the circuit of the command line, which is the way to switch it on again. The
 /// guard is a singleton shared by every caller, and every state change happens under one lock that is held for a few instructions and never across a call.
 /// </para>
 /// <para>
@@ -65,7 +68,7 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 
 	private readonly Lock _gate = new();
 
-	private readonly Dictionary<string, Circuit> _circuits = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<CircuitKey, Circuit> _circuits = [];
 
 	private readonly TimeProvider _time;
 
@@ -118,15 +121,16 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 
 	/// <summary>Gets the state of the circuit of a device.</summary>
 	/// <param name="identity">The identity of the device, as <see cref="PolicyContext.Identity"/> gives it.</param>
+	/// <param name="protocol">The endpoint protocol, or <see langword="null"/> for the circuit of the command line.</param>
 	/// <returns>The state the circuit was left in by the last decision or outcome; <see cref="BreakerState.Closed"/> for a device that has no entry. An open circuit stays <see cref="BreakerState.Open"/> after its cooldown has passed, until an attempt is asked about.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="identity"/> is <see langword="null"/>.</exception>
-	internal BreakerState StateOf(string identity)
+	internal BreakerState StateOf(string identity, string? protocol = null)
 	{
 		ArgumentNullException.ThrowIfNull(identity);
 
 		lock (_gate)
 		{
-			return _circuits.TryGetValue(identity, out Circuit? circuit) ? circuit.State : BreakerState.Closed;
+			return _circuits.TryGetValue(new CircuitKey(identity, protocol), out Circuit? circuit) ? circuit.State : BreakerState.Closed;
 		}
 	}
 
@@ -148,7 +152,7 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 		BreakerEvents events = BreakerEvents.None;
 		lock (_gate)
 		{
-			if (!_circuits.TryGetValue(attempt.Operation.Identity, out Circuit? circuit))
+			if (!_circuits.TryGetValue(KeyOf(attempt), out Circuit? circuit))
 			{
 				return ValueTask.FromResult(_allowed);
 			}
@@ -191,9 +195,9 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 		ArgumentNullException.ThrowIfNull(outcome);
 
 		bool connected = outcome.Result is ConnectionAttemptResult.Connected;
-		bool answered = outcome is { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.HostKeyRejected } or { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.AuthenticationFailed, IsDeviceRefusal: true };
+		bool answered = outcome is { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.HostKeyRejected } or { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.AuthenticationFailed, IsDeviceRefusal: true } or { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.AuthorizationDenied };
 		bool transient = outcome is { Result: ConnectionAttemptResult.Failed, FailureKind: NetTillerFailureKind.ConnectFailed or NetTillerFailureKind.ConnectTimeout };
-		string device = attempt.Operation.Identity;
+		CircuitKey device = KeyOf(attempt);
 		BreakerEvents events = BreakerEvents.None;
 
 		lock (_gate)
@@ -261,7 +265,7 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 
 	// Gives a device its first failure. A full table makes room only by replacing an entry that may be replaced; when there is none the device is not tracked (it fails open). A threshold of one opens the circuit at once. Answers what to record: the replaced circuit,
 	// the device that was not tracked (and whether that begins an episode of a full table), the circuit that was opened at once. Called with the lock held.
-	private BreakerEvents Track(string device, long now)
+	private BreakerEvents Track(CircuitKey device, long now)
 	{
 		BreakerEvents events = BreakerEvents.None;
 		if (_circuits.Count >= _capacity)
@@ -291,9 +295,9 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 	// is not replaced while its cooldown is running. Returns false when no entry may be replaced.
 	private bool MakeRoom(long now)
 	{
-		string? victim = null;
+		CircuitKey? victim = null;
 		long victimChanged = 0;
-		foreach (KeyValuePair<string, Circuit> entry in _circuits)
+		foreach (KeyValuePair<CircuitKey, Circuit> entry in _circuits)
 		{
 			Circuit circuit = entry.Value;
 			if (circuit.Probe is not null || _time.GetElapsedTime(circuit.Changed, now) < _cooldown)
@@ -308,10 +312,27 @@ internal sealed class CircuitBreakerGuard : IConnectionGuard
 			}
 		}
 
-		return victim is not null && _circuits.Remove(victim);
+		return victim is { } key && _circuits.Remove(key);
 	}
 
 	/// <summary>What the guard knows about one device: the state, the failures in a row, when it last changed, and the attempt that is the probe while it is half-open. Every member is read and written under the lock of the guard.</summary>
+	private static CircuitKey KeyOf(ConnectionAttempt attempt) => new(attempt.Operation.Identity, attempt.Protocol);
+
+	/// <summary>The key of a circuit: the device, and the endpoint protocol.</summary>
+	/// <param name="Identity">The identity of the device, compared without regard to case.</param>
+	/// <param name="Protocol">The endpoint protocol, or <see langword="null"/> for the command line.</param>
+	internal readonly record struct CircuitKey(string Identity, string? Protocol)
+	{
+		/// <summary>Tells whether another key names the same device (without regard to case) and protocol (exactly).</summary>
+		/// <param name="other">The other key.</param>
+		/// <returns><see langword="true"/> when the keys name the same circuit.</returns>
+		public bool Equals(CircuitKey other) => string.Equals(Identity, other.Identity, StringComparison.OrdinalIgnoreCase) && string.Equals(Protocol, other.Protocol, StringComparison.Ordinal);
+
+		/// <summary>Gets a hash code that agrees with <see cref="Equals(CircuitKey)"/>.</summary>
+		/// <returns>The hash code.</returns>
+		public override int GetHashCode() => HashCode.Combine(Identity.GetHashCode(StringComparison.OrdinalIgnoreCase), Protocol?.GetHashCode(StringComparison.Ordinal) ?? 0);
+	}
+
 	private sealed class Circuit
 	{
 		/// <summary>Gets or sets the state.</summary>

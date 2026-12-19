@@ -56,7 +56,7 @@ public sealed partial class TranscriptReaderTests
 		// Arrange
 		string text = Lines(
 			"\r\n",
-			HeaderLine(_id, kind: "rpc", deviceType: "junos"),
+			HeaderLine(_id, deviceType: "junos"),
 			J("{'t':1.5,'d':'write','x':'get-config'}"),
 			J("{'t':2.25,'d':'read','x':'<rpc-reply/>','cut':900}"),
 			J("{'t':3,'d':'close'}"),

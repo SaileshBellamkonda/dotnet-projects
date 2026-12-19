@@ -75,6 +75,7 @@ internal sealed class FleetPushOrchestration : OrchestrationBase<FleetPushInputV
 				ErrorCode = result.ErrorCode,
 				BeforeSha256 = result.BeforeSha256,
 				AfterSha256 = result.AfterSha256,
+				Uncertain = result.Outcome == ConfigPushOutcome.Unknown || (result.Outcome == ConfigPushOutcome.Failed && result.PartiallyApplied),
 			};
 		}
 		catch (SubOrchestrationFailedException exception)

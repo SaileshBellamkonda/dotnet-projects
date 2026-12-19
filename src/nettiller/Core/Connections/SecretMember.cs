@@ -22,4 +22,16 @@ internal enum SecretMember
 
 	/// <summary>The passphrase of the private key (<see cref="DeviceCredentials.PrivateKeyPassphrase"/>).</summary>
 	PrivateKeyPassphrase,
+
+	/// <summary><see cref="DeviceCredentials.Token"/>.</summary>
+	Token,
+
+	/// <summary><see cref="DeviceCredentials.ClientCertificatePem"/>.</summary>
+	ClientCertificatePem,
+
+	/// <summary><see cref="DeviceCredentials.ClientCertificateKeyPem"/>.</summary>
+	ClientCertificateKeyPem,
+
+	/// <summary>A value of <see cref="DeviceCredentials.Additional"/>.</summary>
+	Additional,
 }

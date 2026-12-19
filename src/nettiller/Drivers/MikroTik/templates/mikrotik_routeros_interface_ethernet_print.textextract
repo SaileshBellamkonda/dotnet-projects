@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_interface_ethernet_print.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (a table without the column SWITCH).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -17,6 +17,14 @@ field SWITCH `\S+`
 state Start
   match `\s*Flags:\s+X\s+-\s+disabled,\s+R\s+-\s+running,\s+S\s+-\s+slave\s*$`
   match `\s*#\s+NAME\s+MTU\s+MAC-ADDRESS\s+ARP\s+SWITCH\s*$` then goto IfacesTable
+  # RouterOS 7.23 on a router without a switch chip: no column SWITCH.
+  match `\s*#\s+NAME\s+MTU\s+MAC-ADDRESS\s+ARP\s*$` then goto IfacesTable7
+
+state IfacesTable7
+  match `\s*;;;.*$`
+  match `\s*{{ID}}(?:\s+{{STATUS}})?(?:\s*I)?(?:\s*{{SLAVE}})?\s+{{NAME}}\s+{{MTU}}\s+{{MAC_ADDRESS}}\s+{{ARP}}\s*$` then emit
+  match `\s*$`
+  match `.` then abort
 
 state IfacesTable
   match `\s*{{ID}}\s+(?:{{STATUS}})?(?:{{SLAVE}})?\s+{{NAME}}\s+{{MTU}}\s+{{MAC_ADDRESS}}\s+{{ARP}}\s+{{SWITCH}}\s*$` then emit

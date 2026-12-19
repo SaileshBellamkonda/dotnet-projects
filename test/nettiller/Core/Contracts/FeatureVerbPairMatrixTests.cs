@@ -92,6 +92,7 @@ public sealed class FeatureVerbPairMatrixTests
 		("command-set", [ADD, REMOVE, KEYED, ORDER, IN_FORCE, OWNER, OPENER]),
 		("extension", [ADD, REMOVE, UPDATE, KEYED, ORDER, IN_FORCE, OWNER, OPENER]),
 		("signature", [ADD, REMOVE, KEYED, ORDER, IN_FORCE, OWNER, OPENER]),
+		("endpoint-protocol", [ADD, REMOVE, UPDATE, ORDER, IN_FORCE, OWNER, DOMAIN_ITEMS]),
 	];
 
 	// The cells that run as expected red cells: a pair, a scenario, and a text that the failure message contains today. The genuine gap of the core is here.
@@ -232,7 +233,7 @@ public sealed class FeatureVerbPairMatrixTests
 	/// Verifies the pairs by a fixed list, in the order of the scope builders, so that a pair cannot be dropped from the table or from the verbs that build the sets without a test failing.
 	/// </summary>
 	[Fact]
-	public void Pairs_AreTheTwentySevenOfTheCoreVerbs_AndTheTableListsEachOnce()
+	public void Pairs_AreTheTwentyEightOfTheCoreVerbs_AndTheTableListsEachOnce()
 	{
 		// Arrange
 		string[] pairs =
@@ -264,6 +265,7 @@ public sealed class FeatureVerbPairMatrixTests
 			"command-set",
 			"extension",
 			"signature",
+			"endpoint-protocol",
 		];
 
 		// Assert
@@ -337,7 +339,7 @@ public sealed class FeatureVerbPairMatrixTests
 	{
 		// Assert
 		Assert.Equal(14, RunScenarios().Count());
-		Assert.Equal((27 * 14) - 8, Cells.Count);
+		Assert.Equal((28 * 14) - 8, Cells.Count);
 		Assert.Equal(8, _omissions.Count(static omission => omission.Scenario != ALL_SCENARIOS));
 	}
 

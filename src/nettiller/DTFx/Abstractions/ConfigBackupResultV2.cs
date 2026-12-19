@@ -38,6 +38,12 @@ public sealed record ConfigBackupResultV2(string DeviceName, DeviceOutcome Outco
 	public string? Error { get; init; }
 
 	/// <summary>
+	/// Gets or sets whether <see cref="Sha256"/> and the hashes of <see cref="Snapshots"/> are keyed hashes (HMAC-SHA256).
+	/// </summary>
+	/// <value><see langword="true"/> when the input asked for keyed hashes and every source was read with one; <see langword="false"/> otherwise (the default, and for a failed backup).</value>
+	public bool KeyedHash { get; init; }
+
+	/// <summary>
 	/// Gets or sets the hash of the first requested source, the value to store as the next <c>PreviousSha256</c>.
 	/// </summary>
 	/// <value>An upper-case hex SHA-256, or <see langword="null"/> when the backup failed.</value>

@@ -201,24 +201,15 @@ public static class WorkflowServiceCollectionExtensions
 
 		services.TryAddSingleton<IPayloadSerializer>(JsonPayloadSerializer.Default);
 
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.TryAddSingleton(provider => new WorkflowClient(
-				provider.GetRequiredService<IWorkflowStore>(),
-				provider.GetService<IPayloadSerializer>()));
-			// Both the concrete type and the interfaces resolve to the SAME instance. Registering an interface
-			// separately would mint a second client, and a caller holding one would not see state the other cached.
-			services.TryAddSingleton<IWorkflowClient>(provider => provider.GetRequiredService<WorkflowClient>());
-			services.TryAddSingleton<IWorkflowApprovalClient>(provider => provider.GetRequiredService<WorkflowClient>());
-		}
-		else
-		{
-			services.TryAddKeyedSingleton(serviceKey, (provider, key) => new WorkflowClient(
-				provider.GetRequiredKeyedService<IWorkflowStore>(key),
-				provider.GetService<IPayloadSerializer>()));
-			services.TryAddKeyedSingleton<IWorkflowClient>(serviceKey, (provider, key) => provider.GetRequiredKeyedService<WorkflowClient>(key));
-			services.TryAddKeyedSingleton<IWorkflowApprovalClient>(serviceKey, (provider, key) => provider.GetRequiredKeyedService<WorkflowClient>(key));
-		}
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		services.TryAddKeyedSingleton(key, (provider, _) => new WorkflowClient(
+			provider.GetRequiredKeyedService<IWorkflowStore>(key),
+			provider.GetService<IPayloadSerializer>()));
+		// Both the concrete type and the interfaces resolve to the SAME instance. Registering an interface
+		// separately would mint a second client, and a caller holding one would not see state the other cached.
+		services.TryAddKeyedSingleton<IWorkflowClient>(key, (provider, _) => provider.GetRequiredKeyedService<WorkflowClient>(key));
+		services.TryAddKeyedSingleton<IWorkflowApprovalClient>(key, (provider, _) => provider.GetRequiredKeyedService<WorkflowClient>(key));
 
 		return services;
 	}

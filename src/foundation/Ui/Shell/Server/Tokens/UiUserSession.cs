@@ -26,6 +26,9 @@ internal sealed class UiUserSession(string id, string subject, DateTimeOffset no
 	private RefreshToken? _refreshToken;
 	private string? _identityToken;
 	private DateTimeOffset _lastUsed = now;
+	private DateTimeOffset _persistedAt = now;
+	private DateTimeOffset _checkedAt = now;
+	private bool _isPersisted;
 	private ITimer? _expiry;
 	private int _isEnded;
 
@@ -90,6 +93,164 @@ internal sealed class UiUserSession(string id, string subject, DateTimeOffset no
 			{
 				return _lastUsed;
 			}
+		}
+	}
+
+	/// <summary>Gets when the sign-in was last written to, or read from, the persistence, so that a use is not written on every request.</summary>
+	public DateTimeOffset PersistedAt
+	{
+		get
+		{
+			lock (_lock)
+			{
+				return _persistedAt;
+			}
+		}
+	}
+
+	/// <summary>Gets when this node last compared the sign-in with the persistence, which is how it learns that another node ended it.</summary>
+	public DateTimeOffset CheckedAt
+	{
+		get
+		{
+			lock (_lock)
+			{
+				return _checkedAt;
+			}
+		}
+	}
+
+	/// <summary>Gets a value indicating whether a write of this sign-in to the persistence ever succeeded, or it was read from there.</summary>
+	public bool IsPersisted
+	{
+		get
+		{
+			lock (_lock)
+			{
+				return _isPersisted;
+			}
+		}
+	}
+
+	/// <summary>Records an attempt to write the sign-in to the persistence.</summary>
+	/// <param name="when">When.</param>
+	/// <param name="succeeded">Whether the persistence took it.</param>
+	public void MarkPersisted(DateTimeOffset when, bool succeeded = true)
+	{
+		lock (_lock)
+		{
+			_persistedAt = when;
+			_isPersisted |= succeeded;
+		}
+	}
+
+	/// <summary>Records that the sign-in was compared with the persistence.</summary>
+	/// <param name="when">When.</param>
+	public void MarkChecked(DateTimeOffset when)
+	{
+		lock (_lock)
+		{
+			_checkedAt = when;
+		}
+	}
+
+	/// <summary>Describes the sign-in for the persistence.</summary>
+	/// <param name="expiresAt">The time after which no node may use the sign-in.</param>
+	/// <returns>The snapshot.</returns>
+	public UiSessionSnapshot ToSnapshot(DateTimeOffset expiresAt)
+	{
+		lock (_lock)
+		{
+			return new UiSessionSnapshot
+			{
+				Id = Id,
+				Subject = Subject,
+				SignedInAt = SignedInAt,
+				LastUsed = _lastUsed,
+				ExpiresAt = expiresAt,
+				ProviderIssuer = ProviderSession?.Issuer,
+				ProviderSessionId = ProviderSession?.SessionId,
+				IdentityToken = _identityToken,
+				ClientId = _accessTokens.Values.Select(static token => token.ClientId.ToString()).FirstOrDefault(),
+				RefreshToken = _refreshToken?.ToString(),
+				AccessTokens =
+				[
+					.. _accessTokens.Select(static entry => new UiAccessTokenSnapshot(
+						entry.Key.Resource,
+						entry.Key.Scope,
+						entry.Value.AccessToken.ToString(),
+						entry.Value.AccessTokenType?.ToString(),
+						entry.Value.Expiration,
+						entry.Value.Scope?.ToString())),
+				],
+			};
+		}
+	}
+
+	/// <summary>Makes the sign-in that a snapshot describes, for this node.</summary>
+	/// <param name="snapshot">The snapshot.</param>
+	/// <param name="now">When it is read.</param>
+	/// <returns>A sign-in with a gate, a signal and a timer of its own.</returns>
+	public static UiUserSession FromSnapshot(UiSessionSnapshot snapshot, DateTimeOffset now)
+	{
+		ArgumentNullException.ThrowIfNull(snapshot);
+
+		UiUserSession session = new(snapshot.Id, snapshot.Subject, snapshot.SignedInAt)
+		{
+			ProviderSession = snapshot.ProviderIssuer is { } issuer && snapshot.ProviderSessionId is { } providerSessionId ? (issuer, providerSessionId) : null,
+		};
+
+		session.Adopt(snapshot);
+		// As old as the last use it holds, so that the first use on this node is written.
+		session.MarkPersisted(snapshot.LastUsed);
+		session.MarkChecked(now);
+
+		return session;
+	}
+
+	/// <summary>
+	/// Takes over what another node wrote: a later use, and the tokens when they are newer than the ones held, so that this
+	/// node never presents a refresh token that the other one has already rotated.
+	/// </summary>
+	/// <param name="snapshot">The snapshot that the persistence holds.</param>
+	public void Adopt(UiSessionSnapshot snapshot)
+	{
+		ArgumentNullException.ThrowIfNull(snapshot);
+
+		lock (_lock)
+		{
+			if (snapshot.LastUsed > _lastUsed)
+			{
+				_lastUsed = snapshot.LastUsed;
+			}
+
+			DateTimeOffset held = _accessTokens.Count == 0 ? DateTimeOffset.MinValue : _accessTokens.Values.Max(static token => token.Expiration);
+			DateTimeOffset offered = snapshot.AccessTokens.Count == 0 ? DateTimeOffset.MinValue : snapshot.AccessTokens.Max(static token => token.Expiry);
+
+			if (offered <= held && _accessTokens.Count > 0)
+			{
+				return;
+			}
+
+			ClientId clientId = ClientId.Parse(string.IsNullOrEmpty(snapshot.ClientId) ? "ui" : snapshot.ClientId);
+
+			_accessTokens.Clear();
+
+			foreach (UiAccessTokenSnapshot entry in snapshot.AccessTokens)
+			{
+				_accessTokens[(entry.Resource, entry.Scope)] = new UserToken
+				{
+					AccessToken = AccessToken.Parse(entry.AccessToken),
+					AccessTokenType = AccessTokenType.ParseOrDefault(entry.TokenType),
+					ClientId = clientId,
+					Expiration = entry.Expiry,
+					RefreshToken = string.IsNullOrEmpty(snapshot.RefreshToken) ? null : RefreshToken.Parse(snapshot.RefreshToken),
+					Scope = Scope.ParseOrDefault(entry.ScopeText),
+				};
+			}
+
+			_refreshToken = string.IsNullOrEmpty(snapshot.RefreshToken) ? null : RefreshToken.Parse(snapshot.RefreshToken);
+			_identityToken = snapshot.IdentityToken;
 		}
 	}
 

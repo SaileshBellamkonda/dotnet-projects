@@ -40,6 +40,9 @@ public sealed class LeaseStoreContractSuiteTests
 		(LeaseStoreFault.AcceptsANullGrant, ["Renew_WithANullGrant_ThrowsArgumentNull", "Release_WithANullGrant_ThrowsArgumentNull"]),
 		(LeaseStoreFault.OverGrantsUnderContention, ["TryAcquire_ConcurrentClaims_NeverTakeMoreThanTheCapacity"]),
 		(LeaseStoreFault.FenceStartsAtZero, ["TryAcquire_OnAFreeKey_GrantsTheClaimedSlotsAndTtl", "TryAcquire_EveryGrantOfAKey_GetsAGreaterFenceThanTheOneBefore"]),
+		(LeaseStoreFault.IgnoresTheKeySuffix, ["TryAcquire_WithAProtocolQualifiedKey_IsIndependentOfTheBareIdentity"]),
+		(LeaseStoreFault.RefusesLongKeys, ["TryAcquire_WithA512CharacterKey_IsAccepted"]),
+		(LeaseStoreFault.CutsKeys, ["TryAcquire_WithTwoKeysSharingAPrefix_DoNotInterfere"]),
 	];
 
 	/// <summary>Gets, for each fault, the scenarios that the suite must fail for a store that has it.</summary>

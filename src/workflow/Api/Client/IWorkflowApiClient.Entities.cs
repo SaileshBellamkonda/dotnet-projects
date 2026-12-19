@@ -42,7 +42,7 @@ public partial interface IWorkflowApiClient
 	/// <param name="cancellationToken">A token to observe while reading.</param>
 	/// <returns>A task completing with the entity, or a <c>404</c> response.</returns>
 	/// <remarks>
-	/// The key is unconstrained — only the name rejects <c>@</c> — so it may hold <c>/</c>, which travels as <c>%2F</c> and
+	/// The key is unconstrained (only the name rejects <c>@</c>) so it may hold <c>/</c>, which travels as <c>%2F</c> and
 	/// reads back as the same key; the API also reads a key sent with a plain <c>/</c> as the same key. A key of exactly
 	/// <c>.</c> or <c>..</c>, or of exactly <c>backlog</c>, cannot be read. See the remarks of <see cref="IWorkflowApiClient"/> for what a proxy has to pass through.
 	/// </remarks>

@@ -183,26 +183,37 @@ public sealed partial class StoreBackedDeviceLeaseCoordinatorTests : IDisposable
 	}
 
 	/// <summary>
-	/// Verifies that disposing the coordinator stops the heartbeat of every lease that is still held, and that the coordinator then refuses new requests.
+	/// Verifies that the disposal stops every heartbeat, tells every holder that its lease is lost, releases nothing on its behalf, since it may still be connected, and refuses new requests.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>
 	[Fact]
-	public async Task Dispose_StopsEveryHeartbeat_AndRefusesNewRequests()
+	public async Task Dispose_CancelsTheLostTokenOfEveryHeldLease_StopsTheHeartbeats_AndRefusesNewRequests()
 	{
 		// Arrange
+		DeviceLease released = await _coordinator.AcquireAsync(Request("released:22"), Ct);
+		await released.DisposeAsync();
 		DeviceLease lease = await _coordinator.AcquireAsync(Request(), Ct);
-		DeviceLease other = await _coordinator.AcquireAsync(Request("other:22"), Ct);
+		DeviceLease other = await _coordinator.AcquireAsync(Request("other:22", policy: DeviceLeaseFailurePolicy.FailOpen), Ct);
+		int told = 0;
+		_ = lease.LostToken.Register(() => told++);
 
 		// Act
+		_coordinator.Dispose();
 		_coordinator.Dispose();
 		_clock.Advance(TimeSpan.FromHours(1));
 
 		// Assert
+		Assert.True(lease.LostToken.IsCancellationRequested);
+		Assert.True(other.LostToken.IsCancellationRequested);
+		Assert.False(released.LostToken.IsCancellationRequested);
+		Assert.Equal(1, told);
+		Assert.Equal(1, _store.ReleaseCalls);
 		Assert.Equal(0, _store.RenewCalls);
 		Assert.Equal(0, _clock.LiveTimerCount);
 		_ = await Assert.ThrowsAsync<ObjectDisposedException>(async () => await _coordinator.AcquireAsync(Request(), Ct));
 		await lease.DisposeAsync();
 		await other.DisposeAsync();
+		Assert.Equal(3, _store.ReleaseCalls);
 	}
 
 	#endregion

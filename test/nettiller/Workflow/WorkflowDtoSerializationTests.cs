@@ -107,6 +107,28 @@ public sealed class WorkflowDtoSerializationTests
 		Assert.Equal(["SyntheticInput.Target.Password"], violations);
 	}
 
+	// The request for keyed hashes is a bool: it asks the worker for a keyed hash and carries no key, which is the point of it. A member of another type that is named like a key is still reported.
+	private static bool IsKeyedHashFlag(PropertyInfo property) => property.Name == "KeyedHash" && property.PropertyType == typeof(bool);
+
+	/// <summary>
+	/// Verifies that the rule lets the boolean request for keyed hashes through and still reports a member that could hold a key, whatever it is named after, so that the request can never grow a key unnoticed.
+	/// </summary>
+	[Fact]
+	public void CredentialRule_AKeyedHashFlag_IsNotACredentialButAHashKeyIs()
+	{
+		// Arrange
+		List<string> violations = [];
+
+		// Act
+		Visit(typeof(SyntheticKeyedRequest), nameof(SyntheticKeyedRequest), [], violations, []);
+
+		// Assert
+		Assert.Equal(["SyntheticKeyedRequest.HashKey"], violations);
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Only its members are inspected, by reflection.")]
+	private sealed record SyntheticKeyedRequest(bool KeyedHash, byte[] HashKey);
+
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Only its members are inspected, by reflection.")]
 	private sealed record SyntheticTarget(string Name, string? ServiceKey, string Password);
 
@@ -122,7 +144,7 @@ public sealed class WorkflowDtoSerializationTests
 
 		foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static p => p.Name != "EqualityContract"))
 		{
-			if (_credentialMemberName.IsMatch(property.Name) && !exemptions.Contains((type, property.Name)))
+			if (_credentialMemberName.IsMatch(property.Name) && !IsKeyedHashFlag(property) && !exemptions.Contains((type, property.Name)))
 			{
 				violations.Add($"{path}.{property.Name}");
 			}
@@ -441,6 +463,77 @@ public sealed class WorkflowDtoSerializationTests
 		Assert.Equal(DeviceErrorCodes.TIMEOUT, summary.Devices[1].ErrorCode);
 		Assert.Null(summary.Devices[1].Changed);
 		Assert.Equal(2, plainResult.Summary.Devices.Count);
+	}
+
+	/// <summary>
+	/// Verifies that the request for backup text and the text and uncertain flag of a fleet entry round-trip, on the fleet backup and the scheduled backup input and on the entry.
+	/// </summary>
+	[Fact]
+	public void FleetBackupText_AndTheUncertainFlag_RoundTrip()
+	{
+		// Arrange
+		FleetBackupInputV2 backup = new([Target("r1")]) { IncludeText = true };
+		FleetScheduledBackupInputV2 scheduled = new([Target("r1")]) { IncludeText = true };
+		FleetDeviceEntryV2 entry = new("r1", "Unknown", Failed: true) { Text = "hostname r1", Uncertain = true };
+
+		// Act
+		FleetBackupInputV2 backupResult = RoundTrip(backup);
+		FleetScheduledBackupInputV2 scheduledResult = RoundTrip(scheduled);
+		FleetDeviceEntryV2 entryResult = RoundTrip(entry);
+
+		// Assert
+		Assert.True(backupResult.IncludeText);
+		Assert.True(scheduledResult.IncludeText);
+		Assert.Equal("hostname r1", entryResult.Text);
+		Assert.True(entryResult.Uncertain);
+	}
+
+	/// <summary>
+	/// Verifies that a fleet input and an entry stored before the new members existed load with the text switched off, no text and no uncertain flag, so a history written by an earlier alpha replays.
+	/// </summary>
+	[Fact]
+	public void FleetBackupText_PersistedWithoutTheNewMembers_LoadsWithTheDefaults()
+	{
+		// Act
+		FleetBackupInputV2 backup = (FleetBackupInputV2)_serializer.Deserialize("""{"targets":[{"name":"r1","host":"10.0.0.1"}]}""", typeof(FleetBackupInputV2))!;
+		FleetScheduledBackupInputV2 scheduled = (FleetScheduledBackupInputV2)_serializer.Deserialize("""{"targets":[{"name":"r1","host":"10.0.0.1"}]}""", typeof(FleetScheduledBackupInputV2))!;
+		FleetDeviceEntryV2 entry = (FleetDeviceEntryV2)_serializer.Deserialize("""{"name":"r1","outcome":"Failed","failed":true,"errorCode":"Timeout"}""", typeof(FleetDeviceEntryV2))!;
+
+		// Assert
+		Assert.False(backup.IncludeText);
+		Assert.False(scheduled.IncludeText);
+		Assert.Null(entry.Text);
+		Assert.False(entry.Uncertain);
+	}
+
+	/// <summary>
+	/// Verifies that the request for keyed hashes and the flag that says the hashes are keyed round-trip on every record that carries them, and that a record stored before the members existed loads with the
+	/// flag off. The flag is a bool and the records carry no key member at all.
+	/// </summary>
+	[Fact]
+	public void KeyedHash_Flags_RoundTripAndDefaultToOff()
+	{
+		// Arrange
+		ConfigBackupInputV2 backup = new(Target("r1")) { KeyedHash = true };
+		ConfigBackupResultV2 backupResult = new("r1", DeviceOutcome.Succeeded) { KeyedHash = true };
+		FleetBackupInputV2 fleet = new([Target("r1")]) { KeyedHash = true };
+		FleetScheduledBackupInputV2 scheduled = new([Target("r1")]) { KeyedHash = true };
+		FleetDeviceEntryV2 entry = new("r1", "Succeeded", Failed: false) { KeyedHash = true };
+		DeviceGetConfigRequestV2 read = new() { KeyedHash = true };
+		DeviceConfigSnapshotV2 snapshot = new("hostname r1", "AB") { KeyedHash = true };
+
+		// Act & Assert
+		Assert.True(RoundTrip(backup).KeyedHash);
+		Assert.True(RoundTrip(backupResult).KeyedHash);
+		Assert.True(RoundTrip(fleet).KeyedHash);
+		Assert.True(RoundTrip(scheduled).KeyedHash);
+		Assert.True(RoundTrip(entry).KeyedHash);
+		Assert.True(RoundTrip(read).KeyedHash);
+		Assert.True(RoundTrip(snapshot).KeyedHash);
+		Assert.False(((ConfigBackupInputV2)_serializer.Deserialize("""{"target":{"name":"r1","host":"10.0.0.1"}}""", typeof(ConfigBackupInputV2))!).KeyedHash);
+		Assert.False(((FleetBackupInputV2)_serializer.Deserialize("""{"targets":[{"name":"r1","host":"10.0.0.1"}]}""", typeof(FleetBackupInputV2))!).KeyedHash);
+		Assert.False(((FleetDeviceEntryV2)_serializer.Deserialize("""{"name":"r1","outcome":"Succeeded","failed":false}""", typeof(FleetDeviceEntryV2))!).KeyedHash);
+		Assert.False(((DeviceConfigSnapshotV2)_serializer.Deserialize("""{"text":"x","sha256":"AB"}""", typeof(DeviceConfigSnapshotV2))!).KeyedHash);
 	}
 
 	/// <summary>

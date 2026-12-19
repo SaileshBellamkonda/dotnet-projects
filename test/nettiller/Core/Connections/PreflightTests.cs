@@ -84,7 +84,7 @@ public sealed class PreflightTests
 	{
 		// Arrange
 		// Act
-		IReadOnlyList<Exception> problems = Check(WithoutSave(), _oneLine, new ConfigOptions { SaveAfter = true });
+		IReadOnlyList<Exception> problems = Check(WithoutSave(), _oneLine, new ConfigOptions { SaveAfter = true, ErrorPattern = string.Empty });
 
 		// Assert
 		DeviceUnsupportedException problem = Assert.IsType<DeviceUnsupportedException>(Assert.Single(problems));
@@ -404,7 +404,7 @@ public sealed class PreflightTests
 		// Arrange
 		DeviceDriver plain = WithoutSave();
 		DeviceDriver overridden = new CommitCapableDriver();
-		ConfigOptions options = new() { CommitAfter = true };
+		ConfigOptions options = new() { CommitAfter = true, ErrorPattern = string.Empty };
 
 		// Act
 		IReadOnlyList<Exception> refused = Check(plain, _oneLine, options);
@@ -449,6 +449,127 @@ public sealed class PreflightTests
 		_ = Assert.Throws<ArgumentNullException>(() => Preflight.CheckConfig(driver, "x", null!, new ConfigOptions()));
 		_ = Assert.Throws<ArgumentNullException>(() => Preflight.CheckConfig(driver, "x", _oneLine, null!));
 	}
+
+	#region A rejection that could not be detected
+
+	/// <summary>
+	/// Verifies that a send with lines, no error pattern of its own and a platform that has no default one is refused: a rejected line would read as accepted. The message is fixed text that names
+	/// the device type and the option, states both ways out (a pattern, or an empty string), and never quotes a line.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("generic")]
+	[InlineData("generic_termserver")]
+	[InlineData("terminal_server")]
+	public void CheckConfig_WithLinesAndNoPatternOnAPlatformWithoutADefault_IsRefusedWithBothWaysOut(string deviceType)
+	{
+		// Arrange
+		DeviceDriver driver = AllDrivers.Registry.Resolve(deviceType);
+
+		// Act
+		IReadOnlyList<Exception> problems = Preflight.CheckConfig(driver, deviceType, ["secret-looking line"], new ConfigOptions());
+
+		// Assert
+		DeviceUnsupportedException problem = Assert.IsType<DeviceUnsupportedException>(Assert.Single(problems));
+		Assert.Contains(deviceType, problem.Message, StringComparison.Ordinal);
+		Assert.Contains("ConfigOptions.ErrorPattern", problem.Message, StringComparison.Ordinal);
+		Assert.Contains("pass a pattern that matches what this platform prints for a rejected line", problem.Message, StringComparison.Ordinal);
+		Assert.Contains("pass an empty string to accept that a rejected line is reported as accepted", problem.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("secret-looking", problem.Message, StringComparison.Ordinal);
+		Assert.Equal(DeviceStateImpact.None, problem.DeviceStateImpact);
+		_ = Assert.Throws<DeviceUnsupportedException>(() => Preflight.ThrowIfConfigWouldNotPersist(driver, deviceType, ["secret-looking line"], new ConfigOptions()));
+		_ = Assert.Throws<DeviceUnsupportedException>(() => Preflight.ThrowIfConfigRequestInvalid(driver, deviceType, ["secret-looking line"], new ConfigOptions()));
+	}
+
+	/// <summary>
+	/// Verifies that the two ways out work on the same platforms: an explicit empty string (detection off, on purpose) and a pattern of the caller's own.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	/// <param name="pattern">The pattern of the request.</param>
+	[Theory]
+	[InlineData("linux", "")]
+	[InlineData("generic", "")]
+	[InlineData("generic_termserver", "")]
+	[InlineData("terminal_server", "")]
+	[InlineData("linux", "command not found")]
+	[InlineData("generic", "% Invalid")]
+	[InlineData("generic_termserver", "% Invalid")]
+	[InlineData("terminal_server", "% Invalid")]
+	public void CheckConfig_WithAPatternOrAnExplicitEmptyOne_FindsNoProblem(string deviceType, string pattern)
+	{
+		// Arrange
+		DeviceDriver driver = AllDrivers.Registry.Resolve(deviceType);
+
+		// Act
+		IReadOnlyList<Exception> problems = Preflight.CheckConfig(driver, deviceType, _oneLine, new ConfigOptions { ErrorPattern = pattern });
+
+		// Assert
+		Assert.Empty(problems);
+	}
+
+	/// <summary>
+	/// Verifies that a platform that has a default pattern of its own is not refused when the request names none.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has a default error pattern.</param>
+	[Theory]
+	[InlineData("cisco_ios")]
+	[InlineData("mikrotik_routeros")]
+	[InlineData("fortinet")]
+	public void CheckConfig_WithNoPatternOnAPlatformWithADefault_FindsNoProblem(string deviceType)
+	{
+		// Arrange
+		DeviceDriver driver = AllDrivers.Registry.Resolve(deviceType);
+
+		// Act
+		IReadOnlyList<Exception> problems = Preflight.CheckConfig(driver, deviceType, _oneLine, new ConfigOptions());
+
+		// Assert
+		Assert.NotEmpty(driver.DefaultErrorPattern);
+		Assert.Empty(problems);
+	}
+
+	/// <summary>
+	/// Verifies that the rule reads the driver and not a list of platform names: a custom driver whose default pattern is empty is refused too, and one that has a default is not.
+	/// </summary>
+	[Fact]
+	public void CheckConfig_WithACustomDriverWithoutADefaultPattern_IsRefused()
+	{
+		// Arrange
+		DescriptorDriver withoutDefault = new(VendorDescriptors.Linux());
+		DescriptorDriver withDefault = Immediate();
+
+		// Act
+		IReadOnlyList<Exception> refused = Preflight.CheckConfig(withoutDefault, "custom_device", _oneLine, new ConfigOptions());
+		IReadOnlyList<Exception> accepted = Preflight.CheckConfig(withDefault, "custom_device", _oneLine, new ConfigOptions());
+
+		// Assert
+		Assert.Empty(withoutDefault.DefaultErrorPattern);
+		_ = Assert.IsType<DeviceUnsupportedException>(Assert.Single(refused));
+		Assert.Empty(accepted);
+	}
+
+	/// <summary>
+	/// Verifies that a send with no lines (a commit only, a save only) is not refused: there is no line to reject.
+	/// </summary>
+	/// <param name="deviceType">A device type whose driver has no default error pattern.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("generic")]
+	[InlineData("terminal_server")]
+	public void CheckConfig_WithNoLinesOnAPlatformWithoutADefault_FindsNoProblem(string deviceType)
+	{
+		// Arrange
+		DeviceDriver driver = AllDrivers.Registry.Resolve(deviceType);
+
+		// Act
+		IReadOnlyList<Exception> problems = Preflight.CheckConfig(driver, deviceType, [], new ConfigOptions());
+
+		// Assert
+		Assert.Empty(problems);
+	}
+
+	#endregion
 
 	/// <summary>A driver for a platform without a commit model that nevertheless says it can commit.</summary>
 	private sealed class CommitCapableDriver() : DeviceDriver(VendorDescriptors.Linux())

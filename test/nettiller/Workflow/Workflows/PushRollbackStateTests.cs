@@ -177,6 +177,49 @@ public sealed class PushRollbackStateTests
 
 	#endregion
 
+	#region A partial push on a shared candidate
+
+	/// <summary>
+	/// Verifies that a change of three lines whose third the device rejects, with rollback commands and a commit, leaves the live configuration alone on the platforms with a shared candidate: the candidate is discarded
+	/// and nothing is committed, so the inverse of a line that the live configuration already held (and the change did not add) is never sent, where committed inverse lines would delete it.
+	/// </summary>
+	/// <param name="platformName">The platform.</param>
+	[Theory]
+	[InlineData(nameof(FakePlatform.Junos))]
+	[InlineData(nameof(FakePlatform.PanOs))]
+	public async Task Push_PartialPushOnASharedCandidateWithRollbackCommands_LeavesTheLiveConfigurationAlone(string platformName)
+	{
+		// Arrange
+		NetTillerWorkflowHarness harness = NetTillerWorkflowHarness.Start();
+		FakeDevice device = harness.Fleet.Device("r1");
+		device.Platform = Enum.Parse<FakePlatform>(platformName);
+		device.Running.AddRange(["hostname r1", "ntp server 10.0.0.3"]);
+		ConfigChangeV2 change = new(["ntp server 10.0.0.2", "ntp server 10.0.0.3", "ntp server " + FakeDevice.REJECT_MARKER])
+		{
+			Verify = NetTillerWorkflowTestData.NtpVerify,
+			RollbackCommands = ["no ntp server 10.0.0.2", "no ntp server 10.0.0.3"],
+			CommitAfter = true,
+			SaveMode = ConfigPushSaveMode.None,
+		};
+
+		// Act
+		HarnessRun<ConfigPushResultV2> run = await PushAsync(harness, change);
+
+		// Assert
+		ConfigPushResultV2 result = run.Result;
+		Assert.Equal(ConfigPushOutcome.Failed, result.Outcome);
+		Assert.Equal(DeviceErrorCodes.CONFIG_REJECTED, result.ErrorCode);
+		Assert.False(result.PartiallyApplied);
+		Assert.False(result.ChangeApplied);
+		Assert.False(result.RollbackAttempted);
+		Assert.Equal(["hostname r1", "ntp server 10.0.0.3"], device.Running);
+		Assert.True(device.CandidateIsClean);
+		Assert.Empty(device.CandidateLines);
+		Assert.DoesNotContain(device.ConfigRequests, static request => request.Commands.Any(static line => line.StartsWith("no ", StringComparison.Ordinal)));
+	}
+
+	#endregion
+
 	#region After the verification
 
 	/// <summary>

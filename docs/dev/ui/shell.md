@@ -70,6 +70,27 @@ CodeMirror and ECharts are committed below `src/foundation/Ui/wwwroot/vendor/` a
 licences and `package-content.json` names every packed file. The CodeMirror modules have no extension, so `Ui.csproj`
 maps their content type. Change a version in the script, never in the folder.
 
+## Security headers
+
+The pieces: `IUiRequestNonce` is in `Ui.Abstractions`, so that `ShellDocument` (in `Ui.Shell`, which runs in the browser too)
+can read the nonce without a notion of a response. `UiRequestNonce`, `UiSecurityHeadersMiddleware`,
+`UiSecurityHeadersOptions` and its validator are in `Ui.Shell.Server`, and `MapUiShellServer` puts the middleware first. The
+settings are not in `UiShellOptions` for the same reason. The default policy is a constant with the reason of each
+addition in its XML docs; the style hash belongs to the vendored component kit and changes with it, and the vendored CodeMirror
+carries one marked line that reads the nonce (see `THIRD-PARTY-NOTICES.md`). How to configure it is in the
+[guide](../../guide/ui/shell.md#uisecurityheadersoptions).
+
+## Sign-in persistence
+
+`UiUserSessionStore` stays the cache of the live sign-ins of its node, and `IUiSessionPersistence` (in
+`Ui.Shell.Server`, with `DistributedCacheUiSessionPersistence` as the one implementation) is only where a sign-in is kept
+besides it. What stays in process, on purpose: the live `UiUserSession` with its refresh lock and its `Ended` token, the
+timers, and the cancellation of open streams, because none of them can cross a process. The seam holds what must survive:
+the snapshot, and an index of the sign-ins of a provider session, since a cache has no scan. Nodes are compared at most once
+per revalidation interval, which is why every limit in the guide is bounded by that interval. A new implementation runs
+the contract suite `UiSessionPersistenceContractTests`. The guide is
+[here](../../guide/ui/shell-sign-in-modules-and-theming.md#sharing-sign-ins-between-nodes).
+
 ## Behind a reverse proxy
 
 How the host does it; how to configure it is in the [guide](../../guide/ui/shell.md#behind-a-reverse-proxy).

@@ -177,7 +177,7 @@ public sealed partial class WorkflowStoreEndpointTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task QueryWorkflows_ClampsAnAbusivePageSize()
 	{
-		// The store plane has no upper bound of its own on WorkflowQuery.PageSize -- an unbounded page size lets
+		// The store plane has no upper bound of its own on WorkflowQuery.PageSize; an unbounded page size lets
 		// one request ask the store for every row it has, same rationale as the control plane's own list route.
 		FakeWorkflowStore store = new() { QueryResult = new WorkflowQueryResult { Instances = [] } };
 		using WorkflowApiFactory factory = new(StoreEnabledSettings());
@@ -246,7 +246,7 @@ public sealed partial class WorkflowStoreEndpointTests
 	public async Task PurgeWorkflows_NoLimit_IsBoundedToOneBatch()
 	{
 		// The store plane's WorkflowPurgeFilter.Limit is optional and otherwise unbounded, unlike the control
-		// plane's bulk-purge route, which always clamps to MAX_PAGE_SIZE -- an operator sending no Limit here
+		// plane's bulk-purge route, which always clamps to MAX_PAGE_SIZE; an operator sending no Limit here
 		// must not be able to hold one purge call open over an unbounded backlog.
 		FakeWorkflowStore store = new() { PurgeCount = 0 };
 		using WorkflowApiFactory factory = new(StoreEnabledSettings());

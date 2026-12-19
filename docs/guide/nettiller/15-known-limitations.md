@@ -48,7 +48,7 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 | `cisco_nxos`, `arista_eos` | Scripted only in the tests; the `Invalid input` and `Incomplete` rejection texts of EOS were recorded on 4.37.0F. Recorded on a virtual NX-OS 7.3(0)D1(1) over a console server, not replayed: the prompts with a long host name, the `Invalid command` and `Incomplete command` rejections, an `Error:` line that refuses an interface, line ends of `CR CR LF CR` and `CR LF CR`, and a save that ends in `Copy complete.` | NX-OS over SSH or Telnet, on hardware and on other releases; the text of a failed save (a save is judged by its error text alone); the NX-OS basic configuration dialog (one row, answered `no`); whether an EOS release accepts paging and width as ordinary steps, the prompts of a pending configuration session and `commit` or `abort` of such a session. The opt-in Gated test for Arista cEOS (`AristaEosLiveTests`) has not run against a real image (section 13.6 of `docs/dev/nettiller/integration-tiers.md`) |
 | `cisco_xr`, `cisco_asa` | Scripted only; recorded on IOS XR 25.3.1: a long host name whole in the prompt, the reply of a commit that confirms a trial commit, and what `?` does in a commit comment | The commit dialog of a release (the three questions, the line with the time that marks success, the reply of an empty commit, the text of a failed commit, `commit confirmed` apart from the confirming reply); whether every release accepts the width and paging commands in exec mode; the ASA preparation (the empty line after the first prompt, the `login` exchange, the width from configuration mode, `terminal pager 0`), its `ERROR:` texts, the text of a successful `write mem`, the prompts of several contexts and `changeto` |
 | `juniper_junos`, `paloalto_panos` | Junos: scripted only. PAN-OS: output recorded from a PAN-OS 12.1.4 virtual firewall, replayed; not run against a device | The timer text of `commit confirmed` and its unit; the Junos exit question and its answer; the PAN-OS commit job (the read to the prompt, the 120 s wait, the result marker); `show \| compare` and `rollback 0` (Junos) and `run show config diff` and `revert config` (PAN-OS) behind `DiscardCandidateOnError`; the context lines; the shell login detection; every rejection text. `configure private` and `configure exclusive` are not modeled |
-| `huawei`, `huawei_vrpv8` (experimental) | Scripted only in the tests. Recorded on a virtual CE12800 V200R005C10 and NE40E V800R011C00 over a console server, not replayed: the view marks `[~name]` and `[*name]`, the `Error:` lines of rejected commands, the save question and the text of a successful save, the question of `return` with uncommitted lines and, on the CE12800 only, `commit description` | VRP 5; SSH and Telnet, hardware and other releases; the `HRP_M` and `HRP_S` prefixes; the 5-minute wait of a save. No login question is answered. VRPv8: the user-view prompt as the success marker of the driver, the `Error:` line and the question of `return` as the marks of a refused commit, and the reading that the candidate is private to the session |
+| `huawei`, `huawei_vrpv8` (experimental) | Scripted only in the tests. Recorded on a virtual CE12800 V200R005C10 and NE40E V800R011C00 over a console server, not replayed: the view marks `[~name]` and `[*name]`, the `Error:` lines of rejected commands, the save question and the text of a successful save, the question of `return` with uncommitted lines and, on the CE12800 only, `commit description` | VRP 5; SSH and Telnet, hardware and other releases; the `HRP_M` and `HRP_S` prefixes; the 5-minute wait of a save. No login question is answered. VRPv8: the user-view prompt as the success marker of the driver, the `Error:` line and the question of `return` as the marks of a refused commit, and the reading that the candidate is private to the session. All of it stays experimental until the [lab capture](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers) is done |
 | `mikrotik_routeros` | Live, committed (ContainerLab, `MikroTikLiveTests` and, for the workflows and the orchestrations, `MikroTikContainerLabTests`, RouterOS 7.23.8 Cloud Hosted Router, one node with no data link): the workflows and orchestrations (probe, commands, one-line push, rejected line, export hash and the Port/Down flow on interfaces the tests create); sessions with the sized login name, the version, the identity and its prompt, the export and its volatile header, `where` listings, the `R` and `X` flags of a bridge and of a VLAN, rejected commands in both shapes, the lines after a rejected line, cancellation, the question of a missing argument and the classification of thirty replies by the templates of the MikroTik package. Captured live, replayed: `MikroTikCaptures` (2026-10-31) through `MikroTikScript`, a scripted SSH server for the login name, and the Port/Down simulated matrix | RouterOS 6 and every release other than 7.23.8 (the rejection texts, the prompt and the pager are those of that release; the error list is that of the captures and may be incomplete). The licence question and the forced password change of a fresh image (the driver answers neither). Safe Mode: the prompt is recognized, but the driver never enters or leaves it. Keys other than `q` at the pager, paging of commands other than the captured `/ip route print detail`, and the complete `/export verbose`. The detection listing at the login without options that a detection session uses. An abbreviated or menu-relative `/system identity set`, which the context-switch pattern does not recognize |
 | `fortinet` | Scripted only (no FortiGate image) | The banner line (`(Press 'a' to accept):`) and its answer; the replies that show virtual domains, the FortiOS release and the console output mode (the `set output` row is recorded for 7.2, 7.6 and 8.0 only, not for 6); the semantics of `abort` and of the `end` cascade; the prompt of every block shape; the bound of four aborts; the rejection markers; the text of the two confirmation questions and what the interrupt sequence does at them |
 | `generic`, `generic_termserver`, `terminal_server` | Scripted only; `generic` over Telnet also runs live against a raw BusyBox `telnetd` | Real console behaviour: login banners, menus and escape sequences. The platform sends the first Enter and nothing else |
@@ -59,7 +59,7 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 | Configuration retrieval, normalization, redaction | Live, committed: a `RunningConfigCommand` on the OpenSSH container; `Config/Backup` on VyOS, FRRouting and SR Linux nodes (a hash that is stable until the node changes; on VyOS the redaction of a backup). Scripted: every other platform. The redaction rules run over a corpus of 17 samples, made up except the captured VyOS ones | Retrieval commands, rejection rules and timeouts of every other platform. Six volatile-line patterns have no captured output or vendor document behind them (the uptime comment of the core, the EOS `! Time:` line, the two FortiOS lines, the VRP timestamp line and the ASA `: Written by` line). The forms the redaction rules do not mask are listed in [section 5](05-configuration-utilities.md#5-configuration-utilities) |
 | Structured parsing | The conformance suite of the vendor templates: 112 curated fixtures over 12 platforms always run; the 1,168 fixtures of the platforms that have templates (of the 1,894 of the collection) run against a checkout of the collection at the tag of the templates (`v9.3.0`) ([section 4.4](04b-parsing-templates.md#44-parsing-structured-output)). One live row parses `ip address show` from the OpenSSH container | The output of a live network device. A parser that blocks without observing its cancellation token (the time bound of the chain cannot interrupt it) |
 | File transfer | Live, committed for `linux` (OpenSSH container): upload with verification, skip, download, refusal without `Overwrite`, permissions of a replaced file, long directories, awkward names, strict pins, jump host. Scripted for the IOS family | The IOS command set (`dir`, `verify /md5`, `delete /force`, `ip scp server enable`), the second connection of a single-channel device and the in-place replace of IOS. The abort and cleanup after a cancellation or a time limit (scripted, where the session survives; the abort is read from the source). What a real device sends when it rejects the exec request (the silent case is bounded by `FileTransferStartTimeout`). Telnet is refused, never run. Windows local paths |
-| Session pool, connect retry, leases | Fakes and scripted transports, fake clocks; the OpenSSH container for a transcript row and for leases | A pooled session on a real network device; a VTY idle timeout against `SessionPoolIdleTimeout`; a lease store shared between processes (none ships: the store of `NetTiller.Leasing.InMemory` and the coordinator over a store are checked against fake and real clocks, and a lost lease is proven with them, but no backend that crosses processes exists to run the store contract against); a container disposed while a lease is held (documented, not tested) |
+| Session pool, connect retry, leases | Fakes and scripted transports, fake clocks; the OpenSSH container for a transcript row and for leases | A pooled session on a real network device; a VTY idle timeout against `SessionPoolIdleTimeout`; the PostgreSQL lease store against a server that fails over or sits behind a network that drops packets (the store is tested against one PostgreSQL container, and the coordinator over a store against fake and real clocks); a container disposed while a lease is held (documented, not tested) |
 | Governance packages and the guards of `NetTiller.Resilience` | Scripted devices, fake clocks and contract suites. Live: every entry of the `linux` deny list is refused against the OpenSSH container, every entry of the `vyos` and `nokia_srl` lists in ContainerLab rows, and the lockout refusal has a row in the authentication matrix of the Docker tier | The other 11 library deny lists are marked `Unverified` (`mikrotik_routeros` among them: a RouterOS lab exists, but no test checks its list there) ([section 4.17](04h-governance-packages.md#417-dangerous-command-lists)). The lockout guard, the circuit breaker and the token bucket keep their state in memory, per process, and run on fake clocks ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) |
 | Telemetry, logging, transcripts, health (`NetTiller.Health`) | Fakes: in-process listeners, a recording logger, fake clocks | The owner-only file mode of a transcript is set and checked on Linux; on Windows the directory ACL applies and is not tested. The OpenTelemetry samples of [section 10](10a-instruments-and-logging.md#10-telemetry-and-logging) are not compiled |
 | Native AOT | The smoke host (17 steps, device sessions over scripted Telnet devices on loopback), published native by the CI job `aot-smoke` | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
@@ -95,13 +95,15 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   `FailurePolicy` of a lease request have no effect there, and its leases cannot be lost. Split the device's lines
   between the workers in the option, or keep the leases in a store that the workers share: `UseLeaseStore` puts a
   coordinator over an `IDeviceLeaseStore` in place of the in-process one, with the time-to-live, the heartbeat, the failure
-  policy and the lost lease ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). **The only store that ships is
-  `InMemoryLeaseStore`** of the package `NetTiller.Leasing.InMemory` (`UseInMemoryLeaseStore`), whose limit is local to
-  the instance (two service providers of one process that share it limit the sessions together, two processes cannot),
-  so the limit across processes needs a store from a package or the host
-  ([section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)); with a store, a call that changes a device is refused with a
-  `DeviceLeaseStoreException` while the store is down, and only the calls that read go on under the limit of the process. The
-  first request for a device fixes its capacity while sessions hold or wait for it.
+  policy and the lost lease ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
+  Two stores ship. `InMemoryLeaseStore` (`UseInMemoryLeaseStore`) is local to its instance: two service providers of one
+  process that share it limit the sessions together, two processes cannot. `PostgreSqlLeaseStore`
+  (`UsePostgreSqlLeaseStore`, package `NetTiller.Leasing.PostgreSQL`) limits the sessions per device key across the
+  workers that share its database, on the clock of that database.
+- ⚠️ **A shared store has limits of its own.** While it is down, a call that changes a device is refused with a
+  `DeviceLeaseStoreException`, and only the calls that read go on under the limit of the process. A worker that crashes
+  keeps its slots until the time-to-live of its leases ends. The first request for a device fixes its capacity while
+  sessions hold or wait for it.
 - **The pool and the connect retry are narrow on purpose.** The pool is off by default, lives in one process, serves
   only `SendCommandAsync`, `SendCommandsAsync` and `SendConfigAsync`, and hands one shell to every caller with the
   same device and credentials, so a command that changes the shell leaks into the next call. With a limit of one slot
@@ -170,13 +172,18 @@ A reader who needs more than this table can run the Docker tier against an SSH h
 - **Most rejection patterns come from transcripts.** Only `vyos`, `nokia_srl`, `frr` and `mikrotik_routeros` carry
   `Capture` patterns (NX-OS has one too, for its `Error:` line). The other platforms use `Transcript` patterns (the IOS family, NX-OS and EOS add one
   `Documentation` pattern for a failed save), and `linux`, `generic`, `generic_termserver` and `terminal_server`
-  declare none, so a rejected line is found only through `ConfigOptions.ErrorPattern`. A request that passes none
-  reads a rejected line on those platforms as accepted, and the workflow steps and workflows inherit this
+  declare none, so a rejected line is found only through `ConfigOptions.ErrorPattern`. A send with lines that passes
+  none is refused as `DeviceUnsupportedException` (`[NT:Unsupported]` in the steps) before anything is written, because a
+  rejected line would read as accepted; the workflow steps and workflows inherit this. Pass a pattern of your own, or
+  opt out explicitly ([section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand) shows both)
   ([section 7](07a-driver-catalogue.md#7-driver-catalogue), [section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)).
-- **A failed send can leave a partial candidate on Junos and PAN-OS.** The automatic rollback covers a committing
-  send on a candidate that was clean; a staged send, a candidate that already held changes, a timeout or a lost
-  connection leave the lines pending until any later commit by anyone activates them. The commands that read and discard
-  the candidate are unverified against a device, and a rollback commit activates whatever else is pending
+- **A failed send can leave a partial candidate on Junos and PAN-OS.** The automatic discard covers a committing
+  send on a candidate that was clean, also when the request has rollback commands: a push that fails before a commit
+  of it is known to have succeeded never sends or commits the inverse lines. A staged send, a candidate that already
+  held changes, a read timeout or a lost connection leave the lines pending until any later commit by anyone activates
+  them; the result then says `Rollback = Unknown` and asks you to read and discard the candidate. The commands that read
+  and discard the candidate, and this whole behavior, are verified by scripted tests only, not against a device. A
+  rollback commit after a successful commit activates whatever else is pending
   ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)).
 - **NX-OS asks a question the driver does not answer.** A virtual NX-OS 7.3(0)D1(1), erased, asked
   `Abort Auto Provisioning and continue with normal setup ?(yes/no)[n]:`.
@@ -366,14 +373,21 @@ the features that do not exist.
 
 **What does not exist**
 
-- **No NETCONF.** The SSH transport refuses a subsystem channel (`OpenSubsystemAsync` throws
-  `DeviceUnsupportedException` without touching the network). The transcript format has the kind `rpc`, for a session
-  of structured request and reply messages, reserved for a message-protocol package that does not exist; a header that
-  says `netconf` is refused ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
-- **State sources carry a name only.** `IStateSource` has `Name` and nothing else and no state records (facts,
-  interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform prefers and in which order,
-  but nothing in the library calls a source, so a preference has an effect only where a host or a later state layer reads
-  the registry ([section 2](02a-layering-and-feature-model.md#the-feature-model)).
+- **No NETCONF.** The SSH package opens exec and direct-TCP channels. NETCONF over SSH needs a service channel (a named
+  service on an authenticated connection), which the SSH library behind the package does not offer as a raw byte stream.
+  It will arrive in a later release as a protocol-neutral channel contract, together with an SSH library that has one; the
+  first NETCONF support is over TLS. The transcript format has an experimental revision for sessions of typed messages
+  (schema `/2`, kind `rpc`), which the device operation runner records and
+  [the testing package replays](13-testing-your-app.md#1318-replaying-typed-messages), but no protocol package uses it yet
+  ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
+- **State sources carry a name only, and the seam is experimental.** `IStateSource` has `Name` and nothing else and no
+  state records (facts, interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform
+  prefers and in which order, but nothing in the library calls a source, so a preference has an effect only where a host
+  or a later state layer reads the registry ([section 2](02a-layering-and-feature-model.md#the-feature-model)). The seam
+  (`IStateSource`, `StateSourceRegistry`, `AddStateSource`, `RemoveStateSource`, `UpdateStateSourceOrder`, the contract
+  scenarios of the testing package and `FeatureSeams.STATE_SOURCE`) carries the diagnostic `GBNP0002`, so using it is a
+  compile error until a project opts in, and it may change, or go, in a minor release
+  ([experimental packages](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
 - **Inventory has a seam and two simple sources.** `IDeviceInventorySource` has `FileDeviceInventorySource` (a confined
   JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the library merges no sources,
   caches no listing and calls no source by itself, and no NetBox, Nautobot or Consul adapter exists
@@ -424,11 +438,14 @@ the features that do not exist.
   `generic` and `frr`.
 - **A lost lease needs a coordinator over a store.** The in-process coordinator cannot lose a lease, so `LostToken`, the
   `nettiller.lease.lost` counter and the lost-lease path of `DeviceSessionLease` run only with a coordinator over a lease
-  store (`UseLeaseStore`, or `UseInMemoryLeaseStore` of `NetTiller.Leasing.InMemory`) or one you supply
+  store (`UseLeaseStore`, `UseInMemoryLeaseStore` or `UsePostgreSqlLeaseStore`) or one you supply
   ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)).
-- **There is no contract version.** A package binds to the public API of the `NetTiller.Core` it was built for: one built
-  for another release fails when a method is bound or at its next build, and the version range of its package reference
-  is the guard ([section 2](02a-layering-and-feature-model.md#the-feature-model)).
+- **The contract version is a guard, not a compatibility check.** A package binds to the public API of the
+  `NetTiller.Core` it was built for. A package that calls `FeatureOperations.RequireContract` is reported at start when it
+  was built for another contract (`CoreContract.Current`, 1 for the whole 3.x line). A package that does not call it
+  is not checked, and one that calls a member an older core lacks fails with the runtime's missing-method error. The
+  version range of the package reference stays the first guard
+  ([section 2](02a-layering-and-feature-model.md#the-contract-a-package-was-built-for)).
 
 ### 15.8 Native AOT and trimming
 
@@ -471,24 +488,33 @@ The limits below belong to the steps of [section 11](11a-registration-and-step-c
   and the workflow does not repeat it. The result says so with `PartiallyApplied`; read the device (`BeforeSha256` is the reference) before sending again.
 - **Rollback lines are sent whole.** The count of lines the device holds only decides whether the rollback runs. The
   rollback lines are never trimmed to it, so they must be safe to run when only a prefix of the change is on the
-  device. On Junos and PAN-OS they are committed, so a needless inverse line deletes live configuration
+  device. That holds on platforms with no candidate, where the lines are live. On Junos and PAN-OS they are sent and
+  committed only after a commit that succeeded, so a needless inverse line is a risk only for the post-commit rollback
   ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)).
 - **A skip after a cut guard output cannot say whose change it is.** When the guard output was cut by the output
   limit, the applying step's own guard decides, and its skip ends the push as `AlreadyApplied` without verification or
   save. Equal `BeforeSha256` and `AfterSha256` mean the change was there before the push. Different hashes mean the
   device changed meanwhile (an earlier delivery of the step, or anyone else), so read it and save it if it should
   persist.
-- **`Fleet/Backup` never returns text.** `FleetBackupInputV2` has no `IncludeText`, its child backups are started
-  without it, and the fleet result carries hashes and a changed flag per device. The redaction of backup text can be
-  observed only through a single `Config/Backup` with `IncludeText`.
-- **The hashes are plain SHA-256.** The keyed hash (`ConfigRetrievalOptions.KeyedHash`) is a Core option that no V2
-  request carries.
+- **`Fleet/Backup` returns text only for a short list.** `FleetBackupInputV2.IncludeText` (also on
+  `FleetScheduledBackupInputV2`) puts the redacted text of the first requested source into each entry, as
+  `FleetDeviceEntryV2.Text`. The text of every device is stored in the history and travels through each `ContinueAsNew`,
+  so a backup that asks for it accepts at most 25 devices (`MAX_FLEET_TEXT_TARGETS`) and refuses a longer list before
+  anything is scheduled. For a larger fleet, take the hashes and read the text of the devices that changed.
+- **The hashes are plain SHA-256 unless a backup asks for the keyed hash, and the worker holds the key.** A backup
+  request carries only the flag `KeyedHash`; the key is the `ConfigHashKey` option of the worker (base64 text of at
+  least 16 bytes), because a request is written to the workflow history and would store the key in clear text. With the
+  flag on and no key configured, the backup fails before any device is contacted with `[NT:Unsupported]` that names the
+  option. The result says whether the hashes are keyed (`KeyedHash`), and hashes made with different keys, or one keyed
+  and one plain, cannot be compared. The key can only be configured as text; reading it from a secret reference is not
+  supported.
 - **Concurrent rollouts that include one device are not serialized** by the workflows (a duplicate name inside one
   input is refused), and the device limit is per service provider
   ([section 15.2](#152-transport-sessions-and-leases)).
-- **A fleet entry does not carry the uncertain state.** `FleetDeviceEntryV2` has an outcome, a failed flag, an error
-  code, the hashes and a changed flag; a child push that ended `Failed` and `PartiallyApplied` is a failed entry like a
-  clean failure, and its advice is in the result of that child only.
+- **A fleet entry says that a device is uncertain, not why.** `FleetDeviceEntryV2.Uncertain` is `true` when a child push
+  ended `Unknown`, ended `Failed` with `PartiallyApplied`, or faulted with `CommitOutcomeUnknown` or the partial-change
+  token, so a reader can tell the device from a clean failure. What to read before sending again is in the result of
+  that child only.
 - **The scrubber knows the secrets of the options only.** Credentials that a credential provider supplies per device,
   values that a secret decoder decodes from a reference ([section 1.3](01-standalone-use.md#secret-references)), and the content of a key file
   that an option names by path, are protected by Core's own scrubbing only. Supply such

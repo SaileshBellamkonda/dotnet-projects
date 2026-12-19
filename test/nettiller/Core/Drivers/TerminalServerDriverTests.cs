@@ -165,7 +165,8 @@ public sealed class TerminalServerDriverTests
 		string[] lines = ["configure terminal", "hostname edge01", "end"];
 
 		// Act
-		ConfigResult result = await session.SendConfigAsync(lines, new ConfigOptions { VerifyCommandEcho = verifyEcho }, Ct);
+		// The scripted device prints no error text for these lines, so the explicit empty pattern is the opt-out the platform asks for.
+		ConfigResult result = await session.SendConfigAsync(lines, new ConfigOptions { VerifyCommandEcho = verifyEcho, ErrorPattern = string.Empty }, Ct);
 
 		// Assert
 		Assert.Equal(lines.Select(static line => line + "\n"), transport.Writes.Skip(writesAfterOpen));

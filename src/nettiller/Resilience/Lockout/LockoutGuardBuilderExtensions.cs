@@ -152,68 +152,41 @@ public static class LockoutGuardBuilderExtensions
 	/// <param name="services">The service collection of the container.</param>
 	internal static void RegisterGuard(IServiceCollection services)
 	{
-		if (FindRegistrations(services) is not null)
+		if (FeatureRegistrations.Find<LockoutRegistrations>(services) is not null)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.AddOptions<LockoutGuardOptions>().ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<LockoutGuardOptions>, LockoutGuardOptionsValidator>());
-		services.AddSingleton(static provider => new DeviceLockoutGuard(
-			provider.GetRequiredService<IOptions<LockoutGuardOptions>>().Value,
-			provider.GetService<TimeProvider>() ?? TimeProvider.System,
-			provider.GetService<NetTillerTelemetry>()?.Meter,
-			provider.GetService<ILogger<DeviceLockoutGuard>>()));
-		services.AddSingleton<IConnectionGuard>(static provider => provider.GetRequiredService<DeviceLockoutGuard>());
-		services.AddSingleton<ILockoutGuard>(static provider => provider.GetRequiredService<DeviceLockoutGuard>());
-
 		LockoutRegistrations registrations = new();
-		Record(services, start, registrations);
+		registrations.Record(services, static added =>
+		{
+			_ = added.AddOptions<LockoutGuardOptions>().ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<LockoutGuardOptions>, LockoutGuardOptionsValidator>());
+			added.AddSingleton(static provider => new DeviceLockoutGuard(
+				provider.GetRequiredService<IOptions<LockoutGuardOptions>>().Value,
+				provider.GetService<TimeProvider>() ?? TimeProvider.System,
+				provider.GetService<NetTillerTelemetry>()?.Meter,
+				provider.GetService<ILogger<DeviceLockoutGuard>>()));
+			added.AddSingleton<IConnectionGuard>(static provider => provider.GetRequiredService<DeviceLockoutGuard>());
+			added.AddSingleton<ILockoutGuard>(static provider => provider.GetRequiredService<DeviceLockoutGuard>());
+		});
 		services.AddSingleton(registrations);
 	}
 
 	/// <summary>Removes the registrations that <see cref="RegisterGuard"/> and the updates made and the record of them, and nothing else.</summary>
 	/// <param name="services">The service collection of the container.</param>
-	internal static void UnregisterGuard(IServiceCollection services)
-	{
-		if (FindRegistrations(services) is not { } registrations)
-		{
-			return;
-		}
-
-		foreach (ServiceDescriptor descriptor in registrations.Descriptors)
-		{
-			_ = services.Remove(descriptor);
-		}
-
-		_ = services.Remove(services.First(static descriptor => descriptor.ServiceType == typeof(LockoutRegistrations)));
-	}
+	internal static void UnregisterGuard(IServiceCollection services) => _ = FeatureRegistrations.Remove<LockoutRegistrations>(services);
 
 	// The change is registered after what the guard registered, and recorded with it when there is a record to add it to.
 	private static void ConfigureOptions(IServiceCollection services, Action<LockoutGuardOptions> configure)
 	{
-		int start = services.Count;
-		_ = services.Configure(configure);
-		if (FindRegistrations(services) is { } registrations)
+		if (FeatureRegistrations.Find<LockoutRegistrations>(services) is { } registrations)
 		{
-			Record(services, start, registrations);
+			registrations.Record(services, added => added.Configure(configure));
+		}
+		else
+		{
+			_ = services.Configure(configure);
 		}
 	}
-
-	// What the registrations added to the collection after position start, except the registrations that every package shares and registers once: the open generic services of the options and the startup validator.
-	private static void Record(IServiceCollection services, int start, LockoutRegistrations registrations)
-	{
-		for (int index = start; index < services.Count; index++)
-		{
-			ServiceDescriptor descriptor = services[index];
-			if (!descriptor.ServiceType.IsGenericTypeDefinition && descriptor.ServiceType != typeof(IStartupValidator))
-			{
-				registrations.Descriptors.Add(descriptor);
-			}
-		}
-	}
-
-	private static LockoutRegistrations? FindRegistrations(IServiceCollection services) =>
-		services.FirstOrDefault(static descriptor => descriptor.ServiceType == typeof(LockoutRegistrations))?.ImplementationInstance as LockoutRegistrations;
 }

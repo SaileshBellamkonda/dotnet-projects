@@ -71,6 +71,7 @@ verbs) and `GoldBull.NetTiller.Testing.Contracts` (scenario sets); the package a
 | `RecordingTransport`, `ReplayTransport`, `FaultInjectingTransport` | The transports behind the verbs; each can also be constructed directly. |
 | `ReplayRecordings`, `ReplayMode`, `ReplayMismatchException`, `ReplayProtocol` | Which recording each host replays, how strictly, the failure of a write that differs, and the key and descriptor of the protocol. |
 | `FaultPlan` | The immutable description of the faults. |
+| `InMemoryChannelPair`, `InMemoryChannelProvider`, `ChannelFaultPlan` | Experimental in-memory channels for the neutral channel contract ([section 13.16](#1316-in-memory-channels-and-the-channel-contract)). |
 | `InMemoryDevice`, `InMemoryDevices`, `InMemoryDeviceFault`, `FakeDeviceProtocol` | The in-memory device, the directory of devices by host, its two commit faults, and the key and descriptor of the protocol. |
 | `TestProtocolBuilderExtensions`, `TransportDecoratorBuilderExtensions` | The four verbs above. |
 
@@ -124,7 +125,8 @@ Limits of recording:
 **Replaying.** `UseReplayProtocol()` serves a session from a recording instead of a device. The verb takes no recording:
 set one per host on the directory of the built container, `ReplayRecordings.Set(host, recording, mode)` (hosts compare
 without regard to case; setting is thread-safe). Every connection replays from the start. A host without a recording is
-refused at the connection. Only the interactive channel is replayed.
+refused at the connection. Only the interactive channel is replayed; for typed messages see
+[section 13.18](#1318-replaying-typed-messages).
 
 | `ReplayMode` | A write matches when |
 |---|---|
@@ -265,3 +267,82 @@ container level, replay, fake device, fault injection, the scenario sets and
 ### 13.15 Vendor test projects and the aggregate checks
 
 Contributor material, moved to `docs/dev/nettiller/testing.md`.
+
+### 13.16 In-memory channels and the channel contract
+
+🧪 A package that talks over `IDeviceChannelProvider`
+([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) is tested without a device
+and without a network. These types are experimental, like the contract: opt in with `GBNP0005`.
+
+| Type | What it does |
+|---|---|
+| `InMemoryChannelPair` | One channel with both ends: `Channel` for the code under test, `ServerStream` and `ServerErrorStream` for the test. `Exit` ends a command and `LoseConnection` drops the connection. |
+| `InMemoryChannelProvider` | An `IDeviceChannelProvider` that hands each request and its pair to a callback, which plays the server. It holds the channel budget, counts `BytesSent` and has `LoseConnection`. |
+| `ChannelFaultPlan` | Faults in what the server writes: `DropMessage`, `DelayMessage`, `CloseMidMessage`, `Truncate` and `CorruptFraming`. A message is one write, or ends at the delimiter given to `Delimited`. |
+
+```csharp
+InMemoryChannelProvider provider = new((request, pair) => pair.ServerStream.Write("ok\n"u8))
+{
+    Faults = ChannelFaultPlan.Empty.DropMessage(1),
+};
+```
+
+A package that provides the contract itself runs `DeviceChannelProviderContractScenarios.All`
+(`GoldBull.NetTiller.Testing.Contracts`) with its test framework. Each scenario takes a fresh
+`IDeviceChannelProviderContractHarness`, which supplies the provider, the bytes that reached the network, a request for a
+given behaviour of the remote end and a way to lose the connection. The harness also states what the provider cannot do,
+such as half-closing a forwarded connection. A scenario that cannot run throws `ContractNotApplicableException`.
+
+### 13.17 The endpoint contract suite
+
+🧪 A protocol package for the [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) proves that
+its operations are governed like command-line calls with `EndpointContractScenarios.All`
+(`GoldBull.NetTiller.Testing.Contracts`). No protocol package ships yet, and the harness is experimental (`GBNP0003`).
+
+Run each scenario with your test framework and give it a fresh `IEndpointContractHarness`. The harness supplies the
+runners (the normal one, one that fails closed, one without an approval hook and one that redacts command output), the specs and work of a read, a write
+and a control operation, a request for a host, and ways to lose the leases or fail the lease store. It says in
+`EndpointContractCapabilities` what it cannot do, and a scenario that cannot run throws
+`ContractNotApplicableException`. Register `RecordingSinks.Transcripts` in the host of each runner for the transcript
+scenarios, or set `RecordsTranscripts` to `false`.
+
+Three members are `null` unless the harness builds them, and their scenarios are then reported as not applicable:
+`RunnerWithResilience` (the circuit breaker and the lockout guard), `PolicyDenyingWrites` (the policy engine with a rule
+that denies writes) and `RunnerWithDenyLists` (the deny lists, with the name of the control operation declared as
+dangerous).
+
+| Double | What it does |
+|---|---|
+| `RecordingSinks` | Stands for the audit and transcript sinks, the logger, the span and meter listeners, the command policy, the approval hook, the write gate and the connection guard. It records every call and can be told to refuse or throw. |
+| `LoopbackDeviceBase` | The base of a test device. It counts the connections, requests and bytes, so that a test can assert that nothing was sent. |
+| `InMemoryEndpointDevice` | A message device whose replies (`Reply`), faults (`Fail`) and delays you script. Delays run on the `TimeProvider` that you give it. |
+
+### 13.18 Replaying typed messages
+
+🧪 `ReplayMessageTransport` answers the typed messages of an endpoint protocol from a transcript. It is experimental
+(`GBNP0003`), and no protocol package uses it yet.
+
+`RecordingMessageExchange` wraps the delegate that exchanges one message with the device and records each request and reply
+in the transcript of the operation; the protocol needs payload redaction, or the bodies are withheld and cannot be
+replayed. `ReplayMessageTransport.FromTranscriptAsync` then reads the transcript of one session, of at most 16 MiB, and
+`ReplyAsync` answers a request with a recorded exchange of the same operation and matching content, preferring the one with
+the same correlation, and uses each exchange once. It refuses a truncated recording and one with a cut or withheld body.
+Give it the `SecretMasker` of the recording session, when there is one, so that a secret in a request
+matches its masked form.
+
+| `ReplayMode` | A request that the recording does not hold |
+|---|---|
+| `Strict` | Fails with `ReplayMismatchException` |
+| `Tolerant` | Is answered with the only unused exchange of the operation, and the difference is listed in `Mismatches`; it fails when several are left or none |
+
+`CanonicalPayloadMatcher`, the default `IPayloadMatcher`, ignores white space around text, the order of attributes and
+properties, masked values and the values of `message-id`, `id`, `timestamp` and `time`. Pass it other names, or none.
+
+```csharp
+#pragma warning disable GBNP0003
+await using FileStream recording = File.OpenRead("session.jsonl");
+ReplayMessageTransport replay = await ReplayMessageTransport.FromTranscriptAsync(recording, ReplayMode.Strict);
+OperationPayload reply = await replay.ReplyAsync(
+    "interface.get", "1", new OperationPayload(PayloadFormat.Json, "{\"name\":\"eth0\"}"), CancellationToken.None);
+#pragma warning restore GBNP0003
+```

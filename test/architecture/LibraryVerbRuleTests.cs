@@ -223,7 +223,7 @@ public class LibraryVerbRuleTests
 		// Assert
 		string[] names = [.. libraries.Select(static library => library.Name)];
 		Assert.All(
-			["NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Profiles", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Templates.TextExtract", "NetTiller.Core", "NetTiller.ContainerLab"],
+			["NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Leasing.PostgreSQL", "NetTiller.Profiles", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Templates.TextExtract", "NetTiller.Core", "NetTiller.ContainerLab"],
 			name => Assert.Contains(name, names));
 		Assert.DoesNotContain(names, static name => name.Contains(".Workflow", StringComparison.Ordinal) || name.Contains(".DTFx", StringComparison.Ordinal));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Libraries of the nettiller product that expose no builder verb", [.. violations.Select(static violation => violation.ToString())]));

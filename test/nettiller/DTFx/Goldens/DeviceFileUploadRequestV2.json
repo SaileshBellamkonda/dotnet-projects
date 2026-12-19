@@ -1,0 +1,17 @@
+{
+  "remotePath": "RemotePath",
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "localPath": "LocalPath",
+  "inlineContentBase64": "InlineContentBase64",
+  "fileSystem": "FileSystem",
+  "overwrite": true,
+  "verifyHash": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

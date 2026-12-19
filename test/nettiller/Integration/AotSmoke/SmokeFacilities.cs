@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The smoke host covers the experimental state-source seam, which a host adds by type.
+#pragma warning disable GBNP0003 // The smoke host covers the experimental endpoint protocol verbs.
+
 namespace GoldBull.NetTiller.Integration.AotSmoke;
 
 /// <summary>
@@ -169,8 +172,10 @@ internal static class SmokeFacilityBuilderExtensions
 
 		builder.Services.TryAddSingleton<SmokeFacilityLog>();
 
-		// The facilities stand for the capabilities a package offers on a lease beside the session protocol, which is what the management-capability seam names; no verb of the product records on it yet, so the host does.
+		// The facilities stand for the capabilities a package offers on a lease beside the session protocol, which is what the management-capability seam names. No verb records capability providers there, so the host records them
+		// itself; the endpoint protocol beside them is the seam's own verb.
 		_ = builder
+			.AddEndpointProtocol(OWNER, new() { Key = "echo", DefaultPort = 7 })
 			.ConfigureCapabilities(static capabilities => capabilities
 				.AddCapabilityProvider<ISmokeFacility, SmokeFacilityProvider>()
 				.AddCapabilityProvider<ISmokeBrokenFacility, SmokeBrokenProvider>()

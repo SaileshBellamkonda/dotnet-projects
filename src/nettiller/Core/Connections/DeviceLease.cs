@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// <remarks>
 /// <para>
 /// A lease is granted by an <see cref="IDeviceLeaseCoordinator"/>. <see cref="FenceToken"/> increases with every grant for a key, so a store that sees the tokens of two writers can reject the older
-/// one. <see cref="LostToken"/> is cancelled when the coordinator learns that the lease is no longer valid (a shared lease that could not be renewed, or that the store lapsed because a renewal came too late); the lease of the in-process coordinator
+/// one. <see cref="LostToken"/> is cancelled when the coordinator learns that the lease is no longer valid (a shared lease that could not be renewed, that the store lapsed because a renewal came too late, or that is still held when its coordinator is disposed); the lease of the in-process coordinator
 /// cannot be lost, so its token never fires.
 /// </para>
 /// <para>

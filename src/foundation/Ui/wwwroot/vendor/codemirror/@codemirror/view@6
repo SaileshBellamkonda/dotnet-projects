@@ -9174,7 +9174,9 @@ Provides a Content Security Policy nonce to use when creating
 the style sheets for the editor. Holds the empty string when no
 nonce has been provided.
 */
-EditorView.cspNonce = /*@__PURE__*/Facet.define({ combine: values => values.length ? values[0] : "" });
+// GoldBull patch: when no extension gives a nonce, the facet takes window.lumeoCdn.cspNonce, which the document of the host sets from
+// the nonce of its own script, so that the style element of the editor carries the nonce of the page. The rest is the upstream line.
+EditorView.cspNonce = /*@__PURE__*/Facet.define({ combine: values => values.length ? values[0] : ((typeof window != "undefined" && window.lumeoCdn && window.lumeoCdn.cspNonce) || "") });
 /**
 Facet that provides additional DOM attributes for the editor's
 editable DOM element.

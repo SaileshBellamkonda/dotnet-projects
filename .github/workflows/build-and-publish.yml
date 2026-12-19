@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Exits 1 on any UTF-8/BOM, CRLF, tab-indentation, or final-newline violation. Runs once here
       # rather than on every build matrix leg, since it only scans repo content, not OS behavior.
@@ -79,7 +79,7 @@ jobs:
       suffix: ${{ steps.version.outputs.suffix }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The release's texts reach the script as environment variables, never as part of the command line.
       - name: Read the version of the release
@@ -110,13 +110,13 @@ jobs:
           - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf }
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history so SourceLink can resolve commit information, as on the ubuntu-x64 build.
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -144,7 +144,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-windows
           path: artifacts/test-results
@@ -164,7 +164,7 @@ jobs:
       VersionSuffix: ${{ needs.release-version.outputs.suffix }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history so SourceLink can resolve commit information for deterministic packages.
           fetch-depth: 0
@@ -173,12 +173,12 @@ jobs:
         uses: ./.github/actions/clean-storage
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
@@ -197,6 +197,11 @@ jobs:
       - name: Self-test the package content check
         shell: pwsh
         run: ./scripts/pwsh/Test-PackageContent.ps1 -SelfTest
+
+      # The frozen-script manifest script checks itself against temporary script trees.
+      - name: Self-test the frozen script manifest
+        shell: pwsh
+        run: ./scripts/pwsh/Update-FrozenScripts.ps1 -SelfTest
 
       - name: Restore
         run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release
@@ -311,6 +316,7 @@ jobs:
             test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
             test/nettiller/Health/NetTiller.Health.Tests.csproj
             test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
+            test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
             test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
             test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
@@ -363,6 +369,7 @@ jobs:
             test/foundation/Logging/Testing/Logging.Testing.csproj
             test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj
             test/nettiller/TestKit/NetTiller.TestKit.csproj
+            test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
           )
           standalone=test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj
@@ -471,7 +478,7 @@ jobs:
         run: dotnet publish src/apps/Workflow/Server/Apps.Workflow.Server.csproj -c Release -f net10.0 -p:ContinuousIntegrationBuild=true -o artifacts/workflow-trim/server
 
       - name: Upload the published Workflow hosts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: publish-workflow
           path: artifacts/workflow-trim
@@ -494,10 +501,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -514,7 +521,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-architecture
           path: artifacts/test-results
@@ -529,10 +536,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -599,6 +606,7 @@ jobs:
         with:
           project: test/foundation/Http/Http.Tests.csproj
           name: http
+          coverage: true
 
       - name: Json.Tests
         if: ${{ !cancelled() }}
@@ -606,6 +614,7 @@ jobs:
         with:
           project: test/foundation/Json/Json.Tests.csproj
           name: json
+          coverage: true
 
       - name: Logging.Abstractions.Tests
         if: ${{ !cancelled() }}
@@ -622,6 +631,7 @@ jobs:
           project: test/foundation/PostgreSQL/PostgreSQL.Tests.csproj
           filter: --filter-not-trait Category=Docker
           name: postgresql-hermetic
+          coverage: true
 
       - name: PostgreSQL.Tests (Docker)
         if: ${{ !cancelled() }}
@@ -630,6 +640,7 @@ jobs:
           project: test/foundation/PostgreSQL/PostgreSQL.Tests.csproj
           filter: --filter-trait Category=Docker
           name: postgresql-docker
+          coverage: true
 
       - name: TextExtract.Tests
         if: ${{ !cancelled() }}
@@ -645,6 +656,7 @@ jobs:
         with:
           project: test/foundation/Ui/Ui.Tests.csproj
           name: ui
+          coverage: true
 
       - name: Ui.Abstractions.Tests
         if: ${{ !cancelled() }}
@@ -652,6 +664,7 @@ jobs:
         with:
           project: test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj
           name: ui-abstractions
+          coverage: true
 
       - name: Ui.Shell.Tests
         if: ${{ !cancelled() }}
@@ -659,6 +672,7 @@ jobs:
         with:
           project: test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
           name: ui-shell
+          coverage: true
 
       - name: Ui.Shell.Server.Tests
         if: ${{ !cancelled() }}
@@ -666,6 +680,7 @@ jobs:
         with:
           project: test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
           name: ui-shell-server
+          coverage: true
 
       - name: Utils.Tests
         if: ${{ !cancelled() }}
@@ -692,7 +707,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-foundation
           path: artifacts/test-results
@@ -701,7 +716,7 @@ jobs:
 
       - name: Upload coverage
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-foundation
           path: artifacts/coverage
@@ -716,10 +731,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -744,6 +759,7 @@ jobs:
         with:
           project: test/workflow/Workflow.Tests.csproj
           name: workflow
+          coverage: true
 
       - name: Workflow.Steps.Data.Tests
         if: ${{ !cancelled() }}
@@ -751,6 +767,7 @@ jobs:
         with:
           project: test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
           name: workflow-steps-data
+          coverage: true
 
       - name: Workflow.Steps.Http.Tests
         if: ${{ !cancelled() }}
@@ -758,6 +775,7 @@ jobs:
         with:
           project: test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
           name: workflow-steps-http
+          coverage: true
 
       - name: Workflow.Steps.Mail.Tests
         if: ${{ !cancelled() }}
@@ -765,6 +783,7 @@ jobs:
         with:
           project: test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
           name: workflow-steps-mail
+          coverage: true
 
       - name: Workflow.Steps.Ssh.Tests
         if: ${{ !cancelled() }}
@@ -772,6 +791,7 @@ jobs:
         with:
           project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
           name: workflow-steps-ssh
+          coverage: true
 
       - name: Workflow.Ui.Approvals.Tests
         if: ${{ !cancelled() }}
@@ -779,6 +799,7 @@ jobs:
         with:
           project: test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
           name: workflow-ui-approvals
+          coverage: true
 
       - name: Workflow.Ui.Tests
         if: ${{ !cancelled() }}
@@ -786,6 +807,7 @@ jobs:
         with:
           project: test/workflow/Ui/Workflow.Ui.Tests.csproj
           name: workflow-ui
+          coverage: true
 
       - name: Workflow.Store.PostgreSQL.Tests
         if: ${{ !cancelled() }}
@@ -800,6 +822,7 @@ jobs:
         with:
           project: test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
           name: workflow-store-http
+          coverage: true
 
       - name: Workflow.Api.Tests
         if: ${{ !cancelled() }}
@@ -807,6 +830,7 @@ jobs:
         with:
           project: test/workflow/Api/Workflow.Api.Tests.csproj
           name: workflow-api
+          coverage: true
 
       - name: Agent.General.Tests
         if: ${{ !cancelled() }}
@@ -840,10 +864,19 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-workflow
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-workflow
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -855,10 +888,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -876,6 +909,7 @@ jobs:
         with:
           project: test/dtfx/Core/DTFx.Core.Tests.csproj
           name: dtfx-core
+          coverage: true
 
       - name: DTFx.Activities.Data.Tests
         if: ${{ !cancelled() }}
@@ -883,6 +917,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
           name: dtfx-activities-data
+          coverage: true
 
       - name: DTFx.Activities.Http.Tests
         if: ${{ !cancelled() }}
@@ -890,6 +925,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
           name: dtfx-activities-http
+          coverage: true
 
       - name: DTFx.Activities.Mail.Tests
         if: ${{ !cancelled() }}
@@ -897,6 +933,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj
           name: dtfx-activities-mail
+          coverage: true
 
       - name: DTFx.Activities.Ssh.Tests
         if: ${{ !cancelled() }}
@@ -904,6 +941,7 @@ jobs:
         with:
           project: test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj
           name: dtfx-activities-ssh
+          coverage: true
 
       - name: Agent.DTFx.General.Tests
         if: ${{ !cancelled() }}
@@ -921,10 +959,19 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-dtfx
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-dtfx
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -936,10 +983,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -957,6 +1004,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
           name: opsrotaplus-notifications-azurenotificationhubs
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Gmail.Tests
         if: ${{ !cancelled() }}
@@ -964,6 +1012,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
           name: opsrotaplus-notifications-gmail
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Outlook.Tests
         if: ${{ !cancelled() }}
@@ -971,6 +1020,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
           name: opsrotaplus-notifications-outlook
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Plivo.Tests
         if: ${{ !cancelled() }}
@@ -978,6 +1028,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj
           name: opsrotaplus-notifications-plivo
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Sinch.Tests
         if: ${{ !cancelled() }}
@@ -985,6 +1036,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj
           name: opsrotaplus-notifications-sinch
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Slack.Tests
         if: ${{ !cancelled() }}
@@ -992,6 +1044,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj
           name: opsrotaplus-notifications-slack
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Smtp.Tests
         if: ${{ !cancelled() }}
@@ -999,6 +1052,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj
           name: opsrotaplus-notifications-smtp
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Teams.Tests
         if: ${{ !cancelled() }}
@@ -1006,6 +1060,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj
           name: opsrotaplus-notifications-teams
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Telnyx.Tests
         if: ${{ !cancelled() }}
@@ -1013,6 +1068,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj
           name: opsrotaplus-notifications-telnyx
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Twilio.Tests
         if: ${{ !cancelled() }}
@@ -1020,6 +1076,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
           name: opsrotaplus-notifications-twilio
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Vonage.Tests
         if: ${{ !cancelled() }}
@@ -1027,6 +1084,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
           name: opsrotaplus-notifications-vonage
+          coverage: true
 
       - name: OpsRotaPlus.Notifications.Webhook.Tests
         if: ${{ !cancelled() }}
@@ -1034,6 +1092,7 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
           name: opsrotaplus-notifications-webhook
+          coverage: true
 
       - name: OpsRotaPlus.Workflow.Abstractions.Tests
         if: ${{ !cancelled() }}
@@ -1051,10 +1110,19 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-opsrotaplus
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-opsrotaplus
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1066,10 +1134,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1087,6 +1155,7 @@ jobs:
         with:
           project: test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
           name: logmgmt-grpc
+          coverage: true
 
       - name: LogMgmt.Serilog.Tests
         if: ${{ !cancelled() }}
@@ -1094,6 +1163,7 @@ jobs:
         with:
           project: test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
           name: logmgmt-serilog
+          coverage: true
 
       - name: LogMgmt.PostgreSQL.Tests
         if: ${{ !cancelled() }}
@@ -1104,10 +1174,19 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-logmgmt
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-logmgmt
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1119,10 +1198,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1136,6 +1215,7 @@ jobs:
         with:
           project: test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
           name: servicenow-api-client
+          coverage: true
 
       - name: ServiceNow.DTFx.Tests
         if: ${{ !cancelled() }}
@@ -1143,6 +1223,7 @@ jobs:
         with:
           project: test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
           name: servicenow-dtfx
+          coverage: true
 
       - name: ServiceNow.Workflow.Tests
         if: ${{ !cancelled() }}
@@ -1150,13 +1231,23 @@ jobs:
         with:
           project: test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
           name: servicenow-workflow
+          coverage: true
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-servicenow
           path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-servicenow
+          path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1168,10 +1259,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1250,6 +1341,13 @@ jobs:
           name: nettiller-leasing-inmemory
           coverage: true
 
+      - name: NetTiller.Leasing.PostgreSQL.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj
+          name: nettiller-leasing-postgresql
+
       - name: NetTiller.Profiles.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
@@ -1326,7 +1424,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller
           path: artifacts/test-results
@@ -1335,7 +1433,7 @@ jobs:
 
       - name: Upload coverage
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-nettiller
           path: artifacts/coverage
@@ -1350,10 +1448,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1420,7 +1518,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-engines
           path: artifacts/test-results
@@ -1429,7 +1527,7 @@ jobs:
 
       - name: Upload coverage
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-nettiller-engines
           path: artifacts/coverage
@@ -1444,10 +1542,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1557,7 +1655,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-drivers
           path: artifacts/test-results
@@ -1566,7 +1664,7 @@ jobs:
 
       - name: Upload coverage
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-nettiller-drivers
           path: artifacts/coverage
@@ -1582,10 +1680,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1629,7 +1727,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-browser
           path: artifacts/test-results
@@ -1647,10 +1745,10 @@ jobs:
       WORKFLOW_TRIMMED_SERVER_PUBLISH: artifacts/workflow-trim/server
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1664,7 +1762,7 @@ jobs:
           pattern: build-browser
 
       - name: Download the published Workflow hosts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: publish-workflow
           path: artifacts/workflow-trim
@@ -1677,7 +1775,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-browser-wasm
           path: artifacts/test-results
@@ -1692,10 +1790,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1724,7 +1822,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-standalone
           path: artifacts/test-results
@@ -1741,10 +1839,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1773,7 +1871,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-workflow
           path: artifacts/test-results
@@ -1788,10 +1886,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1812,7 +1910,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-workflow-docker
           path: artifacts/test-results
@@ -1857,10 +1955,10 @@ jobs:
             timeout: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1919,7 +2017,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-clab-${{ matrix.lab }}
           path: artifacts/test-results
@@ -1936,10 +2034,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -1968,7 +2066,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-dtfx
           path: artifacts/test-results
@@ -1983,10 +2081,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -2007,7 +2105,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-nettiller-dtfx-docker
           path: artifacts/test-results
@@ -2052,10 +2150,10 @@ jobs:
             timeout: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -2114,7 +2212,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-clab-dtfx-${{ matrix.lab }}
           path: artifacts/test-results
@@ -2147,10 +2245,10 @@ jobs:
             filter: --filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -2207,7 +2305,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-live-${{ matrix.lab }}
           path: artifacts/test-results
@@ -2224,15 +2322,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
@@ -2332,7 +2430,7 @@ jobs:
 
       - name: Upload results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aot-smoke
           path: |
@@ -2354,14 +2452,19 @@ jobs:
       - test-nettiller
       - test-nettiller-drivers
       - test-nettiller-engines
+      - test-workflow
+      - test-dtfx
+      - test-opsrotaplus
+      - test-logmgmt
+      - test-servicenow
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download coverage
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: coverage-*
           merge-multiple: true
@@ -2416,6 +2519,11 @@ jobs:
       - coverage-gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # For the provenance attestation: an OIDC token to sign with and the right to store the result.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
       MajorVersion: ${{ needs.release-version.outputs.major }}
       MinorVersion: ${{ needs.release-version.outputs.minor }}
@@ -2423,13 +2531,13 @@ jobs:
       VersionSuffix: ${{ needs.release-version.outputs.suffix }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history so SourceLink can resolve commit information for deterministic packages.
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
@@ -2451,11 +2559,41 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Test-PackageContent.ps1 -PackageDirectory artifacts/nupkg
 
+      # Not on pull requests: the token of a fork cannot write an attestation.
+      - name: Attest the build provenance of the packages
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: artifacts/nupkg/*.nupkg
+
+      - name: Restore the tools
+        run: dotnet tool restore
+
+      # The dependencies come from the restore output below src/, so that test and benchmark packages are not listed.
+      # The supplier is the Authors value of Directory.Build.props. The version is asked of MSBuild: the release outputs
+      # in the environment are empty on every other trigger, where the build files supply the version of the pack.
+      - name: Generate the SBOM
+        run: |
+          version="$(dotnet msbuild src/foundation/Utils/Utils.csproj -getProperty:PackageVersion -p:Configuration=Release)"
+          dotnet tool run sbom-tool generate \
+            -b artifacts/nupkg \
+            -bc src \
+            -pn GoldBull \
+            -pv "${version:?no package version}" \
+            -ps "Sailesh Bellamkonda"
+
       - name: Upload packages
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nupkg
           path: artifacts/nupkg/*.nupkg
+          if-no-files-found: error
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sbom
+          path: artifacts/nupkg/_manifest
           if-no-files-found: error
 
   # Only for a published release: pushes the packages that `pack` uploaded. The environment holds what the push needs and lets
@@ -2474,15 +2612,15 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
       - name: Download packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: nupkg
           path: artifacts/nupkg
@@ -2496,7 +2634,7 @@ jobs:
       # The key lives for an hour, so it is asked for right before the push.
       - name: Sign in to nuget.org
         id: nuget
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: ${{ vars.NUGET_USER }}
 

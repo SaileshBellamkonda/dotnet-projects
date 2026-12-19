@@ -1,0 +1,13 @@
+{
+  "name": "Name",
+  "host": "Host",
+  "port": 5,
+  "deviceType": "DeviceType",
+  "serviceKey": "ServiceKey",
+  "site": "Site",
+  "role": "Role",
+  "tags": {
+    "TagsKey": "TagsValue"
+  },
+  "enterSequence": "EnterSequence"
+}

@@ -271,10 +271,11 @@ public sealed partial class NetTillerConfigRollbackTests
 	/// <summary>
 	/// Verifies that a commit that the device refuses after every line was accepted takes no line off the count: with the commit named in the exception, all
 	/// lines are accepted, so the candidate has something to clean up, and a one-line change is not mistaken for a rejected first line. Junos is the platform here: its
-	/// candidate is shared, so the staged line outlives the session; on a private candidate the same refusal leaves nothing behind (see the private-candidate tests).
+	/// candidate is shared, so the staged line outlives the session, and with no discard confirmed it stays pending, so no inverse line is sent (the commit that would make it
+	/// live never succeeded); on a private candidate the same refusal leaves nothing behind (see the private-candidate tests).
 	/// </summary>
 	[Fact]
-	public async Task SendConfigV2Async_RejectedCommitAfterTheOnlyLine_RollsBackAndReportsTheCountAsUnknown()
+	public async Task SendConfigV2Async_RejectedCommitAfterTheOnlyLine_LeavesTheLinePendingAndReportsTheCountAsUnknown()
 	{
 		// Arrange
 		int call = 0;
@@ -290,9 +291,10 @@ public sealed partial class NetTillerConfigRollbackTests
 
 		// Assert
 		Assert.True(result.ErrorDetected);
-		Assert.True(result.RollbackAttempted);
+		Assert.False(result.RollbackAttempted);
+		Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
 		Assert.Equal(0, result.LinesSent);
-		Assert.Equal(2, client.Configs.Count);
+		_ = Assert.Single(client.Configs);
 	}
 
 	/// <summary>

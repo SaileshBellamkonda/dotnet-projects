@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+
 using GoldBull.ServiceNow.Workflow.Internal;
 using GoldBull.ServiceNow.Workflow.Workflows;
 
@@ -57,34 +58,18 @@ public static class WorkflowStepsServiceNowWorkerBuilderExtensions
 		// Register the ServiceNow HTTP client with the infrastructure using the resolved service key and optional settings
 		builder.Services.AddServiceNowTableApiClient(serviceKeyForHttpClient, httpClientName, ResolveSettings(settings));
 
-		// If no serviceKey is provided, register as transient for default ServiceNow steps
-		if (string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		builder.Services.TryAddKeyedTransient<IServiceNowTableApiSteps>(key, (provider, _) =>
 		{
-			builder.Services.TryAddTransient<IServiceNowTableApiSteps>((provider) =>
-			{
-				// Resolve required ServiceNow Table API client using the resolved service key
-				IServiceNowTableApiClient serviceNowHttpClient = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(serviceKeyForHttpClient);
-				// Resolve optional logger and meter factory
-				ILogger<ServiceNowTableApiSteps>? logger = provider.GetService<ILogger<ServiceNowTableApiSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate ServiceNowTableApiSteps with resolved dependencies
-				return new ServiceNowTableApiSteps(serviceNowHttpClient, logger, meterFactory);
-			});
-		}
-		else
-		{
-			// Register a keyed transient for IServiceNowTableApiSteps using the provided serviceKey
-			builder.Services.TryAddKeyedTransient<IServiceNowTableApiSteps>(serviceKey, (provider, _) =>
-			{
-				// Resolve required ServiceNow Table API client using the resolved service key
-				IServiceNowTableApiClient serviceNowHttpClient = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(serviceKeyForHttpClient);
-				// Resolve optional logger and meter factory
-				ILogger<ServiceNowTableApiSteps>? logger = provider.GetService<ILogger<ServiceNowTableApiSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate ServiceNowTableApiSteps with resolved dependencies
-				return new ServiceNowTableApiSteps(serviceNowHttpClient, logger, meterFactory);
-			});
-		}
+			// Resolve required ServiceNow Table API client using the resolved service key
+			IServiceNowTableApiClient serviceNowHttpClient = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(serviceKeyForHttpClient);
+			// Resolve optional logger and meter factory
+			ILogger<ServiceNowTableApiSteps>? logger = provider.GetService<ILogger<ServiceNowTableApiSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			// Instantiate ServiceNowTableApiSteps with resolved dependencies
+			return new ServiceNowTableApiSteps(serviceNowHttpClient, logger, meterFactory);
+		});
 
 		// Register all steps annotated in IServiceNowTableApiSteps interface for automatic discovery
 		return builder.AddAnnotatedStepsFromInterface<IServiceNowTableApiSteps>(serviceKey);
@@ -114,33 +99,18 @@ public static class WorkflowStepsServiceNowWorkerBuilderExtensions
 		string serviceKeyForHttpClient = ResolveClientKey(importApiClientServiceKey, serviceKey);
 		builder.Services.AddServiceNowImportApiClient(serviceKeyForHttpClient, httpClientName, ResolveSettings(settings));
 
-		if (string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		builder.Services.TryAddKeyedTransient<IServiceNowImportApiSteps>(key, (provider, _) =>
 		{
-			builder.Services.TryAddTransient<IServiceNowImportApiSteps>((provider) =>
-			{
-				// Resolve required ServiceNow Import API client using the resolved service key
-				IServiceNowImportApiClient importApiClient = provider.GetRequiredKeyedService<IServiceNowImportApiClient>(serviceKeyForHttpClient);
-				// Resolve optional logger and meter factory
-				ILogger<ServiceNowImportApiSteps>? logger = provider.GetService<ILogger<ServiceNowImportApiSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate ServiceNowImportApiSteps with resolved dependencies
-				return new ServiceNowImportApiSteps(importApiClient, logger, meterFactory);
-			});
-		}
-		else
-		{
-			// Register a keyed transient for IServiceNowImportApiSteps using the provided serviceKey
-			builder.Services.TryAddKeyedTransient<IServiceNowImportApiSteps>(serviceKey, (provider, _) =>
-			{
-				// Resolve required ServiceNow Import API client using the resolved service key
-				IServiceNowImportApiClient importApiClient = provider.GetRequiredKeyedService<IServiceNowImportApiClient>(serviceKeyForHttpClient);
-				// Resolve optional logger and meter factory
-				ILogger<ServiceNowImportApiSteps>? logger = provider.GetService<ILogger<ServiceNowImportApiSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate ServiceNowImportApiSteps with resolved dependencies
-				return new ServiceNowImportApiSteps(importApiClient, logger, meterFactory);
-			});
-		}
+			// Resolve required ServiceNow Import API client using the resolved service key
+			IServiceNowImportApiClient importApiClient = provider.GetRequiredKeyedService<IServiceNowImportApiClient>(serviceKeyForHttpClient);
+			// Resolve optional logger and meter factory
+			ILogger<ServiceNowImportApiSteps>? logger = provider.GetService<ILogger<ServiceNowImportApiSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			// Instantiate ServiceNowImportApiSteps with resolved dependencies
+			return new ServiceNowImportApiSteps(importApiClient, logger, meterFactory);
+		});
 
 		// Register all steps annotated in IServiceNowImportApiSteps interface for automatic discovery
 		return builder.AddAnnotatedStepsFromInterface<IServiceNowImportApiSteps>(serviceKey);
@@ -234,34 +204,18 @@ public static class WorkflowStepsServiceNowWorkerBuilderExtensions
 		builder.Services.AddServiceNowTableApiClient(serviceKeyForHttpClient, httpClientName, ResolveSettings(settings));
 		builder.Services.AddJsonLogic();
 
-		// If no serviceKey is provided, register as transient for the default ServiceNow steps
-		if (string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		builder.Services.TryAddKeyedTransient<ITicketDedupSteps>(key, (provider, _) =>
 		{
-			builder.Services.TryAddTransient<ITicketDedupSteps>((provider) =>
-			{
-				// Resolve required ServiceNow Table API client using the resolved service key
-				IServiceNowTableApiClient serviceNowHttpClient = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(serviceKeyForHttpClient);
-				// Resolve optional logger and meter factory
-				ILogger<ServiceNowTicketDedupSteps>? logger = provider.GetService<ILogger<ServiceNowTicketDedupSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate ServiceNowTicketDedupSteps with resolved dependencies
-				return new ServiceNowTicketDedupSteps(serviceNowHttpClient, provider.GetRequiredService<IJsonLogicEngine>(), logger, meterFactory);
-			});
-		}
-		else
-		{
-			// Register a keyed transient for ITicketDedupSteps using the provided serviceKey
-			builder.Services.TryAddKeyedTransient<ITicketDedupSteps>(serviceKey, (provider, _) =>
-			{
-				// Resolve required ServiceNow Table API client using the resolved service key
-				IServiceNowTableApiClient serviceNowHttpClient = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(serviceKeyForHttpClient);
-				// Resolve optional logger and meter factory
-				ILogger<ServiceNowTicketDedupSteps>? logger = provider.GetService<ILogger<ServiceNowTicketDedupSteps>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				// Instantiate ServiceNowTicketDedupSteps with resolved dependencies
-				return new ServiceNowTicketDedupSteps(serviceNowHttpClient, provider.GetRequiredService<IJsonLogicEngine>(), logger, meterFactory);
-			});
-		}
+			// Resolve required ServiceNow Table API client using the resolved service key
+			IServiceNowTableApiClient serviceNowHttpClient = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(serviceKeyForHttpClient);
+			// Resolve optional logger and meter factory
+			ILogger<ServiceNowTicketDedupSteps>? logger = provider.GetService<ILogger<ServiceNowTicketDedupSteps>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			// Instantiate ServiceNowTicketDedupSteps with resolved dependencies
+			return new ServiceNowTicketDedupSteps(serviceNowHttpClient, provider.GetRequiredService<IJsonLogicEngine>(), logger, meterFactory);
+		});
 
 		// Register all steps annotated in ITicketDedupSteps interface for automatic discovery
 		return builder.AddAnnotatedStepsFromInterface<ITicketDedupSteps>(serviceKey);

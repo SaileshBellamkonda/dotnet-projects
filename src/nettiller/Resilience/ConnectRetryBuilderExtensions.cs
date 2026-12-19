@@ -56,16 +56,8 @@ public static class ConnectRetryBuilderExtensions
 
 		AddValidator(services);
 
-		if (builder.Name is null)
-		{
-			services.RemoveAll<IConnectRetryPolicy>();
-			services.AddSingleton<IConnectRetryPolicy>(static provider => CreatePolicy(provider, Options.DefaultName));
-		}
-		else
-		{
-			services.RemoveAllKeyed<IConnectRetryPolicy>(builder.Name);
-			services.AddKeyedSingleton<IConnectRetryPolicy>(builder.Name, static (provider, serviceKey) => CreatePolicy(provider, (string)serviceKey!));
-		}
+		services.RemoveAllKeyed<IConnectRetryPolicy>(builder.Name);
+		services.AddKeyedSingleton<IConnectRetryPolicy>(builder.Name, static (provider, serviceKey) => CreatePolicy(provider, serviceKey as string ?? Options.DefaultName));
 
 		FeatureOperations.Select(builder, OWNER, FeatureSeams.CONNECT_RETRY_POLICY, FeatureNames.OfType(typeof(ConnectRetryPolicy)), FeatureScope.Domain);
 		return builder;
@@ -97,16 +89,8 @@ public static class ConnectRetryBuilderExtensions
 			_ = builder.Services.AddOptions<ConnectRetryOptions>(builder.Name ?? Options.DefaultName).ValidateOnStart();
 		}
 
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IConnectRetryPolicy>();
-			builder.Services.AddSingleton<IConnectRetryPolicy, T>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IConnectRetryPolicy>(builder.Name);
-			builder.Services.AddKeyedSingleton<IConnectRetryPolicy, T>(builder.Name);
-		}
+		builder.Services.RemoveAllKeyed<IConnectRetryPolicy>(builder.Name);
+		builder.Services.AddKeyedSingleton<IConnectRetryPolicy, T>(builder.Name);
 
 		FeatureOperations.Select(builder, OWNER, FeatureSeams.CONNECT_RETRY_POLICY, FeatureNames.OfType(typeof(T)), FeatureScope.Domain);
 		return builder;

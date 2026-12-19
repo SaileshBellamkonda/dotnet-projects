@@ -31,7 +31,7 @@ public static class AuditSinkContractScenarios
 	/// <value>The scenarios, in the order of the contract: round trip, concurrency, cancellation.</value>
 	public static IReadOnlyList<ContractScenario<IAuditSinkContractHarness>> All { get; } =
 	[
-		new("WriteAsync_OfEventsOfEveryOutcome_StoresEachWithAllItsMembers", "An event of every outcome (succeeded, failed, denied, started), with and without its optional members, is kept once with every member it was written with, in the order the events were written.", RoundTripAsync),
+		new("WriteAsync_OfEventsOfEveryOutcome_StoresEachWithAllItsMembers", "An event of every outcome (succeeded, failed, denied, started), with and without its optional members (among them the protocol, operation name and access of a typed operation), is kept once with every member it was written with, in the order the events were written.", RoundTripAsync),
 		new("WriteAsync_Concurrently_StoresEveryEventOnce", "A sink is shared by every caller, so events that are written from several threads at the same time are all kept, once and whole, and the events of one thread stay in order.", ConcurrentAsync),
 		new("WriteAsync_WithACancelledToken_CancelsOrStores", "WriteAsync with a token that is already cancelled throws OperationCanceledException or stores the event; it never fails otherwise, and the events around it are kept intact.", CancelledAsync),
 	];
@@ -59,9 +59,9 @@ public static class AuditSinkContractScenarios
 	{
 		AuditEvent[] written =
 		[
-			EventOf(1, AuditOutcome.Succeeded) with { Kind = DeviceOperationKind.SendConfig, CredentialDomain = "audit-domain", TransportName = "ssh", CommandCount = 3, Actor = "audit-actor" },
-			EventOf(2, AuditOutcome.Failed) with { Kind = DeviceOperationKind.TransferFile, FailureKind = NetTillerFailureKind.ConfigRejected, CommandCount = 1 },
-			EventOf(3, AuditOutcome.Denied) with { Kind = DeviceOperationKind.Execute, ReasonCode = "policy.denied", IsDryRun = true, Actor = "audit-actor" },
+			EventOf(1, AuditOutcome.Succeeded) with { Kind = DeviceOperationKind.SendConfig, CredentialDomain = "audit-domain", TransportName = "ssh", CommandCount = 3, Actor = "audit-actor", Protocol = "echo", OperationName = "config.set", Access = DeviceOperationAccess.Write },
+			EventOf(2, AuditOutcome.Failed) with { Kind = DeviceOperationKind.TransferFile, FailureKind = NetTillerFailureKind.ConfigRejected, CommandCount = 1, Protocol = "echo", OperationName = "device.restart", Access = DeviceOperationAccess.Control },
+			EventOf(3, AuditOutcome.Denied) with { Kind = DeviceOperationKind.Execute, ReasonCode = "policy.denied", IsDryRun = true, Actor = "audit-actor", Protocol = "echo", OperationName = "config.get", Access = DeviceOperationAccess.Read },
 			EventOf(4, AuditOutcome.Started),
 		];
 
@@ -204,6 +204,9 @@ public static class AuditSinkContractScenarios
 		ContractCheck.Equal(expected.CredentialDomain, actual.CredentialDomain, $"the credential domain of the stored event ({at})");
 		ContractCheck.Equal(expected.TransportName, actual.TransportName, $"the transport name of the stored event ({at})");
 		ContractCheck.Equal(expected.CommandCount, actual.CommandCount, $"the command count of the stored event ({at})");
+		ContractCheck.Equal(expected.Protocol, actual.Protocol, $"the protocol of the stored event ({at})");
+		ContractCheck.Equal(expected.OperationName, actual.OperationName, $"the operation name of the stored event ({at})");
+		ContractCheck.Equal(expected.Access, actual.Access, $"the access of the stored event ({at})");
 		ContractCheck.Equal(expected.IsDryRun, actual.IsDryRun, $"the dry-run flag of the stored event ({at})");
 		ContractCheck.Equal(expected.Outcome, actual.Outcome, $"the outcome of the stored event ({at})");
 		ContractCheck.Equal(expected.FailureKind, actual.FailureKind, $"the failure kind of the stored event ({at})");

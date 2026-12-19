@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Runtime.ExceptionServices;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GoldBull.NetTiller.Core.Governance;
@@ -106,8 +107,24 @@ internal sealed partial class ConnectionGuardChain
 	/// <remarks>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter. Whatever <paramref name="connect"/> throws is thrown as it is.</para>
 	/// </remarks>
+	internal Task<T> ConnectAsync<T>(ConnectionAttempt attempt, Func<CancellationToken, Task<T>> connect, CancellationToken cancellationToken) => ConnectAsync(attempt, connect, successCounts: true, cancellationToken);
+
+	/// <summary>Runs one attempt to connect under the guards, and says whether a success of it counts.</summary>
+	/// <typeparam name="T">What the connect returns: a session, or the connection of a file channel.</typeparam>
+	/// <param name="attempt">The attempt, which the guards are given.</param>
+	/// <param name="connect">Makes the connection; it is called only when every guard allowed the attempt.</param>
+	/// <param name="successCounts"><see langword="false"/> to tell the guards that a connect that succeeded was not an attempt (<see cref="ConnectionAttemptResult.NotAttempted"/>), for a connect that contacts nothing.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while the guards decide and the connection is made.</param>
+	/// <returns>A task that returns what <paramref name="connect"/> returned.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="connect"/> is <see langword="null"/>.</exception>
+	/// <exception cref="DeviceBusyException">A guard refused the attempt with <see cref="ConnectionRefusal.Busy"/>, or failed.</exception>
+	/// <exception cref="DeviceAuthenticationException">A guard refused the attempt with <see cref="ConnectionRefusal.LockedOut"/>.</exception>
+	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+	/// <remarks>
+	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter. Whatever <paramref name="connect"/> throws is thrown as it is.</para>
+	/// </remarks>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The exception of the connect is captured, the guards are told how the attempt ended, and the exception is rethrown with its original stack.")]
-	internal async Task<T> ConnectAsync<T>(ConnectionAttempt attempt, Func<CancellationToken, Task<T>> connect, CancellationToken cancellationToken)
+	internal async Task<T> ConnectAsync<T>(ConnectionAttempt attempt, Func<CancellationToken, Task<T>> connect, bool successCounts, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(attempt);
 		ArgumentNullException.ThrowIfNull(connect);
@@ -158,7 +175,7 @@ internal sealed partial class ConnectionGuardChain
 			failure.Throw();
 		}
 
-		await ObserveAsync(admitted, attempt, _connected).ConfigureAwait(false);
+		await ObserveAsync(admitted, attempt, successCounts ? _connected : _notAttempted).ConfigureAwait(false);
 		return connection!;
 	}
 

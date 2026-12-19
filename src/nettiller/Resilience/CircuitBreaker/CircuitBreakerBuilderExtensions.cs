@@ -118,9 +118,11 @@ public static class CircuitBreakerBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
 
-		if (FeatureOperations.Update(builder, OWNER, FeatureSeams.GOVERNANCE, CIRCUIT_BREAKER_KEY, FeatureScope.Container) && FindRegistrations(builder.Services) is not null)
+		// Without a record the breaker was not registered by this package (another holds the key of the item), and there are no options of it to change.
+		if (FeatureOperations.Update(builder, OWNER, FeatureSeams.GOVERNANCE, CIRCUIT_BREAKER_KEY, FeatureScope.Container) && FeatureRegistrations.Find<CircuitBreakerRegistrations>(builder.Services) is { } registrations)
 		{
-			ConfigureOptions(builder.Services, configure);
+			// The change is recorded with what the breaker registered, so that the removal takes it out too.
+			registrations.Record(builder.Services, added => added.Configure(configure));
 		}
 
 		return builder;
@@ -130,66 +132,26 @@ public static class CircuitBreakerBuilderExtensions
 	/// <param name="services">The service collection of the container.</param>
 	internal static void RegisterBreaker(IServiceCollection services)
 	{
-		if (FindRegistrations(services) is not null)
+		if (FeatureRegistrations.Find<CircuitBreakerRegistrations>(services) is not null)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.AddOptions<CircuitBreakerOptions>().ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CircuitBreakerOptions>, CircuitBreakerOptionsValidator>());
-		services.AddSingleton<IConnectionGuard>(static provider => new CircuitBreakerGuard(
-			provider.GetRequiredService<IOptions<CircuitBreakerOptions>>().Value,
-			provider.GetService<TimeProvider>(),
-			provider.GetService<NetTillerTelemetry>()?.Meter,
-			provider.GetService<ILogger<CircuitBreakerGuard>>()));
-
 		CircuitBreakerRegistrations registrations = new();
-		Record(services, start, registrations);
+		registrations.Record(services, static added =>
+		{
+			_ = added.AddOptions<CircuitBreakerOptions>().ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CircuitBreakerOptions>, CircuitBreakerOptionsValidator>());
+			added.AddSingleton<IConnectionGuard>(static provider => new CircuitBreakerGuard(
+				provider.GetRequiredService<IOptions<CircuitBreakerOptions>>().Value,
+				provider.GetService<TimeProvider>(),
+				provider.GetService<NetTillerTelemetry>()?.Meter,
+				provider.GetService<ILogger<CircuitBreakerGuard>>()));
+		});
 		services.AddSingleton(registrations);
 	}
 
-	/// <summary>Removes the registrations that <see cref="RegisterBreaker"/> and <see cref="ConfigureOptions"/> made and the record of them, and nothing else.</summary>
+	/// <summary>Removes the registrations that <see cref="RegisterBreaker"/> and <see cref="UpdateCircuitBreaker"/> made and the record of them, and nothing else.</summary>
 	/// <param name="services">The service collection of the container.</param>
-	internal static void UnregisterBreaker(IServiceCollection services)
-	{
-		if (FindRegistrations(services) is not { } registrations)
-		{
-			return;
-		}
-
-		foreach (ServiceDescriptor descriptor in registrations.Descriptors)
-		{
-			_ = services.Remove(descriptor);
-		}
-
-		_ = services.Remove(services.First(static descriptor => descriptor.ServiceType == typeof(CircuitBreakerRegistrations)));
-	}
-
-	// The change is registered after what the breaker registered, and recorded with it when there is a record to add it to.
-	private static void ConfigureOptions(IServiceCollection services, Action<CircuitBreakerOptions> configure)
-	{
-		int start = services.Count;
-		_ = services.Configure(configure);
-		if (FindRegistrations(services) is { } registrations)
-		{
-			Record(services, start, registrations);
-		}
-	}
-
-	// What the registrations added to the collection after position start, except the registrations that every package shares and registers once: the open generic services of the options and the startup validator.
-	private static void Record(IServiceCollection services, int start, CircuitBreakerRegistrations registrations)
-	{
-		for (int index = start; index < services.Count; index++)
-		{
-			ServiceDescriptor descriptor = services[index];
-			if (!descriptor.ServiceType.IsGenericTypeDefinition && descriptor.ServiceType != typeof(IStartupValidator))
-			{
-				registrations.Descriptors.Add(descriptor);
-			}
-		}
-	}
-
-	private static CircuitBreakerRegistrations? FindRegistrations(IServiceCollection services) =>
-		services.FirstOrDefault(static descriptor => descriptor.ServiceType == typeof(CircuitBreakerRegistrations))?.ImplementationInstance as CircuitBreakerRegistrations;
+	internal static void UnregisterBreaker(IServiceCollection services) => _ = FeatureRegistrations.Remove<CircuitBreakerRegistrations>(services);
 }

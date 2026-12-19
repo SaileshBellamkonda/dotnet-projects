@@ -36,8 +36,24 @@ An entry needs a non-zero GUID application id, a timestamp, a non-empty message 
 A trace id has at most 127 characters and a span id at most 63. Entries at level `None` are dropped. Any other invalid
 entry fails the call with `InvalidArgument`. A stream is written in groups as it arrives and is not one transaction.
 
-`GrpcLogApi` does not authenticate callers and trusts the application id they send. Require authorization where you map
-it, and do not expose it to a network you do not trust.
+A message, an exception or a property value over its bound is cut and ends with `…`; too many properties or a property key
+that is too long is refused. An entry dated outside the stored months (by default the previous month to three months
+ahead) fails `Write` with `InvalidArgument`; `Stream` skips it, ends with OK and reports it in the trailers
+`x-logmgmt-rejected-entries` and `x-logmgmt-rejected-indexes`. The bounds and the window are the `LogMgmt:Grpc` options.
+
+## Authorizing callers
+
+Without an authorizer, `GrpcLogApi` accepts every caller and trusts the application id they send. To authorize, implement
+`ILogCallAuthorizer`, register it and add the interceptor:
+
+```csharp
+builder.Services.AddLogCallAuthorization<ApiKeyAuthorizer>();
+builder.Services.AddGrpc(options => options.Interceptors.Add<LogCallAuthorizationInterceptor>());
+```
+
+A refused caller gets `Unauthenticated`; an accepted one writes only under its own application id. If an authorizer is registered
+and the interceptor is missing, every call is refused with `Unauthenticated`. Transport security and the authorizer
+stay yours; do not expose the service to a network you do not trust.
 
 ## Works with
 

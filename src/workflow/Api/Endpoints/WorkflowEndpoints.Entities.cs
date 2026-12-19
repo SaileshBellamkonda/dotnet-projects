@@ -68,7 +68,7 @@ internal static partial class WorkflowEndpoints
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_READ);
 
 		// Two segments, matching the Durable Functions convention. A caller-supplied name without the leading @ is
-		// normalized server-side by Format, and the key may itself contain @ -- which is why the key is the last
+		// normalized server-side by Format, and the key may itself contain @, which is why the key is the last
 		// segment and is taken verbatim.
 		// CATCH-ALL on the key, not a single segment, so that a key holding a slash reaches the handler and is refused
 		// with a 400 naming the key, not lost as a 404 that reads as "no such entity". A key may hold @ signs; the rest
@@ -134,7 +134,7 @@ internal static partial class WorkflowEndpoints
 
 			string instanceId = EntityInstanceId.Format(name, entityKey);
 
-			// The entity itself must exist -- a 404 for a never-existed entity, not an always-200-empty-list that
+			// The entity itself must exist: a 404 for a never-existed entity, not an always-200-empty-list that
 			// can't distinguish "nothing pending" from "no such entity".
 			WorkflowEntityMetadata? entity = await store.GetEntityAsync(instanceId, includeState: false, cancellationToken).ConfigureAwait(false);
 			if (entity is null)
@@ -188,7 +188,7 @@ internal static partial class WorkflowEndpoints
 	/// <summary>Maps entity writes: the one <see cref="IWorkflowEntityStore"/> exposes, and force-release.</summary>
 	/// <remarks>
 	/// A separate method from <see cref="MapEntityReads"/> rather than one more endpoint inside it, mirroring the
-	/// <see cref="MapWorkflowReads"/>/<see cref="MapWorkflowControl"/> split — so a reader of the "reads" method
+	/// <see cref="MapWorkflowReads"/>/<see cref="MapWorkflowControl"/> split, so a reader of the "reads" method
 	/// never has to notice a write hiding among the queries.
 	/// </remarks>
 	private static void MapEntityControl(this RouteGroupBuilder group)
@@ -241,7 +241,7 @@ internal static partial class WorkflowEndpoints
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_CLEAN);
 
 		// Route note: {*entityKey} must be the last segment in its own pattern, so unlike a workflow control
-		// route (`/workflows/{instanceId}/terminate`) the verb cannot follow the key — it sits between the name
+		// route (`/workflows/{instanceId}/terminate`) the verb cannot follow the key; it sits between the name
 		// and the key instead. A different HTTP method and an extra literal segment versus GetEntity's
 		// `/entities/{entityName}/{*entityKey}` route, so there is no conflict.
 		group.MapPost("/entities/{entityName}/forceReleaseLock/{*entityKey}", static async Task<Results<Accepted, NotFound, ProblemHttpResult>> (

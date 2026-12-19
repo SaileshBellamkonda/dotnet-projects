@@ -52,7 +52,7 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
-eleven vendors), `Health`, `Resilience`, `Leasing/InMemory`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
+eleven vendors), `Health`, `Resilience`, `Leasing/{InMemory,PostgreSQL}`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
 `Testing`, `ContainerLab`, and the engine-facing layers under `Workflow/` and `DTFx/`. What each package does is in
 [the NetTiller guide](../guide/nettiller/index.md). The tests of the samples are in `test/nettiller/Samples`.
 
@@ -91,7 +91,7 @@ one only an `Apps.*` host consumes.
 | `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio` |
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
-| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities` |
+| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities` |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
@@ -338,6 +338,7 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; no other NetTiller project declares it |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory` | `NetTiller.Core` only | none |
+| `NetTiller.Leasing.PostgreSQL` | `NetTiller.Core` and the foundation `PostgreSQL` project | none |
 | `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}` | `NetTiller.Core` only, so no other governance project | none |
 | `NetTiller.Health` | `NetTiller.Core` only | exactly `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference, so no test framework |
@@ -402,9 +403,11 @@ sources, build files, test and sample projects or the CI workflow:
 | `NamespaceExportRuleTests` | Rule 3 above: every namespace containing a public type is exported via `build/Project.props`. |
 | `CommittedReferenceRuleTests` | The committed-content boundary: tracked files (listed by `git ls-files`, never a disk walk) do not cite git-ignored or out-of-repo paths, paths of the pre-product-first layout or identifiers of local plans, and their relative Markdown links resolve. |
 | `PackageDescriptionRuleTests` | Every packable project overrides the generic solution-wide `Description` fallback with text specific to that project, and has a `README.md`. |
+| `PackageMetadataRuleTests` | Package metadata comes from the shared build files ([Package Management Rules](#package-management-rules)). The license expression matches the title of `LICENSE`. No packable project outside `src/apps` sets the license, tag or project address. `PackageProjectUrl` is only the fallback to the repository address. |
 | `PackageContentRuleTests` | `package-content.json` names every static file and read-me of the UI libraries as their projects hold them, and the CI workflow checks the packages before it uploads them. |
 | `CredentialLoggingRuleTests` | A named HTTP client that a library registers makes an explicit logging choice, so none keeps the factory's default loggers by accident ([HTTP client logging](../guide/logging.md#18-http-client-logging)). |
 | `CiJobTests` | Each CI job holds the test projects of its product and no other, and every test project of the Linux solution filter has a step, as has one that only the Windows CI filter holds unless declared otherwise ([which job runs which project](ci.md#which-job-runs-which-project)). |
+| `WorkflowActionPinRuleTests` | Every action in `.github/workflows` and `.github/actions` is pinned by its full commit, followed by a version comment. Local actions are exempt ([Releases and publishing](ci.md#releases-and-publishing)). |
 | `UiLibraryRuleTests` | No package pin, project, source, style or script file names the UI component library that was removed. |
 | `UiLayeringRuleTests` | The [Blazor UI layering](#blazor-ui-layering) rules and the dependency-free `Ui.Abstractions`. |
 | `UiThemingRuleTests` | The [theming contract](../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit): `Ui`, `Workflow.Ui` and `Workflow.Ui.Approvals` take every colour and font from the theme. No file is exempt; one exempted by name must exist and need it. |
@@ -430,6 +433,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |
 | `CiTimeoutTests` | Every CI job that deploys real labs (`test-live`, and the matrix jobs `test-clab` and `test-clab-dtfx`) ends after a bound: a literal positive `timeout-minutes`, or an expression of the matrix whose every entry carries a positive whole number of minutes; and no other job selects the lab tier with `--filter-trait Category=ContainerLab` or `Lab=...`. The rule pins the shape, not the values. A second test pins the two legs of `test-live` (a `Lab=MikroTik` leg and a catch-all leg that excludes it), so that a router class is run by exactly one leg. The split rule also covers the families that CI never runs (`NeverSelectedFamilies`, today `Gated`): no leg selects one, and every catch-all leg excludes it. |
 | `CiTestSelectionTests` | No test step of the workflow selects a class of a family that CI never runs. The rule evaluates the filter of each step of the projects that hold lab classes (`LabTestProjects`, kept true to the sources by a second test) against a class with `Category=Docker`, `Category=ContainerLab` and `Lab=Gated`: repeated `--filter-trait` options are alternatives, a matching `--filter-not-trait` excludes, and a filter with no positive option (or none at all) selects what is not excluded; a step that reads the matrix is judged once per leg. A step whose project or filter cannot be resolved, or whose filter holds an option the rule does not evaluate, is reported. |
+| `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 
 The complete list of what the standalone rules pin is in
@@ -611,8 +615,18 @@ publish, pack and CI): [the build commands](development-process.md#build-command
 - Every packable project also packs `build/package-icon.png` as its package icon (`PackageIcon`, set in the same props
   file); a project that sets `PackageIcon` itself packs its own file. `PackageIconRuleTests` guards the file and the
   wiring, and `Test-PackageContent.ps1` fails for a package without the icon.
+- Every package declares its license as the SPDX expression `MIT` and ships the `LICENSE` file at its root. NuGet takes
+  one license declaration, so the file is content and not metadata. `Test-PackageContent.ps1` fails for a package
+  without either.
+- `PackageTags` is `GoldBull` and a product tag derived from the project's path: the folder below `src/`, the folder below
+  `foundation/` for a foundation library, and the project folder name for the packed app. Project files do not set it.
+  `PackageMetadataRuleTests` guards the license and tag properties.
 - The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
   schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.
+- A package that patches a third-party library through reflection bounds that library to the minor version it was
+  written for, with a version range in its central `PackageVersion` entry of `Directory.Packages.props`, and
+  `package-content.json` lists the range for the pack check. `DTFx.Core` does so for `LLL.DurableTask.Worker` and `Microsoft.Azure.DurableTask.Core`;
+  `PatchedDependencyBoundRuleTests` guards it.
 - All projects include the shared analyzers Roslynator and Microsoft.VisualStudio.Threading.Analyzers.
 - Internal `GoldBull.*` package dependencies generated from a `ProjectReference` are bounded to
   `[currentVersion,nextMajor.0.0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the

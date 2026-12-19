@@ -44,7 +44,9 @@ public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, Devic
 	/// <value>
 	/// A regular expression, or <see langword="null"/> or empty (the worker treats the two alike here) to use the device type driver's own default pattern
 	/// (<c>DeviceDriver.DefaultErrorPattern</c> in Core) on both the push and its in-session rollback. Most built-in drivers now have one; four platform families whose
-	/// replies cannot be bound reliably still have none (the <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, and <c>terminal_server</c> device types).
+	/// replies cannot be bound reliably still have none (the <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, and <c>terminal_server</c> device types):
+	/// a request with lines to such a device type, with no pattern here and without <see cref="DeviceConfigOptions.NoDefaultErrorPattern"/> in <see cref="Options"/>, is refused
+	/// as <see cref="DeviceErrorCodes.UNSUPPORTED"/> (<c>[NT:Unsupported]</c>, never retried) before a line is sent, because a rejected line could not be detected and would be reported as accepted.
 	/// </value>
 	/// <remarks>
 	/// <para>
@@ -90,10 +92,16 @@ public sealed record DeviceConfigRequestV2(IReadOnlyList<string> Commands, Devic
 	/// result, and by a <c>[NT:Rollback=RolledBack]</c>, <c>[NT:Rollback=Unknown]</c> or <c>[NT:Rollback=Failed]</c> token in the reason of a failure the activity raises after it ran
 	/// (see <see cref="NetTillerRollbackOutcome"/> and <see cref="NetTillerFailure.GetRollbackOutcome"/>); a raised failure after which the device may hold part of the change also carries a
 	/// <c>[NT:Partial=Yes]</c> token (see <see cref="NetTillerFailure.IsPartiallyApplied"/>). The rollback shares the activity's overall timeout: when
-	/// that elapses first, the original failure is still reported, with the rollback marked as not finished. Junos and PAN-OS roll back a failed push that commits
-	/// by themselves (<c>ConfigOptions.AutomaticRollback</c>); rollback lines turn that off and are sent instead, and are committed when the push commits, so inverse lines that delete a changed value delete it instead
-	/// of restoring it, and the commit activates whatever else is pending in the shared candidate, lines of the failed push that the list does not undo included. With
-	/// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> the discard stays and no rollback line is sent.
+	/// that elapses first, the original failure is still reported, with the rollback marked as not finished. On Junos and PAN-OS a push that commits and fails before any commit of it is known to have succeeded
+	/// never sends or commits the rollback lines: inverse lines of a change that never went live could delete configuration that was live, and their commit would activate whatever else is pending in the shared
+	/// candidate. Core discards the candidate (<c>ConfigOptions.AutomaticRollback</c>), whether or not the request has rollback lines, only after a rejected line, a refusal of the write gate or a refused commit, and
+	/// only where the host left the automatic rollback on for the driver, the request does not set <see cref="DeviceConfigOptions.StayInConfigMode"/>, no line is a commit command and the candidate was clean before
+	/// the send. After a confirmed discard for a rejected line or a refused commit there is nothing to undo. Otherwise (a read timeout, a lost prompt, a closed connection, a cancellation, one of those conditions not
+	/// met, a discard that was not confirmed) the lines may stay pending in the shared candidate and the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>: read the candidate and discard it. A refusal of the
+	/// write gate reads as <see cref="NetTillerRollbackOutcome.Unknown"/> as well, because the activity is not told whether Core discarded. On a shared candidate the rollback lines run only after a commit that succeeded,
+	/// and are then committed. They also run on the platforms whose lines are live (no candidate configuration). A push that fails after the device accepted a commit line in the middle of its lines runs none of them either:
+	/// the lines before that commit stay live, the rollback lines are written for the whole change, and the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>. With
+	/// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> the request arms the discard itself and no rollback line is sent.
 	/// </remarks>
 	public IReadOnlyList<string>? RollbackCommands { get; init; }
 

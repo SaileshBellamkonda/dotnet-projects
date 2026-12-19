@@ -169,7 +169,7 @@ public sealed class ModeReplyTests
 		int before = transport.Writes.Count;
 
 		// Act
-		ConfigResult result = await session.SendConfigAsync(["id -u"], cancellationToken: Ct);
+		ConfigResult result = await session.SendConfigAsync(["id -u"], new ConfigOptions { ErrorPattern = string.Empty }, Ct);
 
 		// Assert
 		Assert.Equal(["\n", "sudo -s\n", TestSessions.SECRET + "\n", "\n", "\n", "id -u\n", "\n", "exit\n", "\n", "\n"], transport.Writes.Skip(before));

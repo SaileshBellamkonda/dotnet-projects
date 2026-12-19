@@ -9,13 +9,11 @@ namespace GoldBull.OpsRotaPlus.Notifications;
 
 /// <summary>
 /// Proves <see cref="OpsRotaPlusSmsNotificationService.SendSmsAsync"/> validates its input before ever reaching
-/// the Vonage API, and that <see cref="OpsRotaPlusSmsNotificationService.GetSmsStatusAsync"/> always throws.
+/// the Vonage API.
 /// </summary>
 /// <remarks>
-/// Scoped to input validation only for <c>SendSmsAsync</c> - this repo has no live Vonage sandbox credentials, so
-/// the send round trip itself is not exercised here. <c>GetSmsStatusAsync</c>'s always-throws behavior is genuine
-/// business logic (a real Vonage SDK/platform limitation, not a format guard) and is fully exercised without any
-/// network double.
+/// Scoped to input validation only - this repo has no live Vonage sandbox credentials, so the send round trip itself is
+/// not exercised here.
 /// </remarks>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
@@ -80,29 +78,6 @@ public sealed class OpsRotaPlusSmsNotificationServiceTests
 
 		await Assert.ThrowsAsync<FormatException>(
 			() => service.SendSmsAsync(phoneNumber, "hello", TestContext.Current.CancellationToken)).ConfigureAwait(true);
-	}
-
-	[Theory]
-	[InlineData(null)]
-	[InlineData("")]
-	[InlineData("   ")]
-	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task GetSmsStatusAsync_WithAMissingSmsId_ThrowsArgumentException(string? smsId)
-	{
-		OpsRotaPlusSmsNotificationService service = CreateService();
-
-		await Assert.ThrowsAnyAsync<ArgumentException>(
-			() => service.GetSmsStatusAsync(smsId!, TestContext.Current.CancellationToken)).ConfigureAwait(true);
-	}
-
-	[Fact]
-	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task GetSmsStatusAsync_WithAValidSmsId_AlwaysThrowsNotSupportedException()
-	{
-		OpsRotaPlusSmsNotificationService service = CreateService();
-
-		await Assert.ThrowsAsync<NotSupportedException>(
-			() => service.GetSmsStatusAsync("a-real-looking-message-id", TestContext.Current.CancellationToken)).ConfigureAwait(true);
 	}
 
 	[Fact]

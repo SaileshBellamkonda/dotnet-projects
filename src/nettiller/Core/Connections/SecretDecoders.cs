@@ -151,7 +151,7 @@ internal sealed class SecretDecoders
 	/// <summary>Gets the longest decoded value a member may have.</summary>
 	/// <param name="member">The member.</param>
 	/// <returns>The limit in characters.</returns>
-	internal static int MaxLengthOf(SecretMember member) => member == SecretMember.PrivateKey ? MAX_PRIVATE_KEY_LENGTH : MAX_LENGTH;
+	internal static int MaxLengthOf(SecretMember member) => IsPem(member) ? MAX_PRIVATE_KEY_LENGTH : MAX_LENGTH;
 
 	/// <summary>Builds the message of two secret decoders that answer to one scheme in one credential domain.</summary>
 	/// <param name="scheme">The scheme, which passed the grammar of <see cref="ISecretDecoder.Scheme"/>.</param>
@@ -199,7 +199,7 @@ internal sealed class SecretDecoders
 	/// <returns>The fixed text with the scheme and the name of the member inserted.</returns>
 	internal static string NotAllowedMessage(string scheme, SecretMember member) =>
 		$"The value that the secret decoder for the scheme '{scheme}' returned for the {NameOf(member)} of the device credentials holds a character that is not allowed in it: "
-		+ (member == SecretMember.PrivateKey ? "a control character other than a line break." : "a control character or a line break.");
+		+ (IsPem(member) ? "a control character other than a line break." : "a control character or a line break.");
 
 	/// <summary>Turns a credential value into the secret it stands for, when it is a reference.</summary>
 	/// <param name="value">The credential value of <paramref name="member"/>: a literal, or a reference.</param>
@@ -250,7 +250,7 @@ internal sealed class SecretDecoders
 			throw new DeviceAuthenticationException(TooLongMessage(scheme, member));
 		}
 
-		if (HoldsForbiddenCharacter(decoded, allowLineBreaks: member == SecretMember.PrivateKey))
+		if (HoldsForbiddenCharacter(decoded, allowLineBreaks: IsPem(member)))
 		{
 			throw new DeviceAuthenticationException(NotAllowedMessage(scheme, member));
 		}
@@ -342,6 +342,15 @@ internal sealed class SecretDecoders
 		SecretMember.Password => nameof(DeviceCredentials.Password),
 		SecretMember.PrivilegedModeSecret => nameof(DeviceCredentials.PrivilegedModeSecret),
 		SecretMember.PrivateKey => nameof(DeviceCredentials.PrivateKey),
-		_ => nameof(DeviceCredentials.PrivateKeyPassphrase),
+		SecretMember.PrivateKeyPassphrase => nameof(DeviceCredentials.PrivateKeyPassphrase),
+#pragma warning disable GBNP0003 // the messages name the experimental members
+		SecretMember.Token => nameof(DeviceCredentials.Token),
+		SecretMember.ClientCertificatePem => nameof(DeviceCredentials.ClientCertificatePem),
+		SecretMember.ClientCertificateKeyPem => nameof(DeviceCredentials.ClientCertificateKeyPem),
+		_ => nameof(DeviceCredentials.Additional),
+#pragma warning restore GBNP0003
 	};
+
+	// The members that are PEM text have several lines and are longer.
+	private static bool IsPem(SecretMember member) => member is SecretMember.PrivateKey or SecretMember.ClientCertificatePem or SecretMember.ClientCertificateKeyPem;
 }

@@ -157,7 +157,7 @@ internal static class UiOidcSignIn
 
 		foreach (ClaimsPrincipal? user in new[] { context.HttpContext.User, fromCookie })
 		{
-			if (user is not null && sessions.TryGet(user, out UiUserSession? session))
+			if (user is not null && await sessions.TryGetAsync(user, context.HttpContext.RequestAborted).ConfigureAwait(false) is { } session)
 			{
 				await sessions.EndAsync(session).WaitAsync(context.HttpContext.RequestAborted).ConfigureAwait(false);
 			}
@@ -193,7 +193,7 @@ internal static class UiOidcSignIn
 		options.Events.OnTokenValidated = async context =>
 		{
 			await tokenValidated(context).ConfigureAwait(false);
-			StartSession(context);
+			await StartSessionAsync(context).ConfigureAwait(false);
 		};
 
 		Func<RedirectContext, Task> redirectForSignOut = options.Events.OnRedirectToIdentityProviderForSignOut;
@@ -229,15 +229,27 @@ internal static class UiOidcSignIn
 	}
 
 	// The front channel of an identity provider on another site arrives without the cookie, so the sign-ins are found by
-	// what the identity provider calls its session.
-	private static Task EndProviderSessionAsync(RemoteSignOutContext context)
-		=> context.Result is null && context.ProtocolMessage is { Iss.Length: > 0, Sid.Length: > 0 } message
-			? context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
-				.EndByProviderSessionAsync(message.Iss, message.Sid)
-				.WaitAsync(context.HttpContext.RequestAborted)
-			: Task.CompletedTask;
+	// what the identity provider calls its session. A sign-out that may have left one alive is not answered with success.
+	private static async Task EndProviderSessionAsync(RemoteSignOutContext context)
+	{
+		if (context.Result is not null || context.ProtocolMessage is not { Iss.Length: > 0, Sid.Length: > 0 } message)
+		{
+			return;
+		}
 
-	private static void StartSession(TokenValidatedContext context)
+		bool complete = await context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
+			.EndByProviderSessionAsync(message.Iss, message.Sid)
+			.WaitAsync(context.HttpContext.RequestAborted)
+			.ConfigureAwait(false);
+
+		if (!complete)
+		{
+			// The handler goes on and clears the cookie, keeping the status.
+			context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+		}
+	}
+
+	private static async Task StartSessionAsync(TokenValidatedContext context)
 	{
 		if (context.Result is not null)
 		{
@@ -272,8 +284,9 @@ internal static class UiOidcSignIn
 			context.Principal.FindFirst("iss")?.Value is { Length: > 0 } issuer && context.Principal.FindFirst("sid")?.Value is { Length: > 0 } providerSessionId
 				? (issuer, providerSessionId)
 				: null;
-		string session = context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
-			.Create(subject, token, string.IsNullOrEmpty(response.IdToken) ? null : response.IdToken, providerSession);
+		string session = await context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>()
+			.CreateAsync(subject, token, string.IsNullOrEmpty(response.IdToken) ? null : response.IdToken, providerSession, context.HttpContext.RequestAborted)
+			.ConfigureAwait(false);
 
 		identity.AddClaim(new Claim(UiUserSessionStore.SESSION_CLAIM, session));
 	}
@@ -298,7 +311,7 @@ internal static class UiOidcSignIn
 		UiUserSessionStore sessions = context.HttpContext.RequestServices.GetRequiredService<UiUserSessionStore>();
 
 		// A cookie whose tokens are gone - after a restart, a sign-out elsewhere or a long pause - signs nobody in.
-		if (context.Principal is null || !sessions.TryTouch(context.Principal, out _))
+		if (context.Principal is null || await sessions.TryTouchAsync(context.Principal, context.HttpContext.RequestAborted).ConfigureAwait(false) is null)
 		{
 			context.RejectPrincipal();
 			await context.HttpContext.SignOutAsync(context.Scheme.Name).ConfigureAwait(false);

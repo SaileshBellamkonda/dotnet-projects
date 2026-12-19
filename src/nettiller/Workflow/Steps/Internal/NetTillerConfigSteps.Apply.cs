@@ -100,16 +100,26 @@ internal sealed partial class NetTillerConfigSteps
 		bool lineRejected = outcome.LineRejected;
 		int linesAccepted = outcome.LinesAccepted;
 
+		// The last line written is the rejected one, or the one a failure may have hit, so it is not known to have been taken. A refused later step (the commit) comes after the device took every line.
+		int linesTaken = errorDetected && !lineRejected ? linesSent : linesSent - 1;
+
 		// A request pattern that is too expensive for the output would be evaluated again by the rollback, and time out the same way.
 		bool requestPatternTimedOut = failure is not null && NetTillerPatterns.TimedOutOnRequestPattern(failure, request.ErrorPattern);
 
 		RollbackReport rollback = RollbackReport.NotRun;
 		if (failed && !requestPatternTimedOut && request.RollbackCommands is { Count: > 0 } rollbackCommands)
 		{
+			// A commit line in the middle of a push on a shared candidate made the lines before it live and left the ones after it out. The rollback lines are written for the whole change, so sent whole they would
+			// also remove what was never applied, so none is sent. A commit line as the last line leaves nothing out, and after a confirmed commit the whole change is live.
+			if (sharedCandidate && applied is not { Committed: true } && CommitLineAmong(request.Commands, Math.Min(linesTaken, request.Commands.Count - 1)))
+			{
+				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, CommittedPartway: true);
+			}
+
 			// Inverse lines are only safe once the device holds something to undo: a failure before the first line (entering configuration mode timed out), a rejection
 			// of the first line, and a rejection after which the device holds none of the earlier lines (the candidate was discarded, the FortiOS block was aborted) all
 			// leave it untouched, and "no ..." lines would remove configuration that was there before.
-			if (linesAccepted < 1)
+			else if (linesAccepted < 1)
 			{
 				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, NothingSent: !outcome.DeviceHoldsNone, DeviceHoldsNone: outcome.DeviceHoldsNone, CommitRefused: !outcome.LineRejected, PositionUnknown: outcome.PositionUnknown, Discarded: outcome.Discarded);
 			}
@@ -131,9 +141,16 @@ internal sealed partial class NetTillerConfigSteps
 				// The request chose the discard over inverse lines, and after a discard that is not confirmed they would act on a candidate whose state is not known.
 				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, DiscardRequested: true);
 			}
+			else if (sharedCandidate && applyOptions.CommitAfter && applied is not { Committed: true } && !CommitLineAmong(request.Commands, linesTaken))
+			{
+				// No commit of the change is known to have succeeded (a commit line counts only when the device took it), so the lines are not known to be live: they may be pending in the shared candidate.
+				// Core discards it only for a rejected line, a write-gate refusal or a refused commit, and only when the send armed a discard. Inverse lines committed now could delete what the change never added,
+				// and the commit would activate everything else that is pending, so none is sent.
+				rollback = new RollbackReport(Attempted: false, RolledBack: false, Error: null, PendingInSharedCandidate: true);
+			}
 			else
 			{
-				// On a shared candidate the lines stay pending and would not be undone without a commit of their own.
+				// A failure after the commit made the whole change live: its inverse is safe, and on a shared candidate it takes effect only with a commit of its own.
 				bool commitRollback = sharedCandidate && applyOptions.CommitAfter;
 				rollback = await RollBackAsync(operations, request, rollbackCommands, commitRollback, commitModelDeviceType, cancellationToken).ConfigureAwait(false);
 			}
@@ -141,7 +158,7 @@ internal sealed partial class NetTillerConfigSteps
 
 		// The device may hold part of the change when it still holds accepted lines (linesAccepted is what it holds after a rejection) and no rollback is confirmed; a raised failure says so in its reason.
 		// A push that did not fail has nothing to undo, whatever it wrote: a success is never partial, and without a rollback or a partial change the outcome is NotNeeded.
-		bool partiallyApplied = failed && linesAccepted >= 1 && !rollback.RolledBack;
+		bool partiallyApplied = failed && (linesAccepted >= 1 || rollback.CommittedPartway) && !rollback.RolledBack;
 		NetTillerRollbackOutcome rollbackOutcome = rollback.Outcome(partiallyApplied);
 		string? errorLine = rejection?.Command ?? applied?.ErrorLine;
 
@@ -303,6 +320,11 @@ internal sealed partial class NetTillerConfigSteps
 				: string.Empty;
 		}
 
+		if (rollback.CommittedPartway)
+		{
+			return " The push has a commit line before the failure, so the lines before that commit stay live. The rollback commands were not run, because they are written for the whole change. Later lines may still be pending in the shared candidate configuration, where any later commit activates them. Read the running and the candidate configuration.";
+		}
+
 		if (rollback.NothingSent)
 		{
 			return " No configuration line had been accepted by the device, so the rollback commands were not run.";
@@ -336,6 +358,11 @@ internal sealed partial class NetTillerConfigSteps
 		if (rollback.DiscardRequested)
 		{
 			return " The request discards the candidate configuration on error (DiscardCandidateOnError), so the rollback commands were not run and the device may hold part of the change. Read its configuration to verify it.";
+		}
+
+		if (rollback.PendingInSharedCandidate)
+		{
+			return " No commit of the change is known to have succeeded, so the rollback commands were not run: the configuration lines the device accepted may still be pending in the shared candidate configuration (Core did not discard it: it held changes before the send, or the discard was not run or not confirmed), and any later commit, by anyone, activates them. Read the candidate configuration and discard it.";
 		}
 
 		if (rollback.ConnectionLost)

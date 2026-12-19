@@ -18,8 +18,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// </para>
 /// <para>
 /// <b>What it records.</b> A <see cref="NetTillerOperation.Connect"/> operation records the connection instruments, every other operation the operation instruments (the instruments of the client have always been split that way, so a probe
-/// records the connection instruments only). The span is a client span named after the operation; its attributes are the endpoint, the transport, the device type, the session id, and on failure the outcome and the bounded
-/// <c>error.type</c>. A failed span has the status <see cref="ActivityStatusCode.Error"/> with the bounded error type as its description and one <c>exception</c> event that carries the sanitized type name only: never the
+/// records the connection instruments only). A <see cref="NetTillerOperation.Management"/> operation records the instruments of the typed operations besides. The span is a client span named after the operation; its attributes
+/// are the endpoint, the transport, the device type, the session id, the name and access of a typed operation, and on failure the outcome and the bounded <c>error.type</c>. A failed span has the status <see cref="ActivityStatusCode.Error"/> with the bounded error type as its description and one <c>exception</c> event that carries the sanitized type name only: never the
 /// message, the stack trace, a command, output or a credential. The attributes are set only when a listener asked for data.
 /// </para>
 /// <para>
@@ -84,6 +84,10 @@ internal sealed class NetTillerOperationScope : IDisposable
 			else
 			{
 				telemetry.Metrics.CommandStarted(_deviceType);
+				if (operation == NetTillerOperation.Management)
+				{
+					telemetry.Metrics.OperationStarted(context.TelemetryName ?? context.TransportName, context.Access);
+				}
 			}
 
 			if (logger is not null)
@@ -160,11 +164,12 @@ internal sealed class NetTillerOperationScope : IDisposable
 	}
 
 	/// <summary>Records that the operation failed.</summary>
-	/// <param name="exception">The failure. Its message, stack trace and data are never recorded.</param>
+	/// <param name="exception">The failure. Its stack trace and data are never recorded, and of its message only what <see cref="DeviceExceptionSanitizer"/> keeps, with the secrets masked.</param>
 	/// <param name="classifier">The classifiers of failures of the container, which give the error type of a failure that is not an exception of NetTiller, or <see langword="null"/> for none.</param>
+	/// <param name="secrets">What makes the masker of the secrets of the call, or <see langword="null"/> for none.</param>
 	/// <remarks>Only the first call to this method or to <see cref="Succeeded"/> has an effect.</remarks>
 	/// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
-	internal void Failed(Exception exception, IFailureClassifier? classifier = null)
+	internal void Failed(Exception exception, IFailureClassifier? classifier = null, Func<SecretMasker>? secrets = null)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
 
@@ -173,7 +178,7 @@ internal sealed class NetTillerOperationScope : IDisposable
 			return;
 		}
 
-		TryRecordFailure(exception, classifier);
+		TryRecordFailure(exception, classifier, secrets);
 	}
 
 	/// <inheritdoc/>
@@ -187,7 +192,7 @@ internal sealed class NetTillerOperationScope : IDisposable
 
 		if (Interlocked.Exchange(ref _finished, 1) == 0)
 		{
-			TryRecordFailure(new InvalidOperationException("The operation scope was disposed before the outcome of the operation was recorded."), classifier: null);
+			TryRecordFailure(new InvalidOperationException("The operation scope was disposed before the outcome of the operation was recorded."), classifier: null, secrets: null);
 		}
 
 		// Each step is guarded on its own: a listener that throws when the span stops must not leave the log scope open.
@@ -211,11 +216,11 @@ internal sealed class NetTillerOperationScope : IDisposable
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Telemetry must never fail the operation it observes.")]
-	private void TryRecordFailure(Exception exception, IFailureClassifier? classifier)
+	private void TryRecordFailure(Exception exception, IFailureClassifier? classifier, Func<SecretMasker>? secrets)
 	{
 		try
 		{
-			RecordFailure(exception, classifier);
+			RecordFailure(exception, classifier, secrets);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
@@ -223,12 +228,12 @@ internal sealed class NetTillerOperationScope : IDisposable
 		}
 	}
 
-	private void RecordFailure(Exception exception, IFailureClassifier? classifier)
+	private void RecordFailure(Exception exception, IFailureClassifier? classifier, Func<SecretMasker>? secrets)
 	{
 		TimeSpan elapsed = _telemetry.TimeProvider.GetElapsedTime(_startTimestamp);
 		string outcome = NetTillerTagValues.OutcomeOf(exception);
 		_telemetry.HealthCounters.NoteFailure(_context.CredentialDomain, outcome);
-		DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.Describe(exception, classifier);
+		DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.DescribeMasked(exception, classifier, secrets is null ? null : text => secrets().Mask(text));
 		string errorType = diagnostic.IsCanceled
 			? NetTillerTelemetryNames.ERROR_TYPE_CANCELED
 			: diagnostic.IsClassified
@@ -266,6 +271,12 @@ internal sealed class NetTillerOperationScope : IDisposable
 
 	private void RecordMetrics(string outcome, TimeSpan elapsed)
 	{
+		// The health of an endpoint protocol: only the scopes of the operation runner name one.
+		if (_context.EndpointProtocol is { } protocol)
+		{
+			_telemetry.HealthCounters.Protocols.Finished(protocol, _operation, outcome, _context.ConnectStepOfAnOperation);
+		}
+
 		if (_operation == NetTillerOperation.Connect)
 		{
 			_telemetry.Metrics.ConnectFinished(_deviceType, outcome, elapsed);
@@ -273,6 +284,10 @@ internal sealed class NetTillerOperationScope : IDisposable
 		else
 		{
 			_telemetry.Metrics.CommandFinished(_deviceType, outcome, elapsed);
+			if (_operation == NetTillerOperation.Management)
+			{
+				_telemetry.Metrics.OperationFinished(_context.TelemetryName ?? _context.TransportName, _context.Access, outcome, elapsed);
+			}
 		}
 	}
 
@@ -288,9 +303,15 @@ internal sealed class NetTillerOperationScope : IDisposable
 			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_SERVER_PORT, _context.Port);
 		}
 
-		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT, NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP);
+		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT, NetTillerTagValues.Transport(_context.NetworkTransport));
 		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTagValues.Protocol(_context.TelemetryName ?? _context.TransportName));
 		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_DEVICE_TYPE, _deviceType);
+		if (_operation == NetTillerOperation.Management)
+		{
+			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_OPERATION_NAME, NetTillerTagValues.OperationName(_context.OperationName));
+			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS, NetTillerTagValues.Access(_context.Access));
+		}
+
 		if (_context.SessionId is { } sessionId)
 		{
 			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_SESSION_ID, sessionId.ToString("N", CultureInfo.InvariantCulture));

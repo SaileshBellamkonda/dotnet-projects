@@ -6,19 +6,18 @@
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// Opens further SSH channels (a command, a subsystem, a TCP connection) as byte streams on the connection that a lease already holds: authenticated, host key pinned, and counted against the
+/// Opens further SSH channels (a command, a TCP connection) as byte streams on the connection that a lease already holds: authenticated, host key pinned, and counted against the
 /// device's connection slot.
 /// </summary>
 /// <remarks>
 /// <para>
 /// This is the seam between the wire protocol and the features that ride on it. The provider is implemented by the SSH package (<c>Protocol.Ssh</c>), which owns the SSH library; it is consumed
-/// by SCP file transfer, which runs <c>scp</c> as an exec channel, and by any feature that needs a subsystem channel, such as <c>netconf</c>. A consumer opens no connection of its own, so
+/// by SCP file transfer, which runs <c>scp</c> as an exec channel and by any feature that needs another channel on the same connection. A consumer opens no connection of its own, so
 /// there is one authentication, one host-key decision, and one slot per device. No type of an SSH library appears in this contract.
 /// </para>
 /// <para>
 /// A provider is obtained from a lease as a capability (<see cref="IDeviceCapabilityProvider{T}"/>), one instance per lease. It states what it can open in <see cref="Capabilities"/>:
-/// a library that cannot open a raw subsystem channel reports <see cref="SshChannelCapabilities.SupportsSubsystem"/> as <see langword="false"/>, and
-/// <see cref="OpenSubsystemAsync"/> then throws a <see cref="DeviceUnsupportedException"/> without touching the network. A kind the provider supports but cannot open right now because the
+/// a kind it does not support is reported as <see langword="false"/> there. A kind the provider supports but cannot open right now because the
 /// connection already carries <see cref="SshChannelCapabilities.MaxConcurrentChannels"/> channels fails at once with a <see cref="DeviceBusyException"/>; it never waits for a slot.
 /// </para>
 /// <para>
@@ -44,16 +43,6 @@ public interface ISshChannelProvider
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
 	/// </remarks>
 	ValueTask<ISshChannel> OpenExecAsync(string command, SshChannelOptions? options = null, CancellationToken cancellationToken = default);
-
-	/// <summary>Opens a channel to a subsystem of the SSH server.</summary>
-	/// <param name="subsystem">The name of the subsystem, for example <c>netconf</c>.</param>
-	/// <param name="options">The bounds of the channel, or <see langword="null"/> for the defaults.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the channel, with <see cref="SshChannelKind.Subsystem"/>.</returns>
-	/// <remarks>
-	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
-	/// </remarks>
-	ValueTask<ISshChannel> OpenSubsystemAsync(string subsystem, SshChannelOptions? options = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Opens a channel that carries a TCP connection from the device to a host and port on the device's side of the network.</summary>
 	/// <param name="host">The host name or address, as the device resolves it.</param>

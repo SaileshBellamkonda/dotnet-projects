@@ -34,8 +34,8 @@ All five options are required. SMS uses the API key and secret; voice uses the a
 
 - Numbers must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
 - `SendSmsAsync` returns `null` when Vonage does not accept the message.
-- `GetSmsStatusAsync` always throws `NotSupportedException`: Vonage reports SMS delivery only through its
-  delivery-receipt webhook. `GetPhoneCallStatusAsync` works.
+- Vonage registers no `IOpsRotaPlusSmsStatusService`: it reports SMS delivery only through its delivery-receipt
+  webhook, so there is no status lookup to call. `GetPhoneCallStatusAsync` works.
 
 Without a service key, the first SMS provider and the first phone provider registered win.
 

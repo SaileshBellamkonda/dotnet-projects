@@ -53,10 +53,14 @@ public sealed class DatabaseOptions
 	/// </remarks>
 	public bool ParseDateParameters { get; set; } = true;
 
+	/// <summary>The most rows a query returns when the host does not set <see cref="MaxRows"/>.</summary>
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+	public const int DEFAULT_MAX_ROWS = 10_000;
+
 	/// <summary>
 	/// Gets or sets the largest number of rows a query may return.
 	/// </summary>
-	/// <value>The row limit, at least 1, or <see langword="null"/> (the default) for no limit.</value>
+	/// <value>The row limit, at least 1, or <see langword="null"/> for no limit. Defaults to <see cref="DEFAULT_MAX_ROWS"/> (10000); set <see langword="null"/> to remove the bound.</value>
 	/// <remarks>
 	/// <para>
 	/// A query buffers its whole result in memory, and that result becomes part of the orchestration history, so a query that can return many rows should have a bound. The activity reads one row past the limit to detect a larger result and then fails with a task failure that names this option and the limit; it never returns a truncated result. The command has run by then, so a statement that changes data and returns rows keeps its effect.
@@ -65,5 +69,5 @@ public sealed class DatabaseOptions
 	/// The limit applies to the query activity only. A value below 1 is refused with an <see cref="ArgumentOutOfRangeException"/> when the activities are created.
 	/// </para>
 	/// </remarks>
-	public int? MaxRows { get; set; }
+	public int? MaxRows { get; set; } = DEFAULT_MAX_ROWS;
 }

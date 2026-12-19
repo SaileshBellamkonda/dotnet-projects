@@ -46,7 +46,6 @@ public sealed partial class TranscriptReaderTests
 	[Theory]
 	[InlineData(true, "linux", "cli")]
 	[InlineData(false, "junos", "cli")]
-	[InlineData(false, "linux", "rpc")]
 	public async Task ReadFilesAsync_WithHeadersThatDisagree_IsRefused(bool secondHeaderIsAnotherSession, string secondDeviceType, string secondKind)
 	{
 		// Arrange

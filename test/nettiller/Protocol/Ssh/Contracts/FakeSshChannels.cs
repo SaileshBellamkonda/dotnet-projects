@@ -27,13 +27,6 @@ internal sealed class FakeSshChannelProvider(SshChannelCapabilities capabilities
 	}
 
 	/// <inheritdoc/>
-	public ValueTask<ISshChannel> OpenSubsystemAsync(string subsystem, SshChannelOptions? options = null, CancellationToken cancellationToken = default)
-	{
-		ArgumentNullException.ThrowIfNull(subsystem);
-		return Open(SshChannelKind.Subsystem, options, cancellationToken);
-	}
-
-	/// <inheritdoc/>
 	public ValueTask<ISshChannel> OpenDirectTcpIpAsync(string host, int port, SshChannelOptions? options = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(host);

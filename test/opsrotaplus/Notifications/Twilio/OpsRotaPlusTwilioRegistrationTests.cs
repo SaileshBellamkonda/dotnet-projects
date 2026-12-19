@@ -38,6 +38,7 @@ public sealed class OpsRotaPlusTwilioRegistrationTests
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		AssertRegistration<IOpsRotaPlusSmsNotificationService>(services, provider, serviceKey);
+		AssertRegistration<IOpsRotaPlusSmsStatusService>(services, provider, serviceKey);
 		AssertRegistration<IOpsRotaPlusPhoneCallNotificationService>(services, provider, serviceKey);
 
 		ServiceDescriptor client = Assert.Single(services, static descriptor => descriptor.ServiceKey is OpsRotaPlusTwilioServiceCollectionExtensions.ClientKey);
@@ -46,6 +47,33 @@ public sealed class OpsRotaPlusTwilioRegistrationTests
 		// A client of the consumer's is taken only when it is named; an unkeyed one is left alone.
 		Assert.Equal(twilioServiceKey is null ? "ACplaceholder" : "ACcallers", accountSid);
 		Assert.Equal(twilioServiceKey is null ? 0 : 1, resolved);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("tenant")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void AddOpsRotaPlusTwilio_WhenAnotherSendServiceWasRegisteredFirst_RegistersNoStatusService(string? serviceKey)
+	{
+		ServiceCollection services = new();
+		if (serviceKey is null)
+		{
+			services.AddSingleton<IOpsRotaPlusSmsNotificationService>(new OtherVendorSmsService());
+		}
+		else
+		{
+			services.AddKeyedSingleton<IOpsRotaPlusSmsNotificationService>(serviceKey, new OtherVendorSmsService());
+		}
+
+		services.AddOpsRotaPlusTwilio(serviceKey);
+
+		Assert.DoesNotContain(services, static descriptor => descriptor.ServiceType == typeof(IOpsRotaPlusSmsStatusService));
+	}
+
+	/// <summary>A send service of another vendor, which has no status lookup.</summary>
+	private sealed class OtherVendorSmsService : IOpsRotaPlusSmsNotificationService
+	{
+		public Task<string?> SendSmsAsync(string phoneNumber, string message, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
 	}
 
 	/// <summary>Asserts that the singleton service of the key is registered once and resolves.</summary>

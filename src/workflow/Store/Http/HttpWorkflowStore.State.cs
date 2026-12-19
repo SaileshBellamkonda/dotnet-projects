@@ -11,7 +11,7 @@ internal sealed partial class HttpWorkflowStore
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// A <c>404</c> here means "no such instance or execution," per this member's own contract — never translated
+	/// A <c>404</c> here means "no such instance or execution," per this member's own contract; never translated
 	/// into <see cref="HubNotFoundException"/>. The store-plane route answers an identical bare <c>404</c> for an
 	/// unknown hub, which this single-hub-bound client cannot distinguish from "not found" on a read route (the
 	/// local providers this interface also describes have the same limitation: a store already bound to one hub

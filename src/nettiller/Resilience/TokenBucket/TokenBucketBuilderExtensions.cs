@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the verbs register the experimental settings of the buckets of protocols
+
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.NetTiller.Resilience.TokenBucket;
@@ -58,6 +60,7 @@ public static class TokenBucketBuilderExtensions
 	/// <para>
 	/// <b>Options.</b> The options (<see cref="TokenBucketOptions"/>) are the options without a name. <see cref="UpdateTokenBucket"/> changes them from code, and a host can bind them from configuration with <c>services.Configure&lt;TokenBucketOptions&gt;(section)</c>; the verb
 	/// binds no section itself, so it does not need <c>IConfiguration</c>. They are validated when the host starts, and when the guard is first used if the host does not start: an invalid value fails with a message that names the option and its limits and never the value.
+	/// The buckets of endpoint protocols have options of their own (<c>TokenBucketProtocolOptions</c>, which is experimental), registered and validated the same way, which a host sets with <c>services.Configure</c>.
 	/// </para>
 	/// <para>
 	/// <b>Position.</b> The guard is registered where this call is made, so it is asked after the guards that were added before and before those that are added later. The bucket has no priority of its own.
@@ -124,41 +127,31 @@ public static class TokenBucketBuilderExtensions
 	/// <param name="services">The service collection of the container.</param>
 	internal static void RegisterBucket(IServiceCollection services)
 	{
-		if (FindRegistrations(services) is not null)
+		if (FeatureRegistrations.Find<BucketRegistrations>(services) is not null)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.AddOptions<TokenBucketOptions>().ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketOptions>, TokenBucketOptionsValidator>());
-		services.AddSingleton<IConnectionGuard>(static provider => new TokenBucketGuard(
-			provider.GetRequiredService<IOptions<TokenBucketOptions>>().Value,
-			provider.GetService<TimeProvider>() ?? TimeProvider.System,
-			CreateCounter(provider.GetService<NetTillerTelemetry>()),
-			provider.GetService<ILogger<TokenBucketGuard>>()));
-
 		BucketRegistrations registrations = new();
-		Record(services, start, registrations);
+		registrations.Record(services, static added =>
+		{
+			_ = added.AddOptions<TokenBucketOptions>().ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketOptions>, TokenBucketOptionsValidator>());
+			_ = added.AddOptions<TokenBucketProtocolOptions>().ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketProtocolOptions>, TokenBucketProtocolOptionsValidator>());
+			added.AddSingleton<IConnectionGuard>(static provider => new TokenBucketGuard(
+				provider.GetRequiredService<IOptions<TokenBucketOptions>>().Value,
+				provider.GetService<TimeProvider>() ?? TimeProvider.System,
+				CreateCounter(provider.GetService<NetTillerTelemetry>()),
+				provider.GetService<ILogger<TokenBucketGuard>>(),
+				provider.GetRequiredService<IOptions<TokenBucketProtocolOptions>>().Value));
+		});
 		services.AddSingleton(registrations);
 	}
 
 	/// <summary>Removes the registrations that <see cref="RegisterBucket"/> and <see cref="ConfigureOptions"/> made and the record of them, and nothing else.</summary>
 	/// <param name="services">The service collection of the container.</param>
-	internal static void UnregisterBucket(IServiceCollection services)
-	{
-		if (FindRegistrations(services) is not { } registrations)
-		{
-			return;
-		}
-
-		foreach (ServiceDescriptor descriptor in registrations.Descriptors)
-		{
-			_ = services.Remove(descriptor);
-		}
-
-		_ = services.Remove(services.First(static descriptor => descriptor.ServiceType == typeof(BucketRegistrations)));
-	}
+	internal static void UnregisterBucket(IServiceCollection services) => _ = FeatureRegistrations.Remove<BucketRegistrations>(services);
 
 	// The counter of refusals lives on the meter of NetTiller, next to the instruments of the engine, and is created from the declaration of the package (the one place that names it); a container without the telemetry of NetTiller counts nothing.
 	private static Counter<long>? CreateCounter(NetTillerTelemetry? telemetry) =>
@@ -168,29 +161,11 @@ public static class TokenBucketBuilderExtensions
 	private static void ConfigureOptions(IServiceCollection services, Action<TokenBucketOptions> configure)
 	{
 		// Nothing reads a change of the options when this package did not add the bucket (another package holds the key of the item): the change would be a registration that no removal takes out.
-		if (FindRegistrations(services) is not { } registrations)
+		if (FeatureRegistrations.Find<BucketRegistrations>(services) is not { } registrations)
 		{
 			return;
 		}
 
-		int start = services.Count;
-		_ = services.Configure(configure);
-		Record(services, start, registrations);
+		registrations.Record(services, added => added.Configure(configure));
 	}
-
-	// What the registrations added to the collection after position start, except the registrations that every package shares and registers once: the open generic services of the options and the startup validator.
-	private static void Record(IServiceCollection services, int start, BucketRegistrations registrations)
-	{
-		for (int index = start; index < services.Count; index++)
-		{
-			ServiceDescriptor descriptor = services[index];
-			if (!descriptor.ServiceType.IsGenericTypeDefinition && descriptor.ServiceType != typeof(IStartupValidator))
-			{
-				registrations.Descriptors.Add(descriptor);
-			}
-		}
-	}
-
-	private static BucketRegistrations? FindRegistrations(IServiceCollection services) =>
-		services.FirstOrDefault(static descriptor => descriptor.ServiceType == typeof(BucketRegistrations))?.ImplementationInstance as BucketRegistrations;
 }

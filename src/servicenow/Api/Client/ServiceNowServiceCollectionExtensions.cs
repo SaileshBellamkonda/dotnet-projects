@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+
 using GoldBull.ServiceNow.Api.Client.Internal;
 
 namespace GoldBull.ServiceNow.Api.Client;
@@ -107,45 +108,8 @@ public static class ServiceNowServiceCollectionExtensions
 		string? httpClientName = null,
 		RefitSettings? settings = null)
 	{
-		// Validate serviceKey
-		ArgumentException.ThrowIfNullOrWhiteSpace(serviceKey);
-
-		// Use serviceKey as default HttpClient name if not provided
-		if (string.IsNullOrWhiteSpace(httpClientName))
-		{
-			httpClientName = serviceKey;
-		}
-
-		serviceDescriptors.TryAddKeyedTransient<ServiceNowTransformingHandler>(serviceKey);
-
-		serviceDescriptors.Configure<HttpClientFactoryOptions>(httpClientName,
-			options => options.HttpMessageHandlerBuilderActions.Add(b =>
-			{
-				if (!b.AdditionalHandlers.Any(h => h.GetType() == typeof(ServiceNowTransformingHandler)))
-				{
-					b.AdditionalHandlers.Add(b.Services.GetRequiredKeyedService<ServiceNowTransformingHandler>(serviceKey));
-				}
-			}));
-
-		// Retry transient failures on the named HttpClient, installed once per client name even when several of these
-		// registrations share it (rules and options: ServiceNowHttpRetry)
-		ServiceNowHttpRetry.Add(serviceDescriptors, httpClientName);
-
-		// Refit builds no JSON type metadata by itself, and this library uses no reflection
-		RefitSettings clientSettings = settings ?? CreateDefaultSettings();
-
-		// Register a keyed, transient ServiceNow API client
-		serviceDescriptors.TryAddKeyedTransient(serviceKey, (provider, _) =>
-		{
-			// Get IHttpClientFactory from DI
-			IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-			// Create HttpClient for this key/name
-			HttpClient httpClient = httpClientFactory.CreateClient(httpClientName);
-			// Create Refit client
-			return RestService.ForGenerated<IServiceNowApiClient>(httpClient, clientSettings);
-		});
-
-		return serviceDescriptors;
+		return AddClient(serviceDescriptors, serviceKey, httpClientName, settings,
+			static (httpClient, clientSettings) => RestService.ForGenerated<IServiceNowApiClient>(httpClient, clientSettings), transform: true);
 	}
 
 	/// <summary>
@@ -179,45 +143,8 @@ public static class ServiceNowServiceCollectionExtensions
 		string? httpClientName = null,
 		RefitSettings? settings = null)
 	{
-		// Validate serviceKey
-		ArgumentException.ThrowIfNullOrWhiteSpace(serviceKey);
-
-		// Use serviceKey as default HttpClient name if not provided
-		if (string.IsNullOrWhiteSpace(httpClientName))
-		{
-			httpClientName = serviceKey;
-		}
-
-		serviceDescriptors.TryAddKeyedTransient<ServiceNowTransformingHandler>(serviceKey);
-
-		serviceDescriptors.Configure<HttpClientFactoryOptions>(httpClientName,
-			options => options.HttpMessageHandlerBuilderActions.Add(b =>
-			{
-				if (!b.AdditionalHandlers.Any(h => h.GetType() == typeof(ServiceNowTransformingHandler)))
-				{
-					b.AdditionalHandlers.Add(b.Services.GetRequiredKeyedService<ServiceNowTransformingHandler>(serviceKey));
-				}
-			}));
-
-		// Retry transient failures on the named HttpClient, installed once per client name even when several of these
-		// registrations share it (rules and options: ServiceNowHttpRetry)
-		ServiceNowHttpRetry.Add(serviceDescriptors, httpClientName);
-
-		// Refit builds no JSON type metadata by itself, and this library uses no reflection
-		RefitSettings clientSettings = settings ?? CreateDefaultSettings();
-
-		// Register a keyed, transient ServiceNow Attachment API client
-		serviceDescriptors.TryAddKeyedTransient(serviceKey, (provider, _) =>
-		{
-			// Get IHttpClientFactory from DI
-			IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-			// Create HttpClient for this key/name
-			HttpClient httpClient = httpClientFactory.CreateClient(httpClientName);
-			// Create Refit client
-			return RestService.ForGenerated<IServiceNowAttachmentApiClient>(httpClient, clientSettings);
-		});
-
-		return serviceDescriptors;
+		return AddClient(serviceDescriptors, serviceKey, httpClientName, settings,
+			static (httpClient, clientSettings) => RestService.ForGenerated<IServiceNowAttachmentApiClient>(httpClient, clientSettings), transform: true);
 	}
 
 	/// <summary>
@@ -275,45 +202,8 @@ public static class ServiceNowServiceCollectionExtensions
 		string? httpClientName = null,
 		RefitSettings? settings = null)
 	{
-		// Validate serviceKey
-		ArgumentException.ThrowIfNullOrWhiteSpace(serviceKey);
-
-		// Use serviceKey as default HttpClient name if not provided
-		if (string.IsNullOrWhiteSpace(httpClientName))
-		{
-			httpClientName = serviceKey;
-		}
-
-		serviceDescriptors.TryAddKeyedTransient<ServiceNowTransformingHandler>(serviceKey);
-
-		serviceDescriptors.Configure<HttpClientFactoryOptions>(httpClientName,
-			options => options.HttpMessageHandlerBuilderActions.Add(b =>
-			{
-				if (!b.AdditionalHandlers.Any(h => h.GetType() == typeof(ServiceNowTransformingHandler)))
-				{
-					b.AdditionalHandlers.Add(b.Services.GetRequiredKeyedService<ServiceNowTransformingHandler>(serviceKey));
-				}
-			}));
-
-		// Retry transient failures on the named HttpClient, installed once per client name even when several of these
-		// registrations share it (rules and options: ServiceNowHttpRetry)
-		ServiceNowHttpRetry.Add(serviceDescriptors, httpClientName);
-
-		// Refit builds no JSON type metadata by itself, and this library uses no reflection
-		RefitSettings clientSettings = settings ?? CreateDefaultSettings();
-
-		// Register a keyed, transient ServiceNow Table API client
-		serviceDescriptors.TryAddKeyedTransient(serviceKey, (provider, _) =>
-		{
-			// Get IHttpClientFactory from DI
-			IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-			// Create HttpClient for this key/name
-			HttpClient httpClient = httpClientFactory.CreateClient(httpClientName);
-			// Create Refit client
-			return RestService.ForGenerated<IServiceNowTableApiClient>(httpClient, clientSettings);
-		});
-
-		return serviceDescriptors;
+		return AddClient(serviceDescriptors, serviceKey, httpClientName, settings,
+			static (httpClient, clientSettings) => RestService.ForGenerated<IServiceNowTableApiClient>(httpClient, clientSettings), transform: true);
 	}
 
 	/// <summary>
@@ -374,13 +264,49 @@ public static class ServiceNowServiceCollectionExtensions
 		string? httpClientName = null,
 		RefitSettings? settings = null)
 	{
-		// Validate serviceKey
+		return AddClient(serviceDescriptors, serviceKey, httpClientName, settings,
+			static (httpClient, clientSettings) => RestService.ForGenerated<IServiceNowImportApiClient>(httpClient, clientSettings), transform: false);
+	}
+
+	/// <summary>Registers one Refit client of the ServiceNow API as a keyed, transient service.</summary>
+	/// <typeparam name="TClient">The client interface.</typeparam>
+	/// <param name="serviceDescriptors">The service collection.</param>
+	/// <param name="serviceKey">The key of the client.</param>
+	/// <param name="httpClientName">The name of the <see cref="HttpClient"/>, or <see langword="null"/> or white space for <paramref name="serviceKey"/>.</param>
+	/// <param name="settings">The Refit settings, or <see langword="null"/> for the default ones.</param>
+	/// <param name="create">Creates the client. The Refit source generator needs the interface at the call site, so each caller passes it.</param>
+	/// <param name="transform">Whether the requests of the client go through <see cref="ServiceNowTransformingHandler"/>.</param>
+	/// <returns><paramref name="serviceDescriptors"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="serviceKey"/> is <see langword="null"/> or white space.</exception>
+	private static IServiceCollection AddClient<TClient>(
+		IServiceCollection serviceDescriptors,
+		string serviceKey,
+		string? httpClientName,
+		RefitSettings? settings,
+		Func<HttpClient, RefitSettings, TClient> create,
+		bool transform)
+		where TClient : class
+	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(serviceKey);
 
 		// Use serviceKey as default HttpClient name if not provided
 		if (string.IsNullOrWhiteSpace(httpClientName))
 		{
 			httpClientName = serviceKey;
+		}
+
+		if (transform)
+		{
+			serviceDescriptors.TryAddKeyedTransient<ServiceNowTransformingHandler>(serviceKey);
+
+			serviceDescriptors.Configure<HttpClientFactoryOptions>(httpClientName,
+				options => options.HttpMessageHandlerBuilderActions.Add(b =>
+				{
+					if (!b.AdditionalHandlers.Any(h => h.GetType() == typeof(ServiceNowTransformingHandler)))
+					{
+						b.AdditionalHandlers.Add(b.Services.GetRequiredKeyedService<ServiceNowTransformingHandler>(serviceKey));
+					}
+				}));
 		}
 
 		// Retry transient failures on the named HttpClient, installed once per client name even when several of these
@@ -390,16 +316,8 @@ public static class ServiceNowServiceCollectionExtensions
 		// Refit builds no JSON type metadata by itself, and this library uses no reflection
 		RefitSettings clientSettings = settings ?? CreateDefaultSettings();
 
-		// Register a keyed, transient ServiceNow Import API client
 		serviceDescriptors.TryAddKeyedTransient(serviceKey, (provider, _) =>
-		{
-			// Get IHttpClientFactory from DI
-			IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-			// Create HttpClient for this key/name
-			HttpClient httpClient = httpClientFactory.CreateClient(httpClientName);
-			// Create Refit client
-			return RestService.ForGenerated<IServiceNowImportApiClient>(httpClient, clientSettings);
-		});
+			create(provider.GetRequiredService<IHttpClientFactory>().CreateClient(httpClientName), clientSettings));
 
 		return serviceDescriptors;
 	}

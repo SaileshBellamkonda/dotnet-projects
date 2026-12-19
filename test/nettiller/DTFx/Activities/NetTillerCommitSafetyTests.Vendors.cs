@@ -47,7 +47,7 @@ public sealed partial class NetTillerCommitSafetyTests
 	}
 
 	/// <summary>
-	/// Verifies when the session is asked, by a dry run of the send with the save, whether the save could follow: only for a send that commits and requires it. The lines themselves are then sent as before.
+	/// Verifies when the session is asked, by a dry run of the send with the save, whether the save could follow: only for a send that commits and requires it. The lines themselves are then sent normally.
 	/// </summary>
 	/// <param name="deviceType">The device type.</param>
 	/// <param name="options">The options of the send.</param>
@@ -59,7 +59,7 @@ public sealed partial class NetTillerCommitSafetyTests
 	[InlineData("vyos", DeviceConfigOptions.CommitAfter | DeviceConfigOptions.StayInConfigMode, true, 2)]
 	[InlineData("cisco_xr", DeviceConfigOptions.CommitAfter, false, 1)]
 	[InlineData("cisco_ios", DeviceConfigOptions.None, true, 1)]
-	[InlineData("linux", DeviceConfigOptions.None, true, 1)]
+	[InlineData("linux", DeviceConfigOptions.NoDefaultErrorPattern, true, 1)]
 	public async Task SendConfigV2Async_AsksTheSessionOnlyForACommittingSendThatRequiresASave(string deviceType, DeviceConfigOptions options, bool required, int sends)
 	{
 		// Arrange

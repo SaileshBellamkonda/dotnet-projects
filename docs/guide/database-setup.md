@@ -14,6 +14,7 @@ order:
 2. logging/     → Requires: core/
 3. opsrotaplus/ → Requires: core/
 4. workflow/    → Requires: core/
+5. nettiller/   → Requires: core/
 ```
 
 A script is named `nnnnn-<slug>.pgsql`: `00001-baseline.pgsql` creates the schema, and a later change is the next number.
@@ -38,6 +39,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/0000
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -57,6 +59,7 @@ SELECT core.get_version();
 SELECT logging.get_version();
 SELECT opsrotaplus.get_version();
 SELECT workflow.get_version();
+SELECT nettiller.get_version();
 ```
 
 A script runs only on a schema at the previous number or at its own. It checks this before its first change and stops
@@ -69,10 +72,8 @@ with one of these SQLSTATEs:
 
 ## Upgrading
 
-Until the stable 3.0.0 is published a baseline script may still change without a new number, so a database built from a
-prerelease is rebuilt, not upgraded: create a new database and run the scripts on it. Over an old database the workflow
-script can, for example, stop with `ERROR:  column "is_entity" of relation "workflow.executions" does not exist`. From
-3.0.0 a published script no longer changes, and a change comes as a new numbered script.
+A published script never changes. A change comes as a new numbered script, so the steps below (read the version, run the
+files numbered above it) are the whole upgrade.
 
 To upgrade, take the scripts of the new package version and, for `core` first and then each schema that you use:
 
@@ -85,7 +86,8 @@ a second time.
 
 ## Startup check
 
-Each PostgreSQL store checks the version of its schema when the host starts, before any hosted service starts:
+Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
+starts. The NetTiller lease store is not one of them: it [checks on first use](#the-nettiller-lease-store).
 
 | Registration | Schema checked |
 |---|---|
@@ -103,7 +105,7 @@ The 'workflow' schema of the PostgreSQL database is at version 0; the workflow s
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To
 fix it, run the scripts of `core/` and then of the named schema that are numbered above what each schema reports (every
-script where it reports none), as under [Upgrading](#upgrading). A database built from a prerelease is rebuilt instead.
+script where it reports none), as under [Upgrading](#upgrading).
 
 A database that cannot be asked does not stop the start: when it is unreachable, the login fails or a
 [grant](#routine-privileges) is missing, the host logs the warning `The version of the <schema> schema could not be read,
@@ -114,6 +116,50 @@ that is shorter than that cancels the start instead.
 Only a process with a generic host runs the check. One that builds a service provider and uses a store directly is not
 checked.
 
+### The NetTiller lease store
+
+`UsePostgreSqlLeaseStore` checks nothing when the host starts. The first call of the store reads
+`nettiller.get_version()` and throws a `DeviceLeaseStoreException` when the schema or that function does not exist, or
+when the version is older than the store needs. The message names the `core` and `nettiller` scripts to run and this
+page.
+
+The lease coordinator between the client and the store does not pass that message on. A request for a device reports only
+`The lease store could not be reached, so no lease was granted.`, and a request that only reads goes on under the limit of
+its own process. To see the reason, or to fail the start of a host whose database is not ready, call
+`EnsureSchemaAsync`:
+
+```csharp
+var store = (PostgreSqlLeaseStore)app.Services.GetRequiredService<IDeviceLeaseStore>();
+await store.EnsureSchemaAsync();
+```
+
+### Schema health checks
+
+The OpsRotaPlus and LogMgmt stores offer the same version test as an ASP.NET Core health check, to run while the host is
+up. No store registration adds it.
+
+```csharp
+builder.Services.AddHealthChecks()
+    .AddOpsRotaPlusHealthChecks("opsrotaplus-database")
+    .AddLogMgmtHealthChecks("logging-database", serviceKey: "logs", "ready");
+```
+
+The first argument names the check, `serviceKey` names a keyed `NpgsqlDataSource`, and the arguments after it are the
+check's tags. The result is healthy when the schema is at the required version or above. Otherwise it has the
+registration's `FailureStatus`, which is `Unhealthy` for these two methods.
+
+| Data key | Holds |
+|---|---|
+| `schema` | the schema asked, `opsrotaplus` or `logging` |
+| `required` | the version the store needs |
+| `version` | the version found; 0 when the schema or its `get_version()` does not exist |
+
+When the database cannot be asked, the result has no `version`.
+
+> [!CAUTION]
+> That result carries the exception, which can name the server. Do not write health check exceptions into a response that
+> untrusted callers can read.
+
 ## Scripts in the packages
 
 | Package | Script folders, in the order to run them |
@@ -121,6 +167,7 @@ checked.
 | `GoldBull.Workflow.Store.PostgreSQL` | `core/`, `workflow/` |
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
+| `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
 
 Installing a package adds nothing to your project or your build output. After a restore the files are in the global
 packages folder (`dotnet nuget locals global-packages --list` names it):
@@ -147,7 +194,7 @@ automation rules return at most 100,000 rows, and throw `InvalidOperationExcepti
 
 PostgreSQL makes a routine executable by every role (`PUBLIC`) when it is created, and a `SECURITY DEFINER` routine runs
 with the rights of its owner. The scripts therefore revoke `EXECUTE` from `PUBLIC` on every `SECURITY DEFINER` routine
-of their schema, the `get_version()` functions included, and grant it to no one. The objects of all four schemas belong to
+of their schema, the `get_version()` functions included, and grant it to no one. The objects of all five schemas belong to
 `goldbull_owner`, and so do the monthly partitions the `workflow` and `logging` routines create. Any other role, the
 application's own role included, needs an explicit grant:
 
@@ -189,6 +236,20 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotapl
 
 The trigger that checks the target of an escalation runs as the writing role, which is why `SELECT` on `core.groups` and
 `opsrotaplus.assignment_groups` is part of this set even for a role that only writes escalation matrices.
+
+A role that uses the NetTiller lease store needs `USAGE` on the `nettiller` schema and `EXECUTE` on the four routines the
+store calls. It needs no right on the table, and none on `core`:
+
+```sql
+GRANT USAGE ON SCHEMA nettiller TO app_role;
+GRANT EXECUTE ON FUNCTION nettiller.get_version(),
+    nettiller.fn_try_acquire_lease(TEXT, INTEGER, INTEGER, BIGINT),
+    nettiller.fn_renew_lease(TEXT, BIGINT) TO app_role;
+GRANT EXECUTE ON PROCEDURE nettiller.sp_release_lease(TEXT, BIGINT) TO app_role;
+```
+
+The store does not call `nettiller.fn_purge_expired_leases()`, which removes the lapsed rows of keys that are not claimed
+again. To schedule that housekeeping, grant `EXECUTE` on it to the role that runs it.
 
 Grant the narrowest set the application needs. The routines of a schema that a later script creates are not covered by a
 grant that ran earlier: grant again after each script.
@@ -242,7 +303,7 @@ round reports the refusal and the expired partitions stay.
 
 ## Audit actor
 
-`created_by` and `updated_by` of the `core`, `logging` and `opsrotaplus` tables, and `updated_by` wherever an audit trigger sets it, name
+`created_by` and `updated_by` of the `core`, `logging`, `nettiller` and `opsrotaplus` tables, and `updated_by` wherever an audit trigger sets it, name
 the first of these that is set: the `app.user` setting, the connection's `Application Name`, the database login. To record
 the end user, set `app.user` in the transaction that writes (`SET app.user` is a syntax error, because `user` is a reserved
 word):

@@ -44,6 +44,19 @@ internal static partial class NetTillerLog
 	[LoggerMessage(NetTillerLogEvents.Lease.LEASE_RELEASE_FAILED, LogLevel.Warning, "The release of a device lease failed, so its slots lapse by their time-to-live. ExceptionType={ExceptionType}.", EventName = "LeaseReleaseFailed")]
 	internal static partial void LeaseReleaseFailed(ILogger logger, string exceptionType);
 
+	/// <summary>Logs that an endpoint protocol carried on a channel was given none.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="protocol">The key of the endpoint protocol.</param>
+	/// <param name="deviceType">The bounded device type.</param>
+	[LoggerMessage(NetTillerLogEvents.Lease.ENDPOINT_CHANNEL_UNAVAILABLE, LogLevel.Warning, "An endpoint protocol is carried on a channel, and the session protocol of its credential domain offers none, so its connect step got no channel. Protocol={Protocol}, DeviceType={DeviceType}.", EventName = "EndpointChannelUnavailable")]
+	internal static partial void EndpointChannelUnavailable(ILogger logger, string protocol, string deviceType);
+
+	/// <summary>Logs that a host is leased under two identities because no device key ties them together.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="host">The host.</param>
+	[LoggerMessage(NetTillerLogEvents.Lease.DEVICE_UNDER_TWO_IDENTITIES, LogLevel.Warning, "A host is leased under more than one identity, so its slots, circuit breaker and lockout count it as separate devices. Set DeviceTarget.DeviceKey for a device that is reached by more than one protocol. Host={Host}.", EventName = "DeviceUnderTwoIdentities")]
+	internal static partial void DeviceUnderTwoIdentities(ILogger logger, string host);
+
 	/// <summary>Logs that a capability provider failed while a lease asked it for a facility.</summary>
 	/// <param name="logger">The logger.</param>
 	/// <param name="deviceType">The device type (bounded).</param>

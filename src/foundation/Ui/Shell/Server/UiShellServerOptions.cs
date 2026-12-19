@@ -45,7 +45,11 @@ public sealed class UiShellServerOptions
 	/// Gets or sets how often an open Blazor Server circuit checks that its sign-in still exists.
 	/// </summary>
 	/// <value>A positive duration; one minute by default.</value>
-	/// <remarks>A sign-in that this server ends turns its circuits anonymous at once; the check is a second line.</remarks>
+	/// <remarks>
+	/// A sign-in that this server ends turns its circuits anonymous at once; the check is a second line. With a session
+	/// persistence the interval is also how often a node writes the use of a sign-in and compares it with what the other nodes
+	/// wrote, so a sign-in that another node ended stops here within this interval.
+	/// </remarks>
 	public TimeSpan SessionRevalidationInterval { get; set; } = TimeSpan.FromMinutes(1);
 
 	/// <summary>

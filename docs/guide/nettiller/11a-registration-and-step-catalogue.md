@@ -31,7 +31,7 @@ services.AddWorkflowWorker(worker =>
 | Overload | Binds options? |
 |---|---|
 | `AddNetTillerSteps(string? serviceKey = null)` | No. The host configures `NetTillerOptions` and `NetTillerStepOptions` under the name of the service key (unnamed without one), for example with `AddNetTiller("NetTiller")` plus `AddOptions<NetTillerStepOptions>().BindConfiguration("NetTiller:Steps")`; a keyed domain names the options instance, `AddOptions<NetTillerStepOptions>(key)`. |
-| `AddNetTillerSteps(string configurationSectionName, string? serviceKey = null, bool validateOptionsOnStart = false)` | Yes. `NetTillerOptions` from `<section>` (through the Core registration, exactly like `AddNetTiller(section, serviceKey, validate)`) and `NetTillerStepOptions` from `<section>:Steps`, both under the name of the service key. `validateOptionsOnStart` validates both on start (`ValidateOnStart`: a host that runs it, the Generic Host does, fails to start with an `OptionsValidationException` that lists every problem of the invalid options type, or with an `AggregateException` that holds one such exception for each when both are invalid; without it the first resolve of a step fails). |
+| `AddNetTillerSteps(string configurationSectionName, string? serviceKey = null, bool validateOptionsOnStart = false)` | Yes. `NetTillerOptions` from `<section>` (through the Core registration, exactly like `AddNetTiller(section, serviceKey, validate)`) and `NetTillerStepOptions` from `<section>:Steps`, both under the name of the service key. `validateOptionsOnStart` validates both on start (`ValidateOnStart`). A host that runs it (the Generic Host does) then fails to start with an `OptionsValidationException` that lists every problem of the invalid options type, or with an `AggregateException` that holds one such exception for each when both are invalid. Without it the first resolve of a step fails. |
 
 **The positional-string trap.** A single string argument, `AddNetTillerSteps("NetTiller")`, binds to the first
 overload and means `serviceKey: "NetTiller"`, **not** a configuration section. To bind a section, name the argument:
@@ -270,8 +270,11 @@ Behaviour worth knowing:
   that predates the member ignores it.
 - **Rejection detection.** A rejected line is detected by default: without a request `ErrorPattern`, Core applies the
   device type driver's own default pattern (most vendor drivers have one; four platform families whose replies
-  cannot be bound reliably still have none: `linux`, `generic`, `generic_termserver`, `terminal_server`). Set
-  `NoDefaultErrorPattern` on `Options` to detect rejections only through a request `ErrorPattern`. The flag applies to
+  cannot be bound reliably have none: `linux`, `generic`, `generic_termserver`, `terminal_server`). A send with lines to
+  one of those four that has neither a request `ErrorPattern` nor `NoDefaultErrorPattern` is refused as `[NT:Unsupported]`
+  before anything is written ([section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)
+  shows the pattern and the opt-out). Set `NoDefaultErrorPattern` on `Options` to detect rejections only through a
+  request `ErrorPattern`, or on those four platforms to accept that none is detected. The flag applies to
   the in-session rollback too. `ConfigChangeV2` (the fleet push, [section 12](12a-catalogue-replay-and-push-flow.md#12-workflows)) has its own
   `NoDefaultErrorPattern` property with the same effect on both the apply and the rollback.
 - **Redacted command output.** On a domain with `NetTillerOptions.RedactCommandOutput`
@@ -347,12 +350,24 @@ Behaviour worth knowing:
     conservative one: no count is reported, the lines before the rejected one count as accepted, the rollback runs
     (without a commit, so it is never reported as rolled back) and the failure is partial. The zero is inferred from
     what the platform does with an uncommitted candidate, not confirmed against the device the way a Junos discard is.
-    Only a rejection that carries neither value (a returned error pattern, the refusal of a commit or a save, which
-    comes after every line was accepted and takes nothing off) is told from the command the exception names.
-  - *On Junos and PAN-OS* a push that brings `RollbackCommands` turns the automatic rollback off, and the lines of a
-    committing push are sent **and committed**; a refused or unconfirmed commit of them is `Rollback = Unknown`. With
-    `DiscardCandidateOnError` the discard stays and no rollback line is sent. A push without `RollbackCommands` is
-    discarded by the driver ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os), with the risks of both).
+    Only a rejection that carries neither value is told from the command the exception names. That is a returned error
+    pattern, or the refusal of a commit or a save, which comes after every line was accepted and takes nothing off.
+  - *On Junos and PAN-OS* the automatic rollback stays on when the push brings `RollbackCommands`. A push that fails
+    before any commit of it is known to have succeeded never sends or commits the inverse lines. Core discards the
+    candidate only after a rejected line, a line the write gate refuses or a refused commit, and only when the automatic
+    rollback applies (on for the driver, no `StayInConfigMode`, no commit line, a clean candidate). After a confirmed
+    discard for a rejected line or a refused commit the rollback is `NotNeeded`. Otherwise the lines may stay pending
+    and the result is `Rollback = Unknown` with `RollbackAttempted = false`: read the candidate and discard it. This
+    covers a read timeout, a lost prompt, a closed connection, a cancellation, a condition not met, a discard not
+    confirmed, and a write-gate refusal (of which the step learns no discard). The lines are sent **and committed** only
+    after a commit that succeeded; a refused or unconfirmed commit of them is `Rollback = Unknown`. When the device
+    accepted a `commit` line in the middle of the pushed lines and the push then fails, nothing is rolled back, because
+    the inverse lines are written for the whole change. The lines before that commit stay live and the result is
+    `Rollback = Unknown` with `RollbackAttempted = false`. Read the running and the candidate configuration. A `commit`
+    line as the last pushed line keeps the rules above. With `DiscardCandidateOnError` the discard stays and no rollback line is sent. A push without
+    `RollbackCommands` on an unclean candidate keeps the generic partial text. A commit whose outcome is unknown
+    bypasses the in-session rollback. The verification-failure rollback of the push workflow is unchanged. This is verified
+    by scripted tests only ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os), with the risks of both).
   - *On every other commit-model platform* the rollback lines are sent without a commit, so they reach only the
     candidate: the rollback is reported as attempted but not in effect (`RolledBack = false`, `Rollback = Unknown`, and
     `RollbackError` says that the lines were applied to the candidate only), so a result never claims a rollback that is
@@ -399,7 +414,8 @@ Behaviour worth knowing:
 - **Config/Get.** The Core client reads the configuration through a session, normalizes and hashes it, and redacts it
   ([section 4.3](04a-client-and-sessions.md#43-configuration-snapshots)); the step scrubs the configured secrets and caps the text
   (`MaxConfigLength`). `DeviceConfigSnapshotV2` has `Text`, `Sha256` (upper-case hex of the normalized **unredacted**
-  text; the step asks for the plain hash, not the keyed one), `Source` (`DeviceConfigSource.Running`/`Startup`, the
+  text; the plain hash, or the keyed one when the request sets `KeyedHash` and the worker holds the key
+  `ConfigHashKey`, in which case the snapshot says `KeyedHash`), `Source` (`DeviceConfigSource.Running`/`Startup`, the
   requested one), `Redacted` (whether the redactor ran), `Truncated`, `Length` (of the redacted, scrubbed text before
   the cap) and `Duration`. The hash always covers the full configuration. A blank reply, or one whose first line of text
   reads as a rejection, is `[NT:ConfigRejected]`, not a snapshot (Core's `GetConfigAsync` refuses it), so a backup never
@@ -408,10 +424,11 @@ Behaviour worth knowing:
   [section 7.3](07b-platform-notes-and-experimental-drivers.md#73-linux-sudo-and-runningconfigcommand)) is `[NT:Unsupported]` before a connection is opened.
 - **Config/Save** saves the running configuration (a save-only call); on a platform with no save command (IOS-XR,
   Junos, PAN-OS, linux, fortinet, generic) it is refused as `[NT:Unsupported]` before a connection is opened.
-  **Config/Commit** commits the candidate (a commit-only call); it is `[NT:Unsupported]` on session-scoped candidate
-  platforms (XR, VyOS, VRPv8, Nokia SR Linux), where a new session has nothing to commit, and on a platform with no
-  commit model at all (the Core pre-flight refuses it before any connection with the session's own message, "Device
-  type 'x' does not support commit.": a `linux` host sees no login, and no privileged-mode escalation is sent). A
+  **Config/Commit** commits the candidate (a commit-only call). It is `[NT:Unsupported]` on session-scoped candidate
+  platforms (XR, VyOS, VRPv8, Nokia SR Linux), where a new session has nothing to commit. It is also `[NT:Unsupported]`
+  on a platform with no commit model at all: the Core pre-flight refuses it before any connection with the session's own
+  message, "Device type 'x' does not support commit.", so a `linux` host sees no login, and no privileged-mode
+  escalation is sent. A
   failure that the executor classifies (an exception of the library or of the runtime, or the step timeout) carries
   `[NT:Rollback=Unknown]` unless the library says that the failure left the device untouched, because both steps can
   change the device; the refusals of the step itself (request validation, a commit on a session-scoped platform) carry

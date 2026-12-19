@@ -84,6 +84,16 @@ internal sealed class NetTillerHealthOptionsValidator : IValidateOptions<NetTill
 			Fail("DomainUnhealthyAfter must be from DomainDegradedAfter to 30 days.");
 		}
 
+		if (options.ProtocolMinimumCalls < 1)
+		{
+			Fail("ProtocolMinimumCalls must be at least 1.");
+		}
+
+		if (options.ProtocolFailureUnhealthyPercent is < 1 or > 100)
+		{
+			Fail("ProtocolFailureUnhealthyPercent must be from 1 to 100.");
+		}
+
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 

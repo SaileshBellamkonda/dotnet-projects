@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The tests cover the experimental state-source seam.
+
 namespace GoldBull.NetTiller.Acme;
 
 /// <summary>
@@ -15,8 +17,8 @@ namespace GoldBull.NetTiller.Acme;
 /// <see cref="IFeatureBuilder.Services"/>, as the core verb of the same seam does, and hands the claim to <see cref="FeatureOperations"/> with the owner first; the log decides what the call means and writes the record and the finding.
 /// </para>
 /// <para>
-/// Two things are not written here on purpose. The session protocol is selected with <c>UseCustomProtocol</c>, which takes an owner, and the lease store with <c>UseLeaseStore</c>, the one verb of the store seam, which records the
-/// owner of the core; the harness of the package lists both.
+/// Two things are not written here on purpose. The session protocol is selected with <c>UseCustomProtocol</c>, which takes an owner, and the lease store with <c>UseLeaseStore</c>, the one verb of the store seam, whose form
+/// with a factory records the owner it is given; the harness of the package lists both.
 /// </para>
 /// </remarks>
 internal static class AcmeSeamVerbs

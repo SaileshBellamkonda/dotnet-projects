@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the builders set the experimental conditions of a rule
+
 namespace GoldBull.NetTiller.Governance.PolicyEngine;
 
 /// <summary>
@@ -32,14 +34,24 @@ internal static class PolicyRules
 		IReadOnlyList<string>? deviceTypes = null,
 		IReadOnlyList<string>? sites = null,
 		IReadOnlyList<DeviceOperationKind>? operations = null,
-		IReadOnlyList<string>? commands = null)
+		IReadOnlyList<string>? commands = null,
+		IReadOnlyList<DeviceOperationAccess>? access = null,
+		IReadOnlyList<string>? protocols = null,
+		IReadOnlyList<string>? operationNames = null)
 	{
-		PolicyRule rule = new() { Effect = effect, ReasonCode = reasonCode };
+		PolicyRule rule = protocols is null && operationNames is null ? new PolicyRule { Effect = effect, ReasonCode = reasonCode } : new TypedOperationRule { Effect = effect, ReasonCode = reasonCode };
 		rule.Roles.AddRange(roles ?? []);
 		rule.DeviceTypes.AddRange(deviceTypes ?? []);
 		rule.Sites.AddRange(sites ?? []);
 		rule.Operations.AddRange(operations ?? []);
 		rule.Commands.AddRange(commands ?? []);
+		rule.Access.AddRange(access ?? []);
+		if (rule is TypedOperationRule typed)
+		{
+			typed.Protocols.AddRange(protocols ?? []);
+			typed.OperationNames.AddRange(operationNames ?? []);
+		}
+
 		return rule;
 	}
 
@@ -82,7 +94,10 @@ internal static class PolicyRules
 		string deviceType = "cisco_ios",
 		OperationActor? actor = null,
 		string? transport = "ssh",
-		IReadOnlyList<string>? approvedReasonCodes = null) =>
+		IReadOnlyList<string>? approvedReasonCodes = null,
+		DeviceOperationAccess access = DeviceOperationAccess.Unspecified,
+		string? protocol = null,
+		string? operationName = null) =>
 		new()
 		{
 			Kind = kind,
@@ -93,6 +108,9 @@ internal static class PolicyRules
 			TransportName = transport,
 			Actor = actor,
 			ApprovedReasonCodes = approvedReasonCodes ?? [],
+			Access = access,
+			Protocol = protocol,
+			OperationName = operationName,
 		};
 
 	/// <summary>Creates an actor with roles.</summary>

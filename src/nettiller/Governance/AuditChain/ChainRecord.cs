@@ -15,12 +15,18 @@ namespace GoldBull.NetTiller.Governance.AuditChain;
 /// </summary>
 /// <remarks>
 /// <para>
+/// <b>The formats.</b> A record of an event that has a protocol, an operation name or an access, which only the event of a typed operation has, is of the second format and signs the three members after the reason code. Every other record is of the
+/// first format, byte for byte as it was before the second existed. A line carries no member that names its format: the members that it has say which it is, and the format tag, which is part of the hash, is the one of those members, so a record that
+/// gains or loses them, or is turned into one of the other format, does not verify.
+/// </para>
+/// <para>
 /// <b>The hash.</b> SHA-256 over the 32 bytes of the hash before it followed by the canonical bytes of the record: a fixed format tag, the index, and then every member of the event in a fixed order. A text is its length (four bytes, big-endian) and its strict UTF-8 bytes (a text that is
 /// not valid Unicode is refused, never replaced), a missing text is the length 0xFFFFFFFF, a number is eight bytes big-endian, the dry-run marker is one byte. The lengths and the fixed order make the bytes unambiguous, so two different records can never give the same bytes. The timestamp is the
 /// UTC time in the round-trip form with seven decimals, the enumerations are their names, the duration is its ticks. The index is the index of the chain, never <see cref="AuditEvent.Sequence"/>, which is one of the hashed members.
 /// </para>
 /// <para>
-/// <b>The line.</b> One JSON object with the members index, previousHash, the members of the event and hash, always in that order, followed by a line feed. A line longer than <see cref="MAX_RECORD_BYTES"/> is refused when it is made and is not a record when it is read. Reading is strict:
+/// <b>The line.</b> One JSON object with the members index, previousHash, the members of the event and hash, always in that order, followed by a line feed. The three members of the second format are all there or none is, one without a value as
+/// JSON null, and at least one has a value. A line longer than <see cref="MAX_RECORD_BYTES"/> is refused when it is made and is not a record when it is read. Reading is strict:
 /// the members must be exactly these, once each, in this order, with these types, and nothing may follow the object, so no text that is not hashed can ride along on a line that verifies.
 /// </para>
 /// </remarks>
@@ -30,6 +36,8 @@ internal sealed class ChainRecord
 	internal const int MAX_RECORD_BYTES = 16384;
 
 	private const string FORMAT = "GoldBull.NetTiller.AuditChain/1";
+
+	private const string TYPED_FORMAT = "GoldBull.NetTiller.AuditChain/2";
 
 	private const uint MISSING = 0xFFFFFFFF;
 
@@ -83,7 +91,16 @@ internal sealed class ChainRecord
 
 	private string? ReasonCode { get; init; }
 
+	private string? Protocol { get; init; }
+
+	private string? OperationName { get; init; }
+
+	private string? Access { get; init; }
+
 	private long DurationTicks { get; init; }
+
+	// Whether the record is of the second format: the writer and the reader know it from the same three members, so a record has one form only.
+	private bool IsTyped => Protocol is not null || OperationName is not null || Access is not null;
 
 	/// <summary>Makes the record of an event.</summary>
 	/// <param name="index">The index of the record in the chain.</param>
@@ -117,6 +134,9 @@ internal sealed class ChainRecord
 			Sequence = auditEvent.Sequence,
 			Actor = auditEvent.Actor,
 			ReasonCode = auditEvent.ReasonCode,
+			Protocol = auditEvent.Protocol,
+			OperationName = auditEvent.OperationName,
+			Access = auditEvent.Access?.ToString(),
 			DurationTicks = auditEvent.Duration.Ticks,
 		};
 		record.Hash = record.ComputeHash(previousHash);
@@ -157,6 +177,7 @@ internal sealed class ChainRecord
 				|| !TryLong(ref reader, "sequence", out long sequence)
 				|| !TryText(ref reader, "actor", nullable: true, out string? actor)
 				|| !TryText(ref reader, "reasonCode", nullable: true, out string? reasonCode)
+				|| !TryTypedMembers(ref reader, out string? protocol, out string? operationName, out string? access)
 				|| !TryLong(ref reader, "durationTicks", out long durationTicks)
 				|| !TryText(ref reader, "hash", nullable: false, out string? hash)
 				|| !reader.Read() || reader.TokenType != JsonTokenType.EndObject
@@ -184,6 +205,9 @@ internal sealed class ChainRecord
 				Sequence = sequence,
 				Actor = actor,
 				ReasonCode = reasonCode,
+				Protocol = protocol,
+				OperationName = operationName,
+				Access = access,
 				DurationTicks = durationTicks,
 				Hash = hash!,
 			};
@@ -207,7 +231,7 @@ internal sealed class ChainRecord
 	{
 		using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 		hash.AppendData(Convert.FromHexString(previousHash));
-		AppendText(hash, FORMAT);
+		AppendText(hash, IsTyped ? TYPED_FORMAT : FORMAT);
 		AppendNumber(hash, Index);
 		AppendText(hash, Timestamp);
 		AppendText(hash, Kind);
@@ -224,6 +248,13 @@ internal sealed class ChainRecord
 		AppendNumber(hash, Sequence);
 		AppendText(hash, Actor);
 		AppendText(hash, ReasonCode);
+		if (IsTyped)
+		{
+			AppendText(hash, Protocol);
+			AppendText(hash, OperationName);
+			AppendText(hash, Access);
+		}
+
 		AppendNumber(hash, DurationTicks);
 		return Convert.ToHexStringLower(hash.GetHashAndReset());
 	}
@@ -249,6 +280,25 @@ internal sealed class ChainRecord
 		Span<byte> bytes = stackalloc byte[sizeof(long)];
 		BinaryPrimitives.WriteInt64BigEndian(bytes, number);
 		hash.AppendData(bytes);
+	}
+
+	// The three members of the second format, when the next member is the first of them. They are not there in a record of the first format, and a record that has them all null is of neither: the writer never makes one.
+	private static bool TryTypedMembers(ref Utf8JsonReader reader, out string? protocol, out string? operationName, out string? access)
+	{
+		protocol = null;
+		operationName = null;
+		access = null;
+
+		Utf8JsonReader ahead = reader;
+		if (!TryName(ref ahead, "protocol"))
+		{
+			return true;
+		}
+
+		return TryText(ref reader, "protocol", nullable: true, out protocol)
+			&& TryText(ref reader, "operationName", nullable: true, out operationName)
+			&& TryText(ref reader, "access", nullable: true, out access)
+			&& (protocol is not null || operationName is not null || access is not null);
 	}
 
 	private static bool TryName(ref Utf8JsonReader reader, string name) => reader.Read() && reader.TokenType == JsonTokenType.PropertyName && reader.ValueTextEquals(name);
@@ -329,6 +379,13 @@ internal sealed class ChainRecord
 			writer.WriteNumber("sequence", Sequence);
 			writer.WriteString("actor", Actor);
 			writer.WriteString("reasonCode", ReasonCode);
+			if (IsTyped)
+			{
+				writer.WriteString("protocol", Protocol);
+				writer.WriteString("operationName", OperationName);
+				writer.WriteString("access", Access);
+			}
+
 			writer.WriteNumber("durationTicks", DurationTicks);
 			writer.WriteString("hash", Hash);
 			writer.WriteEndObject();

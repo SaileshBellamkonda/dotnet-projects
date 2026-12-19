@@ -110,12 +110,42 @@ of passing vacuously.
 
 #### Core boundary
 
-`NetTiller.Core` holds the engine and the contracts: capability contexts, configuration utilities, connections, device
+`NetTiller.Core` holds the engine and the contracts: capability contexts, the experimental neutral channel contract
+(`Endpoints`), configuration utilities, connections, device
 type detection, the driver kernel with the one built-in platform `generic` (which also serves terminal servers), the read
 engine, exceptions, the feature model, file-transfer contracts, governance seams, health counters, parsing seams,
 sessions, state and inventory sources, structured data, telemetry and the transport contracts and primitives. Wire
 protocols, vendor drivers and their data, the template engine, use-case profiles, health checks, resilience, lease
 stores, governance features and test support are in packages of their own.
+
+A protocol package reaches the connection that another package opened only through the neutral channel contract. The
+reference rule between protocol packages is unchanged: each references `NetTiller.Core` and no other protocol package.
+The purity words include `gnoi` and `grpc`, so the core names neither: a management protocol belongs to a protocol
+package.
+
+The `Endpoints` folder holds two experimental surfaces. The neutral channel contract (`IDeviceChannelProvider`,
+`IDeviceChannel` and their request, exit and capability types) is `GBNP0005`. The endpoint model is `GBNP0003`:
+
+- public: `DeviceEndpointDescriptor`, `DeviceEndpointRequest`, `DeviceEndpointConnect` and its context and connection,
+  `DeviceEndpointInfo`, `DeviceEndpointLease`, `IDeviceLeaseHandle`, `IDeviceEndpointRegistry`, `ResolvedEndpoint`,
+  `EndpointBuilderExtensions`, `EndpointPoolOptions`, `EndpointProtocolOptions`, `EndpointLeaseGroups` and the enums;
+- internal: `EndpointLeaseOpener`, `EndpointPool`, `EndpointSession`, `EndpointLeaseKey`, `EndpointPoolKey`,
+  `EndpointIdentityTracker`, `DeviceEndpointRegistry`, `InertDeviceTransport` and the options validator.
+
+The `Operations` folder is the device operation runner, also `GBNP0003`: the public `IDeviceOperationRunner`,
+`DeviceOperationSpec`, `DeviceWriteIntent`, `DeviceOperationOutcome<T>`, `DeviceOperationScope` and `DeviceIntentText`,
+and the internal `DeviceOperationRunner`. The runner owns one `EndpointLeaseOpener` per credential domain, so the
+container disposes the pooled connections with it. It validates the spec, asks the command policies before the pipeline
+and binds the write gate to the context as its admission, which the pipeline runs after the filters. A dry run ends
+there. `DeviceIntentText` builds and checks the intent grammar `protocol verb [target] key=value ...`: a protocol key,
+a lower-case verb, a target without white space, quotes, `?`, `#` or a user part in a URL, and named values with spaces,
+quotes, `=` and `%` percent-encoded, at most 2048 ASCII characters. The spec itself only requires each intent to be one
+line.
+
+`EndpointLeaseOpener` is the counterpart of `NetTillerClient.AcquireAndConnectAsync` for endpoints. Both take a slot from
+the `IDeviceLeaseCoordinator` before they connect, under the connection guards and the connect retry policy. The opener
+runs the delegate of the protocol in place of opening a session and pools in `EndpointPool`. The opener runs no operation
+filters; the runner does. The one `InternalsVisibleTo` grant of Core, to `NetTiller.Core.Tests`, is unchanged.
 
 Tests check the boundary, most of them in `test/architecture`:
 

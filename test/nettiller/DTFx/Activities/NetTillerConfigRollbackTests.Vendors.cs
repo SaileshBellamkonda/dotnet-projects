@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.DTFx.Activities;
 public sealed partial class NetTillerConfigRollbackTests
 {
 	/// <summary>
-	/// Verifies that a rollback whose lines only reached the candidate configuration of a commit-model platform is reported as attempted and failed,
+	/// Verifies that a rollback whose lines only reached the candidate configuration of a commit-model platform whose candidate is private to the session is reported as attempted and failed,
 	/// so the failure's token never claims a rollback that is not in effect.
 	/// </summary>
 	[Fact]
@@ -23,7 +23,7 @@ public sealed partial class NetTillerConfigRollbackTests
 		// Arrange
 		int call = 0;
 		FakeNetTillerClient client = new() { OnSendConfig = (_, _, _) => ++call == 1 ? throw new DeviceReadTimeoutException("prompt lost") : Accept() };
-		NetTillerConfigActivities activities = Configs(client, deviceType: "juniper_junos");
+		NetTillerConfigActivities activities = Configs(client, deviceType: "cisco_xr");
 
 		// Act
 		DurableTaskFailureException failure = await ThrowsFailureAsync(() => activities.SendConfigV2Async(new DeviceConfigRequestV2(_lines) { Options = DeviceConfigOptions.CommitAfter, RollbackCommands = _rollback })).ConfigureAwait(true);
@@ -64,16 +64,125 @@ public sealed partial class NetTillerConfigRollbackTests
 	}
 
 	/// <summary>
-	/// Verifies that on a shared candidate the rollback lines of a push that commits are committed, with automatic rollback off on both sends, and reported as in effect.
+	/// Verifies that on a shared candidate a push that fails before its commit is undone by the automatic discard of Core, whether or not the request has rollback lines: the first send keeps automatic
+	/// rollback on, Core's confirmed discard (a retained count of zero) is the whole undo, and the inverse lines are neither sent nor committed.
 	/// </summary>
 	/// <param name="deviceType">The platform.</param>
 	[Theory]
 	[InlineData(JUNOS)]
 	[InlineData("paloalto_panos")]
-	public async Task SendConfigV2Async_RollbackLinesOnASharedCandidate_AreCommitted(string deviceType)
+	public async Task SendConfigV2Async_RollbackLinesOnASharedCandidateAfterAConfirmedDiscard_AreNotSent(string deviceType)
 	{
 		// Arrange
-		FakeNetTillerClient client = SharedCandidateRejecting(new ConfigResult { Output = "ok", Committed = true });
+		FakeNetTillerClient client = Rejecting(lineIndex: 2, retainedLineCount: 0);
+		NetTillerConfigActivities activities = Configs(client, deviceType: deviceType);
+		DeviceConfigRequestV2 request = new(_threeLines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback };
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(request).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(client.Configs[0].Options!.AutomaticRollback);
+		_ = Assert.Single(client.Configs);
+		Assert.True(result.ErrorDetected);
+		Assert.Equal(0, result.RetainedLineCount);
+		Assert.False(result.RolledBack);
+		Assert.False(result.RollbackAttempted);
+		Assert.Equal(NetTillerRollbackOutcome.NotNeeded, result.Rollback);
+	}
+
+	/// <summary>
+	/// Verifies that on a shared candidate that was not clean before the send (Core discarded nothing and still reports the lines before the rejected one) no inverse line is sent and nothing is committed:
+	/// the outcome is unknown, the rollback is not attempted, and the failure says that the lines stay pending in the shared candidate and that it has to be read and discarded.
+	/// </summary>
+	/// <param name="deviceType">The platform.</param>
+	[Theory]
+	[InlineData(JUNOS)]
+	[InlineData("paloalto_panos")]
+	public async Task SendConfigV2Async_SharedCandidateThatWasNotClean_SendsNoInverseLinesAndSaysTheLinesArePending(string deviceType)
+	{
+		// Arrange
+		FakeNetTillerClient client = Rejecting(lineIndex: 2, retainedLineCount: 2);
+		NetTillerConfigActivities activities = Configs(client, deviceType: deviceType);
+		DeviceConfigRequestV2 request = new(_threeLines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback };
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(request).ConfigureAwait(true);
+		DurableTaskFailureException raised = await ThrowsFailureAsync(() => activities.SendConfigV2Async(request with { Options = request.Options | DeviceConfigOptions.OnErrorRaiseException })).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(result.ErrorDetected);
+		Assert.False(result.RollbackAttempted);
+		Assert.False(result.RolledBack);
+		Assert.Null(result.RollbackError);
+		Assert.Equal(2, result.RetainedLineCount);
+		Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
+		Assert.Equal(NetTillerRollbackOutcome.Unknown, NetTillerFailure.GetRollbackOutcome(raised));
+		Assert.False(NetTillerFailure.IsRollbackAttempted(raised));
+		Assert.True(NetTillerFailure.IsPartiallyApplied(raised));
+		Assert.Contains("pending in the shared candidate", raised.Message, StringComparison.Ordinal);
+		Assert.Contains("discard it", raised.Message, StringComparison.Ordinal);
+		Assert.Equal(2, client.Configs.Count);
+		Assert.All(client.Configs, sent => Assert.NotEqual(_rollback, sent.Lines));
+	}
+
+	/// <summary>
+	/// Verifies that a failure that is not a rejection (a read that timed out after the lines were written, before any commit) is read the same way on a shared candidate: Core's discard is not confirmed, so the
+	/// inverse lines are not sent and not committed, and the failure says that the lines may be pending in the shared candidate.
+	/// </summary>
+	/// <param name="deviceType">The platform.</param>
+	[Theory]
+	[InlineData(JUNOS)]
+	[InlineData("paloalto_panos")]
+	public async Task SendConfigV2Async_SharedCandidateAfterAFailureBeforeTheCommit_SendsNoInverseLines(string deviceType)
+	{
+		// Arrange
+		FakeNetTillerClient client = new() { OnSendConfig = (_, _, _) => throw new DeviceReadTimeoutException("prompt lost") };
+		NetTillerConfigActivities activities = Configs(client, deviceType: deviceType);
+
+		// Act
+		DurableTaskFailureException failure = await ThrowsFailureAsync(() => activities.SendConfigV2Async(new DeviceConfigRequestV2(_lines) { Options = DeviceConfigOptions.CommitAfter, RollbackCommands = _rollback })).ConfigureAwait(true);
+
+		// Assert
+		Assert.StartsWith("[NT:Timeout] [NT:Rollback=Unknown] [NT:Partial=Yes] prompt lost", failure.Message, StringComparison.Ordinal);
+		Assert.Contains("pending in the shared candidate", failure.Message, StringComparison.Ordinal);
+		Assert.False(NetTillerFailure.IsRollbackAttempted(failure));
+		_ = Assert.Single(client.Configs);
+	}
+
+	/// <summary>
+	/// Verifies that a commit the device refuses, which Core could not discard after (no retained count), leaves the lines pending on a shared candidate: the inverse lines are not sent and not committed.
+	/// </summary>
+	[Fact]
+	public async Task SendConfigV2Async_SharedCandidateThatRefusesTheCommitWithoutADiscard_SendsNoInverseLines()
+	{
+		// Arrange
+		FakeNetTillerClient client = new() { OnSendConfig = (_, _, _) => throw new DeviceConfigException("commit refused") { Command = "commit" } };
+		NetTillerConfigActivities activities = Configs(client, deviceType: JUNOS);
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(new DeviceConfigRequestV2(_threeLines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback }).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(result.ErrorDetected);
+		Assert.False(result.RollbackAttempted);
+		Assert.False(result.RolledBack);
+		Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
+		_ = Assert.Single(client.Configs);
+	}
+
+	/// <summary>
+	/// Verifies that a failure after a confirmed commit (a result that says the push committed and still failed) is undone by the inverse lines, committed, with automatic rollback off for them: the whole change is live, so its
+	/// inverse is safe, and on a shared candidate it takes effect only with a commit of its own.
+	/// </summary>
+	/// <param name="deviceType">The platform.</param>
+	[Theory]
+	[InlineData(JUNOS)]
+	[InlineData("paloalto_panos")]
+	public async Task SendConfigV2Async_RollbackLinesAfterAConfirmedCommitOnASharedCandidate_AreCommitted(string deviceType)
+	{
+		// Arrange
+		FakeNetTillerClient client = SharedCandidateFailingAfterTheCommit(new ConfigResult { Output = "ok", Committed = true });
 		NetTillerConfigActivities activities = Configs(client, deviceType: deviceType);
 		DeviceConfigRequestV2 request = new(_threeLines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback };
 
@@ -85,14 +194,169 @@ public sealed partial class NetTillerConfigRollbackTests
 		Assert.True(result.RolledBack);
 		Assert.Null(result.RollbackError);
 		Assert.Equal(NetTillerRollbackOutcome.RolledBack, result.Rollback);
-		Assert.False(client.Configs[0].Options!.AutomaticRollback);
 		Assert.Equal(_rollback, client.Configs[1].Lines);
 		Assert.True(client.Configs[1].Options!.CommitAfter);
 		Assert.False(client.Configs[1].Options!.AutomaticRollback);
 	}
 
 	/// <summary>
-	/// Verifies that a commit of the rollback lines that the device refuses or does not confirm leaves the outcome unknown, and that one it confirmed is in effect even when a later step failed.
+	/// Verifies that a commit line that the device refused is no commit: on a shared candidate the lines before it are still pending, so no inverse line is sent or committed (the inverse of a line that was never
+	/// sent would delete configuration that was live, and the commit would activate the pending lines).
+	/// </summary>
+	/// <param name="deviceType">The platform.</param>
+	[Theory]
+	[InlineData(JUNOS)]
+	[InlineData("paloalto_panos")]
+	public async Task SendConfigV2Async_SharedCandidateThatRejectsTheCommitLine_SendsNoInverseLines(string deviceType)
+	{
+		// Arrange
+		FakeNetTillerClient client = Rejecting(lineIndex: 1, retainedLineCount: 1);
+		NetTillerConfigActivities activities = Configs(client, deviceType: deviceType);
+		DeviceConfigRequestV2 request = new(["set a", "commit", "set c"]) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback };
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(request).ConfigureAwait(true);
+		DurableTaskFailureException raised = await ThrowsFailureAsync(() => activities.SendConfigV2Async(request with { Options = request.Options | DeviceConfigOptions.OnErrorRaiseException })).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(result.ErrorDetected);
+		Assert.False(result.RollbackAttempted);
+		Assert.False(result.RolledBack);
+		Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
+		Assert.Contains("pending in the shared candidate", raised.Message, StringComparison.Ordinal);
+		Assert.Equal(2, client.Configs.Count);
+		Assert.All(client.Configs, sent => Assert.NotEqual(_rollback, sent.Lines));
+	}
+
+	/// <summary>
+	/// Verifies that a commit line whose reply did not arrive is not known to have taken effect, so it is read like a refused one: no inverse line is sent or committed.
+	/// </summary>
+	[Fact]
+	public async Task SendConfigV2Async_SharedCandidateThatTimesOutOnTheCommitLine_SendsNoInverseLines()
+	{
+		// Arrange
+		FakeNetTillerClient client = new()
+		{
+			OnSendConfig = (_, _, _) => throw new DeviceReadTimeoutException("prompt lost"),
+			LinesSentFor = (_, _) => 2,
+		};
+		NetTillerConfigActivities activities = Configs(client, deviceType: JUNOS);
+		DeviceConfigRequestV2 request = new(["set a", "commit", "set c"]) { Options = DeviceConfigOptions.CommitAfter, RollbackCommands = _rollback };
+
+		// Act
+		DurableTaskFailureException failure = await ThrowsFailureAsync(() => activities.SendConfigV2Async(request)).ConfigureAwait(true);
+
+		// Assert
+		Assert.StartsWith("[NT:Timeout] [NT:Rollback=Unknown] [NT:Partial=Yes] prompt lost", failure.Message, StringComparison.Ordinal);
+		_ = Assert.Single(client.Configs);
+	}
+
+	/// <summary>
+	/// Verifies that a commit line in the middle of the push rolls back nothing on a shared candidate: the lines before it are live and the ones after it are not, so the rollback lines, which are written for the whole
+	/// change, would also remove what was never applied. The outcome is unknown and the failure says why, for a rejected later line and for one whose reply did not arrive.
+	/// </summary>
+	/// <param name="deviceType">The platform.</param>
+	/// <param name="timesOut">Whether the later line times out instead of being rejected.</param>
+	[Theory]
+	[InlineData(JUNOS, false)]
+	[InlineData(JUNOS, true)]
+	[InlineData("paloalto_panos", false)]
+	public async Task SendConfigV2Async_SharedCandidateWithACommitLineAmongTheLines_SendsNoRollbackLines(string deviceType, bool timesOut)
+	{
+		// Arrange
+		string[] lines = ["set a", "commit", "set c"];
+		FakeNetTillerClient client = new()
+		{
+			OnSendConfig = (_, sent, _) => timesOut
+				? throw new DeviceReadTimeoutException("prompt lost")
+				: throw new DeviceConfigException("x") { Command = sent[2], MatchedError = "error", LineIndex = 2, RetainedLineCount = 2 },
+			LinesSentFor = (_, sent) => sent.Count,
+		};
+		NetTillerConfigActivities activities = Configs(client, deviceType: deviceType);
+		DeviceConfigRequestV2 request = new(lines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback };
+
+		// Act
+		DurableTaskFailureException raised = await ThrowsFailureAsync(() => activities.SendConfigV2Async(request with { Options = request.Options | DeviceConfigOptions.OnErrorRaiseException })).ConfigureAwait(true);
+		DeviceConfigResultV2? result = timesOut ? null : await activities.SendConfigV2Async(request).ConfigureAwait(true);
+
+		// Assert
+		Assert.Contains("[NT:Rollback=Unknown]", raised.Message, StringComparison.Ordinal);
+		Assert.Contains("the lines before that commit stay live", raised.Message, StringComparison.Ordinal);
+		Assert.All(client.Configs, sent => Assert.NotEqual(_rollback, sent.Lines));
+		if (result is not null)
+		{
+			Assert.False(result.RollbackAttempted);
+			Assert.False(result.RolledBack);
+			Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that a commit line that is the last line of the push keeps the rollback. It left no later line out of the live configuration, so a step refused after it undoes the change and commits that.
+	/// </summary>
+	[Fact]
+	public async Task SendConfigV2Async_SharedCandidateWithACommitAsTheLastLine_StillCommitsTheRollbackLines()
+	{
+		// Arrange
+		string[] lines = ["set a", "set c", "commit"];
+		FakeNetTillerClient client = new()
+		{
+			OnSendConfig = (_, sent, _) => ReferenceEquals(sent, _rollback)
+				? Task.FromResult(new ConfigResult { Output = "ok", Committed = true })
+				: throw new DeviceConfigException("x") { Command = "save", MatchedError = "error" },
+			LinesSentFor = (_, sent) => sent.Count,
+		};
+		NetTillerConfigActivities activities = Configs(client, deviceType: JUNOS);
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(new DeviceConfigRequestV2(lines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback }).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(result.RolledBack);
+		Assert.Equal(_rollback, client.Configs[1].Lines);
+		Assert.True(client.Configs[1].Options!.CommitAfter);
+	}
+
+	/// <summary>
+	/// Verifies that on a platform without a candidate configuration (the lines are live) the inverse lines stay: they are sent in the same session, without a commit.
+	/// </summary>
+	[Fact]
+	public async Task SendConfigV2Async_PlatformWithoutACandidate_SendsTheInverseLinesWithoutACommit()
+	{
+		// Arrange
+		FakeNetTillerClient client = Rejecting(lineIndex: 1, retainedLineCount: 1);
+		NetTillerConfigActivities activities = Configs(client, deviceType: "cisco_ios");
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(new DeviceConfigRequestV2(_lines) { ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback }).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(result.RollbackAttempted);
+		Assert.True(result.RolledBack);
+		Assert.Equal(NetTillerRollbackOutcome.RolledBack, result.Rollback);
+		Assert.Equal(_rollback, client.Configs[1].Lines);
+		Assert.False(client.Configs[1].Options!.CommitAfter);
+	}
+
+	/// <summary>
+	/// Verifies that a request with rollback lines leaves automatic rollback on for the push itself, so that Core discards the candidate of a push that fails before its commit.
+	/// </summary>
+	[Fact]
+	public async Task SendConfigV2Async_WithRollbackLines_LeavesAutomaticRollbackOn()
+	{
+		// Arrange
+		FakeNetTillerClient client = Rejecting(lineIndex: 2, retainedLineCount: 0);
+		NetTillerConfigActivities activities = Configs(client, deviceType: JUNOS);
+
+		// Act
+		_ = await activities.SendConfigV2Async(new DeviceConfigRequestV2(_threeLines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback }).ConfigureAwait(true);
+
+		// Assert
+		Assert.True(client.Configs[0].Options!.AutomaticRollback);
+	}
+
+	/// <summary>
+	/// Verifies that a commit of the rollback lines of a push that failed after its own commit, which the device refuses or does not confirm, leaves the outcome unknown, and that one it confirmed is in effect even when a later step failed.
 	/// </summary>
 	/// <param name="refused">Whether the device refused the commit; otherwise it did not answer it.</param>
 	/// <param name="confirmed">Whether the unknown outcome says that the commit completed.</param>
@@ -106,7 +370,7 @@ public sealed partial class NetTillerConfigRollbackTests
 		Exception failure = refused
 			? new DeviceConfigException("commit refused") { Command = "commit" }
 			: new DeviceCommitOutcomeUnknownException("no answer") { CommitConfirmed = confirmed };
-		FakeNetTillerClient client = SharedCandidateRejecting(failure);
+		FakeNetTillerClient client = SharedCandidateFailingAfterTheCommit(failure);
 		NetTillerConfigActivities activities = Configs(client, deviceType: JUNOS);
 		DeviceConfigRequestV2 request = new(_threeLines) { Options = DeviceConfigOptions.CommitAfter, ErrorPattern = ERROR_PATTERN, RollbackCommands = _rollback };
 
@@ -140,12 +404,12 @@ public sealed partial class NetTillerConfigRollbackTests
 		_ = Assert.Single(client.Configs);
 	}
 
-	// Rejects the last line of the push with the two earlier ones still pending, then answers the send of the rollback lines.
-	private static FakeNetTillerClient SharedCandidateRejecting(object rollbackAnswer)
+	// Reports that the push committed and failed afterwards (the error pattern matched in what followed the commit), then answers the send of the rollback lines.
+	private static FakeNetTillerClient SharedCandidateFailingAfterTheCommit(object rollbackAnswer)
 		=> new()
 		{
 			OnSendConfig = (_, lines, _) => !ReferenceEquals(lines, _rollback)
-				? throw new DeviceConfigException("x") { Command = lines[2], MatchedError = "error", LineIndex = 2, RetainedLineCount = 2 }
+				? Task.FromResult(new ConfigResult { Output = "x", ErrorDetected = true, ErrorLine = lines[2], Committed = true })
 				: rollbackAnswer is Exception failure ? throw failure : Task.FromResult((ConfigResult)rollbackAnswer),
 			LinesSentFor = (_, lines) => ReferenceEquals(lines, _rollback) ? lines.Count : 3,
 		};

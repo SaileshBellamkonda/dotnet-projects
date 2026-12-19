@@ -248,38 +248,19 @@ public sealed partial class TranscriptReaderTests : IDisposable
 		Assert.Equal(TimeSpan.FromTicks(9_223_372_036_854_770_000L), Assert.Single(recording.Entries).Offset);
 	}
 
-	/// <summary>Verifies that a header with the request-and-reply kind reads as that kind and that the device type of the header is returned as it is.</summary>
+	/// <summary>Verifies that a schema 1 header with the kind of typed messages, which only schema 2 has, is refused like any other unknown kind, with the fixed message.</summary>
 	[Fact]
-	public async Task ReadAsync_WithAnRpcHeader_ReturnsTheKind()
+	public async Task ReadAsync_WithAnRpcHeader_IsRefusedAsAnUnknownKind()
 	{
 		// Arrange
 		string text = HeaderLine(_id, kind: "rpc", deviceType: "junos") + "\n";
 
 		// Act
-		SessionRecording recording = await TranscriptReader.ReadAsync(Reader(text), Ct);
+		InvalidDataException refusal = await Assert.ThrowsAsync<InvalidDataException>(async () => await TranscriptReader.ReadAsync(Reader(text), Ct));
 
 		// Assert
-		Assert.Equal(TranscriptKind.Rpc, recording.Session.Kind);
-		Assert.Equal("junos", recording.Session.DeviceType);
-	}
-
-	/// <summary>Verifies that the sink writes the header value of the request-and-reply kind, as a literal, and that the reader returns that kind for what the sink wrote.</summary>
-	[Fact]
-	public async Task ReadSessionAsync_AfterTheSinkWroteAnRpcSession_ReturnsTheKindFromTheHeaderValueRpc()
-	{
-		// Arrange
-		FileSessionTranscriptSink sink = NewSink();
-		TranscriptSessionInfo session = NewSession(kind: TranscriptKind.Rpc);
-		await WriteAsync(sink, session, [new(TimeSpan.FromMilliseconds(1), TranscriptDirection.Write, "ping")]);
-		string[] lines = await File.ReadAllLinesAsync(Assert.Single(Files()), Ct);
-
-		// Act
-		SessionRecording recording = await TranscriptReader.ReadSessionAsync(Root, session.SessionId, Ct);
-
-		// Assert
-		Assert.Equal($"{{\"schema\":\"goldbull.nettiller.transcript/1\",\"kind\":\"rpc\",\"deviceType\":\"linux\",\"sessionId\":\"{session.SessionId:N}\",\"segment\":1}}", lines[0]);
-		Assert.Equal(session, recording.Session);
-		Assert.Equal("ping", Assert.Single(recording.Entries).Text);
+		Assert.Equal(TranscriptNdjson.HEADER_INVALID_MESSAGE, refusal.Message);
+		Assert.Equal(TranscriptKind.Cli, default);
 	}
 
 	/// <summary>Verifies that the text of a line may be longer than the buffer of the reader, up to the size of the largest entry the sink writes.</summary>

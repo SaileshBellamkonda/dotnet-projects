@@ -1,0 +1,21 @@
+{
+  "connected": true,
+  "host": "Host",
+  "port": 5,
+  "bestMatch": "BestMatch",
+  "bestAccuracy": 13,
+  "candidates": [
+    {
+      "deviceType": "DeviceType",
+      "accuracy": 9
+    }
+  ],
+  "errorCode": "ErrorCode",
+  "error": "Error",
+  "duration": "00:00:08.5000000",
+  "failureKind": "ActivityTimeout",
+  "isRetriable": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Core.Connections;
 /// pool without naming the class.
 /// </para>
 /// </remarks>
-internal interface IPooledSessions : IAsyncDisposable
+internal interface IPooledSessions : IAsyncDisposable, IIdleSessionHolder
 {
 	/// <summary>Builds the key of a call.</summary>
 	/// <param name="device">The device the call resolved to.</param>
@@ -38,14 +38,4 @@ internal interface IPooledSessions : IAsyncDisposable
 	/// <param name="succeeded">Whether the call ended well; a session that a failed call used is closed.</param>
 	/// <returns>A task that completes when the session is pooled or closed. It never throws.</returns>
 	ValueTask ReleaseAsync(PooledSession pooled, bool succeeded);
-
-	/// <summary>Gets whether the pool keeps an idle session of a device.</summary>
-	/// <param name="identity">The identity of the device, in any case.</param>
-	/// <returns><see langword="true"/> when at least one idle session of the device is pooled now.</returns>
-	bool HasIdleSessionsOf(string identity);
-
-	/// <summary>Closes the idle sessions of a device, for a caller that does not use the pool and was refused a slot of the device.</summary>
-	/// <param name="identity">The identity of the device, in any case.</param>
-	/// <returns>A task that completes when the idle sessions of the device are closed. It never throws.</returns>
-	ValueTask CloseIdleSessionsOfAsync(string identity);
 }

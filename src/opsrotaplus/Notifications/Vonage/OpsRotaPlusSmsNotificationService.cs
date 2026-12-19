@@ -21,9 +21,9 @@ namespace GoldBull.OpsRotaPlus.Notifications;
 /// omni-channel Messages API expose a "retrieve message status by ID" endpoint in the Vonage .NET SDK - confirmed
 /// by inspecting <c>ISmsClient</c> and <c>IMessagesClient</c> directly, neither declares one. Delivery status
 /// beyond the synchronous send-time verdict arrives solely via a delivery-receipt webhook, which this
-/// webhook-receiver-less notification-channel library has no way to observe. <see cref="GetSmsStatusAsync"/>
-/// therefore always throws <see cref="NotSupportedException"/> rather than silently returning
-/// <see cref="SmsStatus.Unknown"/> forever, which would misleadingly imply a query was attempted.
+/// webhook-receiver-less notification-channel library has no way to observe. This class
+/// therefore implements only <see cref="IOpsRotaPlusSmsNotificationService"/> and is not registered as an
+/// <see cref="IOpsRotaPlusSmsStatusService"/>, rather than offering a status lookup that cannot work.
 /// </para>
 /// <para>
 /// <b>A request cannot be aborted</b>: <c>ISmsClient.SendAnSmsAsync</c> accepts no <see cref="CancellationToken"/>, so a
@@ -45,32 +45,6 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 {
 	private readonly IRedactorProvider _redactors = redactorProvider ?? RedactorProvider.Default;
 
-	#region Private
-	/// <summary>
-	/// Returns the source-generated regular expression for validating E.164 phone numbers.
-	/// </summary>
-	/// <returns>The <see cref="Regex"/> for E.164 phone number validation.</returns>
-	[GeneratedRegex(@"^\+\d{10,15}$")]
-	private partial Regex GetPhoneNumberRegex();
-	#endregion Private
-
-	/// <summary>
-	/// Always throws: the Vonage SMS API has no endpoint to retrieve a message's delivery status by ID.
-	/// </summary>
-	/// <param name="smsId">The Vonage message ID as a string.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>Never returns.</returns>
-	/// <exception cref="ArgumentNullException">Thrown if <paramref name="smsId"/> is null or empty.</exception>
-	/// <exception cref="NotSupportedException">Always thrown. See the class remarks for why.</exception>
-	/// <seealso cref="SmsStatus"/>
-	public Task<SmsStatus> GetSmsStatusAsync(string smsId, CancellationToken cancellationToken = default)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(smsId);
-
-		throw new NotSupportedException(
-			"The Vonage SMS API has no endpoint to query a message's delivery status by ID. Status updates arrive only via a delivery-receipt webhook.");
-	}
-
 	/// <summary>
 	/// Sends an SMS message asynchronously to the specified phone number.
 	/// </summary>
@@ -83,7 +57,7 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 	/// <exception cref="InvalidOperationException">Thrown if the SMS cannot be sent due to Vonage API errors.</exception>
 	/// <exception cref="OperationCanceledException">Thrown if <paramref name="cancellationToken"/> is cancelled.</exception>
 	/// <remarks>
-	/// The returned message ID cannot be used with <see cref="GetSmsStatusAsync"/> - see the class remarks. It is
+	/// The returned message ID cannot be used to query a status - see the class remarks. It is
 	/// returned for audit/correlation purposes only.
 	/// <para>
 	/// This method is asynchronous. Cancelling stops the wait: the Vonage SDK call takes no <see cref="CancellationToken"/>, so a request already made is not aborted and the message may still be sent.
@@ -100,13 +74,19 @@ internal sealed partial class OpsRotaPlusSmsNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
-		if (!GetPhoneNumberRegex().IsMatch(phoneNumber))
-		{
-			throw new FormatException("Phone number must be in E.164 format (e.g., +1234567890).");
-		}
+		OpsRotaPlusPhoneNumber.ThrowIfNotE164(phoneNumber);
 
 		cancellationToken.ThrowIfCancellationRequested();
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.SMS,
+			OpsRotaPlusTelemetry.Providers.VONAGE,
+			() => SendSmsCoreAsync(phoneNumber, message, cancellationToken),
+			static id => id is not null).ConfigureAwait(false);
+	}
+
+	private async Task<string?> SendSmsCoreAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			SendSmsRequest request = new()

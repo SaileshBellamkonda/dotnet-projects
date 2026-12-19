@@ -89,7 +89,7 @@
 		</PackageReference>
 	</ItemGroup>
 
-	<!-- Include LICENSE file in NuGet packages for packable projects -->
+	<!-- The MIT notice travels with the software: LICENSE ships as content; the license metadata is the expression. -->
 	<ItemGroup Condition=" '$(IsPackable)' == 'true' ">
 		<None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="" />
 	</ItemGroup>

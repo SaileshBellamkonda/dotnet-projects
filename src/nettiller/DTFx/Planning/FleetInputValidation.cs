@@ -109,6 +109,32 @@ internal static class FleetInputValidation
 	}
 
 	/// <summary>
+	/// Validates that a fleet backup that asks for the configuration text names no more devices than <see cref="NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS"/>.
+	/// </summary>
+	/// <param name="includeText">Whether the backup asks for the configuration text.</param>
+	/// <param name="targets">The targets.</param>
+	/// <returns>An error message, or <see langword="null"/> when valid.</returns>
+	public static string? ValidateTextLimit(bool includeText, IReadOnlyList<DeviceTargetV2>? targets)
+		=> ValidationProblems.First(problems => CollectTextLimit(includeText, targets, problems));
+
+	/// <summary>
+	/// Checks that a fleet backup that asks for the configuration text names no more devices than <see cref="NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS"/> and reports the problem.
+	/// </summary>
+	/// <param name="includeText">Whether the backup asks for the configuration text.</param>
+	/// <param name="targets">The targets; a missing list is left to <see cref="CollectTargets"/>.</param>
+	/// <param name="problems">Receives the problems.</param>
+	/// <remarks>The text of every device is carried in the progress through every <c>ContinueAsNew</c>, so the limit is much lower than the cap of a run that returns hashes only.</remarks>
+	public static void CollectTextLimit(bool includeText, IReadOnlyList<DeviceTargetV2>? targets, ValidationProblems problems)
+	{
+		ArgumentNullException.ThrowIfNull(problems);
+
+		if (includeText && targets is not null && targets.Count > NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS)
+		{
+			problems.Add(string.Create(CultureInfo.InvariantCulture, $"A fleet backup that includes the configuration text accepts at most {NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS} targets but {targets.Count} were supplied."));
+		}
+	}
+
+	/// <summary>
 	/// Validates a list of command lines.
 	/// </summary>
 	/// <param name="commands">The lines.</param>

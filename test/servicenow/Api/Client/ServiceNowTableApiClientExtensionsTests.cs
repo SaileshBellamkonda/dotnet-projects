@@ -109,4 +109,67 @@ public sealed class ServiceNowTableApiClientExtensionsTests
 		Assert.True(collection.IsReadOnly);
 		Assert.Throws<NotSupportedException>(() => collection.Add("injected"));
 	}
+
+	/// <summary>
+	/// Verifies that the dictionary approach collects the fields of the parent tables too, and answers the same client from its cache the second time.
+	/// </summary>
+	[Fact]
+	public async Task GetFieldsNamesAsync_ForATableWithAParent_CollectsBothOnce()
+	{
+		// Arrange
+		using ScriptedHttpMessageHandler handler = new(
+			ScriptedStep.Json("""{"result":[{"sys_id":"child"}]}"""),
+			ScriptedStep.Json("""{"result":{"name":"incident","super_class":"parent"}}"""),
+			ScriptedStep.Json("""{"result":[{"element":"severity"},{"element":""}]}"""),
+			ScriptedStep.Json("""{"result":{"name":"task","super_class":""}}"""),
+			ScriptedStep.Json("""{"result":[{"element":"number"}]}"""));
+		using ServiceProvider provider = Build(handler);
+		IServiceNowTableApiClient client = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(TABLE_KEY);
+
+		// Act
+		IEnumerable<string> first = await client.GetFieldsNamesAsync("incident", TestContext.Current.CancellationToken);
+		IEnumerable<string> second = await client.GetFieldsNamesAsync("incident", TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(["severity", "number"], first);
+		Assert.Same(first, second);
+		Assert.Equal(5, handler.CallCount);
+	}
+
+	/// <summary>
+	/// Verifies that the one-row approach fails when the table gives no row, or a row without a named field.
+	/// </summary>
+	/// <param name="body">The answer of the instance.</param>
+	[Theory]
+	[InlineData("""{"result":[]}""")]
+	[InlineData("""{"result":[{}]}""")]
+	public async Task GetFieldsNamesAlternateAsync_WithoutAFieldToRead_Throws(string body)
+	{
+		// Arrange
+		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json(body));
+		using ServiceProvider provider = Build(handler);
+		IServiceNowTableApiClient client = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(TABLE_KEY);
+
+		// Act and Assert
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => client.GetFieldsNamesAlternateAsync("incident", TestContext.Current.CancellationToken));
+		Assert.Contains("'incident'", exception.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that the dictionary approach fails for a table that the instance does not know.
+	/// </summary>
+	[Fact]
+	public async Task GetFieldsNamesAsync_ForAnUnknownTable_Throws()
+	{
+		// Arrange
+		using ScriptedHttpMessageHandler handler = new(ScriptedStep.Json("""{"result":[]}"""));
+		using ServiceProvider provider = Build(handler);
+		IServiceNowTableApiClient client = provider.GetRequiredKeyedService<IServiceNowTableApiClient>(TABLE_KEY);
+
+		// Act and Assert
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => client.GetFieldsNamesAsync("u_unknown", TestContext.Current.CancellationToken));
+		Assert.Contains("'u_unknown'", exception.Message, StringComparison.Ordinal);
+	}
 }

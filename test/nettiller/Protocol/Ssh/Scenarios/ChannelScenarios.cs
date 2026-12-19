@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The channels a lease opens beside its shell through <see cref="ISshChannelProvider"/>: exec, port forwarding, the refusal of a subsystem, the budget, and the bound on buffered output.
+/// The channels a lease opens beside its shell through <see cref="ISshChannelProvider"/>: exec, port forwarding, the budget, and the bound on buffered output.
 /// </summary>
 internal static class ChannelScenarios
 {
@@ -17,10 +17,9 @@ internal static class ChannelScenarios
 	{
 		Assert.True(provider.Capabilities.SupportsExec);
 		Assert.True(provider.Capabilities.SupportsDirectTcpIp);
-		Assert.False(provider.Capabilities.SupportsSubsystem);
 		Assert.Equal(budget, provider.Capabilities.MaxConcurrentChannels);
 		Assert.True(provider.Capabilities.Supports(SshChannelKind.Exec));
-		Assert.False(provider.Capabilities.Supports(SshChannelKind.Subsystem));
+		Assert.True(provider.Capabilities.Supports(SshChannelKind.DirectTcpIp));
 	}
 
 	/// <summary>A command's standard output and exit status arrive, and the stream ends.</summary>
@@ -112,18 +111,6 @@ internal static class ChannelScenarios
 		}
 
 		Assert.Empty(received);
-	}
-
-	/// <summary>A subsystem cannot be opened: the refusal says so without touching the network and leaves the budget alone.</summary>
-	internal static async Task SubsystemIsUnsupportedAsync(SshShellTransport transport, CancellationToken cancellationToken)
-	{
-		int before = transport.Connection.OpenChannels;
-
-		DeviceUnsupportedException failure = await Assert.ThrowsAsync<DeviceUnsupportedException>(
-			async () => await transport.Channels.OpenSubsystemAsync("netconf", cancellationToken: cancellationToken));
-
-		Assert.Contains("subsystem", failure.Message, StringComparison.OrdinalIgnoreCase);
-		Assert.Equal(before, transport.Connection.OpenChannels);
 	}
 
 	/// <summary>

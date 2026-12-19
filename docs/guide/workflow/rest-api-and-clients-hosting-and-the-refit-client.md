@@ -113,7 +113,8 @@ serviceKey)` adds a health check of a registered store.
   when it needs to differ from the public route segment), and an optional `LeaseDuration` (overrides the storage
   provider's own default for this hub only).
 - `Authentication`: a `WorkflowApiAuthenticationOptions` (§3) holding `Authority`, `Audience`,
-  `RequireHttpsMetadata`, `DisableAuthorization`, and `ApiKeys`.
+  `RequireHttpsMetadata`, `DisableAuthorization`, `ApiKeys`, and `ApiKeyFailureThrottle` (the throttle of failed
+  API keys, on by default; its keys are in [Planes and authorization](rest-api-and-clients-planes-and-authorization.md)).
 - `EnableStore`: defaults to `false`. Whether the host should also call `MapWorkflowStoreApi` (§2). Read by the
   host itself, not by `AddWorkflowApi`/`MapWorkflowApi`; mapping the store plane is always a separate,
   explicit call.

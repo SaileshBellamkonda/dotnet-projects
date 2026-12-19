@@ -75,6 +75,9 @@ internal static partial class EngineLog
 	[LoggerMessage(EventId = 1106, Level = LogLevel.Error, Message = "Step dispatcher '{Name}' failed step '{Step}' (work item '{WorkItemId}') outright after {Attempts} delivery attempt(s) rather than running it again.")]
 	public static partial void StepPoisoned(ILogger logger, string name, string step, string workItemId, int attempts);
 
+	[LoggerMessage(EventId = 1108, Level = LogLevel.Error, Message = "Step dispatcher '{Name}' cannot read step message '{WorkItemId}' of instance '{InstanceId}' after {Attempts} delivery attempt(s), nor tell which step it is. The message stays queued and is held back for the longest retry delay.")]
+	public static partial void UnreadableStepHeld(ILogger logger, string name, string workItemId, string instanceId, int attempts, Exception exception);
+
 	[LoggerMessage(EventId = 1107, Level = LogLevel.Warning, Message = "Step dispatcher '{Name}' timed out step '{Step}' (work item '{WorkItemId}') after its {AttemptTimeout} attempt timeout.")]
 	public static partial void StepTimedOut(ILogger logger, string name, string step, string workItemId, TimeSpan attemptTimeout);
 

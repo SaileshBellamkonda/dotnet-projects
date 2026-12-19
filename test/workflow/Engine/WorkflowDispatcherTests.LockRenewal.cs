@@ -15,12 +15,12 @@ public sealed partial class WorkflowDispatcherTests
 	[InlineData(35, 5)] // exactly at the floor boundary: raw (35-30=5s) equals MinRenewalInterval.
 	[InlineData(32, 5)] // just inside the margin: raw (32-30=2s) clamps up to the 5s floor.
 	[InlineData(0, 5)] // exactly at expiry: raw (0-30=-30s) is negative and must still clamp to the floor, not to zero.
-	[InlineData(-100, 5)] // already expired: raw (-100-30=-130s) is deeply negative — same floor, not a negative/zero delay.
+	[InlineData(-100, 5)] // already expired: raw (-100-30=-130s) is deeply negative, same floor, not a negative/zero delay.
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void ComputeRenewalDelay_ClampsToTheConfiguredBand(double lockedUntilOffsetSeconds, double expectedDelaySeconds)
 	{
-		// Advisor-flagged risk: a defensive Math.Max(TimeSpan.Zero, ...) inserted before the clamp would turn the
-		// floor into a busy-loop the moment a lock is already inside its safety margin or already expired — the
+		// Risk: a defensive Math.Max(TimeSpan.Zero, ...) inserted before the clamp would turn the
+		// floor into a busy-loop the moment a lock is already inside its safety margin or already expired; the
 		// negative-offset cases here are what would catch that regression.
 		DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 		FixedTimeProvider timeProvider = new(now);
@@ -109,10 +109,10 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task LockRenewalLoop_StopsBeingInvoked_AfterTheBatchCompletes()
 	{
-		// The advisor-flagged sharpest check: a leaked renewal task would keep calling RenewWorkItem after
+		// The sharpest check: a leaked renewal task would keep calling RenewWorkItem after
 		// ProcessAsync has already returned. Proven by freezing the count shortly after the checkpoint completes
 		// (giving ProcessAsync's finally time to cancel-and-await the loop), then confirming it stays frozen
-		// across a window many multiples of the renewal interval — a leaked loop would keep incrementing it.
+		// across a window many multiples of the renewal interval; a leaked loop would keep incrementing it.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowWorkItem workItem = NewInstanceWorkItem("inst-1", "exec-1", "TestWorkflow");
 		workItem.LockedUntilUtc = DateTime.UtcNow.AddMinutes(5);

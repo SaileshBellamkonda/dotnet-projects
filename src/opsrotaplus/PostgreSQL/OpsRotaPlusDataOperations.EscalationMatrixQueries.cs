@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves an <see cref="EscalationMatrix"/> entity from the database by its unique identifier.
-	/// Enables lookup of escalation matrix details using a system-assigned GUID.
 	/// </summary>
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the escalation matrix.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -67,7 +66,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="EscalationMatrix"/> entities from the database.
-	/// Enables enumeration of enabled, non-deleted escalation matrices for all assignment groups.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>
@@ -120,7 +118,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all <see cref="EscalationMatrix"/> entities for a specified assignment group.
-	/// Enables enumeration of escalation matrices associated with the given assignment group.
 	/// </summary>
 	/// <param name="assignmentGroupId">The unique identifier (<see cref="Guid"/>) of the assignment group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -179,7 +176,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves the first level <see cref="EscalationMatrix"/> for a given assignment group.
-	/// Enables lookup of the initial escalation step for incident or alert routing.
 	/// </summary>
 	/// <param name="assignmentGroupId">The unique identifier (<see cref="Guid"/>) of the assignment group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -241,7 +237,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves the next level <see cref="EscalationMatrix"/> for a given assignment group and current escalation level.
-	/// Enables escalation step progression for incident or alert routing.
 	/// </summary>
 	/// <param name="assignmentGroupId">The unique identifier (<see cref="Guid"/>) of the assignment group.</param>
 	/// <param name="currentLevel">The current escalation level (<see cref="int"/>).</param>

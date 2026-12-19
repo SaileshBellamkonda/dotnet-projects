@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace GoldBull.NetTiller.Core.Capabilities;
 
 /// <summary>
@@ -61,8 +63,14 @@ internal sealed class LeaseCapabilities : IAsyncDisposable
 	/// <param name="transport">The transport of the CLI session of the lease.</param>
 	/// <param name="closer">The bound for disposing a facility.</param>
 	/// <param name="events">The observer of provider failures and failed disposals, or <see langword="null"/> for none.</param>
+	/// <param name="endpoint">The endpoint of an endpoint lease, or <see langword="null"/> for a command-line lease.</param>
+	/// <param name="logger">The logger that providers get, or <see langword="null"/> for none.</param>
+	/// <param name="timeProvider">The clock that providers get, or <see langword="null"/> for the system clock.</param>
 	/// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
-	internal LeaseCapabilities(IDeviceCapabilityRegistry registry, string deviceType, TransportDescriptor protocol, IDeviceTransport transport, BoundedCloser closer, ICapabilityEvents? events = null)
+	internal LeaseCapabilities(IDeviceCapabilityRegistry registry, string deviceType, TransportDescriptor protocol, IDeviceTransport transport, BoundedCloser closer, ICapabilityEvents? events = null,
+#pragma warning disable GBNP0003 // the lease of an endpoint carries its experimental description
+		ResolvedEndpoint? endpoint = null, ILogger? logger = null, TimeProvider? timeProvider = null)
+#pragma warning restore GBNP0003
 	{
 		ArgumentNullException.ThrowIfNull(registry);
 		ArgumentNullException.ThrowIfNull(deviceType);
@@ -76,6 +84,9 @@ internal sealed class LeaseCapabilities : IAsyncDisposable
 		DeviceType = deviceType;
 		Protocol = protocol;
 		Transport = transport;
+		Endpoint = endpoint;
+		Logger = logger ?? NullLogger.Instance;
+		TimeProvider = timeProvider ?? TimeProvider.System;
 	}
 
 	/// <summary>Gets the device type of the lease.</summary>
@@ -89,6 +100,14 @@ internal sealed class LeaseCapabilities : IAsyncDisposable
 	/// <summary>Gets the transport of the CLI session of the lease.</summary>
 	/// <value>The transport that was opened for the lease.</value>
 	internal IDeviceTransport Transport { get; }
+
+#pragma warning disable GBNP0003 // the lease of an endpoint carries its experimental description
+	internal ResolvedEndpoint? Endpoint { get; }
+#pragma warning restore GBNP0003
+
+	internal ILogger Logger { get; }
+
+	internal TimeProvider TimeProvider { get; }
 
 	/// <summary>Gets how many facilities the lease owns now.</summary>
 	/// <value>The number of facilities that were returned by a provider and are not disposed yet.</value>

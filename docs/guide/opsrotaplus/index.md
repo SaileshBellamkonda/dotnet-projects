@@ -70,9 +70,9 @@ builder.Services.Configure<OpsRotaPlusTwilioOptions>(options =>
 builder.Services.AddOpsRotaPlusTwilio();
 ```
 
-`AddOpsRotaPlusPostgreSQL(serviceKey, npgsqlDataSourceServiceKey)` has two optional arguments. `serviceKey` registers
-the store as a keyed singleton, and `npgsqlDataSourceServiceKey` makes it use a keyed `NpgsqlDataSource` instead of the
-unkeyed one. The store also needs logging, which a generic or web host already registers.
+`AddOpsRotaPlusPostgreSQL(serviceKey, npgsqlDataSourceServiceKey, configure)` has three optional arguments. `serviceKey`
+registers the store as a keyed singleton, `npgsqlDataSourceServiceKey` makes it use a keyed `NpgsqlDataSource` instead of
+the unkeyed one, and `configure` sets the `OpsRotaPlusPostgreSqlOptions` of that registration. The store also needs logging, which a generic or web host already registers.
 
 A service then asks for the contracts, not the implementations:
 
@@ -176,7 +176,8 @@ refused.
 | Contract | Methods | Implemented by |
 |---|---|---|
 | `IOpsRotaPlusEmailNotificationService` | `SendEmailAsync(toEmail, subject, body)` | Smtp, Gmail, Outlook |
-| `IOpsRotaPlusSmsNotificationService` | `SendSmsAsync(phoneNumber, message)`, `GetSmsStatusAsync(smsId)` | Twilio, Vonage, Plivo, Sinch, Telnyx |
+| `IOpsRotaPlusSmsNotificationService` | `SendSmsAsync(phoneNumber, message)` | Twilio, Vonage, Plivo, Sinch, Telnyx |
+| `IOpsRotaPlusSmsStatusService` | `GetSmsStatusAsync(smsId)` | Twilio, Plivo, Sinch, Telnyx |
 | `IOpsRotaPlusPhoneCallNotificationService` | `MakePhoneCallAsync(phoneNumber, message)`, `GetPhoneCallStatusAsync(callId)` | Twilio, Vonage, Plivo, Sinch, Telnyx |
 | `IOpsRotaPlusPushNotificationService` | `SendPushNotificationAsync(recipientId, message)` | AzureNotificationHubs |
 | `IOpsRotaPlusSlackNotificationService` | `SendSlackMessageAsync(channelId, message)` | Slack |
@@ -202,7 +203,7 @@ contract wins.
 | `AddOpsRotaPlusAzureNotificationHubs` | `OpsRotaPlusAzureNotificationHubsOptions` | `ConnectionString`, `HubName` | none |
 | `AddOpsRotaPlusSlack` | `OpsRotaPlusSlackOptions` | `BotToken` | none |
 | `AddOpsRotaPlusTeams` | `OpsRotaPlusTeamsOptions` | `ChannelWebhookUrls` (channel name to webhook URL) | none |
-| `AddOpsRotaPlusWebhook` | `OpsRotaPlusWebhookOptions` | none | `RequireHttps` (`true`), `AllowedHosts`; argument `configure` |
+| `AddOpsRotaPlusWebhook` | `OpsRotaPlusWebhookOptions` | none | `RequireHttps` (`true`), `AllowedHosts` (empty refuses every URL, `*` allows any host); argument `configure` |
 
 Required options are validated when the host starts. `AddOpsRotaPlusTwilio` builds its client from `AccountSid` and
 `AuthToken`. With `twilioServiceKey` it uses the `ITwilioRestClient` you registered under that key instead, and those two
@@ -219,6 +220,44 @@ and an example.
 - A successful result means that the provider accepted the request, not that a person received it.
 - The adapters mask recipients in their log messages ([Compliance](../compliance/index.md)).
 
+## Telemetry and health checks
+
+The twelve notification adapters record every send on the meter and the activity source `GoldBull.OpsRotaPlus`
+(`OpsRotaPlusTelemetry.METER_NAME` and `ACTIVITY_SOURCE_NAME`). Status queries are not measured. No OpenTelemetry package
+comes with OpsRotaPlus; the host subscribes:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics.AddMeter(OpsRotaPlusTelemetry.METER_NAME))
+    .WithTracing(tracing => tracing.AddSource(OpsRotaPlusTelemetry.ACTIVITY_SOURCE_NAME));
+```
+
+| Instrument | Type | Records |
+|---|---|---|
+| `opsrotaplus.notification.sent` | counter | sends the provider accepted |
+| `opsrotaplus.notification.failures` | counter | sends that failed |
+| `opsrotaplus.notification.duration` | histogram, ms | every send, whatever its outcome |
+
+Each send is also a client span, `opsrotaplus.notification.send`, with the same tags. A failed send sets the span status to
+error.
+
+| Tag | On | Values |
+|---|---|---|
+| `opsrotaplus.channel` | all | `email`, `sms`, `phone_call`, `push`, `slack`, `teams`, `webhook` |
+| `opsrotaplus.provider` | all | `smtp`, `gmail`, `outlook`, `twilio`, `plivo`, `sinch`, `telnyx`, `vonage`, `azure_notification_hubs`, `slack`, `teams`, `webhook` |
+| `error.type` | failures | `timeout`, `cancelled`, `rejected`, `other` |
+
+`rejected` means the provider refused the send without an exception, such as a `null` message id or `false` from Slack.
+An exception message is recorded nowhere, because it can name the recipient.
+
+The store has an opt-in health check, which `AddOpsRotaPlusPostgreSQL` does not add:
+
+```csharp
+builder.Services.AddHealthChecks().AddOpsRotaPlusHealthChecks("opsrotaplus-database");
+```
+
+What it reports: [Database setup](../database-setup.md#schema-health-checks).
+
 ## Workflow step contracts
 
 `GoldBull.OpsRotaPlus.Workflow.Abstractions` declares the steps of an on-call process. They are plain C# interfaces with
@@ -228,7 +267,8 @@ no workflow engine attributes.
 |---|---|
 | `IOpsRotaPlusCoreSteps` | `GetApplicableAutomationRuleAsync(ticketData, lastProcessedRuleOrder)`, `GetNextAvailableResourceAsync(assignmentGroupId, startTime, endTime, excludeResourceIds)`, `GetApplicableEscalationMatrixIdAsync(assignmentGroupId, ticketData, lastProcessedLevel)` |
 | `IOpsRotaPlusEmailNotificationSteps` | `SendEmailAsync(toEmail, subject, body)` |
-| `IOpsRotaPlusSmsNotificationSteps` | `SendSmsAsync(userId, message)`, `GetSmsStatusAsync(smsId)` |
+| `IOpsRotaPlusSmsNotificationSteps` | `SendSmsAsync(userId, message)` |
+| `IOpsRotaPlusSmsStatusSteps` | `GetSmsStatusAsync(smsId)` |
 | `IOpsRotaPlusPhoneCallNotificationSteps` | `MakePhoneCallAsync(userId, message)`, `GetPhoneCallStatusAsync(callId)` |
 | `IOpsRotaPlusPushNotificationSteps` | `SendPushNotificationAsync(recipientId, message)` |
 | `IOpsRotaPlusSlackNotificationSteps` | `SendSlackMessageAsync(channelId, message)` |
@@ -248,12 +288,16 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 
 ## Limits
 
-- ⚠️ The queries that list all active rows return at most 100,000 rows and throw `InvalidOperationException` beyond that.
-  There is no paging.
+- ⚠️ A host that sends webhooks must set `OpsRotaPlusWebhookOptions.AllowedHosts`: an empty list refuses every URL, and
+  the entry `*` allows any host.
+- ⚠️ The queries that list all active rows return at most `OpsRotaPlusPostgreSqlOptions.MaxActiveRows` rows (100,000 by
+  default, at least 1) and throw `InvalidOperationException` beyond that. There is no paging.
+- 🔒 A recipient, address, vendor message id or URL is never a tag of a metric or a span, so telemetry cannot show what
+  happened to one message.
 - There is no in-memory store and no store for another database.
 - Numbers for SMS and calls must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
 - ⚠️ Delivery status differs by vendor:
-  - `GetSmsStatusAsync` of Vonage always throws `NotSupportedException`.
+  - Vonage has no `IOpsRotaPlusSmsStatusService`, because it reports SMS delivery only through its webhook.
   - `GetPhoneCallStatusAsync` of Telnyx answers only `InProgress` or `Unknown`.
   - `MakePhoneCallAsync` of Plivo returns a request id, which is not guaranteed to work with
     `GetPhoneCallStatusAsync`.

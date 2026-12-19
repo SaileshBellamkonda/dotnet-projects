@@ -11,7 +11,7 @@ public sealed partial class WorkItemPumpTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task StopAsync_Graceful_WaitsForTheDispatchLoopsToExit()
 	{
-		// Regression test: a graceful stop used to return as soon as the shutdown token was cancelled and no work item
+		// Regression test: a graceful stop must not return as soon as the shutdown token is cancelled and no work item
 		// was in flight, with the loops still unwinding. Disposing the pump straight after it then disposed the gate
 		// under a loop about to release a slot into it, which faulted the loop and logged a critical failure.
 		CancellationToken ct = TestContext.Current.CancellationToken;
@@ -42,7 +42,7 @@ public sealed partial class WorkItemPumpTests
 		Task stopTask = pump.StopAsync(forced: false, ct);
 
 		// Everything up to the stop's first blocking await runs synchronously, so by now it has reached the wait for the
-		// loop, which cannot exit before the line below lets its fetch return — no timing involved.
+		// loop, which cannot exit before the line below lets its fetch return; no timing involved.
 		Assert.False(stopTask.IsCompleted);
 
 		letFetchReturn.TrySetResult();
@@ -57,7 +57,7 @@ public sealed partial class WorkItemPumpTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task StopAsync_Graceful_WaitsForAnItemsReleaseHookToFinish()
 	{
-		// Regression test: an item used to stop counting as in flight the moment its processing ended, so a graceful stop
+		// Regression test: an item must not stop counting as in flight the moment its processing ends, or a graceful stop
 		// could return while the item was still giving back its slot and handing its claim back through the hooks, and
 		// the pump could then be disposed under it.
 		CancellationToken ct = TestContext.Current.CancellationToken;

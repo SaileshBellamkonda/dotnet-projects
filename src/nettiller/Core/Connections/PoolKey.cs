@@ -39,12 +39,7 @@ internal readonly record struct PoolKey(string Identity, string DeviceType, stri
 		ArgumentNullException.ThrowIfNull(hashKey);
 
 		using IncrementalHash hash = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, hashKey);
-		Append(hash, connection.Username);
-		Append(hash, connection.Password);
-		Append(hash, connection.PrivilegedModeSecret);
-		Append(hash, connection.PrivateKey);
-		Append(hash, connection.PrivateKeyPath);
-		Append(hash, connection.PrivateKeyPassphrase);
+		AppendCommandLine(hash, connection.Username, connection.Password, connection.PrivilegedModeSecret, connection.PrivateKey, connection.PrivateKeyPath, connection.PrivateKeyPassphrase);
 
 		return new PoolKey(device.Identity.ToUpperInvariant(), device.DeviceType, Convert.ToBase64String(hash.GetHashAndReset()), connection.EnterSequence ?? string.Empty);
 	}
@@ -52,7 +47,18 @@ internal readonly record struct PoolKey(string Identity, string DeviceType, stri
 	/// <inheritdoc/>
 	public override string ToString() => "PoolKey { redacted }";
 
-	private static void Append(IncrementalHash hash, string? value)
+	// The part that a command-line connection and an endpoint share, so that the same user name and secrets give the same fingerprint and the lockout of a device counts them together.
+	internal static void AppendCommandLine(IncrementalHash hash, string? username, string? password, string? privilegedModeSecret, string? privateKey, string? privateKeyPath, string? privateKeyPassphrase)
+	{
+		Append(hash, username);
+		Append(hash, password);
+		Append(hash, privilegedModeSecret);
+		Append(hash, privateKey);
+		Append(hash, privateKeyPath);
+		Append(hash, privateKeyPassphrase);
+	}
+
+	internal static void Append(IncrementalHash hash, string? value)
 	{
 		// A missing value and an empty one differ, and a length in front of each value keeps ("ab", "c") apart from ("a", "bc").
 		byte[] bytes = value is null ? [] : Encoding.UTF8.GetBytes(value);

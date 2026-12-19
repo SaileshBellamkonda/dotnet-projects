@@ -76,35 +76,13 @@ public static class LogMgmtSerilogServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
 
-		if (string.IsNullOrWhiteSpace(grpcLogClientServiceKey))
-		{
-			services.TryAddSingleton(serviceProvider => new LazyGrpcLogClient(serviceProvider, grpcLogClientServiceKey));
-		}
-		else
-		{
-			services.TryAddKeyedSingleton(grpcLogClientServiceKey, (serviceProvider, _) => new LazyGrpcLogClient(serviceProvider, grpcLogClientServiceKey));
-		}
+		// A null key is the unkeyed registration.
+		string? clientKey = string.IsNullOrWhiteSpace(grpcLogClientServiceKey) ? null : grpcLogClientServiceKey;
+		string? sinkKey = string.IsNullOrWhiteSpace(sinkServiceKey) ? null : sinkServiceKey;
 
-		if (string.IsNullOrWhiteSpace(sinkServiceKey))
-		{
-			services.TryAddSingleton<IBatchedLogEventSink>(serviceProvider =>
-			{
-				LazyGrpcLogClient lazyGrpcLogClient = string.IsNullOrWhiteSpace(grpcLogClientServiceKey)
-					? serviceProvider.GetRequiredService<LazyGrpcLogClient>()
-					: serviceProvider.GetRequiredKeyedService<LazyGrpcLogClient>(grpcLogClientServiceKey);
-				return new GrpcLogClientBatchingSink(lazyGrpcLogClient, applicationId);
-			});
-		}
-		else
-		{
-			services.TryAddKeyedSingleton<IBatchedLogEventSink>(sinkServiceKey, (serviceProvider, _) =>
-			{
-				LazyGrpcLogClient lazyGrpcLogClient = string.IsNullOrWhiteSpace(grpcLogClientServiceKey)
-					? serviceProvider.GetRequiredService<LazyGrpcLogClient>()
-					: serviceProvider.GetRequiredKeyedService<LazyGrpcLogClient>(grpcLogClientServiceKey);
-				return new GrpcLogClientBatchingSink(lazyGrpcLogClient, applicationId);
-			});
-		}
+		services.TryAddKeyedSingleton(clientKey, (serviceProvider, _) => new LazyGrpcLogClient(serviceProvider, clientKey));
+		services.TryAddKeyedSingleton<IBatchedLogEventSink>(sinkKey, (serviceProvider, _) =>
+			new GrpcLogClientBatchingSink(serviceProvider.GetRequiredKeyedService<LazyGrpcLogClient>(clientKey), applicationId));
 		return services;
 	}
 }

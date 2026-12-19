@@ -370,17 +370,17 @@ carries); the value of the domain for the hint (the entry of `NetTillerOptions.E
 `NetTillerOptions.EnterSequence`); the Enter sequence of the hinted driver, which includes a setting made with
 `UpdateEnterSequence`; otherwise a line feed. With no hint and no setting a router that needs a carriage return is not
 detected, because a probe that retried with another sequence would cost a read timeout and send a stray Enter to every
-other device: name the device type of the target, or set the Enter sequence of the host or the domain
+other device. For such a router, name the device type of the target, or set the Enter sequence of the host or the domain
 ([Enter sequence](03-options.md#enter-sequence)).
 
 `IDeviceTypeDetector` (`DetectAsync(session, hintedDeviceType, options, ct)`) is the replaceable part: an implementation
 must not write a line that changes the configuration, must bound its own time and output, and must not put device text
 in an exception message. The detector is an exclusive seam of the credential domain: `AddNetTiller` selects
-`SignatureDeviceTypeDetector` for the default domain when the application registered none (a default group of
-`NetTiller.Core`, listed in the catalog under the owner `GoldBull.NetTiller.Core`; `RemoveDefaults()` leaves it and no verb
-removes it, see [default groups](02a-layering-and-feature-model.md#default-groups)), `UseDeviceTypeDetector<T>()` selects your own for the
-domain (the call replaces the one the domain had, and the catalog records the replacement as information), and
-`UseSignatureDetector()` selects the built-in one again. A keyed
+`SignatureDeviceTypeDetector` for the default domain when the application registered none. This is a default group of
+`NetTiller.Core`, listed in the catalog under the owner `GoldBull.NetTiller.Core`; `RemoveDefaults()` leaves it and no
+verb removes it (see [default groups](02a-layering-and-feature-model.md#default-groups)). `UseDeviceTypeDetector<T>()`
+selects your own for the domain (the call replaces the one the domain had, and the catalog records the replacement as
+information), and `UseSignatureDetector()` selects the built-in one again. A keyed
 domain that selected none uses the detector of the default builder. A detector that the application registered in the
 service collection before `AddNetTiller`, without a service key, is kept, and the catalog then has no entry for the built-in one.
 One that is registered directly in the collection after `AddNetTiller` is the one the container uses (the last registration
@@ -399,8 +399,10 @@ hint: each is found and no other platform scores (for VyOS there is no `linux` c
 run before `uname -a` is sent). The unit tests of the detector replay the text that those three platforms printed,
 captured through a generic session. The `mikrotik_routeros` signature is verified against the listing of
 `/system resource print` as captured from RouterOS 7.23.8 (the standard output of an exec request and the listing an
-interactive session printed, whose lines are padded with blanks), replayed by the detector tests; the live RouterOS class does
-not run detection, so no live node ran it, and the listing was not captured at the login without options that a detection session uses. The probe names `without-paging` because a detection session logs in without the login options of the
+interactive session printed, whose lines are padded with blanks), replayed by the detector tests. The live RouterOS
+class does not run detection, so no live node ran it. The listing was also not captured at the login without options
+that a detection session uses. The probe names `without-paging` because a detection session logs in without the login
+options of the
 platform ([section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)), so the default terminal would page the listing at 24 rows.
 The signatures of every other platform are verified against scripted devices (an
 in-process SSH server that plays the platform); a real device can differ (a banner, a localized reply, a paged

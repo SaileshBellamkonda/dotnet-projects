@@ -129,6 +129,20 @@ public sealed class InternalMethodTaskActivityGenericTests
 	}
 
 	/// <summary>
+	/// Verifies that a type name that does not resolve fails the run and names it.
+	/// </summary>
+	[Fact]
+	public async Task RunAsync_UnresolvableTypeName_FailsAndNamesIt()
+	{
+		InternalMethodTaskActivity activity = ActivityRunner.Create(new SampleActivities(), nameof(SampleActivities.EchoTyped));
+
+		InvalidOperationException thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => ActivityRunner.RunAsync(activity, """[["Not.A.Real.Type, Nowhere"],["x"]]"""));
+
+		Assert.Equal("The generic type argument 'Not.A.Real.Type, Nowhere' could not be resolved from the input.", thrown.Message);
+	}
+
+	/// <summary>
 	/// Verifies that sixteen runs on the same activity instance at the same time, each with its own type argument, do not see each other's types or values.
 	/// </summary>
 	[Fact]

@@ -88,7 +88,7 @@
   |---|---|---|
   | `ConfigRedactor`, `ConfigSnapshot.Text`, redacted command output | `<redacted>` | Secret lines and values of a configuration, of text you pass in and, with `RedactCommandOutput`, of the device text a session hands out. |
   | Session transcript (`SessionLogDirectory`) | `********` | The login password, the enable secret, the private key and the key passphrase of the session (decoded from a [secret reference](01-standalone-use.md#secret-references) or literal), also when they arrive in pieces. Reads are logged after normalization, and a device echoes what it is sent, so configuration lines you type appear in the transcript. The commands the client sends are not recorded; the writes of the final logout are. Files are created exclusively and owner-only on Unix ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)). The same rule is public as `SecretMasker` (with `SecretMaskStream` for text in pieces), which the recording transport of the testing package uses too. |
-  | Workflow-step `SecretScrubber` (`NetTiller.Workflow.Steps.Internal`) | `***` | The secrets of the credential domain removed from every returned output and failure text: the device `Password`, `PrivilegedModeSecret`, `PrivateKey` and `PrivateKeyPassphrase` of `NetTillerOptions` and whatever the `ISecretsContributor` registrations of the domain return (the SSH package contributes the jump host password, key and passphrase, Telnet nothing; a secret of one to three characters only as a whole token, a longer one wherever it occurs; PEM keys also line by line, `\n`-escaped and unwrapped). **Provider-supplied credentials are not known to it, and neither is a value decoded from a [secret reference](01-standalone-use.md#secret-references): it knows the text of the options, which for a reference is the reference.** |
+  | Results and failures of the workflow steps and the Durable Task activities (`SecretMasker.ForCredentialDomain`) | `***` | The secrets of the credential domain removed from every returned output and failure text: the device `Password`, `PrivilegedModeSecret`, `PrivateKey` and `PrivateKeyPassphrase` of `NetTillerOptions` and whatever the `ISecretsContributor` registrations of the domain return (the SSH package contributes the jump host password, key and passphrase, Telnet nothing; a secret of one to three characters only as a whole token, a longer one wherever it occurs; PEM keys also line by line, `\n`-escaped and unwrapped; occurrences that overlap or touch share one mask). **Provider-supplied credentials are not known to it, and neither is a value decoded from a [secret reference](01-standalone-use.md#secret-references): it knows the text of the options, which for a reference is the reference.** The text of a failed call, in a failure and in a log, is also masked with the credentials that the call signed in with (`SecretMasker.MaskForFailure`), which covers both; returned output is not. |
 
   The recording transport (`RecordingTransport`, section 13 of `docs/dev/nettiller/testing.md`) holds back the end of a read that could begin
   a secret and records what is still held at close as the mask. Its masking knows only the secrets it was given: the
@@ -96,6 +96,27 @@
   is never masked and one of three to seven characters inside a longer word is not recognised there, so the refusal to
   write a text in which a secret survives fires only for a secret it recognises.
 
+- **Credentials of endpoints.** 🧪 The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
+  `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials` (experimental,
+  `GBNP0003`). `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
+  [secret reference](01-standalone-use.md#secret-references). Every member, `Additional` included, is part of the
+  credential fingerprint, so a pooled connection is never handed to a caller with other credentials. `ToString` shows
+  none of them. The secrets of the domain and of the call are masked in the failure text and the recorded payloads of
+  typed operations. A token that a connect delegate obtains by itself, for example from a login request, is not known to
+  Core and is not masked. A request whose credentials hold a kind of secret that the descriptor does not list in
+  `AcceptedSecrets` is refused.
+- **Lockout across protocols.** 🧪 The lockout guard counts the refusals of a credential by a device together for the
+  command line and every endpoint protocol, so a second protocol gives a wrong password no extra tries. A refused
+  authorization (`DeviceAuthorizationException`, kind `AuthorizationDenied`) never counts toward a lockout: the device
+  accepted the login ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)).
+- **Payload redaction of typed operations.** 🧪 A transcript records the body of a message only when the descriptor of
+  the protocol sets `PayloadRedaction`; otherwise it records the envelope and the length of the body. The body passes a
+  redactor before it is written: the first registered `IPayloadRedactor` that handles the protocol, else
+  `NameBasedPayloadRedactor`, which masks the values under the names in
+  [`RedactedNames`](03-options.md#payload-redaction) and the registered secrets. Redaction by name is best effort. It does
+  not find a secret in a field whose name is not listed, or inside free text, unless that secret is registered. While
+  `RedactCommandOutput` is on, the runner refuses a protocol that does not set `PayloadRedaction`
+  (`DeviceUnsupportedException`). No protocol package ships yet.
 - **Config secrets and command output.** A running configuration contains secrets. The client returns redacted text
   (`RedactConfigSecrets`, on by default) plus the hash of the normalized unredacted text; the `Config/Get` step returns
   the same (normalize, hash, redact, scrub, cap). Command output is **not** redacted by default:
@@ -105,7 +126,10 @@
   that leaves a trust boundary through those paths without `RedactCommandOutput` or a `ConfigRedactor.Redact` of your
   own. The snapshot hash covers the unredacted text, so it is not free of secrets: someone who holds it and can guess a
   low-entropy secret can confirm the guess offline. Ask for the keyed hash (`ConfigRetrievalOptions.KeyedHash`,
-  [section 4.3](04a-client-and-sessions.md#43-configuration-snapshots)) where the hashes are stored where others can read them.
+  [section 4.3](04a-client-and-sessions.md#43-configuration-snapshots)) where the hashes are stored where others can read them. The
+  backup requests of the workflow steps and of the Durable Task activities carry only the flag `KeyedHash`; the key is the
+  `ConfigHashKey` option of the worker, never part of a request, a result or a failure message, and removed from every text
+  the worker returns. Keep it in a secret store of the host, not in a file of a repository.
 - **Redacted command output (`NetTillerOptions.RedactCommandOutput`, default `false`).** With it, the sessions that the
   client of the credential domain opens mask the device text they hand out with the redaction of a snapshot: the built-in
   rules, the added secret-line and stateful rules and `SecretLinePatterns`, read when the client is made and independent
@@ -189,7 +213,7 @@
   The actor that governance reads is asserted by the caller and never verified
   ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)): authorization stays with the host and the device.
 - **Extension points run in your process.** A package, a transport factory, a capability provider, an operation filter,
-  a driver, a secret decoder, a gate or a lease coordinator runs with the privileges of the host and sees what its seam
+  a driver, a secret decoder, a gate, a lease coordinator or the connect delegate of an endpoint protocol runs with the privileges of the host and sees what its seam
   carries (a transport sees every credential and every byte). Nothing is discovered or loaded by name or from a
   directory: a package takes part only when the application references it and calls its registration. A credential
   domain reaches devices over the one session protocol that its registration selected (`UseSshProtocol`,

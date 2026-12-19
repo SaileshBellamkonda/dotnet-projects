@@ -12,7 +12,7 @@ public sealed partial class WorkflowStoreBindingTests
 	public async Task CheckpointAsync_ConsumesEveryClaimedMessage_NotJustTheSurvivingOnes()
 	{
 		// Fails quietly if wrong. Reconciliation drops messages it will not act on, and a checkpoint that only
-		// consumed the survivors would leave the dropped ones queued to be redelivered forever — the exact loop
+		// consumed the survivors would leave the dropped ones queued to be redelivered forever, the exact loop
 		// the drop rules exist to end.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		FakeStore store = new();
@@ -39,7 +39,7 @@ public sealed partial class WorkflowStoreBindingTests
 		await binding.CheckpointAsync(Request(WorkItem("inst-1", "exec-1", ["m-1"]), state), ct).ConfigureAwait(true);
 
 		// Two already persisted, so the two new ones continue at 2 and 3. Restarting at 0 would collide with the
-		// existing rows and — because the store inserts idempotently on (instance, execution, sequence) — the
+		// existing rows and, because the store inserts idempotently on (instance, execution, sequence), the
 		// turn's events would be silently dropped rather than rejected.
 		Assert.Equal([2L, 3L], store.Checkpoints.Single().NewHistoryEvents.Select(e => e.SequenceNumber));
 	}
@@ -187,7 +187,7 @@ public sealed partial class WorkflowStoreBindingTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task CheckpointAsync_ANewExecution_SeedsFromTheNewGenerationOnly_AndNamesTheSupersededOne()
 	{
-		// The engine hands over two histories — the old execution's tail and the new generation's seed — and the
+		// The engine hands over two histories (the old execution's tail and the new generation's seed) and the
 		// checkpoint has one slot. Writing the tail too, or writing it under the new execution id, corrupts
 		// sequence numbering for the rest of the instance's life.
 		CancellationToken ct = TestContext.Current.CancellationToken;
@@ -219,7 +219,7 @@ public sealed partial class WorkflowStoreBindingTests
 		Assert.Equal("exec-1", checkpoint.ContinuedFrom?.ExecutionId);
 		Assert.Equal(item.ExecutionCreatedAt, checkpoint.ContinuedFrom?.ExecutionCreatedAt);
 
-		// The seed only, renumbered from zero — not the old execution's trailing ContinueAsNew record.
+		// The seed only, renumbered from zero, not the old execution's trailing ContinueAsNew record.
 		Assert.Equal([0L], checkpoint.NewHistoryEvents.Select(e => e.SequenceNumber));
 		Assert.Single(checkpoint.NewHistoryEvents);
 	}
@@ -281,8 +281,8 @@ public sealed partial class WorkflowStoreBindingTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task CheckpointAsync_PublishesTheCustomStatusTheWorkflowReported()
 	{
-		// The one field the workflow authors about itself. It has no source in the replay state — it describes
-		// where the workflow is now, not what it did — so it rides on the checkpoint request or it is simply lost.
+		// The one field the workflow authors about itself. It has no source in the replay state; it describes
+		// where the workflow is now, not what it did, so it rides on the checkpoint request or it is simply lost.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		FakeStore store = new();
 		WorkflowStoreBinding binding = NewBinding(store);
@@ -302,7 +302,7 @@ public sealed partial class WorkflowStoreBindingTests
 	public async Task CheckpointAsync_ADiscardedBatch_ConsumesItsMessagesButPublishesNoState()
 	{
 		// The drop-rule path: history is corrupt or the instance was purged, so there is no execution to
-		// describe. The messages must still be consumed or the batch is redelivered forever — but publishing a
+		// describe. The messages must still be consumed or the batch is redelivered forever, but publishing a
 		// synthesized state would resurrect a purged instance.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		FakeStore store = new();

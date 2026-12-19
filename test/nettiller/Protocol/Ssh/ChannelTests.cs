@@ -91,19 +91,6 @@ public sealed class ChannelTests
 	}
 
 	[Fact]
-	public async Task Subsystem_IsUnsupported_WithoutTouchingTheNetwork()
-	{
-		using CarrierServer server = new();
-		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
-		int connections = server.AcceptedConnections;
-
-		await ChannelScenarios.SubsystemIsUnsupportedAsync(transport, Ct);
-
-		Assert.Equal(connections, server.AcceptedConnections);
-		Assert.Empty(server.ExecRequests);
-	}
-
-	[Fact]
 	public async Task Budget_RefusesAtOnce_AndAClosedChannelGivesItsSlotBack()
 	{
 		using CarrierServer server = new();

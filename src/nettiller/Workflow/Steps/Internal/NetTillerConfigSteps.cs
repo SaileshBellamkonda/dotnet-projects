@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 
 /// <summary>
@@ -21,7 +23,8 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// device session. A configuration send that names no <see cref="DeviceConfigRequestV2.ErrorPattern"/> of its own uses the default pattern of the platform's
 /// driver (most built-in drivers have one; four platform families whose replies cannot be bound reliably still have none), on both the push and its in-session
 /// rollback, unless the request sets <see cref="DeviceConfigOptions.NoDefaultErrorPattern"/> to opt out (no pattern in the
-/// request means a rejected line is not detected and the send reads as accepted).
+/// request means a rejected line is not detected and the send reads as accepted). On those four platform families a send with lines, no pattern and no opt-out is refused as
+/// <see cref="DeviceErrorCodes.UNSUPPORTED"/> before a connection is made, with a message that names <see cref="DeviceConfigRequestV2.ErrorPattern"/> and <see cref="DeviceConfigOptions.NoDefaultErrorPattern"/>.
 /// </para>
 /// <para>
 /// Commit safety. Before anything is sent (and before the guard command, outside the rollback flow), a push that could not persist on
@@ -34,9 +37,17 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// <see cref="DeviceErrorCodes.COMMIT_OUTCOME_UNKNOWN"/>: it is not rolled back and not retriable, so a workflow verifies the
 /// device state first. So is a failure after a commit that did complete (leaving configuration mode, saving; Core reports it as a
 /// <see cref="DeviceCommitOutcomeUnknownException"/> with <see cref="DeviceCommitOutcomeUnknownException.CommitConfirmed"/>): the same code, with a
-/// failure reason that says the commit completed but a later step failed. On a platform with a shared candidate configuration (Junos, PAN-OS) the rollback lines of a push that commits are
-/// committed too, so that they are in effect; a refused or unconfirmed commit of them is <see cref="NetTillerRollbackOutcome.Unknown"/>. On every other commit-model platform they are sent without a commit, so they only reach the
-/// candidate configuration; a rollback there is reported as not rolled back, with the reason, so a result never claims a rollback that is not in effect.
+/// failure reason that says the commit completed but a later step failed. On a platform with a shared candidate configuration (Junos, PAN-OS) a push that commits and fails before a commit of it is known to have
+/// succeeded never sends or commits the rollback lines (inverse lines of a change that never went live could delete configuration that was live, and their commit would activate whatever else is pending).
+/// Core discards the candidate only after a rejected line, a refusal of the write gate or a refused commit, and only where a discard is armed: by its automatic rollback (the host left it on for the driver, the send
+/// leaves configuration mode, no line is a commit command and the candidate was clean before it) or by <see cref="DeviceConfigOptions.DiscardCandidateOnError"/>. Otherwise (a read timeout, a lost prompt, a closed
+/// connection, a cancellation, a condition not met, a discard that was not confirmed) the lines may stay pending: the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/> and
+/// <see cref="DeviceConfigResultV2.RollbackAttempted"/> is <see langword="false"/>. A refusal of the write gate reads the same way, because the step is not told whether Core discarded. After a commit that succeeded
+/// (a result that reports the commit and a failure) the rollback lines of a push that commits are committed too, so that they are in effect; a refused or unconfirmed commit of them is
+/// <see cref="NetTillerRollbackOutcome.Unknown"/>. When the device accepted a commit line in the middle of the lines of the push and the push then failed, none is sent: the lines before that commit are live, the ones
+/// after it are not, and the rollback lines are written for the whole change, so the outcome is <see cref="NetTillerRollbackOutcome.Unknown"/>. A commit line that is the last line of the push keeps the rollback, and one
+/// that was refused, or whose reply did not arrive, does not count. On every other commit-model platform they are sent without a commit, so they only reach the candidate configuration; a rollback there is reported as
+/// not rolled back, with the reason, so a result never claims a rollback that is not in effect.
 /// </para>
 /// <para>
 /// <see cref="DeviceConfigOptions.DiscardCandidateOnError"/> is passed to Core as <see cref="ConfigOptions.DiscardCandidateOnError"/> (never to the rollback's own send). A request that sets it without
@@ -46,8 +57,8 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// with no rollback, and the message never quotes what is pending. No rollback line is sent for a request that sets the flag, also when the discard could not be confirmed.
 /// </para>
 /// <para>
-/// Automatic rollback. Core discards the lines of a failed push that commits on Junos and PAN-OS by itself (<see cref="ConfigOptions.AutomaticRollback"/>, which a host can turn off per driver). A request with
-/// <c>RollbackCommands</c> turns it off, because those serve every platform, and the commands run instead; a request without them leaves it on.
+/// Automatic rollback. Core can discard the lines of a failed push that commits on Junos and PAN-OS by itself (<see cref="ConfigOptions.AutomaticRollback"/>, which a host can turn off per driver), in the cases above.
+/// The step leaves it on for every request, <c>RollbackCommands</c> included: those serve the platforms whose lines are live and the failure after a commit that succeeded, not a failure before it.
 /// </para>
 /// <para>
 /// A request that Core would reject only after it connected, or not at all, is refused first, with <see cref="DeviceErrorCodes.UNSUPPORTED"/>, before
@@ -224,32 +235,49 @@ internal sealed partial class NetTillerConfigSteps : INetTillerConfigSteps
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		DeviceTarget target = _executor.ResolveTarget(request.Connection);
-		string? deviceType = _executor.ResolveDeviceType(target);
+		// The key is read before the target is resolved and before any session exists, so a worker without one refuses the request before the device is contacted.
+		byte[]? hashKey = request.KeyedHash ? NetTillerRequestValidation.RequireConfigHashKey(_executor.Options) : null;
+		try
+		{
+			DeviceTarget target = _executor.ResolveTarget(request.Connection);
+			string? deviceType = _executor.ResolveDeviceType(target);
 
-		return await _executor.RunAsync(
-			NetTillerOperations.CONFIG_GET,
-			deviceType,
-			async token =>
+			return await _executor.RunAsync(
+				NetTillerOperations.CONFIG_GET,
+				deviceType,
+				async token =>
+				{
+					long startTimestamp = _executor.TimeProvider.GetTimestamp();
+
+					// The client normalizes and hashes the unredacted text and redacts it; what is left to do is what only a workflow history needs: scrub the configured secrets and cap the text.
+					ConfigSnapshot snapshot = hashKey is null
+						? await _client.GetConfigAsync(target, ToCoreSource(request.Source), token).ConfigureAwait(false)
+						: await _client.GetConfigAsync(target, ToCoreSource(request.Source), new ConfigRetrievalOptions { KeyedHash = true, HashKey = hashKey }, token).ConfigureAwait(false);
+					string processed = _executor.Scrub(snapshot.Text);
+					(string? capped, bool truncated) = NetTillerOutputPolicy.Cap(processed, _executor.Options.MaxConfigLength);
+
+					return new DeviceConfigSnapshotV2(
+						capped ?? string.Empty,
+						snapshot.Sha256,
+						request.Source,
+						snapshot.IsRedacted,
+						truncated,
+						processed.Length,
+						_executor.TimeProvider.GetElapsedTime(startTimestamp))
+					{
+						KeyedHash = snapshot.IsKeyedHash,
+					};
+				},
+				cancellationToken,
+				target: target).ConfigureAwait(false);
+		}
+		finally
+		{
+			if (hashKey is not null)
 			{
-				long startTimestamp = _executor.TimeProvider.GetTimestamp();
-
-				// The client normalizes and hashes the unredacted text and redacts it; what is left to do is what only a workflow history needs: scrub the configured secrets and cap the text.
-				ConfigSnapshot snapshot = await _client.GetConfigAsync(target, ToCoreSource(request.Source), token).ConfigureAwait(false);
-				string processed = _executor.Scrub(snapshot.Text);
-				(string? capped, bool truncated) = NetTillerOutputPolicy.Cap(processed, _executor.Options.MaxConfigLength);
-
-				return new DeviceConfigSnapshotV2(
-					capped ?? string.Empty,
-					snapshot.Sha256,
-					request.Source,
-					snapshot.IsRedacted,
-					truncated,
-					processed.Length,
-					_executor.TimeProvider.GetElapsedTime(startTimestamp));
-			},
-			cancellationToken,
-			target: target).ConfigureAwait(false);
+				CryptographicOperations.ZeroMemory(hashKey);
+			}
+		}
 	}
 
 	/// <inheritdoc/>
@@ -349,7 +377,9 @@ internal sealed partial class NetTillerConfigSteps : INetTillerConfigSteps
 	/// <param name="PositionUnknown">Whether which step the device refused could not be told; only the wording of <paramref name="DeviceHoldsNone"/> depends on it.</param>
 	/// <param name="Discarded">Whether the lines were discarded after a failure without a line position; only the wording of <paramref name="DeviceHoldsNone"/> depends on it.</param>
 	/// <param name="DiscardRequested">Whether the rollback was skipped because the request discards the candidate on error and the discard is not confirmed.</param>
-	private readonly record struct RollbackReport(bool Attempted, bool RolledBack, string? Error, bool NothingSent = false, bool Interrupted = false, bool ConnectionLost = false, bool DeviceHoldsNone = false, bool StateUnknown = false, bool CommitRefused = false, bool PositionUnknown = false, bool Discarded = false, bool DiscardRequested = false)
+	/// <param name="PendingInSharedCandidate">Whether the rollback was skipped because the push failed on a shared candidate before any commit of it is known to have succeeded, and no discard of its lines is known, so the lines the device accepted may still be pending there.</param>
+	/// <param name="CommittedPartway">Whether the rollback was skipped because a commit line in the middle of the push made only part of the change live on a shared candidate.</param>
+	private readonly record struct RollbackReport(bool Attempted, bool RolledBack, string? Error, bool NothingSent = false, bool Interrupted = false, bool ConnectionLost = false, bool DeviceHoldsNone = false, bool StateUnknown = false, bool CommitRefused = false, bool PositionUnknown = false, bool Discarded = false, bool DiscardRequested = false, bool PendingInSharedCandidate = false, bool CommittedPartway = false)
 	{
 		public static RollbackReport NotRun { get; } = new(false, false, null);
 

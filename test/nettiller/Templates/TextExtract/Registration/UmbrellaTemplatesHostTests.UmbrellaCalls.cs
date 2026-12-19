@@ -148,7 +148,7 @@ public sealed partial class UmbrellaTemplatesHostTests
 	}
 
 	/// <summary>
-	/// Names the first known limit so that a later ruling can flip it: a mark stays after the pack is removed, so a host that removes the group pack and then asks for the pack of the MikroTik package by name on the same engine has that pack counted
+	/// Names the first known limit, so that a change of it shows here: a mark stays after the pack is removed, so a host that removes the group pack and then asks for the pack of the MikroTik package by name on the same engine has that pack counted
 	/// with the group, and the host starts with information beside an engine that holds a pack for the platform, where a pack that was asked for by name on both would be a problem. The direction is the safe one.
 	/// </summary>
 	[Fact]
@@ -171,7 +171,7 @@ public sealed partial class UmbrellaTemplatesHostTests
 	}
 
 	/// <summary>
-	/// Names the second known limit so that a later ruling can flip it: the mark does not know which pack it was made for, so a different pack that the host adds under the id of the pack of the MikroTik package (the engine replaces a pack by its id) is
+	/// Names the second known limit, so that a change of it shows here: the mark does not know which pack it was made for, so a different pack that the host adds under the id of the pack of the MikroTik package (the engine replaces a pack by its id) is
 	/// counted with the group, and the host starts with information beside an engine that holds a pack for the platform. The direction is the safe one.
 	/// </summary>
 	[Fact]

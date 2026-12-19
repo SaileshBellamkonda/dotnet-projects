@@ -391,7 +391,7 @@ public sealed partial class SessionWriteGateTests
 	{
 		// Act and Assert
 		Assert.Equal(
-			[(WriteKind.Command, 0), (WriteKind.ConfigLine, 1), (WriteKind.ConfigModeCommand, 2), (WriteKind.Commit, 3), (WriteKind.Raw, 4), (WriteKind.Save, 5), (WriteKind.FileTransfer, 6)],
+			[(WriteKind.Command, 0), (WriteKind.ConfigLine, 1), (WriteKind.ConfigModeCommand, 2), (WriteKind.Commit, 3), (WriteKind.Raw, 4), (WriteKind.Save, 5), (WriteKind.FileTransfer, 6), (WriteKind.Operation, 7)],
 			Enum.GetValues<WriteKind>().Select(static kind => (kind, (int)kind)));
 	}
 

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Reflection;
+
 using static GoldBull.NetTiller.Governance.AuditChain.ChainFixtures;
 
 namespace GoldBull.NetTiller.Governance.AuditChain;
@@ -328,7 +329,7 @@ public sealed class HashChainedAuditRecordTests
 		}).Select(static member => member.Name)];
 
 		// Assert
-		Assert.Equal(16, members.Length);
+		Assert.Equal(19, members.Length);
 		Assert.Empty(left);
 	}
 

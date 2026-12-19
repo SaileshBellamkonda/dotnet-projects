@@ -30,7 +30,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 		new(name, NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = (object?)values?.ToArray() ?? DBNull.Value };
 
 	/// <summary>
-	/// Builds a <c>VARCHAR[]</c> parameter of nullable strings, always a real (possibly empty) array — used for
+	/// Builds a <c>VARCHAR[]</c> parameter of nullable strings, always a real (possibly empty) array; used for
 	/// the parallel bootstrap-identity arrays, where <see langword="null"/> at a given position means "this
 	/// message doesn't start a new instance."
 	/// </summary>
@@ -59,7 +59,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 		new(name, NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = values.ToArray() };
 
 	/// <summary>
-	/// Builds an <c>INTEGER[]</c> parameter of nullable integers, always a real (possibly empty) array — used for the
+	/// Builds an <c>INTEGER[]</c> parameter of nullable integers, always a real (possibly empty) array; used for the
 	/// parallel bootstrap-parent array, where <see langword="null"/> at a given position means "this message names no
 	/// parent task."
 	/// </summary>
@@ -140,7 +140,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 	/// <param name="stoppingToken">The token observed to stop the loop.</param>
 	/// <remarks>
 	/// The connection is opened via <see cref="NpgsqlDataSource.OpenConnectionAsync(CancellationToken)"/>, not by
-	/// reconstructing one from <see cref="NpgsqlDataSource.ConnectionString"/> — that string omits the password
+	/// reconstructing one from <see cref="NpgsqlDataSource.ConnectionString"/>: that string omits the password
 	/// unless the original connection string set <c>Persist Security Info=true</c>, so a connection built from it
 	/// fails SASL/SCRAM authentication against any password-protected server. A data source carries its real, unredacted
 	/// credentials; the connection is held open for this loop's entire lifetime and never returned to its pool while

@@ -13,7 +13,7 @@ internal sealed partial class NetTillerActivityExecutor
 	/// <param name="text">The text, or <see langword="null"/>.</param>
 	/// <returns>The scrubbed text; <see langword="null"/> when <paramref name="text"/> is <see langword="null"/>.</returns>
 	[return: NotNullIfNotNull(nameof(text))]
-	public string? Scrub(string? text) => Scrubber.Scrub(text);
+	public string? Scrub(string? text) => text is null ? null : Scrubber.Mask(text);
 
 	/// <summary>
 	/// Scrubs and bounds a diagnostic message for inclusion in a result or failure.
@@ -32,7 +32,7 @@ internal sealed partial class NetTillerActivityExecutor
 	/// </para>
 	/// </remarks>
 	public string SafeMessage(string? message)
-		=> NetTillerOutputPolicy.Bound(NetTillerFailure.NeutralizeMarkers(Scrubber.Scrub(message)), MAX_FAILURE_MESSAGE_LENGTH);
+		=> NetTillerOutputPolicy.Bound(NetTillerFailure.NeutralizeMarkers(Scrub(message)), MAX_FAILURE_MESSAGE_LENGTH);
 
 	/// <summary>
 	/// Classifies an exception into a code and a scrubbed, bounded message.
@@ -46,8 +46,12 @@ internal sealed partial class NetTillerActivityExecutor
 
 		string code = classify?.Invoke(exception) ?? NetTillerFailureMapper.CodeFor(exception, _classifier);
 		NetTillerFailureMapper.FailureData data = NetTillerFailureMapper.DataFor(exception, code, _classifier);
-		return new(code, SafeMessage(NetTillerFailureMapper.MessageFor(exception)), data.Kind, data.IsRetriable, data.Impact);
+		return new(code, SafeMessage(MaskCall(exception, NetTillerFailureMapper.MessageFor(exception))), data.Kind, data.IsRetriable, data.Impact);
 	}
+
+	// A text about a failed call, masked with the secrets of that call, which those of the domain do not include when a credential provider answered with them; the type name when they cannot be read.
+	private static string? MaskCall(Exception? cause, string? text) =>
+		cause is null || text is null ? text : SecretMasker.MaskForFailure(cause, text) ?? cause.GetType().Name;
 
 	// A task that nobody waits for any more must not leave a failure unobserved: the failure is read, and that is all that is done with it.
 	private static void ObserveLaterFault(Task abandoned) =>
@@ -172,7 +176,7 @@ internal sealed partial class NetTillerActivityExecutor
 
 		// A device that may hold part of the change is not in the state it was in before: the outcome can be Unknown or RolledBack, never NotNeeded.
 		NetTillerRollbackOutcome outcome = partiallyApplied && rollback == NetTillerRollbackOutcome.NotNeeded ? NetTillerRollbackOutcome.Unknown : rollback;
-		return NetTillerFailure.Create(code, SafeMessage(message), outcome, partiallyApplied, rollbackAttempted, cause?.GetType().FullName);
+		return NetTillerFailure.Create(code, SafeMessage(MaskCall(cause, message)), outcome, partiallyApplied, rollbackAttempted, cause?.GetType().FullName);
 	}
 
 	/// <summary>

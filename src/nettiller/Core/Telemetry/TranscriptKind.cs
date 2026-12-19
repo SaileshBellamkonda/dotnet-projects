@@ -13,6 +13,7 @@ public enum TranscriptKind
 	/// <summary>An interactive command-line session.</summary>
 	Cli = 0,
 
-	/// <summary>A session of requests and replies that carry structured messages instead of command text (reserved for the package of a message protocol).</summary>
+	/// <summary>A session of typed messages. Only schema <c>/2</c> has it.</summary>
+	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
 	Rpc = 1,
 }

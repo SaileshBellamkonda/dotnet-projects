@@ -5,10 +5,10 @@
 
 namespace GoldBull.NetTiller.Core.Contracts;
 
-/// <summary>A facility built on the channel provider, standing for a protocol client such as NETCONF.</summary>
-internal interface ISubsystemClient
+/// <summary>A facility built on the channel provider, standing for a client that rides on a forwarded connection.</summary>
+internal interface IForwardingClient
 {
-	/// <summary>Gets the name of the subsystem the client talks to.</summary>
+	/// <summary>Gets the name of the client.</summary>
 	string Name { get; }
 }
 
@@ -22,7 +22,7 @@ public sealed class CapabilityProviderTests
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	/// <summary>Creates the provider the SSH package would register: it applies to its own transport only.</summary>
-	private static OwnTransportSshProvider SshProvider() => new(new SshChannelCapabilities { SupportsSubsystem = false, MaxConcurrentChannels = 4 });
+	private static OwnTransportSshProvider SshProvider() => new(new SshChannelCapabilities { SupportsDirectTcpIp = false, MaxConcurrentChannels = 4 });
 
 	/// <summary>
 	/// Verifies that providers are resolved from the service collection as closed generics, in registration order, with no type lookup.
@@ -116,31 +116,31 @@ public sealed class CapabilityProviderTests
 	}
 
 	/// <summary>
-	/// Verifies that one facility is built on another of the same lease: a provider that needs a subsystem asks the context for the channel provider and declines when the carrier cannot open one.
+	/// Verifies that one facility is built on another of the same lease: a provider that needs a forwarded connection asks the context for the channel provider and declines when the carrier cannot forward one.
 	/// </summary>
 	[Fact]
 	public async Task Provider_CanBuildOnAnotherFacilityOfTheSameLease()
 	{
 		// Arrange
-		ServiceCollection withoutSubsystem = new();
-		withoutSubsystem.AddSingleton<IDeviceCapabilityProvider<ISshChannelProvider>>(SshProvider());
-		withoutSubsystem.AddSingleton<IDeviceCapabilityProvider<ISubsystemClient>>(new SubsystemClientProvider());
-		ServiceCollection withSubsystem = new();
-		withSubsystem.AddSingleton<IDeviceCapabilityProvider<ISshChannelProvider>>(new OwnTransportSshProvider(new SshChannelCapabilities { SupportsSubsystem = true, MaxConcurrentChannels = 4 }));
-		withSubsystem.AddSingleton<IDeviceCapabilityProvider<ISubsystemClient>>(new SubsystemClientProvider());
-		using ServiceProvider without = withoutSubsystem.BuildServiceProvider();
-		using ServiceProvider with = withSubsystem.BuildServiceProvider();
+		ServiceCollection withoutForwarding = new();
+		withoutForwarding.AddSingleton<IDeviceCapabilityProvider<ISshChannelProvider>>(SshProvider());
+		withoutForwarding.AddSingleton<IDeviceCapabilityProvider<IForwardingClient>>(new ForwardingClientProvider());
+		ServiceCollection withForwarding = new();
+		withForwarding.AddSingleton<IDeviceCapabilityProvider<ISshChannelProvider>>(new OwnTransportSshProvider(new SshChannelCapabilities { SupportsDirectTcpIp = true, MaxConcurrentChannels = 4 }));
+		withForwarding.AddSingleton<IDeviceCapabilityProvider<IForwardingClient>>(new ForwardingClientProvider());
+		using ServiceProvider without = withoutForwarding.BuildServiceProvider();
+		using ServiceProvider with = withForwarding.BuildServiceProvider();
 
 		await using OwnTransport transport = new();
 
 		// Act
-		ISubsystemClient? declined = await new FakeCapabilityContext(without, transport).GetCapabilityAsync<ISubsystemClient>(Ct);
-		ISubsystemClient? built = await new FakeCapabilityContext(with, transport).GetCapabilityAsync<ISubsystemClient>(Ct);
+		IForwardingClient? declined = await new FakeCapabilityContext(without, transport).GetCapabilityAsync<IForwardingClient>(Ct);
+		IForwardingClient? built = await new FakeCapabilityContext(with, transport).GetCapabilityAsync<IForwardingClient>(Ct);
 
 		// Assert
 		Assert.Null(declined);
 		Assert.NotNull(built);
-		Assert.Equal("netconf", built.Name);
+		Assert.Equal("forwarding", built.Name);
 	}
 
 	/// <summary>
@@ -155,7 +155,7 @@ public sealed class CapabilityProviderTests
 		FakeCapabilityContext context = new(provider, transport);
 
 		// Act
-		ISubsystemClient? missing = await context.GetCapabilityAsync<ISubsystemClient>(Ct);
+		IForwardingClient? missing = await context.GetCapabilityAsync<IForwardingClient>(Ct);
 
 		// Assert
 		Assert.Null(missing);
@@ -178,18 +178,43 @@ public sealed class CapabilityProviderTests
 		Assert.All(type.GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public), static constructor => Assert.True(constructor.IsFamily));
 	}
 
-	private sealed class SubsystemClient : ISubsystemClient
+	private sealed class ForwardingClient : IForwardingClient
 	{
-		public string Name => "netconf";
+		public string Name => "forwarding";
 	}
 
-	private sealed class SubsystemClientProvider : IDeviceCapabilityProvider<ISubsystemClient>
+	private sealed class ForwardingClientProvider : IDeviceCapabilityProvider<IForwardingClient>
 	{
-		public async ValueTask<ISubsystemClient?> TryProvideAsync(DeviceCapabilityContext context, CancellationToken cancellationToken = default)
+		public async ValueTask<IForwardingClient?> TryProvideAsync(DeviceCapabilityContext context, CancellationToken cancellationToken = default)
 		{
 			ISshChannelProvider? channels = await context.GetCapabilityAsync<ISshChannelProvider>(cancellationToken);
-			return channels is { Capabilities.SupportsSubsystem: true } ? new SubsystemClient() : null;
+			return channels is { Capabilities.SupportsDirectTcpIp: true } ? new ForwardingClient() : null;
 		}
+	}
+
+	/// <summary>
+	/// Verifies that a provider that answers only for its own transport declines the context of an endpoint lease, whose transport does nothing.
+	/// </summary>
+	[Fact]
+	public async Task Provider_ForItsOwnTransport_DeclinesAnEndpointContext()
+	{
+		// Arrange
+		ServiceCollection services = new();
+		services.AddSingleton<IDeviceCapabilityProvider<ISshChannelProvider>>(SshProvider());
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		FakeCapabilityContext context = new(provider, InertDeviceTransport.Instance);
+
+		// Act
+		ISshChannelProvider? capability = await context.GetCapabilityAsync<ISshChannelProvider>(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(capability);
+#pragma warning disable GBNP0003 // a context that overrides only the abstract members keeps the defaults of the experimental ones
+		DeviceCapabilityContext defaults = context;
+		Assert.Null(defaults.Endpoint);
+		Assert.Same(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, defaults.Logger);
+		Assert.Same(TimeProvider.System, defaults.TimeProvider);
+#pragma warning restore GBNP0003
 	}
 
 	private sealed class DecliningProvider : IDeviceCapabilityProvider<ISshChannelProvider>
@@ -209,8 +234,6 @@ public sealed class CapabilityProviderTests
 		public SshChannelCapabilities Capabilities { get; } = capabilities;
 
 		public ValueTask<ISshChannel> OpenExecAsync(string command, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-		public ValueTask<ISshChannel> OpenSubsystemAsync(string subsystem, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
 		public ValueTask<ISshChannel> OpenDirectTcpIpAsync(string host, int port, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 	}

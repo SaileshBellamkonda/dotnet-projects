@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the per-protocol health is experimental; NetTiller.Core implements it
+
 namespace GoldBull.NetTiller.Core.Health;
 
 /// <summary>
@@ -67,6 +69,18 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 
 	private long _poolHealthCheckFailures;
 
+	private long _endpointPoolIdle;
+
+	private long _endpointPoolInUse;
+
+	private long _endpointPoolHits;
+
+	private long _endpointPoolMisses;
+
+	private long _endpointPoolEvictions;
+
+	private long _endpointPoolDiscards;
+
 	private long _lastSuccessTicks;
 
 	private int _namedDomains;
@@ -130,9 +144,43 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 	/// <param name="delta">Plus one when a call got a session, minus one when it gave it back.</param>
 	internal void PoolInUseChanged(int delta) => Interlocked.Add(ref _poolInUse, delta);
 
+	/// <summary>Counts a request that was served a pooled endpoint connection.</summary>
+	internal void EndpointPoolHit() => Interlocked.Increment(ref _endpointPoolHits);
+
+	/// <summary>Counts a request that asked for reuse and opened a new endpoint connection.</summary>
+	internal void EndpointPoolMiss() => Interlocked.Increment(ref _endpointPoolMisses);
+
+	/// <summary>Counts an idle endpoint connection that the pool closed.</summary>
+	internal void EndpointPoolEvicted() => Interlocked.Increment(ref _endpointPoolEvictions);
+
+	/// <summary>Counts an endpoint connection that a caller gave back and the pool did not keep.</summary>
+	internal void EndpointPoolDiscarded() => Interlocked.Increment(ref _endpointPoolDiscards);
+
+	/// <summary>Moves the number of idle endpoint connections.</summary>
+	/// <param name="delta">The change.</param>
+	internal void EndpointPoolIdleChanged(int delta) => Interlocked.Add(ref _endpointPoolIdle, delta);
+
+	/// <summary>Moves the number of pooled endpoint connections that callers hold.</summary>
+	/// <param name="delta">The change.</param>
+	internal void EndpointPoolInUseChanged(int delta) => Interlocked.Add(ref _endpointPoolInUse, delta);
+
+	/// <summary>Gets the counts of the endpoint pool. An endpoint connection has no health check of its own, so that count is zero.</summary>
+	/// <returns>The counts.</returns>
+	internal NetTillerPoolCounts EndpointPoolCounts() => new(
+		Interlocked.Read(ref _endpointPoolIdle),
+		Interlocked.Read(ref _endpointPoolInUse),
+		Interlocked.Read(ref _endpointPoolHits),
+		Interlocked.Read(ref _endpointPoolMisses),
+		Interlocked.Read(ref _endpointPoolEvictions),
+		Interlocked.Read(ref _endpointPoolDiscards),
+		HealthCheckFailures: 0);
+
 	/// <summary>Gets the counters of the device slots, which the lease observer feeds.</summary>
 	/// <value>The counters; one set for the whole process.</value>
 	internal NetTillerLeaseCounters Leases { get; } = new(timeProvider);
+
+	/// <summary>Gets the counts of the endpoint protocols.</summary>
+	internal NetTillerProtocolCounters Protocols { get; } = new(timeProvider);
 
 	/// <summary>Gets the time the counters were created, which is when the telemetry of this process started.</summary>
 	/// <value>A UTC time; the point a credential domain that never succeeded is measured from.</value>
@@ -194,7 +242,7 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 	/// <remarks>A cancellation is the caller's decision, a busy device is the lease limit working as designed (the lease check reports it), and an unsupported request is the caller's mistake; none of them is a sign that the domain is failing.</remarks>
 	internal void NoteFailure(string? domain, string outcome)
 	{
-		if (outcome is NetTillerTelemetryNames.OUTCOME_CANCELED or NetTillerTelemetryNames.OUTCOME_BUSY or NetTillerTelemetryNames.OUTCOME_UNSUPPORTED)
+		if (!CountsAgainstHealth(outcome))
 		{
 			return;
 		}
@@ -206,6 +254,12 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 			times.Failure = Math.Max(times.Failure, ticks);
 		}
 	}
+
+	/// <summary>Says whether a failure with an outcome is a sign that something is not working, see <see cref="NoteFailure"/>.</summary>
+	/// <param name="outcome">One of the outcomes of <see cref="NetTillerTelemetryNames"/>.</param>
+	/// <returns><see langword="false"/> for a cancellation, a busy device and an unsupported request.</returns>
+	internal static bool CountsAgainstHealth(string outcome) =>
+		outcome is not (NetTillerTelemetryNames.OUTCOME_CANCELED or NetTillerTelemetryNames.OUTCOME_BUSY or NetTillerTelemetryNames.OUTCOME_UNSUPPORTED);
 
 	/// <summary>Reads when a credential domain last succeeded and last failed.</summary>
 	/// <param name="domain">The credential domain (the service key), or <see langword="null"/> for the default domain.</param>
@@ -277,6 +331,7 @@ internal sealed class NetTillerHealthCounters(TimeProvider timeProvider)
 			AbandonedClosesWithin = AbandonedClosesWithin(window),
 			PoolHitsWithin = hits,
 			PoolFailuresWithin = failedReuses,
+			ByProtocol = Protocols.Snapshot(window),
 		};
 	}
 

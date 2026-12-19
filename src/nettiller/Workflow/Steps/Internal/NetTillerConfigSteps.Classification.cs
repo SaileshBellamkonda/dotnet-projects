@@ -98,7 +98,7 @@ internal sealed partial class NetTillerConfigSteps
 	//     discards, which Core does not model in RetainedLineCount (it equals LineIndex there). The count is not trusted; this method knows what the discard means, so it reports
 	//     zero (see NothingLeftBehind): after a rejected line, and after a refused commit, none of the lines is on the device, no inverse line is sent into the dead candidate, and
 	//     nothing is partial. The exception is a push that commits in the middle (a commit line among the lines written, the rejected line included, since a rejected commit
-	//     may have taken effect): the lines before that commit are live, so the reading is the conservative one it always was (the lines before the rejected one count as
+	//     may have taken effect): the lines before that commit are live, so the reading is the conservative one (the lines before the rejected one count as
 	//     accepted and no count is reported). A refused save cannot reach this method on such a platform: after a confirmed commit Core reports it as a commit that completed
 	//     (CommitOutcomeUnknown, never rolled back), and a save without a commit is refused before anything is sent.
 	//  2. Both are known: the device holds RetainedLineCount of them, and that is what is reported. A zero after at least one accepted line means that the device
@@ -196,8 +196,8 @@ internal sealed partial class NetTillerConfigSteps
 			CommitTimeout = request.CommitTimeout,
 			ErrorPattern = ResolveErrorPatternOption(request),
 
-			// Rollback commands serve every platform, so a request that brings its own replaces the automatic rollback of Junos and PAN-OS.
-			AutomaticRollback = request.RollbackCommands is not { Count: > 0 },
+			// Always on: where Core can discard the candidate it does, whatever the request's rollback commands are, because inverse lines of a failure before the commit are never sent into a shared candidate.
+			AutomaticRollback = true,
 		};
 
 		return options;
@@ -234,7 +234,15 @@ internal sealed partial class NetTillerConfigSteps
 		// An unregistered device type is left to the client, which reports it when it resolves the connection.
 		if (_executor.ResolveDeviceType(target) is { } deviceType && _registry.TryResolve(deviceType, out DeviceDriver? driver))
 		{
-			driver.ThrowIfConfigWouldNotPersist(deviceType, commands, options);
+			try
+			{
+				driver.ThrowIfConfigWouldNotPersist(deviceType, commands, options);
+			}
+			catch (DeviceUnsupportedException exception) when (commands.Count != 0 && options.ErrorPattern is null && driver.DefaultErrorPattern.Length == 0)
+			{
+				// Core's message names ConfigOptions.ErrorPattern, a member the caller of a request never sees: this adds the two members of the request that do the same.
+				throw new DeviceUnsupportedException($"{exception.Message} On a request, set ErrorPattern, or set DeviceConfigOptions.NoDefaultErrorPattern in Options (NoDefaultErrorPattern on a ConfigChangeV2) to accept that a rejected line is reported as accepted.", exception);
+			}
 		}
 	}
 

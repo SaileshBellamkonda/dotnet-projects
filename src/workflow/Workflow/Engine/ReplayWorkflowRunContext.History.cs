@@ -66,10 +66,10 @@ internal sealed partial class ReplayWorkflowRunContext
 	/// <param name="timerCreated">The confirming history event.</param>
 	/// <remarks>
 	/// A confirmed deadline also refreshes <see cref="_deadlineTimerId"/>
-	/// to this record's id — the mechanism that rebuilds "the latest active deadline across every prior turn" on
+	/// to this record's id, the mechanism that rebuilds "the latest active deadline across every prior turn" on
 	/// each fresh replay, since <see cref="_deadlineTimerId"/> otherwise starts <see langword="null"/> every turn.
-	/// A later deadline record in <c>PastEvents</c> — a genuine re-<see cref="SetDeadline"/> call in some earlier
-	/// generation of this same turn sequence — is processed after this one and correctly wins.
+	/// A later deadline record in <c>PastEvents</c> (a genuine re-<see cref="SetDeadline"/> call in some earlier
+	/// generation of this same turn sequence) is processed after this one and correctly wins.
 	/// <para>
 	/// Histories persisted before the dispatcher copied the flag record a deadline as a plain timer. Such a record
 	/// confirms a pending deadline when it carries the same instant and is the only timer history has under its id.
@@ -88,8 +88,8 @@ internal sealed partial class ReplayWorkflowRunContext
 	{
 		int taskId = timerCreated.EventId;
 
-		// A pre-fix instance can carry a genuine TimerCreatedRecord at an id this replay withdrew before ever
-		// reaching this event -- see _cancelledUnrecordedTimerIds' own remarks. Expected, not a divergence.
+		// An older history can carry a genuine TimerCreatedRecord at an id this replay withdrew before ever
+		// reaching this event. See _cancelledUnrecordedTimerIds' own remarks. Expected, not a divergence.
 		if (_cancelledUnrecordedTimerIds.Remove(taskId))
 		{
 			return;

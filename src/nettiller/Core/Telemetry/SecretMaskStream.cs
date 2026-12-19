@@ -59,11 +59,11 @@ public sealed class SecretMaskStream
 	}
 
 	/// <summary>Ends the text: replaces what is held back with the mask.</summary>
-	/// <returns><see cref="SecretMasker.MASK"/> when text was held back, whatever it was; otherwise <see cref="string.Empty"/>.</returns>
+	/// <returns>The mask of the masker (<see cref="SecretMasker.MASK"/>, or <c>***</c> for one of <see cref="SecretMasker.ForCredentialDomain"/>) when text was held back, whatever it was; otherwise <see cref="string.Empty"/>.</returns>
 	/// <remarks>The held text can be the beginning of a secret, so none of it is released. The stream holds nothing afterwards and can be used for another text.</remarks>
 	public string Complete()
 	{
-		string rest = HasHeldText ? SecretSet.MASK : string.Empty;
+		string rest = HasHeldText ? _secrets.MaskText : string.Empty;
 		_held = string.Empty;
 		return rest;
 	}

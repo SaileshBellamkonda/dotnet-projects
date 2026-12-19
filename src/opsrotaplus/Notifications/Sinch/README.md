@@ -1,7 +1,8 @@
 # GoldBull.OpsRotaPlus.Notifications.Sinch
 
-On-call SMS and voice alerts through Sinch. It implements `IOpsRotaPlusSmsNotificationService` (SMS batches) and
-`IOpsRotaPlusPhoneCallNotificationService` (text-to-speech callout, with no callback endpoint of your own).
+On-call SMS and voice alerts through Sinch. It implements `IOpsRotaPlusSmsNotificationService`,
+`IOpsRotaPlusSmsStatusService` (both on SMS batches) and `IOpsRotaPlusPhoneCallNotificationService` (text-to-speech
+callout, with no callback endpoint of your own).
 
 ## Install
 
@@ -34,7 +35,7 @@ string? callId = await calls.MakePhoneCallAsync("+14155550123", "Disk full on db
 All six options are required. SMS uses the project id and access key; voice uses the application key and secret.
 
 - Numbers must be `+` followed by 10 to 15 digits (E.164), otherwise a `FormatException` is thrown.
-- The id returned by `SendSmsAsync` is the batch id, which `GetSmsStatusAsync` accepts.
+- The id returned by `SendSmsAsync` is the batch id, which `IOpsRotaPlusSmsStatusService.GetSmsStatusAsync` accepts.
 - Failures are thrown to the caller.
 
 Without a service key, the first SMS provider and the first phone provider registered win.

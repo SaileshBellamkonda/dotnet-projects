@@ -3,8 +3,8 @@
 ## 5. Sign-in and API calls
 
 **Sign-in is on the server.** In `Oidc` mode it is a cookie plus OpenID Connect (authorization code flow with PKCE and a
-refresh token). Tokens stay in the memory of the server, never in the cookie or the browser, so one node serves a user
-and a restart signs everybody out.
+refresh token). Tokens stay in the memory of the server, never in the cookie or the browser, so by default one node serves a
+user and a restart signs everybody out. [Sharing sign-ins between nodes](#sharing-sign-ins-between-nodes) changes that.
 
 | Address (below the application base) | Does |
 |---|---|
@@ -54,6 +54,54 @@ builder.Services.AddUiApiClient<ReportsClient>(
 
 To use other credentials or another sign-in, register your own `IApiCredentialProvider`, `IUiSignInActions` or
 `IUiRequestPreferences`.
+
+### Sharing sign-ins between nodes
+
+Without more, nothing is written outside the process: a restart, or a request that reaches another node, finds no sign-in
+and the user signs in again. Call `AddUiShellServerDistributedSessions` to keep the sign-ins where a restarted or another
+node can read them. It works before or after `AddUiShellServer`:
+
+```csharp
+builder.Services.AddStackExchangeRedisCache(options => options.Configuration = "cache:6379");
+builder.Services.AddUiShellServerDistributedSessions();
+```
+
+- **What the host provides.** An `IDistributedCache` of its own choice (Redis, SQL Server or another). The call does not
+  register one, and the host does not start without it. It also shares the data-protection key ring between the nodes
+  (`PersistKeysTo...`), because the entries, the sign-in cookie and the anti-forgery token are protected with it. The
+  in-process `AddDistributedMemoryCache` shares nothing and loses its entries on a restart, so it starts with one warning.
+- **What is stored.** Per sign-in one entry, `goldbull-ui-session:{id}`, holding the tokens, **encrypted** with the
+  data-protection key ring under its own purpose, and one unencrypted index entry per session of the identity provider (a
+  list of sign-in identifiers and their expiry times under a hash of the issuer and the session id, nothing secret), which
+  lets a front-channel sign-out find the sign-ins of that session on any node. The index entry expires with the longest of
+  those sign-ins.
+- **How long.** An entry expires at the earlier of the idle timeout (plus one revalidation interval, because a use is
+  written at most once per interval) and the maximum lifetime of the sign-in, so the cache forgets it on its own. Every node
+  still enforces the exact timeouts.
+- **When it is written.** On sign-in, on a token refresh, and on use, at most once per `SessionRevalidationInterval`. Every
+  interval a live sign-in is compared with the cache: one that another node ended ends here too, with its `Ended` token
+  cancelled and no second revocation of the refresh token.
+- **When the cache fails.** A failure is logged and never signs a user out of a healthy node, which goes on from its own
+  memory. A lost cache means the users sign in again. An entry that cannot be read, because the key ring changed, is logged and
+  treated as not found.
+- **When a front-channel sign-out cannot finish.** If the store cannot be searched (its index of the provider session cannot be read, for example), or a sign-in cannot be removed from it,
+  `/signout-oidc` answers with status 503 and not with success. The sign-ins of this node have ended all the same.
+- **Your own store.** Implement `IUiSessionPersistence` (`SaveAsync`, `LoadAsync`, `RemoveAsync` and
+  `FindByProviderSessionAsync`; it honours `ExpiresAt`, is safe for concurrent nodes and encrypts what it keeps) and register it
+  before or after the call: a persistence that is already registered wins. The contract suite
+  `UiSessionPersistenceContractTests` in the repository tests an implementation.
+
+Limits:
+
+- ⚠️ Two nodes can refresh one sign-in at the same moment, because each holds its own refresh lock. An identity provider
+  that rotates refresh tokens and treats a second use as theft may then end the grant. Session affinity at the load balancer
+  avoids it.
+- ⚠️ The index of a provider session is read, changed and written back without a lock, so two sign-ins of one provider
+  session created at the same instant can lose one identifier. That sign-in is then not ended by a front-channel sign-out and ends
+  by its own timeout.
+- ⚠️ A sign-in that ends cuts the open streams of the node that holds them at once; the streams of other nodes close at their
+  next revalidation, up to one interval later.
+- Each request can cost a cache call, kept down by the write throttle.
 
 ## 6. Modules, navigation and permissions
 
@@ -393,14 +441,24 @@ only thing it can take from outside is a [font](#10-fonts), and only when you sw
 - The kit also ships a Blazor JavaScript initializer, `GoldBull.Ui.lib.module.js`, which every application that
   references the package loads from its own origin. It lets Enter and the space bar open and choose in a drop-down.
 
-**Content-Security-Policy.** `ShellDocument` has inline scripts (`window.lumeoCdn`, and one that hands the rendered
-appearance to Lumeo's theme script) and a `style` attribute on `<html>`, and Lumeo's components set styles on elements. A
-policy has to allow them; the shell adds no nonce.
+**Content-Security-Policy.** `ShellDocument` has two executed inline scripts (`window.lumeoCdn`, and one that hands the
+rendered appearance to Lumeo's theme script), a `style` attribute on `<html>`, and Lumeo's components set styles on
+elements. The shell host sends a policy that allows exactly that: a new nonce for each request, put on the two inline
+scripts, `style-src-attr` for the style attributes, and in the WebAssembly mode `wasm-unsafe-eval`. The policy as a list of
+directives with the reason of each, the other security headers and the opt-out are in
+[`UiSecurityHeadersOptions`](shell.md#uisecurityheadersoptions). The nonce also reaches the code editor, through
+`window.lumeoCdn.cspNonce`, for its style element.
 
 ### Your own document
 
 A host that needs more in the document writes its own root component around `ShellFonts` and `ShellRoutes`;
 `ShellDocument` is the one the shell provides.
+
+A document of your own must read `IUiRequestNonce` and put the nonce on each of its inline scripts, and, when it hosts the
+code editor, set `window.lumeoCdn.cspNonce` to it. Otherwise switch the policy off (`Ui:SecurityHeaders:Enabled`) or replace it
+with one of your own that names its own sources. A proxy or host that already sends one of these headers keeps its own
+value: the middleware never overwrites. A proxy that terminates TLS must pass the forwarded scheme, or no
+`Strict-Transport-Security` is sent ([behind a reverse proxy](shell.md#behind-a-reverse-proxy)).
 
 A document with server rendering has `data-enhance-nav="false"` on its `<body>`, as `ShellDocument` does. A circuit is told
 the address of the page it starts on, and only that. A link followed before the circuit has taken the page over is an

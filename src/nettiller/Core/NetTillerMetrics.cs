@@ -7,7 +7,8 @@ namespace GoldBull.NetTiller.Core;
 
 /// <summary>
 /// The NetTiller instruments: connection attempts, failures, repeats and durations, the same three for client operations, the count of session closes that were abandoned because they did not finish in time, the sessions that are
-/// open now, the four counters of the session pool, and the three instruments of the session lease and its capability providers (leases held, leases lost, provider failures).
+/// open now, the four counters of the session pool, the three instruments of the session lease and its capability providers (leases held, leases lost, provider failures), and the instruments of the operation runner: the runs,
+/// failures and durations of typed operations, and the open endpoint leases.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,8 +17,9 @@ namespace GoldBull.NetTiller.Core;
 /// </para>
 /// <para>
 /// Tags are bounded: <c>device.type</c> (a registered device type, or <c>unknown</c>, or <c>other</c> for a value of another shape) and <c>outcome</c> (a fixed set, see <see cref="OutcomeFor"/>); the instruments that count
-/// closes, open sessions, the pool, leases and provider failures carry <c>device.type</c> only; the repeats carry both. A value that a caller passes is bounded again here, so a free string cannot become a series. The device host, its display name, and any identifier of an execution or a
-/// session are never tags.
+/// closes, open sessions, the pool, leases and provider failures carry <c>device.type</c> only; the repeats carry both. The instruments of the operation runner carry <c>network.protocol.name</c> (bounded by the grammar of a
+/// protocol key) instead of <c>device.type</c>, the access of the operation except for the open endpoints, and <c>outcome</c> on failures and durations. A value that a caller passes is bounded again here, so a free string
+/// cannot become a series. The device host, its display name, and any identifier of an execution or a session are never tags.
 /// </para>
 /// <para>
 /// Every measurement also updates the counters of the health snapshot, when the instance was given them (<see cref="NetTillerTelemetry"/> does), so the metrics and the health cannot disagree.
@@ -63,6 +65,14 @@ internal sealed class NetTillerMetrics
 
 	private readonly Counter<long> _capabilityFailures;
 
+	private readonly Counter<long> _operationRuns;
+
+	private readonly Counter<long> _operationFailures;
+
+	private readonly Histogram<double> _operationDuration;
+
+	private readonly UpDownCounter<long> _endpointActive;
+
 	private readonly NetTillerHealthCounters? _health;
 
 	/// <summary>Initializes a new instance of the <see cref="NetTillerMetrics"/> class.</summary>
@@ -96,6 +106,13 @@ internal sealed class NetTillerMetrics
 			NetTillerTelemetryCatalog.LeaseHeld.Description);
 		_leaseLost = CreateCounter(Meter, NetTillerTelemetryCatalog.LeaseLost);
 		_capabilityFailures = CreateCounter(Meter, NetTillerTelemetryCatalog.CapabilityFailures);
+		_operationRuns = CreateCounter(Meter, NetTillerTelemetryCatalog.OperationRuns);
+		_operationFailures = CreateCounter(Meter, NetTillerTelemetryCatalog.OperationFailures);
+		_operationDuration = CreateDuration(Meter, NetTillerTelemetryCatalog.OperationDuration);
+		_endpointActive = Meter.CreateUpDownCounter<long>(
+			NetTillerTelemetryCatalog.EndpointActive.Name,
+			NetTillerTelemetryCatalog.EndpointActive.Unit,
+			NetTillerTelemetryCatalog.EndpointActive.Description);
 	}
 
 	/// <summary>Gets the meter factory the instruments were created with.</summary>
@@ -167,6 +184,47 @@ internal sealed class NetTillerMetrics
 			_health?.CommandFailed();
 		}
 	}
+
+	/// <summary>Records the start of a typed operation, which <see cref="CommandStarted"/> records too.</summary>
+	/// <param name="protocol">The telemetry name of the protocol.</param>
+	/// <param name="access">The access of the operation.</param>
+	/// <remarks>The health counters are left to the command instruments, so that an operation counts once there.</remarks>
+	internal void OperationStarted(string? protocol, DeviceOperationAccess access) =>
+		_operationRuns.Add(
+			1,
+			new KeyValuePair<string, object?>(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTagValues.Protocol(protocol)),
+			new KeyValuePair<string, object?>(NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS, NetTillerTagValues.Access(access)));
+
+	/// <summary>Records the end of a typed operation.</summary>
+	/// <param name="protocol">The telemetry name of the protocol.</param>
+	/// <param name="access">The access of the operation.</param>
+	/// <param name="outcome">The outcome tag value.</param>
+	/// <param name="duration">How long the operation took.</param>
+	internal void OperationFinished(string? protocol, DeviceOperationAccess access, string outcome, TimeSpan duration)
+	{
+		TagList tags = new()
+		{
+			new KeyValuePair<string, object?>(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTagValues.Protocol(protocol)),
+			new KeyValuePair<string, object?>(NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS, NetTillerTagValues.Access(access)),
+			new KeyValuePair<string, object?>(NetTillerTelemetryNames.TAG_OUTCOME, NetTillerTagValues.Outcome(outcome)),
+		};
+		_operationDuration.Record(duration.TotalMilliseconds, tags);
+		if (!string.Equals(outcome, OUTCOME_SUCCESS, StringComparison.Ordinal))
+		{
+			_operationFailures.Add(1, tags);
+		}
+	}
+
+	/// <summary>Records that an endpoint lease is lent now.</summary>
+	/// <param name="protocol">The telemetry name of the protocol.</param>
+	/// <remarks>Every call is paired with one <see cref="EndpointClosed"/> when the lease is disposed, or the count drifts.</remarks>
+	internal void EndpointOpened(string? protocol) =>
+		_endpointActive.Add(1, new KeyValuePair<string, object?>(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTagValues.Protocol(protocol)));
+
+	/// <summary>Records that an endpoint lease that was lent is disposed.</summary>
+	/// <param name="protocol">The telemetry name of the protocol.</param>
+	internal void EndpointClosed(string? protocol) =>
+		_endpointActive.Add(-1, new KeyValuePair<string, object?>(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTagValues.Protocol(protocol)));
 
 	/// <summary>Records a session close that was abandoned because it did not finish within <see cref="NetTillerOptions.SessionCloseTimeout"/>.</summary>
 	/// <param name="deviceType">The device type tag value.</param>

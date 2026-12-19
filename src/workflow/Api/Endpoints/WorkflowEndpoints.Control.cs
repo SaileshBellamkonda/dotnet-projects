@@ -52,8 +52,8 @@ internal static partial class WorkflowEndpoints
 			// escaped text instead of its input.
 			PreSerializedPayload input = new(PayloadPassthrough.ToStoredText(request.Input));
 
-			// Generated here rather than through the client's own generate-id overload, so every path -- with or
-			// without tags/a deferred start/reuse/hiding -- goes through the one overload that accepts StartWorkflowOptions.
+			// Generated here rather than through the client's own generate-id overload, so every path, with or
+			// without tags/a deferred start/reuse/hiding, goes through the one overload that accepts StartWorkflowOptions.
 			string instanceId = string.IsNullOrWhiteSpace(request.InstanceId) ? Guid.NewGuid().ToString("N") : request.InstanceId;
 			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
 				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
@@ -187,8 +187,8 @@ internal static partial class WorkflowEndpoints
 
 			// Targeted by instance id, which is the only predicate that names an instance rather than describing one.
 			//
-			// TERMINAL STATUSES ONLY, and this is load-bearing rather than tidy. An EMPTY status list does not mean
-			// "no statuses" but "no status filter", which a store without its own guard reads as every instance -- so it
+			// TERMINAL STATUSES ONLY, and this is required, not cosmetic. An EMPTY status list does not mean
+			// "no statuses" but "no status filter", which a store without its own guard reads as every instance, so it
 			// would purge a RUNNING instance and destroy the history its next turn replays from. Naming the terminal set
 			// is what makes the filter say what it means.
 			//
@@ -217,7 +217,7 @@ internal static partial class WorkflowEndpoints
 				.ConfigureAwait(false);
 
 			// The status is deliberately NOT reported. This endpoint requires the purge policy, not the read policy,
-			// so naming the status would let a purge-only caller read instance state through DELETE -- state it is
+			// so naming the status would let a purge-only caller read instance state through DELETE: state it is
 			// not authorized to query directly. "Not terminal" is the whole answer the caller is owed. It also
 			// sidesteps a race: the re-read is not atomic with the purge, so any status named here may already be
 			// stale by the time it is read.
@@ -248,8 +248,8 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Problem("A purge filter is required.", statusCode: StatusCodes.Status400BadRequest);
 			}
 
-			// Same load-bearing rule as the single-instance purge above: an empty or missing status list means "no
-			// status filter" -- so a caller who forgot to set RuntimeStatus would silently purge more than they named,
+			// Same rule as the single-instance purge above: an empty or missing status list means "no
+			// status filter", so a caller who forgot to set RuntimeStatus would silently purge more than they named,
 			// on a store without its own guard RUNNING instances too, instead of getting an empty result. Requiring
 			// every entry to be terminal closes that gap for the bulk route the same way naming the terminal set
 			// closes it for the single-instance one.

@@ -51,6 +51,9 @@ internal sealed class ScriptedDeviceHost : IAsyncDisposable
 	/// <summary>Gets the client under test.</summary>
 	internal INetTillerClient Client { get; }
 
+	/// <summary>Gets the client that opens leases.</summary>
+	internal INetTillerDeviceClient Devices => _provider.GetRequiredService<INetTillerDeviceClient>();
+
 	/// <summary>Gets the target that addresses the server.</summary>
 	internal DeviceTarget Target { get; }
 

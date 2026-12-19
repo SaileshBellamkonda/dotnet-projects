@@ -13,8 +13,10 @@ namespace GoldBull.NetTiller.Core.Sessions;
 /// Passed to <see cref="DeviceSession.SendConfigAsync"/> and <see cref="INetTillerClient.SendConfigAsync"/>; <see langword="null"/> means the defaults. The defaults
 /// enter and leave configuration mode around the lines and neither save nor commit. <see cref="ErrorPattern"/> defaults to <see langword="null"/>, which detects a
 /// rejected line with the sending driver's own <see cref="DeviceDriver.DefaultErrorPattern"/> (empty on four
-/// platform families whose replies cannot be bound reliably: <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>). Pass an empty string to
-/// turn detection off (the same precedent as <see cref="EchoBypassPattern"/>), or a pattern of your own to override the driver's default.
+/// platform families whose replies cannot be bound reliably: <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>). A send with lines and
+/// no pattern of its own to a platform without a default is refused with a <see cref="DeviceUnsupportedException"/> before anything is written, because a rejected line would
+/// read as accepted: pass a pattern of your own that matches what the platform prints for a rejected line, or an empty string to accept that detection is off (the same precedent
+/// as <see cref="EchoBypassPattern"/>). A pattern of your own also overrides the driver's default where it has one.
 /// </para>
 /// <para>
 /// The record is immutable, and a negative <see cref="ReadTimeout"/> or <see cref="CommitTimeout"/> throws an <see cref="ArgumentOutOfRangeException"/> where it is
@@ -74,8 +76,8 @@ public sealed record ConfigOptions
 
 	/// <summary>Gets the regular expression detecting configuration errors in the output.</summary>
 	/// <value>
-	/// A regular expression, or <see langword="null"/> (the default) to use the sending driver's <see cref="DeviceDriver.DefaultErrorPattern"/>.
-	/// An explicit empty string turns detection off, the same precedent as <see cref="EchoBypassPattern"/>.
+	/// A regular expression, or <see langword="null"/> (the default) to use the sending driver's <see cref="DeviceDriver.DefaultErrorPattern"/>; a send with lines is refused before anything is written
+	/// (<see cref="DeviceUnsupportedException"/>) when the driver has none. An explicit empty string turns detection off on purpose, the same precedent as <see cref="EchoBypassPattern"/>.
 	/// </value>
 	public string? ErrorPattern { get; init; }
 

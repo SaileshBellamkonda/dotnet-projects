@@ -67,7 +67,7 @@ internal sealed partial class HttpWorkflowStore
 	}
 
 	/// <inheritdoc/>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="receiveTimeout"/> would meet or exceed <see cref="HttpWorkflowStoreOptions.HttpClientTimeout"/> — see that property's remarks.</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="receiveTimeout"/> would meet or exceed <see cref="HttpWorkflowStoreOptions.HttpClientTimeout"/>; see that property's remarks.</exception>
 	/// <exception cref="WorkflowStoreConfigurationException">The server cannot serve approvals.</exception>
 	public async Task<WorkflowApprovalNoticeClaim?> TryClaimApprovalNoticeAsync(TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
 	{

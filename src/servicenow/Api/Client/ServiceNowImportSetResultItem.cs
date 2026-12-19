@@ -13,7 +13,7 @@ namespace GoldBull.ServiceNow.Api.Client;
 /// </remarks>
 /// <seealso href="https://developer.servicenow.com/dev.do#!/reference/api/rome/rest/c_ImportSetAPI">ServiceNow Import Set API Documentation</seealso>
 /// <seealso href="https://developer.servicenow.com/dev.do#!/reference/api/rome/rest/c_ImportSetAPI">ServiceNow Import Set API Reference</seealso>
-public class ServiceNowImportSetResultItem
+public sealed class ServiceNowImportSetResultItem
 {
 	/// <summary>
 	/// Gets or sets the transform map name that was used to process this record.

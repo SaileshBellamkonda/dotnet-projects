@@ -44,7 +44,7 @@ public sealed partial class WorkflowStoreBindingTests
 	public async Task FetchWorkflowAsync_HistoryDeserializeFailure_AbandonsTheClaimWithComputedDelayAndRethrows()
 	{
 		// The claim already succeeded by the time history deserialization fails. Without the abandon-and-rethrow
-		// wrap, this claim would leak — sitting locked until its lease expired on its own rather than backing off.
+		// wrap, this claim would leak, sitting locked until its lease expired on its own rather than backing off.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		FakeStore store = new();
 		store.WorkflowClaim = Claim("inst-1", "exec-1", []) with { DequeueCount = 3 };
@@ -96,7 +96,7 @@ public sealed partial class WorkflowStoreBindingTests
 
 		WorkflowWorkItem? item = await binding.FetchWorkflowAsync(TimeSpan.FromSeconds(1), ct).ConfigureAwait(true);
 
-		// Consumed and given up on, not left for the dispatcher to run — there is no valid WorkflowWorkItem an
+		// Consumed and given up on, not left for the dispatcher to run; there is no valid WorkflowWorkItem an
 		// unreadable claim could ever produce.
 		Assert.Null(item);
 		WorkflowStoreCheckpoint checkpoint = Assert.Single(store.Checkpoints);

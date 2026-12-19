@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The state-source seam is experimental; NetTiller.Core registers, validates and lists it itself.
+
 using Microsoft.Extensions.Configuration;
 
 namespace GoldBull.NetTiller.Core.State;
@@ -22,6 +24,9 @@ namespace GoldBull.NetTiller.Core.State;
 /// instance is a problem, and the call changes nothing. Two different sources of one name, state sources or inventory sources, however they were added, are a problem when the host starts, because the registries would keep the
 /// first and drop the other without a word; the check creates the sources to read their names. The verbs apply positionally, in the order of the calls.
 /// </para>
+/// <para>
+/// <b>Experimental.</b> The three verbs of the state-source seam (<see cref="AddStateSource{TSource}"/>, <see cref="RemoveStateSource{TSource}"/> and <see cref="UpdateStateSourceOrder"/>) are experimental (diagnostic <c>GBNP0002</c>).
+/// </para>
 /// </remarks>
 public static class NetTillerStateBuilderExtensions
 {
@@ -32,8 +37,9 @@ public static class NetTillerStateBuilderExtensions
 	/// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// Sources are kept in the order they were registered; a platform without an order list tries them in that order. Registering the same source type again, from this or another credential domain, changes
-	/// nothing, so a verb of a package that is called once per domain registers its source once.
+	/// nothing, so a verb of a package that is called once per domain registers its source once. The state-source seam is experimental (diagnostic <c>GBNP0002</c>).
 	/// </remarks>
+	[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 	public static IStateBuilder AddStateSource<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TSource>(this IStateBuilder builder)
 		where TSource : class, IStateSource
 	{
@@ -56,8 +62,9 @@ public static class NetTillerStateBuilderExtensions
 	/// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// Every registration of the source type is removed, whoever made it. Removing a source that is not there is information, not a problem. The order lists that name the source by its <see cref="IStateSource.Name"/> keep the
-	/// name, and a name that no registered source answers to is skipped when a list is used. The other sources keep their order.
+	/// name, and a name that no registered source answers to is skipped when a list is used. The other sources keep their order. The state-source seam is experimental (diagnostic <c>GBNP0002</c>).
 	/// </remarks>
+	[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 	public static IStateBuilder RemoveStateSource<TSource>(this IStateBuilder builder)
 		where TSource : class, IStateSource
 	{
@@ -217,9 +224,10 @@ public static class NetTillerStateBuilderExtensions
 	/// <para>
 	/// A source added by type is known to the feature log by its type, and its name only once the container creates it, so the call cannot tell whether a name belongs to a source. It therefore reports a problem, with fixed
 	/// text, for each name only when the container holds no state source at all: an order over nothing does nothing, and a verb that the host called must not do nothing without saying so. Otherwise each name is recorded as
-	/// an update of the state-source seam.
+	/// an update of the state-source seam. The state-source seam is experimental (diagnostic <c>GBNP0002</c>).
 	/// </para>
 	/// </remarks>
+	[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 	public static IStateBuilder UpdateStateSourceOrder(this IStateBuilder builder, string deviceType, params IEnumerable<string> sourceNames)
 	{
 		ArgumentNullException.ThrowIfNull(builder);

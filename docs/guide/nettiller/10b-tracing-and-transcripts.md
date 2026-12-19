@@ -15,6 +15,7 @@ call (otherwise the span of the caller, or none). NetTiller sends no trace conte
 | `nettiller.config.get` | client | `GetConfigAsync` | `nettiller.command.*` | Retrieving a configuration. |
 | `nettiller.file.transfer` | client | `TransferFileAsync` | `nettiller.command.*` | Transferring a file to or from a device. |
 | `nettiller.detect` | client | `DetectDeviceTypeAsync` | `nettiller.command.*` | Detecting the device type of a device. |
+| `nettiller.operation` | client | `RunAsync` of `IDeviceOperationRunner` (experimental, `GBNP0003`) | `nettiller.command.*`, `nettiller.operation.*` | Running a typed operation of a management protocol. |
 
 A commit has no span of its own: a commit that `SendConfigAsync` requests (`CommitAfter`) runs inside the
 `nettiller.config.send` span, and one that a caller sends on a session inside `ExecuteAsync` runs inside the
@@ -30,7 +31,9 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
     nettiller.connect              client     slot wait + connect (and its repeats); none for a pooled hit
 ```
 
-`TestConnectionAsync` and `OpenAsync` are a single `nettiller.connect` span with nothing nested. A call with a
+`TestConnectionAsync` and `OpenAsync` are a single `nettiller.connect` span with nothing nested, and so are
+`OpenEndpointAsync` and `ProbeAsync` of the operation runner. A `RunAsync` that connects for its one operation nests a
+`nettiller.connect` span in its `nettiller.operation` span; a `RunAsync` on an open lease does not. A call with a
 `SendCommandsAsync` batch is one `nettiller.command` span. A request refused before the pipeline starts no span.
 
 **Attributes.** Set only when the listener asked for data:
@@ -39,30 +42,35 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
 |---|---|---|---|
 | `server.address` | span start (when the host is known) | unbounded (never a tag) | Host of the device (a stable OpenTelemetry convention). Spans only, never a tag of a metric. |
 | `server.port` | span start (when the port is known) | unbounded (never a tag) | Port of the device (a stable OpenTelemetry convention). Spans only, never a tag of a metric. |
-| `network.transport` | span start | `tcp` | Transport protocol, always `tcp` (a stable OpenTelemetry convention). |
+| `network.transport` | span start | `tcp` or `udp` | Transport protocol (a stable OpenTelemetry convention): `udp` for a protocol whose endpoint runs over UDP, otherwise `tcp`. |
 | `network.protocol.name` | span start | a protocol key or `other` | Application protocol: the `TelemetryName` of the `TransportDescriptor` of the credential domain (a stable OpenTelemetry convention). |
 | `goldbull.nettiller.device_type` | span start | bounded device type | Device type, with the same values as `device.type`. |
-| `goldbull.nettiller.session.id` | after the session opens (when the session keeps a transcript) | unbounded (never a tag) | Identifier of the session (a version 7 GUID in the `N` format), set on the connect span of a session that keeps a transcript; it names the transcript. Spans only, never a tag of a metric. |
+| `goldbull.nettiller.session.id` | when the session or endpoint lease is known | unbounded (never a tag) | Identifier of the session (a version 7 GUID in the `N` format). For the command line it is set on the connect span of a session that keeps a transcript and names the transcript; for the operation runner it identifies the endpoint lease. Spans only, never a tag of a metric. |
 | `goldbull.nettiller.outcome` | span end (success and failure) | the 16 `outcome` values | Outcome, with the same values as `outcome`. |
-| `error.type` | span end, on failure only | the 19 `error.type` values | Category of a failure: one of the `error.type` values (a stable OpenTelemetry convention). Present only on a failed span. |
+| `goldbull.nettiller.operation.name` | span start of `nettiller.operation` | unbounded (never a tag) | Name of the typed operation, a constant of the protocol package in the grammar of an operation name. Experimental (`GBNP0003`). |
+| `goldbull.nettiller.operation.access` | span start of `nettiller.operation` | `read`, `write`, `control`, `subscribe`, `unspecified` | Access of the typed operation, with the same values as the tag of `nettiller.operation.*`. Experimental (`GBNP0003`). |
+| `error.type` | span end, on failure only | the 21 `error.type` values | Category of a failure: one of the `error.type` values (a stable OpenTelemetry convention). Present only on a failed span. |
 
-- `server.address`, `server.port` and `goldbull.nettiller.session.id` are unbounded and exist on spans only; a test
+- `server.address`, `server.port`, `goldbull.nettiller.session.id` and `goldbull.nettiller.operation.name` are
+  unbounded and exist on spans only; a test
   scans the source so that they are set in one place and can never become a metric tag.
 - `goldbull.nettiller.session.id` is set on the connect span of a session that keeps a transcript, once the session is
   open; it is the `sessionId` of the transcript header and the identifier in the file name
   ([section 10.5](#105-session-transcripts)). It is set on the nested connect span of command, configuration,
   retrieval, detection and `ExecuteAsync` calls; the connect span of a probe, an open and a file transfer does not
-  carry it.
+  carry it. The operation runner sets it on the `nettiller.operation` span, and on the `nettiller.connect` span of
+  `OpenEndpointAsync`, with one value for one lease.
 - `goldbull.nettiller.outcome` is on every span that ended; `error.type` only on a failed one.
 - `network.protocol.name` is bounded by the grammar of a protocol key (1 to 32 lower-case ASCII letters, digits or
   hyphens, starting with a letter). A protocol package declares its own value (the SSH and Telnet packages use `ssh` and
-  `telnet`), and a descriptor that declares none reads `other`. It is a span attribute and a log scope value, never a
-  metric tag. `network.transport` is always `tcp`.
+  `telnet`), and a descriptor that declares none reads `other`. It is a span attribute and a log scope value, and a
+  metric tag of the operation runner instruments only. A command-line call always reads `tcp` in `network.transport`.
 
 **Failure.** A failed span has the status `Error` whose description is the bounded `error.type` value, the attributes
 `goldbull.nettiller.outcome` and `error.type`, and one `exception` event. The message, the stack trace, a command,
-output and a credential are never recorded. A successful span keeps the unset status. `error.type` is one of nineteen
-values: one for each `NetTillerFailureKind` (seventeen), `canceled`, and `_OTHER` (a failure that is not a NetTiller failure).
+output and a credential are never recorded. A successful span keeps the unset status. `error.type` is one of twenty-one
+values: one for each `NetTillerFailureKind` (nineteen), `canceled`, and `_OTHER` (a failure that is not a NetTiller failure).
+The set grows in minor releases, so a consumer keeps a default arm for a value it does not know ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)).
 
 | `error.type` | Failure |
 |---|---|
@@ -83,6 +91,8 @@ values: one for each `NetTillerFailureKind` (seventeen), `canceled`, and `_OTHER
 | `file_transfer_failed` | `NetTillerFailureKind.FileTransferFailed` |
 | `lease_store_unavailable` | `NetTillerFailureKind.LeaseStoreUnavailable` (the lease store could not be reached) |
 | `lockout_guard` | `NetTillerFailureKind.LockoutGuard` (a connection guard refused the attempt to protect the account from a lockout). The `outcome` of such a failure stays `auth`, because the exception is a `DeviceAuthenticationException` |
+| `authorization_denied` | `NetTillerFailureKind.AuthorizationDenied` (the device authenticated the user and refused the operation; it counts as an answer, not as a failed login) |
+| `protocol_error` | `NetTillerFailureKind.ProtocolError` (the device sent something that breaks the rules of the protocol: a malformed message, a reply that violates the schema or an unexpected message) |
 | `canceled` | a canceled operation (`OperationCanceledException`) |
 | `_OTHER` | a failure that is not a NetTiller failure; also the fallback of the attribute |
 
@@ -125,7 +135,7 @@ starts (the engine's step span) as attributes; they are unbounded, so they are n
 | attribute on failure | - | `error.type` | the `[NT:Code]` of the failure when it is a known error code, else `other`; the status is `Error` without a description |
 
 **Cardinality.** The names of spans and events are fixed strings. Attribute values are bounded (a closed set, a
-device type bounded as above, or a protocol key bounded by its grammar) except the three unbounded span attributes and
+device type bounded as above, or a protocol key bounded by its grammar) except the four unbounded span attributes and
 the two workflow ids, which are not metric tags. A status description is always the bounded `error.type`, apart from the cancellation by the engine
 described above.
 
@@ -235,7 +245,7 @@ host, device name or user is part of a name or of the header.
 | Part | Form | Content |
 |---|---|---|
 | file name | `{start}-{sessionId}-{n}.ndjson` | `start` is the UTC time of the first write (`yyyyMMddTHHmmssZ`), `sessionId` is the GUID without dashes, `n` is the one-based number of the file |
-| header (line 1) | `{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"...","segment":1}` | `schema` is `goldbull.nettiller.transcript/1`; `kind` is `cli` (an interactive command-line session) or `rpc` (a session of structured request and reply messages, reserved for the package of a message protocol), and any other value is refused; `deviceType` is the bounded device type; `sessionId` is the GUID without dashes; `segment` is the number of the file |
+| header (line 1) | `{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"...","segment":1}` | `schema` is `goldbull.nettiller.transcript/1` for a command-line session and `goldbull.nettiller.transcript/2` for a session of typed messages; `kind` is `cli` or `rpc` (see [schema 2](#schema-2-sessions-of-typed-messages)); `deviceType` is the bounded device type; `sessionId` is the GUID without dashes; `segment` is the number of the file |
 | event (every other line) | `{"t":12.345,"d":"read","x":"text"}` | `t` is the offset from the start of the session in milliseconds (3 decimals), `d` is `write`, `read`, `close`, `error`, `x` is the scrubbed text (left out when empty), `cut` is the original length in characters (only when the text was cut) |
 | end marker (last line) | `{"end":"size-limit"}` | written when the last permitted file is full; later entries are dropped |
 | encoding | UTF-8, no byte order mark, LF line ends | all text is JSON-escaped and non-ASCII characters are escaped, so a file is plain ASCII; unpaired surrogates become U+FFFD |
@@ -246,6 +256,52 @@ host, device name or user is part of a name or of the header.
 | `read` | Text the session read from the device. |
 | `close` | The session closed; the entry has no text. |
 | `error` | The session failed; the text is the one-line, device-text-free description of the failure (see `DeviceExceptionSanitizer`). |
+
+#### Schema 2: sessions of typed messages
+
+The kind `rpc` and the two fields below are experimental (`GBNP0003`): no protocol package ships yet, and the format may
+change in a minor release. Command-line sessions are still written in schema 1, unchanged.
+
+| Field of an event | `TranscriptEntry` member | Form |
+|---|---|---|
+| `c` | `Correlation` | ties a request to its reply; 1 to 128 characters, no control characters |
+| `o` | `Operation` | the operation name; 1 to 64 lower-case ASCII letters, digits, dots or hyphens |
+
+Both fields are optional. The reader accepts these combinations and refuses every other one:
+
+| Header `schema` | Header `kind` | `c` and `o` in events |
+|---|---|---|
+| `/1` | `cli` | refused |
+| `/2` | `cli` | refused |
+| `/2` | `rpc` | accepted |
+
+A writer cuts a correlation to 128 characters, replaces its control characters and unpaired surrogates with U+FFFD, and
+leaves out an operation name of another form. The `TextWriter` of `DeviceConnectionOptions.TranscriptWriter` puts
+`[operation correlation]` in front of such a message and a line break after it. A reader of an earlier version refuses a
+schema 2 file as an unsupported schema.
+
+**What the runner records.** When a transcript sink is registered, or `SessionLogDirectory` is set, the
+[device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) opens a `/2` transcript of kind `rpc` for
+each lease, and a connection test records nothing. The work of an operation records its messages through
+`DeviceOperationScope.Transcript`:
+
+```csharp
+await runner.RunAsync(request, spec, (scope, token) =>
+{
+    scope.Transcript.Record(TranscriptDirection.Write, new OperationPayload(PayloadFormat.Json, body), correlation: "1");
+    return ValueTask.FromResult(body);
+}, ct);
+```
+
+- **Envelope only.** Unless the descriptor of the protocol sets `PayloadRedaction`, the text of a message is
+  `[payload withheld: N bytes]`: the operation, the correlation, the direction and the length stay.
+- **Redaction.** With `PayloadRedaction`, the body goes through the payload redactor, and then the registered secrets of
+  the domain and of the call are masked ([section 9](09-security-model.md#9-security-model)). A redactor that fails
+  withholds the message.
+- **Errors.** `RecordError` writes the failure kind of one correlation, and a failure of the work writes its masked
+  description.
+- **Bounds and failure.** A message is cut at 1,048,576 characters. A transcript that cannot be opened or written fails
+  the call, and its lease is not reused.
 
 **Bounds.** A session writes at most `MaxFilesPerSession` files of at most `MaxFileBytes` bytes (4 files of 4 MiB by
 default, 16 MiB per session). An entry is never split between two files: when the next entry does not fit, the file is
@@ -312,8 +368,9 @@ caller is already reporting stays the one it sees. A sink that prefers to lose e
 A sink that does not answer an entry within `SessionCloseTimeout` has failed too: the session ends once with the same
 message, Warning 9100 names the step `Write` and the type `TimeoutException`, nothing more is sent to the sink, and the
 entry that was left behind is not waited for any more. The time counts from the moment the sink has returned its task, so a
-sink that blocks its calling thread before it returns it (a blocking call, sync-over-async) cannot be timed out and holds the
-session for as long as it blocks: a sink does its I/O asynchronously or queues the entry. The file sink itself never throws for a store failure; it
+sink that blocks its calling thread before it returns it (a blocking call, sync-over-async) cannot be timed out and
+holds the session for as long as it blocks, so a sink does its I/O asynchronously or queues the entry. The file sink
+itself never throws for a store failure; it
 disables the transcript, and the session raises the failure above. These are the rules of one sink; the sinks of a composite
 follow **Sinks of packages** above.
 
@@ -357,10 +414,11 @@ foreach (TranscriptEntry entry in recording.Entries.Where(static entry => entry.
 }
 ```
 
-- **The format is closed.** The reader accepts the format family `goldbull.nettiller.transcript/1` (`TranscriptReader.SCHEMA`): a
-  header line, one event line per entry and, for a transcript that reached its size limit, the end marker as the last line. A field, a
-  value or a schema that the format does not define is refused. The schema id names the family: a changed value of a field that the
-  format defines, such as a value of `kind`, does not by itself give a new id. Both a line feed and a
+- **The format is closed.** The reader accepts the schemas `goldbull.nettiller.transcript/1` (`TranscriptReader.SCHEMA`)
+  and `goldbull.nettiller.transcript/2` (`TranscriptReader.SCHEMA_V2`, experimental): a header line, one event line per
+  entry and, for a transcript that reached its size limit, the end marker as the last line. A field, a value or a schema
+  that the format does not define is refused. A new event field needs a new schema id; a new value of a field, such as
+  `kind`, does not by itself. Both a line feed and a
   carriage return plus a line feed end a line, so a transcript that a checkout converted to the line ends of the platform reads like
   the file that was written. A text that the writer left out reads as `null`; a text that the writer cut records its original length
   in `TranscriptEntry.OriginalLength`.
@@ -405,6 +463,11 @@ SecretMaskStream stream = masker.OpenStream();                  // text that arr
 string released = stream.Push(chunk);
 string rest = stream.Complete();
 ```
+
+`SecretMasker.ForCredentialDomain(options, contributors, additionalSecret)` makes the masker that the workflow steps and
+the Durable Task activities use on what they return: it takes every secret of the options and of the secrets contributors,
+writes `***`, masks shorter secrets and more shapes of a key than the rule of the session
+([section 11.8](11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)). Use it for a result or a failure that leaves your own code.
 
 A custom sink implements two interfaces. The transcript receives entries from several threads and must serialize them:
 

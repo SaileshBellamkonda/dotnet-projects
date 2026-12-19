@@ -74,6 +74,11 @@ configuration line or a credential; what a caller may need sits in dedicated, sc
 with the impact `Unknown`), and output beyond the limit is not retriable
 ([section 4.1](../../guide/nettiller/04a-client-and-sessions.md#41-client-api-versus-session-api)).
 
+The sets of operation kinds, write kinds, failure kinds, access values, `error.type` values, `network.transport` values
+and transcript kinds grow in minor releases. A consumer that decides on one of them must have a default arm: a kind it does
+not know is a write (for a policy or a hook) or unknown (for a dashboard), never absent. An author of a new member gives it
+the next number: a numeric value is never reused, and an existing one never changes meaning.
+
 **Enforced by** `FailureClassificationTests` (one row per exception class, the properties of each type, the retriability
 rules), `DeviceExceptionSanitizerTests` (an exception from a library is reported by its type name alone),
 `ChaosScenarioTests` (a cancellation while the answer to a commit is late stays a cancellation, and the device has
@@ -173,13 +178,15 @@ detection order), `PoolKeyTests`, `EnterSequenceContractTests` in the Workflow a
 
 The login password and the enable secret of a session, with the private key and its passphrase (which are scrubbed and
 never typed; a value that was decoded from a [secret reference](../../guide/nettiller/01-standalone-use.md#secret-references) is in the set exactly like a literal
-one), are held by one `SecretSet` (the workflow step layer scrubs the secrets of its own options separately,
-[section 9](../../guide/nettiller/09-security-model.md#9-security-model)). The engine types a secret from it by kind, so a driver hook names the secret and never
+one), are held by one `SecretSet`. The workflow and Durable Task layers mask what they return with
+`SecretMasker.ForCredentialDomain`, a second set with the lengths, the mask and the extra forms of `SecretProfile.CredentialDomain`
+([section 9](../../guide/nettiller/09-security-model.md#9-security-model)). The engine types a secret from it by kind, so a driver hook names the secret and never
 holds its text, and every text that can reach a transcript or an exception property is scrubbed by it first. The
 scrubber is token aware: a secret of eight characters or more is masked wherever it occurs, a secret of three to seven
 only where it stands alone as a token, a shorter one not at all, and a secret split across two reads is masked whole.
 
 **Enforced by** `SecretScrubberTests` (the length thresholds, overlapping and multi-line secrets),
+`CredentialDomainMaskerTests` (the profile of results and failures, whole and in pieces),
 `SecretScrubberStreamTests` (a secret split across pieces is masked whole and no fragment is released) and
 `ChaosScenarioTests` (a secret that a device echoes in two pieces is masked whole in the transcript, wherever the cut
 falls).
@@ -308,6 +315,15 @@ governance packages, `Profiles`, `Resilience` and `Testing` (except `Testing/Con
 implementations), all below `src/nettiller`, and every `Workflow/Steps` and `DTFx/Activities` folder below it. Outside
 those folders the rule is kept by convention and by the tests that run on `ManualTimeProvider`
 ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)).
+
+#### A change that breaks the public surface of Core raises the contract
+
+`CoreContract.Current` is the number that a package built outside this repository compares with the one it was built
+for (`FeatureOperations.RequireContract`). A change that breaks the public surface of `NetTiller.Core` raises it, in the
+same change as the new major version; an addition does not. It stays 1 for the whole 3.x line.
+
+**Enforced by** `CoreContractTests.Current_IsOne`, which makes a change of the value a deliberate edit. That a change
+breaks the surface is judged at review.
 
 #### Nothing in the core or the protocols uses reflection
 

@@ -70,6 +70,7 @@ public static partial class SampleBuilderExtensions
 	public static INetTillerBuilder UseSampleProtocol(this INetTillerBuilder builder, LoopbackDevice? device = null)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
+		FeatureOperations.RequireContract(builder, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		return builder.UseCustomProtocol(SampleNames.OWNER, SampleTransportFactory.Descriptor, new SampleTransportFactory(device ?? new LoopbackDevice()));
 	}
@@ -84,6 +85,7 @@ public static partial class SampleBuilderExtensions
 	public static INetTillerBuilder AddSampleDriver(this INetTillerBuilder builder)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
+		FeatureOperations.RequireContract(builder, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		return builder.ConfigureDrivers(static drivers => drivers
 			.Add(SampleNames.OWNER, _driver)
@@ -170,6 +172,7 @@ public static partial class SampleBuilderExtensions
 	public static INetTillerBuilder AddSampleEnvironmentSecrets(this INetTillerBuilder builder, EnvironmentSecretDecoder? decoder = null)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
+		FeatureOperations.RequireContract(builder, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		if (decoder is null && HoldsEnvironmentDecoder(builder))
 		{
@@ -195,6 +198,7 @@ public static partial class SampleBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(decoder);
+		FeatureOperations.RequireContract(builder, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
 		return builder.AddSecretDecoder(decoder);
 	}

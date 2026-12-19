@@ -1,0 +1,14 @@
+{
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "comment": "Comment",
+  "confirmedCommitMinutes": 23,
+  "commitTimeout": "00:00:13.5000000",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

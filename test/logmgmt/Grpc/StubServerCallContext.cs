@@ -13,6 +13,7 @@ internal sealed class StubServerCallContext(CancellationToken cancellationToken 
 {
 	private readonly Metadata _requestHeaders = [];
 	private readonly Metadata _responseTrailers = [];
+	private readonly Dictionary<object, object> _userState = [];
 
 	/// <inheritdoc/>
 	protected override string MethodCore => "/goldbull.core.logging.Log/Test";
@@ -34,6 +35,9 @@ internal sealed class StubServerCallContext(CancellationToken cancellationToken 
 
 	/// <inheritdoc/>
 	protected override Metadata ResponseTrailersCore => _responseTrailers;
+
+	/// <inheritdoc/>
+	protected override IDictionary<object, object> UserStateCore => _userState;
 
 	/// <inheritdoc/>
 	protected override Status StatusCore { get; set; }

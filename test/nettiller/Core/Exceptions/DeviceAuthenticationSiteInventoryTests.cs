@@ -44,6 +44,8 @@ public sealed partial class DeviceAuthenticationSiteInventoryTests
 		new("CiscoAsaDriver.Login.cs", "MISSING_USER_NAME_MESSAGE", IsDeviceRefusal: false),
 		new("DeviceConnectionResolver.cs", "USER_NAME_REQUIRED_MESSAGE", IsDeviceRefusal: false),
 		new("DeviceConnectionResolver.cs", "(acceptsPassword, acceptsPrivateKey) switch", IsDeviceRefusal: false),
+		new("EndpointLeaseOpener.cs", "DeviceConnectionResolver.USER_NAME_REQUIRED_MESSAGE", IsDeviceRefusal: false),
+		new("EndpointLeaseOpener.cs", "SECRET_REQUIRED_MESSAGE", IsDeviceRefusal: false),
 		new("SecretDecoders.cs", "UnavailableMessage(scheme, member)", IsDeviceRefusal: false),
 		new("SecretDecoders.cs", "FailedMessage(scheme, member)", IsDeviceRefusal: false),
 		new("SecretDecoders.cs", "NoValueMessage(scheme, member)", IsDeviceRefusal: false),
@@ -55,6 +57,9 @@ public sealed partial class DeviceAuthenticationSiteInventoryTests
 		new("SshConnectionContextFactory.cs", "\"The user name is not configured.\"", IsDeviceRefusal: false),
 		new("SshConnectionContextFactory.cs", "\"Authentication is not configured.", IsDeviceRefusal: false),
 		new("SshConnectionContextFactory.cs", "\"Failed to load the configured private key.", IsDeviceRefusal: false),
+
+		// A contract scenario that plays a device which refuses the credentials.
+		new("EndpointContractScenarios.Protocols.cs", "\"The device refused the credentials.\"", IsDeviceRefusal: true),
 
 		// No attempt reached the device: a connection guard refused the attempt to protect the account from a lockout, so the exception is never counted as a refusal by the device.
 		new("ConnectionGuardChain.cs", "$\"The connection was refused by a connection guard to protect the account from a lockout", IsDeviceRefusal: false),

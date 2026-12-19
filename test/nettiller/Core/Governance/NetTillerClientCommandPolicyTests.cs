@@ -425,7 +425,9 @@ public sealed partial class NetTillerClientCommandPolicyTests
 		_ = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.GetConfigAsync(Target, ConfigSource.Running, new ConfigRetrievalOptions { Command = "show cfg" }, Ct));
 
 		// Assert
-		AssertContext(Assert.Single(policy.Contexts), DeviceOperationKind.GetConfig, deviceType: "linux", commandCount: 1);
+		PolicyContext context = Assert.Single(policy.Contexts);
+		AssertContext(context, DeviceOperationKind.GetConfig, deviceType: "linux", commandCount: 1);
+		Assert.Equal(DeviceOperationAccess.Write, context.Access);
 	}
 
 	/// <summary>

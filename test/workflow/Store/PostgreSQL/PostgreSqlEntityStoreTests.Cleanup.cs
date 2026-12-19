@@ -89,7 +89,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 	/// every routine.
 	/// <para>
 	/// <strong>State is written by rotating the execution, not by updating one.</strong> An execution's input is
-	/// immutable once it is set — the checkpoint upsert fills <c>INPUT</c> only while it is still <c>NULL</c> and
+	/// immutable once it is set; the checkpoint upsert fills <c>INPUT</c> only while it is still <c>NULL</c> and
 	/// never overwrites it, because what an execution started with cannot change. So this seeds the way the entity dispatcher
 	/// will: a continue-as-new checkpoint that mints a new execution carrying the state as its input. Seeding any
 	/// other way tests a shape production never produces.
@@ -100,12 +100,12 @@ public sealed partial class PostgreSqlEntityStoreTests
 	public async Task ListEntitiesForCleanup_EntityWithAMessageWaiting_IsNotReportedAsEmpty()
 	{
 		// THE IMPLICIT-DELETION INTERLOCK. An entity deletes itself by returning no state, which leaves an instance
-		// row whose custom status carries none of the tokens — indistinguishable, to the cleanup predicate, from an
+		// row whose custom status carries none of the tokens, indistinguishable, to the cleanup predicate, from an
 		// entity that was never used. That is fine right up until a signal lands for it, because the deletion and
 		// the arrival are two independent writers and nothing orders them.
 		//
 		// The backlog token cannot close this. It is the DISPATCHER's count as of its last checkpoint, so a message
-		// that arrives afterwards is invisible to it — which is precisely the window that matters. Only the queue
+		// that arrives afterwards is invisible to it, which is precisely the window that matters. Only the queue
 		// itself knows, so the predicate has to ask the queue.
 		//
 		// Getting this wrong destroys an entity that a workflow is at that moment waiting on: the purge deletes the
@@ -132,7 +132,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 		EntityCleanupResult afterTheSignal = await Entities.ListEntitiesForCleanupAsync(request, ct).ConfigureAwait(true);
 		Assert.DoesNotContain(emptied, afterTheSignal.EmptyEntityInstanceIds, StringComparer.Ordinal);
 
-		// And the message is still there to be delivered — the point of withholding the advice in the first place.
+		// And the message is still there to be delivered, the point of withholding the advice in the first place.
 		WorkflowClaim? claim = await Seeder.TryClaimWorkflowAsync(WorkflowWorkItemKind.Entity, TimeSpan.FromSeconds(5), ct).ConfigureAwait(true);
 		Assert.NotNull(claim);
 		Assert.Equal(emptied, claim.InstanceId);
@@ -309,7 +309,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 	/// Proves the core design guarantee: apply re-derives candidates rather than trusting a stale id list, so a
 	/// message that arrives after a reviewed scan but before apply is never lost. Direct translation of
 	/// <see cref="ListEntitiesForCleanup_EntityWithAMessageWaiting_IsNotReportedAsEmpty"/> into the delete
-	/// context — the load-bearing test for this whole slice.
+	/// context; the test that matters most here.
 	/// </summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -343,7 +343,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 		Assert.DoesNotContain(emptied, apply.DeletedInstanceIds, StringComparer.Ordinal);
 		Assert.True(await InstanceRowExistsAsync(emptied, ct).ConfigureAwait(true));
 
-		// And the message survives to be delivered — the point of not trusting the stale scan result.
+		// And the message survives to be delivered, the point of not trusting the stale scan result.
 		WorkflowClaim? claim = await Seeder.TryClaimWorkflowAsync(WorkflowWorkItemKind.Entity, TimeSpan.FromSeconds(5), ct).ConfigureAwait(true);
 		Assert.NotNull(claim);
 		Assert.Equal(emptied, claim.InstanceId);

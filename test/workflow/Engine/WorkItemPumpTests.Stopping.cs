@@ -34,7 +34,7 @@ public sealed partial class WorkItemPumpTests
 
 		await pump.StopAsync(forced: true, ct).WaitAsync(_assertionTimeout, ct);
 
-		// The forced stop must not have waited for `neverCompletes` — it's still pending, proving the return above
+		// The forced stop must not have waited for `neverCompletes`; it's still pending, proving the return above
 		// was not gated on the in-flight work item finishing.
 		Assert.False(neverCompletes.Task.IsCompleted);
 	}
@@ -67,7 +67,7 @@ public sealed partial class WorkItemPumpTests
 		Task stopTask = pump.StopAsync(forced: false, ct);
 
 		// StopAsync's internal lock is uncontended and everything up to its blocking drain-await runs
-		// synchronously, so by the time StopAsync(...) hands back a Task, it has already reached that await —
+		// synchronously, so by the time StopAsync(...) hands back a Task, it has already reached that await,
 		// no timing race, no sleep/spin needed to observe this.
 		Assert.False(stopTask.IsCompleted);
 
@@ -135,7 +135,7 @@ public sealed partial class WorkItemPumpTests
 		await itemClaimed.Task.WaitAsync(_assertionTimeout, ct);
 
 		// The work item never finishes on its own, so the graceful drain can only end by GracefulStopTimeout
-		// elapsing — proving the escalation path, not merely that StartAsync's forced counterpart works.
+		// elapsing, proving the escalation path, not merely that StartAsync's forced counterpart works.
 		await pump.StopAsync(forced: false, ct).WaitAsync(_assertionTimeout, ct);
 
 		await abortObserved.Task.WaitAsync(_assertionTimeout, ct);

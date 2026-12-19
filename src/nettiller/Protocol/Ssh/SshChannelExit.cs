@@ -9,7 +9,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// How an SSH channel ended, as far as the remote side reported it.
 /// </summary>
 /// <remarks>
-/// A command reports its exit status or the signal that ended it only when it finishes, so this value is available at the end of an exec channel and not before. A subsystem or a TCP channel
+/// A command reports its exit status or the signal that ended it only when it finishes, so this value is available at the end of an exec channel and not before. A TCP channel
 /// reports neither.
 /// </remarks>
 public sealed record SshChannelExit

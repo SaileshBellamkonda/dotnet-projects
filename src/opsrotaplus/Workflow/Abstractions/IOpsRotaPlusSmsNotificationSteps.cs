@@ -6,17 +6,17 @@
 namespace GoldBull.OpsRotaPlus.Workflow;
 
 /// <summary>
-/// Defines contract for all SMS notification steps within the OpsRotaPlus workflow domain.
+/// Defines contract for the SMS notification steps within the OpsRotaPlus workflow domain. Status lookup is <see cref="IOpsRotaPlusSmsStatusSteps"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This interface provides a set of asynchronous steps for sending and tracking SMS notifications as part of automated workflows in the OpsRotaPlus system. It is designed for use with workflows and ensures reliable, auditable, and compliant SMS delivery to users for on-call, escalation, and alerting scenarios.
+/// This interface provides a set of asynchronous steps for sending SMS notifications as part of automated workflows in the OpsRotaPlus system. It is designed for use with workflows and ensures reliable, auditable, and compliant SMS delivery to users for on-call, escalation, and alerting scenarios.
 /// </para>
 /// <para>
 /// Key responsibilities:
 /// <list type="bullet">
 ///   <item>Abstracts SMS sending logic for use in workflows and steps.</item>
-///   <item>Supports status tracking and correlation of SMS messages via unique message IDs.</item>
+///   <item>Supports correlation of SMS messages via unique message IDs, which the status steps take.</item>
 ///   <item>Enforces reliable delivery, error handling, and compliance with messaging regulations (e.g., opt-out, rate limiting, PII protection).</item>
 ///   <item>Integrates with pluggable infrastructure for SMS providers (e.g., Twilio, AWS SNS, custom gateways).</item>
 ///   <item>Supports extensibility for future notification channels and advanced delivery semantics.</item>
@@ -58,32 +58,8 @@ public interface IOpsRotaPlusSmsNotificationSteps
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns a string representing the SMS message ID for status tracking, or <c>null</c> if the SMS failed or was cancelled.</returns>
 	/// <remarks>
-	/// The returned SMS message ID can be used to query the status of the message using <see cref="GetSmsStatusAsync"/>.
+	/// <see cref="IOpsRotaPlusSmsStatusSteps"/> takes the returned SMS message ID to look up the status of the message.
 	/// Implementations must ensure the message is delivered securely, reliably, and in compliance with messaging regulations.
 	/// </remarks>
 	Task<string?> SendSmsAsync(Guid userId, string message, CancellationToken cancellationToken = default);
-
-	/// <summary>
-	/// Gets the status of a previously sent SMS message asynchronously.
-	/// </summary>
-	/// <param name="smsId">The unique identifier of the SMS message whose status is to be retrieved.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns an <see cref="SmsStatus"/> enum value indicating the current status of the SMS message.</returns>
-	/// <remarks>
-	/// Possible return values include:
-	/// <list type="bullet">
-	///   <item><see cref="SmsStatus.Sent"/>: The SMS has been successfully sent.</item>
-	///   <item><see cref="SmsStatus.Delivered"/>: The SMS has been delivered to the recipient.</item>
-	///   <item><see cref="SmsStatus.Failed"/>: The SMS failed to send.</item>
-	///   <item><see cref="SmsStatus.Undelivered"/>: The SMS could not be delivered.</item>
-	///   <item><see cref="SmsStatus.PartiallyDelivered"/>: The SMS was only partially delivered.</item>
-	///   <item><see cref="SmsStatus.Queued"/>: The SMS is queued for sending.</item>
-	///   <item><see cref="SmsStatus.Sending"/>: The SMS is currently being sent.</item>
-	///   <item><see cref="SmsStatus.Cancelled"/>: The SMS sending was cancelled.</item>
-	///   <item><see cref="SmsStatus.Unknown"/>: The status of the SMS is unknown.</item>
-	/// </list>
-	/// Implementations must handle various states and ensure accurate status reporting.
-	/// </remarks>
-	/// <seealso cref="SmsStatus"/>
-	Task<SmsStatus> GetSmsStatusAsync(string smsId, CancellationToken cancellationToken = default);
 }

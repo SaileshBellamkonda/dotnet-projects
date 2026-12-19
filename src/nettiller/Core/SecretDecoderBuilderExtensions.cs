@@ -58,14 +58,7 @@ public static class SecretDecoderBuilderExtensions
 			return builder;
 		}
 
-		if (builder.Name is null)
-		{
-			builder.Services.AddSingleton<ISecretDecoder, T>();
-		}
-		else
-		{
-			builder.Services.AddKeyedSingleton<ISecretDecoder, T>(builder.Name);
-		}
+		builder.Services.AddKeyedSingleton<ISecretDecoder, T>(builder.Name);
 
 		RecordDecoder(builder, typeof(T));
 		return builder;
@@ -94,14 +87,7 @@ public static class SecretDecoderBuilderExtensions
 			return builder;
 		}
 
-		if (builder.Name is null)
-		{
-			builder.Services.AddSingleton(decoder);
-		}
-		else
-		{
-			builder.Services.AddKeyedSingleton(builder.Name, decoder);
-		}
+		builder.Services.AddKeyedSingleton(builder.Name, decoder);
 
 		RecordDecoder(builder, decoder.GetType());
 		return builder;

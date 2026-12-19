@@ -252,8 +252,9 @@ ok the generated log methods wrote entries
 ok no log entry carries a secret
 ok no log entry carries the text of the device
 == features
-effective features: 90
-seam capability-provider [Multi]: 5
+effective features: 92
+seam capability-provider [Multi]: 6
+  IDeviceChannelProvider.SshDeviceChannelCapabilityProvider | Container | ssh | GoldBull.NetTiller.Core
   IFileTransferProvider.ScpCapabilityProvider | Container | ssh | GoldBull.NetTiller.Core
   ISmokeBrokenFacility.SmokeBrokenProvider | Container | slot | GoldBull.NetTiller.Core
   ISmokeCircularFacility.SmokeCircularProvider | Container | slot | GoldBull.NetTiller.Core
@@ -322,7 +323,8 @@ seam health-check [Multi]: 2
   nettiller | Domain | lab | GoldBull.NetTiller.Health
 seam lease-coordinator [Exclusive]: 1
   InMemoryLeaseStore | Container | - | GoldBull.NetTiller.Leasing.InMemory
-seam management-capability [Multi]: 1
+seam management-capability [Multi]: 2
+  echo | Domain | slot | GoldBull.NetTiller.Integration.AotSmoke
   smoke-facilities | Container | slot | GoldBull.NetTiller.Integration.AotSmoke
 seam platform-data [Keyed]: 16
   command-set.cisco_ios | Container | - | GoldBull.NetTiller.Core
@@ -358,7 +360,7 @@ seam transcript-sink [Multi]: 4
   file-transcript-sink | Domain | lab | GoldBull.NetTiller.Core
   file-transcript-sink | Domain | slot | GoldBull.NetTiller.Core
   file-transcript-sink | Domain | ssh | GoldBull.NetTiller.Core
-information findings: 11
+information findings: 12
 problem findings: 0
 ok the default domain selected Telnet
 ok the domain lab selected Telnet

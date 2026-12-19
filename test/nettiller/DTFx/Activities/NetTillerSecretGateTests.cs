@@ -27,6 +27,9 @@ namespace GoldBull.NetTiller.DTFx.Activities;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class NetTillerSecretGateTests
 {
+	// What the results and failures of a step or an activity show in place of a secret.
+	private const string REPLACEMENT = "***";
+
 	private const string KEY = "gate";
 	private const string DEVICE_PASSWORD = "Dev1ce-Passw0rd-Alpha";
 	private const string ENABLE_SECRET = "Enabl3-Secret-Bravo";
@@ -156,11 +159,11 @@ public sealed class NetTillerSecretGateTests
 		}
 
 		Assert.DoesNotContain(secret, capture.AllText, StringComparison.Ordinal);
-		Assert.Contains(SecretScrubber.REPLACEMENT, command.Output, StringComparison.Ordinal);
-		Assert.Contains(SecretScrubber.REPLACEMENT, snapshot.Text, StringComparison.Ordinal);
-		Assert.Contains(SecretScrubber.REPLACEMENT, Assert.Single(batch.Results).Output, StringComparison.Ordinal);
-		Assert.Contains(SecretScrubber.REPLACEMENT, pushed.Output, StringComparison.Ordinal);
-		Assert.Contains(SecretScrubber.REPLACEMENT, probe.Error, StringComparison.Ordinal);
+		Assert.Contains(REPLACEMENT, command.Output, StringComparison.Ordinal);
+		Assert.Contains(REPLACEMENT, snapshot.Text, StringComparison.Ordinal);
+		Assert.Contains(REPLACEMENT, Assert.Single(batch.Results).Output, StringComparison.Ordinal);
+		Assert.Contains(REPLACEMENT, pushed.Output, StringComparison.Ordinal);
+		Assert.Contains(REPLACEMENT, probe.Error, StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -242,13 +245,13 @@ public sealed class NetTillerSecretGateTests
 		string text = string.Join(' ', DEVICE_PASSWORD, ENABLE_SECRET, KEY_LINE, KEY_PASSPHRASE, JUMP_PASSWORD, JUMP_KEY_LINE, JUMP_PASSPHRASE);
 
 		// Act
-		string withJump = SecretScrubber.FromCredentialDomain(core, [jumpHost]).Scrub(text);
-		string withoutJump = SecretScrubber.FromCredentialDomain(core, [new FixedSecretsContributor()]).Scrub(text);
-		string withoutSsh = SecretScrubber.FromCredentialDomain(core, null).Scrub(text);
+		string withJump = SecretMasker.ForCredentialDomain(core, [jumpHost]).Mask(text);
+		string withoutJump = SecretMasker.ForCredentialDomain(core, [new FixedSecretsContributor()]).Mask(text);
+		string withoutSsh = SecretMasker.ForCredentialDomain(core, null).Mask(text);
 
 		// Assert
-		Assert.Equal(string.Join(' ', Enumerable.Repeat(SecretScrubber.REPLACEMENT, 7)), withJump);
-		Assert.Equal(string.Join(' ', SecretScrubber.REPLACEMENT, SecretScrubber.REPLACEMENT, SecretScrubber.REPLACEMENT, SecretScrubber.REPLACEMENT, JUMP_PASSWORD, JUMP_KEY_LINE, JUMP_PASSPHRASE), withoutJump);
+		Assert.Equal(string.Join(' ', Enumerable.Repeat(REPLACEMENT, 7)), withJump);
+		Assert.Equal(string.Join(' ', REPLACEMENT, REPLACEMENT, REPLACEMENT, REPLACEMENT, JUMP_PASSWORD, JUMP_KEY_LINE, JUMP_PASSPHRASE), withoutJump);
 		Assert.Equal(withoutJump, withoutSsh);
 	}
 }

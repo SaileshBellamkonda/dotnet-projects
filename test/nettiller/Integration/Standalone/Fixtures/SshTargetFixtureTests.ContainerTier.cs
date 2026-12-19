@@ -221,7 +221,7 @@ public sealed partial class SshTargetFixtureTests
 
 	/// <summary>
 	/// Verifies that an image setting that is not a container image reference is a failure that names the setting, and that it is reported before any container is created: it is a
-	/// mistake in the developer's setup, which a skip would hide (the bug this guards against reported it as a Docker tier that cannot be provided).
+	/// mistake in the developer's setup, which a skip would hide as a Docker tier that cannot be provided.
 	/// </summary>
 	/// <param name="image">The value of <c>NETTILLER_IT_OPENSSH_IMAGE</c>.</param>
 	[Theory]

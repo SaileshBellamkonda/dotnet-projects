@@ -2,14 +2,14 @@
 -- OpsRotaPlus Schema - On-Call Rotation, Escalation and Automation System
 -- Purpose:        Assignment groups, shift rosters, escalation matrices and automation rules for on-call rotation and
 --                 incident management.
--- Version:        2.6.0
+-- Version:        3.0.0
 -- Dependencies:   the core scripts, database/postgresql/core, at core version 1 or later (schema core, role
 --                 goldbull_owner, core.get_actor(), core.update_audit_columns(), core.get_version(),
 --                 core.schema_versions, core.users, core.groups). It creates the
 --                 uuid-ossp (uuid_generate_v4() keys) and btree_gist (shift overlap exclusion) extensions.
 --                 Run it as a superuser, or as a role that is already a member of goldbull_owner and may create schemas
 --                 in the database and extensions.
--- Last Updated:   2026-12-16
+-- Last Updated:   2026-12-17
 -- ====================================================================================================
 
 -- ====================================================================================================

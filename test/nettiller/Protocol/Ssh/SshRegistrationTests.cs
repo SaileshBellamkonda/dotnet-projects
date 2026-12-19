@@ -3,8 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.NetTiller.Core.Endpoints;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+
+#pragma warning disable GBNP0005 // The neutral channel contract is experimental; the SSH package implements it.
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -29,6 +33,7 @@ public sealed class SshRegistrationTests
 		IDeviceTransportFactory factory = Assert.Single(factories);
 		Assert.Equal("ssh", factory.Name);
 		Assert.Single(provider.GetServices<IDeviceCapabilityProvider<ISshChannelProvider>>());
+		Assert.Single(provider.GetServices<IDeviceCapabilityProvider<IDeviceChannelProvider>>());
 		Assert.Contains(provider.GetServices<IValidateOptions<SshOptions>>(), static validator => validator is SshOptionsValidator);
 	}
 

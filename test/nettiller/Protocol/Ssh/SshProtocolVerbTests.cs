@@ -3,11 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Protocol.Telnet;
 
 using Microsoft.Extensions.Configuration;
 
 using static GoldBull.NetTiller.TestKit.Fixtures.ProtocolRegistrations;
+
+#pragma warning disable GBNP0005 // The neutral channel contract is experimental; the SSH package implements it.
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -58,7 +61,7 @@ public sealed partial class SshProtocolVerbTests
 	}
 
 	/// <summary>
-	/// Verifies that selecting SSH adds the two capability providers of the package to the whole container, records them on the capability-provider seam under the owner of Core, which defines the verb that adds them, and that a keyed
+	/// Verifies that selecting SSH adds the three capability providers of the package to the whole container, records them on the capability-provider seam under the owner of Core, which defines the verb that adds them, and that a keyed
 	/// builder is told, as information, that they apply to every domain.
 	/// </summary>
 	/// <param name="keyed">Whether the builder has a service key.</param>
@@ -77,11 +80,11 @@ public sealed partial class SshProtocolVerbTests
 
 		// Assert
 		List<FeatureRecord> providers = [.. CatalogOf(provider).Effective.Where(static record => record.Seam == FeatureSeams.CAPABILITY_PROVIDER)];
-		Assert.Equal(["IFileTransferProvider.ScpCapabilityProvider", "ISshChannelProvider.SshChannelCapabilityProvider"], [.. providers.Select(static record => record.Key).Order(StringComparer.Ordinal)]);
+		Assert.Equal(["IDeviceChannelProvider.SshDeviceChannelCapabilityProvider", "IFileTransferProvider.ScpCapabilityProvider", "ISshChannelProvider.SshChannelCapabilityProvider"], [.. providers.Select(static record => record.Key).Order(StringComparer.Ordinal)]);
 		Assert.All(providers, static record => Assert.Equal(FeatureScope.Container, record.Scope));
 		Assert.All(providers, static record => Assert.Equal("GoldBull.NetTiller.Core", record.Owner));
 		Assert.DoesNotContain(CatalogOf(provider).Findings, static finding => finding.Severity == FeatureSeverity.Problem);
-		Assert.Equal(keyed ? 2 : 0, CatalogOf(provider).Findings.Count(static finding => finding.Seam == FeatureSeams.CAPABILITY_PROVIDER && finding.Severity == FeatureSeverity.Information));
+		Assert.Equal(keyed ? 3 : 0, CatalogOf(provider).Findings.Count(static finding => finding.Seam == FeatureSeams.CAPABILITY_PROVIDER && finding.Severity == FeatureSeverity.Information));
 	}
 
 	/// <summary>
@@ -152,7 +155,7 @@ public sealed partial class SshProtocolVerbTests
 	#region Registrations
 
 	/// <summary>
-	/// Verifies that selecting SSH registers one factory named ssh and capability providers for exactly two facilities, the SSH channel provider and the SCP file transfer provider, and for no other.
+	/// Verifies that selecting SSH registers one factory named ssh and capability providers for exactly three facilities, the SSH channel provider, the neutral channel provider and the SCP file transfer provider, and for no other.
 	/// </summary>
 	[Fact]
 	public void UseSshProtocol_RegistersTheSshFactory_AndProvidersForExactlyTheChannelAndFileTransferFacilities()
@@ -165,7 +168,7 @@ public sealed partial class SshProtocolVerbTests
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		// Assert
-		Assert.Equal(ByName([typeof(ISshChannelProvider), typeof(IFileTransferProvider)]), ByName(CapabilityTypesRegistered(services)));
+		Assert.Equal(ByName([typeof(ISshChannelProvider), typeof(IDeviceChannelProvider), typeof(IFileTransferProvider)]), ByName(CapabilityTypesRegistered(services)));
 		Assert.Equal(["ssh"], FactoryNames(provider, null));
 	}
 
@@ -205,6 +208,7 @@ public sealed partial class SshProtocolVerbTests
 
 		// Assert
 		_ = Assert.IsType<SshChannelCapabilityProvider>(Assert.Single(provider.GetServices<IDeviceCapabilityProvider<ISshChannelProvider>>()));
+		_ = Assert.IsType<SshDeviceChannelCapabilityProvider>(Assert.Single(provider.GetServices<IDeviceCapabilityProvider<IDeviceChannelProvider>>()));
 		_ = Assert.IsType<ScpCapabilityProvider>(Assert.Single(provider.GetServices<IDeviceCapabilityProvider<IFileTransferProvider>>()));
 		Assert.Empty(provider.GetServices<IDeviceCapabilityProvider<Uri>>());
 	}
@@ -240,6 +244,7 @@ public sealed partial class SshProtocolVerbTests
 		Func<IServiceProvider, bool>[] probes =
 		[
 			static container => container.GetServices<IDeviceCapabilityProvider<ISshChannelProvider>>().Any(),
+			static container => container.GetServices<IDeviceCapabilityProvider<IDeviceChannelProvider>>().Any(),
 			static container => container.GetServices<IDeviceCapabilityProvider<IFileTransferProvider>>().Any(),
 		];
 

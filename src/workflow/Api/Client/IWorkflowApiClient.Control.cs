@@ -196,7 +196,7 @@ public partial interface IWorkflowApiClient
 	/// <param name="instanceId">The instance to purge.</param>
 	/// <param name="cancellationToken">A token to observe while purging.</param>
 	/// <returns>A task completing with what was deleted, <c>404</c> if absent, or <c>409</c> if it is not terminal.</returns>
-	/// <remarks>Unrecoverable. A non-terminal instance is spared, not deleted — terminate it first.</remarks>
+	/// <remarks>Unrecoverable. A non-terminal instance is spared, not deleted; terminate it first.</remarks>
 	[Delete("/v1/api/{taskHub}/workflows/{instanceId}")]
 	Task<ApiResponse<PurgeResponse>> PurgeWorkflowAsync(string taskHub, string instanceId, CancellationToken cancellationToken = default);
 

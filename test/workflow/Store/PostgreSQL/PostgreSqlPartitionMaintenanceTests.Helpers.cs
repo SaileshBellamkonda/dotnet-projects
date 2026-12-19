@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Store;
 
 public sealed partial class PostgreSqlPartitionMaintenanceTests
 {
-	/// <summary>Computes a UTC instant a number of whole months before now, truncated to the start of that month plus one day — safely inside the resulting partition's range regardless of today's day-of-month.</summary>
+	/// <summary>Computes a UTC instant a number of whole months before now, truncated to the start of that month plus one day, safely inside the resulting partition's range regardless of today's day-of-month.</summary>
 	private static DateTime MonthsAgo(int months) => new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-months).AddDays(1);
 
 	/// <summary>Builds a store whose <see cref="PostgreSqlWorkflowStoreOptions"/> ensure the partition covering <paramref name="targetExecutionCreatedAt"/> exists and is old enough to be retention-eligible.</summary>
@@ -35,7 +35,7 @@ public sealed partial class PostgreSqlPartitionMaintenanceTests
 	/// <summary>A data source whose sessions act as the given role from their start.</summary>
 	private NpgsqlDataSource DataSourceFor(string role) => NpgsqlDataSource.Create($"{fixture.ConnectionString};Options=-c role={role}");
 
-	/// <summary>Seeds a new instance, claims its start message, and checkpoints it straight to <see cref="WorkflowStatus.Failed"/> — mirroring <c>PostgreSqlPurgeInstancesTests.SeedFailedInstanceAsync</c>'s shape.</summary>
+	/// <summary>Seeds a new instance, claims its start message, and checkpoints it straight to <see cref="WorkflowStatus.Failed"/>, mirroring <c>PostgreSqlPurgeInstancesTests.SeedFailedInstanceAsync</c>'s shape.</summary>
 	private static async Task<(string InstanceId, string ExecutionId)> SeedFailedInstanceAsync(PostgreSqlWorkflowStore store, DateTime executionCreatedAt, CancellationToken cancellationToken)
 	{
 		string instanceId = $"partition-maintenance-failed-{Guid.NewGuid():N}";

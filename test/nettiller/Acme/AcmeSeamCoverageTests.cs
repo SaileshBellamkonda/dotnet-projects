@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0002 // The tests cover the experimental state-source seam.
+#pragma warning disable GBNP0003 // The tests cover the experimental endpoint protocol verbs.
+
 using System.Reflection;
 using static GoldBull.NetTiller.Acme.AcmeSeamParts;
 
@@ -25,7 +28,6 @@ public sealed class AcmeSeamCoverageTests
 		[FeatureSeams.PLATFORM_DATA] = "covered by the driver contract: platform data is attached to a driver with the owner-taking verbs of the drivers builder",
 		[FeatureSeams.CONFIG_RULE] = "no verb pair that records the owner of a package: every public rule verb of NetTiller.Core, adding or removing, records the core as the owner; the rules that Acme adds through those verbs are run by AcmeConfigDataTests",
 		[FeatureSeams.HEALTH_CHECK] = "no verb pair that records the owner of a package: AddFeatureHealthCheck takes the owner and has no remover, and the pair AddHealthChecks and RemoveHealthChecks records NetTiller.Health as the owner",
-		[FeatureSeams.MANAGEMENT_CAPABILITY] = "no verb records on the seam: a management capability is a capability provider",
 		[FeatureSeams.OUTPUT_PARSER] = "the verb that selects the output parser records nothing on the seam",
 		[FeatureSeams.TEMPLATE_ENGINE] = "no verb pair of a package: an engine registers through the registration of the template API, which the template engine suites run, and its selection is recorded by the verb of the engine package",
 	};
@@ -35,6 +37,7 @@ public sealed class AcmeSeamCoverageTests
 	[
 		(FeatureSeams.SESSION_PROTOCOL, static builder => builder.UseAcmeProtocol("acme-link"), AcmeFeatureVerbHarness.Owner, static provider => provider.GetServices<IDeviceTransportFactory>().Any(static factory => factory.Name == "acme-link")),
 		(FeatureSeams.TRANSPORT_DECORATOR, static builder => builder.ConfigureDecorators(static scope => scope.AddAcmeDecorator<AcmeDecorator>()), AcmeFeatureVerbHarness.Owner, static provider => provider.GetServices<IAcmeDecorator>().Any(static item => item is AcmeDecorator)),
+		(FeatureSeams.MANAGEMENT_CAPABILITY, static builder => builder.AddEndpointProtocol(AcmeFeatureVerbHarness.Owner, new() { Key = "acme-echo", DefaultPort = 7 }), AcmeFeatureVerbHarness.Owner, static provider => provider.GetRequiredService<IDeviceEndpointRegistry>().TryGet("acme-echo", out _)),
 		(FeatureSeams.CAPABILITY_PROVIDER, static builder => builder.ConfigureCapabilities(static scope => scope.AddAcmeCapabilityProvider<AcmeCapabilityProvider>()), AcmeFeatureVerbHarness.Owner, static provider => provider.GetServices<IDeviceCapabilityProvider<AcmeFacility>>().Any(static item => item is AcmeCapabilityProvider)),
 		(FeatureSeams.TRANSCRIPT_SINK, static builder => builder.ConfigureObservability(static scope => scope.AddAcmeTranscriptSink<AcmeTranscriptSink>()), AcmeFeatureVerbHarness.Owner, static provider => provider.GetServices<ISessionTranscriptSink>().Any(static item => item is AcmeTranscriptSink)),
 		(FeatureSeams.GOVERNANCE, static builder => builder.ConfigureGovernance(static scope => scope.AddAcmeWriteGate<AcmeWriteGate>().AddAcmeConnectionGuard<AcmeConnectionGuard>().AddAcmePolicy<AcmeVerbs.AcmePolicy>().AddAcmeApprovalHook<AcmeApprovalHook>()), AcmeFeatureVerbHarness.Owner, static provider => provider.GetServices<ISessionWriteGate>().Any(static item => item is AcmeWriteGate) && provider.GetServices<IConnectionGuard>().Any(static item => item is AcmeConnectionGuard) && provider.GetServices<ICommandPolicy>().Any(static item => item is AcmeVerbs.AcmePolicy) && provider.GetServices<IApprovalHook>().Any(static item => item is AcmeApprovalHook)),

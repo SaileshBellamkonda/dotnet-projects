@@ -74,8 +74,8 @@ public static class OpsRotaPlusWebhookServiceCollectionExtensions
 		// The factory's loggers write the request path, and a webhook URL carries its secret token there.
 		serviceDescriptors.AddHttpClient(httpClientKey).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler((handler, sp) =>
 		{
-			// A followed redirect would leave the allow-list: only the first URL is checked.
-			if (sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName).AllowedHosts.Count == 0)
+			// A followed redirect would leave the allow-list: only the first URL is checked. A list of '*' alone restricts nothing.
+			if (sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName).AllowedHosts is ["*"])
 			{
 				return;
 			}
@@ -92,30 +92,17 @@ public static class OpsRotaPlusWebhookServiceCollectionExtensions
 
 		// Transient on purpose, unlike the adapters that hold a vendor client for the life of the process: the service captures an HttpClient from
 		// IHttpClientFactory, and a singleton would keep its handler past the factory's handler lifetime.
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		serviceDescriptors.TryAddKeyedTransient<IOpsRotaPlusWebhookNotificationService>(key, (sp, _) =>
 		{
-			serviceDescriptors.TryAddKeyedTransient<IOpsRotaPlusWebhookNotificationService>(serviceKey, (sp, _) =>
-			{
-				IHttpClientFactory httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
-				HttpClient httpClient = httpClientFactory.CreateClient(httpClientKey);
-				ILogger<OpsRotaPlusWebhookNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusWebhookNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				OpsRotaPlusWebhookOptions options = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName);
-				return new OpsRotaPlusWebhookNotificationService(httpClient, logger, redactorProvider, options);
-			});
-		}
-		else
-		{
-			serviceDescriptors.TryAddTransient<IOpsRotaPlusWebhookNotificationService>(sp =>
-			{
-				IHttpClientFactory httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
-				HttpClient httpClient = httpClientFactory.CreateClient(httpClientKey);
-				ILogger<OpsRotaPlusWebhookNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusWebhookNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				OpsRotaPlusWebhookOptions options = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName);
-				return new OpsRotaPlusWebhookNotificationService(httpClient, logger, redactorProvider, options);
-			});
-		}
+			IHttpClientFactory httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
+			HttpClient httpClient = httpClientFactory.CreateClient(httpClientKey);
+			ILogger<OpsRotaPlusWebhookNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusWebhookNotificationService>>();
+			IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
+			OpsRotaPlusWebhookOptions options = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusWebhookOptions>>().Get(optionsName);
+			return new OpsRotaPlusWebhookNotificationService(httpClient, logger, redactorProvider, options);
+		});
 
 		return serviceDescriptors;
 	}

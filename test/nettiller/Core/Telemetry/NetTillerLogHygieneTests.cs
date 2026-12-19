@@ -37,6 +37,9 @@ public sealed partial class NetTillerLogHygieneTests
 	{
 		// The Warning of an abandoned close names the endpoint: it is configuration, not device text, and an operator has no other way to find the device whose close hung.
 		["SessionCloseAbandoned"] = ["host", "port"],
+
+		// The Warning about a host that is leased under two identities names the host, for the same reason: it is the configuration that needs a device key.
+		["DeviceUnderTwoIdentities"] = ["host"],
 	};
 
 	private static readonly Regex _placeholder = PlaceholderPattern();
@@ -123,6 +126,8 @@ public sealed partial class NetTillerLogHygieneTests
 		["Lease.LEASE_STORE_UNAVAILABLE"] = 6101,
 		["Lease.LEASE_RENEWAL_FAILED"] = 6102,
 		["Lease.LEASE_RELEASE_FAILED"] = 6103,
+		["Lease.ENDPOINT_CHANNEL_UNAVAILABLE"] = 6104,
+		["Lease.DEVICE_UNDER_TWO_IDENTITIES"] = 6105,
 		["Features.CAPABILITY_PROVIDER_FAILED"] = 10000,
 		["Features.FACILITY_DISPOSE_FAILED"] = 10001,
 		["Features.FEATURES_IN_FORCE"] = 10002,
@@ -146,6 +151,7 @@ public sealed partial class NetTillerLogHygieneTests
 		["Governance.AUDIT_SINK_FAILED"] = 11000,
 		["Governance.CONNECTION_GUARD_OBSERVE_FAILED"] = 11010,
 		["Governance.CALL_TIMED_OUT"] = 11020,
+		["Governance.PAYLOAD_WITHHELD"] = 11030,
 	};
 
 	/// <summary>One <c>[LoggerMessage]</c> method with the values of its attribute.</summary>
@@ -334,10 +340,10 @@ public sealed partial class NetTillerLogHygieneTests
 	}
 
 	/// <summary>
-	/// Verifies that the endpoint exemption is the narrow one it was meant to be: one method, at Warning, and nothing else names a host above Debug.
+	/// Verifies that the endpoint exemption is the narrow one it was meant to be: two methods, both at Warning, and nothing else names a host above Debug.
 	/// </summary>
 	[Fact]
-	public void TheEndpointExemption_CoversOnlyTheAbandonedCloseWarning()
+	public void TheEndpointExemption_CoversOnlyTheTwoWarningsThatNameAHost()
 	{
 		// Arrange
 		List<LogMessage> aboveDebug = [.. Messages().Where(static message => message.Level > LogLevel.Debug)];
@@ -346,8 +352,8 @@ public sealed partial class NetTillerLogHygieneTests
 		List<string> namingAHost = [.. aboveDebug.Where(static message => message.TemplateParameters.Any(static parameter => string.Equals(parameter.Name, "host", StringComparison.Ordinal))).Select(static message => message.Method)];
 
 		// Assert
-		Assert.Equal(["SessionCloseAbandoned"], namingAHost);
-		Assert.Equal(LogLevel.Warning, Assert.Single(aboveDebug, static message => message.Method == "SessionCloseAbandoned").Level);
+		Assert.Equal(["DeviceUnderTwoIdentities", "SessionCloseAbandoned"], namingAHost.Order(StringComparer.Ordinal));
+		Assert.All(aboveDebug.Where(message => namingAHost.Contains(message.Method)), static message => Assert.Equal(LogLevel.Warning, message.Level));
 		Assert.Equal(_endpointExemptions.Keys.Order(StringComparer.Ordinal), namingAHost.Order(StringComparer.Ordinal));
 	}
 

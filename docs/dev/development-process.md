@@ -179,6 +179,10 @@ Build and test locally in `Debug` or `ReleaseLocal`. `Release` is for publishing
 | `Ui.Shell`, for its fonts (Inter and JetBrains Mono) | `Fonts` | `THIRD-PARTY-NOTICES.Fonts.md` |
 | The SAP project `Sap.NCo` | SAP NCo | `THIRD-PARTY-NOTICES.md` |
 
+Some vendored templates were changed by hand (`templates/LOCAL_TEMPLATES`): after a template sync run the MikroTik driver
+tests, which name the changes to apply again, and the architecture tests
+([locally changed templates](nettiller/adding-a-driver.md)).
+
 The targets run when one of those packages is produced: by `dotnet pack` (the CI `pack` job) or by any build with
 `GeneratePackageOnBuild` turned on, which `Release` sets ([Configurations](#configurations)). A `Release` build, publish
 or run that includes one of those projects, directly or through a reference, therefore needs `pwsh`; without it the step
@@ -550,6 +554,8 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
    `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
    `ThirdPartyNoticeRules.VendoredTemplateFolders` and to the folder items of `TextExtract.Tests` and
    `Apps.Cli.TextExtract.Tests` (`ThirdPartyNoticeRules.ConformanceProjects`)
+6. A new package of a product that the coverage gate measures needs an entry in `coverage-thresholds.json`, and the CI
+   step of its test project sets `coverage: true` ([Coverage gate](ci.md#coverage-gate))
 
 See [Code Standards > Namespace Configuration Rules](code-standards.md#namespace-configuration-rules) and [Architecture
 > Namespace Conventions](architecture.md#namespace-conventions).

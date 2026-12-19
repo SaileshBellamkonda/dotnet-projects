@@ -6,17 +6,20 @@ Two seams in `GoldBull.NetTiller.Core.Governance` decide whether a call may go o
 ([section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters)) and the audit sink ([section 10.7](10c-health-and-audit.md#107-audit-events)); a third, the session write gate,
 judges the text a session writes ([section 4.11](#411-the-session-write-gate)). All are off until one is
 registered, shared by every credential domain, kept once by type (the callback form of `AddCommandPolicy` is the exception: it adds one policy per call, see **Several policies** below), and **fail closed**: whatever goes wrong while deciding is a
-denial. A denial by a hook, a policy or a gate is always a `DeviceUnsupportedException` (failure kind `Unsupported`, so there is no new failure kind and
-the workflow and Durable Task layers classify it as before) whose message is fixed text with a **reason code** and
-nothing else: never the host, a command, a line or a pattern. A denial is audited as `Denied`, with the reason code
-([section 10.7](10c-health-and-audit.md#107-audit-events)); the refusal for an actor that could not be determined (`actor.failed`, [section 4.10](#410-the-actor-of-a-call)) is raised while the context of the call is made, before any audit path exists, and writes no event, like a refusal by the pre-flight.
+denial. A denial by a hook, a policy or a gate is always a `DeviceUnsupportedException` whose message is fixed text with
+a **reason code** and nothing else: never the host, a command, a line or a pattern. Its failure kind is `Unsupported`,
+so the workflow and Durable Task layers need no new classification. A denial is audited as `Denied`, with the reason
+code
+([section 10.7](10c-health-and-audit.md#107-audit-events)). The exception is the refusal for an actor that could not be
+determined (`actor.failed`, [section 4.10](#410-the-actor-of-a-call)). It is raised while the context of the call is
+made, before any audit path exists, and writes no event, like a refusal by the pre-flight.
 A connection guard also fails closed, but it refuses a connect with other exception types
 ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)). The optional packages that implement these seams are listed in
 [section 4.15](04h-governance-packages.md#415-optional-governance-packages).
 
 | | Approval hook (`IApprovalHook`) | Command policy (`ICommandPolicy`) |
 |---|---|---|
-| Decides on | The context of the operation: `Kind`, `Host`, `DeviceType`, `CredentialDomain`, `Actor` and the rest of `DeviceOperationContext` (no command text) | The commands or configuration lines of the request, with a `PolicyContext`: the `Kind`, the device, the credential domain, the transport and the actor |
+| Decides on | The context of the operation: `Kind`, `Host`, `DeviceType`, `CredentialDomain`, `Actor`, and for a typed operation of a management protocol `OperationName`, `Access` and `Protocol`, and the rest of `DeviceOperationContext` (no command text) | The commands or configuration lines of the request, with a `PolicyContext`: the `Kind`, the device, the credential domain, the transport and the actor |
 | Answers with | `ApprovalDecision`: allow, deny, or allow and confirm the reason codes under which a policy asked for approval | `CommandPolicyDecision`: allow, deny, or require approval |
 | Asked | In the pipeline, in a filter that runs first among the filters, for **every** kind of operation | Before the pipeline, next to the pre-flight, for the members that send a command of the caller |
 | A denial is | An audited operation (`Denied`, with the reason code) with a failed span | A refusal before the operation exists: no span, no filter and no hook, and one `Denied` audit event when a sink is registered; the refused call is a faulted task |
@@ -29,7 +32,11 @@ internal sealed class ChangeWindowHook(TimeProvider time) : IApprovalHook
     public ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken)
     {
         // Execute carries the batch and configuration steps of the product, so a change window that leaves it out leaves the workflow push open.
-        bool write = context.Kind is DeviceOperationKind.SendConfig or DeviceOperationKind.TransferFile or DeviceOperationKind.Execute;
+        bool write = context.Kind is DeviceOperationKind.SendConfig or DeviceOperationKind.TransferFile or DeviceOperationKind.Execute
+            // A configuration read with a command of the caller states Write, and an operation of a management protocol states its access.
+            || context.Access is DeviceOperationAccess.Write or DeviceOperationAccess.Control
+            // An operation of a management protocol that states none counts as a write.
+            || (context.Kind is DeviceOperationKind.Management && context.Access is DeviceOperationAccess.Unspecified);
         bool open = time.GetUtcNow().Hour is >= 2 and < 4;
         return ValueTask.FromResult(write && !open ? ApprovalDecision.Deny("change-window.closed") : ApprovalDecision.Allow());
     }
@@ -50,7 +57,14 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
 - **Contract.** `ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken)`.
   The hook is a singleton, called concurrently, and decides on what the context holds. It sees every `DeviceOperationKind`,
   reads and probes included; `context.CredentialDomain` says which domain the call belongs to. A hook that wants to
-  gate only writes tests `context.Kind`.
+  gate only writes tests `context.Kind` and `context.Access`. A typed operation of a management protocol sets `OperationName`
+  (a bounded name, never free text), `Access` (`Read`, `Write`, `Control`, `Subscribe`, or `Unspecified`, the default) and
+  `Protocol`. The operations of the command line leave them unset, except `GetConfigAsync` with a command that the caller
+  chose (`ConfigRetrievalOptions.Command`), whose `Access` is `Write`.
+- **Kinds that grow.** The sets of operation kinds, write kinds, failure kinds, access values, `error.type` values,
+  `network.transport` values and transcript kinds grow in minor releases, and a number is never reused. A consumer that decides
+  on one of them must have a default arm: a kind it does not know is a write (for a policy or a hook) or unknown (for a
+  dashboard), never absent. `DeviceOperationAccess.Unspecified` is a write for the same reason.
 - **Position and order.** The pipeline is, outermost first: the telemetry filter, the audit filter (when an audit sink is
   registered), the approval filter (when a hook is registered), then the filters you registered in registration order. So a
   denied operation never reaches a slower filter of yours, and a denial is an audited operation with a failed span: the
@@ -110,12 +124,12 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
   caller's and is not shown, and neither is the command that enters configuration mode when the caller chose none).
   So a denied command opens no connection, takes no lease, reaches no filter or hook, and is in no log line: the
   context of an operation deliberately holds no command text, and the policy is the one place before the session that sees it (the
-  session write gate sees the exact text inside the session, [section 4.11](#411-the-session-write-gate)). The refusal is
-  audited all the same: when a sink is registered, the client writes one `Denied` event for the refused request (the reason
-  code, the device, the actor and no command text) before the refusal reaches the caller, so the refused call is a faulted
-  task and not a synchronous throw, and a sink that fails never changes the refusal. A malformed
-  request (a line break inside a command, a null command) is refused by the pre-flight first and the policy never sees it, and
-  writes no event.
+  session write gate sees the exact text inside the session, [section 4.11](#411-the-session-write-gate)). The refusal
+  is audited all the same. When a sink is registered, the client writes one `Denied` event for the refused request (the
+  reason code, the device, the actor and no command text) before the refusal reaches the caller. The refused call is
+  therefore a faulted task and not a synchronous throw, and a sink that fails never changes the refusal. A malformed
+  request (a line break inside a command, a null command) is refused by the pre-flight first: the policy never sees it
+  and no event is written.
 - **Reference policy** (`AddCommandPolicy(Action<CommandPolicyOptions>)`):
   - **Semantics.** Each command is judged alone, and one command that fails denies the whole request before anything is
     sent. A command matching any `DenyPatterns` entry is denied (`policy.denied`). Otherwise an empty `AllowPatterns` allows
@@ -151,10 +165,10 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
   nothing that is sent.
 - **Fail closed.** A policy that throws, or answers `null`, denies with `policy.failed`; what it threw is neither in the
   message nor chained, because it may quote the command. Only a fatal `OutOfMemoryException` is not caught.
-- **The limit.** A policy is asked only about the four client members named above. A caller-defined operation (`ExecuteAsync`)
-  and the commands a caller sends on an open session (`OpenAsync`) do not pass it, and neither do the lines the engine adds itself
-  (the commit, the save, the exit of a mode, the built-in command that enters configuration mode) nor a file transfer; the exact
-  text of those paths is judged by a session write gate, which sits in the session
+- **The limit.** A policy is asked only about the four client members named above. These do not pass it: a
+  caller-defined operation (`ExecuteAsync`), the commands a caller sends on an open session (`OpenAsync`), the lines the
+  engine adds itself (the commit, the save, the exit of a mode, the built-in command that enters configuration mode) and
+  a file transfer. The exact text of those paths is judged by a session write gate, which sits in the session
   ([section 4.11](#411-the-session-write-gate)). `NetTiller.Core` ships the contracts and the reference policy; the policy engine and
   the dangerous command lists of the optional packages each register a policy **and** a write gate over the same rules, so the
   rules also reach `ExecuteAsync`, a leased session and the steps and activities of the product (the engine's also an upload
@@ -208,9 +222,9 @@ The optional packages add codes of their own, with the same grammar:
 | `policy.approval-not-granted` | Policy engine (write gate) | A write needs approval under a code that was not approved for the call |
 | `policy.timeout` | Policy engine | A rule pattern did not finish within `MatchTimeout` |
 | `deny-list.dangerous-command` | Dangerous command lists ([4.17](04h-governance-packages.md#417-dangerous-command-lists)) | A command is on the list of the platform |
-| `ratelimit.exhausted`, `ratelimit.saturated`, `ratelimit.failed` | Token bucket ([4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) | A refusal of a connect |
-| `circuit-breaker.open` | Circuit breaker | A refusal of a connect |
-| `lockout.active` | Lockout guard | A refusal of a connect (`ConnectionRefusal.LockedOut`) |
+| `ratelimit.exhausted`, `ratelimit.saturated`, `ratelimit.failed` | Token bucket ([4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) | A refusal of a connect or of a guarded operation |
+| `circuit-breaker.open` | Circuit breaker | A refusal of a connect or of a guarded operation |
+| `lockout.active` | Lockout guard | A refusal of a connect or of a guarded operation (`ConnectionRefusal.LockedOut`) |
 
 The codes of the guards are refusals of a connect and not denials: they come as a `DeviceBusyException` or a
 `DeviceAuthenticationException` ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)).
@@ -218,6 +232,46 @@ The codes of the guards are refusals of a connect and not denials: they come as 
 **What is logged.** A denial logs nothing: it is the exception, the `Denied` audit event and, for a hook, the failed span, and none of
 them carries a command, a pattern, a host value or the text of a hook. The exception is a gate or guard call that exceeds
 `GovernanceCallTimeout`, which logs the Warning 11020 ([section 10.3](10a-instruments-and-logging.md#103-logging)).
+
+#### Typed operations
+
+🧪 The [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) governs a typed operation of a
+management protocol with the same seams as a command-line call. The context has the kind `Management`, the
+`OperationName`, the `Access`, the `Protocol` and `IsDryRun`, and `CommandCount` is the `ItemCount` of the spec. The
+surface is experimental (`GBNP0003`), and no protocol package ships yet.
+
+| Feature | What it does with a typed operation |
+|---|---|
+| Command policy | Judges the texts of the `Writes`, or the `Summary` of an operation that writes nothing, with `Access`, `OperationName` and `Protocol` in the `PolicyContext`, which [policy engine rules](04h-governance-packages.md#416-the-policy-engine) can match. It refuses before the pipeline and before a connection |
+| Approval hook | Asked for every run. A policy that asks for approval needs a hook, as on the command line |
+| Operation filters | Run once per `RunAsync` |
+| Session write gate | Asked once, after the filters and before a connection is opened, with every intent of the spec in one `WriteGateRequest`. An operation without `Writes` does not reach it. The [deny lists](04h-governance-packages.md#417-dangerous-command-lists) refuse a dangerous operation name here |
+| Dry run (`DeviceOperationSpec.DryRun`) | Plan only ([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)) |
+| Audit | The events carry `Protocol`, `OperationName` and `Access` |
+| Connection guards | Asked at each connect, and before each operation of a `GuardEveryOperation` protocol ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)) |
+
+The command-line gate is asked as a session writes, so it can refuse a later line after earlier ones reached the device.
+A typed operation is judged up front, with all its intents, so a refusal means that nothing was sent.
+
+**Access.** A spec declares `Read`, `Write`, `Control` or `Subscribe`. `Write` and `Control` need at least one
+`DeviceWriteIntent`. `Read` and `Subscribe` take none and need a `Summary`. A command-line call has the access
+`Unspecified`, which anything that decides on access must treat as a write. A configuration read with a command of the
+caller has `Write`. This hook allows reading only, so it also
+denies every command-line call:
+
+```csharp
+public sealed class ReadOnlyHook : IApprovalHook
+{
+    public ValueTask<ApprovalDecision> RequestAsync(DeviceOperationContext context, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(context.Access is DeviceOperationAccess.Read or DeviceOperationAccess.Subscribe
+            ? ApprovalDecision.Allow()
+            : ApprovalDecision.Deny());
+}
+```
+
+**Intent texts.** A policy matches the text of an intent. `DeviceIntentText.Create` builds it in one form,
+`protocol verb [target] key=value ...`, and encodes spaces and quotes in values, so that a protocol package gives
+policies a stable text to match.
 
 ### 4.10 The actor of a call
 
@@ -293,10 +347,11 @@ transfer and the health probe `TestConnectionAsync`. A provider that cannot answ
 identity of the current request, therefore refuses an empty batch like any other call, and makes a health probe throw a
 `DeviceUnsupportedException` instead of returning a failed probe result.
 
-**Where the actor travels.** The one resolved actor is on the `DeviceOperationContext` of the call (`Actor`), so the approval
-hooks and the filters see it; on the `PolicyContext` that the command policies receive and that the session write gate and the
-connection guard are given as the operation of the call; and in the audit event as `Actor`, the identity only (the roles are not
-recorded, [section 10.7](10c-health-and-audit.md#107-audit-events)). Every policy, hook and filter of one call sees the same actor.
+**Where the actor travels.** The one resolved actor is in three places. It is on the `DeviceOperationContext` of the
+call (`Actor`), so the approval hooks and the filters see it. It is on the `PolicyContext` that the command policies
+receive and that the session write gate and the connection guard are given as the operation of the call. It is in the
+audit event as `Actor`, the identity only (the roles are not recorded, [section
+10.7](10c-health-and-audit.md#107-audit-events)). Every policy, hook and filter of one call sees the same actor.
 
 **The product's own steps and activities** carry no caller identity on their requests, and neither the workflow engine nor the
 Durable Task Framework hands one to the worker that runs them, so they are attributed only through the provider: one that returns
@@ -341,6 +396,7 @@ duration of a command):
 | `WriteAsync` | `Raw` (4) | The text exactly as it will reach the device |
 | The save of a send with `SaveAfter` | `Save` (5) | Empty |
 | An upload: `TransferFileAsync` with the direction `Put` (asked by the client, not by a session) | `FileTransfer` (6) | `Put <remote path>` |
+| A typed write of a management protocol that has no command text of its own | `Operation` (7) | No command line: the text does not hold one |
 
 The text is what the session writes, without the line terminator that the engine appends (it depends on the platform and the
 transport, and the engine does not show it), so a gate that judges the text judges what reaches the device; a gate cannot match on wire
@@ -351,9 +407,10 @@ tell a command from a configuration line, and a gate that lets only reads throug
 **Uploads.** An upload changes the device, so the client asks the gate about it once for the call, with one write of the kind
 `FileTransfer` and the text `Put <remote path>`; a download is never asked about. The path is the file system and the path joined
 when the plan of the request names a file system (the request or its path gives one); otherwise it is the `RemotePath` as the
-caller wrote it. The gate is asked before the device slot is taken: with an approval hook registered, by the approval filter
-before the first hook, so an approver is never asked about an upload that the gate refuses (the plugin filters run after the
-approval filter); without a hook, when the operation starts, after the plugin filters. A refusal is asked again on every attempt,
+caller wrote it. The gate is asked before the device slot is taken. With an approval hook registered, the approval
+filter asks it before the first hook, so an approver is never asked about an upload that the gate refuses (the plugin
+filters run after the approval filter). Without a hook, it is asked when the operation starts, after the plugin filters.
+A refusal is asked again on every attempt,
 so a filter that retries the call cannot slip past it, and it is recorded once, as a `Denied` audit event. An allowance covers the
 whole transfer: the commands that carry it out (existence, hash and free-space checks, staging, the final move, the deletes) are
 engine text. The hooks have not answered when the gate is asked, so `PolicyContext.ApprovedReasonCodes` is empty for an upload.
@@ -497,10 +554,11 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh")
 `NetTiller.Core` ships the contract and no gate (the sample has one, `LoopbackWriteGate`). The policy engine and the dangerous
 command lists of the optional packages register a gate of their own with their verbs ([section 4.15](04h-governance-packages.md#415-optional-governance-packages));
 such a gate is an internal type, so a host does not hand it to `DeviceConnectionOptions.WriteGate` and cannot name it in
-`RemoveSessionWriteGate<T>`. A gate is a singleton shared by every credential domain and by all callers, so it must be safe for
-concurrent calls; it is kept once by type, whichever overload and whichever builder added it, and the verb records itself on the
-`governance` seam for the whole container under the owner of NetTiller.Core, with the key `session-write-gate.<type name>`; a call
-from the builder of a credential domain is information that it applies to every domain. Removing a gate that is not there is
+`RemoveSessionWriteGate<T>`. A gate is a singleton shared by every credential domain and by all callers, so it must be
+safe for concurrent calls. It is kept once by type, whichever overload and whichever builder added it. The verb records
+itself on the `governance` seam for the whole container under the owner of NetTiller.Core, with the key
+`session-write-gate.<type name>`; a call from the builder of a credential domain is information that it applies to every
+domain. Removing a gate that is not there is
 information, not a problem.
 
 **A gate judges text; it is not authorization.** A device accepts abbreviations and aliases that a rule may not expect, and raw

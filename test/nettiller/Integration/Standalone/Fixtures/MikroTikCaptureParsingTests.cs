@@ -18,13 +18,15 @@ namespace GoldBull.Integration.NetTiller.Standalone;
 /// test says which of the two it plays when the width matters.
 /// </para>
 /// <para>
-/// Only two commands give records today: <c>/system identity print</c> and <c>/interface print terse without-paging</c> (also with the <c>where</c> clause of the port-down read, which the start-anchored match sends to the same template). A capture without an item, of which the template matches a line that is not blank, is an
-/// empty parse, a success without records (<see cref="EmptyListings"/>). A capture without an item that holds blank lines only (the neighbor listing, and the read of an interface the router does not have) is a failed parse,
-/// although a rule of the template matches them; of the lease listing the template matches no line, so it is a failed parse too. The templates of the collection were written for RouterOS 6 up to 7.12, and
-/// RouterOS 7.23.8 prints the dates as <c>2026-10-31</c> where they expect <c>oct/31/2026</c>, adds a <c>Columns:</c> line and a <c>VRF</c> column to the tables, prints the legend of the flags in
-/// capitals and with other letters, and leaves the item number out of the rows of dynamic items. The commands that fail for such a reason are in
-/// <see cref="CapturesThatTheTemplateDoesNotFit"/> with the line that stops them, so a change of the template or of the bundle turns the case red and the case is moved to the first group. The three
-/// skipped tests are the checks a human would make on a parsed result, ready to run once the template accepts the capture.
+/// Every listing of the captures that has a catalog entry and holds an item gives records. A capture without an item, of which the template matches a line that is not blank, is an empty parse, a success without
+/// records (<see cref="EmptyListings"/>). A capture without an item that holds blank lines only (the neighbor listing, and the read of an interface the router does not have) is a failed parse, although a rule of the
+/// template matches them; of the lease listing the template matches no line, so it is a failed parse too. A command that the router refuses is a failed parse as well (<see cref="CommandsTheDeviceRefuses"/>): the reply
+/// is an error and no listing.
+/// </para>
+/// <para>
+/// The templates of the collection were written for RouterOS 6 up to 7.12. Those whose header says they were modified also read what RouterOS 7.23.8 prints: dates as <c>2026-10-31</c>, a <c>Columns:</c> line and a
+/// <c>VRF</c> column in the tables, a legend of the flags in capitals, dynamic items without a number, and records wrapped over several lines at 80 columns. A column that the old layout did not have (<c>VRF</c>) is read
+/// past and is no field of the record. No capture holds a comment on an item of a detail listing: the last region feeds such a line to the parser in a listing made from a capture.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -45,29 +47,12 @@ public sealed class MikroTikCaptureParsingTests
 		return services.BuildServiceProvider().GetRequiredService<ICliOutputParser>();
 	});
 
-	/// <summary>Gets the commands whose capture the template of the entry cannot read: the command, the template, the code of the failure, and the line of the capture that stops it.</summary>
+	/// <summary>Gets the commands that the router answers with an error instead of a listing: the command, the template of its entry and the error.</summary>
 	/// <returns>One case per command.</returns>
-	public static TheoryData<string, string, string, string> CapturesThatTheTemplateDoesNotFit()
+	public static TheoryData<string, string, string> CommandsTheDeviceRefuses()
 	{
-		TheoryData<string, string, string, string> cases = [];
-		cases.Add("/system resource print", "mikrotik_routeros_system_resource_print", "TX1001", "build-time is printed as 2026-10-08 09:46:16; the template takes Mon/DD/YYYY, so the line reaches the rule that aborts");
-		cases.Add("/system resource print without-paging", "mikrotik_routeros_system_resource_print", "TX1001", "the same template as without the option, and the same build-time line");
-		cases.Add("/system clock print", "mikrotik_routeros_system_clock_print", "TX1001", "date is printed as 2026-10-31; the template takes three letters, a slash, two digits, a slash and the year");
-		cases.Add("/system routerboard print", "mikrotik_routeros_system_routerboard_print", "TX1001", "a virtual router answers with an error (bad command name routerboard), which no rule of the template reads");
-		cases.Add("/interface print detail without-paging", "mikrotik_routeros_interface_print_detail", "TX1001", "the legend of the flags is in capitals (Flags: D - DYNAMIC; ...) and at 24 x 80 runs over two lines; the template takes dynamic, disabled, running, slave");
-		cases.Add("/interface print brief without-paging", "mikrotik_routeros_interface_print_brief", "TX1001", "the first line is Flags: R - RUNNING; the template takes the legend of RouterOS 6 and the columns L2MTU and MAX-L2MTU");
-		cases.Add("/interface ethernet print without-paging", "mikrotik_routeros_interface_ethernet_print", "TX1010", "the legend and the header (no SWITCH column) are not the ones of the template, so no rule matches any line");
-		cases.Add("/ip address print without-paging", "mikrotik_routeros_ip_address_print", "TX1001", "the Columns: line ends with VRF, and the table has a VRF column; the template ends the list of columns at INTERFACE");
-		cases.Add("/ip route print terse without-paging", "mikrotik_routeros_ip_route_print_terse_without-paging", "TX1001", "the rows of dynamic routes start with the flags (DAd, DAc) and no item number, and the template requires the number and takes the flag letters of RouterOS 6");
-		cases.Add("/ip route print detail without-paging", "mikrotik_routeros_ip_route_print_detail", "TX1001", "the legend of the flags (Flags: D - DYNAMIC; X - DISABLED, ...) is not the one of RouterOS 6, so the first line aborts; the 24 x 80 capture also wraps each route over three lines, and the template reads one route per line");
-		cases.Add("/ip route print detail", "mikrotik_routeros_ip_route_print_detail", "TX1001", "the 1000 x 511 capture: the same legend line stops the template, so the width is not the cause");
-		cases.Add("/ip arp print without-paging", "mikrotik_routeros_ip_arp_print_without-paging", "TX1010", "the header ends with INTERFACE VRF STATUS and the template ends it at INTERFACE with an optional STATUS, so no rule matches");
-		cases.Add("/ip arp print terse without-paging", "mikrotik_routeros_ip_arp_print_terse_without-paging", "TX1001", "the row continues with status=reachable vrf=main after published=no, and the template ends at published");
-		cases.Add("/snmp community print without-paging", "mikrotik_routeros_snmp_community_print_without-paging", "TX1010", "the header starts in column 0 and the template requires a blank before the #, so no rule matches");
-		cases.Add("/user print without-paging", "mikrotik_routeros_user_print", "TX1001", "the legend is Flags: E - EXPIRED and the columns are NAME GROUP LAST-LOGGED-IN INACTIVITY-POLICY; the template takes X - disabled and an ADDRESS column");
-		cases.Add("/user active print without-paging", "mikrotik_routeros_user_active_print", "TX1001", "the first line is Columns: WHEN, NAME, ADDRESS, VIA, which no rule of the template reads");
-		cases.Add("/log print detail without-paging", "mikrotik_routeros_log_print_detail_without-paging", "TX1010", "time is printed with the date as 2026-10-31 06:21:38, and at 24 x 80 topics= and message= are wrapped onto separate lines; the template reads one line with a date of three letters");
-		cases.Add("/ping 127.0.0.1 count=2", "mikrotik_routeros_ping", "TX1001", "times are printed as 6ms305us, the template reads whole milliseconds, and at 24 x 80 the summary wraps before max-rtt");
+		TheoryData<string, string, string> cases = [];
+		cases.Add("/system routerboard print", "mikrotik_routeros_system_routerboard_print", "bad command name routerboard (line 1 column 9)");
 		return cases;
 	}
 
@@ -147,6 +132,15 @@ public sealed class MikroTikCaptureParsingTests
 		ParseOutcome unfit = _parser.Value.TryParse(DEVICE_TYPE, command, NOT_A_LISTING, cancellationToken: TestContext.Current.CancellationToken);
 		Assert.Equal(ParseStatus.Failed, unfit.Status);
 		Assert.Contains("'" + template + "'", unfit.Error, StringComparison.Ordinal);
+	}
+
+	private static async Task<IReadOnlyList<ParsedRecord>> RecordsAsync(string command)
+	{
+		CommandResult result = await SendAsync(command);
+
+		Assert.Null(result.ParseError);
+		Assert.NotNull(result.Parsed);
+		return result.Parsed;
 	}
 
 	private static int ItemLines(string output) => output.Split('\n').Count(static line => line.TrimStart() is [var first, ..] && char.IsAsciiDigit(first));
@@ -311,19 +305,18 @@ public sealed class MikroTikCaptureParsingTests
 
 	#endregion
 
-	#region Captures the templates do not fit
+	#region Commands the device refuses
 
 	/// <summary>
-	/// Verifies, for each command whose capture the template of its entry cannot read, which template the command reaches and how the parse fails, so that the limit is a stated fact and not a
-	/// silent miss; the raw output is returned with the error.
+	/// Verifies that a command the router does not have (a virtual router has no board) is a failed parse that names the template, with the error of the router as the output: a refusal of the device and no gap of the
+	/// template.
 	/// </summary>
 	/// <param name="command">The command.</param>
 	/// <param name="template">The template of the entry the command reaches.</param>
-	/// <param name="code">The code of the failure.</param>
-	/// <param name="reason">The line of the capture, or the property of the capture, that the template does not read.</param>
+	/// <param name="error">The error the router answers with.</param>
 	[Theory]
-	[MemberData(nameof(CapturesThatTheTemplateDoesNotFit))]
-	public async Task Parse_CaptureThatTheTemplateDoesNotFit_FailsNamingTheTemplate(string command, string template, string code, string reason)
+	[MemberData(nameof(CommandsTheDeviceRefuses))]
+	public async Task Parse_CommandTheDeviceRefuses_FailsWithTheErrorAsOutput(string command, string template, string error)
 	{
 		// Arrange & Act
 		CommandResult result = await SendAsync(command);
@@ -332,90 +325,302 @@ public sealed class MikroTikCaptureParsingTests
 		Assert.Null(result.Parsed);
 		Assert.NotNull(result.ParseError);
 		Assert.Contains("'" + template + "'", result.ParseError, StringComparison.Ordinal);
-		Assert.True(result.ParseError.Contains(code, StringComparison.Ordinal), $"{code} was expected because: {reason}. The error is: {result.ParseError}");
-		Assert.False(string.IsNullOrWhiteSpace(result.Output));
-	}
-
-	/// <summary>
-	/// Verifies that the route listing with the details fails the same way at both widths: the capture at 1000 x 511 keeps each route on one line and the capture at 24 x 80 wraps it, and both
-	/// reach the same template and stop at the same kind of failure, so the width is not what keeps the template from parsing them.
-	/// </summary>
-	[Fact]
-	public async Task Parse_IpRoutePrintDetail_FailsAtBothWidths()
-	{
-		// Arrange
-		const string ROUTE_ON_ONE_LINE = "dst-address=0.0.0.0/0 routing-table=main gateway=10.0.2.2 immediate-gw=10.0.2.2%ether1 distance=1 scope=30 target-scope=10 vrf-interface=ether1";
-
-		// Act
-		CommandResult wide = await SendAsync("/ip route print detail");
-		CommandResult narrow = await SendAsync("/ip route print detail without-paging");
-
-		// Assert
-		Assert.Contains(ROUTE_ON_ONE_LINE, wide.Output, StringComparison.Ordinal);
-		Assert.DoesNotContain(ROUTE_ON_ONE_LINE, narrow.Output, StringComparison.Ordinal);
-		Assert.Null(wide.Parsed);
-		Assert.Null(narrow.Parsed);
-		Assert.NotNull(wide.ParseError);
-		Assert.NotNull(narrow.ParseError);
-		Assert.Contains("'mikrotik_routeros_ip_route_print_detail'", wide.ParseError, StringComparison.Ordinal);
-		Assert.Contains("'mikrotik_routeros_ip_route_print_detail'", narrow.ParseError, StringComparison.Ordinal);
-		Assert.Contains("TX1001", wide.ParseError, StringComparison.Ordinal);
-		Assert.Contains("TX1001", narrow.ParseError, StringComparison.Ordinal);
+		Assert.Contains(error, result.Output, StringComparison.Ordinal);
 	}
 
 	#endregion
 
-	#region What a human would check once the templates read the capture
+	#region Listings of RouterOS 7.23
 
-	/// <summary>Verifies the version and the sizes that <c>/system resource print</c> reports. Skipped: the template does not read the build-time line of RouterOS 7.23.8.</summary>
-	[Fact(Skip = "mikrotik_routeros_system_resource_print takes build-time as Mon/DD/YYYY hh:mm:ss and RouterOS 7.23.8 prints 2026-10-08 09:46:16; the line reaches the abort rule. The values keep the blanks that pad the lines of the capture, hence the trim.")]
-	public async Task Parse_SystemResourcePrint_ReturnsTheVersionAndTheSizes()
+	/// <summary>Verifies the version and the sizes that <c>/system resource print</c> reports, with and without the paging option (both 1000 x 511 captures).</summary>
+	/// <param name="command">The command.</param>
+	[Theory]
+	[InlineData("/system resource print")]
+	[InlineData("/system resource print without-paging")]
+	public async Task Parse_SystemResourcePrint_ReturnsTheVersionAndTheSizes(string command)
 	{
-		// Arrange & Act
-		CommandResult result = await SendAsync("/system resource print");
+		IReadOnlyDictionary<string, string> record = Assert.Single(await RecordsAsync(command)).Values;
 
-		// Assert
-		Assert.Null(result.ParseError);
-		Assert.NotNull(result.Parsed);
-		IReadOnlyDictionary<string, string> record = Assert.Single(result.Parsed).Values;
 		Assert.Equal("7.23.8 (long-term)", record["version"].Trim());
+		Assert.Equal("2026-10-08 09:46:16", record["build_time"]);
 		Assert.Equal("512.0MiB", record["total_memory"]);
 		Assert.Equal("4", record["cpu_count"]);
 		Assert.Equal("x86_64", record["architecture_name"]);
 	}
 
-	/// <summary>Verifies the time and the zone that <c>/system clock print</c> reports. Skipped: the template does not read the date of RouterOS 7.23.8.</summary>
-	[Fact(Skip = "mikrotik_routeros_system_clock_print takes date as three letters, a slash, two digits, a slash and the year; RouterOS 7.23.8 prints 2026-10-31, and the line reaches the abort rule.")]
+	/// <summary>Verifies the time, the date and the zone that <c>/system clock print</c> reports (24 x 80 capture).</summary>
+	[Fact]
 	public async Task Parse_SystemClockPrint_ReturnsTheTimeAndTheZone()
 	{
-		// Arrange & Act
-		CommandResult result = await SendAsync("/system clock print");
+		IReadOnlyDictionary<string, string> record = Assert.Single(await RecordsAsync("/system clock print")).Values;
 
-		// Assert
-		Assert.Null(result.ParseError);
-		Assert.NotNull(result.Parsed);
-		IReadOnlyDictionary<string, string> record = Assert.Single(result.Parsed).Values;
 		Assert.Equal("06:22:49", record["time"]);
+		Assert.Equal("2026-10-31", record["date"]);
 		Assert.Equal("manual", record["time_zone_name"]);
 		Assert.Equal("+00:00", record["gmt_offset"]);
 		Assert.Equal("no", record["dst_active"]);
 	}
 
-	/// <summary>Verifies the address, the network and the interface that <c>/ip address print without-paging</c> reports. Skipped: the template does not read the VRF column of RouterOS 7.23.8.</summary>
-	[Fact(Skip = "mikrotik_routeros_ip_address_print ends the Columns: line and the header at INTERFACE; RouterOS 7.23.8 adds VRF to both, and the Columns: line reaches the abort rule.")]
-	public async Task Parse_IpAddressPrint_ReturnsTheAddressTheNetworkAndTheInterface()
+	/// <summary>Verifies that <c>/interface print detail without-paging</c> gives one record per interface, each joined from the lines it is wrapped over (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_InterfacePrintDetail_ReturnsOneRecordPerInterface()
 	{
-		// Arrange & Act
-		CommandResult result = await SendAsync("/ip address print without-paging");
+		CommandResult result = await SendAsync("/interface print detail without-paging");
 
-		// Assert
 		Assert.Null(result.ParseError);
 		Assert.NotNull(result.Parsed);
-		IReadOnlyDictionary<string, string> record = Assert.Single(result.Parsed).Values;
+		Assert.Equal(ItemLines(result.Output), result.Parsed.Count);
+		Assert.Equal(2, result.Parsed.Count);
+		IReadOnlyDictionary<string, string> ether1 = result.Parsed[0].Values;
+		Assert.Equal("0", ether1["id"]);
+		Assert.Equal("R", ether1["status"]);
+		Assert.Equal("ether1", ether1["name"]);
+		Assert.Equal("ether", ether1["type"]);
+		Assert.Equal("1500", ether1["mtu"]);
+		Assert.Equal("1500", ether1["actual_mtu"]);
+		Assert.Equal("52:54:00:12:34:56", ether1["mac_address"]);
+		Assert.Equal("2026-10-31 06:21:39", ether1["last_link_up_time"]);
+		Assert.Equal("0", ether1["link_downs"]);
+		IReadOnlyDictionary<string, string> loopback = result.Parsed[1].Values;
+		Assert.Equal("lo", loopback["name"]);
+		Assert.Equal("00:00:00:00:00:00", loopback["mac_address"]);
+		Assert.Equal("0", loopback["link_downs"]);
+	}
+
+	/// <summary>Verifies that <c>/interface print brief without-paging</c> gives one record per row (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_InterfacePrintBrief_ReturnsOneRecordPerInterface()
+	{
+		CommandResult result = await SendAsync("/interface print brief without-paging");
+
+		Assert.Null(result.ParseError);
+		Assert.NotNull(result.Parsed);
+		Assert.Equal(ItemLines(result.Output), result.Parsed.Count);
+		IReadOnlyDictionary<string, string> ether1 = result.Parsed[0].Values;
+		Assert.Equal("R", ether1["status"]);
+		Assert.Equal("ether1", ether1["name"]);
+		Assert.Equal("ether", ether1["type"]);
+		Assert.Equal("1500", ether1["actual_mtu"]);
+		Assert.Equal("52:54:00:12:34:56", ether1["mac_address"]);
+	}
+
+	/// <summary>Verifies that <c>/interface ethernet print without-paging</c> gives one record per row (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_InterfaceEthernetPrint_ReturnsOneRecordPerInterface()
+	{
+		CommandResult result = await SendAsync("/interface ethernet print without-paging");
+
+		Assert.Null(result.ParseError);
+		Assert.NotNull(result.Parsed);
+		Assert.Equal(ItemLines(result.Output), result.Parsed.Count);
+		IReadOnlyDictionary<string, string> ether1 = result.Parsed[0].Values;
+		Assert.Equal("R", ether1["status"]);
+		Assert.Equal("ether1", ether1["name"]);
+		Assert.Equal("1500", ether1["mtu"]);
+		Assert.Equal("52:54:00:12:34:56", ether1["mac_address"]);
+		Assert.Equal("enabled", ether1["arp"]);
+	}
+
+	/// <summary>Verifies the address, the network and the interface that <c>/ip address print without-paging</c> reports (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_IpAddressPrint_ReturnsTheAddressTheNetworkAndTheInterface()
+	{
+		IReadOnlyDictionary<string, string> record = Assert.Single(await RecordsAsync("/ip address print without-paging")).Values;
+
+		Assert.Equal("D", record["flags"]);
 		Assert.Equal("10.0.2.15", record["ip"]);
 		Assert.Equal("24", record["subnet"]);
 		Assert.Equal("10.0.2.0", record["network"]);
 		Assert.Equal("ether1", record["interface"]);
+	}
+
+	/// <summary>Verifies the entry that <c>/ip arp print without-paging</c> reports (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_IpArpPrint_ReturnsTheEntry()
+	{
+		CommandResult result = await SendAsync("/ip arp print without-paging");
+
+		Assert.Null(result.ParseError);
+		Assert.NotNull(result.Parsed);
+		Assert.Equal(ItemLines(result.Output), result.Parsed.Count);
+		IReadOnlyDictionary<string, string> record = result.Parsed[0].Values;
+		Assert.Equal("DC", record["flags"]);
+		Assert.Equal("10.0.2.2", record["ip_address"]);
+		Assert.Equal("52:55:0A:00:02:02", record["mac_address"]);
+		Assert.Equal("ether1", record["interface"]);
+		Assert.Equal("reachable", record["status"]);
+	}
+
+	/// <summary>Verifies the entry that <c>/ip arp print terse without-paging</c> reports (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_IpArpPrintTerse_ReturnsTheEntry()
+	{
+		CommandResult result = await SendAsync("/ip arp print terse without-paging");
+
+		Assert.Null(result.ParseError);
+		Assert.NotNull(result.Parsed);
+		Assert.Equal(ItemLines(result.Output), result.Parsed.Count);
+		IReadOnlyDictionary<string, string> record = result.Parsed[0].Values;
+		Assert.Equal("10.0.2.2", record["address"]);
+		Assert.Equal("52:55:0A:00:02:02", record["mac_address"]);
+		Assert.Equal("ether1", record["interface"]);
+		Assert.Equal("no", record["published"]);
+	}
+
+	/// <summary>Verifies that <c>/ip route print terse without-paging</c> gives one record per route, the dynamic routes without a number included (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_IpRoutePrintTerse_ReturnsOneRecordPerRoute()
+	{
+		IReadOnlyList<ParsedRecord> routes = await RecordsAsync("/ip route print terse without-paging");
+
+		Assert.Equal(2, routes.Count);
+		Assert.Equal("DAd", routes[0].Values["flags"]);
+		Assert.Equal("0.0.0.0", routes[0].Values["destination_address"]);
+		Assert.Equal("0", routes[0].Values["destination_address_subnet"]);
+		Assert.Equal("10.0.2.2", routes[0].Values["gateway"]);
+		Assert.Equal("1", routes[0].Values["distance"]);
+		Assert.Equal("ether1", routes[1].Values["gateway"]);
+		Assert.Equal("10.0.2.15%ether1", routes[1].Values["local_address"]);
+	}
+
+	/// <summary>
+	/// Verifies that <c>/ip route print detail</c> gives one record per route at both widths: the 1000 x 511 capture keeps a route on one line, and the 24 x 80 capture wraps the legend and each route over three.
+	/// </summary>
+	/// <param name="command">The command: without the paging option the 1000 x 511 capture, with it the 24 x 80 one.</param>
+	[Theory]
+	[InlineData("/ip route print detail")]
+	[InlineData("/ip route print detail without-paging")]
+	public async Task Parse_IpRoutePrintDetail_ReturnsOneRecordPerRoute(string command)
+	{
+		IReadOnlyList<ParsedRecord> routes = await RecordsAsync(command);
+
+		Assert.Equal(2, routes.Count);
+		IReadOnlyDictionary<string, string> first = routes[0].Values;
+		Assert.Equal("D", first["dynamic"]);
+		Assert.Equal("A", first["active"]);
+		Assert.Equal("d", first["protocol"]);
+		Assert.Equal("0.0.0.0", first["network"]);
+		Assert.Equal("0", first["mask"]);
+		Assert.Equal("10.0.2.2", first["gateway"]);
+		Assert.Equal("1", first["distance"]);
+		IReadOnlyDictionary<string, string> second = routes[1].Values;
+		Assert.Equal("c", second["protocol"]);
+		Assert.Equal("10.0.2.0", second["network"]);
+		Assert.Equal("ether1", second["gateway"]);
+		Assert.Equal("0", second["distance"]);
+	}
+
+	/// <summary>Verifies the community that <c>/snmp community print without-paging</c> reports (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_SnmpCommunityPrint_ReturnsTheCommunity()
+	{
+		IReadOnlyDictionary<string, string> record = Assert.Single(await RecordsAsync("/snmp community print without-paging")).Values;
+
+		Assert.Equal("*", record["flags"]);
+		Assert.Equal("public", record["name"]);
+		Assert.Equal("::/0", record["addresses"]);
+		Assert.Equal("yes", record["read_access"]);
+		Assert.Equal("no", record["write_access"]);
+	}
+
+	/// <summary>Verifies the user that <c>/user print without-paging</c> reports, with the comment that the listing prints above its row (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_UserPrint_ReturnsTheUserWithTheComment()
+	{
+		IReadOnlyDictionary<string, string> record = Assert.Single(await RecordsAsync("/user print without-paging")).Values;
+
+		Assert.Equal("admin", record["name"]);
+		Assert.Equal("full", record["group"]);
+		Assert.Equal("2026-10-31 06:21:51", record["last_logged_in"]);
+		Assert.Equal("system default user", record["comment"]);
+	}
+
+	/// <summary>Verifies the session that <c>/user active print without-paging</c> reports (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_UserActivePrint_ReturnsTheSession()
+	{
+		IReadOnlyDictionary<string, string> record = Assert.Single(await RecordsAsync("/user active print without-paging")).Values;
+
+		Assert.Equal("2026-10-31 06:21:52", record["when"]);
+		Assert.Equal("admin", record["name"]);
+		Assert.Equal("ssh", record["via"]);
+	}
+
+	/// <summary>Verifies that <c>/log print detail without-paging</c> gives one record per entry, each joined from the lines it is wrapped over (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_LogPrintDetail_ReturnsOneRecordPerEntry()
+	{
+		CommandResult result = await SendAsync("/log print detail without-paging");
+
+		Assert.Null(result.ParseError);
+		Assert.NotNull(result.Parsed);
+		Assert.Equal(result.Output.Split('\n').Count(static line => line.TrimStart().StartsWith("time=", StringComparison.Ordinal)), result.Parsed.Count);
+		IReadOnlyDictionary<string, string> first = result.Parsed[0].Values;
+		Assert.Equal("2026-10-31 06:21:38", first["datetime"]);
+		Assert.Equal("2026", first["year"]);
+		Assert.Equal("10", first["month"]);
+		Assert.Equal("31", first["day"]);
+		Assert.Equal("system,info", first["topic"]);
+		Assert.Equal("router rebooted", first["message"]);
+		IReadOnlyDictionary<string, string> third = result.Parsed[2].Values;
+		Assert.Equal("interface,info", third["topic"]);
+		Assert.Equal("ether1 link up (speed 1G, full duplex)", third["message"]);
+		Assert.All(result.Parsed, static record => Assert.NotEqual(string.Empty, record.Values["message"]));
+	}
+
+	/// <summary>Verifies the replies and the summary that <c>/ping</c> reports: times with microseconds, and a summary wrapped before <c>max-rtt</c> (24 x 80 capture).</summary>
+	[Fact]
+	public async Task Parse_Ping_ReturnsTheRepliesAndTheSummary()
+	{
+		ParsedRecord record = Assert.Single(await RecordsAsync("/ping 127.0.0.1 count=2"));
+
+		Assert.Equal("2", record.Values["sent"]);
+		Assert.Equal("2", record.Values["received"]);
+		Assert.Equal("0", record.Values["packet_loss"]);
+		Assert.Equal("3ms789us", record.Values["min_rtt"]);
+		Assert.Equal("5ms47us", record.Values["avg_rtt"]);
+		Assert.Equal("6ms305us", record.Values["max_rtt"]);
+		Assert.Equal(["6ms305us", "3ms789us"], record.ListValues["time"]);
+	}
+
+	#endregion
+
+	#region Comments, in listings made from the captures
+
+	/// <summary>
+	/// Verifies that a comment line, which the router writes as <c>;;; text</c>, does not stop a listing: a detail listing carries it on the line of the item, and a table on a line of its own above the row. No capture
+	/// holds such a detail or interface listing, so the line is put into the capture here.
+	/// </summary>
+	/// <param name="command">The command.</param>
+	/// <param name="itemStart">The text of the capture at which the first item starts.</param>
+	/// <param name="replacement">The same text with the comment.</param>
+	/// <param name="field">The field that holds the comment, or <see langword="null"/> when the template has none.</param>
+	[Theory]
+	[InlineData("/interface print detail without-paging", " 0   R   name=", " 0   R   ;;; uplink\n         name=", "description")]
+	[InlineData("/ip route print detail without-paging", "   DAd   dst-address=", "   DAd   ;;; uplink\n         dst-address=", "comment")]
+	[InlineData("/ip address print without-paging", "0 D 10.0.2.15", ";;; uplink\n0 D 10.0.2.15", "comment")]
+	[InlineData("/interface print brief without-paging", "0 R ether1", ";;; uplink\n0 R ether1", null)]
+	[InlineData("/interface ethernet print without-paging", "0 R ether1", ";;; uplink\n0 R ether1", null)]
+	public async Task Parse_ListingWithACommentLine_StillGivesTheRecords(string command, string itemStart, string replacement, string? field)
+	{
+		// Arrange
+		CommandResult result = await SendAsync(command);
+		Assert.NotNull(result.Parsed);
+		string listing = result.Output.ReplaceLineEndings("\n");
+		Assert.Contains(itemStart, listing, StringComparison.Ordinal);
+
+		// Act
+		ParseOutcome outcome = _parser.Value.TryParse(DEVICE_TYPE, command, listing.Replace(itemStart, replacement, StringComparison.Ordinal), cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(ParseStatus.Parsed, outcome.Status);
+		Assert.Equal(result.Parsed.Count, outcome.Records.Count);
+		if (field is not null)
+		{
+			// The detail listing of the interfaces collects its comment lines in a list.
+			ParsedRecord first = outcome.Records[0];
+			Assert.Equal("uplink", first.Values.TryGetValue(field, out string? comment) ? comment : Assert.Single(first.ListValues[field]));
+		}
 	}
 
 	#endregion

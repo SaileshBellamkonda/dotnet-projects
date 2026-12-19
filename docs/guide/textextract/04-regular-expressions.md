@@ -112,7 +112,7 @@ text, or alternatives that overlap). The recorded outputs the bundled templates 
 backtracking semantics (leftmost, first alternative preferred, greedy or lazy as written), so extraction follows them.
 
 *Evidence, measured over the whole collection that the converter reads (release v9.3.0, before the bundle is trimmed to the platforms of the built-in drivers) with the wrapped pattern for both engines: 15,088 rules;
-15,026 build with `NonBacktracking`, 62 (in 23 templates) do not (the committed bundle keeps 8,787 of the rules, 49 of them without a screen, in 20 templates). Over 4,676,722 (rule, line) pairs taken from all recorded
+15,026 build with `NonBacktracking`, 62 (in 23 templates) do not (the committed bundle holds 8,865 rules, those added by hand included, 51 of them without a screen, in 20 templates). Over 4,676,722 (rule, line) pairs taken from all recorded
 outputs (every rule of a template against every line of that template's recorded inputs), the two engines never disagreed on
 whether a rule matches; the capture boundaries differed in 636 of the 370,036 successful matches (for example `RTR2` against
 `RTR2 ` and `10.192.0.129` against `10.192.0.129/27`), which is why captures are never taken from the screen. Four pairs run

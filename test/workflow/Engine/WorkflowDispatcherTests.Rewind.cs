@@ -40,19 +40,19 @@ public sealed partial class WorkflowDispatcherTests
 		Assert.Contains(request.NewExecution.SeedState.NewEvents, e => e is TurnCompletedRecord);
 
 		// No failed sub-workflow survived the strip, so the only outbound message is the dummy self-trigger,
-		// targeting the freshly-minted execution — never added to history (DR-6 already consumes it on arrival).
+		// targeting the freshly-minted execution, never added to history (DR-6 already consumes it on arrival).
 		WorkflowMessage message = Assert.Single(request.WorkflowMessages);
 		ExecutionRewoundRecord dummy = Assert.IsType<ExecutionRewoundRecord>(message.Event);
 		Assert.Equal(string.Empty, dummy.Reason);
 		Assert.Equal("inst-1", message.Instance.InstanceId);
 		Assert.Equal(request.NewExecution.NewExecutionId, message.Instance.ExecutionId);
 
-		// The ORIGINAL, terminal execution is left as-is beyond this batch's own marker + rewind-trigger events —
+		// The ORIGINAL, terminal execution is left as-is beyond this batch's own marker + rewind-trigger events,
 		// routed through NewExecution, not a delta-append onto the terminal state.
 		Assert.DoesNotContain(request.ReplayState.NewEvents, e => e is ExecutionStartedRecord);
 		Assert.Contains(request.ReplayState.NewEvents, e => e is ExecutionRewoundRecord);
 
-		// The seed's full shape, pinned exactly — a cloned ExecutionStarted, then this batch's own
+		// The seed's full shape, pinned exactly: a cloned ExecutionStarted, then this batch's own
 		// TurnStarted marker and triggering ExecutionRewound carried over from the terminal execution's
 		// events, then the terminal TurnCompleted marker. Guards against a future change to marker
 		// handling silently altering what the store receives.
@@ -64,7 +64,7 @@ public sealed partial class WorkflowDispatcherTests
 			e => Assert.IsType<TurnCompletedRecord>(e));
 
 		// The TurnStarted marker and the triggering ExecutionRewound are the exact same object instances
-		// in both the old execution's ReplayState.NewEvents and the new execution's SeedState.NewEvents — a
+		// in both the old execution's ReplayState.NewEvents and the new execution's SeedState.NewEvents, a
 		// deliberate shared-reference decision (see TranslateRewind's remarks), not an oversight, safe because
 		// WorkflowEvent is never mutated after construction.
 		Assert.Same(request.ReplayState.NewEvents[0], request.NewExecution.SeedState.NewEvents[1]);
@@ -135,7 +135,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Rewind_RetainsAPinnedVersion()
 	{
-		// VersionRecordedRecord has no dedicated case in TranslateRewind -- this pins down that the default branch's
+		// VersionRecordedRecord has no dedicated case in TranslateRewind. This pins down that the default branch's
 		// generic passthrough is genuinely exercised for it, not merely asserted by reading the switch.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowInstanceId instance = new() { InstanceId = "inst-1", ExecutionId = "exec-1" };
@@ -225,7 +225,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Rewind_StripsAContinueAsNewRecord_ViaTheExecutionCompletedSubtypeMatch()
 	{
-		// ContinueAsNewRecord : ExecutionCompletedRecord — the strip's `case ExecutionCompletedRecord:` is a type
+		// ContinueAsNewRecord : ExecutionCompletedRecord; the strip's `case ExecutionCompletedRecord:` is a type
 		// pattern, so it must also match this subtype without an explicit case of its own. Pins that behavior
 		// directly, since a future refactor to `case ExecutionCompletedRecord { Status: not ContinuedAsNew }:`
 		// (narrowing the match to exact status) would silently stop stripping this case.
@@ -254,11 +254,11 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task Rewind_SuspendedInstance_IsAllowed()
 	{
-		// The gate is "!= Running", not "terminal" — a Suspended-but-still-live instance is rewindable too,
+		// The gate is "!= Running", not "terminal": a Suspended-but-still-live instance is rewindable too,
 		// rather than narrowing it to only completed/failed/terminated instances.
 		// A failed task is included so this test proves TWO things at once, not just "rewind runs": the strip
 		// still applies at a non-terminal instance, AND the surviving ExecutionSuspendedRecord is carried forward
-		// unchanged into the new execution's seed — meaning the rewound execution itself starts Suspended, not
+		// unchanged into the new execution's seed, meaning the rewound execution itself starts Suspended, not
 		// Running, a genuinely surprising (but correct, see TranslateRewind's remarks) outcome.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowInstanceId instance = new() { InstanceId = "inst-1", ExecutionId = "exec-1" };
@@ -294,7 +294,7 @@ public sealed partial class WorkflowDispatcherTests
 	public async Task RewindMessageAtRunningInstance_IsNotTreatedAsARewindTrigger()
 	{
 		// DR-6's existing gate: an ExecutionRewound arriving while Running has already been applied (the dummy
-		// self-trigger case) — it must be consumed, not re-processed as a fresh rewind request.
+		// self-trigger case); it must be consumed, not re-processed as a fresh rewind request.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowInstanceId instance = new() { InstanceId = "inst-1", ExecutionId = "exec-1" };
 		WorkflowReplayState runningState = new([new ExecutionStartedRecord { EventId = -1, Name = "TestWorkflow", Instance = instance }]);

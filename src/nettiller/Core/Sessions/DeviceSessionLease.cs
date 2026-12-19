@@ -36,7 +36,7 @@ namespace GoldBull.NetTiller.Core.Sessions;
 /// connection; an operation that does not let go has the connection aborted instead.
 /// </para>
 /// </remarks>
-public sealed class DeviceSessionLease : IAsyncDisposable
+public sealed class DeviceSessionLease : IDeviceLeaseHandle
 {
 	/// <summary>The fixed text of the exception that a lost lease throws.</summary>
 	internal const string LOST_MESSAGE = "The device lease was lost, so its session was cut and can no longer be used.";

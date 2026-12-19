@@ -121,7 +121,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Checks if a user is a member of a group in the system.
-	/// Enables verification of user-group membership for access control and notifications.
 	/// </summary>
 	/// <param name="userId">The unique identifier (<see cref="Guid"/>) of the user to check.</param>
 	/// <param name="groupId">The unique identifier (<see cref="Guid"/>) of the group to check.</param>
@@ -180,7 +179,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="User"/> entities in a specified group.
-	/// Enables enumeration of enabled, non-deleted users who are members of the given group.
 	/// </summary>
 	/// <param name="groupId">The unique identifier (<see cref="Guid"/>) of the group.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -240,7 +238,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all active <see cref="Group"/> entities for a specified user.
-	/// Enables enumeration of enabled, non-deleted groups that the user is a member of.
 	/// </summary>
 	/// <param name="userId">The unique identifier (<see cref="Guid"/>) of the user whose groups are to be retrieved.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

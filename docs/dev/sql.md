@@ -29,6 +29,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 |--------|-------|
 | `core` | Shared objects: extensions, the audit functions and the row-access table, the schema version history, `users`, `groups`, `group_members`, `applications` |
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
+| `nettiller` | NetTiller's device session leases, shared by the workers that use one database: `device_leases` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
 | `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers |
 
@@ -46,7 +47,7 @@ exception: a name that is a reserved word and had to be quoted may be renamed.
 **Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
 `uuidv7()` is not used while 16 is the minimum.
 
-**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all four schemas. The core scripts create it
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all five schemas. The core scripts create it
 behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
 neither create it nor grant it anything.
 
@@ -106,9 +107,14 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 The exemption, its criteria and where it must be declared are the skill's "Hot-path tables".
 
 **Currently classified hot-path**: `workflow.instances`, `workflow.executions`, `workflow.history`, `workflow.messages`,
-`workflow.step_messages`. `workflow.hubs` is explicitly **not** hot-path and keeps full conformance. This list is
-exhaustive: adding a table to it requires the same review as changing this document. `SqlStandardsConformanceTests` holds
-a copy of this list, of the audited tables and of the append-only tables, so they change together.
+`workflow.step_messages`, `nettiller.device_leases`. `workflow.hubs` is explicitly **not** hot-path and keeps full
+conformance. This list is exhaustive: adding a table to it requires the same review as changing this document.
+`SqlStandardsConformanceTests` holds a copy of the `workflow` part of this list, of the audited tables and of the
+append-only tables, so they change together; `NettillerSchemaTests` checks the `nettiller` table.
+
+`nettiller.device_leases` is hot-path because every held lease writes its row at each heartbeat, so an audit trigger would
+double the cost of a renewal, and the table holds no personal data and nothing a person reads. It keeps the audit columns,
+which the renewal sets itself.
 
 **How the `workflow` scripts apply row-access auditing** (the schema header says the same):
 
@@ -183,6 +189,9 @@ Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LO
 routine does not reach for an advisory lock or a table lock to avoid thinking about the order: they serialize calls that
 have nothing in common.
 
+The `nettiller` lease routines do take an advisory lock, on their one device key: a claim counts rows that may not exist
+yet, so there is no row to lock. Only calls on the same key wait for each other.
+
 The rule governs the engine's per-call write routines (checkpoint, send, step completion, create, decision, log
 append), `sp_delete_hub`, which locks the hub row and then passes over the
 hub's instance rows in this order, and `sp_purge_instances` when it is given instance ids, which takes them with one
@@ -226,12 +235,26 @@ Moved to [the script execution order](../guide/database-setup.md#script-executio
 
 ## Adding a Script
 
-A schema lives in `database/postgresql/<schema>/`, one folder per schema, as numbered scripts. From the stable 3.0.0 a
-published script is frozen; until then a baseline may be edited. What an operator sees of the version history, its
-functions and its errors is in [database setup](../guide/database-setup.md#schema-versions).
+A schema lives in `database/postgresql/<schema>/`, one folder per schema, as numbered scripts. A script is frozen from
+the release that publishes it: the stable 3.0.0 for the baselines, and for a script first shipped in a later pre-release
+such as 3.1.0-alpha.1, that release. A mistake in a published script is fixed by a new numbered script. What an
+operator sees of the version history, its functions and its errors is in [database setup](../guide/database-setup.md#schema-versions).
+
+`database/postgresql/frozen-scripts.json` enforces the rule once the stable release is out. Its `frozen` switch is `false`,
+and `scripts` is empty, until then. For the stable release, `scripts/pwsh/Update-FrozenScripts.ps1 -Freeze` sets the switch
+and lists every script with its hash: the SHA-256, in upper-case hex, of the script text without a byte-order mark and with
+LF line ends, so that a checkout with other line ends gives the same value. From then on `FrozenScriptRuleTests` fails for:
+
+- a listed script that was changed or removed;
+- an unlisted script at a number that a listed script of its schema has, or below the highest listed one;
+- a schema whose numbers have a gap.
+
+A script above the highest listed number is the next one in development and fails nothing. The release that publishes it lists
+it, by running `Update-FrozenScripts.ps1` without a switch ([release checklist](ci.md#release-checklist)).
 
 A change is a new file `nnnnn-<slug>.pgsql` with the next number, without a gap, and the usual header, which names the
-`core` version it needs. [`next-script.pgsql`](../../test/workflow/Store/PostgreSQL/SchemaVersions/next-script.pgsql),
+`core` version it needs. The `Version` line of the header names the release that first ships the script: the baselines say
+3.0.0. [`next-script.pgsql`](../../test/workflow/Store/PostgreSQL/SchemaVersions/next-script.pgsql),
 a throwaway script of the version tests, shows the shape. In this order:
 
 1. **Dependency guard**, `SV002`: `core.get_version()` and `core.schema_versions` exist, then `core.get_version()` is at

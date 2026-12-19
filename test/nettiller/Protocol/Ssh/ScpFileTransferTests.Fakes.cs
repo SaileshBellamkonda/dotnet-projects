@@ -148,8 +148,6 @@ public sealed partial class ScpFileTransferTests
 
 		public ValueTask<ISshChannel> OpenExecAsync(string command, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
 
-		public ValueTask<ISshChannel> OpenSubsystemAsync(string subsystem, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
-
 		public ValueTask<ISshChannel> OpenDirectTcpIpAsync(string host, int port, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
 	}
 

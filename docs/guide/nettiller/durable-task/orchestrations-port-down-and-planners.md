@@ -59,7 +59,7 @@ input name, in input order, with `Interface`, `DeviceInterface` (the name the de
 read-only commands, `null` when diagnosis did not run, empty when the diagnostic batch itself failed) and
 `ErrorCode`/`Error` (bounded, never device output). The device is `Failed` when the detection of its type could not
 connect or failed, the profile read failed (or returned data the orchestration cannot compile, which is `Unsupported`),
-the device could not be reached, or the first status batch failed; it is `Succeeded` with `Unsupported = true` and no
+the device could not be reached, or the first status batch failed. It is `Succeeded` with `Unsupported = true` and no
 interface entries when the platform of the resolved type has no profile (the terminal-server family, `generic`,
 `cisco_ioswlc` and any type no driver of the worker's registry describes; no session is opened for a type that was
 named, and a detection that matches no type ends the same way, without a profile read). `PortDownOutcome` has 16 members (`Unverifiable` to `Duplicate`);
@@ -94,16 +94,20 @@ section](../12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagn
   the interface every `RecoveryInterval` until it is `Up` or `RecoveryTimeout` has passed, waits `StabilizationPeriod`
   and reads once more. A child that faults is read as an `Unknown` push. The child instance id is the parent's id plus
   `_` and a new GUID (the GUID alone when the parent's id is longer than 220 characters).
-- **What goes wrong in a bounce** ends as follows: the shutdown guard matches (the interface is already shut down):
-  `SkippedAdminDown`, left as found, `RequiresOperator`; the shutdown push is not `Applied`: `RemediationFailed` (and
-  `RequiresOperator` when the push may have left the device changed: `PortDownPolicy.RequiresOperatorAfter` is true for
-  an `Unknown` push and for a `Failed` one with `PartiallyApplied` or `ChangeApplied`); the no-shutdown push ends
-  `Unknown`: the interface is read once, nothing more is sent, and the result is `LeftShutdown`; the no-shutdown push
-  fails otherwise: the interface is read, `Up` or `OperDown` goes on to the recovery poll, `AdminDown` gets **one**
-  guarded retry of the no shutdown, anything else (or a second failure) is `LeftShutdown`; the interface is not up when
-  the recovery window ends: the next attempt (a new shutdown), until `MaxBounceAttempts`, then `StillDown`
-  (`Unverifiable` when the last read cannot be classified); it is up but down again after the stabilization period:
-  `Flapping`.
+- **What goes wrong in a bounce** ends as follows.
+  - The shutdown guard matches (the interface is already shut down): `SkippedAdminDown`, left as found,
+    `RequiresOperator`.
+  - The shutdown push is not `Applied`: `RemediationFailed`, and `RequiresOperator` when the push may have left the
+    device changed (`PortDownPolicy.RequiresOperatorAfter` is true for an `Unknown` push and for a `Failed` one with
+    `PartiallyApplied` or `ChangeApplied`).
+  - The no-shutdown push ends `Unknown`: the interface is read once, nothing more is sent, and the result is
+    `LeftShutdown`.
+  - The no-shutdown push fails otherwise: the interface is read. `Up` or `OperDown` goes on to the recovery poll,
+    `AdminDown` gets **one** guarded retry of the no shutdown, and anything else (or a second failure) is
+    `LeftShutdown`.
+  - The interface is not up when the recovery window ends: the next attempt (a new shutdown) follows, until
+    `MaxBounceAttempts`, then `StillDown` (`Unverifiable` when the last read cannot be classified).
+  - It is up but down again after the stabilization period: `Flapping`.
 - **The pushes are not saved** (`SaveMode = None`), so on a platform without a commit model a `LeftShutdown` is a
   shutdown in the **running** configuration only, and the startup configuration still has the interface up (RouterOS keeps
   no separate startup configuration, so there is nothing to compare with).
@@ -217,27 +221,35 @@ push flow](orchestrations.md#the-push-flow-o6); the reference there is authorita
   flow](orchestrations.md#the-push-flow-o6)).
 - ⚠️ **Rollback lines are sent whole.** The count of lines the device holds only decides whether the rollback runs. The
   rollback lines are never trimmed to it, so they must be safe to run when only a prefix of the change is on the device
-  ([Config/Send](activities.md#configsend)).
+  (on Junos and PAN-OS they are sent only after a commit that succeeded; [Config/Send](activities.md#configsend)).
 - ⚠️ **A skip after a cut guard output cannot say whose change it is.** When the guard output was cut by the output limit,
   the applying activity's own guard decides, and its skip ends the push as `AlreadyApplied` without verification or
   save. Equal `BeforeSha256` and `AfterSha256` mean the change was there before the push. Different hashes mean the
   device changed meanwhile (an earlier delivery of the activity, or anyone else), so read it and save it if it should
   persist.
-- **`Fleet/Backup` never returns text.** `FleetBackupInputV2` has no `IncludeText`, its child backups are started
-  without it, and the fleet result carries hashes and a changed flag per device. The redaction of backup text can be
-  observed only through a single `Config/Backup` with `IncludeText`.
-- **The hashes are plain SHA-256.** The keyed hash (`ConfigRetrievalOptions.KeyedHash`) is a Core option that no V2
-  request carries.
+- **`Fleet/Backup` returns text only for a short list.** `FleetBackupInputV2.IncludeText` (also on
+  `FleetScheduledBackupInputV2`) puts the redacted text of the first requested source into each entry, as
+  `FleetDeviceEntryV2.Text`. The text of every device is stored in the history and travels through each `ContinueAsNew`,
+  so a backup that asks for it accepts at most 25 devices (`MAX_FLEET_TEXT_TARGETS`) and refuses a longer list before
+  anything is scheduled. For a larger fleet, take the hashes and read the text of the devices that changed.
+- **The hashes are plain SHA-256 unless a backup asks for the keyed hash, and the worker holds the key.** A backup
+  input carries only the flag `KeyedHash`; the key is the `ConfigHashKey` option of the activity worker (base64 text of
+  at least 16 bytes), because an input is written to the orchestration history and would store the key in clear text.
+  With the flag on and no key configured, the backup fails before any device is contacted with `[NT:Unsupported]` that
+  names the option. The result says whether the hashes are keyed (`KeyedHash`), and hashes made with different keys, or
+  one keyed and one plain, cannot be compared. The key can only be configured as text; reading it from a secret
+  reference is not supported.
 - ⚠️ **Concurrent rollouts that include one device are not serialized** by the orchestrations (a duplicate name inside one
   input is refused), and the device limit is kept by the lease coordinator of the container, shared by its credential
   domains. By default that coordinator counts in process, so two workers do not share it. A host can keep the leases in
-  a store (`UseLeaseStore`), which workers that reach the same store share; the only store of the product is the
-  in-memory one, local to one process, so a limit across processes needs a store of the host's own that keeps the
-  contract of `IDeviceLeaseStore` ([Governance](governance-and-telemetry.md#governance), [Transport, sessions and
+  a store (`UseLeaseStore`), which workers that reach the same store share. `UsePostgreSqlLeaseStore` of
+  `NetTiller.Leasing.PostgreSQL` is the shared store of the product; the in-memory one is local to one process
+  ([Governance](governance-and-telemetry.md#governance), [Transport, sessions and
   leases](../15-known-limitations.md#152-transport-sessions-and-leases)).
-- **A fleet entry does not carry the uncertain state.** `FleetDeviceEntryV2` has an outcome, a failed flag, an error
-  code, the hashes and a changed flag; a child push that ended `Failed` and `PartiallyApplied` is a failed entry like a
-  clean failure, and its advice is in the result of that child only.
+- **A fleet entry says that a device is uncertain, not why.** `FleetDeviceEntryV2.Uncertain` is `true` when a child push
+  ended `Unknown`, ended `Failed` with `PartiallyApplied`, or faulted with `CommitOutcomeUnknown` or the partial-change
+  token, so a reader can tell the device from a clean failure. What to read before sending again is in the result of
+  that child only.
 - **The scrubber knows the secrets of the options only.** Credentials that a credential provider supplies per device,
   and the content of a key file that an option names by path, are protected by Core's own scrubbing only. Supply such
   secrets as option values where the worker must not rely on that ([Secrets and output

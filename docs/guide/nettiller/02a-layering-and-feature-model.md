@@ -22,6 +22,7 @@ and the three projects of the workflow layer are not ([section 15.8](15-known-li
 | `NetTiller.Health` | `Health` | The health checks of the engine and of the feature catalog ([section 10.6](10c-health-and-audit.md#106-health-checks)). | `NetTiller.Core`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Resilience` | `Resilience` | The connect retry policy, and the token bucket, circuit breaker and lockout guard (`CircuitBreaker`, `Lockout` and `TokenBucket` sub-namespaces). | `NetTiller.Core` |
 | `NetTiller.Leasing.InMemory` | `Leasing/InMemory` | The in-memory lease store and `UseInMemoryLeaseStore`. | `NetTiller.Core` |
+| `NetTiller.Leasing.PostgreSQL` | `Leasing/PostgreSQL` | The PostgreSQL lease store and `UsePostgreSqlLeaseStore`. | `NetTiller.Core`, the foundation `PostgreSQL` project |
 | `NetTiller.Governance.PolicyEngine` | `Governance/PolicyEngine` | A policy engine: a command policy and a session write gate over one compiled rule set. | `NetTiller.Core` |
 | `NetTiller.Governance.DenyLists` | `Governance/DenyLists` | Lists of dangerous commands per platform, enforced by a command policy and a session write gate. | `NetTiller.Core` |
 | `NetTiller.Governance.Approval` | `Governance/Approval` | An approval hook that calls a function of the host. | `NetTiller.Core` |
@@ -34,7 +35,7 @@ and the three projects of the workflow layer are not ([section 15.8](15-known-li
 
 The governance projects are one package per feature, with no aggregate verb. Like `NetTiller.Resilience`, each references
 only `NetTiller.Core` and no package, and no other project under `src/` references any of them: a host adds the reference
-and calls the verbs, and a host that calls none behaves as before ([the verbs](02b-seams-and-a-host.md#the-seams)). The vendor projects and the
+and calls the verbs, and a host that calls none behaves as it would without them ([the verbs](02b-seams-and-a-host.md#the-seams)). The vendor projects and the
 umbrella declare no package either.
 
 The parsing engine is not a NetTiller project. `TextExtract` (`src/foundation/TextExtract`, package
@@ -47,10 +48,10 @@ each other (`ProductArchitectureRuleTests`). A pack outside this repository adds
 (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) on the facade of `NetTiller.Workflow.Steps` and
 `NetTiller.DTFx.Activities`; see [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).
 
-The 39 projects under `test/nettiller` mirror the sources:
+The 40 projects under `test/nettiller` mirror the sources:
 
 - one project each for `NetTiller.Core`, the profiles package, the two protocol packages, the template package,
-  `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Testing`
+  `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Testing`
   (replay, fake device, the decorators with the recording transport and `AddRecording`, the contract scenario sets), the
   four governance packages, the workflow layer (`NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`) and the
   Durable Task layer (`NetTiller.DTFx.Tests`, `NetTiller.DTFx.Activities.Tests`);
@@ -83,8 +84,8 @@ Contributor material, moved to `docs/dev/nettiller/architecture.md`.
 feature needs in the service collection and records itself in a **feature log**. The wire protocols, the template engine,
 the vendor drivers, health checks, resilience, lease stores, governance features and test support are packages that
 build on `NetTiller.Core` and supply their verbs through the same public surface a third party uses. There is no plugin
-type, no manifest, no contract version and no registry to add to: a host that does not call a verb
-gets nothing of its feature, apart from the few features that `NetTiller.Core` puts in force itself
+type, no manifest, no contract version and no registry to add to. A host that does not call a verb gets nothing of its
+feature, apart from the few features that `NetTiller.Core` puts in force itself
 ([default groups](#default-groups)), and a package that is not referenced takes no part. Nothing forwards a renamed or
 removed name, no alias or `[Obsolete]` member is left behind, and a caller moves to the replacement in the same change.
 
@@ -102,12 +103,13 @@ nothing of the library's internals. The public types a package builds on, beside
 | A block of log event ids of its own | `LogEventBlocks.Check(owner, block)`, which reserves the block and returns no violation, or says why it is refused ([section 10.3](10a-instruments-and-logging.md#103-logging)) |
 | Steps, workflows, activities and orchestrations of its own | `ContributedNames`, `Contributions`, `ContributionKind` ([contributed names](#names-that-packages-contribute-to-the-engine-layers)) |
 
-The transport primitives that the first-party transports are built from are public sealed types of the core (and one
-interface): `TransportInbox`, the bounded, thread-safe hand-over from the receive thread of a transport to the engine (the
-SSH and Telnet packages and the sample transport use it), with the bounded closer `BoundedCloser` and the ordered teardown
-`DisposalSequence` (the SSH package and the sample transport use them; the Telnet package bounds its close with a wait of
-its own on its receive loop), all in `GoldBull.NetTiller.Core.Transport`, and `IStartBoundedFileTransferProvider`, the file
-transfer codec that also bounds the time a device takes to start answering (in `GoldBull.NetTiller.Core.Files`). Only what a
+The first-party transports are built from primitives that are public sealed types of the core (and one interface).
+`GoldBull.NetTiller.Core.Transport` holds `TransportInbox`, the bounded, thread-safe hand-over from the receive thread
+of a transport to the engine, which the SSH and Telnet packages and the sample transport use. It also holds the bounded
+closer `BoundedCloser` and the ordered teardown `DisposalSequence`, which the SSH package and the sample transport use;
+the Telnet package bounds its close with a wait of its own on its receive loop. `IStartBoundedFileTransferProvider`, in
+`GoldBull.NetTiller.Core.Files`, is the file transfer codec that also bounds the time a device takes to start answering.
+Only what a
 transport needs is public: the counters and test hooks of these types, and the helpers that only the core uses, stay
 internal. The SSH channel types and the host-key pin lookup belong to the SSH package, not to the core.
 
@@ -129,7 +131,7 @@ that owns the area, and a host finds the verbs by completion on the builder.
 
 | Builder | Opener | The area |
 |---|---|---|
-| `INetTillerBuilder` | none (the root, from `AddNetTiller`) | Verbs of exclusive seams, options-only seams and lone collections. Of the core: `UseCustomProtocol`, `UpdateCustomProtocol`, `UseLeaseCoordinator`, `UseInProcessLeases`, `UseLeaseStore`, `UseActorProvider`, `UseCredentialProvider<T>`, `AddSecretDecoder`, `RemoveSecretDecoder`, `UseDeviceTypeDetector<T>`, `UseSignatureDetector`, `UseSessionFactory<T>`, `UpdateSessionPool`, the failure classifier and structured parser verbs, `UseOutputParser<T>`, `RequireFeature` and `RemoveDefaults`. Of packages: `UseSshProtocol`, `UpdateSshProtocol`, `UseTelnetProtocol`, `UseReplayProtocol`, `UseFakeDeviceProtocol`, `UseConnectRetryPolicy`, `UpdateConnectRetry`, `UseInMemoryLeaseStore`, `UseTextExtractTemplates`, `AddTemplateProvider` |
+| `INetTillerBuilder` | none (the root, from `AddNetTiller`) | Verbs of exclusive seams, options-only seams and lone collections. Of the core: `UseCustomProtocol`, `UpdateCustomProtocol`, `UseLeaseCoordinator`, `UseInProcessLeases`, `UseLeaseStore`, `UseActorProvider`, `UseCredentialProvider<T>`, `AddSecretDecoder`, `RemoveSecretDecoder`, `UseDeviceTypeDetector<T>`, `UseSignatureDetector`, `UseSessionFactory<T>`, `UpdateSessionPool`, the failure classifier and structured parser verbs, the experimental endpoint protocol verbs `AddEndpointProtocol`, `UpdateEndpointProtocol` and `RemoveEndpointProtocol`, `UseOutputParser<T>`, `RequireFeature` and `RemoveDefaults`. Of packages: `UseSshProtocol`, `UpdateSshProtocol`, `UseTelnetProtocol`, `UseReplayProtocol`, `UseFakeDeviceProtocol`, `UseConnectRetryPolicy`, `UpdateConnectRetry`, `UseInMemoryLeaseStore`, `UseTextExtractTemplates`, `AddTemplateProvider` |
 | `IDriversBuilder` | `ConfigureDrivers` | Device drivers and the data attached to them |
 | `IGovernanceBuilder` | `ConfigureGovernance` | Audit sinks, approval hooks, command policies, session write gates, connection guards, operation filters |
 | `IConfigRulesBuilder` | `ConfigureConfigRules` (also on the drivers scope, for a vendor package) | Volatile-line, secret-line and family rules, config family switches, and the default group of built-in volatile-line rules |
@@ -156,6 +158,8 @@ or underscores. The verbs of the core record `GoldBull.NetTiller.Core`, and the 
 `GoldBull.NetTiller.Resilience`, `GoldBull.NetTiller.Testing`, `GoldBull.NetTiller.Drivers.Juniper` and so on). A verb of
 the core records the core also when a package calls it: the volatile-line rules, config family switches and file-transfer
 command sets that a vendor package puts in force are listed under the core, while its driver is listed under the package.
+One verb of the core records the owner it is given: `UseLeaseStore(owner, factory)`, so a package writes the verb of its
+store as one call of it.
 
 `FeatureOperations` writes the record and the findings by the rules of [the four verbs](#the-four-verbs) and tells the
 verb whether to act. A package writes its verbs on it:
@@ -168,6 +172,7 @@ public static class ContosoGovernanceExtensions
     public static IGovernanceBuilder AddContosoAuditSink(this IGovernanceBuilder scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
+        FeatureOperations.RequireContract(scope, OWNER, 1);   // the NetTiller contract this package was built for
 
         // False when the item is there already, so that a second call registers nothing.
         if (FeatureOperations.Add(scope, OWNER, FeatureSeams.GOVERNANCE, "contoso-audit", FeatureScope.Container))
@@ -196,6 +201,26 @@ ignored without a word. `FeatureRecording.Effective(builder)` lists the features
 configured, and `RecordFeature` and `RecordFinding` write a record or finding directly, for what these four methods do
 not cover. The [feature-verb contract](02c-third-party-package-and-standalone-guarantee.md#checking-a-feature-verb) checks that a verb called twice changes nothing.
 
+A verb that removes an item takes out what the item registered and nothing else. Derive a marker type for the item from
+`FeatureRegistrations`, make the registrations inside `marker.Record(services, added => ...)`, then register the marker
+under its own type. `FeatureRegistrations.Find<TMarker>(services)` tells whether the item is registered, and
+`FeatureRegistrations.Remove<TMarker>(services)` removes the recorded services and the marker. The options
+infrastructure and the start-up validator that every package shares are not recorded, so they stay.
+
+#### The contract a package was built for
+
+`CoreContract.Current` is the contract of the `NetTiller.Core` that is loaded. It rises only with a breaking change
+of the public surface of the core, which takes a new major version, so it is 1 for the whole 3.x line. A package states the
+contract it was built for in each verb a host can call, as a literal or a constant of its own next to its owner:
+`FeatureOperations.RequireContract(builder, OWNER, 1)`. A call with the loaded contract does nothing. Any other value is a
+problem of the features that names the package and both contracts, recorded once for each package on the seam `contract`,
+so the host fails at start. A package never passes `CoreContract.Current`, which would always match.
+
+The guard covers a package built for another contract of a core that has it. A package that calls a member the loaded core
+lacks fails with the runtime's missing-method error, which can come before the guard runs, so the version range of the
+package reference stays the first guard. The packages of this repository do not call it: they are built with the core and
+shipped in one version range. `NetTiller.Sample` shows the call.
+
 #### The four verbs
 
 Four verbs have one meaning each on every seam; `Configure<Area>` is not one of them, it only opens a scope.
@@ -219,7 +244,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Device type detector | `device-type-detector` | exclusive | `UseDeviceTypeDetector<T>`, `UseSignatureDetector` (the default group selects it) | the credential domain |
 | Session factory | `session-factory` | exclusive | `UseSessionFactory<T>` | the credential domain |
 | Connect retry policy | `connect-retry-policy` | exclusive | `UseConnectRetryPolicy`, `UseConnectRetryPolicy<T>` select; `UpdateConnectRetry` updates the built-in policy (`NetTiller.Resilience`) | the credential domain |
-| Lease coordinator, and the store behind it | `lease-coordinator` | exclusive | `UseLeaseCoordinator<T>`, `UseLeaseCoordinator(coordinator)`, `UseInProcessLeases`; `UseLeaseStore<T>`, `UseLeaseStore(store)`; `UseInMemoryLeaseStore` (`NetTiller.Leasing.InMemory`) | the whole container |
+| Lease coordinator, and the store behind it | `lease-coordinator` | exclusive | `UseLeaseCoordinator<T>`, `UseLeaseCoordinator(coordinator)`, `UseInProcessLeases`; `UseLeaseStore<T>`, `UseLeaseStore(store)`, `UseLeaseStore(owner, factory)`; `UseInMemoryLeaseStore` (`NetTiller.Leasing.InMemory`), `UsePostgreSqlLeaseStore` (`NetTiller.Leasing.PostgreSQL`) | the whole container |
 | Actor provider | `actor-provider` | exclusive | `UseActorProvider<T>`, `UseActorProvider(provider)` | the whole container |
 | Secret decoder | `secret-decoder` | keyed | `AddSecretDecoder<T>`, `AddSecretDecoder(decoder)`, `RemoveSecretDecoder(scheme)` | the whole container from the default builder, the credential domain from a keyed one |
 | Template engine | `template-engine` | exclusive per key (the format) | `UseTextExtractTemplates` (`NetTiller.Templates.TextExtract`) | the whole container |
@@ -234,7 +259,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Capability provider | `capability-provider` | multi | `AddCapabilityProvider<TCapability, TProvider>` | the whole container |
 | Health check | `health-check` | multi | `AddHealthChecks`, `RemoveHealthChecks` (the checks of the engine) and `AddFeatureHealthCheck<T>` (the catalog check), all of `NetTiller.Health` | the credential domain for the engine checks, the whole container for the catalog check |
 | Transport decorator | `transport-decorator` | ordered | `AddRecording`, `AddFaultInjection` (`NetTiller.Testing`) | the credential domain |
-| Management capability | `management-capability` | multi | none ships | |
+| Management capability | `management-capability` | multi | `AddEndpointProtocol`, `UpdateEndpointProtocol`, `RemoveEndpointProtocol` (experimental, `GBNP0003`); no endpoint protocol ships | the credential domain of the builder |
 
 The seams of the lease store, the session write gate and the connection guard are open to packages; the only lease store
 that ships is the in-memory one, and no management protocol ships.
@@ -255,6 +280,7 @@ no verb removes it). A host adds the drivers of the vendors it talks to. Each ve
 | Linux | `AddLinuxDriver`; also `UpdateLinuxDriver(configure)` |
 
 **Experimental** (Huawei drivers): the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+The status ends after a [lab capture](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 Using the package is a compile error until you opt in with `GBNP0001`:
 [experimental drivers](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 
@@ -347,10 +373,11 @@ A verb that has something to say records a **finding** with a severity. *Informa
 the start-up log line, and it never fails anything. A *problem* is a mistake in the configuration: the validation of
 `NetTillerOptions` fails with one fixed message for each problem (`NetTiller feature problem on the seam '<seam>' (key
 '<key>'): <text>`, where the seam and the key are the only variables and passed the name grammar, so nothing that came
-from a device or a user appears). The feature validator is registered with the first write to the log (the default groups
-of the first `AddNetTiller` make one, so every host that calls it has the validator) and validated on start
-(`ValidateOnStart`), so a Generic Host that records a problem fails to start with an `OptionsValidationException` that
-lists every problem; a host that does not validate on start sees them when the options are first read. Every named and
+from a device or a user appears). The feature validator is registered with the first write to the log (the default
+groups of the first `AddNetTiller` make one, so every host that calls it has the validator) and validated on start
+(`ValidateOnStart`). A Generic Host that records a problem therefore fails to start with an `OptionsValidationException`
+that lists every problem; a host that does not validate on start sees them when the options are first read. Every named
+and
 unnamed instance of `NetTillerOptions` reports all the problems of the container.
 
 | Situation | Severity |
@@ -417,8 +444,9 @@ credential domain and is applied once for each service key (the default domain i
 `AddNetTiller` runs, not when the container is built, by the first call for the collection, whichever package makes it. A
 later call applies only the groups of a credential domain for a service key that has none yet, so the `AddNetTiller` that the
 workflow steps and the Durable Task activities make themselves does not bring back a group that the host took out. The
-generic driver is not a group but the content of the driver registry, which `RemoveDefaults()` leaves alone and the drivers
-scope changes ([section 14](14-adding-a-platform.md#14-adding-a-driver)), and templates are what the host adds to `UseTextExtractTemplates`.
+generic driver is not a group. It is content of the driver registry, which the drivers scope changes and
+`RemoveDefaults()` leaves alone ([section 14](14-adding-a-platform.md#14-adding-a-driver)). Templates are not a group
+either: the host adds them to `UseTextExtractTemplates`.
 
 | Group | Put in force by | Scope | Record in the catalog (seam, key, action) | Taken out by |
 |---|---|---|---|---|
@@ -432,13 +460,14 @@ scope changes ([section 14](14-adding-a-platform.md#14-adding-a-driver)), and te
 Every record has the owner `GoldBull.NetTiller.Core`. A plain `AddNetTiller()` shows five features in force (the signature
 detector, the in-process lease coordinator, the file sink of the default domain and the two rule groups; the fleet runner
 records nothing), a further key adds the file sink of that key, and the `FeatureCount` of the start-up line counts them.
-The lease coordinator is listed as the choice of the library and not as the selection of a builder: the first selection of
-a coordinator that the host makes afterwards, from the default builder or from a keyed one, takes its place without a
-finding, and it is not a selection from two builders, which a first selection from a keyed builder after one from the
-default builder would otherwise be ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). The catalog lists what was
-recorded, so a detector or a coordinator that the host registered in the service collection before `AddNetTiller` keeps its
-place and is not listed, and one registered directly in the collection afterwards is the one the container uses while the
-catalog goes on listing the default (the feature log sees only the builder methods).
+The lease coordinator is listed as the choice of the library and not as the selection of a builder. The first
+coordinator that the host selects afterwards, from the default builder or from a keyed one, takes its place without a
+finding. It does not count as a selection from two builders, as a selection from a keyed builder after one from the
+default builder would ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)). The
+catalog lists only what was recorded, because the feature log sees only the builder methods. A detector or a coordinator
+that the host registered in the service collection before `AddNetTiller` keeps its place and is not listed. One
+registered directly in the collection afterwards is the one the container uses, while the catalog goes on listing the
+default.
 
 **The call-order rule.** The defaults are written first and the verbs of the host after them, in the order they are called,
 so a verb of the host always acts on a container that already holds the defaults and wins over them, whichever package called

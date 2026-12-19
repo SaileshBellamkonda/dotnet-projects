@@ -3,6 +3,7 @@
 NetTiller drivers for Huawei VRP and VRPv8.
 
 **Experimental**: the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+They stay experimental until they are tested and their device output is captured in a lab built with CloudLabBox UNL and checked with the sample application. A later minor release then ends the status.
 
 ## Install
 

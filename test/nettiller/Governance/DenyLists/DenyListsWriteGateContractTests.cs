@@ -25,7 +25,7 @@ public sealed class DenyListsWriteGateContractTests : SessionWriteGateContractTe
 
 		public SessionWriteGateContractCapabilities Capabilities { get; } = new() { DecidesPerWrite = true, CanFail = false };
 
-		public ISessionWriteGate Gate => _provider.GetServices<ISessionWriteGate>().Single();
+		public ISessionWriteGate Gate => _provider.GetServices<ISessionWriteGate>().OfType<DangerousCommandWriteGate>().Single();
 
 		public IReadOnlyList<GatedWrite> Allowed { get; } =
 		[

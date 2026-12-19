@@ -43,7 +43,7 @@ scope cut) or a lab's own caller-supplied `Mgmt` network, only the default `clab
 live lab and a lab whose helper was reaped, a sweep removes only the orphaned lab. Its class sits in the
 `"ContainerLab Docker"` xUnit collection with every other Docker-tier class of `ContainerLab.Tests` so that labs deploy
 one after another and so that no engine probe runs while `ContainerLabOrphanSweeperDockerDaemonUnavailableTests`
-briefly changes the process-wide `DOCKER_HOST`; serial execution is no longer what protects a lab from the sweeper.
+briefly changes the process-wide `DOCKER_HOST`; the sweeper does not rely on serial execution to leave a lab alone.
 
 **Not built yet**: a reaper piggy-back (injecting Testcontainers' own
 session-reaper label into `topology.defaults.labels`, so Ryuk would also reap the *node* containers containerlab
@@ -51,8 +51,8 @@ creates directly) was never implemented. `ContainerLabOrphanSweeper` remains a s
 assembly's own teardown, or a maintenance script), never called automatically by `DeployAsync`,
 `DeployedContainerLab.DisposeAsync`, or any other library code.
 
-See [section 14](troubleshooting.md#14-troubleshooting) for a manual cleanup recipe, and prefer `SweepOrphansAsync` itself over the
-manual recipe, which, unlike the sweeper, also removes labs that are in use.
+See [section 14](troubleshooting.md#14-troubleshooting) for a manual cleanup recipe, and prefer `SweepOrphansAsync` over
+it: unlike the sweeper, the manual recipe also removes labs that are in use.
 
 ## 9. The NetTiller bridge
 

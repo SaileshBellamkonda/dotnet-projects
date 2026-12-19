@@ -180,7 +180,7 @@ public sealed class NetTillerActivityLoggingTests
 		// Act
 		DurableTaskFailureException failure = await Assert.ThrowsAsync<DurableTaskFailureException>(() => activity switch
 		{
-			"send" => activities.SendConfigV2Async(new DeviceConfigRequestV2(["ntp server 10.0.0.1"])),
+			"send" => activities.SendConfigV2Async(new DeviceConfigRequestV2(["ntp server 10.0.0.1"]) { Options = DeviceConfigOptions.NoDefaultErrorPattern }),
 			"get" => activities.GetConfigV2Async(new DeviceGetConfigRequestV2()),
 			"save" => activities.SaveConfigV2Async(new DeviceConfigSaveRequestV2()),
 			_ => activities.CommitConfigV2Async(new DeviceConfigCommitRequestV2()),

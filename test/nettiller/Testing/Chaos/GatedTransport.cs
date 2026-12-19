@@ -142,6 +142,7 @@ internal sealed class GatedTransport(IDeviceTransport inner, DeviceGates gates, 
 	{
 		if (_release is { Task.IsCompleted: false } release)
 		{
+			HeldToken = cancellationToken;
 			gates.SignalEntered();
 
 			// The wait ignores its token, as a blocking call of a wire library does; only the release or an abort ends it.
@@ -175,6 +176,10 @@ internal sealed class GatedTransport(IDeviceTransport inner, DeviceGates gates, 
 
 		return await inner.WaitForDataAsync(timeout, cancellationToken);
 	}
+
+	/// <summary>Gets the token of the wait that is held, or of the last one that was: a held wait ignores it, so a scenario reads it to see that the session has cancelled the call.</summary>
+	/// <value>The token; <see cref="CancellationToken.None"/> before any wait was held.</value>
+	internal CancellationToken HeldToken { get; private set; }
 
 	/// <summary>Frees a held wait and marks the transport closed.</summary>
 	public void Abort()

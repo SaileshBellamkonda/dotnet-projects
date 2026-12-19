@@ -44,9 +44,7 @@ namespace GoldBull.ServiceNow.Api.Client;
 [JsonSerializable(typeof(ServiceNowResultStringValue))]
 [JsonSerializable(typeof(Dictionary<string, ServiceNowFieldData>))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
-// Bodies and results of the legacy table methods and of the Import Set client
-[JsonSerializable(typeof(ServiceNowTableQueryResult))]
-[JsonSerializable(typeof(ServiceNowTableRecordResult))]
+// Dictionary records, as the generic table methods and the Import Set client send and read them
 [JsonSerializable(typeof(IDictionary<string, object>))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
 // Lists, as the generic table methods read them

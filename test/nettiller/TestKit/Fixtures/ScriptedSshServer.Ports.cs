@@ -24,9 +24,10 @@ internal sealed partial class ScriptedSshServer
 
 	private static int ProbeLoopbackPort()
 	{
-		using TcpListener probe = new(IPAddress.Loopback, 0);
-		probe.Start();
-		return ((IPEndPoint)probe.LocalEndpoint).Port;
+		// The probe binds and never listens. A listen can fail with "address already in use", because a server that was offered the same port earlier may start to listen on it between the bind of this probe and its listen.
+		using Socket probe = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+		probe.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+		return ((IPEndPoint)probe.LocalEndPoint!).Port;
 	}
 
 	private static void ReleasePort(int port)

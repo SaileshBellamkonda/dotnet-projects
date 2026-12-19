@@ -38,8 +38,7 @@ ServiceNow splits across two projects, `ServiceNow.Workflow.Abstractions` (contr
 *workflows* from *steps*: `NetTiller.Workflow.Abstractions` (contracts), `NetTiller.Workflow` (the product's own
 workflows), and `NetTiller.Workflow.Steps` (the step library proper, the thing this doc is otherwise about); see
 [§7](#7-nettiller). The dependency rules in
-`docs/dev/architecture.md` cover why these splits exist and Data/Http/Mail/SSH's
-doesn't.
+`docs/dev/architecture.md` cover why these two split and why Data, Http, Mail and SSH do not.
 
 A host wires a library in with an `Add{Feature}Steps(this IWorkflowWorkerBuilder, ...)` extension method
 (`GoldBull.Workflow.Steps.{X}`), which does two things: registers the interface implementation with DI (keyed,
@@ -96,8 +95,9 @@ in an AOT-safe style: explicit type switches (`ConvertParameterType`/`ToJsonNode
 most of the product; see `src/workflow/Directory.Build.props`).
 
 `ExecuteQueryV2Async` reads its whole result into memory, and the result is recorded in the workflow history.
-`DatabaseOptions.MaxRows` bounds both: it is `null` (no limit) by default, and a query that returns more rows fails the
-step with `The query returned more rows than DatabaseOptions.MaxRows (N).` rather than returning part of the result.
+`DatabaseOptions.MaxRows` bounds both: it is 10000 by default (`DatabaseOptions.DEFAULT_MAX_ROWS`), and a query that
+returns more rows fails the step with `The query returned more rows than DatabaseOptions.MaxRows (N).` rather than
+returning part of the result. Set it to `null` to remove the limit.
 The command has run by then, so a statement that changes data and returns rows keeps its effect. A value below 1 throws
 `ArgumentOutOfRangeException` when the steps are created.
 
@@ -313,7 +313,7 @@ client, which retries transient HTTP failures itself:
 **`Workflow.Steps.Ssh`** (`GoldBull.Workflow.Steps.Ssh`, under `src/workflow/Steps/Ssh/`) is a single project
 combining the contract and the implementation, built on `SSH.NET`. Unlike Data/Http/Mail, it exposes **two**
 interfaces from the one project: `ISshSteps` for interactive command execution and `ISftpSteps` for file transfer,
-because SSH.NET represents the two through genuinely different client types (`SshClient` vs `SftpClient`), while
+because SSH.NET represents the two through different client types (`SshClient` vs `SftpClient`), while
 connection setup, authentication, and host-key verification are shared logic both interfaces' implementations call.
 
 Every method of both interfaces takes a trailing `CancellationToken cancellationToken = default`. The step proxy of a

@@ -64,6 +64,15 @@ internal sealed class OpsRotaPlusPushNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 		ThrowIfNotASingleTag(recipientId);
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.PUSH,
+			OpsRotaPlusTelemetry.Providers.AZURE_NOTIFICATION_HUBS,
+			() => SendPushNotificationCoreAsync(recipientId, message, cancellationToken),
+			static sent => sent).ConfigureAwait(false);
+	}
+
+	private async Task<bool> SendPushNotificationCoreAsync(string recipientId, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			Dictionary<string, string> properties = new(StringComparer.Ordinal)

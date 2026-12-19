@@ -36,6 +36,16 @@
 		<MinorVersion Condition="'$(MinorVersion)' == ''">0</MinorVersion>
 		<PatchVersion Condition="'$(PatchVersion)' == ''">0</PatchVersion>
 		<!--
+			The published stable version that every package is validated against when it is packed in a continuous integration build
+			(build/AfterMicrosoftNetSdkProps.props maps it to PackageValidationBaselineVersion). Leave it empty until a stable version
+			is on nuget.org, then set it to that version in the same release step: a baseline that does not exist on nuget.org fails the
+			restore of every package. It is not applied to a local build, so an offline Release build keeps working.
+			A packable project with no package at that version (one added after the baseline, or one that is built but never published)
+			sets <DisablePackageBaselineValidation>true</DisablePackageBaselineValidation> in its project file, until its first release.
+			A stable version, major.minor.patch, never above the open version.
+		-->
+		<ApiBaselineVersion Condition="'$(ApiBaselineVersion)' == ''"></ApiBaselineVersion>
+		<!--
 			Exclusive upper bound for internal GoldBull.* package dependency ranges - see
 			build/PackageInternalDependencyRanges.targets. Keeps a 2.x package from ever floating onto a 3.x
 			dependency built from a different (breaking-change) branch.
@@ -116,11 +126,10 @@
 		RepositoryUrl/RepositoryType are deliberately NOT set here: Microsoft.SourceLink.GitHub (referenced for every
 		project in BeforeMicrosoftNETSdkTargets.props) derives both from the local git remote at build time,
 		so hardcoding them would only invite drift. Individual projects may override Description with something more
-		specific; PackageTags stays uniform across the solution.
+		specific. PackageTags is derived from the project's folder in build/AfterMicrosoftNetSdkProps.props.
 	-->
 	<PropertyGroup>
 		<Description Condition="'$(Description)' == ''">Part of the GoldBull dotnet-projects solution.</Description>
-		<PackageTags Condition="'$(PackageTags)' == ''">GoldBull</PackageTags>
 	</PropertyGroup>
 
 	<!--

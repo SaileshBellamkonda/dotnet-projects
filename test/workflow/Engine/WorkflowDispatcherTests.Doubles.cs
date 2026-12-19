@@ -32,7 +32,7 @@ public sealed partial class WorkflowDispatcherTests
 
 	/// <summary>Captures every log entry and correlation scope a dispatcher writes, for assertion in the logging tests above.</summary>
 	/// <remarks>
-	/// Both collections snapshot under lock on read, not just on write — a "forced" stop returns once its
+	/// Both collections snapshot under lock on read, not just on write; a "forced" stop returns once its
 	/// checkpoint is recorded but does not guarantee every last background write (e.g. a renewal-loop shutdown
 	/// log) has landed yet, so a test enumerating the live list right after can otherwise race a still-in-flight
 	/// <see cref="Log{TState}"/> call.

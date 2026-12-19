@@ -35,7 +35,8 @@ namespace GoldBull.NetTiller.DTFx.Activities.Internal;
 /// <para>
 /// A secret of the credential domain can be in the text of a defect as well (an exception whose message was built from a value that included a password). When a scrubber is given and the text of the
 /// exception, with its inner exceptions and stack trace, contains one of its secrets, the exception is replaced by a stand-in with the type name and the scrubbed message of the exception itself, and
-/// nothing else of it.
+/// nothing else of it. The same holds for a secret of the call that failed, as a password that a credential provider answered with
+/// (<see cref="SecretMasker.MaskForFailure"/>).
 /// </para>
 /// </remarks>
 internal static class ActivityLogExceptionSanitizer
@@ -51,13 +52,13 @@ internal static class ActivityLogExceptionSanitizer
 	/// <param name="scrubber">The scrubber of the secrets of the credential domain, or <see langword="null"/> to check the chain for transport exceptions only.</param>
 	/// <returns>
 	/// <paramref name="exception"/> itself when neither it nor any exception in its chain (inner exceptions, the members of an
-	/// <see cref="AggregateException"/>) comes from a transport (see the remarks of the class), and its text holds no secret of <paramref name="scrubber"/>;
+	/// <see cref="AggregateException"/>) comes from a transport (see the remarks of the class), and its text holds no secret of <paramref name="scrubber"/> and none of the failed call;
 	/// otherwise a new <see cref="InvalidOperationException"/> whose message names only the type of the offending exception (and, when the
 	/// offender is an inner exception, also the type of <paramref name="exception"/>), or, for a secret, the type and the scrubbed message of <paramref name="exception"/>, with no stack trace or inner
 	/// exception of the original.
 	/// </returns>
 	/// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
-	internal static Exception ForLog(Exception exception, SecretScrubber? scrubber = null)
+	internal static Exception ForLog(Exception exception, SecretMasker? scrubber = null)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
 
@@ -69,17 +70,19 @@ internal static class ActivityLogExceptionSanitizer
 				: $"{exception.GetType().Name} caused by {offender.GetType().Name}: the messages of both are withheld because they can carry text sent by the device.");
 		}
 
-		if (scrubber is { IsEmpty: false })
+		string text = exception.ToString();
+		if (!string.Equals(Mask(exception, scrubber, text), text, StringComparison.Ordinal))
 		{
-			string text = exception.ToString();
-			if (!string.Equals(scrubber.Scrub(text), text, StringComparison.Ordinal))
-			{
-				return new InvalidOperationException($"{exception.GetType().Name}: {scrubber.Scrub(exception.Message)} (The stack trace and the inner exceptions are withheld because the text of the exception held a secret of the credential domain.)");
-			}
+			string message = Mask(exception, scrubber, exception.Message) ?? "the message is withheld because the secrets of the call cannot be read";
+			return new InvalidOperationException($"{exception.GetType().Name}: {message} (The stack trace and the inner exceptions are withheld because the text of the exception held a secret.)");
 		}
 
 		return exception;
 	}
+
+	// The secrets of the domain, which the scrubber holds, and those of the call that failed; null when the latter cannot be read.
+	private static string? Mask(Exception exception, SecretMasker? scrubber, string text) =>
+		SecretMasker.MaskForFailure(exception, scrubber is null ? text : scrubber.Mask(text));
 
 	/// <summary>Finds the first exception of the chain that must not be printed, or the one where the chain grows beyond <see cref="MAX_CHAIN_LENGTH"/>.</summary>
 	private static Exception? FindUnsafe(Exception root)

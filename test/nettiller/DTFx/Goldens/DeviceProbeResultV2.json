@@ -1,0 +1,18 @@
+{
+  "connected": true,
+  "host": "Host",
+  "port": 5,
+  "deviceType": "DeviceType",
+  "prompt": "Prompt",
+  "serverVersion": "ServerVersion",
+  "hostKeyName": "HostKeyName",
+  "hostKeyFingerprintSha256": "HostKeyFingerprintSha256",
+  "errorCode": "ErrorCode",
+  "error": "Error",
+  "duration": "00:00:08.5000000",
+  "failureKind": "ActivityTimeout",
+  "isRetriable": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

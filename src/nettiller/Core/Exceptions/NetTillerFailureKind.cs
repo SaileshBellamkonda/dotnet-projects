@@ -71,4 +71,14 @@ public enum NetTillerFailureKind
 	/// credential domain reached the lockout limit (a <see cref="DeviceAuthenticationException"/> with this kind), so the
 	/// device was not contacted and the account is not put at risk of being locked.</summary>
 	LockoutGuard = 16,
+
+	/// <summary>The device refused an identity that it had authenticated: the request is not permitted for it (<see cref="DeviceAuthorizationException"/>).</summary>
+	/// <remarks>
+	/// This is a kind of its own and not an <see cref="AuthenticationFailed"/>, because authentication failures count toward the lockout limit of the connection guard: a permission-denied
+	/// write classified as an authentication failure would lock the account after a few denied attempts. The device answered, so the circuit breaker treats the failure as an answer.
+	/// </remarks>
+	AuthorizationDenied = 17,
+
+	/// <summary>The device sent something that breaks the rules of the protocol: a malformed hello or frame, a reply that violates the schema, an unexpected message, or a message that cannot be decoded (<see cref="DeviceProtocolException"/>).</summary>
+	ProtocolError = 18,
 }

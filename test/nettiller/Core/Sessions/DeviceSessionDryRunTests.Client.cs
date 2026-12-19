@@ -44,7 +44,7 @@ public sealed partial class DeviceSessionDryRunTests
 		using ClientRig rig = new(policies: [policy]);
 
 		// Act
-		DeviceUnsupportedException refusal = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(Target, ["reload"], new ConfigOptions { DryRun = true }, Ct));
+		DeviceUnsupportedException refusal = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(Target, ["reload"], new ConfigOptions { DryRun = true, ErrorPattern = string.Empty }, Ct));
 
 		// Assert
 		Assert.Contains("reason code: policy.denied", refusal.Message, StringComparison.Ordinal);

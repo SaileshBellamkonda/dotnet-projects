@@ -38,8 +38,8 @@ public partial class ProductArchitectureRuleTests
 
 	/// <summary>
 	/// Verifies that each OpsRotaPlus notification vendor adapter reaches at most one distinguishing vendor SDK
-	/// package — guarding against a project accidentally absorbing a second, unrelated vendor integration. A vendor
-	/// integrated over generic HTTP/SMTP rather than a dedicated SDK package legitimately reaches zero.
+	/// package. This guards against a project that takes on a second, unrelated vendor integration. A vendor
+	/// integrated over generic HTTP/SMTP rather than a dedicated SDK package reaches zero.
 	/// </summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -71,7 +71,7 @@ public partial class ProductArchitectureRuleTests
 	/// Verifies that the standalone ServiceNow REST client never reaches an engine product (workflow or dtfx),
 	/// keeping it usable without pulling in either engine. This is a client-specific claim, not a product-level
 	/// one: the servicenow product's own workflow-step and Durable Task projects (<c>ServiceNow.Workflow*</c>,
-	/// <c>ServiceNow.DTFx*</c>) legitimately reach their engine through <see cref="SanctionedEngineTarget"/>.
+	/// <c>ServiceNow.DTFx*</c>) do reach their engine through <see cref="SanctionedEngineTarget"/>.
 	/// </summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

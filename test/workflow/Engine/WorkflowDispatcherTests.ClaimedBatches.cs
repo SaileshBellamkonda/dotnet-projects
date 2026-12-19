@@ -89,7 +89,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task RewindAloneAtTerminalInstance_IsNotDropped()
 	{
-		// The complementary carve-out DR-3 leaves open — the only path that can revive a terminal instance.
+		// The complementary carve-out DR-3 leaves open, the only path that can revive a terminal instance.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowInstanceId instance = new() { InstanceId = "inst-1", ExecutionId = "exec-1" };
 		WorkflowReplayState terminalState = new(

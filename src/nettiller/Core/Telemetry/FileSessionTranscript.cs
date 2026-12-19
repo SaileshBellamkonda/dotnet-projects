@@ -135,7 +135,7 @@ internal sealed class FileSessionTranscript : ISessionTranscript, ISessionTransc
 		try
 		{
 			_entryBuffer.Clear();
-			TranscriptNdjson.WriteEntry(_json, _entryBuffer, entry, _entryCharLimit);
+			TranscriptNdjson.WriteEntry(_json, _entryBuffer, entry, _entryCharLimit, _session.Kind);
 			int length = _entryBuffer.WrittenCount;
 
 			if (_stream is null)

@@ -9,6 +9,8 @@ In the namespace `GoldBull.OpsRotaPlus.Workflow`:
 - `IOpsRotaPlusCoreSteps`: rule, resource and escalation matrix selection.
 - `IOpsRotaPlusEmailNotificationSteps`, `IOpsRotaPlusSmsNotificationSteps`, `IOpsRotaPlusPhoneCallNotificationSteps`,
   `IOpsRotaPlusPushNotificationSteps`, `IOpsRotaPlusSlackNotificationSteps`, `IOpsRotaPlusTeamsNotificationSteps`.
+- `IOpsRotaPlusSmsStatusSteps`: the SMS status lookup, apart from the send steps, because not every SMS vendor can report
+  a status.
 
 The interfaces are plain C# and carry no workflow engine attributes.
 
@@ -24,8 +26,11 @@ dotnet add package GoldBull.OpsRotaPlus.Workflow.Abstractions
 using GoldBull.OpsRotaPlus;
 using GoldBull.OpsRotaPlus.Workflow;
 
-public sealed class SmsSteps(IOpsRotaPlusDataOperations data, IOpsRotaPlusSmsNotificationService sms)
-    : IOpsRotaPlusSmsNotificationSteps
+public sealed class SmsSteps(
+    IOpsRotaPlusDataOperations data,
+    IOpsRotaPlusSmsNotificationService sms,
+    IOpsRotaPlusSmsStatusService smsStatus)
+    : IOpsRotaPlusSmsNotificationSteps, IOpsRotaPlusSmsStatusSteps
 {
     public async Task<string?> SendSmsAsync(Guid userId, string message, CancellationToken cancellationToken = default)
     {
@@ -34,7 +39,7 @@ public sealed class SmsSteps(IOpsRotaPlusDataOperations data, IOpsRotaPlusSmsNot
     }
 
     public Task<SmsStatus> GetSmsStatusAsync(string smsId, CancellationToken cancellationToken = default)
-        => sms.GetSmsStatusAsync(smsId, cancellationToken);
+        => smsStatus.GetSmsStatusAsync(smsId, cancellationToken);
 }
 ```
 

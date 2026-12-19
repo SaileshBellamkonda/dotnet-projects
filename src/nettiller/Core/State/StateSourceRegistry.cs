@@ -23,7 +23,11 @@ namespace GoldBull.NetTiller.Core.State;
 /// (<see cref="NetTillerStateBuilderExtensions.AddStateSource{TSource}"/>) and before any order is set (<see cref="NetTillerStateBuilderExtensions.UpdateStateSourceOrder"/>), and it lists what is registered later. It holds no
 /// state records and calls no source. A source whose name is not valid fails its creation with an <see cref="InvalidOperationException"/> of fixed text.
 /// </para>
+/// <para>
+/// The state-source seam is experimental (diagnostic <c>GBNP0002</c>): the registry may change, or go, in a minor release.
+/// </para>
 /// </remarks>
+[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 public sealed class StateSourceRegistry
 {
 	/// <summary>The fixed text of a source whose name cannot be used.</summary>

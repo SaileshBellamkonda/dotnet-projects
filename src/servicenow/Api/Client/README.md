@@ -47,6 +47,22 @@ await foreach (Dictionary<string, string> incident in tables.QueryAsync<Dictiona
 The default serializer covers dictionaries and the types of this package. For record types of your own, pass your
 `RefitSettings` to the registration.
 
+## Metrics
+
+The clients record on the meter `GoldBull.ServiceNow` (`ServiceNowTelemetry.METER_NAME`). Subscribe to it with
+`AddMeter`.
+
+| Instrument | Type | Tags |
+|---|---|---|
+| `servicenow.api.requests` | counter | `servicenow.method`, `servicenow.outcome` |
+| `servicenow.api.retries` | counter | `servicenow.method` |
+| `servicenow.api.duration` | histogram, ms, retries included | `servicenow.method`, `servicenow.outcome` |
+
+A call counts once in `requests`, however often it was sent; its retries are counted apart in `retries`.
+`servicenow.method` is the client method, such as `GetAsync`, or `other`. `servicenow.outcome` is `success`,
+`client_error` (4xx), `server_error` (5xx), `transport_error` (no response) or `cancelled` (the caller or
+`HttpClient.Timeout` ended the call). The instance, table, record id and URL are never tags.
+
 ## What you also need
 
 - A ServiceNow instance and an account or OAuth client for its REST API.

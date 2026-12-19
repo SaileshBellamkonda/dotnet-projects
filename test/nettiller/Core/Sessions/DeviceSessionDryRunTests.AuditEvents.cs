@@ -168,7 +168,7 @@ public sealed partial class DeviceSessionDryRunTests
 		using ClientRig rig = new(filters: [AuditOf(sink)], time: _time, policies: [policy]);
 
 		// Act
-		_ = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(Target, ["reload"], new ConfigOptions { DryRun = true }, Ct));
+		_ = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(Target, ["reload"], new ConfigOptions { DryRun = true, ErrorPattern = string.Empty }, Ct));
 
 		// Assert
 		AuditEvent auditEvent = Assert.Single(sink.Events);

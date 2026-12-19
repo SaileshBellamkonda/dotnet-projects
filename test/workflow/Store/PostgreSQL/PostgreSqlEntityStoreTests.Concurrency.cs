@@ -28,7 +28,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 			NpgsqlTransaction lockHolderTx = await lockHolder.BeginTransactionAsync(ct).ConfigureAwait(true);
 			await using (lockHolderTx.ConfigureAwait(true))
 			{
-				// Stands in for SP_SEND_MESSAGES's own lock step, which the fix takes before its message insert.
+				// Stands in for SP_SEND_MESSAGES's own lock step, which the procedure takes before its message insert.
 				NpgsqlCommand lockRow = new("SELECT 1 FROM WORKFLOW.INSTANCES WHERE HUB = @HUB AND INSTANCE_ID = @INSTANCE_ID FOR UPDATE", lockHolder, lockHolderTx);
 				await using (lockRow.ConfigureAwait(true))
 				{

@@ -49,15 +49,7 @@ public static class WorkflowApiClientServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(baseAddress);
 
-		return services
-			.AddRefitGeneratedClient<IWorkflowApiClient>(WorkflowApiClientFactory.CreateSettings())
-			.AddWorkflowApiRequestTimeout()
-			.RemoveAllLoggers()
-			.ConfigureHttpClient(client =>
-			{
-				client.BaseAddress = baseAddress;
-				configureClient?.Invoke(client);
-			});
+		return Configure(services.AddRefitGeneratedClient<IWorkflowApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
 	}
 
 	/// <summary>
@@ -82,15 +74,7 @@ public static class WorkflowApiClientServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(baseAddress);
 
-		return services
-			.AddRefitGeneratedClient<IWorkflowAdminApiClient>(WorkflowApiClientFactory.CreateSettings())
-			.AddWorkflowApiRequestTimeout()
-			.RemoveAllLoggers()
-			.ConfigureHttpClient(client =>
-			{
-				client.BaseAddress = baseAddress;
-				configureClient?.Invoke(client);
-			});
+		return Configure(services.AddRefitGeneratedClient<IWorkflowAdminApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
 	}
 
 	/// <summary>
@@ -115,8 +99,16 @@ public static class WorkflowApiClientServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(baseAddress);
 
-		return services
-			.AddRefitGeneratedClient<IWorkflowApprovalApiClient>(WorkflowApiClientFactory.CreateSettings())
+		return Configure(services.AddRefitGeneratedClient<IWorkflowApprovalApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
+	}
+
+	/// <summary>Applies what every client of the workflow API shares: the request timeout, no request logging, and the address.</summary>
+	/// <param name="builder">The builder of the client.</param>
+	/// <param name="baseAddress">The address of the API.</param>
+	/// <param name="configureClient">Further configuration of the <see cref="HttpClient"/>, or <see langword="null"/>.</param>
+	/// <returns>The builder.</returns>
+	private static IHttpClientBuilder Configure(IHttpClientBuilder builder, Uri baseAddress, Action<HttpClient>? configureClient)
+		=> builder
 			.AddWorkflowApiRequestTimeout()
 			.RemoveAllLoggers()
 			.ConfigureHttpClient(client =>
@@ -124,5 +116,4 @@ public static class WorkflowApiClientServiceCollectionExtensions
 				client.BaseAddress = baseAddress;
 				configureClient?.Invoke(client);
 			});
-	}
 }

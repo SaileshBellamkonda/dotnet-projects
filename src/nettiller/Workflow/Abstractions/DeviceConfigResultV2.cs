@@ -46,7 +46,9 @@ public sealed record DeviceConfigResultV2(
 	/// <see cref="RollbackError"/> say how they ended. <see langword="false"/> when there was no rollback, or none was needed, or none
 	/// was run because no configuration line had been sent when the failure happened, or because the device is known to hold none of the lines it accepted
 	/// (<see cref="RetainedLineCount"/> of <c>0</c>): there is nothing to undo, and inverse lines would act on configuration the change never touched, so none are
-	/// sent, and <see cref="RolledBack"/> and <see cref="RollbackError"/> stay at their defaults.
+	/// sent, and <see cref="RolledBack"/> and <see cref="RollbackError"/> stay at their defaults. Also <see langword="false"/> on a shared candidate (Junos, PAN-OS) when a push that commits fails before any commit of it is known to have succeeded
+	/// and no discard of its lines is confirmed (a read timeout, a lost prompt, a closed connection, a refusal of the write gate, an automatic rollback that did not apply to the send, or a discard that was not
+	/// confirmed): the inverse lines are not sent, the lines may stay pending in the candidate, and <see cref="Rollback"/> is <see cref="NetTillerRollbackOutcome.Unknown"/>.
 	/// </value>
 	/// <remarks>Added to the contract after its first release; a worker that predates it leaves it <see langword="false"/>.</remarks>
 	public bool RollbackAttempted { get; init; }

@@ -60,6 +60,15 @@ internal sealed class OpsRotaPlusSlackNotificationService(
 		ArgumentException.ThrowIfNullOrWhiteSpace(channelId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.SLACK,
+			OpsRotaPlusTelemetry.Providers.SLACK,
+			() => SendSlackMessageCoreAsync(channelId, message, cancellationToken),
+			static sent => sent).ConfigureAwait(false);
+	}
+
+	private async Task<bool> SendSlackMessageCoreAsync(string channelId, string message, CancellationToken cancellationToken)
+	{
 		try
 		{
 			JsonObject requestBody = new()

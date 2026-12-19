@@ -91,6 +91,12 @@ public abstract class OrchestrationBase<TInput, TResult, TEvent, TStatus> : Task
 	/// </remarks>
 	protected EOrchestrationContext? Context { get; private set; }
 
+	// The events that arrived and no wait has taken yet, and the waits that no event has ended yet, both by event name.
+	// A replay builds them again from the history, in the same order.
+	private readonly Dictionary<string, Queue<string>> _receivedEvents = new(StringComparer.Ordinal);
+
+	private readonly Dictionary<string, List<TaskCompletionSource<string>>> _eventWaits = new(StringComparer.Ordinal);
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OrchestrationBase{TInput, TResult, TEvent, TStatus}"/> class.
 	/// </summary>
@@ -146,6 +152,125 @@ public abstract class OrchestrationBase<TInput, TResult, TEvent, TStatus> : Task
 		Context = new EOrchestrationContext(context);
 		// Delegate orchestration logic to derived class implementation
 		return ExecuteAsync(Context, input);
+	}
+
+	/// <summary>
+	/// Takes an external event of the instance: keeps it for <see cref="WaitForExternalEventAsync(string, TimeSpan)"/> and hands it to <c>OnEvent</c>.
+	/// </summary>
+	/// <param name="context">The orchestration context.</param>
+	/// <param name="name">The name of the event.</param>
+	/// <param name="input">The serialized payload.</param>
+	/// <remarks>
+	/// <para>
+	/// When the event type is <see cref="string"/>, a payload that is a JSON object or array cannot be an event of that type: it is
+	/// kept for a wait and not handed to <c>OnEvent</c>.
+	/// </para>
+	/// </remarks>
+	public override void RaiseEvent(OrchestrationContext context, string name, string input)
+	{
+		Keep(name, input);
+
+		if (typeof(TEvent) != typeof(string) || input is not ['{' or '[', ..])
+		{
+			base.RaiseEvent(context, name, input);
+		}
+	}
+
+	/// <summary>
+	/// Waits for an external event of this instance, for at most a given time.
+	/// </summary>
+	/// <param name="eventName">The name of the event, compared ordinally.</param>
+	/// <param name="timeout">The longest time to wait, more than zero.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns whether the event arrived, and its serialized payload.</returns>
+	/// <exception cref="ArgumentException"><paramref name="eventName"/> is <see langword="null"/> or blank.</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is not more than zero.</exception>
+	/// <exception cref="InvalidOperationException">The method is called outside <see cref="ExecuteAsync(EOrchestrationContext, TInput)"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// An event that arrived before the call is returned at once, and each event ends one wait, in the order of arrival. Otherwise
+	/// a durable timer runs against the event, and is cancelled when the event wins. The method is safe to replay. Await it in the
+	/// orchestration body with <c>ConfigureAwait(true)</c>, as every await there.
+	/// </para>
+	/// </remarks>
+	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "An orchestration awaits only durable tasks, and Cancel completes synchronously: it only cancels the durable timer.")]
+	protected async Task<ExternalEventWait> WaitForExternalEventAsync(string eventName, TimeSpan timeout)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(eventName);
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
+		EOrchestrationContext context = Context ?? throw new InvalidOperationException("An external event can only be awaited while the orchestration runs.");
+
+		if (_receivedEvents.TryGetValue(eventName, out Queue<string>? received) && received.TryDequeue(out string? early))
+		{
+			return new ExternalEventWait(true, early);
+		}
+
+		// Default-constructed on purpose: the continuation runs on the orchestration's own context when the event is delivered.
+		TaskCompletionSource<string> wait = new();
+		if (!_eventWaits.TryGetValue(eventName, out List<TaskCompletionSource<string>>? waits))
+		{
+			_eventWaits.Add(eventName, waits = []);
+		}
+
+		waits.Add(wait);
+
+		using CancellationTokenSource cancelTimer = new();
+		Task<bool> timer = context.BaseContext.CreateTimer(context.CurrentUtcDateTime + timeout, true, cancelTimer.Token);
+		_ = await Task.WhenAny(wait.Task, timer).ConfigureAwait(true);
+
+		if (!wait.Task.IsCompleted)
+		{
+			// An event that arrives from now on is for the next wait.
+			_ = waits.Remove(wait);
+			return new ExternalEventWait(false, null);
+		}
+
+		// Cancel, not CancelAsync: an orchestration awaits only durable tasks.
+		cancelTimer.Cancel();
+		return new ExternalEventWait(true, await wait.Task.ConfigureAwait(true));
+	}
+
+	/// <summary>
+	/// Waits for an external event of this instance, for at most a given time, and deserializes its payload.
+	/// </summary>
+	/// <typeparam name="T">The type of the payload.</typeparam>
+	/// <param name="eventName">The name of the event, compared ordinally.</param>
+	/// <param name="timeout">The longest time to wait, more than zero.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns whether the event arrived, and its payload read with the data converter of the orchestration.</returns>
+	/// <exception cref="ArgumentException"><paramref name="eventName"/> is <see langword="null"/> or blank.</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is not more than zero.</exception>
+	/// <exception cref="InvalidOperationException">The method is called outside <see cref="ExecuteAsync(EOrchestrationContext, TInput)"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// The wait is that of <see cref="WaitForExternalEventAsync(string, TimeSpan)"/>. A payload that cannot be read as
+	/// <typeparamref name="T"/> throws the exception of the converter.
+	/// </para>
+	/// </remarks>
+	protected async Task<ExternalEventWait<T>> WaitForExternalEventAsync<T>(string eventName, TimeSpan timeout)
+	{
+		ExternalEventWait wait = await WaitForExternalEventAsync(eventName, timeout).ConfigureAwait(true);
+
+		return wait.Received
+			? new ExternalEventWait<T>(true, _dataConverter.Deserialize<T>(wait.Payload))
+			: new ExternalEventWait<T>(false, default);
+	}
+
+	// Gives an event to the oldest wait for its name, or keeps it for the next one.
+	private void Keep(string name, string input)
+	{
+		if (_eventWaits.TryGetValue(name, out List<TaskCompletionSource<string>>? waits) && waits.Count > 0)
+		{
+			TaskCompletionSource<string> wait = waits[0];
+			waits.RemoveAt(0);
+			_ = wait.TrySetResult(input);
+			return;
+		}
+
+		if (!_receivedEvents.TryGetValue(name, out Queue<string>? received))
+		{
+			_receivedEvents.Add(name, received = new());
+		}
+
+		received.Enqueue(input);
 	}
 
 	/// <summary>

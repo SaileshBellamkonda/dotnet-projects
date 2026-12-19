@@ -18,6 +18,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// text into a log store. This class is the one place that decides what is safe, with an allow-list instead of a list of known offenders: it trusts the message of an exception only when the exception is a
 /// <see cref="NetTillerException"/> of this assembly, whose messages are fixed text by contract, and it reports every other exception by its type name alone (a socket failure also by its error code, an enumeration and not
 /// text). It does not know any SSH type and does not need to; the plugins that talk to a library wrap its exceptions in the exceptions of this assembly and attach a stand-in without text as the inner exception.
+/// Because the message of an exception of this assembly is trusted as it is, a protocol package that throws one from a typed operation builds the message from fixed text, or from text that it has scrubbed of secrets; a
+/// payload is never part of a message. The client and the operation runner mask the secrets of the credential domain and of the call in such a message as well, before they keep it.
 /// </para>
 /// <para>
 /// <see cref="Describe"/> answers with a <see cref="DeviceFailureDiagnostic"/> for logs, span attributes and reports. <see cref="ForLog"/> answers with an exception for the code that still has to hand an exception to a
@@ -55,7 +57,14 @@ public static class DeviceExceptionSanitizer
 	/// the message of that failure when it is a type of this assembly.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The sanitizer runs while another failure is being reported: a hostile exception whose properties throw must not replace it.")]
-	public static DeviceFailureDiagnostic Describe(Exception exception, IFailureClassifier? classifier = null)
+	public static DeviceFailureDiagnostic Describe(Exception exception, IFailureClassifier? classifier = null) => DescribeMasked(exception, classifier, mask: null);
+
+	/// <summary>Describes a failure as <see cref="Describe"/> does, with the secrets masked in the message that it keeps.</summary>
+	/// <param name="exception">The failure.</param>
+	/// <param name="classifier">The classifiers of failures of the container, or <see langword="null"/> for none.</param>
+	/// <param name="mask">What masks the secrets of the call in the message, asked only when there is a message to keep, or <see langword="null"/> for none. When it fails, no message is kept.</param>
+	/// <returns>The description.</returns>
+	internal static DeviceFailureDiagnostic DescribeMasked(Exception exception, IFailureClassifier? classifier, Func<string, string>? mask)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
 
@@ -111,7 +120,7 @@ public static class DeviceExceptionSanitizer
 			FailureKind = source?.FailureKind ?? foreign?.Kind ?? NetTillerFailureKind.Unknown,
 			IsRetriable = source?.IsRetriable ?? foreign?.IsRetriable ?? false,
 			StateImpact = source?.DeviceStateImpact ?? foreign?.Impact ?? DeviceStateImpact.Unknown,
-			Message = source is not null && IsOwnType(source) ? BoundedMessage(source) : null,
+			Message = source is not null && IsOwnType(source) ? BoundedMessage(source, mask) : null,
 		};
 	}
 
@@ -241,12 +250,13 @@ public static class DeviceExceptionSanitizer
 
 	/// <summary>Reads the message of an exception of this assembly as one bounded line.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The sanitizer runs while another failure is being reported: a hostile exception whose properties throw must not replace it.")]
-	private static string? BoundedMessage(NetTillerException exception)
+	private static string? BoundedMessage(NetTillerException exception, Func<string, string>? mask)
 	{
 		string message;
 		try
 		{
-			message = exception.Message;
+			// Masked before it is shortened: a secret that the cut runs through would no longer be found.
+			message = mask is null ? exception.Message : mask(exception.Message);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{

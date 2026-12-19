@@ -10,8 +10,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Format.</b> The reader accepts version 1 of the transcript format (<see cref="SCHEMA"/>): a header line, one event line per entry, and for a transcript that reached its size limit the end marker as the last line.
-/// The format is closed: a field, a value or a schema it does not define is refused, because a change to the format is a new version. Both line feed and carriage return plus line feed end a line, so a transcript
+/// <b>Format.</b> The reader accepts versions 1 (<see cref="SCHEMA"/>) and 2 of the transcript format (the second is experimental and is for sessions of typed messages): a header line, one event line per entry, and for a
+/// transcript that reached its size limit the end marker as the last line. The format is closed: a field, a value or a schema it does not define is refused, because a change to the format is a new version. Both line feed and carriage return plus line feed end a line, so a transcript
 /// that a checkout converted to the line ends of the platform reads like the file that was written. A text that the writer left out reads as <see langword="null"/>; a text that the writer cut records its original length
 /// in <see cref="TranscriptEntry.OriginalLength"/>.
 /// </para>
@@ -36,8 +36,18 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// <seealso cref="TranscriptStreamReader"/>
 public static class TranscriptReader
 {
-	/// <summary>The schema identifier that the header of every transcript file of this format version carries.</summary>
+	/// <summary>The schema identifier that the header of a transcript file of a command-line session carries.</summary>
 	public const string SCHEMA = "goldbull.nettiller.transcript/1";
+
+	/// <summary>
+	/// The schema of a transcript of typed messages: schema <see cref="SCHEMA"/> with the kind <c>rpc</c> and the event fields <c>c</c> (correlation) and <c>o</c> (operation name).
+	/// </summary>
+	/// <remarks>
+	/// <para>A <c>/1</c> header has the kind <c>cli</c> and its events have neither field. A <c>/2</c> header has the kind <c>rpc</c>, whose events can have both, or <c>cli</c>, whose events have neither. Everything else is refused.</para>
+	/// </remarks>
+	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants are UPPER_SNAKE_CASE in this repository.")]
+	public const string SCHEMA_V2 = "goldbull.nettiller.transcript/2";
 
 	private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 

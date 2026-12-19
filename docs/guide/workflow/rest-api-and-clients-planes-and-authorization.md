@@ -109,8 +109,33 @@ was issued for, and a stored value copied to another hub does not verify.
 
 Validating a presented key costs about 1.4 µs in the API host and one indexed lookup in the database; nothing is
 cached, so a revocation takes effect on the next request. A key configured in `Authentication:ApiKeys` is compared in
-memory and costs the database nothing. The API does not limit the rate of attempts; do that in front of it or with
-`UseRateLimiter`.
+memory and costs the database nothing.
+
+**Failed keys are throttled.** The API counts the presented keys that matched no configured and no registered key, per
+client address and per key prefix, and answers a blocked caller with `429 Too Many Requests` and a `Retry-After`
+header in whole seconds. The 429 body is the problem details of the status-code pages. The settings are the keys of
+`WorkflowApi:Authentication:ApiKeyFailureThrottle`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | `false` switches the throttle off, for a host that limits elsewhere |
+| `MaxFailuresPerAddress` | 10 | Failures of one client address in the window (an IPv6 address counts as its /64 prefix) |
+| `MaxFailuresPerKeyPrefix` | 50 | Failures with one key prefix in the window, for every address |
+| `Window` | 1 minute | The sliding window, above zero and at most one hour |
+| `KeyPrefixLength` | 16 | Leading characters of a key that name it for the per-prefix count: the `wfk_` prefix and the 12-character public id, none of the secret |
+| `MaxTrackedEntries` | 10000 | Counters held in memory; the expired ones are dropped first, then the least recently updated |
+
+A key that matched is never counted, and a request with no `X-API-Key` header, or a blank one, is never throttled. A
+setting that is not valid stops the host at start and names the key. The counters live in the memory of one process, and the
+throttle never stores or logs a character of a presented key. `UseRateLimiter` in front of the host still suits a limit on
+all requests.
+
+- ⚠️ **A blocked caller is refused even with a valid key**, a configured static key included, until the window passes.
+- ⚠️ **An address shared by many callers shares its limit.** Behind a reverse proxy the host must call
+  `UseForwardedHeaders` with the trusted `KnownProxies` or `KnownNetworks`, or every caller looks like the proxy and
+  they all share one limit.
+- 🔒 A person who knows the public id of a key (the key list shows it) can make that key answer 429 for one window by
+  presenting wrong keys with its prefix. They can never read or use the key.
 
 **The pepper is required.** Set `PostgreSqlApiKeyStoreOptions.Pepper` through `AddPostgreSqlApiKeyStore` (the sample
 host binds the section `ApiKeyStore`, so `ApiKeyStore:Pepper`, or the environment variable `ApiKeyStore__Pepper`) to at
@@ -173,14 +198,14 @@ Authorization is **fine-grained per operation**, not a coarse role model:
 `WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares eighteen named policies:
 `workflow.discovery.read`, `workflow.hubs.list`, `workflow.workflows.{list,read,create,control,raiseEvent,purge}`,
 `workflow.logs.read`, `workflow.entities.{read,clean,control,signal}`, `workflow.workers.read`,
-`workflow.approvals.{read,decide}`, plus the two coarse plane-level policies `workflow.store` and
-`workflow.admin`, one per route group above (control-plane policies fine-grained per operation, the store and
-admin planes each a single policy since their caller is a worker's or provisioner's credential, not a varying
-human/service scope), each requiring a scope claim of the same name. `EndpointPolicyCoverageTests` enumerates
+`workflow.approvals.{read,decide}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
+per route group above. Each requires a scope claim of the same name. Control-plane policies are fine-grained per
+operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
+credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates
 every mapped endpoint and asserts it carries a policy, since the cost of fine-grained policies is that a new
 endpoint which forgets one would otherwise ship unprotected silently.
 
-Two server-side authentication handlers are actually implemented, selected per request by a policy scheme
+Two server-side authentication handlers are implemented, selected per request by a policy scheme
 (`WorkflowApiSecurityExtensions.AddWorkflowApiSecurity`,
 `src/workflow/Api/Security/WorkflowApiSecurityExtensions.cs`):
 

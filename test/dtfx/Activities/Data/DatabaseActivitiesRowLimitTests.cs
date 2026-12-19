@@ -56,14 +56,34 @@ public sealed class DatabaseActivitiesRowLimitTests
 	public async Task ExecuteQuery_WithoutALimit_ReturnsEveryRow()
 	{
 		// Arrange
-		using DatabaseTestHost host = new();
-		ReturnRows(host, 5000);
+		using DatabaseTestHost host = new(static options => options.MaxRows = null);
+		ReturnRows(host, 10_001);
 
 		// Act
 		ActivityResponse<JArray> response = await host.Activities.ExecuteQueryV2Async("SELECT name FROM t");
 
 		// Assert
-		Assert.Equal(5000, response.Data!.Count);
+		Assert.Equal(10_001, response.Data!.Count);
+	}
+
+	/// <summary>
+	/// Verifies that 10000 rows is the most a query returns when the host sets no limit of its own.
+	/// </summary>
+	[Fact]
+	public async Task ExecuteQuery_UnderTheDefaultLimit_ReturnsTenThousandRows_AndRefusesOneMore()
+	{
+		// Arrange
+		using DatabaseTestHost host = new();
+		ReturnRows(host, DatabaseOptions.DEFAULT_MAX_ROWS);
+
+		// Act
+		ActivityResponse<JArray> response = await host.Activities.ExecuteQueryV2Async("SELECT name FROM t");
+		ReturnRows(host, DatabaseOptions.DEFAULT_MAX_ROWS + 1);
+		DurableTaskFailureException exception = await Assert.ThrowsAsync<DurableTaskFailureException>(() => host.Activities.ExecuteQueryV2Async("SELECT name FROM t"));
+
+		// Assert
+		Assert.Equal(10_000, response.Data!.Count);
+		Assert.Equal("The query returned more rows than DatabaseOptions.MaxRows (10000).", exception.Message);
 	}
 
 	/// <summary>

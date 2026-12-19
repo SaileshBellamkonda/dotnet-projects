@@ -1,0 +1,10 @@
+{
+  "values": {
+    "ValuesKey": "ValuesValue"
+  },
+  "listValues": {
+    "ListValuesKey": [
+      "ListValuesValue"
+    ]
+  }
+}

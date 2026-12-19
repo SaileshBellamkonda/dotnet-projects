@@ -73,7 +73,7 @@ public sealed partial class NetTillerClientTests : IDisposable
 		CapturingLogger logger = new();
 
 		DeviceDriverRegistry drivers = registry ?? AllDrivers.Registry;
-		NetTillerClient client = new(options, serviceKey: null, drivers, factory ?? scriptedFarm.Factory, leases, telemetry, _time, new SignatureDeviceTypeDetector(drivers, _time), HostNormalizer.Instance, SingleAttemptConnectRetryPolicy.Instance, filters: null, logger, parser, provider, transport: TransportDescriptor.ForSshLike());
+		NetTillerClient client = new(options, serviceKey: null, drivers, factory ?? scriptedFarm.Factory, leases, new IdleSessionRegistry(), telemetry, _time, new SignatureDeviceTypeDetector(drivers, _time), HostNormalizer.Instance, SingleAttemptConnectRetryPolicy.Instance, filters: null, logger, parser, provider, transport: TransportDescriptor.ForSshLike());
 		_disposables.Add(client);
 		return new Harness(client, scriptedFarm, options, leases, logger, recorder, _time);
 	}

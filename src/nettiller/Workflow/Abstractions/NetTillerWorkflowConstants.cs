@@ -158,6 +158,13 @@ public static class NetTillerWorkflowConstants
 	/// </summary>
 	public const int MAX_FLEET_TARGETS = 500;
 
+	/// <summary>
+	/// The largest number of devices a fleet backup accepts when it asks for the configuration text (<c>IncludeText</c>). The text of every device is part of the fleet's progress, which
+	/// travels through every <c>ContinueAsNew</c>, and one configuration can be as large as the worker's configuration limit, so a larger list fails the workflow before anything is
+	/// scheduled. A backup that returns hashes only is bounded by <see cref="MAX_FLEET_TARGETS"/> alone.
+	/// </summary>
+	public const int MAX_FLEET_TEXT_TARGETS = 25;
+
 	/// <summary>The default number of devices a fleet workflow processes concurrently (one wave).</summary>
 	public const int DEFAULT_MAX_PARALLEL = 10;
 

@@ -10,8 +10,7 @@ public partial interface IOpsRotaPlusDataOperations
 	#region EscalationMatrix
 
 	/// <summary>
-	/// Retrieves an escalation matrix entity by its unique identifier for robust escalation management and cross-system operations.
-	/// Enables precise escalation matrix lookup using system-assigned GUIDs.
+	/// Retrieves an escalation matrix entity by its unique identifier.
 	/// </summary>
 	/// <param name="id">The escalation matrix’s unique <see cref="Guid"/> identifier for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -35,7 +34,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<EscalationMatrix?> GetEscalationMatrixByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active escalation matrix entities for robust escalation management and efficient querying.
+	/// Retrieves all active escalation matrix entities.
 	/// Enables bulk operations and cross-system lookups using system-assigned GUIDs.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -58,8 +57,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<IReadOnlyList<EscalationMatrix>> GetActiveEscalationMatricesAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all escalation matrix entities for a given assignment group for robust escalation management and efficient querying.
-	/// Enables bulk matrix retrieval using system-assigned GUIDs.
+	/// Retrieves all escalation matrix entities for a given assignment group.
 	/// </summary>
 	/// <param name="assignmentGroupId">The assignment group’s unique <see cref="Guid"/> identifier for matrix lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -83,8 +81,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<IReadOnlyList<EscalationMatrix>> GetEscalationMatricesByAssignmentGroupIdAsync(Guid assignmentGroupId, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves the first level escalation matrix for a given assignment group for robust escalation management and efficient querying.
-	/// Enables precise retrieval of the initial escalation step using system-assigned GUIDs.
+	/// Retrieves the first level escalation matrix for a given assignment group.
 	/// </summary>
 	/// <param name="assignmentGroupId">The assignment group’s unique <see cref="Guid"/> identifier for matrix lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -108,7 +105,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves the next level escalation matrix for a given assignment group and current escalation level.
-	/// Enables stepwise escalation management by querying the next escalation step using system-assigned GUIDs and escalation levels.
 	/// </summary>
 	/// <param name="assignmentGroupId">The assignment group’s unique <see cref="Guid"/> identifier for escalation lookup.</param>
 	/// <param name="currentLevel">The current escalation <see cref="int"/> level for determining the next step.</param>
@@ -133,7 +129,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new escalation matrix entity in the system and returns the assigned unique identifier.
-	/// Enables robust escalation onboarding with strict validation of required fields.
 	/// </summary>
 	/// <param name="escalationMatrix">The <see cref="EscalationMatrixCreateRequest"/> containing escalation matrix details for creation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -157,7 +152,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing escalation matrix entity in the system with new information.
-	/// Enables robust escalation management and ensures strict validation of updated fields.
 	/// </summary>
 	/// <param name="escalationMatrix">The <see cref="EscalationMatrixUpdateRequest"/> containing updated escalation matrix details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -183,7 +177,7 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deactivates an escalation matrix entity in the system by its unique identifier.
-	/// Enables robust escalation lifecycle management by marking the matrix as inactive without permanent deletion.
+	/// The matrix is marked inactive, not deleted.
 	/// </summary>
 	/// <param name="id">The escalation matrix’s unique <see cref="Guid"/> identifier for deactivation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -208,7 +202,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deletes an escalation matrix entity from the system by its unique identifier.
-	/// Enables robust escalation lifecycle management by permanently removing the escalation matrix record.
 	/// </summary>
 	/// <param name="id">The escalation matrix’s unique <see cref="Guid"/> identifier for deletion.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

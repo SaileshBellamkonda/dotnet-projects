@@ -13,26 +13,19 @@ namespace GoldBull.NetTiller.Core;
 
 internal sealed partial class NetTillerClient
 {
-	/// <summary>Takes the slots of a call, closing the idle pooled sessions of the device first when a call that never uses the pool is refused because they hold the slots.</summary>
+	/// <summary>Takes the slots of a call, closing idle pooled connections that hold slots of the device when the slots are not free.</summary>
 	/// <param name="kind">The kind of the call.</param>
 	/// <param name="device">The device the call is for.</param>
 	/// <param name="slots">How many slots the call needs.</param>
 	/// <param name="leaseTtl">How long the lease lasts without renewal, or <see langword="null"/> for the default.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the slots and for the closes. Cancelling it ends the wait at once and leaves the closes to finish on their own, each bounded by <see cref="NetTillerOptions.SessionCloseTimeout"/>.</param>
 	/// <returns>A task that returns the lease.</returns>
-	/// <exception cref="DeviceBusyException">No slot became free within <see cref="NetTillerOptions.SessionAcquireTimeout"/>, after the idle pooled sessions of the device were closed when there were any.</exception>
+	/// <exception cref="DeviceBusyException">No slot became free within <see cref="NetTillerOptions.SessionAcquireTimeout"/>, after the idle connections that held slots of the device were closed when there were any.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
 	/// <remarks>
 	/// <para>
-	/// <b>Policy.</b> A call of a kind that takes part in the pool (<see cref="IsPoolable"/>), and a call for a device without an idle pooled session, take the slots as they always did. Otherwise the client first asks without
-	/// waiting. If the slots are free it takes them and closes nothing. If it is refused, an idle pooled session of the device may hold the slots, so the client closes the idle pooled sessions of the device, whatever their
-	/// credentials, and asks once more with the usual wait. A session that a pooled call is using is not idle and is never closed; neither are the idle sessions of another device. The sessions are closed through the pool
-	/// (<see cref="SessionPoolEviction.DeviceSlot"/>), so the pool instruments and the log of the pool report each close once. This is the policy the pool applies to its own calls when they find no usable session.
-	/// </para>
-	/// <para>
-	/// <b>Why ask first, without waiting.</b> Asking with the usual wait and closing the idle sessions only after a refusal would work, but it would make every such call wait up to
-	/// <see cref="NetTillerOptions.SessionAcquireTimeout"/> for a slot that an idle session never gives up, and the refusal would count as a busy rejection in the lease check of the health. Closing the idle sessions before
-	/// every such call, with no question asked, would close sessions that a free slot makes unnecessary. The question is marked as a probe (<see cref="DeviceLeaseRequest.IsProbe"/>), which the health counters do not count.
+	/// <b>Idle connections.</b> The claim goes through the registry of the container (<see cref="IdleSessionRegistry.ClaimAsync"/>), so when the device is full it closes the idle sessions of the session pool of this client and of every other
+	/// client, whatever their credentials, and the idle endpoint connections that share the slots. A connection that a call is using is not idle and is never closed. Connections of another device are not closed either.
 	/// </para>
 	/// <para>
 	/// <b>Failure policy.</b> The request asks its coordinator what to do when a lease store behind it cannot be reached (<see cref="FailurePolicyOf"/>): a call that only reads continues under the limit of the local process, and every
@@ -40,7 +33,7 @@ internal sealed partial class NetTillerClient
 	/// </para>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
 	/// </remarks>
-	private async ValueTask<DeviceLease> AcquireLeaseAsync(DeviceOperationKind kind, ResolvedDevice device, int slots, TimeSpan? leaseTtl, CancellationToken cancellationToken)
+	private ValueTask<DeviceLease> AcquireLeaseAsync(DeviceOperationKind kind, ResolvedDevice device, int slots, TimeSpan? leaseTtl, CancellationToken cancellationToken)
 	{
 		DeviceLeaseRequest request = new()
 		{
@@ -52,19 +45,7 @@ internal sealed partial class NetTillerClient
 			FailurePolicy = FailurePolicyOf(kind),
 		};
 
-		if (_pool is not null && !IsPoolable(kind) && _pool.HasIdleSessionsOf(device.Identity))
-		{
-			try
-			{
-				return await _leases.AcquireAsync(request with { WaitTimeout = TimeSpan.Zero, IsProbe = true }, cancellationToken).ConfigureAwait(false);
-			}
-			catch (DeviceBusyException)
-			{
-				await _pool.CloseIdleSessionsOfAsync(device.Identity).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
-			}
-		}
-
-		return await _leases.AcquireAsync(request, cancellationToken).ConfigureAwait(false);
+		return _idleSessions.ClaimAsync(_leases, request, cancellationToken);
 	}
 
 	/// <summary>Gets what a lease coordinator that keeps its leases in a store does when the store cannot be reached: the
@@ -174,7 +155,7 @@ internal sealed partial class NetTillerClient
 		}
 		catch (Exception ex)
 		{
-			scope?.Failed(ex, _failureClassifier);
+			scope?.Failed(ex, _failureClassifier, context.FailureSecrets);
 			if (lease is not null)
 			{
 				await lease.DisposeAsync().ConfigureAwait(false);

@@ -360,9 +360,10 @@ orchestration](orchestrations-port-down-and-planners.md#the-port-down-orchestrat
 - **A rejected line** returns `ErrorDetected = true`, with `ErrorLine`, or is raised as `[NT:ConfigRejected]` when
   `OnErrorRaiseException` is set. Without a request `ErrorPattern`, Core applies the default pattern of the platform
   where it has one ([section 7](../07a-driver-catalogue.md#7-driver-catalogue)); `NoDefaultErrorPattern` turns that off, and the
-  flag applies to the in-session rollback too. A change on a platform without a default pattern (`linux`, `generic`,
-  `generic_termserver`, `terminal_server`; [section 4.2](../04a-client-and-sessions.md#42-command-options-and-results)) detects a
-  rejection only through the request's own `ErrorPattern`. `DiscardCandidateOnError` needs a pattern of the request:
+  flag applies to the in-session rollback too. A change with lines on a platform without a default pattern (`linux`, `generic`,
+  `generic_termserver`, `terminal_server`; [section 4.2](../04a-client-and-sessions.md#42-command-options-and-results)) that has
+  neither its own `ErrorPattern` nor `NoDefaultErrorPattern` is refused as `[NT:Unsupported]` before a line is sent;
+  with `NoDefaultErrorPattern` and no pattern, no rejection is detected. `DiscardCandidateOnError` needs a pattern of the request:
   the worker does not fall back to the default for a discard.
 - **`Committed` and `Saved`** report what happened. `SaveAfter` saves in the same session.
 - **`RequireSaveSupport`** (`bool`, default `false`) is for a caller that saves in a later call. A send that commits
@@ -425,10 +426,20 @@ when it is exactly the built-in redaction of that line and of no other line sent
 step was refused, so no rollback runs and the device may hold part of the change (a private candidate that was not
 committed holds nothing either way). Core refuses a configuration line that holds `<redacted>` before anything is sent.
 
-**Junos and PAN-OS.** A request with `RollbackCommands` turns the automatic rollback off, and the lines of a push that
-commits are sent **and committed**; a refused or unconfirmed commit of them is `Unknown`. With
-`DiscardCandidateOnError` the discard stays and no rollback line is sent. A request without `RollbackCommands` is
-discarded by the driver. The conditions, the ways to turn it off and the risks are in
+**Junos and PAN-OS.** The automatic rollback stays on when the request has `RollbackCommands`. A push that fails before
+any commit of it is known to have succeeded never sends or commits the inverse lines. Core discards the candidate only
+after a rejected line, a line the write gate refuses or a refused commit, and only when the automatic rollback applies
+(on for the driver, no `StayInConfigMode`, no commit line, a clean candidate). After a confirmed discard for a rejected
+line or a refused commit the rollback is `NotNeeded`. Otherwise the lines may stay pending and the outcome is `Unknown`
+with `RollbackAttempted = false`: read the candidate and discard it. This covers a read timeout, a lost prompt, a closed
+connection, a cancellation, a condition not met, a discard not confirmed, and a write-gate refusal (of which the
+activity learns no discard). The lines are sent **and committed** only after a commit that succeeded; a refused or
+unconfirmed commit of them is `Unknown`. When the device accepted a `commit` line in the middle of the pushed lines and
+the push then fails, nothing is rolled back, because the inverse lines are written for the whole change. The lines
+before that commit stay live and the outcome is `Unknown` with `RollbackAttempted = false`. Read the running and the candidate
+configuration. A `commit` line as the last pushed line keeps the rules above. With `DiscardCandidateOnError` the discard stays and
+no rollback line is sent. A request without `RollbackCommands` on an unclean candidate keeps the generic partial text.
+A commit whose outcome is unknown bypasses the in-session rollback. This is verified by scripted tests only. The conditions, the ways to turn it off and the risks are in
 [section 8.5](../08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os).
 
 On every other commit-model platform the rollback lines are sent without a commit, on purpose (after a rejected line
@@ -471,9 +482,11 @@ the Core client as a failure and is closed at once instead of logging out gracef
 - **Config/Get** reads through the client, then scrubs the configured secrets and caps the text (`MaxConfigLength`).
   `DeviceConfigSnapshotV2` has `Text`, `Sha256` (the 64-character upper-case hexadecimal hash that the client computed
   over the normalized, **unredacted** text), `Source` (`DeviceConfigSource.Running` or `Startup`), `Redacted`,
-  `Truncated`, `Length` (before the cap) and `Duration`. The hash always covers the full configuration and is the plain
-  hash: the keyed hash of [section 4.3](../04a-client-and-sessions.md#43-configuration-snapshots) is not reachable through this
-  activity. A blank reply, or one that reads as a rejection, is `[NT:ConfigRejected]`, never a snapshot, so a backup
+  `Truncated`, `Length` (before the cap), `Duration` and `KeyedHash`. The hash always covers the full configuration. It
+  is the plain hash unless the request sets `KeyedHash`: then the activity asks the client for the keyed hash of
+  [section 4.3](../04a-client-and-sessions.md#43-configuration-snapshots) with the `ConfigHashKey` option of the worker and
+  `KeyedHash` of the snapshot is `true`. A worker without a usable key refuses such a request with `[NT:Unsupported]`
+  before a connection is opened. A blank reply, or one that reads as a rejection, is `[NT:ConfigRejected]`, never a snapshot, so a backup
   never records an error message as the configuration; the same holds for a configuration whose redaction does not
   settle. A source that the platform has no command for is `[NT:Unsupported]` before a connection is opened.
 - **Config/Save** saves the running configuration (a save-only call: no lines, no configuration mode). A platform with no

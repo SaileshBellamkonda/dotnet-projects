@@ -329,16 +329,17 @@ the expected lines instead. The read-back opens its own session; the one that fa
 
 ### 8.5 Automatic rollback on Junos and PAN-OS
 
-A send that commits on `juniper_junos` (`juniper`) or `paloalto_panos` and then fails **discards the lines it staged**,
-without the caller asking for it (`rollback 0` on Junos, `revert config` on PAN-OS). It is on by default. Every other
-platform is unchanged.
+A send that commits on `juniper_junos` (`juniper`) or `paloalto_panos` and then fails in one of the ways below **discards
+the lines it staged**, without the caller asking for it (`rollback 0` on Junos, `revert config` on PAN-OS). It is on by
+default. After any other failure the lines stay pending. Every other platform is unchanged.
 
-**When it applies.** All of these hold: `ConfigOptions.CommitAfter`, `EnterConfigMode` and `ExitConfigMode` are on; there
-is at least one line; no line is a commit command; and the candidate reads as clean before the first line. The session
-reads it in configuration mode (`show | compare` on Junos, `run show config diff` on PAN-OS), so such a send writes an
-Enter and that command ahead of its lines, and a difference that is already pending reaches the session transcript. A
-candidate that holds changes, or that cannot be read, is **not** refused and is never discarded: the lines of a failed
-send then stay pending. A read that times out fails the send before the first line.
+**When it applies.** All of these hold: the automatic rollback is on for the driver and the send (see "Turning it off");
+`ConfigOptions.CommitAfter`, `EnterConfigMode` and `ExitConfigMode` are on; there is at least one line; no line is a
+commit command; and the candidate reads as clean before the first line. The session reads it in configuration mode
+(`show | compare` on Junos, `run show config diff` on PAN-OS), so such a send writes an Enter and that command ahead of
+its lines, and a difference that is already pending reaches the session transcript. A candidate that holds changes, or
+that cannot be read, is **not** refused and is never discarded: the lines of a failed send then stay pending. A read that
+times out fails the send before the first line.
 
 **What triggers it.** A rejected line (found by `ConfigOptions.ErrorPattern`, or by the default pattern of the driver
 when that is `null`; `""` finds none), a line the write gate refuses, and a commit the device refuses while the lines
@@ -355,7 +356,7 @@ direct `NetTiller.Core` caller has none. The table applies to a send that commit
 | Request | After a failed send on Junos or PAN-OS |
 |---|---|
 | No rollback commands | The automatic rollback above applies. |
-| Rollback commands | The automatic rollback is off. When the device accepted at least one line and what it holds is known, the commands are sent in the same session **and committed**. A refused or unconfirmed rollback commit reads as `Unknown`; a confirmed one reads as `RolledBack`, also when a later step failed. When no rollback runs (the cases in [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue): an unknown commit outcome or a deadline, for example), lines can stay pending. |
+| Rollback commands | The automatic discard applies as well, under the same conditions. A push that fails before any commit of it is known to have succeeded never sends or commits the commands. When Core confirmed a discard after a rejected line or a refused commit, the rollback reads as `NotNeeded`. Otherwise the lines may stay pending and the result is `Rollback = Unknown` with `RollbackAttempted = false`: read the candidate and discard it. This covers a read timeout, a lost prompt, a closed connection, a cancellation, the automatic rollback turned off, `StayInConfigMode`, a commit line that was not accepted, a candidate that already held changes, and a discard that is not confirmed. A line the write gate refuses reads the same way, because the step is not told whether Core discarded. After a commit that succeeded the commands are sent in the same session **and committed**: a refused or unconfirmed rollback commit reads as `Unknown`, a confirmed one as `RolledBack`, also when a later step failed. When the device accepted a `commit` line in the middle of the pushed lines and the push then fails, no command is sent, because the commands are written for the whole change. The lines before that commit stay live and the result is `Rollback = Unknown` with `RollbackAttempted = false`; read the running and the candidate configuration. A `commit` line as the last pushed line keeps the rules above. A commit whose outcome is unknown and a deadline run no rollback ([section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)). |
 | Rollback commands and `DiscardCandidateOnError` | The discard stays and **no rollback command is sent**, also when the discard is unconfirmed or the failure is a read timeout, which discards nothing. |
 
 A send that does not commit (staged lines) is never rolled back automatically, and its rollback commands are not
@@ -375,9 +376,12 @@ committed.
 **Risks.**
 
 - **The rollback commit activates everything pending in the shared candidate**: the changes of other administrators
-  (deletions included) and accepted lines of the failed send that the rollback commands do not undo.
-- **Rollback commands are sent whole.** The inverse of a line that was never sent can delete configuration that was
-  there before, and a command that deletes a changed value removes it instead of restoring it.
+  (deletions included) and accepted lines of the send that the rollback commands do not undo. It happens only after a
+  commit that succeeded, never after a failure before the commit or partway between two commits.
+- **Rollback commands are sent whole.** On a platform with no candidate, where the accepted lines are live, the inverse
+  of a line that was never sent can delete configuration that was there before. On Junos and PAN-OS the same holds only
+  for the post-commit rollback of a change that was fully applied, and a command that deletes a changed value removes it
+  instead of restoring it.
 - **Changes another administrator makes after the clean read are discarded** with the send. The shared candidate has
   no lock.
 - **PAN-OS may report a rollback commit that changes nothing** against the running configuration ("no changes") as

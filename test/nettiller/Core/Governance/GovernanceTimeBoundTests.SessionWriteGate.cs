@@ -12,7 +12,7 @@ public sealed partial class GovernanceTimeBoundTests
 	#region A session write gate
 
 	/// <summary>
-	/// Verifies that with no bound a gate that never answers holds the call exactly as before: the clock can run for an hour and nothing ends, the token of the gate is not canceled, and only the cancellation of the caller ends the call, as a
+	/// Verifies that with no bound a gate that never answers holds the call for as long as it takes: the clock can run for an hour and nothing ends, the token of the gate is not canceled, and only the cancellation of the caller ends the call, as a
 	/// cancellation; the lease is released and the next call gets the slot.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>

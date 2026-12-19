@@ -11,7 +11,7 @@ internal sealed partial class ReplayWorkflowRunContext
 	/// <remarks>
 	/// Parked like a timer, and counted by <see cref="HasOpenTasks"/> like one, so it holds completion the same way.
 	/// Unlike a timer, cancelling it after it has been recorded is not a no-op: the store has it open, so
-	/// <see cref="CancelApproval"/> records the withdrawal. The expiry is not computed here — the dispatcher takes it
+	/// <see cref="CancelApproval"/> records the withdrawal. The expiry is not computed here; the dispatcher takes it
 	/// from the turn that first records the request, which is not the turn replay is passing through when a request set
 	/// aside by a suspension is finally emitted.
 	/// </remarks>
@@ -145,10 +145,10 @@ internal sealed partial class ReplayWorkflowRunContext
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Returns synchronously and records at most one <see cref="RecordVersionAction"/> per key: a key already in
-	/// <see cref="_pinnedVersions"/> — either from <see cref="WorkflowReplayExecutor"/>'s pre-scan of persisted
-	/// history and carried-over records, or from an earlier call this same turn — returns its pinned value
+	/// <see cref="_pinnedVersions"/>, either from <see cref="WorkflowReplayExecutor"/>'s pre-scan of persisted
+	/// history and carried-over records, or from an earlier call this same turn, returns its pinned value
 	/// immediately, ignoring <paramref name="currentVersion"/> entirely. Only a genuine first evaluation pins one,
-	/// fire-and-forget like <see cref="SendEvent"/> — no <see cref="OpenTask"/>, since there is nothing to await.
+	/// fire-and-forget like <see cref="SendEvent"/>, no <see cref="OpenTask"/>, since there is nothing to await.
 	/// <para>
 	/// That first evaluation takes a task id, so the first call for the key in a later replay takes one too, although
 	/// it records nothing; otherwise everything scheduled after the call would be one id lower than history has it.
@@ -181,7 +181,7 @@ internal sealed partial class ReplayWorkflowRunContext
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// Fire-and-forget like <see cref="SendEvent"/> — no <see cref="OpenTask"/>, since there is nothing to await; the
+	/// Fire-and-forget like <see cref="SendEvent"/>, no <see cref="OpenTask"/>, since there is nothing to await; the
 	/// deadline fires independently of whatever the body is doing, or blocked on, when it does. Calling this a
 	/// second time simply overwrites <see cref="_deadlineTimerId"/>: the superseded timer, if it still fires later,
 	/// is checkpointed into history like any other timer but finds no match in <see cref="HandleTimerFiredEvent"/>
@@ -200,7 +200,7 @@ internal sealed partial class ReplayWorkflowRunContext
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// <paramref name="carryUnreceivedEvents"/> only drains what is currently buffered — an event that arrives
+	/// <paramref name="carryUnreceivedEvents"/> only drains what is currently buffered: an event that arrives
 	/// after this call, in the same turn, follows the existing carryover path in
 	/// <see cref="HandleEventRaisedEvent"/> regardless of this flag; a <see cref="ReceiveEvent{T}"/> call still
 	/// waiting on a name is unaffected either way, since it holds no buffered event to drain.
@@ -242,7 +242,7 @@ internal sealed partial class ReplayWorkflowRunContext
 	/// <remarks>
 	/// Derived from the execution id plus a counter incremented on each call, so the Nth call of a given execution
 	/// always yields the same GUID. The counter is what makes successive calls differ; the execution id is what
-	/// keeps two executions — including two generations of the same instance — from colliding. A rewound execution, and
+	/// keeps two executions (including two generations of the same instance) from colliding. A rewound execution, and
 	/// one that runs another again from one of its tasks, derives from the original's id instead
 	/// (<see cref="ExecutionStartedRecord.GuidSeed"/>), so that replaying the kept history yields the values it recorded.
 	/// <para>

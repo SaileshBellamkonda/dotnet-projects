@@ -10,8 +10,7 @@ public partial interface IOpsRotaPlusDataOperations
 	#region AutomationRule
 
 	/// <summary>
-	/// Retrieves an automation rule entity by its unique identifier for robust automation management and cross-system operations.
-	/// Enables precise automation rule lookup using system-assigned GUIDs.
+	/// Retrieves an automation rule entity by its unique identifier.
 	/// </summary>
 	/// <param name="id">The automation rule’s unique <see cref="Guid"/> identifier for lookup.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -35,7 +34,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<AutomationRule?> GetAutomationRuleByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active automation rule entities for robust automation management and efficient querying.
+	/// Retrieves all active automation rule entities.
 	/// Enables bulk operations and cross-system lookups using system-assigned GUIDs.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -58,8 +57,7 @@ public partial interface IOpsRotaPlusDataOperations
 	Task<IReadOnlyList<AutomationRule>> GetActiveAutomationRulesAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Retrieves all active automation rule entities from cache for robust automation management and efficient querying.
-	/// Enables high-performance bulk operations and cross-system lookups using system-assigned GUIDs.
+	/// Retrieves all active automation rule entities from cache.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
 	/// <returns>
@@ -82,7 +80,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Creates a new automation rule entity in the system and returns the assigned unique identifier.
-	/// Enables robust automation onboarding with strict validation of required fields.
 	/// </summary>
 	/// <param name="automationRule">The <see cref="AutomationRuleCreateRequest"/> containing automation rule details for creation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -106,7 +103,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Updates an existing automation rule entity in the system with new information.
-	/// Enables robust automation rule management and ensures strict validation of updated fields.
 	/// </summary>
 	/// <param name="automationRule">The <see cref="AutomationRuleUpdateRequest"/> containing updated automation rule details.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -132,7 +128,7 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deactivates an automation rule entity in the system by its unique identifier.
-	/// Enables robust automation rule lifecycle management by marking the rule as inactive without permanent deletion.
+	/// The rule is marked inactive, not deleted.
 	/// </summary>
 	/// <param name="id">The automation rule’s unique <see cref="Guid"/> identifier for deactivation.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -157,7 +153,6 @@ public partial interface IOpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Deletes an automation rule entity from the system by its unique identifier.
-	/// Enables robust automation rule lifecycle management by permanently removing the automation rule record.
 	/// </summary>
 	/// <param name="id">The automation rule’s unique <see cref="Guid"/> identifier for deletion.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>

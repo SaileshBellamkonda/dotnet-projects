@@ -50,6 +50,21 @@ public sealed record FleetScheduledBackupInputV2(IReadOnlyList<DeviceTargetV2> T
 	public IReadOnlyList<DeviceConfigSource> Sources { get; init; } = [DeviceConfigSource.Running];
 
 	/// <summary>
+	/// Gets or sets whether the redacted configuration text of each device is returned in the result of every iteration.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> to pass <see cref="FleetBackupInputV2.IncludeText"/> to the fleet backup of each iteration. Defaults to <see langword="false"/>. Above
+	/// <see cref="NetTillerDTFxConstants.MAX_FLEET_TEXT_TARGETS"/> devices the orchestration fails before anything is scheduled.
+	/// </value>
+	public bool IncludeText { get; init; }
+
+	/// <summary>
+	/// Gets or sets whether the hash of each device is a keyed hash (HMAC-SHA256) instead of a plain SHA-256.
+	/// </summary>
+	/// <value><see langword="true"/> to pass <see cref="FleetBackupInputV2.KeyedHash"/> to the fleet backup of each iteration. Defaults to <see langword="false"/>. The key belongs to the worker and never travels in the input.</value>
+	public bool KeyedHash { get; init; }
+
+	/// <summary>
 	/// Gets or sets the hash of each device's latest backup, by device name. The orchestration updates it every iteration.
 	/// </summary>
 	/// <value>A map from <see cref="DeviceTargetV2.Name"/> to an upper-case hex SHA-256. Empty by default. Names are compared ignoring case, and two that differ only by case are refused (the orchestration fails before anything is scheduled).</value>

@@ -59,7 +59,7 @@ internal sealed partial class ConfigPushOrchestration
 			_readConfig = NetTillerOrchestrationSupport.CreateConfigReader(context, input.Target, input.Retry);
 			_changeConfig = NetTillerOrchestrationSupport.CreateChangeActivities(context, input.Target);
 
-			// Without a commit the options and the commit timeout are exactly what they were before commit-model platforms were supported.
+			// Without a commit the options and the commit timeout are those of a platform without a commit model.
 			DeviceConfigOptions options = APPLY_OPTIONS;
 			options = _change.CommitAfter ? options | DeviceConfigOptions.CommitAfter : options;
 			options = _change.NoDefaultErrorPattern ? options | DeviceConfigOptions.NoDefaultErrorPattern : options;

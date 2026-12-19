@@ -38,7 +38,8 @@ StepResponse<JsonArray> rows = await db.ExecuteQueryV2Async(
 ```
 
 - **The SQL text is trusted input.** Only parameter values are protected. Never build the command from workflow input.
-- Query results are stored in the workflow history. Set `MaxRows` to bound them.
+- Query results are stored in the workflow history, so a query returns at most 10000 rows unless `MaxRows` says
+  otherwise; `null` removes the limit.
 - With `AddDatabaseSteps("Reports")`, configure the options under that name and call
   `context.CreateClient<IDatabaseSteps>("Reports")`.
 

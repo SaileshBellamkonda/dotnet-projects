@@ -96,6 +96,14 @@ public sealed class NetTillerTelemetry
 	/// <param name="deviceType">The device type.</param>
 	internal void LeaseLost(string? deviceType) => Metrics.LeaseLost(NetTillerTagValues.DeviceType(deviceType));
 
+	/// <summary>Records that an endpoint lease is lent now; pair every call with one <see cref="EndpointClosed"/>.</summary>
+	/// <param name="protocol">The telemetry name of the protocol, which is bounded before it is used as a tag.</param>
+	internal void EndpointOpened(string? protocol) => Metrics.EndpointOpened(protocol);
+
+	/// <summary>Records that an endpoint lease that was lent is disposed.</summary>
+	/// <param name="protocol">The telemetry name of the protocol, which is bounded before it is used as a tag.</param>
+	internal void EndpointClosed(string? protocol) => Metrics.EndpointClosed(protocol);
+
 	/// <summary>Records that a capability provider failed while a lease asked it for a facility.</summary>
 	/// <param name="deviceType">The device type.</param>
 	internal void CapabilityFailed(string? deviceType) => Metrics.CapabilityFailed(NetTillerTagValues.DeviceType(deviceType));

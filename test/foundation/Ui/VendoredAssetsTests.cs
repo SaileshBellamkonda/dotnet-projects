@@ -23,6 +23,21 @@ public sealed partial class VendoredAssetsTests
 	private static readonly string _vendor = Path.Combine(AppContext.BaseDirectory, "ui-vendor");
 
 	[Fact]
+	public void TheOnlyChangeToTheCodeOfAModule_IsTheMarkedNonceLineOfTheView()
+	{
+		string[] patched = [.. Directory.EnumerateFiles(Path.Combine(_vendor, "codemirror"), "*", SearchOption.AllDirectories)
+			.Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}licenses{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+				&& File.ReadAllText(path).Contains("GoldBull patch", StringComparison.Ordinal))];
+
+		string view = Assert.Single(patched);
+		Assert.EndsWith("view@6", view, StringComparison.Ordinal);
+		string code = File.ReadAllText(view);
+		// Without a nonce of its own the style element of the editor takes the one of the page; the upstream line has no fallback.
+		Assert.Contains("EditorView.cspNonce = /*@__PURE__*/Facet.define({ combine: values => values.length ? values[0] : ((typeof window != \"undefined\" && window.lumeoCdn && window.lumeoCdn.cspNonce) || \"\") });", code, StringComparison.Ordinal);
+		Assert.DoesNotContain("values[0] : \"\" });", code, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void TheVersionFile_NamesEveryPackageAtAnExactVersion()
 	{
 		string[][] packages = Records("package");

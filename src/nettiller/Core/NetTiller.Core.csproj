@@ -4,6 +4,8 @@
 		<Description>Network device automation: the client, session and driver contracts, configuration diff, normalization, hashing and redaction utilities, and a standalone dependency injection surface. The wire protocols are separate packages.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
 		<UseLogging>true</UseLogging>
+		<!-- Core binds the experimental EndpointPoolOptions, and the code of the configuration binding generator cannot be suppressed where it is. -->
+		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -39,11 +41,13 @@
 		<Using Include="GoldBull.NetTiller.Core.Connections" />
 		<Using Include="GoldBull.NetTiller.Core.Detection" />
 		<Using Include="GoldBull.NetTiller.Core.Drivers" />
+		<Using Include="GoldBull.NetTiller.Core.Endpoints" />
 		<Using Include="GoldBull.NetTiller.Core.Exceptions" />
 		<Using Include="GoldBull.NetTiller.Core.Features" />
 		<Using Include="GoldBull.NetTiller.Core.Files" />
 		<Using Include="GoldBull.NetTiller.Core.Governance" />
 		<Using Include="GoldBull.NetTiller.Core.Health" />
+		<Using Include="GoldBull.NetTiller.Core.Operations" />
 		<Using Include="GoldBull.NetTiller.Core.Parsing" />
 		<Using Include="GoldBull.NetTiller.Core.Sessions" />
 		<Using Include="GoldBull.NetTiller.Core.State" />

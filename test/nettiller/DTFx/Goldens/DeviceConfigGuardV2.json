@@ -1,0 +1,5 @@
+{
+  "command": "Command",
+  "skipIfMatches": "SkipIfMatches",
+  "requireMatches": "RequireMatches"
+}

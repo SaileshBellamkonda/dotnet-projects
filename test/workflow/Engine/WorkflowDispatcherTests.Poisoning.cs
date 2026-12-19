@@ -13,7 +13,7 @@ public sealed partial class WorkflowDispatcherTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task DequeueCountExceedsMax_TheBodyStillRunsAndCanSucceed()
 	{
-		// A high DequeueCount alone is no longer poisoned before the body ever runs: there is no exception object
+		// A high DequeueCount alone is not poisoned before the body ever runs: there is no exception object
 		// at that point to classify, so a crash loop caused by a transient store outage could not be told apart
 		// from a genuine code/data problem. This attempt genuinely runs, and succeeds.
 		CancellationToken ct = TestContext.Current.CancellationToken;
@@ -78,7 +78,7 @@ public sealed partial class WorkflowDispatcherTests
 	public async Task DequeueCountAtMax_ANonTransientMiddlewareFailure_IsStillPoisoned()
 	{
 		// Unlike a transient store failure, an ordinary infrastructure failure (e.g. a misbehaving middleware
-		// component) is still poisoned once DequeueCount reaches the ceiling — the classification excludes only
+		// component) is still poisoned once DequeueCount reaches the ceiling; the classification excludes only
 		// the specific exception types a failed workflow can never fix.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowWorkItem workItem = NewInstanceWorkItem("inst-1", "exec-1", "TestWorkflow");

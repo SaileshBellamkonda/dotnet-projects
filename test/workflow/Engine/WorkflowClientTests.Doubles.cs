@@ -7,7 +7,7 @@ namespace GoldBull.Workflow.Engine;
 
 public sealed partial class WorkflowClientTests
 {
-	/// <summary>A clock that never advances — only safe where nothing waits on a deadline.</summary>
+	/// <summary>A clock that never advances; only safe where nothing waits on a deadline.</summary>
 	private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 	{
 		public override DateTimeOffset GetUtcNow() => now;
@@ -25,7 +25,7 @@ public sealed partial class WorkflowClientTests
 
 		public List<WorkflowPurgeFilter> PurgeFilters { get; } = [];
 
-		/// <summary>The execution id supplied on each state read, in order — <see langword="null"/> once the client stops pinning one.</summary>
+		/// <summary>The execution id supplied on each state read, in order; <see langword="null"/> once the client stops pinning one.</summary>
 		public List<string?> StateReads { get; } = [];
 
 		public Queue<WorkflowSnapshot?> States { get; } = new();

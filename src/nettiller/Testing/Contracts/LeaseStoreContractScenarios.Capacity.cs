@@ -119,6 +119,37 @@ public static partial class LeaseStoreContractScenarios
 		}
 	}
 
+	private static async Task ProtocolQualifiedKeyAsync(ILeaseStoreContractHarness harness, CancellationToken cancellationToken)
+	{
+		string identity = NewKey("sw01");
+		DeviceLeaseClaim qualified = Claim($"{identity}#HTTPS");
+		DeviceLeaseGrant bare = await GrantedAsync(harness, Claim(identity), "the claim for the identity", cancellationToken).ConfigureAwait(false);
+		DeviceLeaseGrant protocol = await GrantedAsync(harness, qualified, "the claim for the identity and a protocol, while the identity is held", cancellationToken).ConfigureAwait(false);
+
+		await ReleasedAsync(harness, bare, "the release of the identity", cancellationToken).ConfigureAwait(false);
+		_ = await BusyAsync(harness, qualified, "the second claim for the protocol, after only the identity was released", cancellationToken).ConfigureAwait(false);
+		await ReleasedAsync(harness, protocol, "the release of the protocol key", cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task LongestKeyAsync(ILeaseStoreContractHarness harness, CancellationToken cancellationToken)
+	{
+		DeviceLeaseClaim claim = Claim(NewKey("long").PadRight(MAX_KEY_LENGTH, 'K'));
+		DeviceLeaseGrant grant = await GrantedAsync(harness, claim, "the claim for a key of 512 characters", cancellationToken).ConfigureAwait(false);
+
+		_ = await BusyAsync(harness, claim, "the second claim for the key of 512 characters", cancellationToken).ConfigureAwait(false);
+		await ReleasedAsync(harness, grant, "the release of the key of 512 characters", cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task SharedPrefixAsync(ILeaseStoreContractHarness harness, CancellationToken cancellationToken)
+	{
+		string prefix = NewKey("prefix").PadRight(MAX_KEY_LENGTH - 1, 'K');
+		DeviceLeaseGrant first = await GrantedAsync(harness, Claim($"{prefix}A"), "the claim for the first of two long keys", cancellationToken).ConfigureAwait(false);
+		DeviceLeaseGrant second = await GrantedAsync(harness, Claim($"{prefix}B"), "the claim for a key that differs from a held one in its last character", cancellationToken).ConfigureAwait(false);
+
+		await ReleasedAsync(harness, first, "the release of a grant", cancellationToken).ConfigureAwait(false);
+		await ReleasedAsync(harness, second, "the release of a grant", cancellationToken).ConfigureAwait(false);
+	}
+
 	private static async Task ConcurrentCapacityAsync(ILeaseStoreContractHarness harness, CancellationToken cancellationToken)
 	{
 		await ClaimTogetherAsync(harness, capacity: 1, cancellationToken).ConfigureAwait(false);

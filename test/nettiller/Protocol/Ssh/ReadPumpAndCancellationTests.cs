@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The read pump against the in-process server. These tests depend on how fast the reader keeps up with a flood, so they run alone in the process (no other test competes for the processor).
+/// The read pump against the in-process server. These tests move large outputs, so they run alone in the process (no other test competes for the processor).
 /// </summary>
 [Collection(SshExclusiveCollection.NAME)]
 public sealed class ReadPumpTests

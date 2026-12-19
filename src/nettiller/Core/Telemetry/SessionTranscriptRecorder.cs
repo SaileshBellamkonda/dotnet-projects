@@ -65,6 +65,8 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 
 	private readonly SecretMaskStream _stream;
 
+	private Func<SecretMasker>? _callSecrets;
+
 	private Exception? _lastError;
 
 	private bool _final;
@@ -89,6 +91,12 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 		_limit = limit;
 		_start = timeProvider.GetTimestamp();
 	}
+
+	/// <summary>Gets the time since the transcript was opened.</summary>
+	internal TimeSpan Elapsed => _timeProvider.GetElapsedTime(_start);
+
+	/// <summary>Gets whether the transcript could not be kept.</summary>
+	internal bool HasFailed => Volatile.Read(ref _failed);
 
 	/// <summary>Gets the identifier of the session this recorder writes.</summary>
 	/// <value>The identifier the transcript was opened with.</value>
@@ -126,18 +134,66 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 		TimeProvider timeProvider = options.TimeProvider ?? TimeProvider.System;
 		ILogger logger = options.Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 		Guid sessionId = options.SessionId ?? Guid.CreateVersion7(timeProvider.GetUtcNow());
+		TranscriptSessionInfo session = new() { SessionId = sessionId, DeviceType = options.DeviceType.Trim() };
+
+		SessionTranscriptRecorder recorder = await OpenAsync(sink, session, secrets, timeProvider, logger, options.TranscriptRecordsWrites, options.SessionCloseTimeout, cancellationToken).ConfigureAwait(false);
+		recorder._callSecrets = options.FailureSecrets;
+		return recorder;
+	}
+
+	/// <summary>Opens a transcript in a sink.</summary>
+	/// <param name="sink">The sink.</param>
+	/// <param name="session">What the transcript is of.</param>
+	/// <param name="secrets">The secrets, which are masked in everything that is recorded.</param>
+	/// <param name="timeProvider">The clock.</param>
+	/// <param name="logger">The logger.</param>
+	/// <param name="recordWrites">Whether writes are recorded.</param>
+	/// <param name="closeTimeout">The close timeout that bounds each entry.</param>
+	/// <param name="cancellationToken">A token to observe while the sink opens the transcript.</param>
+	/// <returns>The recorder.</returns>
+	/// <exception cref="NetTillerException">The sink could not open the transcript; the message is fixed text.</exception>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a sink throws when it opens is reported as the fixed failure of the transcript; its text is not passed on.")]
+	internal static async ValueTask<SessionTranscriptRecorder> OpenAsync(
+		ISessionTranscriptSink sink,
+		TranscriptSessionInfo session,
+		SecretSet secrets,
+		TimeProvider timeProvider,
+		ILogger logger,
+		bool recordWrites,
+		TimeSpan closeTimeout,
+		CancellationToken cancellationToken)
+	{
 		ISessionTranscript transcript;
 		try
 		{
-			transcript = await sink.OpenAsync(new TranscriptSessionInfo { SessionId = sessionId, DeviceType = options.DeviceType.Trim() }, cancellationToken).ConfigureAwait(false);
+			transcript = await sink.OpenAsync(session, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
 		{
-			TelemetryLog.TranscriptUnavailable(logger, sessionId, TranscriptFailureCause.Open, DeviceExceptionSanitizer.Describe(ex).ExceptionType);
+			TelemetryLog.TranscriptUnavailable(logger, session.SessionId, TranscriptFailureCause.Open, DeviceExceptionSanitizer.Describe(ex).ExceptionType);
 			throw new NetTillerException(FAILURE_MESSAGE) { DeviceStateImpact = DeviceStateImpact.None };
 		}
 
-		return new SessionTranscriptRecorder(transcript, secrets, timeProvider, logger, sessionId, options.TranscriptRecordsWrites, LimitOf(options.SessionCloseTimeout));
+		return new SessionTranscriptRecorder(transcript, secrets, timeProvider, logger, session.SessionId, recordWrites, LimitOf(closeTimeout));
+	}
+
+	/// <summary>Records a typed message of an operation; the secrets are masked in its text once more. It does not throw: <see cref="HasFailed"/> says that the transcript could not be kept.</summary>
+	/// <param name="entry">The entry, whose text is already redacted.</param>
+	/// <returns>A task that completes when the sink accepted the entry or failed.</returns>
+	internal async ValueTask MessageAsync(TranscriptEntry entry)
+	{
+		await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+		try
+		{
+			if (!_stopped)
+			{
+				await AppendLockedAsync(entry with { Text = _secrets.Scrub(entry.Text) }).ConfigureAwait(false);
+			}
+		}
+		finally
+		{
+			_ = _gate.Release();
+		}
 	}
 
 	/// <summary>Marks the end of the session: what is written from now on is recorded even when writes are not, and a failure of the transcript is only logged.</summary>
@@ -233,13 +289,20 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 			}
 
 			_lastError = exception;
-			await AppendLockedAsync(TranscriptDirection.Error, DeviceExceptionSanitizer.Describe(exception).ToString()).ConfigureAwait(false);
+			await AppendLockedAsync(TranscriptDirection.Error, DeviceExceptionSanitizer.DescribeMasked(exception, classifier: null, MaskError).ToString()).ConfigureAwait(false);
 			_ = ConsumeFailure();
 		}
 		finally
 		{
 			_ = _gate.Release();
 		}
+	}
+
+	// The message of a failure, masked before it is cut: with the secrets of the session and, when the client gave them, those of the call and its domain.
+	private string MaskError(string message)
+	{
+		string masked = _secrets.Scrub(message);
+		return _callSecrets is null ? masked : _callSecrets().Mask(masked);
 	}
 
 	/// <summary>Ends the transcript: records what is still held back (masked), the close, and disposes the transcript.</summary>
@@ -310,13 +373,15 @@ internal sealed class SessionTranscriptRecorder : IAsyncDisposable
 		ThrowIf(raise);
 	}
 
+	private ValueTask AppendLockedAsync(TranscriptDirection direction, string? text) => AppendLockedAsync(new TranscriptEntry(Elapsed, direction, text));
+
 	/// <summary>Appends an entry under the gate and notes a failure of the transcript, including a sink that does not answer within the time bound.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a sink throws is a failure of the transcript, reported as the fixed failure; its text is not passed on.")]
-	private async ValueTask AppendLockedAsync(TranscriptDirection direction, string? text)
+	private async ValueTask AppendLockedAsync(TranscriptEntry entry)
 	{
 		try
 		{
-			await AppendBoundedAsync(new TranscriptEntry(_timeProvider.GetElapsedTime(_start), direction, text)).ConfigureAwait(false);
+			await AppendBoundedAsync(entry).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{

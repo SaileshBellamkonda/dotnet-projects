@@ -106,6 +106,12 @@ General code quality follows the `dotnet:csharp` skill. This repository adds the
 ### Visibility and Registration
 
 - Infrastructure implementations are `internal`.
+- A public class is `sealed`, unless it is designed for inheritance and listed with its reason in `SealedClassRules`
+  (`test/architecture`): unsealing a class later breaks no caller, sealing one does. Abstract and static classes, records
+  and exceptions are not listed.
+- Do not put an `[Experimental]` member on a type that hosts bind from configuration. The configuration binding
+  generator reads and writes every bindable member, so a host that binds the type fails to compile with the
+  experimental diagnostic, even when it never sets the member. Give the experimental settings their own type.
 - NetTiller features register as verbs on its feature builders, not as `Add{Feature}` service extensions:
   [the NetTiller feature model](../guide/nettiller/02a-layering-and-feature-model.md#the-feature-model).
 - Where log methods live: [the logging notes](logging.md#16-where-log-methods-live).
@@ -201,6 +207,9 @@ Extension method classes are always declared `static partial class`.
 
 - **Never tag a metric with an instance id or an execution id, anywhere, including step bodies.** Put these ids on the
   **span**. `TelemetryCardinalityRuleTests` enforces it.
+- A caller-controlled string (application id, table name, URL, recipient, message id) is never a tag. This applies to the
+  meters `GoldBull.OpsRotaPlus`, `GoldBull.LogMgmt`, `GoldBull.Http` and `GoldBull.ServiceNow` as to `GoldBull.DTFx` and
+  `GoldBull.NetTiller`. Where a tag takes a name, map it to a closed set first.
 - A workflow or step name becomes a tag only once the registration catalog has resolved it.
 - The reasons and the engine's own instruments:
   [observability](../guide/workflow/store-and-observability.md#8-observability).

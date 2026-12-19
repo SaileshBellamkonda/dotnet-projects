@@ -158,7 +158,7 @@ public sealed partial class NetTillerClientCommandPolicyTests
 	}
 
 	/// <summary>
-	/// Verifies that a configuration mode command that is not one line is refused by the preflight, as before, and that the policy is never asked about it.
+	/// Verifies that a configuration mode command that is not one line is refused by the preflight, and that the policy is never asked about it.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>
 	[Fact]

@@ -34,4 +34,7 @@ internal enum NetTillerOperation
 
 	/// <summary>Detecting the device type (<see cref="NetTillerTelemetryNames.SPAN_DETECT"/>).</summary>
 	Detect = 5,
+
+	/// <summary>Running a typed operation of a management protocol (<see cref="NetTillerTelemetryNames.SPAN_OPERATION"/>).</summary>
+	Management = 6,
 }

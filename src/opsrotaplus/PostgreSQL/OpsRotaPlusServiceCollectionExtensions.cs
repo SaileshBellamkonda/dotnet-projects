@@ -27,6 +27,10 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 	/// If <see langword="null"/> or whitespace, the default <see cref="NpgsqlDataSource"/> is resolved from DI.
 	/// A plain data source is enough: it needs no type-mapping opt-in.
 	/// </param>
+	/// <param name="configure">
+	/// Sets the <see cref="OpsRotaPlusPostgreSqlOptions"/> of this registration, or <see langword="null"/> for the defaults. A keyed
+	/// registration has options of its own, named by <paramref name="serviceKey"/>.
+	/// </param>
 	/// <returns>
 	/// The <see cref="IServiceCollection"/> for method chaining after registering OpsRotaPlus infrastructure services.
 	/// </returns>
@@ -54,37 +58,25 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 	/// <seealso href="https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection">Dependency Injection in .NET</seealso>
 	public static IServiceCollection AddOpsRotaPlusPostgreSQL(this IServiceCollection serviceDescriptors,
 		string? serviceKey = null,
-		string? npgsqlDataSourceServiceKey = null)
+		string? npgsqlDataSourceServiceKey = null,
+		Action<OpsRotaPlusPostgreSqlOptions>? configure = null)
 	{
-		if (!string.IsNullOrWhiteSpace(serviceKey)
-			&& !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
+		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
+		OptionsBuilder<OpsRotaPlusPostgreSqlOptions> options = serviceDescriptors.AddOptions<OpsRotaPlusPostgreSqlOptions>(optionsName)
+			.Validate(static value => value.MaxActiveRows >= 1, $"{nameof(OpsRotaPlusPostgreSqlOptions)}.{nameof(OpsRotaPlusPostgreSqlOptions.MaxActiveRows)} must be at least 1.")
+			.ValidateOnStart();
+		if (configure is not null)
 		{
-			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations>(serviceKey, (sp, _) =>
-			{
-				NpgsqlDataSource dataSource = sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey);
-				ILogger<OpsRotaPlusDataOperations> logger = sp.GetRequiredService<ILogger<OpsRotaPlusDataOperations>>();
-				return new OpsRotaPlusDataOperations(dataSource, logger);
-			});
+			_ = options.Configure(configure);
 		}
-		else if (string.IsNullOrWhiteSpace(serviceKey)
-			&& !string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			serviceDescriptors.TryAddSingleton<IOpsRotaPlusDataOperations>(sp =>
-			{
-				NpgsqlDataSource dataSource = sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey);
-				ILogger<OpsRotaPlusDataOperations> logger = sp.GetRequiredService<ILogger<OpsRotaPlusDataOperations>>();
-				return new OpsRotaPlusDataOperations(dataSource, logger);
-			});
-		}
-		else if (!string.IsNullOrWhiteSpace(serviceKey)
-			&& string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey))
-		{
-			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations, OpsRotaPlusDataOperations>(serviceKey);
-		}
-		else
-		{
-			serviceDescriptors.TryAddSingleton<IOpsRotaPlusDataOperations, OpsRotaPlusDataOperations>();
-		}
+
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusDataOperations>(key, (provider, _) => new OpsRotaPlusDataOperations(
+			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			provider.GetService<ILogger<OpsRotaPlusDataOperations>>(),
+			provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusPostgreSqlOptions>>().Get(optionsName)));
 
 		SchemaVersionCheck.Register(serviceDescriptors, npgsqlDataSourceServiceKey);
 

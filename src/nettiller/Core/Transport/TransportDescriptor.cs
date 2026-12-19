@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Core.Transport;
 /// A protocol package registers one descriptor next to its <see cref="IDeviceTransportFactory"/> when it selects the protocol for a credential domain
 /// (<see cref="NetTillerBuilderExtensions.UseCustomProtocol(INetTillerBuilder, string, TransportDescriptor, IDeviceTransportFactory)"/>). The core reads the descriptor of the active protocol instead of branching on the protocol it
 /// knows, so a protocol the library has never heard of is described by data. The descriptor is declarative: it holds no secret, and no member of it reaches into the protocol (a protocol keeps its options, its secrets and its
-/// subsystems to itself).
+/// services to itself).
 /// </para>
 /// <para>
 /// <b>Per credential domain.</b> A domain has one session protocol and so one descriptor. The descriptor of a keyed domain is registered under the service key of the domain and is read for that key only, with no fallback to the default

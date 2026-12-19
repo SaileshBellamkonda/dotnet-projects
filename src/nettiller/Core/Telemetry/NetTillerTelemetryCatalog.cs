@@ -49,7 +49,8 @@ internal sealed record NetTillerEventInfo(string Name, IReadOnlyList<string> Att
 /// </summary>
 /// <remarks>
 /// <para>
-/// The catalogue holds what the client records. An operation that the client does not run (a remote procedure call of another protocol, a getter) gets its entries together with the code that records them.
+/// The catalogue holds what the client and the operation runner record. An operation that neither runs (a remote procedure call of another protocol, a getter) gets its entries together with the code that records them.
+/// A typed operation of the runner is recorded by the command family like every operation, and by the operation family, which splits it by protocol and access; the command family keeps its tag keys.
 /// A commit runs inside the <c>nettiller.config.send</c> span and has no span of its own.
 /// There is no span for closing a session: a close is bounded and its only observable is the <c>nettiller.session.dispose.abandoned</c> counter. Opening a session lease is a connect span (the lease adds no span of its own: what
 /// the caller does with the session afterwards is the caller's work), and the lease and the capability providers have a counter each: <c>nettiller.lease.held</c>, <c>nettiller.lease.lost</c> and <c>nettiller.capability.failures</c>.
@@ -59,7 +60,9 @@ internal sealed record NetTillerEventInfo(string Name, IReadOnlyList<string> Att
 internal static class NetTillerTelemetryCatalog
 {
 	/// <summary>The tag keys a metric may carry. A host, a port, a user, a command, and an identifier of a session or an execution are not among them, whatever a plugin proposes.</summary>
-	internal static readonly IReadOnlySet<string> MetricTagKeys = FrozenSet.ToFrozenSet<string>([NetTillerTelemetryNames.TAG_DEVICE_TYPE, NetTillerTelemetryNames.TAG_OUTCOME], StringComparer.Ordinal);
+	internal static readonly IReadOnlySet<string> MetricTagKeys = FrozenSet.ToFrozenSet<string>(
+		[NetTillerTelemetryNames.TAG_DEVICE_TYPE, NetTillerTelemetryNames.TAG_OUTCOME, NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS],
+		StringComparer.Ordinal);
 
 	/// <summary>The attribute keys a span may carry, in the order the operation scope sets them. The attributes of its events are listed with <see cref="Events"/>.</summary>
 	internal static readonly IReadOnlySet<string> SpanAttributeKeys = FrozenSet.ToFrozenSet<string>(
@@ -72,15 +75,18 @@ internal static class NetTillerTelemetryCatalog
 			NetTillerTelemetryNames.ATTRIBUTE_SESSION_ID,
 			NetTillerTelemetryNames.ATTRIBUTE_OUTCOME,
 			NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE,
+			NetTillerTelemetryNames.ATTRIBUTE_OPERATION_NAME,
+			NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS,
 		],
 		StringComparer.Ordinal);
 
-	/// <summary>The attribute keys whose values are not bounded (a host, a port, an identifier): allowed on a span, forbidden on a metric.</summary>
+	/// <summary>The attribute keys whose values are not bounded by a set (a host, a port, an identifier, and a name that only its grammar bounds): allowed on a span, forbidden on a metric.</summary>
 	internal static readonly IReadOnlySet<string> UnboundedAttributeKeys = FrozenSet.ToFrozenSet<string>(
 		[
 			NetTillerTelemetryNames.ATTRIBUTE_SERVER_ADDRESS,
 			NetTillerTelemetryNames.ATTRIBUTE_SERVER_PORT,
 			NetTillerTelemetryNames.ATTRIBUTE_SESSION_ID,
+			NetTillerTelemetryNames.ATTRIBUTE_OPERATION_NAME,
 		],
 		StringComparer.Ordinal);
 
@@ -90,7 +96,8 @@ internal static class NetTillerTelemetryCatalog
 		[NetTillerTelemetryNames.TAG_OUTCOME] = NetTillerTelemetryNames.Outcomes,
 		[NetTillerTelemetryNames.ATTRIBUTE_OUTCOME] = NetTillerTelemetryNames.Outcomes,
 		[NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE] = NetTillerTelemetryNames.ErrorTypes,
-		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT] = FrozenSet.ToFrozenSet<string>([NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP], StringComparer.Ordinal),
+		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT] = FrozenSet.ToFrozenSet<string>([NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP, NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP], StringComparer.Ordinal),
+		[NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS] = NetTillerTagValues.AccessValues,
 	}.ToFrozenDictionary(StringComparer.Ordinal);
 
 	/// <summary>The connection attempts counter.</summary>
@@ -221,6 +228,38 @@ internal static class NetTillerTelemetryCatalog
 		[NetTillerTelemetryNames.TAG_DEVICE_TYPE],
 		"Capability providers that failed while a lease asked them for a facility.");
 
+	/// <summary>The typed operation runs counter.</summary>
+	internal static readonly NetTillerInstrumentInfo OperationRuns = new(
+		NetTillerTelemetryNames.METRIC_OPERATION_RUNS,
+		NetTillerInstrumentKind.Counter,
+		Unit: null,
+		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS],
+		"Typed operations run through the operation runner; nettiller.command.runs counts them too.");
+
+	/// <summary>The failed typed operations counter.</summary>
+	internal static readonly NetTillerInstrumentInfo OperationFailures = new(
+		NetTillerTelemetryNames.METRIC_OPERATION_FAILURES,
+		NetTillerInstrumentKind.Counter,
+		Unit: null,
+		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS, NetTillerTelemetryNames.TAG_OUTCOME],
+		"Failed typed operations.");
+
+	/// <summary>The typed operation duration histogram.</summary>
+	internal static readonly NetTillerInstrumentInfo OperationDuration = new(
+		NetTillerTelemetryNames.METRIC_OPERATION_DURATION,
+		NetTillerInstrumentKind.Histogram,
+		NetTillerTelemetryNames.UNIT_MILLISECONDS,
+		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS, NetTillerTelemetryNames.TAG_OUTCOME],
+		"Duration of a typed operation, including the wait for a device slot and the connect when the call makes them.");
+
+	/// <summary>The open endpoint leases up-down counter.</summary>
+	internal static readonly NetTillerInstrumentInfo EndpointActive = new(
+		NetTillerTelemetryNames.METRIC_ENDPOINT_ACTIVE,
+		NetTillerInstrumentKind.UpDownCounter,
+		NetTillerTelemetryNames.UNIT_LEASE,
+		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME],
+		"Endpoint leases that are lent now.");
+
 	/// <summary>Every instrument, in the order <see cref="NetTillerMetrics"/> creates them.</summary>
 	internal static readonly IReadOnlyList<NetTillerInstrumentInfo> Instruments =
 	[
@@ -240,6 +279,10 @@ internal static class NetTillerTelemetryCatalog
 		LeaseHeld,
 		LeaseLost,
 		CapabilityFailures,
+		OperationRuns,
+		OperationFailures,
+		OperationDuration,
+		EndpointActive,
 	];
 
 	/// <summary>Every span, in the order of <see cref="NetTillerOperation"/>.</summary>
@@ -251,6 +294,7 @@ internal static class NetTillerTelemetryCatalog
 		new(NetTillerTelemetryNames.SPAN_CONFIG_GET, ActivityKind.Client, "Retrieving a configuration."),
 		new(NetTillerTelemetryNames.SPAN_FILE_TRANSFER, ActivityKind.Client, "Transferring a file to or from a device."),
 		new(NetTillerTelemetryNames.SPAN_DETECT, ActivityKind.Client, "Detecting the device type of a device."),
+		new(NetTillerTelemetryNames.SPAN_OPERATION, ActivityKind.Client, "Running a typed operation of a management protocol."),
 	];
 
 	/// <summary>Every event a span can carry. The attribute keys of an event are not attributes of the span itself.</summary>

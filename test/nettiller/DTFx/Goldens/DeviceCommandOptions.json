@@ -1,0 +1,8 @@
+[
+  "None",
+  "SkipOutput",
+  "OnErrorReturnOutput",
+  "OnErrorRaiseException",
+  "ParseOutput",
+  "ReturnParsedOnly"
+]

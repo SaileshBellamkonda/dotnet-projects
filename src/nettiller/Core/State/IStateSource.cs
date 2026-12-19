@@ -14,7 +14,11 @@ namespace GoldBull.NetTiller.Core.State;
 /// and the records they return belong to the state layer that builds on this seam. A plugin registers its sources with <see cref="NetTillerStateBuilderExtensions.AddStateSource{TSource}"/>, and the order in which a platform
 /// tries them is data, set with <see cref="NetTillerStateBuilderExtensions.UpdateStateSourceOrder"/>, so a host reorders sources without touching the plugins.
 /// </para>
+/// <para>
+/// The state-source seam is experimental (diagnostic <c>GBNP0002</c>): nothing in the library calls a source yet, and the contract may change, or the seam may be removed, in a minor release.
+/// </para>
 /// </remarks>
+[Experimental("GBNP0002", Message = "The state-source seam is experimental: it has no state records yet and may change or be removed in a minor release.")]
 public interface IStateSource
 {
 	/// <summary>Gets the name of the source.</summary>

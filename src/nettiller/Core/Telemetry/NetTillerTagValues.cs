@@ -8,7 +8,7 @@ using System.Buffers;
 namespace GoldBull.NetTiller.Core.Telemetry;
 
 /// <summary>
-/// Maps what the engine knows (an exception, a failure kind, a device type, a transport) to the bounded values of the tags and attributes in <see cref="NetTillerTelemetryNames"/>.
+/// Maps what the engine knows (an exception, a failure kind, a device type, a transport, the access and name of an operation) to the bounded values of the tags and attributes in <see cref="NetTillerTelemetryNames"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,6 +20,20 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 internal static class NetTillerTagValues
 {
 	private static readonly SearchValues<char> _deviceTypeCharacters = SearchValues.Create("abcdefghijklmnopqrstuvwxyz0123456789_-");
+
+	private const string ACCESS_UNSPECIFIED = "unspecified";
+
+	private const string ACCESS_READ = "read";
+
+	private const string ACCESS_WRITE = "write";
+
+	private const string ACCESS_CONTROL = "control";
+
+	private const string ACCESS_SUBSCRIBE = "subscribe";
+
+	/// <summary>Gets the closed set of the values of <see cref="NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS"/>.</summary>
+	internal static IReadOnlySet<string> AccessValues { get; } =
+		FrozenSet.ToFrozenSet<string>([ACCESS_UNSPECIFIED, ACCESS_READ, ACCESS_WRITE, ACCESS_CONTROL, ACCESS_SUBSCRIBE], StringComparer.Ordinal);
 
 	/// <summary>Bounds a device type to a tag value.</summary>
 	/// <param name="deviceType">The device type, as the registry knows it; <see langword="null"/> or blank when there is none.</param>
@@ -115,6 +129,8 @@ internal static class NetTillerTagValues
 		NetTillerFailureKind.FileTransferFailed => NetTillerTelemetryNames.ERROR_TYPE_FILE_TRANSFER_FAILED,
 		NetTillerFailureKind.LeaseStoreUnavailable => NetTillerTelemetryNames.ERROR_TYPE_LEASE_STORE_UNAVAILABLE,
 		NetTillerFailureKind.LockoutGuard => NetTillerTelemetryNames.ERROR_TYPE_LOCKOUT_GUARD,
+		NetTillerFailureKind.AuthorizationDenied => NetTillerTelemetryNames.ERROR_TYPE_AUTHORIZATION_DENIED,
+		NetTillerFailureKind.ProtocolError => NetTillerTelemetryNames.ERROR_TYPE_PROTOCOL_ERROR,
 		_ => NetTillerTelemetryNames.ERROR_TYPE_OTHER,
 	};
 
@@ -130,4 +146,27 @@ internal static class NetTillerTagValues
 	/// <returns><paramref name="name"/> when it has the shape of a protocol key (<see cref="IsProtocolName"/>, which bounds the value by length and by characters), otherwise <see cref="NetTillerTelemetryNames.PROTOCOL_OTHER"/>.</returns>
 	internal static string Protocol(string? name) =>
 		IsProtocolName(name) ? name : NetTillerTelemetryNames.PROTOCOL_OTHER;
+
+	/// <summary>Maps the access of a typed operation to its value.</summary>
+	/// <param name="access">The access.</param>
+	/// <returns>One of <see cref="AccessValues"/>; <c>unspecified</c> for a value outside the enumeration.</returns>
+	internal static string Access(DeviceOperationAccess access) => access switch
+	{
+		DeviceOperationAccess.Read => ACCESS_READ,
+		DeviceOperationAccess.Write => ACCESS_WRITE,
+		DeviceOperationAccess.Control => ACCESS_CONTROL,
+		DeviceOperationAccess.Subscribe => ACCESS_SUBSCRIBE,
+		_ => ACCESS_UNSPECIFIED,
+	};
+
+	/// <summary>Maps the network transport of a protocol to its <c>network.transport</c> value.</summary>
+	/// <param name="transport">The transport.</param>
+	/// <returns><see cref="NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP"/> for UDP, otherwise <see cref="NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP"/>.</returns>
+	internal static string Transport(EndpointNetworkTransport transport) =>
+		transport == EndpointNetworkTransport.Udp ? NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP : NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP;
+
+	/// <summary>Bounds the name of a typed operation.</summary>
+	/// <param name="name">The name, or <see langword="null"/>.</param>
+	/// <returns><paramref name="name"/> when it has the grammar of an operation name, otherwise <see cref="NetTillerTelemetryNames.VALUE_OTHER"/>.</returns>
+	internal static string OperationName(string? name) => OperationNames.IsValid(name) ? name : NetTillerTelemetryNames.VALUE_OTHER;
 }

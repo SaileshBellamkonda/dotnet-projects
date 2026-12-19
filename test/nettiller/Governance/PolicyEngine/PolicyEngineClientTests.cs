@@ -75,6 +75,49 @@ public sealed class PolicyEngineClientTests : IDisposable
 		Assert.DoesNotContain("uname", everyText, StringComparison.Ordinal);
 	}
 
+	// A read-only mode is one rule on the access. The command-line client says nothing about the access of a call, so everything that is not a known read counts as a write, on a session that a caller holds too.
+	[Fact]
+	public async Task AReadOnlyRule_RefusesTheWritesOfACommandLineClient_OnAHeldSessionToo()
+	{
+		// Arrange
+		using EngineRig rig = RigWith(Rule(PolicyEffect.Deny, "policy.read-only", access: [DeviceOperationAccess.Write]));
+
+		// Act
+		DeviceUnsupportedException configured = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(Target(), ["hostname lab1"], new ConfigOptions { ErrorPattern = "^error" }, Ct));
+		DeviceUnsupportedException commanded = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => Run(rig.Client, Target(), "uname -r"));
+		await using DeviceSessionLease lease = await rig.Provider.GetRequiredService<INetTillerDeviceClient>().OpenAsync(Target(), cancellationToken: Ct);
+		DeviceUnsupportedException held = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => lease.Session.SendCommandAsync("uname -a", null, Ct));
+
+		// Assert
+		Assert.Equal(PolicyRefusal("policy.read-only"), configured.Message);
+		Assert.Equal(PolicyRefusal("policy.read-only"), commanded.Message);
+		Assert.Equal(GateRefusal("policy.read-only"), held.Message);
+		Assert.DoesNotContain(rig.Ssh.Writes, static write => write.Contains("hostname", StringComparison.Ordinal) || write.Contains("uname", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Verifies that a rule on writes refuses a configuration read with a command of the caller, which can do anything, and lets the read with the command of the platform run.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task AReadOnlyRule_RefusesAConfigurationReadWithACommandOfTheCaller_AndNotTheOneOfThePlatform()
+	{
+		// Arrange
+		using EngineRig rig = RigWith(Rule(PolicyEffect.Deny, "policy.read-only", access: [DeviceOperationAccess.Write]));
+		DeviceTarget target = Target(deviceType: "cisco_ios");
+
+		// Act
+		DeviceUnsupportedException refusal = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.GetConfigAsync(target, ConfigSource.Running, new ConfigRetrievalOptions { Command = "show clock" }, Ct));
+		int transportsAfterRefusal = rig.Ssh.Transports.Count;
+		Exception? builtIn = await Record.ExceptionAsync(() => rig.Client.GetConfigAsync(target, ConfigSource.Running, Ct));
+
+		// Assert
+		Assert.Equal(PolicyRefusal("policy.read-only"), refusal.Message);
+		Assert.Equal(0, transportsAfterRefusal);
+		Assert.DoesNotContain("refused", builtIn?.Message ?? string.Empty, StringComparison.Ordinal);
+		Assert.Contains(rig.Ssh.Writes, static write => write.Contains("show running-config", StringComparison.Ordinal));
+	}
+
 	/// <summary>
 	/// Verifies that a command that no rule matches runs and returns its output.
 	/// </summary>

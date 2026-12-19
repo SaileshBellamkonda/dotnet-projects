@@ -13,7 +13,7 @@ namespace GoldBull.ServiceNow.Api.Client;
 /// Supports deep cloning for safe reuse in concurrent workflows.
 /// </remarks>
 /// <seealso cref="ServiceNowParms"/>
-public class ServiceNowParmsExtended : ServiceNowParms
+public sealed class ServiceNowParmsExtended : ServiceNowParms
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ServiceNowParmsExtended"/> class with default values.

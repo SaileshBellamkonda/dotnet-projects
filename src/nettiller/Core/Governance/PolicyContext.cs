@@ -68,6 +68,28 @@ public sealed record PolicyContext
 	/// <value>Zero for a batch with no command; the count does not include the configuration mode command that the caller chose, which is the first item of the list the policy judges.</value>
 	public int CommandCount { get; init; }
 
+	/// <summary>Gets the name of the typed operation.</summary>
+	/// <value>The <see cref="DeviceOperationContext.OperationName"/> of the call, or <see langword="null"/> for an operation of the command line.</value>
+	/// <exception cref="ArgumentException">The value being set is outside the grammar of operation names; the message does not repeat it.</exception>
+	public string? OperationName
+	{
+		get;
+		init => field = value is null ? null : OperationNames.Check(value);
+	}
+
+	/// <summary>Gets the kind of access that the operation needs.</summary>
+	/// <value>The <see cref="DeviceOperationContext.Access"/> of the call; <see cref="DeviceOperationAccess.Unspecified"/> by default, which a policy treats as a write.</value>
+	public DeviceOperationAccess Access { get; init; }
+
+	/// <summary>Gets the key of the protocol that carries the operation.</summary>
+	/// <value>The <see cref="DeviceOperationContext.Protocol"/> of the call, or <see langword="null"/>.</value>
+	/// <exception cref="ArgumentException">The value being set is not a protocol key; the message does not repeat it.</exception>
+	public string? Protocol
+	{
+		get;
+		init => field = value is null ? null : ProtocolKeys.Require(value, nameof(Protocol));
+	}
+
 	/// <summary>Gets the actor of the call.</summary>
 	/// <value>The actor that the client resolved for the call, once the target was resolved and the request checked (the target, then the ambient scope, then the provider), or <see langword="null"/> when the caller is anonymous. The actor is asserted by the caller and not verified.</value>
 	public OperationActor? Actor { get; init; }
@@ -107,6 +129,9 @@ public sealed record PolicyContext
 			CredentialDomain = operation.CredentialDomain,
 			TransportName = operation.TransportName,
 			CommandCount = operation.CommandCount,
+			OperationName = operation.OperationName,
+			Access = operation.Access,
+			Protocol = operation.Protocol,
 			Actor = operation.Actor,
 			ApprovedReasonCodes = operation.ApprovedReasonCodes,
 		};

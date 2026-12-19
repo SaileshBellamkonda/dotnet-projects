@@ -28,6 +28,9 @@ await data.AddUserToGroupAsync(userId, groupId);
 `GetActiveAutomationRulesCachedAsync` caches the rules for 30 minutes. Changes made through the same instance clear the
 cache, changes made elsewhere do not.
 
+The queries that list all active rows return at most 100,000 rows and throw `InvalidOperationException` beyond that. Set
+another bound with `AddOpsRotaPlusPostgreSQL(configure: options => options.MaxActiveRows = 500)`.
+
 ## Database
 
 PostgreSQL 16 or later. The package contains the schema scripts in its `database/postgresql/` folder. They are not

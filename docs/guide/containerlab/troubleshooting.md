@@ -47,15 +47,16 @@ Everything here is a confirmed, real gap in the shipped source or its test tiers
   not reachable from the test process on such a setup; use a bare port number.
 - **The helper-container retry budget is insurance for a cause that is fixed.** The mount race was root-caused to absent
   bind sources and the fix was measured on Rancher Desktop/WSL2 only
-  (section 15 of `docs/dev/containerlab/testing.md`); no other Docker setup was re-measured, and neither were parallel deploys
-  on one daemon, which is one reason the deploy lock stays (section 10.1 of `docs/dev/containerlab/integration-tier.md`).
+  (section 15 of `docs/dev/containerlab/testing.md`). No other Docker setup was re-measured, and neither were parallel
+  deploys on one daemon, which is one reason the deploy lock stays (section 10.1 of
+  `docs/dev/containerlab/integration-tier.md`).
 - ⚠️ **The `/etc/hosts` bind mount is best-effort, and its own warning never actually logs.** On the reference box the
   single-file bind for `/etc/hosts` fails; the helper retries without it, and inter-node hostname resolution via
   containerlab's own `/etc/hosts` entries then does not reach the host's file (nodes remain reachable by IP or
-  published port). The fallback *is* designed to log a warning (`ContainerLabRunnerLog.EtcHostsBindMountUnavailable`)
-  but `ContainerLabEnvironment.DeployAsync`/`ValidateAsync` always call `ContainerLabHelperContainer.StartAsync`
-  with `logger: null`, and no public API (`ContainerLabHostOptions` included) lets a caller supply one, so that
-  warning never fires for any caller of this library today (confirmed in the source).
+  published port). The fallback *is* designed to log a warning (`ContainerLabRunnerLog.EtcHostsBindMountUnavailable`).
+  But `ContainerLabEnvironment.DeployAsync`/`ValidateAsync` always call `ContainerLabHelperContainer.StartAsync` with
+  `logger: null`, and no public API (`ContainerLabHostOptions` included) lets a caller supply one. So that warning never
+  fires for any caller of this library today (confirmed in the source).
 - ⚠️ **No reaper piggy-back** ([section 8](crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)): Ryuk reaps only the helper container.
   `ContainerLabOrphanSweeper.SweepOrphansAsync` is the real backstop instead, but it must be invoked explicitly; nothing
   in this library calls it automatically. It removes only labs whose helper is gone, so a lab whose process was killed

@@ -189,7 +189,7 @@ internal sealed partial class NetTillerClient
 	// The probe of a target that has passed the checks of TestConnectionAsync.
 	private async Task<DeviceProbeResult> TestConnectionCoreAsync(DeviceTarget target, ResolvedDevice device, DeviceOperationContext context, CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 		long start = _timeProvider.GetTimestamp();
 
 		// The failure of the probe travels through the filters as the exception it is, so that they and the telemetry see it; only an exception that the probe itself raised is turned into data here.
@@ -214,25 +214,12 @@ internal sealed partial class NetTillerClient
 		}
 		catch (Exception ex) when (probeFailure is not null && ReferenceEquals(ex, probeFailure))
 		{
-			DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.Describe(ex);
-			DeviceHostKeyException? hostKey = ex as DeviceHostKeyException;
 			if (_logger is not null)
 			{
 				NetTillerLog.ProbeCompleted(_logger, NetTillerTagValues.DeviceType(device.DeviceType), connected: false, NetTillerTagValues.OutcomeOf(ex));
 			}
 
-			return new DeviceProbeResult
-			{
-				Connected = false,
-				Host = device.Host,
-				Port = device.Port,
-				DeviceType = device.DeviceType,
-				HostKeyName = hostKey?.HostKeyName,
-				HostKeyFingerprintSha256 = hostKey?.PresentedFingerprintSha256,
-				Error = diagnostic.Message ?? $"The connection failed ({diagnostic.ExceptionType}).",
-				ErrorKind = ex.GetType().Name,
-				Duration = _timeProvider.GetElapsedTime(start),
-			};
+			return DeviceProbeResult.Failed(ex, device.Host, device.Port, device.DeviceType, _timeProvider.GetElapsedTime(start), context.FailureSecrets);
 		}
 	}
 
@@ -326,7 +313,9 @@ internal sealed partial class NetTillerClient
 			ConfigRetrievalPreflight.ThrowIfNotRetrievable(_registry.Resolve(device.DeviceType), device.DeviceType, source, options);
 		}
 
-		DeviceOperationContext context = CreateContext(DeviceOperationKind.GetConfig, target, device, commandCount: 1);
+		// A command that the caller chose can do anything, so a read with one is a write for anything that decides on access. The built-in command of a platform only reads, and the call states no access.
+		DeviceOperationAccess access = options?.Command is null ? DeviceOperationAccess.Unspecified : DeviceOperationAccess.Write;
+		DeviceOperationContext context = CreateContext(DeviceOperationKind.GetConfig, target, device, commandCount: 1, access: access);
 
 		// The command that the caller chose for the read is a command like any other; the built-in command of a platform is not the caller's and is not shown to the policy.
 		if (options?.Command is { } readCommand && Judge(context, readCommand) is { } denial)
@@ -352,7 +341,7 @@ internal sealed partial class NetTillerClient
 	private static IReadOnlyList<string> TextTypedBy(IReadOnlyList<string> commands, ConfigOptions options) =>
 		options is { EnterConfigMode: true, ConfigModeCommand: { Length: > 0 } configModeCommand } ? [configModeCommand, .. commands] : commands;
 
-	private static bool IsProbeFailure(Exception exception) => exception is
+	internal static bool IsProbeFailure(Exception exception) => exception is
 		(DeviceConnectionException or DeviceBusyException or DeviceReadException or DevicePromptNotFoundException or DeviceModeException)
 		or IOException or SocketException;
 }

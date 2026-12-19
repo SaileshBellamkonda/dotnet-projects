@@ -26,9 +26,9 @@ public sealed class MikroTikTemplateVerbTests
 
 	private const string TEMPLATE_EXTENSION = ".textextract";
 
-	// The digest of the 47 templates as they were in the shared bundle before they moved into this package: the SHA-256 of the text that holds, for every template in ordinal order of its file name, the name, a colon, the SHA-256 of the
-	// file in lower-case hex and a line feed. A fixed literal, so a change of a template changes the digest and fails the test.
-	private const string TEMPLATES_DIGEST = "2cc4bed5c94783990efef6b283ea5293e53ad3469c9732f5813ca88425e46a65";
+	// The digest of the 47 templates: the SHA-256 of the text that holds, for every template in ordinal order of its file name, the name, a colon, the SHA-256 of the file in lower-case hex and a line feed. A fixed literal,
+	// so a change of a template changes the digest and fails the test: a change is deliberate, and templates/LOCAL_TEMPLATES lists the templates changed by hand.
+	private const string TEMPLATES_DIGEST = "93c8b2b4ebf39757e62a76f8190b1ebd6cd13108968353c3e9ed3726ef37154f";
 
 	private static (string Owner, TemplatePack Pack) AddedPackOf(RecordingTemplates scope) => Assert.Single(scope.AddedPacks);
 
@@ -113,6 +113,7 @@ public sealed class MikroTikTemplateVerbTests
 		Assert.Contains("NTC_TEMPLATES_VERSION", names);
 		Assert.Contains("bundle-platforms.txt", names);
 		Assert.DoesNotContain(".gitattributes", names);
+		Assert.DoesNotContain("LOCAL_TEMPLATES", names);
 		Assert.Equal(47, templates.Length);
 		Assert.All(templates, static name => Assert.StartsWith("mikrotik_routeros_", name, StringComparison.Ordinal));
 		using StreamReader version = new(source.Open("NTC_TEMPLATES_VERSION"), Encoding.UTF8);
@@ -120,10 +121,10 @@ public sealed class MikroTikTemplateVerbTests
 	}
 
 	/// <summary>
-	/// Verifies that the embedded templates are byte for byte the templates that the shared bundle held before they moved: the digest over the name and the SHA-256 of every template equals the digest recorded before the move.
+	/// Verifies that the embedded templates are the recorded ones: the digest over the name and the SHA-256 of every template equals the recorded digest.
 	/// </summary>
 	[Fact]
-	public void TheMikroTikPack_Templates_AreByteIdenticalToTheTemplatesOfTheCollectionBeforeTheMove()
+	public void TheMikroTikPack_Templates_MatchTheRecordedDigest()
 	{
 		// Arrange
 		RecordingTemplates scope = new();

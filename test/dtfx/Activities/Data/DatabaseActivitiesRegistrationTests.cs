@@ -67,6 +67,25 @@ public sealed class DatabaseActivitiesRegistrationTests : IDisposable
 	}
 
 	/// <summary>
+	/// Verifies that a blank service key is treated as no service key.
+	/// </summary>
+	/// <param name="serviceKey">The blank service key.</param>
+	[Theory]
+	[InlineData("")]
+	[InlineData("   ")]
+	public void AddDatabaseActivities_WithABlankServiceKey_RegistersAnUnkeyedService(string serviceKey)
+	{
+		// Arrange
+		ServiceCollection services = [];
+
+		// Act
+		_ = new RecordingWorkerBuilder(services).AddDatabaseActivities(serviceKey);
+
+		// Assert
+		Assert.Contains(services, static descriptor => descriptor.ServiceType == typeof(IDatabaseActivities) && !descriptor.IsKeyedService);
+	}
+
+	/// <summary>
 	/// Verifies that registering on a missing builder is rejected.
 	/// </summary>
 	[Fact]

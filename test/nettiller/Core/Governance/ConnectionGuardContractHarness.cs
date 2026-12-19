@@ -44,7 +44,7 @@ internal sealed class ConnectionGuardContractHarness : IConnectionGuardContractH
 	/// <param name="fault">The fault to give the guard, or <see cref="ConnectionGuardFault.None"/>.</param>
 	/// <returns>The harness.</returns>
 	internal static ConnectionGuardContractHarness LockingOut(ConnectionGuardFault fault = ConnectionGuardFault.None) =>
-		new(ReferenceConnectionGuard.LockingOut(fault), new ConnectionGuardContractCapabilities { Refusal = ConnectionRefusal.LockedOut, CallBound = CallBound }, lockout: true);
+		new(ReferenceConnectionGuard.LockingOut(fault), new ConnectionGuardContractCapabilities { Refusal = ConnectionRefusal.LockedOut, KeepsStatePerProtocol = false, CallBound = CallBound }, lockout: true);
 
 	/// <summary>Creates the harness of the rate limited guard with the capabilities a test gives, to see how a scenario answers to them.</summary>
 	/// <param name="capabilities">What the harness says about the guard.</param>

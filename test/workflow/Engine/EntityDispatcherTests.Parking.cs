@@ -30,7 +30,7 @@ public sealed partial class EntityDispatcherTests
 	{
 		// The poison-loop guard, once MaxDeliveryAttempts (10 by default) worth of chances have already passed
 		// without the entity becoming registered. Throwing here would abandon the work item and re-reveal it at
-		// its oldest pending message time — so it would sort first on every later claim and starve the pool —
+		// its oldest pending message time (so it would sort first on every later claim and starve the pool)
 		// which is exactly why this is parked instead once retrying is no longer worth it. DequeueCount > Max
 		// (attempt Max+1), matching StepDispatcher's and WorkflowDispatcher's own crash-loop gates exactly.
 		WorkflowWorkItem workItem = WorkItem("@missing@k", state: null, Signal("add", "1"));
@@ -47,8 +47,8 @@ public sealed partial class EntityDispatcherTests
 	public async Task Batch_UnregisteredEntityName_BelowMaxDeliveryAttempts_RetriesInsteadOfParking()
 	{
 		// Below the ceiling, a rolling deploy where this worker just has not picked up the registration yet
-		// should resolve on its own — safe to retry via the pump's own abandon-with-delay path rather than
-		// parking outright, now that abandon no longer resets visibility to the oldest pending message.
+		// should resolve on its own, safe to retry via the pump's own abandon-with-delay path rather than
+		// parking outright, because abandon does not reset visibility to the oldest pending message.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowWorkItem workItem = WorkItem("@missing@k", state: null, Signal("add", "1"));
 		workItem.DequeueCount = 5;
@@ -76,7 +76,7 @@ public sealed partial class EntityDispatcherTests
 	{
 		// The exact boundary: DequeueCount == MaxDeliveryAttempts is still one more chance, matching
 		// StepDispatcher's and WorkflowDispatcher's own crash-loop gates, which both poison/park only once
-		// DequeueCount exceeds Max (attempt Max+1) — the same configured value means the same number of attempts
+		// DequeueCount exceeds Max (attempt Max+1); the same configured value means the same number of attempts
 		// across every dispatcher.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		WorkflowWorkItem workItem = WorkItem("@missing@k", state: null, Signal("add", "1"));
@@ -104,8 +104,8 @@ public sealed partial class EntityDispatcherTests
 	public async Task Batch_AbortedBetweenOperations_ReleasesRatherThanCheckpointingOrAbandoning()
 	{
 		// A forced stop mid-fold must stop the batch before its next operation runs, and the work item must come
-		// back as "not performed" (released) rather than as either a completed checkpoint or a failure (abandoned)
-		// — the same three-way distinction WorkItemPumpTests proves generically, pinned here at the one point in
+		// back as "not performed" (released) rather than as either a completed checkpoint or a failure (abandoned),
+		// the same three-way distinction WorkItemPumpTests proves generically, pinned here at the one point in
 		// EntityDispatcher that can actually observe it: between two operations in the same batch.
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		TaskCompletionSource operationStarted = new();
@@ -162,7 +162,7 @@ public sealed partial class EntityDispatcherTests
 	public async Task Batch_BlankEntityName_IsParked()
 	{
 		// EntityInstanceId deliberately admits "@@key", but the catalog throws ArgumentException on a blank
-		// lookup — so the blank has to be caught before the lookup, not after.
+		// lookup, so the blank has to be caught before the lookup, not after.
 		WorkflowCheckpointRequest request = await RunAsync(
 			Catalog(CountingEntity()),
 			WorkItem("@@key", state: null, Signal("add", "1")));

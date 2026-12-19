@@ -1,0 +1,30 @@
+{
+  "target": {
+    "name": "Name",
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "serviceKey": "ServiceKey",
+    "site": "Site",
+    "role": "Role",
+    "tags": {
+      "TagsKey": "TagsValue"
+    },
+    "enterSequence": "EnterSequence"
+  },
+  "sources": [
+    "Startup"
+  ],
+  "previousSha256": "PreviousSha256",
+  "includeText": true,
+  "keyedHash": true,
+  "retry": {
+    "maxAttempts": 12,
+    "firstInterval": "00:00:13.5000000",
+    "backoffCoefficient": 18.5,
+    "maxInterval": "00:00:11.5000000"
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

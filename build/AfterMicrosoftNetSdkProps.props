@@ -9,6 +9,7 @@
 	- Debug/Release: Controls build output, symbols, optimization, and constants.
 	- Local configurations: package assets are resolved from the global packages folder, not copied.
 	- Packaging: Controls NuGet package metadata, validation, and auditing.
+	- Package tags: Derived from the project folder (see below).
 	- Notice families: Marks the projects that ship a notice section shared with other packages (see below).
 -->
 <Project>
@@ -84,12 +85,38 @@
 		<AdditionalProbingPath Include="$(NuGetPackageRoot)" />
 	</ItemGroup>
 
+	<!--
+		Package tags: GoldBull and the product, from the folder below src/ (the second segment in foundation/). The one packable
+		app, the TextExtract tool, takes its project folder name. A project outside src/ gets GoldBull only. A value set
+		earlier, or by a project file, is kept.
+	-->
+	<PropertyGroup>
+		<_SourceRelativeDirectory>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)../src/', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_SourceRelativeDirectory>
+	</PropertyGroup>
+	<PropertyGroup Condition=" !$(_SourceRelativeDirectory.StartsWith('..')) ">
+		<_ProductTag>$(_SourceRelativeDirectory.Split('/')[0])</_ProductTag>
+		<_ProductTag Condition=" '$(_ProductTag)' == 'foundation' ">$(_SourceRelativeDirectory.Split('/')[1].ToLowerInvariant())</_ProductTag>
+		<_ProductTag Condition=" '$(_ProductTag)' == 'apps' ">$([System.IO.Path]::GetFileName('$(MSBuildProjectDirectory)').ToLowerInvariant())</_ProductTag>
+	</PropertyGroup>
+	<PropertyGroup Condition=" '$(PackageTags)' == '' ">
+		<PackageTags>GoldBull</PackageTags>
+		<PackageTags Condition=" '$(_ProductTag)' != '' ">$(PackageTags);$(_ProductTag)</PackageTags>
+	</PropertyGroup>
+
 	<!-- NuGet packaging and auditing settings for packable projects -->
 	<PropertyGroup Condition=" '$(IsPackable)' == 'true' ">
-		<PackageLicenseFile Condition=" '$(PackageLicenseFile)' == '' ">LICENSE</PackageLicenseFile>
+		<!-- NuGet takes one license declaration (setting both fails the pack, NU5033), so LICENSE ships as a plain file. -->
+		<PackageLicenseExpression Condition=" '$(PackageLicenseExpression)' == '' ">MIT</PackageLicenseExpression>
 		<PackageVersion Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</PackageVersion>
 		<PackageVersion Condition="'$(VersionSuffix)' == ''">$(Version)</PackageVersion>
 		<EnablePackageValidation Condition=" '$(EnablePackageValidation)' == '' ">true</EnablePackageValidation>
+		<!--
+			Package validation compares each package with its published baseline, so a breaking change after the stable release fails
+			the pack. The baseline is ApiBaselineVersion of Directory.Build.props, empty until that version is published. Only a
+			continuous integration build uses it: the SDK restores the baseline package from nuget.org, which a local Release build
+			(it packs) must not need. A project with no package at the baseline version sets DisablePackageBaselineValidation to true.
+		-->
+		<PackageValidationBaselineVersion Condition=" '$(PackageValidationBaselineVersion)' == '' And '$(ApiBaselineVersion)' != '' And '$(ContinuousIntegrationBuild)' == 'true' ">$(ApiBaselineVersion)</PackageValidationBaselineVersion>
 
 		<EmbedAllSources Condition=" '$(EmbedAllSources)' == '' ">false</EmbedAllSources>
 		<EmbedUntrackedSources Condition=" '$(EmbedUntrackedSources)' == '' ">true</EmbedUntrackedSources>
@@ -118,7 +145,7 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<!-- Enable NuGet package auditing -->
+		<!-- Enable NuGet package auditing. Handling an advisory: docs/dev/ci.md, "NuGet audit advisories". -->
 		<NuGetAudit Condition=" '$(NuGetAudit)' == '' ">true</NuGetAudit>
 
 		<!-- Audit direct and transitive packages -->

@@ -305,6 +305,8 @@ public sealed partial class NetTillerFailureTests
 	[InlineData(DeviceErrorCodes.TRANSFER_FAILED, false)]
 	[InlineData(DeviceErrorCodes.READ_FAILED, false)]
 	[InlineData(DeviceErrorCodes.LEASE_STORE_UNAVAILABLE, false)]
+	[InlineData(DeviceErrorCodes.AUTHORIZATION_DENIED, true)]
+	[InlineData(DeviceErrorCodes.PROTOCOL_ERROR, true)]
 	[InlineData(DeviceErrorCodes.PROMPT_NOT_FOUND, false)]
 	[InlineData(DeviceErrorCodes.PARSE_FAILED, false)]
 	[InlineData(DeviceErrorCodes.VERIFY_FAILED, false)]

@@ -66,11 +66,12 @@ public sealed class RefusedCommitRollbackTests : IDisposable
 	}
 
 	/// <summary>
-	/// Verifies the other side on a shared candidate, where the refused lines stay pending: the rollback lines are written after them and committed; a refused commit of them leaves the outcome unknown.
+	/// Verifies the other side on a shared candidate, where the refused lines would stay pending: Core discards the clean candidate itself, so the step writes no rollback line and sends no second commit, and the failure
+	/// reports that the device holds none of the lines.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>
 	[Fact]
-	public async Task SendConfigV2Async_WhenASharedCandidateRefusesTheCommit_CommitsTheRollbackLinesAndReportsUnknownWhenThatIsRefused()
+	public async Task SendConfigV2Async_WhenASharedCandidateRefusesTheCommit_DiscardsTheCandidateAndWritesNoRollbackLine()
 	{
 		// Arrange
 		JunosScript device = new() { FailCommits = true };
@@ -81,12 +82,46 @@ public sealed class RefusedCommitRollbackTests : IDisposable
 			new DeviceConfigRequestV2(["set system ntp server 10.0.0.1"]) { Options = DeviceConfigOptions.CommitAfter, RollbackCommands = ["delete system ntp server 10.0.0.1"] });
 
 		// Assert
-		Assert.True(result.RollbackAttempted);
+		Assert.True(result.ErrorDetected);
+		Assert.Equal(0, result.RetainedLineCount);
+		Assert.False(result.RollbackAttempted);
+		Assert.Equal(NetTillerRollbackOutcome.NotNeeded, result.Rollback);
+		Assert.DoesNotContain(Written(), static write => write.StartsWith("delete system ntp server", StringComparison.Ordinal));
+		_ = Assert.Single(Written(), static write => write.StartsWith("commit", StringComparison.Ordinal));
+		Assert.Empty(device.Running);
+		Assert.Empty(device.Candidate);
+		Assert.Empty(device.Pending);
+		Assert.NotEmpty(device.Rollbacks);
+	}
+
+	/// <summary>
+	/// Verifies that a shared candidate that already held changes before the push is not discarded (it would delete what the push did not add), so the refused lines stay pending next to them: the step writes no rollback line and
+	/// no second commit, and reports the outcome as unknown.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task SendConfigV2Async_WhenASharedCandidateThatWasNotCleanRefusesTheCommit_WritesNoRollbackLineAndLeavesTheLinesPending()
+	{
+		// Arrange
+		JunosScript device = new() { FailCommits = true };
+		device.SeedPending("set system host-name other");
+		NetTillerConfigActivities activities = Build("juniper_junos", () => device.Attach(_time));
+
+		// Act
+		DeviceConfigResultV2 result = await activities.SendConfigV2Async(
+			new DeviceConfigRequestV2(["set system ntp server 10.0.0.1"]) { Options = DeviceConfigOptions.CommitAfter, RollbackCommands = ["delete system ntp server 10.0.0.1"] });
+
+		// Assert
+		Assert.True(result.ErrorDetected);
+		Assert.False(result.RollbackAttempted);
 		Assert.False(result.RolledBack);
 		Assert.Equal(NetTillerRollbackOutcome.Unknown, result.Rollback);
-		Assert.Contains(Written(), static write => write.StartsWith("delete system ntp server", StringComparison.Ordinal));
-		Assert.Equal(2, Written().Count(static write => write.StartsWith("commit", StringComparison.Ordinal)));
+		Assert.DoesNotContain(Written(), static write => write.StartsWith("delete system ntp server", StringComparison.Ordinal));
+		_ = Assert.Single(Written(), static write => write.StartsWith("commit", StringComparison.Ordinal));
 		Assert.Empty(device.Running);
+		Assert.Empty(device.Rollbacks);
+		Assert.Contains("set system ntp server 10.0.0.1", device.Pending);
+		Assert.Contains("set system host-name other", device.Pending);
 	}
 
 	private (Func<ScriptedDeviceTransport> Attach, Func<IReadOnlyList<string>> Running) RefusingDevice(string deviceType)

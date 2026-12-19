@@ -68,7 +68,8 @@ public static class OpsRotaPlusSlackServiceCollectionExtensions
 	{
 		// The data annotations of the options (for example [Required]) are enforced when the options are read and, in a host, when it starts.
 		serviceDescriptors.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusSlackOptions>, OpsRotaPlusSlackOptionsValidator>());
-		_ = serviceDescriptors.AddOptions<OpsRotaPlusSlackOptions>(string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey).ValidateOnStart();
+		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
+		_ = serviceDescriptors.AddOptions<OpsRotaPlusSlackOptions>(optionsName).ValidateOnStart();
 
 		string httpClientKey = string.IsNullOrWhiteSpace(serviceKey) ? DefaultKey : serviceKey;
 
@@ -81,30 +82,17 @@ public static class OpsRotaPlusSlackServiceCollectionExtensions
 
 		// Transient on purpose, unlike the adapters that hold a vendor client for the life of the process: the service captures an HttpClient from
 		// IHttpClientFactory, and a singleton would keep its handler past the factory's handler lifetime.
-		if (!string.IsNullOrWhiteSpace(serviceKey))
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		serviceDescriptors.TryAddKeyedTransient<IOpsRotaPlusSlackNotificationService>(key, (sp, _) =>
 		{
-			serviceDescriptors.TryAddKeyedTransient<IOpsRotaPlusSlackNotificationService>(serviceKey, (sp, _) =>
-			{
-				IJsonHttpClient jsonHttpClient = sp.GetRequiredKeyedService<IJsonHttpClient>(httpClientKey);
-				IOptionsMonitor<OpsRotaPlusSlackOptions> slackOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSlackOptions>>();
-				OpsRotaPlusSlackOptions slackOptions = slackOptionsMonitor.Get(serviceKey);
-				ILogger<OpsRotaPlusSlackNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusSlackNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusSlackNotificationService(jsonHttpClient, slackOptions, logger, redactorProvider);
-			});
-		}
-		else
-		{
-			serviceDescriptors.TryAddTransient<IOpsRotaPlusSlackNotificationService>(sp =>
-			{
-				IJsonHttpClient jsonHttpClient = sp.GetRequiredKeyedService<IJsonHttpClient>(httpClientKey);
-				IOptionsMonitor<OpsRotaPlusSlackOptions> slackOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSlackOptions>>();
-				OpsRotaPlusSlackOptions slackOptions = slackOptionsMonitor.CurrentValue;
-				ILogger<OpsRotaPlusSlackNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusSlackNotificationService>>();
-				IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
-				return new OpsRotaPlusSlackNotificationService(jsonHttpClient, slackOptions, logger, redactorProvider);
-			});
-		}
+			IJsonHttpClient jsonHttpClient = sp.GetRequiredKeyedService<IJsonHttpClient>(httpClientKey);
+			IOptionsMonitor<OpsRotaPlusSlackOptions> slackOptionsMonitor = sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusSlackOptions>>();
+			OpsRotaPlusSlackOptions slackOptions = slackOptionsMonitor.Get(optionsName);
+			ILogger<OpsRotaPlusSlackNotificationService>? logger = sp.GetService<ILogger<OpsRotaPlusSlackNotificationService>>();
+			IRedactorProvider? redactorProvider = sp.GetService<IRedactorProvider>();
+			return new OpsRotaPlusSlackNotificationService(jsonHttpClient, slackOptions, logger, redactorProvider);
+		});
 
 		return serviceDescriptors;
 	}

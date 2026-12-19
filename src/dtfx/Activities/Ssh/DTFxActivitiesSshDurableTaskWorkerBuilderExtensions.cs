@@ -47,44 +47,27 @@ public static class DTFxActivitiesSshDurableTaskWorkerBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (string.IsNullOrWhiteSpace(serviceKey))
-		{
-			builder.Services.TryAddTransient<ISshActivities>(provider =>
-			{
-				IOptions<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptions<SshOptions>>();
-				ILogger<SshActivities>? logger = provider.GetService<ILogger<SshActivities>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SshActivities(sshOptionsSnapshot.Value, logger, meterFactory);
-			});
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 
-			builder.Services.TryAddTransient<ISftpActivities>(provider =>
-			{
-				IOptions<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptions<SshOptions>>();
-				ILogger<SftpActivities>? logger = provider.GetService<ILogger<SftpActivities>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SftpActivities(sshOptionsSnapshot.Value, logger, meterFactory);
-			});
-		}
-		else
-		{
-			builder.Services.TryAddKeyedTransient<ISshActivities>(serviceKey, (provider, _) =>
-			{
-				IOptionsMonitor<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptionsMonitor<SshOptions>>();
-				SshOptions sshOptions = sshOptionsSnapshot.Get(serviceKey);
-				ILogger<SshActivities>? logger = provider.GetService<ILogger<SshActivities>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SshActivities(sshOptions, logger, meterFactory);
-			});
+		// The default instance keeps IOptions<SshOptions>, which never reloads.
+		SshOptions ReadOptions(IServiceProvider provider) => key is null
+			? provider.GetRequiredService<IOptions<SshOptions>>().Value
+			: provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(key);
 
-			builder.Services.TryAddKeyedTransient<ISftpActivities>(serviceKey, (provider, _) =>
-			{
-				IOptionsMonitor<SshOptions> sshOptionsSnapshot = provider.GetRequiredService<IOptionsMonitor<SshOptions>>();
-				SshOptions sshOptions = sshOptionsSnapshot.Get(serviceKey);
-				ILogger<SftpActivities>? logger = provider.GetService<ILogger<SftpActivities>>();
-				IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
-				return new SftpActivities(sshOptions, logger, meterFactory);
-			});
-		}
+		builder.Services.TryAddKeyedTransient<ISshActivities>(key, (provider, _) =>
+		{
+			ILogger<SshActivities>? logger = provider.GetService<ILogger<SshActivities>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new SshActivities(ReadOptions(provider), logger, meterFactory);
+		});
+
+		builder.Services.TryAddKeyedTransient<ISftpActivities>(key, (provider, _) =>
+		{
+			ILogger<SftpActivities>? logger = provider.GetService<ILogger<SftpActivities>>();
+			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
+			return new SftpActivities(ReadOptions(provider), logger, meterFactory);
+		});
 
 		// AddAnnotatedActivitiesFromInterface is per-interface, so both must be registered with the worker builder;
 		// the second call's return value is the one that carries both registrations forward.

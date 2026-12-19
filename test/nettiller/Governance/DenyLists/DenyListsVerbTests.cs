@@ -83,7 +83,7 @@ public sealed class DenyListsVerbTests
 
 		// Assert
 		Assert.Equal(1, CountOf<ICommandPolicy>(services));
-		Assert.Equal(1, CountOf<ISessionWriteGate>(services));
+		Assert.Equal(2, CountOf<ISessionWriteGate>(services));
 		Assert.Equal(2, CountOf<IValidateOptions<DenyListsOptions>>(services));
 		Assert.Single(services, static descriptor => descriptor.ServiceType == typeof(IValidateOptions<DenyListsOptions>) && descriptor.ImplementationType == typeof(DenyListsOptionsValidator));
 		Assert.Single(services, static descriptor => descriptor.ServiceType == typeof(IValidateOptions<DenyListsOptions>) && descriptor.ImplementationType == typeof(ListLimitsValidator));
@@ -108,7 +108,7 @@ public sealed class DenyListsVerbTests
 		// Assert
 		Assert.Equal(baseline.Count, untouched.Count);
 		Assert.Equal(1, CountOf<ICommandPolicy>(oneList));
-		Assert.Equal(1, CountOf<ISessionWriteGate>(oneList));
+		Assert.Equal(2, CountOf<ISessionWriteGate>(oneList));
 		Assert.Equal(2, CountOf<IValidateOptions<DenyListsOptions>>(oneList));
 		Assert.Equal(oneList.Count, changed.Count);
 	}
@@ -138,7 +138,7 @@ public sealed class DenyListsVerbTests
 		// Assert
 		Assert.Equal(once.Count, again.Count);
 		Assert.Equal(1, CountOf<ICommandPolicy>(again));
-		Assert.Equal(1, CountOf<ISessionWriteGate>(again));
+		Assert.Equal(2, CountOf<ISessionWriteGate>(again));
 		Assert.Equal(2, CountOf<IValidateOptions<DenyListsOptions>>(again));
 		Assert.Equal(1, CountOf<IConfigureOptions<DenyListsOptions>>(again));
 		Assert.Equal(1, CountOf<IOptionsChangeTokenSource<DenyListsOptions>>(again));
@@ -166,7 +166,7 @@ public sealed class DenyListsVerbTests
 		Assert.Single(services, static descriptor => descriptor.ServiceType == typeof(IValidateOptions<DenyListsOptions>) && descriptor.ImplementationType == typeof(DenyListsOptionsValidator));
 		Assert.Single(services, static descriptor => descriptor.ServiceType == typeof(IValidateOptions<DenyListsOptions>) && descriptor.ImplementationType == typeof(ListLimitsValidator));
 		Assert.Equal(1, CountOf<ICommandPolicy>(services));
-		Assert.Equal(1, CountOf<ISessionWriteGate>(services));
+		Assert.Equal(2, CountOf<ISessionWriteGate>(services));
 	}
 
 	/// <summary>

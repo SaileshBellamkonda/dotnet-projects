@@ -78,13 +78,7 @@ public static partial class GovernanceBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, AUDIT_SINK, typeof(T)), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(IAuditSink), serviceKey: null, typeof(T)))
-		{
-			builder.Services.AddSingleton<IAuditSink, T>();
-		}
-
-		return builder;
+		return Add(builder, AUDIT_SINK, typeof(T), ServiceDescriptor.Singleton<IAuditSink, T>());
 	}
 
 	/// <summary>Adds an instance to the sinks that receive the audit events of the client.</summary>
@@ -100,13 +94,7 @@ public static partial class GovernanceBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(sink);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, AUDIT_SINK, sink.GetType()), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(IAuditSink), serviceKey: null, sink.GetType()))
-		{
-			builder.Services.AddSingleton(sink);
-		}
-
-		return builder;
+		return Add(builder, AUDIT_SINK, sink.GetType(), ServiceDescriptor.Singleton(sink));
 	}
 
 	/// <summary>Removes <typeparamref name="T"/> from the sinks that receive the audit events of the client.</summary>
@@ -158,13 +146,7 @@ public static partial class GovernanceBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, APPROVAL_HOOK, typeof(T)), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(IApprovalHook), serviceKey: null, typeof(T)))
-		{
-			builder.Services.AddSingleton<IApprovalHook, T>();
-		}
-
-		return builder;
+		return Add(builder, APPROVAL_HOOK, typeof(T), ServiceDescriptor.Singleton<IApprovalHook, T>());
 	}
 
 	/// <summary>Adds an instance to the hooks that approve or refuse the operations of the client.</summary>
@@ -180,13 +162,7 @@ public static partial class GovernanceBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(hook);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, APPROVAL_HOOK, hook.GetType()), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(IApprovalHook), serviceKey: null, hook.GetType()))
-		{
-			builder.Services.AddSingleton(hook);
-		}
-
-		return builder;
+		return Add(builder, APPROVAL_HOOK, hook.GetType(), ServiceDescriptor.Singleton(hook));
 	}
 
 	/// <summary>Removes <typeparamref name="T"/> from the hooks that approve or refuse the operations of the client.</summary>
@@ -268,13 +244,7 @@ public static partial class GovernanceBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, COMMAND_POLICY, typeof(T)), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(ICommandPolicy), serviceKey: null, typeof(T)))
-		{
-			builder.Services.AddSingleton<ICommandPolicy, T>();
-		}
-
-		return builder;
+		return Add(builder, COMMAND_POLICY, typeof(T), ServiceDescriptor.Singleton<ICommandPolicy, T>());
 	}
 
 	/// <summary>Adds an instance to the policies that judge the commands of a request.</summary>
@@ -293,13 +263,7 @@ public static partial class GovernanceBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(policy);
 
-		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, COMMAND_POLICY, policy.GetType()), FeatureScope.Container)
-			&& !SinkRegistrations.Holds(builder.Services, typeof(ICommandPolicy), serviceKey: null, policy.GetType()))
-		{
-			builder.Services.AddSingleton(policy);
-		}
-
-		return builder;
+		return Add(builder, COMMAND_POLICY, policy.GetType(), ServiceDescriptor.Singleton(policy));
 	}
 
 	/// <summary>Removes <typeparamref name="T"/> from the policies that judge the commands of a request.</summary>
@@ -373,6 +337,18 @@ public static partial class GovernanceBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 
 		return Remove(builder, typeof(INetTillerOperationFilter), OPERATION_FILTER, typeof(T));
+	}
+
+	// An item that was not in force is registered, unless the host had registered the same implementation itself.
+	private static IGovernanceBuilder Add(IGovernanceBuilder builder, string kind, Type implementation, ServiceDescriptor descriptor)
+	{
+		if (FeatureOperations.Add(builder, FeatureOwners.CORE, FeatureSeams.GOVERNANCE, FeatureOperations.KeyOf(builder, FeatureSeams.GOVERNANCE, kind, implementation), FeatureScope.Container)
+			&& !SinkRegistrations.Holds(builder.Services, descriptor.ServiceType, serviceKey: null, implementation))
+		{
+			builder.Services.Add(descriptor);
+		}
+
+		return builder;
 	}
 
 	// The registrations go first, whatever the log holds, because a host may have registered the type itself; the log then says whether the item was in force.

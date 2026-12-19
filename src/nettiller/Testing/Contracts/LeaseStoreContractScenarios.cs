@@ -25,6 +25,9 @@ public static partial class LeaseStoreContractScenarios
 {
 	private const int CONCURRENT_CALLERS = 32;
 
+	// The longest key of a claim.
+	private const int MAX_KEY_LENGTH = 512;
+
 	private static readonly TimeSpan _bound = TimeSpan.FromSeconds(30);
 
 	private static readonly TimeSpan _sharedBound = TimeSpan.FromMinutes(2);
@@ -47,6 +50,9 @@ public static partial class LeaseStoreContractScenarios
 		new("TryAcquire_WhileHeld_KeepsTheCapacityOfTheFirstClaim", "While a grant of a key is held, the capacity of the claim that was granted first stays: a later claim with a larger capacity gets no more slots.", FirstCapacityAsync),
 		new("TryAcquire_AfterEveryGrantWasReleased_UsesTheNewCapacity", "When no grant of a key is held any more, the capacity of the next claim is the one that counts.", NewCapacityAfterReleaseAsync),
 		new("TryAcquire_ForDifferentKeys_DoesNotInterfere", "Devices with different keys do not limit each other.", DifferentKeysAsync),
+		new("TryAcquire_WithAProtocolQualifiedKey_IsIndependentOfTheBareIdentity", "A key that adds a protocol to the identity of a device is a key of its own, limited apart from the identity alone.", ProtocolQualifiedKeyAsync),
+		new("TryAcquire_WithA512CharacterKey_IsAccepted", "A key of 512 characters, the longest that a claim holds, is taken and limited like any other.", LongestKeyAsync),
+		new("TryAcquire_WithTwoKeysSharingAPrefix_DoNotInterfere", "Keys that differ only in their last character are different keys, however long they are.", SharedPrefixAsync),
 		new("TryAcquire_EveryGrantOfAKey_GetsAGreaterFenceThanTheOneBefore", "The fencing token of a grant is at least 1 (0 is the token of a lease that no store gave) and greater than the token of every earlier grant for the same key, also after the key was released.", FenceIncreasesAsync),
 		new("TryAcquire_ConcurrentGrants_GetUniqueFences", "Grants that are made at the same time get different fencing tokens.", FenceUniqueAsync),
 		new("TryAcquire_ConcurrentClaims_NeverTakeMoreThanTheCapacity", "Claims that are made at the same time for one key take no more slots than its capacity: with a capacity of one exactly one claim is granted, with a capacity of four exactly four, and every other claim is busy and holds nothing.", ConcurrentCapacityAsync),

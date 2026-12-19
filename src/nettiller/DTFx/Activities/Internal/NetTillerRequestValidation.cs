@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 namespace GoldBull.NetTiller.DTFx.Activities.Internal;
 
 /// <summary>
@@ -23,6 +25,9 @@ internal static class NetTillerRequestValidation
 {
 	/// <summary>The problem reported for a request that asks for a confirmed commit, which this worker does not support.</summary>
 	internal const string CONFIRMED_COMMIT_MESSAGE = "Confirmed commits are not supported by this worker.";
+
+	/// <summary>The problem reported for a request that asks for the keyed hash on a worker that holds no key: it names the option and never a key.</summary>
+	internal const string CONFIG_HASH_KEY_MISSING_MESSAGE = "The keyed hash is not available on this worker: set the ConfigHashKey option of the activity options to the base64 text of a key, or do not ask for the keyed hash.";
 
 	/// <summary>
 	/// Raises the failure for a list of problems.
@@ -103,6 +108,47 @@ internal static class NetTillerRequestValidation
 	/// <exception cref="DurableTaskFailureException">Thrown with the <c>Unsupported</c> error code when the override is malformed.</exception>
 	public static void RequireConnection(DeviceConnectionOverrideV2? connection)
 		=> Require(DeviceRequestValidation.ValidateConnection(connection));
+
+	/// <summary>
+	/// Reads the key of the keyed hash that the worker holds, for a request that asks for the keyed hash.
+	/// </summary>
+	/// <param name="options">The activity options of the worker.</param>
+	/// <returns>The key bytes. The caller owns them and clears them after the call.</returns>
+	/// <exception cref="DurableTaskFailureException">Thrown with the <c>Unsupported</c> code, before the device is contacted, when the worker holds no usable key. The message names the option and never the key.</exception>
+	public static byte[] RequireConfigHashKey(NetTillerActivityOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		if (options.ConfigHashKey is { } text && TryDecodeConfigHashKey(text, out byte[]? key))
+		{
+			return key;
+		}
+
+		throw NetTillerFailure.Create(DeviceErrorCodes.UNSUPPORTED, CONFIG_HASH_KEY_MISSING_MESSAGE);
+	}
+
+	/// <summary>
+	/// Decodes the text of the key of the keyed hash.
+	/// </summary>
+	/// <param name="text">The base64 text of the key.</param>
+	/// <param name="key">Receives the key bytes when the text is base64 of at least <see cref="ConfigHash.MINIMUM_KEY_LENGTH"/> bytes; otherwise <see langword="null"/>.</param>
+	/// <returns><see langword="true"/> when the text holds a usable key.</returns>
+	public static bool TryDecodeConfigHashKey(string text, [NotNullWhen(true)] out byte[]? key)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+
+		key = null;
+		byte[] buffer = new byte[text.Length];
+		if (!Convert.TryFromBase64String(text, buffer, out int written) || written < ConfigHash.MINIMUM_KEY_LENGTH)
+		{
+			CryptographicOperations.ZeroMemory(buffer);
+			return false;
+		}
+
+		key = buffer[..written];
+		CryptographicOperations.ZeroMemory(buffer);
+		return true;
+	}
 
 	// The worker's own refusal joins the problems of the contract, so a request with several problems learns them all.
 	private static IReadOnlyList<string> WithConfirmedCommit(IReadOnlyList<string> problems, int? confirmedCommitMinutes)

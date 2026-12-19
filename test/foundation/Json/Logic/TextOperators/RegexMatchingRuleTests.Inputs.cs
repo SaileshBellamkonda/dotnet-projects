@@ -27,7 +27,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — 42 is stringified to "42", which matches ^\d+$
+		// result: true, 42 is stringified to "42", which matches ^\d+$
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -50,7 +50,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — "123" does not match ^[a-z]+$
+		// result: false, "123" does not match ^[a-z]+$
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -77,7 +77,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — empty pattern matches at every position, including start of empty string
+		// result: true, empty pattern matches at every position, including start of empty string
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -101,7 +101,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — empty pattern matches everywhere
+		// result: true, empty pattern matches everywhere
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -124,7 +124,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — empty string has no non-whitespace characters to match \S+
+		// result: false, empty string has no non-whitespace characters to match \S+
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -148,7 +148,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — "pp" is found inside "apple"
+		// result: true, "pp" is found inside "apple"
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -172,7 +172,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — "apple" does not equal "pp"
+		// result: false, "apple" does not equal "pp"
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -196,7 +196,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — nested email field matches basic email pattern
+		// result: true, nested email field matches basic email pattern
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -223,7 +223,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — valid email format matches
+		// result: true, valid email format matches
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -246,7 +246,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — missing "@" separator
+		// result: false, missing "@" separator
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -269,7 +269,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — all characters are digits
+		// result: true, all characters are digits
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -292,7 +292,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — contains non-digit characters
+		// result: false, contains non-digit characters
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -315,7 +315,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — valid UUID format matches
+		// result: true, valid UUID format matches
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -338,7 +338,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — malformed UUID
+		// result: false, malformed UUID
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -361,7 +361,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — ISO 8601 date format matches
+		// result: true, ISO 8601 date format matches
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -384,7 +384,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — slashes instead of dashes, wrong order
+		// result: false, slashes instead of dashes, wrong order
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}

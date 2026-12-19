@@ -92,7 +92,7 @@ public sealed class SetupQuietWindowTests
 
 		// Act
 		_ = await session.EnterConfigModeAsync(null, Ct);
-		_ = await session.SendConfigAsync(["hostname probe"], null, Ct);
+		_ = await session.SendConfigAsync(["hostname probe"], new ConfigOptions { ErrorPattern = session.Driver.DefaultErrorPattern.Length == 0 ? string.Empty : null }, Ct);
 		_ = await session.ExitConfigModeAsync(Ct);
 		await session.DisposeAsync();
 

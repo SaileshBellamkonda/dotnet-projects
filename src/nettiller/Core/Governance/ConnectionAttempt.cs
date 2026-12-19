@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace GoldBull.NetTiller.Core.Governance;
 
 /// <summary>
@@ -44,12 +46,18 @@ public sealed class ConnectionAttempt
 	public required int MaxAttempts { get; init; }
 
 	/// <summary>Gets what the connection is for.</summary>
-	/// <value>A session with a shell, or the connection that carries the bytes of a file transfer.</value>
+	/// <value>A session with a shell, the connection that carries the bytes of a file transfer, or the connection of a protocol endpoint.</value>
 	public required ConnectionPurpose Purpose { get; init; }
 
 	/// <summary>Gets the fingerprint of the credentials of the connection.</summary>
 	/// <value>An opaque text; see the remarks of <see cref="ConnectionAttempt"/> for what it is and how long it lasts.</value>
 	public required string CredentialFingerprint { get; init; }
+
+	/// <summary>Gets the key of the endpoint protocol that the attempt connects.</summary>
+	/// <value>The key of the <see cref="PolicyContext.Protocol"/> of the call, or <see langword="null"/> for a command-line session and for a file transfer.</value>
+	/// <remarks>A guard that judges a device by protocol leaves a <see langword="null"/> value out of its key, so a command-line attempt is judged by the same key as before the endpoints existed.</remarks>
+	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+	public string? Protocol { get; init; }
 
 	/// <inheritdoc/>
 	public override string ToString() => $"ConnectionAttempt {{ {Operation.Kind}, {Number} of {MaxAttempts} }}";

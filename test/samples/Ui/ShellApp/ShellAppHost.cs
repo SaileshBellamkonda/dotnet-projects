@@ -111,6 +111,13 @@ internal sealed class ShellAppHost : IAsyncDisposable
 				variables["WorkflowApi__Scopes"] = apiScopes;
 			}
 
+			if (useFontCdn)
+			{
+				// The content security policy of the host allows no other address than its own; a host that uses the service names it.
+				variables["Ui__SecurityHeaders__AdditionalStyleSources__0"] = "https://fonts.googleapis.com";
+				variables["Ui__SecurityHeaders__AdditionalFontSources__0"] = "https://fonts.gstatic.com";
+			}
+
 			foreach ((string name, string value) in variables)
 			{
 				previous[name] = Environment.GetEnvironmentVariable(name);

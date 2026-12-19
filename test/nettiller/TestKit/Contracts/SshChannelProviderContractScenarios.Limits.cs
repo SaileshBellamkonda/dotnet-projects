@@ -22,11 +22,6 @@ public static partial class SshChannelProviderContractScenarios
 			unsupported.Add(("exec", async () => await session.Provider.OpenExecAsync(session.Device.EchoCommand("never"), cancellationToken: cancellationToken)));
 		}
 
-		if (!capabilities.SupportsSubsystem)
-		{
-			unsupported.Add(("subsystem", async () => await session.Provider.OpenSubsystemAsync("netconf", cancellationToken: cancellationToken)));
-		}
-
 		if (!capabilities.SupportsDirectTcpIp)
 		{
 			unsupported.Add(("direct-tcpip", async () => await session.Provider.OpenDirectTcpIpAsync(target.Host, target.Port, cancellationToken: cancellationToken)));

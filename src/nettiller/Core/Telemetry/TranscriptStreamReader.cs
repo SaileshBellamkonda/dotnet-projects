@@ -168,7 +168,7 @@ public sealed class TranscriptStreamReader : IAsyncDisposable
 			byte[] bytes = _lines.RentUtf8(out int count);
 			try
 			{
-				isEndMarker = TranscriptNdjson.ParseEvent(bytes.AsMemory(0, count), out entry);
+				isEndMarker = TranscriptNdjson.ParseEvent(bytes.AsMemory(0, count), Session.Kind, out entry);
 			}
 			finally
 			{

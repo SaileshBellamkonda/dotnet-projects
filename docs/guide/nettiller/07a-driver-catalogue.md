@@ -119,6 +119,7 @@ are `GoldBull.NetTiller.Drivers.<Package>`.
 | `cisco_asa` | `cisco_asa` | transport | `Cisco`, `AddCiscoAsaDriver` | 1 | scripted transcript only |
 
 **Experimental** (`huawei`, `huawei_vrpv8`): the commands and the expected device output come from documentation and scripted simulators and have not been verified on a real device.
+[What ends the status](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers) is a lab capture.
 Their package does not compile into a project until it opts in: [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers).
 
 | Platform | Enable | Configuration mode | Commit model | Save | Running / startup config | Error patterns (origin; scopes) |
@@ -170,10 +171,11 @@ How to read the columns:
   retrieval. `Capture` patterns come from a lab image of the platform; `Transcript` patterns come from recorded
   sessions of a device that is not available for testing and are unverified against a live device (of EOS, the
   `Invalid input` and `Incomplete` texts were recorded on 4.37.0F). `generic` and
-  `linux` declare none (a shell's replies vary too much to bind), so a rejected line is detected only when the caller
-  passes `ConfigOptions.ErrorPattern`; `fortinet` and `mikrotik_routeros` keep their pattern for a configuration line
+  `linux` declare none (a shell's replies vary too much to bind), so a configuration send to them with no
+  `ConfigOptions.ErrorPattern` is refused before anything is written. `fortinet` and `mikrotik_routeros` keep their
+  pattern for a configuration line
   in the driver (`DefaultErrorPattern`; the descriptor of RouterOS has no configuration part to scope it to). A request
-  `ErrorPattern` always wins; an empty string turns detection off.
+  `ErrorPattern` always wins; an explicit empty string turns detection off, which is also the way to accept a platform without a default.
 - **Detection signatures.** The probes of device type detection ([section 4.5](04d-structured-chain-and-detection.md#45-device-type-detection)); `generic`
   has none and is never detected.
 

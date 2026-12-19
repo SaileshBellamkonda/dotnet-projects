@@ -33,6 +33,8 @@ public sealed partial class FailureClassificationTests
 		nameof(DeviceReadTimeoutException) => new DeviceReadTimeoutException("read timeout"),
 		nameof(DeviceUnsupportedException) => new DeviceUnsupportedException("unsupported"),
 		nameof(DeviceLeaseStoreException) => new DeviceLeaseStoreException("lease store"),
+		nameof(DeviceAuthorizationException) => new DeviceAuthorizationException("authorization"),
+		nameof(DeviceProtocolException) => new DeviceProtocolException("protocol"),
 		_ => throw new ArgumentOutOfRangeException(nameof(typeName), typeName, "No factory for this exception type."),
 	};
 
@@ -56,6 +58,8 @@ public sealed partial class FailureClassificationTests
 	[InlineData(nameof(DeviceReadTimeoutException), NetTillerFailureKind.ReadTimeout, true, DeviceStateImpact.Unknown)]
 	[InlineData(nameof(DeviceUnsupportedException), NetTillerFailureKind.Unsupported, false, DeviceStateImpact.None)]
 	[InlineData(nameof(DeviceLeaseStoreException), NetTillerFailureKind.LeaseStoreUnavailable, true, DeviceStateImpact.None)]
+	[InlineData(nameof(DeviceAuthorizationException), NetTillerFailureKind.AuthorizationDenied, false, DeviceStateImpact.None)]
+	[InlineData(nameof(DeviceProtocolException), NetTillerFailureKind.ProtocolError, false, DeviceStateImpact.Unknown)]
 	public void Properties_OfEachExceptionType_FollowTheTable(string typeName, NetTillerFailureKind kind, bool retriable, DeviceStateImpact impact)
 	{
 		// Arrange
@@ -102,7 +106,7 @@ public sealed partial class FailureClassificationTests
 
 		// Assert
 		Assert.Equal(declared, NetTillerFailureTable.ClassifiedTypeNames.Order(StringComparer.Ordinal));
-		Assert.Equal(16, declared.Length);
+		Assert.Equal(18, declared.Length);
 	}
 
 	/// <summary>

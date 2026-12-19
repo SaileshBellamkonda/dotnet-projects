@@ -12,8 +12,9 @@ public sealed partial class WorkflowStoreBinding
 	/// <param name="cancellationToken">A token to observe while claiming.</param>
 	/// <returns>A task completing with the work item, or <see langword="null"/> if nothing was available.</returns>
 	/// <remarks>
-	/// The claim's instance and execution ids are deliberately unused: the scheduling instance is recovered from
-	/// inside the deserialized message, which is the value the step's response must be addressed back to.
+	/// A step that can be read is answered to the instance named inside its message. A message that cannot be read is abandoned,
+	/// and the failure rethrown, until the claim reaches <see cref="MaxDeliveryAttempts"/>; see
+	/// <see cref="GiveUpUnreadableStepClaimAsync"/> for what happens then.
 	/// </remarks>
 	public async Task<StepWorkItem?> FetchStepAsync(TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
 	{
@@ -36,16 +37,108 @@ public sealed partial class WorkflowStoreBinding
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			// See the matching try/catch on FetchWorkflowAsync: the claim already succeeded, so a deserialize
-			// failure here must not leak it either. No MaxDeliveryAttempts cutoff here, unlike that method — the
-			// scheduling instance a response would be addressed to lives inside the very payload that failed to
-			// deserialize, so there is no addressable target to fail a response to even after giving up. This
-			// still backs off (capped, per ComputeRetryDelay) rather than hot-looping; a permanently unreadable
-			// step message is a known, accepted limitation rather than one this binding can safely resolve alone.
+			// The claim already succeeded, so a message that cannot be read must not leak it.
+			if (MaxDeliveryAttempts > 0 && claim.DequeueCount >= MaxDeliveryAttempts)
+			{
+				await GiveUpUnreadableStepClaimAsync(claim, exception).ConfigureAwait(false);
+				return null;
+			}
+
 			await _store.AbandonStepAsync(claim.MessageId, claim.LockToken, ComputeConfiguredRetryDelay(claim.DequeueCount), CancellationToken.None).ConfigureAwait(false);
 			throw;
 		}
 	}
+
+	/// <summary>Gives up on a step message that could not be read after <see cref="MaxDeliveryAttempts"/>.</summary>
+	/// <param name="claim">The claim of the message.</param>
+	/// <param name="cause">Why the message could not be read.</param>
+	/// <returns>A task that completes once the claim is consumed or released.</returns>
+	/// <remarks>
+	/// <para>
+	/// The store records on the claim the instance and execution that scheduled the step, so a failure can be sent to them as long
+	/// as the id of the step can still be read from the message. Without that id no response would match a step, so the message is
+	/// kept, held back for <see cref="RetryDelayMax"/> and reported as an error each time it comes round.
+	/// </para>
+	/// </remarks>
+	private async Task GiveUpUnreadableStepClaimAsync(StepClaim claim, Exception cause)
+	{
+		EngineMetrics.For(Meter).WorkItemPoisoned(STEP_DISPATCHER);
+
+		if (!TryReadScheduledStep(claim.Payload, out int stepId, out string stepName))
+		{
+			EngineLog.UnreadableStepHeld(Logger, STEP_DISPATCHER, claim.MessageId, claim.InstanceId, claim.DequeueCount, cause);
+			await _store.AbandonStepAsync(claim.MessageId, claim.LockToken, RetryDelayMax, CancellationToken.None).ConfigureAwait(false);
+			return;
+		}
+
+		EngineLog.StepPoisoned(Logger, STEP_DISPATCHER, stepName, claim.MessageId, claim.DequeueCount);
+
+		PoisonedWorkItemException poisonException = new(
+			$"Step '{stepName}' could not be read after {MaxDeliveryAttempts} delivery attempts and was failed outright.");
+		StepFailedRecord failure = new()
+		{
+			EventId = -1,
+			TaskScheduledId = stepId,
+			Reason = poisonException.Message,
+			FailureDetails = new FailureDetails(
+				errorType: poisonException.GetType().FullName!,
+				errorMessage: poisonException.Message,
+				isNonRetriable: true,
+				properties: new Dictionary<string, string>(StringComparer.Ordinal)
+				{
+					["attempts"] = claim.DequeueCount.ToString(CultureInfo.InvariantCulture),
+					["phase"] = "fetch",
+				}),
+		};
+
+		await _store.CompleteStepAsync(
+			BuildStepCompletion(claim.MessageId, claim.LockToken, new WorkflowInstanceId { InstanceId = claim.InstanceId, ExecutionId = claim.ExecutionId }, failure),
+			CancellationToken.None).ConfigureAwait(false);
+	}
+
+	// Reads the id and the name of the scheduled step from a message whose typed read failed, by the names of the wire format.
+	private static bool TryReadScheduledStep(string payload, out int stepId, out string stepName)
+	{
+		stepId = -1;
+		stepName = EngineMetrics.UNRESOLVED_NAME;
+
+		try
+		{
+			using JsonDocument document = JsonDocument.Parse(payload);
+			if (document.RootElement.ValueKind != JsonValueKind.Object
+				|| !document.RootElement.TryGetProperty("event", out JsonElement scheduled)
+				|| scheduled.ValueKind != JsonValueKind.Object
+				|| !scheduled.TryGetProperty("eventId", out JsonElement id)
+				|| id.ValueKind != JsonValueKind.Number
+				|| !id.TryGetInt32(out stepId)
+				|| stepId < 0)
+			{
+				return false;
+			}
+
+			if (scheduled.TryGetProperty("name", out JsonElement name) && name.ValueKind == JsonValueKind.String)
+			{
+				stepName = name.GetString()!;
+			}
+
+			return true;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
+	private static StepCompletion BuildStepCompletion(string messageId, string lockToken, WorkflowInstanceId target, WorkflowEvent response) => new()
+	{
+		MessageId = messageId,
+		LockToken = lockToken,
+		Response = new WorkflowOutboundMessage
+		{
+			TargetInstanceId = target.InstanceId,
+			Payload = _envelopeSerializer.Serialize(new WorkflowMessage { Event = response, Instance = target })!,
+		},
+	};
 
 	/// <summary>Records a step's response and consumes its claim.</summary>
 	/// <param name="workItem">The step work item being completed.</param>
@@ -54,7 +147,7 @@ public sealed partial class WorkflowStoreBinding
 	/// <returns>A task that completes once the response is durable.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="workItem"/> or <paramref name="response"/> is <see langword="null"/>.</exception>
 	/// <remarks>
-	/// The dispatcher produces a bare event, so addressing it is this layer's job — back to the instance that
+	/// The dispatcher produces a bare event, so addressing it is this layer's job, back to the instance that
 	/// scheduled the step, which is the instance recorded on the claimed message.
 	/// </remarks>
 	public async Task RespondToStepAsync(StepWorkItem workItem, WorkflowEvent response, CancellationToken cancellationToken = default)
@@ -62,19 +155,8 @@ public sealed partial class WorkflowStoreBinding
 		ArgumentNullException.ThrowIfNull(workItem);
 		ArgumentNullException.ThrowIfNull(response);
 
-		WorkflowInstanceId target = workItem.Message.Instance;
-
 		await _store.CompleteStepAsync(
-			new StepCompletion
-			{
-				MessageId = workItem.Id,
-				LockToken = workItem.LockToken,
-				Response = new WorkflowOutboundMessage
-				{
-					TargetInstanceId = target.InstanceId,
-					Payload = _envelopeSerializer.Serialize(new WorkflowMessage { Event = response, Instance = target })!,
-				},
-			},
+			BuildStepCompletion(workItem.Id, workItem.LockToken, workItem.Message.Instance, response),
 			cancellationToken).ConfigureAwait(false);
 	}
 
@@ -98,8 +180,8 @@ public sealed partial class WorkflowStoreBinding
 	/// <exception cref="ArgumentNullException"><paramref name="workItem"/> is <see langword="null"/>.</exception>
 	/// <remarks>
 	/// Kept as a plain one-argument method for the same method-group-conversion reason given on
-	/// <see cref="AbandonWorkflowAsync(WorkflowWorkItem)"/> — this is assigned directly to
-	/// <c>StepDispatcher.AbandonWorkItem</c> — and backs off for the same reason: a step that keeps failing must
+	/// <see cref="AbandonWorkflowAsync(WorkflowWorkItem)"/>; this is assigned directly to
+	/// <c>StepDispatcher.AbandonWorkItem</c>, and backs off for the same reason: a step that keeps failing must
 	/// retry further apart each time, not hot-loop back onto the queue.
 	/// </remarks>
 	public async Task AbandonStepAsync(StepWorkItem workItem)

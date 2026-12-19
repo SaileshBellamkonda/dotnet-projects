@@ -8,6 +8,8 @@
 			caller types to map table rows.
 		-->
 		<IsAotCompatible>false</IsAotCompatible>
+		<!-- Built in CI but not published, so there is no package of it to compare with (ApiBaselineVersion in Directory.Build.props). -->
+		<DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -12,7 +12,7 @@ internal sealed partial class NetTillerClient : INetTillerDeviceClient
 	/// <remarks>
 	/// <para>
 	/// The target is resolved and checked before anything is opened, the credentials are looked up, and the filters run around the rest (<see cref="DeviceOperationKind.Open"/>, recorded as one connect operation of the
-	/// telemetry). Inside them the client takes a slot (a leased session never takes part in the pool; the idle pooled sessions of the device are closed when they hold the slot and it is refused, see <see cref="AcquireLeaseAsync"/>) with the
+	/// telemetry). Inside them the client takes a slot (a leased session never takes part in the pool; idle pooled connections of the device are closed when they hold the slot and it is refused, see <see cref="AcquireLeaseAsync"/>) with the
 	/// lease TTL of the options, opens the session with the connect retry, and enters the privileged mode when it is asked for and the platform has one. A failure at any step releases what the open took, in the order the
 	/// one-shot calls release it.
 	/// </para>
@@ -33,7 +33,7 @@ internal sealed partial class NetTillerClient : INetTillerDeviceClient
 
 	private async Task<DeviceSessionLease> RunOpenAsync(DeviceOperationContext context, DeviceTarget target, ResolvedDevice device, DeviceOpenOptions options, CancellationToken cancellationToken)
 	{
-		DeviceConnectionOptions connection = await _resolver.ResolveConnectionAsync(device, target, cancellationToken).ConfigureAwait(false);
+		DeviceConnectionOptions connection = await ResolveConnectionAsync(context, device, target, cancellationToken).ConfigureAwait(false);
 
 		// A filter may fail after the continuation returned, or run it more than once: every lease the continuation made is tracked so that none but the returned one outlives the call.
 		List<DeviceSessionLease> made = [];
@@ -70,7 +70,7 @@ internal sealed partial class NetTillerClient : INetTillerDeviceClient
 		}
 	}
 
-	/// <summary>Opens the session of a lease: takes the slot (the idle pooled sessions of the device are closed when they
+	/// <summary>Opens the session of a lease: takes the slot (idle pooled connections of the device are closed when they
 	/// hold it, see <see cref="AcquireLeaseAsync"/>), connects, enters the privileged mode when asked, and wraps the
 	/// result. The session keeps the operation of its opening, with the actor of the opener, until it is
 	/// disposed.</summary>

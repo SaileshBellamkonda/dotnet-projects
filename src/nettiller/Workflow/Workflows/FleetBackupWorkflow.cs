@@ -59,6 +59,8 @@ internal sealed class FleetBackupWorkflow : WorkflowBase<FleetBackupInputV2, Fle
 				{
 					Sources = input.Sources,
 					PreviousSha256 = previous.GetValueOrDefault(target.Name),
+					IncludeText = input.IncludeText,
+					KeyedHash = input.KeyedHash,
 					Retry = input.Retry,
 				}).ConfigureAwait(true);
 
@@ -68,6 +70,8 @@ internal sealed class FleetBackupWorkflow : WorkflowBase<FleetBackupInputV2, Fle
 				BeforeSha256 = result.PreviousSha256,
 				AfterSha256 = result.Sha256,
 				Changed = result.Outcome == DeviceOutcome.Succeeded ? result.Changed : null,
+				Text = input.IncludeText && result.Outcome == DeviceOutcome.Succeeded ? result.Snapshots[0].Text : null,
+				KeyedHash = result.KeyedHash,
 			};
 		}
 		catch (SubWorkflowFailedException exception)

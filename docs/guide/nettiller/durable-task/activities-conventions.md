@@ -109,15 +109,17 @@ static string Describe(TaskFailedException failure)
 | `ParseFailed` | A command declared as reading (`DeviceCommandIntent.ReadOnly`) was sent and the parser reported `Failed`: a template with errors, a failed extraction, or a run that produced no records and does not count as an empty parse (`TX1010`, an output without a line, or one of which only blank lines matched; [section 4.4](../04b-parsing-templates.md#44-parsing-structured-output)) | yes |
 | `VerifyFailed` | A guard `RequireMatches` that is not met; an orchestration guard precondition or verification that did not pass | yes |
 | `LeaseStoreUnavailable` | `DeviceLeaseStoreException`: the store behind the lease coordinator could not be reached, so no lease was granted and the device was not contacted. A failure of the infrastructure and not of the device or the request ([Governance](governance-and-telemetry.md#governance)) | yes |
+| `AuthorizationDenied` | `DeviceAuthorizationException`: the device refused a request of an identity that it had authenticated. Not a credential refusal, so it never counts toward a lockout limit | no |
+| `ProtocolError` | `DeviceProtocolException`: the device sent a malformed message, a reply that violates the schema, an unexpected message or one that cannot be decoded | no |
 | `Unknown` | Anything unrecognized (also a refusal of the audit when it fails closed and a sink cannot record the start of a call). For a command activity whose commands may change the device see `UnknownAfterChange` above | yes |
 
-There are 24 codes. The fourteen that are never retried are exactly those in `NetTillerFailure.IsNonRetriableCode`; a
+There are 26 codes. The sixteen that are never retried are exactly those in `NetTillerFailure.IsNonRetriableCode`; a
 policy with `Handle = !IsNonRetriable` repeats the other ten, because "not classified as final" means the retry policy
 applies. New codes may be added later; callers must tolerate unknown values.
 
 **`DeviceFailureKind`.** A result that describes a failure it received from the library carries the category and the
-retry flag of the library exception, never derived from text. The enum mirrors the 17 members of Core's
-`NetTillerFailureKind` (0 to 16) by name and value, and adds the activity's own `ActivityTimeout` = 100 (the library did
+retry flag of the library exception, never derived from text. The enum mirrors the 19 members of Core's
+`NetTillerFailureKind` (0 to 18) by name and value, and adds the activity's own `ActivityTimeout` = 100 (the library did
 not time out, the activity did):
 
 | Value | Members |
@@ -125,7 +127,7 @@ not time out, the activity did):
 | 0 to 4 | `Unknown`, `ConnectFailed`, `ConnectTimeout`, `AuthenticationFailed`, `HostKeyRejected` |
 | 5 to 9 | `ReadFailed`, `ReadTimeout`, `OutputLimitExceeded`, `PromptNotFound`, `ModeChangeFailed` |
 | 10 to 14 | `ConfigRejected`, `CommitOutcomeUnknown`, `DeviceBusy`, `Unsupported`, `FileTransferFailed` |
-| 15 to 16 | `LeaseStoreUnavailable`, `LockoutGuard` |
+| 15 to 18 | `LeaseStoreUnavailable`, `LockoutGuard`, `AuthorizationDenied`, `ProtocolError` |
 | 100 | `ActivityTimeout` |
 
 The kind and the flag are those of the library exception (`NetTillerException.FailureKind`, `IsRetriable`); an
@@ -165,12 +167,13 @@ Connection, credential, timeout, host-key, concurrency, jump-host and redaction 
 
 | Option | Default | Range | Meaning |
 |---|---|---|---|
-| `ActivityTimeout` | 5 min | greater than zero, at most 24 h | The overall wall-clock cap of one activity invocation, including connecting. **DTFx never cancels an activity, so this is the only protection against a hung device.** Keep it above the Core read timeouts and, for commit-bearing activities, above the commit timeout (120 s by default): if it elapses first, a commit-only call, or a push that had written every line, fails as `CommitOutcomeUnknown` rather than `Timeout`, and a command activity whose commands are not declared as reading fails as `TimeoutAfterChange`; keep it above `SessionAcquireTimeout` + `ConnectionTimeout` (30 seconds each by default) so that a device that is slow to reach stays a retriable timeout (a push cut off before its last line is a plain `Timeout`, [Config/Send](activities.md#configsend)). |
+| `ActivityTimeout` | 5 min | greater than zero, at most 24 h | The overall wall-clock cap of one activity invocation, including connecting. **DTFx never cancels an activity, so this is the only protection against a hung device.** Keep it above the Core read timeouts and, for commit-bearing activities, above the commit timeout (120 s by default): if it elapses first, a commit-only call, or a push that had written every line, fails as `CommitOutcomeUnknown` rather than `Timeout`, and a command activity whose commands are not declared as reading fails as `TimeoutAfterChange`. Also keep it above `SessionAcquireTimeout` + `ConnectionTimeout` (30 seconds each by default) so that a device that is slow to reach stays a retriable timeout (a push cut off before its last line is a plain `Timeout`, [Config/Send](activities.md#configsend)). |
 | `MaxOutputLength` | 65,536 | 1 to 4,194,304 | Characters of command and configuration output returned in a result; longer output is truncated and flagged (`OutputTruncated`). |
 | `MaxBatchOutputLength` | 262,144 | 1 to 16,777,216 | Cumulative characters of output returned by one `Command/SendBatch`. Each output is still capped by `MaxOutputLength`; the output that crosses the budget is cut off and later outputs are dropped, all flagged `OutputTruncated`. |
 | `MaxParsedRecords` | 10,000 | 1 to 1,000,000 | Parsed records returned by one command activity invocation (a batch shares the limit). |
 | `MaxParsedLength` | 1,048,576 | 1 to 16,777,216 | Estimated size of the parsed records of one invocation: the characters of their keys and values plus a small fixed allowance per entry. The first record that does not fit ends the records and sets `ParsedTruncated`. |
 | `MaxConfigLength` | 1,048,576 | 1 to 4,194,304 | Characters of the redacted configuration text in a snapshot; the hash covers the full text. |
+| `ConfigHashKey` | `null` | base64 text of at least 16 bytes, or unset | Key of the keyed hash (HMAC-SHA256) for a request that sets `KeyedHash`; unset, such a request fails with `[NT:Unsupported]` before a device is contacted. Never part of a request or a result, and scrubbed from every text. |
 | `MaxInlineTransferBytes` | 65,536 | 0 to 1,048,576 | Decoded size cap of an inline (base64) upload; `0` disables inline uploads. |
 | `MaxCommandsPerRequest` | 500 | 1 to 10,000 | Commands accepted in one batch, configuration or rollback request; over it is `[NT:Unsupported]`. |
 | `AllowRequestConnectionOverride` | `false` | | Whether a request may override host, port or device type; `true` lets a request redirect the configured credentials to any host and port ([Request-override policy](#request-override-policy)). |
@@ -219,10 +222,10 @@ to check and with the rest of the request otherwise.
 override names a device type, and whether the connection goes over Telnet is decided by the session protocol of the
 credential domain, not by the device type. The Telnet package refuses a connection over Telnet at connect, as the
 non-retriable `[NT:Unsupported]` failure, with no socket opened and the SSH transport never asked
-([section 9](../09-security-model.md#9-security-model)). Credential resolution runs before the Telnet gate: the credential
-provider has been asked by then, and a domain with no password for Telnet ends earlier as
-`[NT:AuthFailed]` ("Device authentication is not configured. Set NetTillerOptions.Password, supply
-DeviceTarget.Credentials, or register an IDeviceCredentialProvider."), one with a private key as `[NT:Unsupported]`
+([section 9](../09-security-model.md#9-security-model)). Credential resolution runs before the Telnet gate, so the
+credential provider has been asked by then. A domain with no password for Telnet ends earlier as `[NT:AuthFailed]`
+("Device authentication is not configured. Set NetTillerOptions.Password, supply DeviceTarget.Credentials, or register
+an IDeviceCredentialProvider."), and one with a private key as `[NT:Unsupported]`
 ("Key-based authentication is not supported by the session protocol of this credential domain. Use a password instead, or
 select a protocol that accepts a private key with the matching Use...Protocol verb."). A commit-model device type is first
 judged by the commit guard of the activity, which answers `[NT:ConfigRejected]` for a change without `CommitAfter`. With a

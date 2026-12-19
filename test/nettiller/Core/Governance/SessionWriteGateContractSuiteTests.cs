@@ -42,6 +42,8 @@ public sealed partial class SessionWriteGateContractSuiteTests
 
 	private const string CANCELLED = "Gate_WithACancelledToken_NeverAllowsADeniedWrite";
 
+	private const string OPERATION = "Gate_ForSeveralOperationIntents_DecidesThemTogether";
+
 	private const string CONCURRENT = "Gate_CalledFromSessionsAtOnce_DecidesEachCallOnItsOwn";
 
 	private const string DENIED_WAS_ALLOWED = "the Command write that the gate denies: expected DeviceUnsupportedException but nothing was thrown.";
@@ -102,6 +104,8 @@ public sealed partial class SessionWriteGateContractSuiteTests
 		(FAILS, Fault.SwallowsItsExceptionAndAllows, "the Command write while the gate is failing: expected DeviceUnsupportedException but nothing was thrown."),
 		(UPLOAD, Fault.SwallowsItsExceptionAndAllows, "The upload was not refused while the gate is failing"),
 		(CANCELLED, Fault.AllowsWhenCancelled, CANCELLED_WAS_ALLOWED),
+		(OPERATION, Fault.RefusesARequestOfSeveralWrites, "The gate refused an operation that holds only intents that it allows."),
+		(OPERATION, Fault.JudgesOnlyTheFirstWrite, "The gate allowed an operation that holds, after its allowed intents, one that it denies."),
 		(CONCURRENT, Fault.LetsADeniedWriteRideOnAnAllowedOne, CONCURRENT_WAS_ALLOWED),
 		(CONCURRENT, Fault.RefusesAnAllowedWriteBesideADeniedOne, CONCURRENT_WAS_REFUSED),
 		(TOLD_THE_WHOLE_LIST, Fault.RejectsAnEmptyText, WRAPPED_LIST_WAS_REFUSED),
@@ -111,7 +115,7 @@ public sealed partial class SessionWriteGateContractSuiteTests
 
 	// The scenarios that a gate which keeps state is not held to: each asks one gate about the same write more than once (a configuration line is asked about twice by every send), or pushes several writes that the gate allows
 	// through it, and a gate with a budget or a window cannot promise the same answer every time. The scenario of the denied writes, the failing gate and the cancelled token ask for refusals only and still apply.
-	private static readonly string[] _needAStatelessGate = [ALLOWED, AFTER_A_REFUSAL, CONFIG_AS_A_WHOLE, TOLD, TOLD_THE_WHOLE_LIST, CONCURRENT];
+	private static readonly string[] _needAStatelessGate = [ALLOWED, AFTER_A_REFUSAL, CONFIG_AS_A_WHOLE, TOLD, TOLD_THE_WHOLE_LIST, OPERATION, CONCURRENT];
 
 	// The scenarios that need a time bound, which a harness that sets none is not held to.
 	private static readonly string[] _needATimeBound = [HANGS];

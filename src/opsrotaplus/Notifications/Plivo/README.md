@@ -1,7 +1,8 @@
 # GoldBull.OpsRotaPlus.Notifications.Plivo
 
-On-call SMS and voice alerts through Plivo. It implements `IOpsRotaPlusSmsNotificationService` and
-`IOpsRotaPlusPhoneCallNotificationService`. For a call, an endpoint that you host tells Plivo what to say.
+On-call SMS and voice alerts through Plivo. It implements `IOpsRotaPlusSmsNotificationService`,
+`IOpsRotaPlusSmsStatusService` and `IOpsRotaPlusPhoneCallNotificationService`. For a call, an endpoint that you host
+tells Plivo what to say.
 
 ## Install
 

@@ -30,14 +30,18 @@ subscribes to `GoldBull.NetTiller` only. The step layer starts its spans on the 
 [workflow observability](../workflow/store-and-observability.md#8-observability); the Durable Task layer over the
 same client is a separate document ([the DTFx guide](../dtfx/index.md)) and its instruments are not described here.
 
-**Tag policy.** A metric of `NetTiller.Core` has at most two tag keys, `device.type` and `outcome`; a metric of the
+**Tag policy.** A metric of the `NetTiller.Core` client has at most two tag keys, `device.type` and `outcome`; the
+instruments of the operation runner ([section 10.1](#101-core-instruments)) use `network.protocol.name`,
+`goldbull.nettiller.operation.access` and `outcome` instead; a metric of the
 workflow step layer at most three, `device.type`, `operation` and `outcome`; a counter of `NetTiller.Resilience` at most
 one, `outcome`. Every value comes from a closed set or from a set bounded by shape and length, and a Core value outside
 its set maps to the fixed fallback of the tag (`unknown` or `other` for a device type, `error` for an outcome), so a
 free string can never become a series. **Never a tag:** the host, the port, the device name, the user, a command, device
-text, a credential domain, the protocol, and every identifier of a session, a workflow instance or an execution. The
-host, the port and the session id are attributes of a span only ([section 10.4](10b-tracing-and-transcripts.md#104-tracing)); the protocol is a span
-attribute and a log scope value; the workflow instance and execution ids are attributes of the step span only.
+text, a credential domain, the name of a typed operation, and every identifier of a session, a workflow instance or an
+execution. The protocol is a tag of the instruments of the operation runner only. The host, the port, the session id and
+the operation name are attributes of a span only ([section 10.4](10b-tracing-and-transcripts.md#104-tracing)); the
+protocol is also a span attribute and a log scope value; the workflow instance and execution ids are attributes of the
+step span only.
 
 **Units.** Durations are in milliseconds (`ms`), not in the seconds of the OpenTelemetry conventions, and the Core
 duration histograms carry bucket advice for exporters that honor it ([section 10.1](#101-core-instruments)). The Core
@@ -66,16 +70,20 @@ used.
 instruments on the same meter (so they land next to the engine's), and bounds a device type the way the engine does.
 `NetTillerTelemetry.BoundErrorType(NetTillerFailureKind)` bounds an `error.type` value, and the observer of a connect
 retry policy counts a repeat with `ConnectRetried(deviceType, failure)` of the hub. A package never tags a metric with a
-host, a port, a user, a command or a session identifier. The names, units, tag keys and closed values of the Core
+host, a port, a user, a command or a session identifier. The closed sets (`error.type`, `network.transport`) grow in minor
+releases: a dashboard or an alert rule keeps a default arm for a value it does not know ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)).
+The names, units, tag keys and closed values of the Core
 instruments, spans, attributes and events are public constants and sets of `NetTillerTelemetryNames`. A package that logs
 keeps its event ids in a block of its own ([section 10.3](#103-logging)).
 
 ### 10.1 Core instruments
 
-The Core client creates the sixteen instruments below on the meter `GoldBull.NetTiller`. The first seven rows
-describe a call (the connection family `nettiller.session.connect.*` and the operation family `nettiller.command.*`);
-the others describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
+The Core package creates the twenty instruments below on the meter `GoldBull.NetTiller`. The first seven rows
+describe a call (the connection family `nettiller.session.connect.*` and the command family `nettiller.command.*`);
+the next nine describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
 ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) and capability providers.
+The last four belong to the operation runner for protocols that are not the command line. That runner is experimental
+(`GBNP0003`), and so are the names of its instruments.
 
 | Instrument | Type | Unit | Tags | Description |
 |---|---|---|---|---|
@@ -95,9 +103,15 @@ the others describe sessions, the session pool ([section 4.7](04e-sessions-lease
 | `nettiller.lease.held` | up-down counter | `{lease}` | `device.type` | Session leases that callers hold now. |
 | `nettiller.lease.lost` | counter | `{lease}` | `device.type` | Session leases the lease coordinator lost while a caller held them. |
 | `nettiller.capability.failures` | counter | `{failure}` | `device.type` | Capability providers that failed while a lease asked them for a facility. |
+| `nettiller.operation.runs` | counter | none | `network.protocol.name`, `goldbull.nettiller.operation.access` | Typed operations run through the operation runner; nettiller.command.runs counts them too. |
+| `nettiller.operation.failures` | counter | none | `network.protocol.name`, `goldbull.nettiller.operation.access`, `outcome` | Failed typed operations. |
+| `nettiller.operation.duration` | histogram | `ms` | `network.protocol.name`, `goldbull.nettiller.operation.access`, `outcome` | Duration of a typed operation, including the wait for a device slot and the connect when the call makes them. |
+| `nettiller.endpoint.active` | up-down counter | `{lease}` | `network.protocol.name` | Endpoint leases that are lent now. |
 
-Every Core instrument carries `device.type`; `outcome` is carried by the five instruments that count a failure or
-record a duration. The pool counters are zero while the pool is off (`SessionPoolEnabled` is `false`, the default).
+Each of the sixteen instruments of the client carries `device.type`; `outcome` is carried by the five of them that
+count a failure or record a duration. A typed operation is recorded by the command family like any other operation, and
+by `nettiller.operation.*`, which splits it by protocol and access. So do not add the two families together. The names
+`nettiller.stream.active` and `nettiller.stream.events` are reserved for streams and are not recorded yet. The pool counters are zero while the pool is off (`SessionPoolEnabled` is `false`, the default).
 `nettiller.session.connect.retries` counts the repeats that a connect retry policy reports through its observer.
 `NetTiller.Core` itself makes one attempt to connect, so the counter stays zero unless the credential domain selects a
 retry policy that records its repeats: that of `NetTiller.Resilience` (`UseConnectRetryPolicy`, with `MaxAttempts` above
@@ -122,6 +136,10 @@ creates no observer emits no retry counter, span event or log message.
 | `nettiller.lease.held` | a session lease is held by a caller; a session lease that a caller held is disposed |
 | `nettiller.lease.lost` | the lease coordinator lost a lease while a caller held it |
 | `nettiller.capability.failures` | a capability provider failed while a lease asked it for a facility |
+| `nettiller.operation.runs` | the start of a typed operation |
+| `nettiller.operation.failures` | the end of a typed operation with an outcome other than `success` |
+| `nettiller.operation.duration` | the end of a typed operation |
+| `nettiller.endpoint.active` | an endpoint lease is lent; a lent endpoint lease is disposed |
 
 For the command family an "operation" in this table is the whole client call, as the next list defines it, not only the
 time a session is held.
@@ -135,6 +153,11 @@ time a session is held.
   and the credentials are resolved) and the duration covers everything the call does until it returns: the operation
   filters ([section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters)), the wait for a device slot, the connect, the operation and the
   close. It is therefore longer than the time a session is held.
+- **The operation runner** records one `nettiller.command.*` run and one `nettiller.operation.*` run for each
+  `RunAsync`, whether it runs on an open lease or connects for one operation; the second kind records the connection
+  family for its connect too. `OpenEndpointAsync` and `ProbeAsync` record the connection family only, like `OpenAsync`
+  and `TestConnectionAsync`. `nettiller.endpoint.active` counts the leases that are lent, so a connection that waits in
+  the endpoint pool is not counted. An endpoint lease counts in `nettiller.lease.held` and `nettiller.lease.lost` too.
 - **The connection family** (`nettiller.session.connect.attempts`, `.failures`, `.duration`) is recorded for the
   connecting part of such a call (the wait for the slot and the connect, retries included) as a nested operation, and
   as a whole for `TestConnectionAsync` and `OpenAsync`, which record the connection family only. A call that reuses a
@@ -169,8 +192,10 @@ time a session is held.
 
 | Tag | Instruments that carry it | Values |
 |---|---|---|
-| `device.type` | all 16 of Core | `unknown` for a blank device type, `other` for a value of another shape, otherwise the device type in lower case |
-| `outcome` | 5 of the 16 of Core | one of 16 fixed values; `error` is the fallback |
+| `device.type` | all 16 of the client | `unknown` for a blank device type, `other` for a value of another shape, otherwise the device type in lower case |
+| `outcome` | 5 of the 16 of the client, `nettiller.operation.failures` and `.duration` | one of 16 fixed values; `error` is the fallback |
+| `network.protocol.name` | the 4 of the operation runner | the telemetry name of the protocol (a protocol key), or `other` |
+| `goldbull.nettiller.operation.access` | `nettiller.operation.*` | `read`, `write`, `control`, `subscribe` or `unspecified` |
 
 `device.type` is bounded as follows; the same function bounds the span attribute `goldbull.nettiller.device_type`.
 
@@ -209,7 +234,7 @@ The duration histograms advise these bucket boundaries to an exporter that honor
 
 | Instruments | Bucket boundaries (ms) |
 |---|---|
-| `nettiller.session.connect.duration`, `nettiller.command.duration` | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000 |
+| `nettiller.session.connect.duration`, `nettiller.command.duration`, `nettiller.operation.duration` | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000 |
 
 **Instruments of `NetTiller.Resilience`.** The three connection guards of the package
 ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) declare six counters of their own and publish them on
@@ -344,14 +369,14 @@ reserves the block it logs in.
 | 3000-3999 | Configuration and commit | NetTiller.Core | 3000, 3001, 3002, 3003 |
 | 4000-4999 | Files | NetTiller.Core | 4000, 4001, 4002 |
 | 5000-5999 | Detection and parsing | NetTiller.Core | none |
-| 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103 |
+| 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103, 6104, 6105 |
 | 7000-7999 | Reserved for packages | - | none |
 | 8000-8999 | Getters, state and candidates | NetTiller.Core | none |
 | 9000-9099 | Telemetry: operation lifecycle | NetTiller.Core | 9000, 9001, 9002 |
 | 9100-9199 | Telemetry: session transcript | NetTiller.Core | 9100, 9101, 9102 |
 | 9200-9299 | Telemetry: health | NetTiller.Core | none |
 | 10000-10999 | Features (feature model and capability providers of a lease) | NetTiller.Core | 10000, 10001, 10002 |
-| 11000-11999 | Governance (the block is named "Governance and resilience"; the resilience messages are in 14000-14099) | NetTiller.Core | 11000, 11010, 11020 |
+| 11000-11999 | Governance (the block is named "Governance and resilience"; the resilience messages are in 14000-14099) | NetTiller.Core | 11000, 11010, 11020, 11030 |
 | 12000-12999 | Reserved for packages | - | none |
 | 13000-13999 | Management (compliance, rendering, archive), reserved for future plugin families | - | none |
 | 14000-14099 | Resilience (connect retry and guards) | NetTiller.Resilience | 14000, 14001, 14002, 14003, 14004, 14005, 14006 |
@@ -422,6 +447,8 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 6101 | `LeaseStoreUnavailable` | Warning | `Policy`, `ExceptionType` | `The lease store could not be reached. Policy={Policy}, ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 6102 | `LeaseRenewalFailed` | Warning | `Policy`, `ExceptionType` | `A renewal of a device lease failed. Policy={Policy}, ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 6103 | `LeaseReleaseFailed` | Warning | `ExceptionType` | `The release of a device lease failed, so its slots lapse by their time-to-live. ExceptionType={ExceptionType}.` | NetTiller.Core |
+| 6104 | `EndpointChannelUnavailable` | Warning | `Protocol`, `DeviceType` | `An endpoint protocol is carried on a channel, and the session protocol of its credential domain offers none, so its connect step got no channel. Protocol={Protocol}, DeviceType={DeviceType}.` | NetTiller.Core |
+| 6105 | `DeviceUnderTwoIdentities` | Warning | `Host` | `A host is leased under more than one identity, so its slots, circuit breaker and lockout count it as separate devices. Set DeviceTarget.DeviceKey for a device that is reached by more than one protocol. Host={Host}.` | NetTiller.Core |
 | 9000 | `OperationStarted` | Debug | `Operation`, `Host`, `Port`, `DeviceType` | `Operation {Operation} on {Host}:{Port} started. DeviceType={DeviceType}.` | NetTiller.Core |
 | 9001 | `OperationCompleted` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `ElapsedMs` | `Operation {Operation} on {Host}:{Port} completed. DeviceType={DeviceType}, ElapsedMs={ElapsedMs}.` | NetTiller.Core |
 | 9002 | `OperationFailed` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `Outcome`, `FailureKind`, `Retriable`, `StateImpact`, `ExceptionType`, `ElapsedMs`, `Reason` | `Operation {Operation} on {Host}:{Port} failed. DeviceType={DeviceType}, Outcome={Outcome}, FailureKind={FailureKind}, Retriable={Retriable}, StateImpact={StateImpact}, ExceptionType={ExceptionType}, ElapsedMs={ElapsedMs}. {Reason}` | NetTiller.Core |
@@ -434,6 +461,7 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 11000 | `AuditSinkFailed` | Warning | `ExceptionType` | `An audit sink failed and its event was dropped. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 11010 | `ConnectionGuardObserveFailed` | Warning | `ExceptionType` | `A connection guard failed to record the outcome of an attempt, and the attempt went on. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 11020 | `GovernanceCallTimedOut` | Warning | `Component`, `TimeoutMilliseconds` | `A governance call did not answer within its time bound, was abandoned, and the call it judged was refused. Component={Component}, TimeoutMilliseconds={TimeoutMilliseconds}.` | NetTiller.Core |
+| 11030 | `PayloadWithheld` | Warning | `Protocol` | `A payload could not be redacted and was withheld. Later ones of the protocol are withheld without a message. Protocol={Protocol}.` | NetTiller.Core |
 | 14000 | `ConnectRetrying` | Debug | `DeviceType`, `Attempt`, `MaxAttempts`, `DelayMs`, `ErrorType` | `The connect step failed and will be repeated. DeviceType={DeviceType}, Attempt={Attempt}, MaxAttempts={MaxAttempts}, DelayMs={DelayMs}, ErrorType={ErrorType}.` | NetTiller.Resilience |
 | 14001 | `TokenBucketSaturated` | Warning | `Capacity` | `The token bucket table is full of buckets in use, so attempts for devices without a bucket are refused until one is free. Capacity={Capacity}.` | NetTiller.Resilience |
 | 14002 | `CircuitOpened` | Warning | `FailureThreshold`, `CooldownMs` | `A circuit opened after repeated connect failures, so connects to that device are refused for the cooldown. FailureThreshold={FailureThreshold}, CooldownMs={CooldownMs}.` | NetTiller.Resilience |
@@ -450,7 +478,7 @@ Enumeration-typed parameters print the member name:
 |---|---|---|---|
 | 1204 | `TelnetProtocolViolation` | `Violation` | `None`, `SubnegotiationTooLong`, `TooManyNegotiations` |
 | 4000 | `FilePermissionsNotCopied` | `Outcome` | `Unknown`, `Default`, `Copied`, `Restricted`, `Failed` |
-| 6000 | `PooledSessionEvicted` | `Reason` | `IdleTimeout`, `Lifetime`, `Closed`, `Capacity`, `DeviceSlot`, `Disposed`, `HealthCheck` |
+| 6000 | `PooledSessionEvicted` | `Reason` | `IdleTimeout`, `Lifetime`, `Closed`, `Capacity`, `DeviceSlot`, `Disposed`, `HealthCheck`, `LeaseLost` |
 | 6101, 6102 | `LeaseStoreUnavailable`, `LeaseRenewalFailed` | `Policy` | `FailClosed`, `FailOpen` |
 | 9002 | `OperationFailed` | `FailureKind` | `Unknown`, `ConnectFailed`, `ConnectTimeout`, `AuthenticationFailed`, `HostKeyRejected`, `ReadFailed`, `ReadTimeout`, `OutputLimitExceeded`, `PromptNotFound`, `ModeChangeFailed`, `ConfigRejected`, `CommitOutcomeUnknown`, `DeviceBusy`, `Unsupported`, `FileTransferFailed`, `LeaseStoreUnavailable`, `LockoutGuard` |
 | 9002 | `OperationFailed` | `StateImpact` | `None`, `Unknown`, `Changed` |
@@ -479,7 +507,7 @@ other failed attempt.
 | Level | Events |
 |---|---|
 | Error | `UnclassifiedFailure` (no id) |
-| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 9100, 10000, 10001, 11000, 11010, 11020, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
+| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
 | Information | 1001, 9101, 10002, 14003 |
 | Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
 
@@ -490,11 +518,24 @@ other failed attempt.
   above.
 - **Information** is the result of a connection probe (1001), the size limit of a transcript (9101), the features in
   force at start-up (10002) and a circuit that closed (14003).
-- **Warning** is a condition an operator acts on: an abandoned close (1000), a host key accepted without verification
-  (1103, `HostKeyVerification = AcceptAny`), Telnet used (1200), an output flood or a protocol violation (1107, 1110,
-  1203, 1204), a reader or receive loop left behind (1108, 1205), file permissions that could not be carried over
-  (4000), a file transfer that fell back to a second full session (4002), a session pool sweep that failed (6002), a
-  lease lost (6100), a lease store that could not be reached or whose renewal or release failed (6101, 6102, 6103), a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001), an audit sink that failed (11000), a connection guard that failed to learn how an attempt ended (11010), a gate or guard that did not answer in time (11020), and a guard of `NetTiller.Resilience` whose table is full (14001, 14004, 14006), whose circuit opened (14002) or that locked a pair (14005).
+- **Warning** is a condition an operator acts on:
+  - an abandoned close (1000), a host key accepted without verification (1103, `HostKeyVerification = AcceptAny`) and
+    Telnet used (1200);
+  - an output flood or a protocol violation (1107, 1110, 1203, 1204) and a reader or receive loop left behind (1108,
+    1205);
+  - file permissions that could not be carried over (4000) and a file transfer that fell back to a second full session
+    (4002);
+  - a session pool sweep that failed (6002), a lease lost (6100), and a lease store that could not be reached or whose
+    renewal or release failed (6101, 6102, 6103);
+  - an endpoint protocol carried on a channel in a credential domain that offers none (6104);
+  - a host leased under two identities without a device key, once per process and host (6105);
+  - a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001) and an
+    audit sink that failed (11000);
+  - a connection guard that failed to learn how an attempt ended (11010) and a gate or guard that did not answer in time
+    (11020);
+  - a payload that could not be redacted, once per protocol and process (11030);
+  - a guard of `NetTiller.Resilience` whose table is full (14001, 14004, 14006), whose circuit opened (14002) or that
+    locked a pair (14005).
 - **Debug** is everything else, including the start and the end of every operation (9000, 9001), the connect repeats
   (14000), the closes of the session pool and the ignored best-effort failures (2005, 14100, 14200).
 
@@ -505,9 +546,10 @@ an enumeration, a number, a boolean, a GUID or one of the bounded strings (`devi
 `exceptionType`, `protocol`, `cause`, and the `component` of 11020); no parameter is named like a secret; and no code
 logs through the `ILogger` extension methods.
 
-**Where a host name does appear.** In `NetTiller.Core`, no message at Information or above names the host; the one
-exception is the Warning of an abandoned close (1000), which names the endpoint because an operator has no other way
-to find the device whose close hung (the endpoint is configuration, not device text). **This rule covers the
+**Where a host name does appear.** In `NetTiller.Core`, no message at Information or above names the host, with two
+exceptions, both Warnings: an abandoned close (1000), which names the endpoint because an operator has no other way
+to find the device whose close hung, and a host leased under two identities (6105), which names the host that needs a
+device key. Both values are configuration, not device text. **This rule covers the
 `NetTiller.Core` assembly only.** The SSH and Telnet packages name the endpoint in their Warnings (1107, 1108, 1110,
 1200, 1203, 1204, 1205; 1103 names the host and the SHA-256 fingerprint of the key it accepted), the workflow step
 layer names `host:port` in its Warning, and at Debug the lifecycle lines (9000 to 9002) and event 4001 carry host and
@@ -528,6 +570,13 @@ code, not data). The rules, as an allow-list:
   exception (an SSH library, a socket, a parser, a `NetTillerException` subclass written by a package or an application)
   is reported by its type name alone; a `SocketException` also by its `SocketError` name. A package subclass still
   gives its classification, not its message.
+- The client and the operation runner also mask the secrets of the credential domain and of the call (from the target,
+  a credential provider or the options) in a trusted message, before it is cut to length, with `***`. This covers their
+  logs, the `error` entry of a transcript and `DeviceProbeResult.Error`; in a session transcript of the command line the
+  secrets of the session itself read `********`, as in the rest of that transcript. When the secrets cannot be read, the
+  message is left out. The exception that the caller gets is not changed: for a text about it that you log or store, use
+  `SecretMasker.MaskForFailure(exception, text)`. The workflow steps and Durable Task activities do this for their
+  failures and logs.
 - `Exception.Data` is never read, and a property that throws is caught.
 - Limits:
 

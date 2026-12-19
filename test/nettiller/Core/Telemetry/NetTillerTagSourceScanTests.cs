@@ -25,8 +25,10 @@ public sealed partial class NetTillerTagSourceScanTests
 		["ATTRIBUTE_DEVICE_TYPE"] = (@"^_deviceType$", ["Telemetry/NetTillerOperationScope.cs"]),
 		["ATTRIBUTE_OUTCOME"] = (@"^outcome$", ["Telemetry/NetTillerOperationScope.cs"]),
 		["ATTRIBUTE_ERROR_TYPE"] = (@"^errorType$", ["Telemetry/NetTillerOperationScope.cs"]),
-		["ATTRIBUTE_NETWORK_PROTOCOL_NAME"] = (@"^NetTillerTagValues\.Protocol\(.*\)$", ["Telemetry/NetTillerOperationScope.cs"]),
-		["ATTRIBUTE_NETWORK_TRANSPORT"] = (@"^NetTillerTelemetryNames\.NETWORK_TRANSPORT_TCP$", ["Telemetry/NetTillerOperationScope.cs"]),
+		["ATTRIBUTE_NETWORK_PROTOCOL_NAME"] = (@"^NetTillerTagValues\.Protocol\(.*\)$", ["NetTillerMetrics.cs", "Telemetry/NetTillerOperationScope.cs"]),
+		["ATTRIBUTE_NETWORK_TRANSPORT"] = (@"^NetTillerTagValues\.Transport\(.*\)$", ["Telemetry/NetTillerOperationScope.cs"]),
+		["ATTRIBUTE_OPERATION_ACCESS"] = (@"^NetTillerTagValues\.Access\(.*\)$", ["NetTillerMetrics.cs", "Telemetry/NetTillerOperationScope.cs"]),
+		["ATTRIBUTE_OPERATION_NAME"] = (@"^NetTillerTagValues\.OperationName\(.*\)$", ["Telemetry/NetTillerOperationScope.cs"]),
 		["ATTRIBUTE_SERVER_ADDRESS"] = (@"^_context\.Host$", ["Telemetry/NetTillerOperationScope.cs"]),
 		["ATTRIBUTE_SERVER_PORT"] = (@"^_context\.Port$", ["Telemetry/NetTillerOperationScope.cs"]),
 		["ATTRIBUTE_SESSION_ID"] = (@"^sessionId\.ToString\(""N"", CultureInfo\.InvariantCulture\)$", ["Telemetry/NetTillerOperationScope.cs"]),
@@ -120,6 +122,8 @@ public sealed partial class NetTillerTagSourceScanTests
 		Assert.Contains("TAG_OUTCOME", keys);
 		Assert.Contains("ATTRIBUTE_SERVER_ADDRESS", keys);
 		Assert.Contains("ATTRIBUTE_ERROR_TYPE", keys);
+		Assert.Contains("ATTRIBUTE_OPERATION_ACCESS", keys);
+		Assert.Contains("ATTRIBUTE_OPERATION_NAME", keys);
 	}
 
 	/// <summary>
@@ -176,13 +180,13 @@ public sealed partial class NetTillerTagSourceScanTests
 	}
 
 	/// <summary>
-	/// Verifies that the unbounded attributes (host, port, session id) are set in the operation scope and nowhere else, so they can never become a tag of a metric.
+	/// Verifies that the unbounded attributes (host, port, session id, operation name) are set in the operation scope and nowhere else, so they can never become a tag of a metric.
 	/// </summary>
 	[Fact]
 	public void TheUnboundedAttributes_AreSetOnlyByTheOperationScope()
 	{
 		// Arrange
-		string[] unbounded = ["ATTRIBUTE_SERVER_ADDRESS", "ATTRIBUTE_SERVER_PORT", "ATTRIBUTE_SESSION_ID"];
+		string[] unbounded = ["ATTRIBUTE_SERVER_ADDRESS", "ATTRIBUTE_SERVER_PORT", "ATTRIBUTE_SESSION_ID", "ATTRIBUTE_OPERATION_NAME"];
 
 		// Act
 		List<string> files =

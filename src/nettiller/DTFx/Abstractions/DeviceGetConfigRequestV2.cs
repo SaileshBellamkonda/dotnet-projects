@@ -24,4 +24,14 @@ public sealed record DeviceGetConfigRequestV2(DeviceConnectionOverrideV2? Connec
 	/// </summary>
 	/// <value>A <see cref="DeviceConfigSource"/> value. Defaults to <see cref="DeviceConfigSource.Running"/>.</value>
 	public DeviceConfigSource Source { get; init; } = DeviceConfigSource.Running;
+
+	/// <summary>
+	/// Gets or sets whether the hash of the snapshot is a keyed hash (HMAC-SHA256) instead of a plain SHA-256.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> to ask for the keyed hash. Defaults to <see langword="false"/>. The request carries the flag only: the key belongs to the worker
+	/// (<c>NetTillerActivityOptions.ConfigHashKey</c>), because a request is written to the history of the orchestration. A worker without a key fails the request with
+	/// <see cref="DeviceErrorCodes.UNSUPPORTED"/> before the device is contacted.
+	/// </value>
+	public bool KeyedHash { get; init; }
 }

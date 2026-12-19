@@ -27,4 +27,10 @@ public sealed class SessionTranscriptSinkContractCapabilities
 	/// <summary>Gets whether the harness can make the store of a sink fail.</summary>
 	/// <value><see langword="false"/> by default. When it is <see langword="true"/>, <see cref="ISessionTranscriptSinkContractHarness.CreateSinkWithFailingStoreAsync"/> returns a sink whose store always fails, and the scenario of the failure of the store runs.</value>
 	public bool CanFailStore { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the sink takes a session of typed messages (<c>TranscriptKind.Rpc</c>) and keeps the correlation and the operation name of its entries.
+	/// </summary>
+	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
+	public bool SupportsTypedMessages { get; init; } = true;
 }

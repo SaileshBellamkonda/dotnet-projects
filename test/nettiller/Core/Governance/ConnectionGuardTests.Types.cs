@@ -73,7 +73,9 @@ public sealed partial class ConnectionGuardTests
 	public void TheEnumerationsOfTheContract_HaveTheFixedValues()
 	{
 		// Act and Assert
-		Assert.Equal([(ConnectionPurpose.Session, 0), (ConnectionPurpose.FileChannel, 1)], Enum.GetValues<ConnectionPurpose>().Select(static value => (value, (int)value)));
+#pragma warning disable GBNP0003 // the pin covers the experimental value of the endpoint model
+		Assert.Equal([(ConnectionPurpose.Session, 0), (ConnectionPurpose.FileChannel, 1), (ConnectionPurpose.Endpoint, 2)], Enum.GetValues<ConnectionPurpose>().Select(static value => (value, (int)value)));
+#pragma warning restore GBNP0003
 		Assert.Equal([(ConnectionRefusal.Busy, 0), (ConnectionRefusal.LockedOut, 1)], Enum.GetValues<ConnectionRefusal>().Select(static value => (value, (int)value)));
 		Assert.Equal(
 			[(ConnectionAttemptResult.Connected, 0), (ConnectionAttemptResult.Failed, 1), (ConnectionAttemptResult.Cancelled, 2), (ConnectionAttemptResult.NotAttempted, 3)],

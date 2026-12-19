@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the names of the experimental operation runner are pinned here
+
 namespace GoldBull.NetTiller.Core.Telemetry;
 
 /// <summary>
@@ -192,14 +194,14 @@ public sealed partial class NetTillerTelemetryNamesTests
 	}
 
 	/// <summary>
-	/// Verifies that the tag keys of the metrics are exactly the two the instruments use, and that no instrument uses a key outside the allow-list.
+	/// Verifies that the tag keys of the metrics are exactly the four the instruments use, and that no instrument uses a key outside the allow-list.
 	/// </summary>
 	[Fact]
 	public void MetricTagKeys_AreTheAllowList_AndEveryInstrumentStaysInsideIt()
 	{
 		// Arrange
 		IReadOnlySet<string> allowed = NetTillerTelemetryCatalog.MetricTagKeys;
-		string[] expected = ["device.type", "outcome"];
+		string[] expected = ["device.type", "goldbull.nettiller.operation.access", "network.protocol.name", "outcome"];
 
 		// Act
 		IEnumerable<string> used = NetTillerTelemetryCatalog.Instruments.SelectMany(static instrument => instrument.TagKeys);
@@ -211,7 +213,68 @@ public sealed partial class NetTillerTelemetryNamesTests
 	}
 
 	/// <summary>
-	/// Verifies that none of the unbounded span attributes (host, port, session id) can be a tag of a metric.
+	/// Pins the tag keys of every instrument. A key added to an instrument splits its series and breaks the dashboards that read it, so a new dimension gets a new instrument.
+	/// </summary>
+	/// <param name="name">The instrument name.</param>
+	/// <param name="tagKeys">The tag keys, in ordinal order, separated by commas.</param>
+	[Theory]
+	[InlineData("nettiller.session.connect.attempts", "device.type")]
+	[InlineData("nettiller.session.connect.failures", "device.type,outcome")]
+	[InlineData("nettiller.session.connect.retries", "device.type,outcome")]
+	[InlineData("nettiller.session.connect.duration", "device.type,outcome")]
+	[InlineData("nettiller.command.runs", "device.type")]
+	[InlineData("nettiller.command.failures", "device.type,outcome")]
+	[InlineData("nettiller.command.duration", "device.type,outcome")]
+	[InlineData("nettiller.session.dispose.abandoned", "device.type")]
+	[InlineData("nettiller.session.active", "device.type")]
+	[InlineData("nettiller.session.pool.hits", "device.type")]
+	[InlineData("nettiller.session.pool.misses", "device.type")]
+	[InlineData("nettiller.session.pool.evictions", "device.type")]
+	[InlineData("nettiller.session.pool.discards", "device.type")]
+	[InlineData("nettiller.lease.held", "device.type")]
+	[InlineData("nettiller.lease.lost", "device.type")]
+	[InlineData("nettiller.capability.failures", "device.type")]
+	[InlineData("nettiller.operation.runs", "goldbull.nettiller.operation.access,network.protocol.name")]
+	[InlineData("nettiller.operation.failures", "goldbull.nettiller.operation.access,network.protocol.name,outcome")]
+	[InlineData("nettiller.operation.duration", "goldbull.nettiller.operation.access,network.protocol.name,outcome")]
+	[InlineData("nettiller.endpoint.active", "network.protocol.name")]
+	public void Instrument_HasExactlyItsTagKeys(string name, string tagKeys)
+	{
+		// Arrange
+		NetTillerInstrumentInfo info = Assert.Single(NetTillerTelemetryCatalog.Instruments, instrument => instrument.Name == name);
+
+		// Act and Assert
+		Assert.Equal(tagKeys, string.Join(',', info.TagKeys.Order(StringComparer.Ordinal)));
+	}
+
+	/// <summary>
+	/// Verifies that the names added for the protocols that are not the command line are experimental, and that the span name they share with the hardening of those protocols is not.
+	/// </summary>
+	[Fact]
+	public void NamesOfTheOperationRunner_AreExperimental()
+	{
+		// Arrange
+		string[] experimental =
+		[
+			"ATTRIBUTE_OPERATION_ACCESS", "ATTRIBUTE_OPERATION_NAME", "METRIC_ENDPOINT_ACTIVE", "METRIC_OPERATION_DURATION", "METRIC_OPERATION_FAILURES", "METRIC_OPERATION_RUNS", "NETWORK_TRANSPORT_UDP",
+		];
+
+		// Act
+		List<string> marked =
+		[
+			.. typeof(NetTillerTelemetryNames)
+				.GetFields(BindingFlags.Public | BindingFlags.Static)
+				.Where(static field => field.GetCustomAttribute<ExperimentalAttribute>()?.DiagnosticId == "GBNP0003")
+				.Select(static field => field.Name)
+				.Order(StringComparer.Ordinal),
+		];
+
+		// Assert
+		Assert.Equal(experimental, marked);
+	}
+
+	/// <summary>
+	/// Verifies that none of the unbounded span attributes (host, port, session id, operation name) can be a tag of a metric.
 	/// </summary>
 	[Fact]
 	public void UnboundedAttributes_AreNeverMetricTagKeys()
@@ -220,7 +283,7 @@ public sealed partial class NetTillerTelemetryNamesTests
 		IReadOnlySet<string> unbounded = NetTillerTelemetryCatalog.UnboundedAttributeKeys;
 
 		// Act and Assert
-		Assert.Equal(3, unbounded.Count);
+		Assert.Equal(4, unbounded.Count);
 		Assert.All(unbounded, key => Assert.DoesNotContain(key, NetTillerTelemetryCatalog.MetricTagKeys));
 		Assert.All(unbounded, key => Assert.Contains(key, NetTillerTelemetryCatalog.SpanAttributeKeys));
 	}
@@ -265,6 +328,10 @@ public sealed partial class NetTillerTelemetryNamesTests
 	[InlineData("nettiller.session.pool.misses", "Counter", null)]
 	[InlineData("nettiller.session.pool.evictions", "Counter", null)]
 	[InlineData("nettiller.session.pool.discards", "Counter", null)]
+	[InlineData("nettiller.operation.runs", "Counter", null)]
+	[InlineData("nettiller.operation.failures", "Counter", null)]
+	[InlineData("nettiller.operation.duration", "Histogram", "ms")]
+	[InlineData("nettiller.endpoint.active", "UpDownCounter", "{lease}")]
 	public void Instrument_KeepsItsKindAndUnit(string name, string kind, string? unit)
 	{
 		// Arrange
@@ -346,10 +413,13 @@ public sealed partial class NetTillerTelemetryNamesTests
 			[NetTillerTelemetryNames.ATTRIBUTE_OUTCOME] = NetTillerTelemetryNames.OUTCOME_ERROR,
 			[NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE] = NetTillerTelemetryNames.ERROR_TYPE_OTHER,
 			[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT] = NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP,
+			[NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS] = "unspecified",
 		};
 
 		// Act and Assert
-		Assert.Equal(4, NetTillerTelemetryCatalog.ClosedValueSets.Count);
+		Assert.Equal(5, NetTillerTelemetryCatalog.ClosedValueSets.Count);
+		Assert.Equal(["tcp", "udp"], NetTillerTelemetryCatalog.ClosedValueSets["network.transport"].Order(StringComparer.Ordinal));
+		Assert.Equal(["control", "read", "subscribe", "unspecified", "write"], NetTillerTelemetryCatalog.ClosedValueSets["goldbull.nettiller.operation.access"].Order(StringComparer.Ordinal));
 		Assert.DoesNotContain(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryCatalog.ClosedValueSets.Keys);
 		foreach (KeyValuePair<string, IReadOnlySet<string>> set in NetTillerTelemetryCatalog.ClosedValueSets)
 		{

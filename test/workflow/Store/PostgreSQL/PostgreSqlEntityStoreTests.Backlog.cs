@@ -147,7 +147,7 @@ public sealed partial class PostgreSqlEntityStoreTests
 	/// <summary>
 	/// The corruption-relevant proof: listing a peek must have no effect on delivery. Corruption-checked by
 	/// temporarily wrapping <c>FN_LIST_ENTITY_BACKLOG</c>'s body in a <c>DELETE ... RETURNING</c> in place of the
-	/// plain <c>SELECT</c> — the message stops being claimable afterward, confirming this assertion is load-bearing
+	/// plain <c>SELECT</c>, the message stops being claimable afterward, confirming this assertion matters
 	/// and not vacuous, then reverted.
 	/// </summary>
 	[Fact]

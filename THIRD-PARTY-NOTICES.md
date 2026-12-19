@@ -34,7 +34,8 @@ version v9.3.0, converted to the template syntax of the TextExtract engine. Only
 drivers are included: the rows of the index for the other platforms are removed, and so are the templates that only those rows
 name. The files are modified: each one carries a change notice that names its source file and the release and states the change
 (converted to the TextExtract syntax; otherwise unmodified; for the index also that the rows of the other platforms were removed),
-and the upstream LICENSE file is shipped with them. ntc-templates is licensed under the Apache License, Version 2.0. Upstream's
+and the upstream LICENSE file is shipped with them. A template that was changed by hand after the conversion says so in its
+change notice, in place of "otherwise unmodified", with the words "modified for" and what was changed. ntc-templates is licensed under the Apache License, Version 2.0. Upstream's
 license notice is reproduced below, followed by the full text of the license.
 
 ```text
@@ -599,7 +600,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 This package ships the code editor CodeMirror, with the parser library Lezer, and the charting library Apache ECharts
 as static web assets, so that a browser loads them from the application instead of a content delivery network. They are
 not licensed under the license of the package. The imports inside the modules of CodeMirror and Lezer are changed to
-relative addresses; the files are otherwise those of the upstream releases named below.
+relative addresses, and one line of @codemirror/view is changed so that the editor takes the nonce of the page for its style
+element from `window.lumeoCdn.cspNonce` (a comment in the file marks it, and the licence is unchanged); the files are
+otherwise those of the upstream releases named below.
 
 ### CodeMirror and Lezer
 

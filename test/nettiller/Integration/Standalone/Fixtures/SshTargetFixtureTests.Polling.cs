@@ -44,7 +44,7 @@ public sealed partial class SshTargetFixtureTests
 
 	/// <summary>
 	/// Verifies that a rejected host key or a refused login ends the wait at once with the reason, after one attempt: neither can heal, and repeating a failed login until the time is up
-	/// would count against the source address on OpenSSH 10.3 (the bug this guards against retried them for the whole minute).
+	/// would count against the source address on OpenSSH 10.3, so they must not be retried for the whole minute.
 	/// </summary>
 	/// <param name="errorKind">The kind of error the attempt reports.</param>
 	[Theory]

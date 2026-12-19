@@ -49,6 +49,8 @@ internal static class NetTillerFailureTable
 		nameof(DeviceReadTimeoutException),
 		nameof(DeviceUnsupportedException),
 		nameof(DeviceLeaseStoreException),
+		nameof(DeviceAuthorizationException),
+		nameof(DeviceProtocolException),
 	];
 
 	/// <summary>Classifies an exception.</summary>
@@ -79,6 +81,8 @@ internal static class NetTillerFailureTable
 			DeviceUnsupportedException => new FailureRow(NetTillerFailureKind.Unsupported, IsRetriable: false, DeviceStateImpact.None),
 			DeviceFileTransferException => new FailureRow(NetTillerFailureKind.FileTransferFailed, IsRetriable: true, DeviceStateImpact.Unknown),
 			DeviceLeaseStoreException => new FailureRow(NetTillerFailureKind.LeaseStoreUnavailable, IsRetriable: true, DeviceStateImpact.None),
+			DeviceAuthorizationException => new FailureRow(NetTillerFailureKind.AuthorizationDenied, IsRetriable: false, DeviceStateImpact.None),
+			DeviceProtocolException => new FailureRow(NetTillerFailureKind.ProtocolError, IsRetriable: false, DeviceStateImpact.Unknown),
 			_ => new FailureRow(NetTillerFailureKind.Unknown, IsRetriable: false, DeviceStateImpact.Unknown),
 		};
 	}

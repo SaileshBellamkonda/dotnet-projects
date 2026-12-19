@@ -62,6 +62,15 @@ internal sealed class OpsRotaPlusEmailNotificationService(
 
 		MailAddress toAddress = new(toEmail);
 
+		return await OpsRotaPlusTelemetry.MeasureAsync(
+			OpsRotaPlusTelemetry.Channels.EMAIL,
+			OpsRotaPlusTelemetry.Providers.SMTP,
+			() => SendEmailCoreAsync(toAddress, toEmail, subject, body, cancellationToken),
+			static sent => sent).ConfigureAwait(false);
+	}
+
+	private async Task<bool> SendEmailCoreAsync(MailAddress toAddress, string toEmail, string subject, string body, CancellationToken cancellationToken)
+	{
 		try
 		{
 			using SmtpClient smtpClient = CreateSmtpClient();

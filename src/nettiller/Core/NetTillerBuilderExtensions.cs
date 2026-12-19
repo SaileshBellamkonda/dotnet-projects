@@ -79,15 +79,10 @@ public static partial class NetTillerBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (builder.Name is null)
+		builder.Services.RemoveAllKeyed<ICliOutputParser>(builder.Name);
+		builder.Services.AddKeyedSingleton<ICliOutputParser, T>(builder.Name);
+		if (builder.Name is not null)
 		{
-			builder.Services.RemoveAll<ICliOutputParser>();
-			builder.Services.AddSingleton<ICliOutputParser, T>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<ICliOutputParser>(builder.Name);
-			builder.Services.AddKeyedSingleton<ICliOutputParser, T>(builder.Name);
 			TemplateEngineRegistration.SettleTakenParser(builder.Services, builder.Name);
 		}
 
@@ -116,16 +111,8 @@ public static partial class NetTillerBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IDeviceCredentialProvider>();
-			builder.Services.AddSingleton<IDeviceCredentialProvider, T>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IDeviceCredentialProvider>(builder.Name);
-			builder.Services.AddKeyedSingleton<IDeviceCredentialProvider, T>(builder.Name);
-		}
+		builder.Services.RemoveAllKeyed<IDeviceCredentialProvider>(builder.Name);
+		builder.Services.AddKeyedSingleton<IDeviceCredentialProvider, T>(builder.Name);
 
 		FeatureOperations.Select(builder, FeatureOwners.CORE, FeatureSeams.CREDENTIAL_PROVIDER, FeatureNames.OfType(typeof(T)), FeatureScope.Domain);
 		return builder;
@@ -157,7 +144,7 @@ public static partial class NetTillerBuilderExtensions
 	/// <c>NetTiller.Testing</c> (<c>LeaseCoordinatorContractScenarios</c>, run through a test adapter such as the
 	/// <c>LeaseCoordinatorContractTests</c> of the repository test kit) check it. This call is for a coordinator
 	/// that a package or the host provides, for example one that shares the limit between processes. A coordinator that keeps its leases in a shared store is chosen by choosing the store instead
-	/// (<see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/>, or the verb of a package that supplies a store): the container has one of the two, so this call also removes any store, and a store
+	/// (<see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/>, or the verb of a package that supplies a store): the container has one of the two, so this call also removes any store, and a store
 	/// selected later replaces this coordinator.
 	/// </para>
 	/// </remarks>
@@ -203,7 +190,7 @@ public static partial class NetTillerBuilderExtensions
 	/// <remarks>
 	/// <para>
 	/// The in-process coordinator counts the sessions of a device inside one process. It is one of the default groups that <c>AddNetTiller</c> applies, and it is exclusive: there is no verb that removes it, and
-	/// <see cref="RemoveDefaults"/> leaves it alone; a host replaces it by selecting another coordinator (<see cref="UseLeaseCoordinator{T}"/>, <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}"/>). This verb goes the other way: it
+	/// <see cref="RemoveDefaults"/> leaves it alone; a host replaces it by selecting another coordinator (<see cref="UseLeaseCoordinator{T}"/>, <see cref="LeaseStoreBuilderExtensions.UseLeaseStore{T}(INetTillerBuilder)"/>). This verb goes the other way: it
 	/// selects the in-process coordinator again after a package or the host selected another one.
 	/// </para>
 	/// <para>
@@ -258,7 +245,7 @@ public static partial class NetTillerBuilderExtensions
 		return builder;
 	}
 
-		/// <summary>Uses <typeparamref name="T"/> as the provider that tells who is calling when neither the target nor an ambient scope names the actor.</summary>
+	/// <summary>Uses <typeparamref name="T"/> as the provider that tells who is calling when neither the target nor an ambient scope names the actor.</summary>
 	/// <typeparam name="T">The provider implementation; it is created by the container as a singleton, so it must be safe for concurrent calls.</typeparam>
 	/// <param name="builder">The NetTiller builder.</param>
 	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
@@ -322,18 +309,9 @@ public static partial class NetTillerBuilderExtensions
 	// domain of their service key.
 	private static void RemoveProtocolRegistrations(INetTillerBuilder builder)
 	{
-		if (builder.Name is null)
-		{
-			builder.Services.RemoveAll<IDeviceTransportFactory>();
-			builder.Services.RemoveAll<TransportDescriptor>();
-			builder.Services.RemoveAll<ISecretsContributor>();
-		}
-		else
-		{
-			builder.Services.RemoveAllKeyed<IDeviceTransportFactory>(builder.Name);
-			builder.Services.RemoveAllKeyed<TransportDescriptor>(builder.Name);
-			builder.Services.RemoveAllKeyed<ISecretsContributor>(builder.Name);
-		}
+		builder.Services.RemoveAllKeyed<IDeviceTransportFactory>(builder.Name);
+		builder.Services.RemoveAllKeyed<TransportDescriptor>(builder.Name);
+		builder.Services.RemoveAllKeyed<ISecretsContributor>(builder.Name);
 	}
 
 	// A package whose own verb added the name to the feature log has claimed it with an Add record. Such a claim is not a selection, so a selection of the same name takes it over and writes no finding; any other

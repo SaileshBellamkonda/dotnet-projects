@@ -14,6 +14,7 @@ namespace GoldBull.OpsRotaPlus.Store;
 /// map to <see cref="JsonNode"/>, which Npgsql reads and writes without <c>EnableDynamicJson</c>.
 /// </param>
 /// <param name="logger">The <see cref="ILogger{OpsRotaPlusDataOperations}"/> for logging.</param>
+/// <param name="options">The settings of the store, or <see langword="null"/> for the defaults.</param>
 /// <remarks>
 /// Encapsulates PostgreSQL data access for OpsRotaPlus entities. All methods are asynchronous and support <see cref="CancellationToken"/>.
 /// </remarks>
@@ -23,13 +24,11 @@ namespace GoldBull.OpsRotaPlus.Store;
 	Justification = "This class is instantiated via dependency injection and used as the implementation of IOpsRotaPlusDataOperations, so it is not actually unused.")]
 internal sealed partial class OpsRotaPlusDataOperations(
 	NpgsqlDataSource dataSource,
-	ILogger<OpsRotaPlusDataOperations>? logger
+	ILogger<OpsRotaPlusDataOperations>? logger,
+	OpsRotaPlusPostgreSqlOptions? options = null
 	) : IOpsRotaPlusDataOperations
 {
 	#region Fields
-	/// <summary>The most rows an active-list query returns.</summary>
-	private const int DEFAULT_MAX_ACTIVE_ROWS = 100_000;
-
 	/// <summary>
 	/// In-memory cache of the active automation rules that <see cref="GetActiveAutomationRulesCachedAsync"/> populates
 	/// and every automation-rule mutator invalidates on a successful write.
@@ -46,8 +45,8 @@ internal sealed partial class OpsRotaPlusDataOperations(
 	/// <summary>
 	/// Gets the most rows an active-list query returns before it fails instead. A test sets a small value.
 	/// </summary>
-	/// <value>The row cap; 100000 unless set.</value>
-	internal int MaxActiveRows { get; init; } = DEFAULT_MAX_ACTIVE_ROWS;
+	/// <value>The row cap of <see cref="OpsRotaPlusPostgreSqlOptions.MaxActiveRows"/>, read when the instance is created.</value>
+	internal int MaxActiveRows { get; init; } = (options ?? new OpsRotaPlusPostgreSqlOptions()).MaxActiveRows;
 	#endregion Properties
 
 	#region ShiftRoster

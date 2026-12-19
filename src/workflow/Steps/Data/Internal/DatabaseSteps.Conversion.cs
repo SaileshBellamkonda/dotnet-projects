@@ -63,8 +63,8 @@ internal sealed partial class DatabaseSteps
 	}
 
 	/// <summary>
-	/// Converts a <see cref="JsonElement"/> parameter value — the shape every value of a dispatched step's
-	/// <see cref="Dictionary{TKey, TValue}"/> argument takes — into the CLR value a <see cref="DbParameter"/> binds.
+	/// Converts a <see cref="JsonElement"/> parameter value (the shape every value of a dispatched step's
+	/// <see cref="Dictionary{TKey, TValue}"/> argument takes) into the CLR value a <see cref="DbParameter"/> binds.
 	/// </summary>
 	/// <param name="element">The JSON element to convert.</param>
 	/// <returns>

@@ -192,9 +192,9 @@ public sealed partial class EngineMetricsTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void CleanupWorkflowMetrics_AreCreatedOncePerMeter_NotOncePerCallLikeAPerTurnWorkflowInstanceWould()
 	{
-		// The regression CleanupWorkflowV2 fixes: it used to call Meter.CreateCounter/CreateUpDownCounter inside
+		// CleanupWorkflowV2 must not call Meter.CreateCounter/CreateUpDownCounter inside
 		// its own (replayed, per-turn-reconstructed) ExecuteAsync body. EngineMetrics.For's cache is what makes
-		// repeated calls against the same meter cheap and duplicate-instrument-free — this proves the cache
+		// repeated calls against the same meter cheap and duplicate-instrument-free; this proves the cache
 		// actually holds for the two instrument kinds CleanupWorkflowV2 uses, the same way For_TheSameMeter_...
 		// above proves it for the instrument set as a whole.
 		using Meter meter = new("EngineMetricsTests.CleanupCache", "V1");
@@ -207,7 +207,7 @@ public sealed partial class EngineMetricsTests
 		second.RecordCleanupPurged(4);
 		second.CleanupFinished();
 
-		// Both "instances" resolve to the same cached instrument set, so their measurements land on one series —
+		// Both "instances" resolve to the same cached instrument set, so their measurements land on one series,
 		// exactly what would NOT be true if each call had minted its own fresh Counter/UpDownCounter.
 		Assert.Equal([3, 4], recorder.Values("workflow.cleanup.purged_entries"));
 		Assert.Equal([1, -1], recorder.Values("workflow.cleanup.active"));
@@ -215,7 +215,7 @@ public sealed partial class EngineMetricsTests
 
 	/// <summary>Runs the shared renewal loop against the real clock with tiny intervals until it has fired at least three times.</summary>
 	/// <remarks>
-	/// Real <see cref="TimeProvider"/> and a short deterministic wait, never a fake clock advanced from outside —
+	/// Real <see cref="TimeProvider"/> and a short deterministic wait, never a fake clock advanced from outside;
 	/// the loop registers its own delay on a background task and racing it from the test thread has no race-free
 	/// synchronization point, as <c>LockRenewalLoopTests</c> documents.
 	/// </remarks>

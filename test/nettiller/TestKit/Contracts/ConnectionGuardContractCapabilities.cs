@@ -37,6 +37,12 @@ public sealed class ConnectionGuardContractCapabilities
 	/// </value>
 	public bool KeepsStatePerDevice { get; init; } = true;
 
+	/// <summary>Gets whether the guard keeps its state for each protocol of a device apart.</summary>
+	/// <value>
+	/// <see langword="true"/> by default, as for a rate limit and a circuit breaker. A guard that judges the credentials, such as a lockout guard, shares its state across protocols and clears it.
+	/// </value>
+	public bool KeepsStatePerProtocol { get; init; } = true;
+
 	/// <summary>Gets the time bound that the client of the scenarios puts on one decision of a guard.</summary>
 	/// <value>
 	/// <see langword="null"/> by default: the harness sets no bound, and the scenario of a guard that never answers is reported as not applicable. When it is set, the client of that scenario is given this value as

@@ -11,7 +11,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves a <see cref="ShiftRoster"/> entity from the database by its unique identifier.
-	/// Enables lookup of shift roster details using a system-assigned GUID.
 	/// </summary>
 	/// <param name="id">The unique identifier (<see cref="Guid"/>) of the shift roster.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -65,7 +64,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all shift rosters for a specified assignment group within a date range.
-	/// Enables querying of scheduled shifts for an assignment group, filtered by start and end dates.
 	/// </summary>
 	/// <param name="assignmentGroupId">The unique identifier (<see cref="Guid"/>) of the assignment group to retrieve shift rosters for.</param>
 	/// <param name="startDate">The start of the window (<see cref="DateTime"/>). A shift that ends at or before it is not returned.</param>
@@ -135,7 +133,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all shift rosters for a specified user within a date range.
-	/// Enables querying of scheduled shifts for a user, filtered by start and end dates.
 	/// </summary>
 	/// <param name="userId">The unique identifier (<see cref="Guid"/>) of the user.</param>
 	/// <param name="startDate">The start of the window (<see cref="DateTime"/>). A shift that ends at or before it is not returned.</param>
@@ -205,7 +202,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all current shift rosters for a specified assignment group.
-	/// Enables querying of active shifts for an assignment group where the current time falls within the shift's start and end times.
 	/// </summary>
 	/// <param name="assignmentGroupId">The unique identifier (<see cref="Guid"/>) of the assignment group to retrieve current shifts for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to monitor for cancellation requests.</param>
@@ -265,7 +261,6 @@ internal sealed partial class OpsRotaPlusDataOperations
 
 	/// <summary>
 	/// Retrieves all future <see cref="ShiftRoster"/> entities for a given assignment group up to a specified date.
-	/// Enables querying of scheduled future shifts for an assignment group, filtered by the current time and an upper date bound.
 	/// </summary>
 	/// <param name="assignmentGroupId">The unique identifier (<see cref="Guid"/>) of the assignment group to retrieve future shifts for.</param>
 	/// <param name="toDate">The upper bound (<see cref="DateTime"/>). A shift that starts at or after it is not returned.</param>

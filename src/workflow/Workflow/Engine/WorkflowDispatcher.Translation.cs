@@ -172,7 +172,7 @@ public sealed partial class WorkflowDispatcher
 	/// <strong>The reply address names the execution, not just the instance.</strong> Task ids restart at zero
 	/// in every new execution, so a reply arriving after this caller continued as new would otherwise resolve
 	/// whatever the next generation scheduled under the same id. Naming the execution lets the reply be dropped
-	/// as stale (DR-5) instead — which surfaces as a call that never completes, rather than one that completes
+	/// as stale (DR-5) instead, which surfaces as a call that never completes, rather than one that completes
 	/// with another task's answer.
 	/// </para>
 	/// </remarks>
@@ -260,7 +260,7 @@ public sealed partial class WorkflowDispatcher
 	}
 
 	/// <summary>Records a workflow's terminal completion (success, failure, termination, or cancellation) in history.</summary>
-	/// <returns>The failure details this completion carried, or <see langword="null"/> for a non-failure completion — so the caller can attach it to the turn's span without recomputing it.</returns>
+	/// <returns>The failure details this completion carried, or <see langword="null"/> for a non-failure completion, so the caller can attach it to the turn's span without recomputing it.</returns>
 	private static FailureDetails? TranslateFinalCompletion(WorkflowReplayState state, CompleteWorkflowAction action, List<WorkflowMessage> workflowMessages)
 	{
 		state.AddEvent(new ExecutionCompletedRecord { EventId = action.Id, Result = action.Result, Status = action.Status, FailureDetails = action.FailureDetails });
@@ -311,7 +311,7 @@ public sealed partial class WorkflowDispatcher
 		WorkflowReplayState seedState = new();
 		seedState.AddEvent(new TurnStartedRecord { EventId = -1, Timestamp = TimeProvider.GetUtcNow().UtcDateTime });
 		// Re-rooted from THIS turn, not carried forward from the original start. Copying the original traceparent
-		// would make every generation a sibling under a span that ended long ago — an instance that continues as new
+		// would make every generation a sibling under a span that ended long ago: an instance that continues as new
 		// on a schedule would grow one unbounded trace containing every turn it will ever run, which no backend can
 		// hold. Chaining generation to generation keeps the causality without the unbounded trace.
 		seedState.AddEvent(new ExecutionStartedRecord

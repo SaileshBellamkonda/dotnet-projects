@@ -68,14 +68,14 @@ internal static class NetTillerLogEvents
 		new("Configuration and commit", 3000, 3999, LogEventOwner.Core, "NetTillerLog.Session.cs (3000 to 3003); the rest is reserved for future use"),
 		new("Files", 4000, 4999, LogEventOwner.Core, "reserved for future use"),
 		new("Detection and parsing", 5000, 5999, LogEventOwner.Core, "reserved for future use"),
-		new("Leases and pools", 6000, 6999, LogEventOwner.Core, "NetTillerLog.Pool.cs (6000 to 6002), NetTillerLog.Lease.cs (6100 to 6103); the rest is reserved for future use"),
+		new("Leases and pools", 6000, 6999, LogEventOwner.Core, "NetTillerLog.Pool.cs (6000 to 6002), NetTillerLog.Lease.cs (6100 to 6104); the rest is reserved for future use"),
 		new("Reserved for packages (7000 to 7999)", 7000, 7999, LogEventOwner.Plugin, "reserved for packages"),
 		new("Getters, state and candidates", 8000, 8999, LogEventOwner.Core, "reserved for future use"),
 		new("Telemetry: operation lifecycle", 9000, 9099, LogEventOwner.Core, "TelemetryLog.Operation"),
 		new("Telemetry: session transcript", 9100, 9199, LogEventOwner.Core, "TelemetryLog.Transcript"),
 		new("Telemetry: health", 9200, 9299, LogEventOwner.Core, "reserved for future use"),
 		new("Features (feature model and capability providers of a lease)", 10000, 10999, LogEventOwner.Core, "NetTillerLog.Lease.cs (10000 and 10001), FeatureStartupReport (10002); the rest is reserved for future use"),
-		new("Governance and resilience", 11000, 11999, LogEventOwner.Core, "AuditOperationFilter (11000), ConnectionGuardChain (11010), AbandonableCalls (11020); the rest is reserved for future use"),
+		new("Governance and resilience", 11000, 11999, LogEventOwner.Core, "AuditOperationFilter (11000), ConnectionGuardChain (11010), AbandonableCalls (11020), NameBasedPayloadRedactor (11030); the rest is reserved for future use"),
 		new("Reserved for packages (12000 to 12999)", 12000, 12999, LogEventOwner.Plugin, "reserved for packages"),
 		new("Management (compliance, rendering, archive)", 13000, 13999, LogEventOwner.Plugin, "reserved for future plugin families"),
 	];
@@ -118,6 +118,11 @@ internal static class NetTillerLogEvents
 
 		/// <summary>The release of a lease failed in the lease store, so its slots lapse by their time-to-live.</summary>
 		internal const int LEASE_RELEASE_FAILED = 6103;
+
+		/// <summary>An endpoint protocol that is carried on a channel was opened in a credential domain that offers no channel.</summary>
+		internal const int ENDPOINT_CHANNEL_UNAVAILABLE = 6104;
+
+		internal const int DEVICE_UNDER_TWO_IDENTITIES = 6105;
 	}
 
 	/// <summary>The event ids of the features block (10000 to 10999): the capability providers that packages register, as a lease uses them, and the catalog of the features at the start of the host.</summary>
@@ -211,5 +216,8 @@ internal static class NetTillerLogEvents
 
 		/// <summary>A session write gate or a connection guard did not answer within its time bound, and the call it judged was refused.</summary>
 		internal const int CALL_TIMED_OUT = 11020;
+
+		/// <summary><c>NameBasedPayloadRedactor</c> withheld a payload that it could not redact.</summary>
+		internal const int PAYLOAD_WITHHELD = 11030;
 	}
 }

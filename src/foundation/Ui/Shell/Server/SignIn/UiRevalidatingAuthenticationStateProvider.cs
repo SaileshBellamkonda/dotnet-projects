@@ -61,14 +61,13 @@ internal sealed partial class UiRevalidatingAuthenticationStateProvider : Revali
 	protected override TimeSpan RevalidationInterval => _options.Value.SessionRevalidationInterval;
 
 	/// <inheritdoc/>
-	protected override Task<bool> ValidateAuthenticationStateAsync(AuthenticationState authenticationState, CancellationToken cancellationToken)
+	protected override async Task<bool> ValidateAuthenticationStateAsync(AuthenticationState authenticationState, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(authenticationState);
 
-		return Task.FromResult(
-			_settings.AuthenticationMode == UiAuthenticationMode.Development
+		return _settings.AuthenticationMode == UiAuthenticationMode.Development
 			|| authenticationState.User.Identity?.IsAuthenticated != true
-			|| _sessions.TryGet(authenticationState.User, out _));
+			|| await _sessions.TryGetAsync(authenticationState.User, cancellationToken).ConfigureAwait(false) is not null;
 	}
 
 	/// <inheritdoc/>
@@ -107,7 +106,7 @@ internal sealed partial class UiRevalidatingAuthenticationStateProvider : Revali
 			return;
 		}
 
-		CancellationToken ended = _sessions.TryGet(user, out UiUserSession? session) ? session.Ended : CancellationToken.None;
+		CancellationToken ended = await _sessions.TryGetAsync(user).ConfigureAwait(false) is { } session ? session.Ended : CancellationToken.None;
 
 		lock (_lock)
 		{

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+
 using GoldBull.Apps.Cli.TextExtract.Harness;
 
 namespace GoldBull.Apps.Cli.TextExtract.Collection;
@@ -14,9 +15,9 @@ namespace GoldBull.Apps.Cli.TextExtract.Collection;
 /// temporary staging directory (with the tag file the converter requires); the checkout itself is read, never written. The first test converts the whole collection without
 /// a platform file: the report ends with the three closing lines of the specification (the two files the index does not reference and the summary), the exit code is 0, the output
 /// holds 982 files (979 templates, the catalog, <c>LICENSE</c> and <c>NTC_TEMPLATES_VERSION</c>), every converted file starts with its change notice and ends with a line feed, and
-/// the committed bundles, the template folders of the nine vendor packages (MikroTik, PaloAlto, Juniper, Fortinet, Huawei, Linux, Vyos, Arista and Cisco), are together the kept part of that output: the same templates, licence and version file byte for byte, and the catalog entries of the platforms that the packages serve (the template engine holds no template and has no bundle of its own).
+/// the committed bundles, the template folders of the nine vendor packages (MikroTik, PaloAlto, Juniper, Fortinet, Huawei, Linux, Vyos, Arista and Cisco), are together the kept part of that output: the same templates (but those that a folder lists as changed by hand), licence and version file byte for byte, and the catalog entries of the platforms that the packages serve (the template engine holds no template and has no bundle of its own).
 /// The second test converts the same collection with the platform file of the repository (<c>--platforms</c>): the platform lines of the shared platform file of the template engine and of the platform file of every vendor package, joined into one file because the converter takes one; the report says that 549 templates and 544 entries were kept, and the
-/// output holds, file for file, what the nine folders commit: the templates, the licence and the version file byte for byte, and the catalog entries (the catalogs are compared line by line, because the one catalog of the run is the union of the catalogs of the folders).
+/// output holds, file for file, what the nine folders commit: the templates (but those that a folder lists as changed by hand), the licence and the version file byte for byte, and the catalog entries (the catalogs are compared line by line, because the one catalog of the run is the union of the catalogs of the folders).
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed partial class RealCollectionTests
@@ -38,6 +39,8 @@ public sealed partial class RealCollectionTests
 	private const string PLATFORM_FILE = "bundle-platforms.txt";
 
 	private const string GIT_ATTRIBUTES = ".gitattributes";
+
+	private const string LOCAL_TEMPLATES = "LOCAL_TEMPLATES";
 
 	private const string TAG = "v9.3.0";
 
@@ -208,16 +211,25 @@ public sealed partial class RealCollectionTests
 	}
 
 	/// <summary>
-	/// The names of the files of a committed bundle folder that the converter writes: every file but the <c>.gitattributes</c> and the platform file of the folder, which the repository adds. Each folder holds nothing else.
+	/// The names of the files of a committed bundle folder that the converter writes: every file but the <c>.gitattributes</c>, the platform file and the list of the templates changed by hand, which the repository adds. Each folder holds nothing else.
 	/// </summary>
 	private static string[] CommittedNames(string committed)
 	{
 		Assert.True(Directory.Exists(committed), $"The committed bundle '{committed}' does not exist.");
-		return [.. Directory.EnumerateFiles(committed, "*", SearchOption.TopDirectoryOnly).Select(Path.GetFileName).Select(static name => name!).Where(static name => name != GIT_ATTRIBUTES && name != PLATFORM_FILE).Order(StringComparer.Ordinal)];
+		return [.. Directory.EnumerateFiles(committed, "*", SearchOption.TopDirectoryOnly).Select(Path.GetFileName).Select(static name => name!).Where(static name => name is not (GIT_ATTRIBUTES or PLATFORM_FILE or LOCAL_TEMPLATES)).Order(StringComparer.Ordinal)];
+	}
+
+	/// <summary>The templates of a committed folder that were changed by hand after the conversion, as its <c>LOCAL_TEMPLATES</c> lists them: their bytes are not the converter's.</summary>
+	private static HashSet<string> ChangedByHand(string committed)
+	{
+		string list = Path.Combine(committed, LOCAL_TEMPLATES);
+		return File.Exists(list)
+			? new(File.ReadLines(list).Select(static line => line.Split('#')[0].Trim()).Where(static name => name.Length > 0), StringComparer.Ordinal)
+			: new(StringComparer.Ordinal);
 	}
 
 	/// <summary>
-	/// The written files are the files of the committed folders, byte for byte: the templates, the licence and the version file; the templates of the nine folders are the templates of the output and no template lies in two folders, and the catalogs of the folders together
+	/// The written files are the files of the committed folders, byte for byte (the templates that a folder lists as changed by hand aside): the templates, the licence and the version file; the templates of the nine folders are the templates of the output and no template lies in two folders, and the catalogs of the folders together
 	/// hold the entries of the written catalog (see <see cref="AssertCommittedCatalogs"/>).
 	/// </summary>
 	private static void AssertMatchesCommittedBundles(TreeSnapshot output)
@@ -226,11 +238,12 @@ public sealed partial class RealCollectionTests
 		foreach (string committed in BundleFolders.Committed())
 		{
 			string[] committedNames = CommittedNames(committed);
+			HashSet<string> changed = ChangedByHand(committed);
 			Assert.Equal(["LICENSE", VERSION_FILE, CATALOG_FILE], committedNames.Where(static name => !name.EndsWith(BUNDLE_TEMPLATE_EXTENSION, StringComparison.Ordinal)).ToArray());
 			foreach (string name in committedNames.Where(static name => name != CATALOG_FILE))
 			{
 				Assert.Contains(name, output.Paths);
-				Assert.True(File.ReadAllBytes(Path.Combine(committed, name)).AsSpan().SequenceEqual(output.BytesOf(name)), $"The converted '{name}' differs from the committed bundle '{committed}'.");
+				Assert.True(changed.Contains(name) || File.ReadAllBytes(Path.Combine(committed, name)).AsSpan().SequenceEqual(output.BytesOf(name)), $"The converted '{name}' differs from the committed bundle '{committed}'.");
 				if (name.EndsWith(BUNDLE_TEMPLATE_EXTENSION, StringComparison.Ordinal))
 				{
 					Assert.True(committedTemplates.Add(name), $"The template '{name}' lies in two committed bundles.");
@@ -328,7 +341,7 @@ public sealed partial class RealCollectionTests
 	}
 
 	/// <summary>
-	/// The committed bundles are the kept part of the unfiltered output. Every committed file but the catalog and the platform file is the converted file byte for byte (the templates, the licence and the version file) and no template is in two folders, there are 549 templates
+	/// The committed bundles are the kept part of the unfiltered output. Every committed file but the catalog, the platform file and the templates changed by hand is the converted file byte for byte (the templates, the licence and the version file) and no template is in two folders, there are 549 templates
 	/// in all, and the committed catalogs hold the comments of the converted catalog each and, together, the entries of the converted catalog whose platform pattern is one of the literal patterns of the platforms
 	/// that the vendor packages serve (544 entries), each folder in the order of the converted catalog. The catalogs are compared without the clause of the notice that says that entries were removed, and without blank lines: the lines are compared, so the
 	/// check does not use the converter's own matching.
@@ -339,12 +352,13 @@ public sealed partial class RealCollectionTests
 		foreach (string committed in BundleFolders.Committed())
 		{
 			string[] committedNames = CommittedNames(committed);
+			HashSet<string> changed = ChangedByHand(committed);
 			Assert.Equal(["LICENSE", VERSION_FILE, CATALOG_FILE], committedNames.Where(static name => !name.EndsWith(BUNDLE_TEMPLATE_EXTENSION, StringComparison.Ordinal)).ToArray());
 
 			foreach (string name in committedNames.Where(static name => name != CATALOG_FILE))
 			{
 				Assert.Contains(name, unfiltered.Paths);
-				Assert.True(File.ReadAllBytes(Path.Combine(committed, name)).AsSpan().SequenceEqual(unfiltered.BytesOf(name)), $"The converted '{name}' differs from the committed bundle '{committed}'.");
+				Assert.True(changed.Contains(name) || File.ReadAllBytes(Path.Combine(committed, name)).AsSpan().SequenceEqual(unfiltered.BytesOf(name)), $"The converted '{name}' differs from the committed bundle '{committed}'.");
 				if (name.EndsWith(BUNDLE_TEMPLATE_EXTENSION, StringComparison.Ordinal))
 				{
 					Assert.True(committedTemplates.Add(name), $"The template '{name}' lies in two committed bundles.");

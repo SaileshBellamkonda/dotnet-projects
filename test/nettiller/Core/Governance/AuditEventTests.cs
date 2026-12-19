@@ -15,7 +15,7 @@ public sealed class AuditEventTests
 {
 	// The members that are strings: each is configuration or the target of the call (where the call went), the identifier of the actor (validated and bounded when the actor is created) or a reason code (bounded by its grammar),
 	// never text that a device, an exception or a command supplied.
-	private static readonly string[] _stringMembers = ["Actor", "CredentialDomain", "DeviceType", "Host", "Identity", "ReasonCode", "TransportName"];
+	private static readonly string[] _stringMembers = ["Actor", "CredentialDomain", "DeviceType", "Host", "Identity", "OperationName", "Protocol", "ReasonCode", "TransportName"];
 
 	private static readonly Type[] _allowedTypes =
 	[
@@ -27,6 +27,7 @@ public sealed class AuditEventTests
 		typeof(bool),
 		typeof(AuditOutcome),
 		typeof(NetTillerFailureKind?),
+		typeof(DeviceOperationAccess?),
 		typeof(TimeSpan),
 	];
 
@@ -43,7 +44,7 @@ public sealed class AuditEventTests
 	};
 
 	/// <summary>
-	/// Verifies that the only members of the event that are strings are the seven named ones, which name the device and the way to it, the actor and the reason code of a refusal: no member can carry a command, an output, a message or a secret.
+	/// Verifies that the only members of the event that are strings are the nine named ones, which name the device and the way to it, the protocol and the operation (both bounded by a grammar), the actor and the reason code of a refusal: no member can carry a command, an output, a message or a secret.
 	/// </summary>
 	[Fact]
 	public void StringMembers_AreTheFixedSet()
@@ -56,6 +57,42 @@ public sealed class AuditEventTests
 
 		// Assert
 		Assert.Equal(_stringMembers, strings);
+	}
+
+	/// <summary>
+	/// Verifies that the three members that a later message protocol sets are optional, empty by default, and bounded: the protocol is a protocol key, the operation name is 1 to 64 lower-case letters, digits, dots or hyphens, so neither can carry free text.
+	/// </summary>
+	[Fact]
+	public void ProtocolOperationNameAndAccess_AreOptionalAndBounded()
+	{
+		// Act
+		AuditEvent empty = Sample();
+		AuditEvent set = Sample() with { Protocol = "message-protocol", OperationName = "interface.set-state", Access = DeviceOperationAccess.Control };
+
+		// Assert
+		Assert.Null(empty.Protocol);
+		Assert.Null(empty.OperationName);
+		Assert.Null(empty.Access);
+		Assert.Equal("message-protocol", set.Protocol);
+		Assert.Equal("interface.set-state", set.OperationName);
+		Assert.Equal(DeviceOperationAccess.Control, set.Access);
+		_ = Assert.Throws<ArgumentException>(static () => Sample() with { Protocol = "Not A Key" });
+		_ = Assert.Throws<ArgumentException>(static () => Sample() with { OperationName = "show version" });
+		_ = Assert.Throws<ArgumentException>(static () => Sample() with { OperationName = new string('a', 65) });
+	}
+
+	/// <summary>
+	/// Verifies that the numbers of the appended values are fixed: the management kind 9, the operation write kind 7 and the five access values.
+	/// </summary>
+	[Fact]
+	public void TheAppendedValues_HaveTheirFixedNumbers()
+	{
+		// Assert
+		Assert.Equal(9, (int)DeviceOperationKind.Management);
+		Assert.Equal(7, (int)WriteKind.Operation);
+		Assert.Equal(
+			[(DeviceOperationAccess.Unspecified, 0), (DeviceOperationAccess.Read, 1), (DeviceOperationAccess.Write, 2), (DeviceOperationAccess.Control, 3), (DeviceOperationAccess.Subscribe, 4)],
+			Enum.GetValues<DeviceOperationAccess>().Select(static access => (access, (int)access)));
 	}
 
 	/// <summary>

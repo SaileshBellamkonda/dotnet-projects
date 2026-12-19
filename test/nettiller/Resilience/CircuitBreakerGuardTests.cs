@@ -164,6 +164,8 @@ public sealed partial class CircuitBreakerGuardTests
 	[InlineData(NetTillerFailureKind.FileTransferFailed)]
 	[InlineData(NetTillerFailureKind.LeaseStoreUnavailable)]
 	[InlineData(NetTillerFailureKind.LockoutGuard)]
+	[InlineData(NetTillerFailureKind.AuthorizationDenied)]
+	[InlineData(NetTillerFailureKind.ProtocolError)]
 	public async Task ObserveAsync_OfAnyOtherFailureKind_NeverCounts(NetTillerFailureKind kind)
 	{
 		// Arrange
@@ -180,16 +182,16 @@ public sealed partial class CircuitBreakerGuardTests
 	}
 
 	/// <summary>
-	/// Verifies that the enumeration of failure kinds has the seventeen members that the two tests above account for (the two that count and the fifteen that do not): a kind that is added fails this test until its row is added to the one that fits.
+	/// Verifies that the enumeration of failure kinds has the nineteen members that the tests above account for (the two that count and the seventeen that do not): a kind that is added fails this test until its row is added to the one that fits.
 	/// </summary>
 	[Fact]
-	public void TheFailureKinds_AreTheTwoThatCountAndTheFifteenThatDoNot()
+	public void TheFailureKinds_AreTheTwoThatCountAndTheSeventeenThatDoNot()
 	{
 		// Arrange and Act
 		NetTillerFailureKind[] kinds = Enum.GetValues<NetTillerFailureKind>();
 
 		// Assert
-		Assert.Equal(17, kinds.Length);
+		Assert.Equal(19, kinds.Length);
 	}
 
 	/// <summary>
@@ -259,8 +261,8 @@ public sealed partial class CircuitBreakerGuardTests
 	}
 
 	/// <summary>
-	/// Verifies the rule for a failure that shows the device answered: a login that the device refused (the kind is an authentication failure and the outcome says the device refused the credentials) or a rejected host key clears the count, as a connection does, so
-	/// two connect failures, one of them, and two more connect failures leave the circuit closed and the entry of the device is gone after it. The rule is one line of the guard, so a later ruling flips this test and the probe test below.
+	/// Verifies the rule for a failure that shows the device answered: a login that the device refused (the kind is an authentication failure and the outcome says the device refused the credentials), a rejected host key or an authorization refusal (the device answered, whatever the outcome says about credentials) clears the count, as a connection does, so
+	/// two connect failures, one of them, and two more connect failures leave the circuit closed and the entry of the device is gone after it. The rule is one line of the guard, so a change of that rule flips this test and the probe test below.
 	/// </summary>
 	/// <param name="kind">The failure kind that shows the device answered.</param>
 	/// <param name="deviceRefusal">Whether the outcome says the device refused the credentials.</param>
@@ -268,6 +270,8 @@ public sealed partial class CircuitBreakerGuardTests
 	[Theory]
 	[InlineData(NetTillerFailureKind.AuthenticationFailed, true)]
 	[InlineData(NetTillerFailureKind.HostKeyRejected, false)]
+	[InlineData(NetTillerFailureKind.AuthorizationDenied, false)]
+	[InlineData(NetTillerFailureKind.AuthorizationDenied, true)]
 	public async Task ObserveAsync_OfAFailureThatShowsTheDeviceAnswered_ClearsTheCount(NetTillerFailureKind kind, bool deviceRefusal)
 	{
 		// Arrange

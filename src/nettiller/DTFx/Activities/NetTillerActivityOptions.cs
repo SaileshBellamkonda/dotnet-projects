@@ -117,6 +117,25 @@ public sealed class NetTillerActivityOptions
 	public int MaxConfigLength { get; set; } = 1_048_576;
 
 	/// <summary>
+	/// Gets or sets the key of the keyed hash (HMAC-SHA256) that a configuration read returns when its request asks for it (<c>DeviceGetConfigRequestV2.KeyedHash</c>).
+	/// </summary>
+	/// <value>
+	/// The key as base64 text of at least <see cref="ConfigHash.MINIMUM_KEY_LENGTH"/> bytes (32 random bytes are a good key), or <see langword="null"/> (the default) for none, in which case a request that asks
+	/// for the keyed hash fails with the <c>Unsupported</c> code before the device is contacted.
+	/// </value>
+	/// <remarks>
+	/// <para>
+	/// The key belongs to the worker and never travels: a request carries only the flag, because a request is written to the history of the orchestration, which would store the key in clear text. Read the
+	/// value from a secret store of the host (user secrets, an environment variable, a vault), never from a file in the repository. The worker removes the text of the key from every text it returns, like the
+	/// credentials of the credential domain, and no message of a failure quotes it.
+	/// </para>
+	/// <para>
+	/// Hashes made with different keys, or one with a key and one without, are not comparable: change the key only together with the previous hashes of the backups.
+	/// </para>
+	/// </remarks>
+	public string? ConfigHashKey { get; set; }
+
+	/// <summary>
 	/// Gets or sets the maximum decoded size, in bytes, of an inline (base64) upload.
 	/// </summary>
 	/// <value>An integer from 0 to 1,048,576. Zero disables inline uploads. Defaults to 65,536.</value>

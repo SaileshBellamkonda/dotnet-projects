@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the endpoint model is experimental
+
 namespace GoldBull.NetTiller.TestKit.Contracts;
 
 /// <content>The scenarios about what the guard is asked and how it answers: the first attempt for a device, and the attempts of the connect retry.</content>
@@ -28,6 +30,7 @@ public static partial class ConnectionGuardContractScenarios
 		ContractCheck.Equal(1, attempt.Number, "the number of the attempt");
 		ContractCheck.Equal(1, attempt.MaxAttempts, "the most attempts of a connect that is not repeated");
 		ContractCheck.Equal(ConnectionPurpose.Session, attempt.Purpose, "the purpose of the attempt");
+		ContractCheck.Null(attempt.Protocol, "the protocol of an attempt of a command-line session");
 		ContractCheck.False(string.IsNullOrEmpty(attempt.CredentialFingerprint), "the attempt carried no fingerprint of the credentials.");
 
 		ContractCheck.Equal(1, probe.Decisions.Count, "the number of answers the guard gave");
@@ -39,6 +42,64 @@ public static partial class ConnectionGuardContractScenarios
 		ContractCheck.Null(outcome.FailureKind, "the failure kind of a connection");
 		ContractCheck.False(outcome.IsDeviceRefusal, "a connection was reported as a refusal by the device.");
 		ExpectLeaseReleased(rig, 1, "the first call");
+	}
+
+	private static async Task EndpointAttemptAsync(IConnectionGuardContractHarness harness, CancellationToken cancellationToken)
+	{
+		string device = NewDevice("endpoint");
+		ConnectionGuardContractProbe probe = new(harness.Guard);
+		PolicyContext operation = new() { Kind = DeviceOperationKind.Open, Host = device, Port = 443, DeviceType = "linux", Identity = device.ToUpperInvariant() };
+		ConnectionAttempt attempt = EndpointAttempt(operation, "contract-fingerprint");
+
+		ConnectionGuardDecision? decision = await EvaluateAsync(probe, attempt, cancellationToken);
+		if (decision?.Allowed == true)
+		{
+			await ContractCheck.CompletesWithinAsync(probe.ObserveAsync(attempt, new ConnectionAttemptOutcome { Result = ConnectionAttemptResult.Connected }).AsTask(), _bound, "telling the guard how the attempt ended", cancellationToken);
+		}
+
+		ExpectGuardBehaved(probe);
+		ContractCheck.True(decision?.Allowed == true, "the guard did not allow the first attempt of an endpoint of a device that it has no history with.");
+	}
+
+	private static async Task ProtocolsApartAsync(IConnectionGuardContractHarness harness, CancellationToken cancellationToken)
+	{
+		RequireRefusal(harness);
+		RequireStatePerProtocol(harness);
+		string device = NewDevice("protocols");
+		ConnectionGuardContractProbe probe = new(harness.Guard);
+		await using ConnectionGuardContractRig rig = ConnectionGuardContractRig.Create(harness.Clock, [probe]);
+		await DriveAsync(harness, rig, device, cancellationToken);
+		ConnectionAttempt line = probe.Attempts[^1];
+
+		ConnectionGuardDecision? refused = await EvaluateAsync(probe, line, cancellationToken);
+		ContractCheck.True(refused?.Allowed == false, "the guard did not refuse the command line of the device that it was driven to refuse.");
+
+		ConnectionGuardDecision? other = await EvaluateAsync(probe, EndpointAttempt(line.Operation, line.CredentialFingerprint), cancellationToken);
+		ExpectGuardBehaved(probe);
+		ContractCheck.True(other?.Allowed == true, "the guard refused another protocol of the device because of what it learned about the command line.");
+	}
+
+	private static ConnectionAttempt EndpointAttempt(PolicyContext operation, string fingerprint) => new()
+	{
+		Operation = operation with { Kind = DeviceOperationKind.Open, Protocol = "https" },
+		Number = 1,
+		MaxAttempts = 1,
+		Purpose = ConnectionPurpose.Endpoint,
+		CredentialFingerprint = fingerprint,
+		Protocol = "https",
+	};
+
+	// An exception of the guard is kept by the probe, which the scenario reads afterwards.
+	private static async Task<ConnectionGuardDecision?> EvaluateAsync(ConnectionGuardContractProbe probe, ConnectionAttempt attempt, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await ContractCheck.CompletesWithinAsync(probe.EvaluateAsync(attempt, cancellationToken).AsTask(), _bound, "asking the guard about an attempt", cancellationToken);
+		}
+		catch (Exception ex) when (ex is not (ContractViolationException or OperationCanceledException))
+		{
+			return null;
+		}
 	}
 
 	private static async Task RetryAsync(IConnectionGuardContractHarness harness, CancellationToken cancellationToken)

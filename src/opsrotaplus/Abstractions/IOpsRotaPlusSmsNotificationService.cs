@@ -6,7 +6,7 @@
 namespace GoldBull.OpsRotaPlus;
 
 /// <summary>
-/// Defines a contract for SMS notification delivery and status tracking in the OpsRotaPlus domain.
+/// Defines a contract for SMS notification delivery in the OpsRotaPlus domain. Status lookup is <see cref="IOpsRotaPlusSmsStatusService"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,7 +16,7 @@ namespace GoldBull.OpsRotaPlus;
 /// Key capabilities:
 /// <list type="bullet">
 ///   <item>Asynchronous methods with cancellation support</item>
-///   <item>Provider-agnostic design for SMS delivery and status tracking</item>
+///   <item>Provider-agnostic design for SMS delivery</item>
 ///   <item>Comprehensive error handling and audit logging</item>
 /// </list>
 /// </para>
@@ -31,7 +31,8 @@ public interface IOpsRotaPlusSmsNotificationService
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns a string representing the SMS message ID for status tracking.</returns>
 	/// <remarks>
-	/// The returned message ID can be used to check SMS delivery status using <see cref="GetSmsStatusAsync"/>.
+	/// A provider that has a status endpoint also implements <see cref="IOpsRotaPlusSmsStatusService"/>, and the returned message ID is
+	/// the argument of its <see cref="IOpsRotaPlusSmsStatusService.GetSmsStatusAsync"/>.
 	/// Implementations must ensure the message is delivered securely, reliably, and in compliance with telephony regulations.
 	/// A cancelled token ends the wait with an <see cref="OperationCanceledException"/>. A provider whose client cannot abort a request
 	/// may still send the message.
@@ -41,27 +42,6 @@ public interface IOpsRotaPlusSmsNotificationService
 	/// var smsId = await service.SendSmsAsync(&quot;+1234567890&quot;, &quot;Hello!&quot;);
 	/// </code>
 	/// </example>
-	/// <seealso cref="GetSmsStatusAsync"/>
+	/// <seealso cref="IOpsRotaPlusSmsStatusService"/>
 	Task<string?> SendSmsAsync(string phoneNumber, string message, CancellationToken cancellationToken = default);
-
-	/// <summary>
-	/// Retrieves the current status of a previously sent SMS message by its message ID.
-	/// </summary>
-	/// <param name="smsId">The SMS message ID as a string.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns the <see cref="SmsStatus"/> of the message.</returns>
-	/// <exception cref="NotSupportedException">Thrown by a provider that has no endpoint to query the status of a message.</exception>
-	/// <remarks>
-	/// This method allows consumers to track the lifecycle and outcome of SMS messages sent via <see cref="SendSmsAsync"/>.
-	/// Status values are defined by <see cref="SmsStatus"/> and correspond to telephony industry standards.
-	/// A cancelled token ends the wait with an <see cref="OperationCanceledException"/>; a provider whose client cannot abort a request
-	/// leaves it running.
-	/// </remarks>
-	/// <example>
-	/// <code>
-	/// var status = await service.GetSmsStatusAsync(smsId);
-	/// </code>
-	/// </example>
-	/// <seealso cref="SmsStatus"/>
-	Task<SmsStatus> GetSmsStatusAsync(string smsId, CancellationToken cancellationToken = default);
 }

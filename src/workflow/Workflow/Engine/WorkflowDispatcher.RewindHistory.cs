@@ -34,7 +34,7 @@ public sealed partial class WorkflowDispatcher
 	/// nothing followed is run again. A delay records the attempt it follows
 	/// (<see cref="TimerCreatedRecord.RetryAttempt"/>); one recorded without that looks like any plain timer, so the
 	/// shape is all there is to go by (see <see cref="FindDelayedFailures"/>). The next attempt is a task scheduled
-	/// after the delay that calls the same thing, whatever its input — or, since one attempt can schedule several steps
+	/// after the delay that calls the same thing, whatever its input, or, since one attempt can schedule several steps
 	/// and fail at a different one each time, a step recorded as the following attempt. Sub-workflows record no attempt
 	/// number.
 	/// </remarks>
@@ -171,7 +171,7 @@ public sealed partial class WorkflowDispatcher
 	/// rewind requested outside a trace still keeps whatever lineage the instance had.
 	/// <para>
 	/// Hand-listed property-by-property because <see cref="ExecutionStartedRecord"/> is a sealed class rather than
-	/// a record — there is no <c>with</c> to make the copy total, so a property added to that type and not added
+	/// a record, there is no <c>with</c> to make the copy total, so a property added to that type and not added
 	/// here is dropped silently, with no compiler warning.
 	/// </para>
 	/// </remarks>

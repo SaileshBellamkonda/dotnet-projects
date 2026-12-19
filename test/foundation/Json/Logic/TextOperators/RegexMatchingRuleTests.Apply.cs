@@ -89,7 +89,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: true — default IgnoreCase matches "APPLE" against "^apple$"
+		// result: true, default IgnoreCase matches "APPLE" against "^apple$"
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
@@ -110,7 +110,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: false — case-sensitive match fails for different case
+		// result: false, case-sensitive match fails for different case
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
@@ -131,7 +131,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, data);
 
-		// result: true — "Apple" matches per-line with IgnoreCase + Multiline
+		// result: true, "Apple" matches per-line with IgnoreCase + Multiline
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
@@ -148,7 +148,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = JsonLogic.Apply(rule, (JsonNode?)null);
 
-		// result: true — Singleline makes . match \n in the engine path
+		// result: true, Singleline makes . match \n in the engine path
 		Assert.NotNull(result);
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
@@ -214,7 +214,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — "banana" does not match "^a.*e$", so Not inverts to true
+		// result: true, "banana" does not match "^a.*e$", so Not inverts to true
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -239,7 +239,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: false — "banana" does not match both "^a.*e$", so And returns false
+		// result: false, "banana" does not match both "^a.*e$", so And returns false
 		Assert.IsType<JsonValue>(result, false);
 		Assert.False(result.GetValue<bool>());
 	}
@@ -264,7 +264,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — "banana" matches "^b.*a$", so Or returns true
+		// result: true, "banana" matches "^b.*a$", so Or returns true
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}
@@ -286,7 +286,7 @@ public sealed partial class RegexMatchingRuleTests
 
 		JsonNode? result = rule.Evaluate(data);
 
-		// result: true — nested user.name matches "^A.*e$"
+		// result: true, nested user.name matches "^A.*e$"
 		Assert.IsType<JsonValue>(result, false);
 		Assert.True(result.GetValue<bool>());
 	}

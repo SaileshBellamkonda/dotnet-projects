@@ -92,7 +92,7 @@ public sealed partial class SshdRestartContainerLabTests
 		try
 		{
 			await using NetTillerWorkerHost host = await NetTillerWorkerHost.StartAsync(labFixture.Options(lab), cancellationToken);
-			ConfigChangeV2 change = new([$"echo v1 > {file}"]) { BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None };
+			ConfigChangeV2 change = new([$"echo v1 > {file}"]) { BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None, NoDefaultErrorPattern = true };
 			List<DeviceTargetV2> targets = [.. SshdRestartLab.FleetNodes.Select(node => ClabLabs.Target(lab, node))];
 			FleetPushInputV2 input = new(targets, change) { CanaryCount = 1, WaveSize = 1, PauseBetweenWaves = _fleetPause, MaxFailurePercent = maxFailurePercent, Retry = _singleAttempt };
 			OrchestrationInstance instance = await host.StartOrchestrationAsync(NetTillerDTFxConstants.ORCH_FLEET_PUSH_NAME, NetTillerDTFxConstants.ORCH_FLEET_PUSH_VERSION, input);

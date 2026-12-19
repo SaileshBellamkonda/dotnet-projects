@@ -63,6 +63,8 @@ public partial class CorePurityRuleTests
 	[InlineData("public class A { string F = \"netconf\"; }", "netconf")]
 	[InlineData("public class A { string F = \"restconf\"; }", "restconf")]
 	[InlineData("public class A { string F = \"gnmi\"; }", "gnmi")]
+	[InlineData("public class A { string F = \"gnoi\"; }", "gnoi")]
+	[InlineData("public class GrpcThing { }", "grpc")]
 	[InlineData("public class A { string F = \"scp\"; }", "scp")]
 	[InlineData("public class A { string F = \"sftp\"; }", "sftp")]
 	[InlineData("public interface ISshChannel { }", "ssh")]

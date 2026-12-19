@@ -13,7 +13,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 
 	/// <summary>
 	/// Finalizes any <c>DETACH PARTITION ... CONCURRENTLY</c> that was interrupted mid-detach (still attached,
-	/// but marked pending in <c>pg_inherits.inhdetachpending</c>) — an interrupted detach blocks all further
+	/// but marked pending in <c>pg_inherits.inhdetachpending</c>); an interrupted detach blocks all further
 	/// concurrent detaches until finalized.
 	/// </summary>
 	/// <param name="cancellationToken">The token to observe for cancellation.</param>
@@ -69,7 +69,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 
 	/// <summary>
 	/// Drops any <c>EXECUTIONS_*</c>/<c>HISTORY_*</c> table already fully detached (per <c>WORKFLOW.FN_LIST_ORPHANED_PARTITIONS</c>)
-	/// but never dropped — the signature of a crash between <c>DETACH</c> completing and <c>DROP TABLE</c> running.
+	/// but never dropped, the signature of a crash between <c>DETACH</c> completing and <c>DROP TABLE</c> running.
 	/// </summary>
 	/// <param name="cancellationToken">The token to observe for cancellation.</param>
 	/// <returns>The first refusal for lack of privilege, or <see langword="null"/>.</returns>
@@ -111,7 +111,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 	/// </summary>
 	/// <param name="cancellationToken">The token to observe for cancellation.</param>
 	/// <remarks>
-	/// A partition whose purge fails is skipped for this pass rather than dropped anyway — dropping it with
+	/// A partition whose purge fails is skipped for this pass rather than dropped anyway: dropping it with
 	/// unpurged <c>INSTANCES</c> rows still in range is exactly the orphan this ordering exists to prevent. The
 	/// next maintenance pass retries it from <c>FN_LIST_DROPPABLE_PARTITIONS</c> fresh.
 	/// <para>
@@ -211,8 +211,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 	}
 
 	/// <summary>
-	/// Deletes every <c>INSTANCES</c> row <c>WORKFLOW.SP_DELETE_HEADLESS_INSTANCES</c> reports as headless — orphaned
-	/// by a partition drop that predates <c>SP_PURGE_PARTITION_INSTANCES</c> — one batch at a time, until none remain.
+	/// Deletes every <c>INSTANCES</c> row <c>WORKFLOW.SP_DELETE_HEADLESS_INSTANCES</c> reports as headless: orphaned
+	/// by a partition drop that predates <c>SP_PURGE_PARTITION_INSTANCES</c>, one batch at a time, until none remain.
 	/// </summary>
 	/// <remarks>
 	/// The calls of a round pass <c>P_FULL</c> alike: true when this store has completed no full pass yet or 24 hours

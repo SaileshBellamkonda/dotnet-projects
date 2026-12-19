@@ -332,6 +332,8 @@ public sealed partial class SshdRestartContainerLabTests(SshdRestartLab labFixtu
 	/// <summary>Builds the change of the single-device pushes: write <c>v1</c> to a file, verify by reading a gate file that holds <c>open</c> only once the test opens it, remove the file to roll back.</summary>
 	private static ConfigChangeV2 ChangeWithGate(string file, string gate, TimeSpan timeout, TimeSpan interval) => new([$"echo v1 > {file}"])
 	{
+		// The test is about sshd restarts, and the shell prints no error text it matches: Linux has no default pattern, so the push opts out on purpose.
+		NoDefaultErrorPattern = true,
 		BackupBeforeChange = false,
 		CaptureAfterChange = false,
 		SaveMode = ConfigPushSaveMode.SaveIfSupported,

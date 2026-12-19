@@ -5,8 +5,11 @@
 Platforms with a commit model are supported through `ConfigChangeV2.CommitAfter` (and `CommitTimeout`,
 `CommitReconcileTimeout`, default 60 s). The change is applied **and committed** by one step call; a failed
 verification is undone by a second `Config/Send` that sends the rollback lines **and commits them** (the change was
-already committed). On Junos and PAN-OS an apply that commits and fails is discarded by the driver, or, when the change has
-`RollbackCommands`, undone by those commands and a commit of its own ([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). That commit activates
+already committed). On Junos and PAN-OS the driver discards a failed apply only after a rejected line, a line the write
+gate refuses or a refused commit, and only where its automatic rollback applies; otherwise the lines may stay pending and
+the outcome is unknown. The rollback lines of the change are never sent for an apply that fails before its commit is
+known to have succeeded; they are sent and committed only after a commit that succeeded
+([section 8.5](08-commit-model-safety.md#85-automatic-rollback-on-junos-and-pan-os)). That commit activates
 whatever else is pending in the shared candidate.
 Without `CommitAfter`, a push to XR, Junos, PAN-OS, VyOS, VRPv8 or Nokia SR Linux fails the
 pre-flight guard with `[NT:ConfigRejected]`.
@@ -64,9 +67,10 @@ instance ids are not used ([section 15.9](15-known-limitations.md#159-the-workfl
 A configuration push to a device type whose driver has no configuration command also needs `BackupBeforeChange = false`,
 or the backup step fails `Unsupported` and ends the push.
 
-A `linux` push that has neither an `ErrorPattern` nor a `Verify` cannot tell a failed write from a successful one: the
-driver has no default error pattern, so a write the shell refuses (`echo v1 > /path` onto a directory) is reported
-`Applied`. Give the change an `ErrorPattern` (the live fleet tests use `Is a directory`) or a verification command. With
+A `linux` push has no default error pattern to fall back on, so it is refused as `[NT:Unsupported]` before a line is sent
+unless the change has an `ErrorPattern` (the live fleet tests use `Is a directory`) or sets `NoDefaultErrorPattern`. With the
+opt-out and no `Verify`, a write the shell refuses (`echo v1 > /path` onto a directory) is reported `Applied`, so add a
+verification command. With
 `SaveIfSupported` the workflow still calls `Config/Save`, which fails as `[NT:Unsupported]` before the result records
 `SaveUnsupported = true`; the outcome stays `Applied`.
 
@@ -219,7 +223,8 @@ applies decides (`PortDownPolicy`):
 4. `AllowPatterns`: when supplied, the interface has to match one of them;
 5. Linux needs an explicit allow: a `linux` target with no `AllowPatterns` ends `SkippedByPolicy` for every interface
    (Linux has no reliable way to tell a data interface from the one the workflow itself depends on, and bouncing it
-   needs root);
+   needs root; the remediation push opts out of rejection detection for Linux on purpose, because the state read back by the
+   verification decides, not the reply to a line);
 6. the shared-candidate opt-in (`SkippedRequiresOptIn` for Junos without `AllowSharedCandidateCommit`: committing the
    candidate could commit someone else's pending, unrelated change as well). PAN-OS shares its candidate too, but never
    reaches this check: its profile has no state patterns, so every interface classifies as `Unknown` and ends as

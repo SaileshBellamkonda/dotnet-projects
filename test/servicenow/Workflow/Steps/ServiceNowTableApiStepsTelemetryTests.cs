@@ -183,8 +183,6 @@ public sealed class ServiceNowTableApiStepsTelemetryTests
 		public HttpResponseMessage? Response { get; set; }
 
 		protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-			=> targetMethod?.ReturnType == typeof(Task<ApiResponse<ServiceNowTableRecordResult>>)
-				? Task.FromResult(new ApiResponse<ServiceNowTableRecordResult>(Response!, null, new RefitSettings()))
-				: Task.FromResult(new ApiResponse<Dictionary<string, string>>(Response!, [], new RefitSettings()));
+			=> Task.FromResult(new ApiResponse<Dictionary<string, string>>(Response!, [], new RefitSettings()));
 	}
 }

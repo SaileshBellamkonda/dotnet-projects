@@ -43,7 +43,8 @@ psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 ```
 
-A database built from an earlier version of the scripts is rebuilt, not migrated. The application's role needs grants,
+Upgrade a database by running the scripts numbered above its schema version, as
+[Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html#upgrading) describes. The application's role needs grants,
 and partition clean-up needs a more privileged role: the guide describes both.
 
 ## Works with

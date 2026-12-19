@@ -1,0 +1,10 @@
+{
+  "cursor": "2026-03-04T05:06:07Z",
+  "maxAge": "P30D",
+  "frequency": "PT4H",
+  "limit": 125,
+  "additionalData": {
+    "Origin": "scheduler",
+    "Attempt": 3
+  }
+}

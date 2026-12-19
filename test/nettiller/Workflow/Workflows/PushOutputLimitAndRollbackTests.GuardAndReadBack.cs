@@ -199,7 +199,7 @@ public sealed partial class PushOutputLimitAndRollbackTests
 	}
 
 	/// <summary>
-	/// Verifies the scenario of the finding through the whole workflow: the device prints <c>ntp server 10.0.0.12</c>, the worker cuts the guard's output to
+	/// Verifies the cut-output case through the whole workflow: the device prints <c>ntp server 10.0.0.12</c>, the worker cuts the guard's output to
 	/// <c>ntp server 10.0.0.1</c>, and the skip pattern ends in <c>$</c>. The pattern matches only because of the cut, so the change must still be applied
 	/// (the applying step reads the whole output, where the pattern does not match).
 	/// </summary>

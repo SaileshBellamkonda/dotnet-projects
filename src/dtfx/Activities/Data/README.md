@@ -44,7 +44,8 @@ The methods are `ExecuteQueryV2Async`, `ExecuteNonQueryV2Async` and `ExecuteScal
 configure `DatabaseOptions` under the same name to serve more than one database; the client takes the same key.
 
 The command text comes from the orchestration and is run as it is. Do not build it from untrusted input; use
-parameters. A query result is stored in the orchestration history, so set `MaxRows` to bound it.
+parameters. A query result is stored in the orchestration history, so a query returns at most 10000 rows unless
+`MaxRows` says otherwise; `null` removes the limit.
 
 ## What you also need
 

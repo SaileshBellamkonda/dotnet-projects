@@ -1,0 +1,22 @@
+{
+  "applied": true,
+  "skipped": true,
+  "errorDetected": true,
+  "errorLine": "ErrorLine",
+  "output": "Output",
+  "outputTruncated": true,
+  "saved": true,
+  "committed": true,
+  "rolledBack": true,
+  "rollbackError": "RollbackError",
+  "duration": "00:00:08.5000000",
+  "rollbackAttempted": true,
+  "rollback": "Unknown",
+  "failureKind": "ActivityTimeout",
+  "isRetriable": true,
+  "linesSent": 10,
+  "retainedLineCount": 18,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

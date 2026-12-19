@@ -156,6 +156,14 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
     a `templates` folder that holds `NTC_TEMPLATES_VERSION` packs the ntc-templates notice automatically; list the folder
     in `ThirdPartyNoticeRules.VendoredTemplateFolders` and add the vendor to the table of
     `scripts/pwsh/Sync-NtcTemplates.ps1`.
+
+    **Locally changed templates.** A converted template may be changed by hand, where the device prints what the upstream
+    template does not read. Keep the three notice lines and replace "otherwise unmodified" in the second one by
+    `modified for <release> (<what>)`, list the file in `templates/LOCAL_TEMPLATES` with the reason after `#` (the list is
+    not embedded: exclude it in the project file), and update what pins the folder: the recorded content hash in
+    `ProductNameAllowList` and, in a package that has one, the digest of its templates. A re-sync writes the converted
+    files over the changed ones; `LocalTemplateRuleTests` of the MikroTik tests then names each listed template, whose
+    change is applied again from the git history. A folder of another vendor that gets a list needs the same test.
 11. **Update the documentation.** Add the platform to the catalogue and the [vendor packages](../../guide/nettiller/07a-driver-catalogue.md#vendor-packages) table of
     [section 7](../../guide/nettiller/07a-driver-catalogue.md#7-driver-catalogue) (with the counts), its quirks to
     [section 7.1](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks), its commit rows to [section 8](../../guide/nettiller/08-commit-model-safety.md#8-commit-model-safety) for a

@@ -36,6 +36,8 @@ public sealed partial class NetTillerFailureDataTests
 		new DeviceUnsupportedException("x"),
 		new DeviceFileTransferException("x"),
 		new DeviceLeaseStoreException("x"),
+		new DeviceAuthorizationException("x"),
+		new DeviceProtocolException("x"),
 		new DeviceAuthenticationException("x") { FailureKind = NetTillerFailureKind.LockoutGuard },
 	];
 

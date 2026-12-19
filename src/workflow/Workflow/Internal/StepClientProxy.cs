@@ -24,14 +24,14 @@ namespace GoldBull.Workflow.Internal;
 /// <c>GenericInvocationArray</c> golden.
 /// </para>
 /// <para>
-/// <see cref="DispatchProxy"/> requires a public, non-sealed type with a public parameterless constructor —
-/// <see cref="Initialize"/> supplies the context/service-key state a constructor-injected interceptor would have
-/// carried instead. Created only through <see cref="Create"/>.
+/// <see cref="DispatchProxy"/> requires a non-sealed type with a parameterless constructor. The proxy type it generates
+/// may derive from an internal class, so this class is internal. <see cref="Initialize"/> supplies the context/service-key
+/// state a constructor-injected interceptor would have carried instead. Created only through <see cref="Create"/>.
 /// </para>
 /// </remarks>
 [SuppressMessage("Design", "CA1052:Static holder types should be Static or NotInheritable",
-	Justification = "DispatchProxy requires a public, non-sealed type with a public parameterless constructor to generate a derived proxy type from.")]
-public class StepClientProxy : DispatchProxy, IStepDeadlineTarget
+	Justification = "DispatchProxy requires a non-sealed type with a parameterless constructor to generate a derived proxy type from.")]
+internal class StepClientProxy : DispatchProxy, IStepDeadlineTarget
 {
 	/// <summary>
 	/// Cached reflection info for <see cref="WorkflowRunContext.ScheduleStep{TResult}(string, string?, object?[])"/>, used to invoke generic

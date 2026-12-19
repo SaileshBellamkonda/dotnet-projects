@@ -51,6 +51,13 @@ internal sealed partial class StoreBackedDeviceLeaseCoordinator
 			_lost.Dispose();
 		}
 
+		/// <summary>Loses a lease that the coordinator stops renewing while it is held, and stops its heartbeat.</summary>
+		public void Abandon()
+		{
+			Lose();
+			Stop();
+		}
+
 		/// <summary>Stops the timer and abandons a renewal that is in flight; the lost token is left alone.</summary>
 		public void Stop()
 		{

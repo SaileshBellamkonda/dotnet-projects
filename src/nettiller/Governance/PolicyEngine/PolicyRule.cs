@@ -10,13 +10,14 @@ namespace GoldBull.NetTiller.Governance.PolicyEngine;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Conditions.</b> A rule has up to five conditions, and a condition that is empty is not a condition. A request meets a rule when it meets every condition that the rule has; a condition that lists several values is met when any one of them matches.
+/// <b>Conditions.</b> A rule has up to six conditions, and a <c>TypedOperationRule</c> two more, and a condition that is empty is not a condition. A request meets a rule when it meets every condition that the rule has; a condition that lists several values is met when any one of them matches.
 /// </para>
 /// <list type="bullet">
 /// <item><description><see cref="Roles"/>: the actor of the call has one of the roles (compared exactly, case included). The actor is asserted by the caller and not verified, so a rule on a role is as strong as the code that names the actor; a call with no actor has no role.</description></item>
 /// <item><description><see cref="DeviceTypes"/>: the base device type of the device, for example <c>cisco_ios</c>, compared without regard to case. It is the key of the platform and the same over every session protocol, so a rule for <c>cisco_ios</c> applies in a domain that reaches the device over SSH and in one that reaches it over Telnet alike. A name with a protocol suffix is not a device type and matches nothing.</description></item>
 /// <item><description><see cref="Sites"/>: a pattern that is searched for in the host of the device. A site is a part of the network, named by the host names it holds.</description></item>
 /// <item><description><see cref="Operations"/>: the operation of the call, the member of the client that was called.</description></item>
+/// <item><description><see cref="Access"/>: what the call does to the device. A call that does not say counts as a write.</description></item>
 /// <item><description><see cref="Commands"/>: a pattern that is searched for in a command or a configuration line, with the white space around it trimmed. A rule with this condition is judged for each command of a request on its own; a rule without it is judged for the request as a whole, whatever the commands are, and applies to a request that has no command as well.</description></item>
 /// </list>
 /// <para>
@@ -39,6 +40,11 @@ namespace GoldBull.NetTiller.Governance.PolicyEngine;
 /// was opened by hand, and an upload).
 /// </para>
 /// <para>
+/// <b>Typed operations.</b> An operation of an endpoint protocol is of the kind <see cref="DeviceOperationKind.Management"/>, so a rule that lists the kinds of the command line does not match it. To hold the devices read-only, deny on
+/// <see cref="Access"/> and not on <see cref="Operations"/>: <c>Access = { DeviceOperationAccess.Write, DeviceOperationAccess.Control }</c>.
+/// The experimental <c>TypedOperationRule</c> adds conditions on the protocol and the name of such an operation.
+/// </para>
+/// <para>
 /// <b>What does not apply.</b> A rule on a role applies to an actor that has the role and never to an anonymous caller, because a caller without an actor has no role, a rule that denies included: to restrict an anonymous caller, set <see cref="PolicyEngineOptions.DefaultEffect"/> to
 /// <see cref="PolicyEffect.Deny"/>. A device type with a protocol suffix, or one that is mistyped, matches no device, so the rule is silently inert: use the base key of the platform. Patterns are unanchored searches.
 /// </para>
@@ -50,7 +56,7 @@ namespace GoldBull.NetTiller.Governance.PolicyEngine;
 /// A class and not a record, so that nothing prints the patterns by accident.
 /// </para>
 /// </remarks>
-public sealed class PolicyRule
+public class PolicyRule
 {
 	/// <summary>Gets or sets what the engine does with a request that meets the conditions of the rule.</summary>
 	/// <value>The effect; <see langword="null"/> until it is set, and a rule without an effect fails the validation of the options.</value>
@@ -79,6 +85,22 @@ public sealed class PolicyRule
 	/// <value>A list of operations, empty by default (no condition); never <see langword="null"/>.</value>
 	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "Options classes expose a mutable list so configuration binding and callers can append values.")]
 	public List<DeviceOperationKind> Operations { get; } = [];
+
+	/// <summary>Gets what the call may do to the device for the rule to apply to it.</summary>
+	/// <value>A list of <see cref="DeviceOperationAccess.Read"/>, <see cref="DeviceOperationAccess.Write"/>, <see cref="DeviceOperationAccess.Control"/> and <see cref="DeviceOperationAccess.Subscribe"/>, empty by default (no condition); never <see langword="null"/>.</value>
+	/// <remarks>
+	/// <para>
+	/// A typed operation says what it does, and matches a rule that lists that access. A configuration read with a command of the caller says that it is a <see cref="DeviceOperationAccess.Write"/>, because the command can do anything. Every other call of the command line says nothing
+	/// (<see cref="DeviceOperationAccess.Unspecified"/>): it matches a rule that lists
+	/// <see cref="DeviceOperationAccess.Write"/>, and no other, unless its kind is one that is known to read (<see cref="DeviceOperationKind.GetConfig"/>, <see cref="DeviceOperationKind.TestConnection"/> or
+	/// <see cref="DeviceOperationKind.DetectDeviceType"/>). A rule on writes therefore refuses a show command too.
+	/// </para>
+	/// <para>
+	/// A session that a caller holds is of the kind <see cref="DeviceOperationKind.Open"/> at the write gate for everything that is sent through it, so it counts as a write.
+	/// </para>
+	/// </remarks>
+	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "Options classes expose a mutable list so configuration binding and callers can append values.")]
+	public List<DeviceOperationAccess> Access { get; } = [];
 
 	/// <summary>Gets the patterns of which a command or a configuration line must match one.</summary>
 	/// <value>A list of patterns, empty by default (no condition); never <see langword="null"/>.</value>

@@ -15,8 +15,8 @@ public static class OpsRotaPlusPlivoServiceCollectionExtensions
 {
 	/// <summary>
 	/// Registers infrastructure services required for OpsRotaPlus Plivo integration.
-	/// Enables dependency injection of <see cref="IOpsRotaPlusPhoneCallNotificationService"/> and
-	/// <see cref="IOpsRotaPlusSmsNotificationService"/> backed by a Plivo REST client.
+	/// Enables dependency injection of <see cref="IOpsRotaPlusPhoneCallNotificationService"/>,
+	/// <see cref="IOpsRotaPlusSmsNotificationService"/> and <see cref="IOpsRotaPlusSmsStatusService"/> backed by a Plivo REST client.
 	/// </summary>
 	/// <param name="serviceDescriptors">The <see cref="IServiceCollection"/> to add the services to. Must not be null.</param>
 	/// <param name="serviceKey">
@@ -65,46 +65,40 @@ public static class OpsRotaPlusPlivoServiceCollectionExtensions
 		string optionsName = string.IsNullOrWhiteSpace(serviceKey) ? Options.DefaultName : serviceKey;
 		_ = serviceDescriptors.AddOptions<OpsRotaPlusPlivoOptions>(optionsName).ValidateOnStart();
 
-		TryAddService<IOpsRotaPlusPhoneCallNotificationService>(serviceDescriptors, serviceKey, optionsName, static (sp, plivoOptions) => new OpsRotaPlusPhoneCallNotificationService(
-			new PlivoApi(plivoOptions.AuthId, plivoOptions.AuthToken),
-			plivoOptions,
-			sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
-			sp.GetService<IRedactorProvider>()));
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		OpsRotaPlusPlivoOptions ReadOptions(IServiceProvider provider) => provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusPlivoOptions>>().Get(optionsName);
 
-		TryAddService<IOpsRotaPlusSmsNotificationService>(serviceDescriptors, serviceKey, optionsName, static (sp, plivoOptions) => new OpsRotaPlusSmsNotificationService(
-			new PlivoApi(plivoOptions.AuthId, plivoOptions.AuthToken),
-			plivoOptions,
-			sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
-			sp.GetService<IRedactorProvider>()));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusPhoneCallNotificationService>(key, (sp, _) =>
+		{
+			OpsRotaPlusPlivoOptions plivoOptions = ReadOptions(sp);
+			return new OpsRotaPlusPhoneCallNotificationService(
+				new PlivoApi(plivoOptions.AuthId, plivoOptions.AuthToken),
+				plivoOptions,
+				sp.GetService<ILogger<OpsRotaPlusPhoneCallNotificationService>>(),
+				sp.GetService<IRedactorProvider>());
+		});
+
+		// The one service class sends and looks up the status, so both contracts are built the same way.
+		Func<IServiceProvider, object?, OpsRotaPlusSmsNotificationService> createSmsService = (sp, _) =>
+		{
+			OpsRotaPlusPlivoOptions plivoOptions = ReadOptions(sp);
+			return new OpsRotaPlusSmsNotificationService(
+				new PlivoApi(plivoOptions.AuthId, plivoOptions.AuthToken),
+				plivoOptions,
+				sp.GetService<ILogger<OpsRotaPlusSmsNotificationService>>(),
+				sp.GetService<IRedactorProvider>());
+		};
+		// The status service goes in only together with the send service of this vendor: when another vendor's send service already holds the key,
+		// a status lookup of this vendor would be asked about message ids that it never sent.
+		bool sendServiceTaken = serviceDescriptors.Any(descriptor => descriptor.ServiceType == typeof(IOpsRotaPlusSmsNotificationService)
+			&& Equals(descriptor.ServiceKey, key));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSmsNotificationService>(key, createSmsService);
+		if (!sendServiceTaken)
+		{
+			serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSmsStatusService>(key, createSmsService);
+		}
 
 		return serviceDescriptors;
-	}
-
-	/// <summary>
-	/// Registers <typeparamref name="TService"/> as a singleton, keyed when <paramref name="serviceKey"/> is given, so the keyed and the unkeyed
-	/// registration are built the same way.
-	/// </summary>
-	/// <typeparam name="TService">The notification service contract.</typeparam>
-	/// <param name="services">The collection to register on.</param>
-	/// <param name="serviceKey">The service key, or <see langword="null"/> or white space for an unkeyed registration.</param>
-	/// <param name="optionsName">The name of the options the service reads.</param>
-	/// <param name="factory">Creates the service from the provider and those options.</param>
-	private static void TryAddService<TService>(
-		IServiceCollection services,
-		string? serviceKey,
-		string optionsName,
-		Func<IServiceProvider, OpsRotaPlusPlivoOptions, TService> factory)
-		where TService : class
-	{
-		Func<IServiceProvider, TService> create = sp => factory(sp, sp.GetRequiredService<IOptionsMonitor<OpsRotaPlusPlivoOptions>>().Get(optionsName));
-
-		if (!string.IsNullOrWhiteSpace(serviceKey))
-		{
-			services.TryAddKeyedSingleton<TService>(serviceKey, (sp, _) => create(sp));
-		}
-		else
-		{
-			services.TryAddSingleton(create);
-		}
 	}
 }

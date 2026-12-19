@@ -31,9 +31,9 @@ public sealed class AuditSinkEndToEndTests : IDisposable
 		};
 	}
 
-	/// <summary>Gets one row for each kind of operation.</summary>
+	/// <summary>Gets one row for each kind of operation that the client has a member for (the management kind is run by a later message protocol, not by the client).</summary>
 	/// <value>The kinds.</value>
-	public static TheoryData<DeviceOperationKind> Kinds => [.. Enum.GetValues<DeviceOperationKind>()];
+	public static TheoryData<DeviceOperationKind> Kinds => [.. Enum.GetValues<DeviceOperationKind>().Where(static kind => kind != DeviceOperationKind.Management)];
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -143,6 +143,34 @@ public sealed class AuditSinkEndToEndTests : IDisposable
 		Assert.Null(auditEvent.CredentialDomain);
 		Assert.Equal(kind == DeviceOperationKind.TransferFile ? AuditOutcome.Failed : AuditOutcome.Succeeded, auditEvent.Outcome);
 		Assert.Equal(kind == DeviceOperationKind.TransferFile ? NetTillerFailureKind.Unsupported : null, auditEvent.FailureKind);
+	}
+
+	/// <summary>
+	/// Verifies that a configuration read with a command of the caller is recorded as a write, because the command can do anything, and that a read with the command of the platform states no access.
+	/// </summary>
+	/// <param name="command">The command that the caller chose, or <see langword="null"/> for the command of the platform.</param>
+	/// <param name="expected">The access of the event.</param>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Theory]
+	[InlineData("show clock", DeviceOperationAccess.Write)]
+	[InlineData(null, null)]
+	public async Task GetConfigAsync_RecordsTheAccessOfTheCommandThatRuns(string? command, DeviceOperationAccess? expected)
+	{
+		// Arrange
+		RecordingAuditSink sink = new();
+		ServiceCollection services = NewServices();
+		_ = services.AddNetTillerWithDefaultDrivers(Domain()).UseSshLikeProtocol().ConfigureGovernance(governance => governance.AddAuditSink(sink));
+		INetTillerClient client = Build(services).GetRequiredService<INetTillerClient>();
+		DeviceTarget target = Target with { DeviceType = "cisco_ios" };
+		_farm.CiscoStartsPrivileged = true;
+
+		// Act. The answer of the scripted device does not matter, because the event is written whether the read succeeds or not.
+		_ = await Record.ExceptionAsync(() => command is null
+			? client.GetConfigAsync(target, ConfigSource.Running, Ct)
+			: client.GetConfigAsync(target, ConfigSource.Running, new ConfigRetrievalOptions { Command = command }, Ct));
+
+		// Assert
+		Assert.Equal(expected, Assert.Single(sink.Events).Access);
 	}
 
 	/// <summary>

@@ -199,6 +199,8 @@ internal static partial class CorePurityRules
 		Protocol("netconf", "NETCONF management protocol: a protocol capability is a protocol package, never a core name."),
 		Protocol("restconf", "RESTCONF management protocol: a protocol capability is a protocol package, never a core name."),
 		Protocol("gnmi", "gNMI management protocol: a protocol capability is a protocol package, never a core name."),
+		Protocol("gnoi", "gNOI management protocol: a protocol capability is a protocol package, never a core name."),
+		Protocol("grpc", "gRPC transport of the management protocols: it belongs to their protocol packages, never to the core."),
 		Protocol("scp", "SCP file-transfer protocol: transfers are described by capability, not by protocol name."),
 		Protocol("sftp", "SFTP file-transfer protocol: transfers are described by capability, not by protocol name."),
 	];

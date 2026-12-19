@@ -107,7 +107,7 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
-	/// Control (mutations of the real workflow): switching coverage off in a leg that feeds a package, and misspelling a feed in the thresholds, are each reported against the very text that CI runs.
+	/// Control (mutations of the real workflow): switching coverage off in a leg that feeds a package, and misspelling a feed in the thresholds, are each reported against the text that CI runs.
 	/// </summary>
 	[Fact]
 	public void Rules_ReportTheRealWorkflowWhenALegLosesCoverageOrAFeedIsMisspelled()

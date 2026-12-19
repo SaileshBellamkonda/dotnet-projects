@@ -92,7 +92,7 @@ public sealed class ConfigOptionsPreflightTests
 	{
 		// Arrange
 		DeviceDriver driver = AllDrivers.Registry.Resolve(deviceType);
-		ConfigOptions options = new() { CommitAfter = false, CommitComment = $"{MARKER} \"x\"\n$`!" };
+		ConfigOptions options = new() { CommitAfter = false, CommitComment = $"{MARKER} \"x\"\n$`!", ErrorPattern = string.Empty };
 
 		// Act
 		Exception? failure = Record.Exception(() => Preflight.ThrowIfConfigRequestInvalid(driver, deviceType, _lines, options));

@@ -5,6 +5,8 @@
 
 using System.Buffers;
 
+using GoldBull.NetTiller.Core.Governance;
+
 namespace GoldBull.NetTiller.Core.Telemetry;
 
 /// <summary>
@@ -35,6 +37,12 @@ internal static class TranscriptNdjson
 
 	/// <summary>The bytes of an entry besides its text, at most: the keys, the offset and the length of a cut.</summary>
 	internal const int ENTRY_OVERHEAD = 128;
+
+	/// <summary>The bytes of an entry of typed messages besides its text, at most: a correlation of escaped characters and the operation name come on top.</summary>
+	internal const int TYPED_ENTRY_OVERHEAD = ENTRY_OVERHEAD + (MAX_CORRELATION_CHARS * MAX_BYTES_PER_CHAR) + OperationNames.MAX_LENGTH + 16;
+
+	/// <summary>The most characters of a correlation.</summary>
+	internal const int MAX_CORRELATION_CHARS = 128;
 
 	/// <summary>The most bytes one character takes in the JSON text: an escaped control character or a surrogate pair half is six.</summary>
 	internal const int MAX_BYTES_PER_CHAR = 6;
@@ -85,11 +93,7 @@ internal static class TranscriptNdjson
 	private const decimal MAX_OFFSET_MILLISECONDS = 922_337_203_685_477m;
 
 	/// <summary>Gets the name of a kind in the header.</summary>
-	internal static string KindName(TranscriptKind kind) => kind switch
-	{
-		TranscriptKind.Rpc => "rpc",
-		_ => "cli",
-	};
+	internal static string KindName(TranscriptKind kind) => kind == TranscriptKind.Rpc ? "rpc" : "cli";
 
 	/// <summary>Gets the name of a direction in an event.</summary>
 	internal static string DirectionName(TranscriptDirection direction) => direction switch
@@ -110,7 +114,7 @@ internal static class TranscriptNdjson
 	{
 		writer.Reset(buffer);
 		writer.WriteStartObject();
-		writer.WriteString("schema", TranscriptReader.SCHEMA);
+		writer.WriteString("schema", session.Kind == TranscriptKind.Rpc ? TranscriptReader.SCHEMA_V2 : TranscriptReader.SCHEMA);
 		writer.WriteString("kind", KindName(session.Kind));
 		writer.WriteString("deviceType", NetTillerTagValues.DeviceType(session.DeviceType));
 		writer.WriteString("sessionId", session.SessionId.ToString("N", CultureInfo.InvariantCulture));
@@ -125,7 +129,8 @@ internal static class TranscriptNdjson
 	/// <param name="buffer">The buffer; a newline is appended.</param>
 	/// <param name="entry">The entry.</param>
 	/// <param name="maxChars">The most characters of text to write.</param>
-	internal static void WriteEntry(Utf8JsonWriter writer, ArrayBufferWriter<byte> buffer, in TranscriptEntry entry, int maxChars)
+	/// <param name="kind">The kind of the session: only a session of typed messages writes the correlation and the operation name.</param>
+	internal static void WriteEntry(Utf8JsonWriter writer, ArrayBufferWriter<byte> buffer, in TranscriptEntry entry, int maxChars, TranscriptKind kind = TranscriptKind.Cli)
 	{
 		string text = entry.Text ?? string.Empty;
 
@@ -142,6 +147,19 @@ internal static class TranscriptNdjson
 		writer.WriteStartObject();
 		writer.WriteNumber("t", Math.Round(Math.Max(0, entry.Offset.TotalMilliseconds), 3));
 		writer.WriteString("d", DirectionName(entry.Direction));
+		if (kind == TranscriptKind.Rpc)
+		{
+			if (OperationNames.IsValid(entry.Operation))
+			{
+				writer.WriteString("o", entry.Operation);
+			}
+
+			if (BoundCorrelation(entry.Correlation) is { } correlation)
+			{
+				writer.WriteString("c", correlation);
+			}
+		}
+
 		if (text.Length > 0)
 		{
 			writer.WriteString("x", text);
@@ -155,6 +173,25 @@ internal static class TranscriptNdjson
 		writer.WriteEndObject();
 		writer.Flush();
 		buffer.Write("\n"u8);
+	}
+
+	// The correlation as a file can hold it and the reader accepts it, or null when there is none.
+	internal static string? BoundCorrelation(string? correlation)
+	{
+		if (string.IsNullOrEmpty(correlation))
+		{
+			return null;
+		}
+
+		string bounded = correlation.Length > MAX_CORRELATION_CHARS ? CutWithoutSplittingAPair(correlation, MAX_CORRELATION_CHARS) : correlation;
+		bounded = ReplaceUnpairedSurrogates(bounded);
+		return bounded.Any(char.IsControl) ? string.Create(bounded.Length, bounded, static (destination, source) =>
+		{
+			for (int index = 0; index < source.Length; index++)
+			{
+				destination[index] = char.IsControl(source[index]) ? '\uFFFD' : source[index];
+			}
+		}) : bounded;
 	}
 
 	/// <summary>Writes the end marker line.</summary>
@@ -188,7 +225,8 @@ internal static class TranscriptNdjson
 			}
 
 			// The schema is judged before anything else: a header of another version may have fields this version does not know.
-			if (!schema.ValueEquals(TranscriptReader.SCHEMA))
+			bool isSecond = schema.ValueEquals(TranscriptReader.SCHEMA_V2);
+			if (!isSecond && !schema.ValueEquals(TranscriptReader.SCHEMA))
 			{
 				throw new InvalidDataException(UNSUPPORTED_SCHEMA_MESSAGE);
 			}
@@ -211,7 +249,7 @@ internal static class TranscriptNdjson
 				}
 				else if (property.NameEquals("kind"u8))
 				{
-					Require(!hasKind && TryReadKind(property.Value, out kind), HEADER_INVALID_MESSAGE);
+					Require(!hasKind && TryReadKind(property.Value, isSecond, out kind), HEADER_INVALID_MESSAGE);
 					hasKind = true;
 				}
 				else if (property.NameEquals("deviceType"u8))
@@ -250,10 +288,11 @@ internal static class TranscriptNdjson
 
 	/// <summary>Reads an event line of a file: an entry, or the end marker.</summary>
 	/// <param name="line">The line as UTF-8, without its line end.</param>
+	/// <param name="kind">The kind of the session: only a session of typed messages reads a correlation and an operation name.</param>
 	/// <param name="entry">The entry, when the line is one; otherwise the default value.</param>
 	/// <returns><see langword="true"/> when the line is the end marker; <see langword="false"/> when it is an entry.</returns>
 	/// <exception cref="InvalidDataException">The line is not valid; the message is fixed text and quotes nothing of the line.</exception>
-	internal static bool ParseEvent(ReadOnlyMemory<byte> line, out TranscriptEntry entry)
+	internal static bool ParseEvent(ReadOnlyMemory<byte> line, TranscriptKind kind, out TranscriptEntry entry)
 	{
 		entry = default;
 		try
@@ -267,6 +306,9 @@ internal static class TranscriptNdjson
 			bool hasText = false;
 			bool hasCut = false;
 			bool hasEnd = false;
+			bool isTyped = kind == TranscriptKind.Rpc;
+			string? correlation = null;
+			string? operation = null;
 			TimeSpan offset = TimeSpan.Zero;
 			TranscriptDirection direction = TranscriptDirection.Read;
 			string? text = null;
@@ -294,6 +336,18 @@ internal static class TranscriptNdjson
 					Require(!hasCut && property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out cut), ENTRY_INVALID_MESSAGE);
 					hasCut = true;
 				}
+				else if (isTyped && property.NameEquals("c"u8))
+				{
+					Require(correlation is null && property.Value.ValueKind == JsonValueKind.String, ENTRY_INVALID_MESSAGE);
+					correlation = property.Value.GetString()!;
+					Require(correlation.Length is > 0 and <= MAX_CORRELATION_CHARS && !correlation.Any(char.IsControl), ENTRY_INVALID_MESSAGE);
+				}
+				else if (isTyped && property.NameEquals("o"u8))
+				{
+					Require(operation is null && property.Value.ValueKind == JsonValueKind.String, ENTRY_INVALID_MESSAGE);
+					operation = property.Value.GetString();
+					Require(OperationNames.IsValid(operation), ENTRY_INVALID_MESSAGE);
+				}
 				else if (property.NameEquals("end"u8))
 				{
 					Require(!hasEnd && property.Value.ValueKind == JsonValueKind.String && property.Value.ValueEquals(END_SIZE_LIMIT), ENTRY_INVALID_MESSAGE);
@@ -307,13 +361,13 @@ internal static class TranscriptNdjson
 
 			if (hasEnd)
 			{
-				Require(!hasOffset && !hasDirection && !hasText && !hasCut, ENTRY_INVALID_MESSAGE);
+				Require(!hasOffset && !hasDirection && !hasText && !hasCut && correlation is null && operation is null, ENTRY_INVALID_MESSAGE);
 				return true;
 			}
 
 			// The writer records a cut only for text it shortened, so the original length is always greater than the text that is left.
 			Require(hasOffset && hasDirection && (!hasCut || cut > (text?.Length ?? 0)), ENTRY_INVALID_MESSAGE);
-			entry = new TranscriptEntry(offset, direction, text) { OriginalLength = hasCut ? cut : null };
+			entry = new TranscriptEntry(offset, direction, text) { OriginalLength = hasCut ? cut : null, Correlation = correlation, Operation = operation };
 			return false;
 		}
 		catch (InvalidOperationException)
@@ -351,7 +405,7 @@ internal static class TranscriptNdjson
 		}
 	}
 
-	private static bool TryReadKind(JsonElement value, out TranscriptKind kind)
+	private static bool TryReadKind(JsonElement value, bool isSecond, out TranscriptKind kind)
 	{
 		kind = TranscriptKind.Cli;
 		if (value.ValueKind != JsonValueKind.String)
@@ -359,13 +413,13 @@ internal static class TranscriptNdjson
 			return false;
 		}
 
-		if (value.ValueEquals("cli"u8))
+		if (isSecond && value.ValueEquals("rpc"u8))
 		{
+			kind = TranscriptKind.Rpc;
 			return true;
 		}
 
-		kind = TranscriptKind.Rpc;
-		return value.ValueEquals("rpc"u8);
+		return value.ValueEquals("cli"u8);
 	}
 
 	private static bool TryReadDirection(JsonElement value, out TranscriptDirection direction)
@@ -414,7 +468,7 @@ internal static class TranscriptNdjson
 	}
 
 	/// <summary>Cuts text to a length without leaving half of a surrogate pair at the end.</summary>
-	private static string CutWithoutSplittingAPair(string text, int maxChars)
+	internal static string CutWithoutSplittingAPair(string text, int maxChars)
 	{
 		int length = maxChars;
 		if (length > 0 && char.IsHighSurrogate(text[length - 1]))

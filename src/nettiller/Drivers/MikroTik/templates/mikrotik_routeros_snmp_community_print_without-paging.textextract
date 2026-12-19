@@ -1,5 +1,5 @@
 # Converted from ntc_templates/templates/mikrotik_routeros_snmp_community_print_without-paging.textfsm of the ntc-templates project, release v9.3.0.
-# Changed: converted to the TextExtract template syntax; otherwise unmodified.
+# Changed: converted to the TextExtract template syntax; modified for RouterOS 7.23 (a header that starts in the first column).
 # Original work licensed under the Apache License, Version 2.0; the full text of the licence is at https://www.apache.org/licenses/LICENSE-2.0.
 # The copyright notice of the original work is in the LICENSE file shipped with the converted templates.
 
@@ -14,7 +14,7 @@ field READ_ACCESS `yes|no`
 field WRITE_ACCESS `yes|no`
 
 state Start
-  match `\s#\s+NAME\s+ADDRESSES\s+SECURITY\s+READ-ACCESS\s+WRITE-ACCESS\s*$` then goto SNMPCommunitiesTable
+  match `\s*#\s+NAME\s+ADDRESSES\s+SECURITY\s+READ-ACCESS\s+WRITE-ACCESS\s*$` then goto SNMPCommunitiesTable
 
 state SNMPCommunitiesTable
   match `\s?{{INDEX}}\s+({{FLAGS}})?\s+{{NAME}}\s+{{ADDRESSES}}\s+{{SECURITY}}\s+{{READ_ACCESS}}\s+{{WRITE_ACCESS}}\s*$` then emit

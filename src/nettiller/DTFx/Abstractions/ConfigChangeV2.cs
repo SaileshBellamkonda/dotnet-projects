@@ -70,8 +70,10 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// after at least one line was sent) and the device holds at least one of the lines it accepted (not after a rejected first line, and not when the worker reports that the
 	/// device holds none of them: <see cref="DeviceConfigResultV2.RetainedLineCount"/> of <c>0</c>), and in
 	/// a new session when verification fails. With <see cref="CommitAfter"/> the rollback in the new session is committed too
-	/// (the change is already committed when verification fails). The rollback in the applying session is committed too on Junos and PAN-OS, which then do not discard the
-	/// failed change by themselves; on the other commit-model platforms it only cleans the uncommitted candidate configuration and is reported as not rolled back. The list is sent whole whenever it runs (it is never trimmed to the lines the
+	/// (the change is already committed when verification fails). On Junos and PAN-OS these lines are neither sent nor committed when the applying session fails before a commit of the change is known to have succeeded. Core discards the candidate there only after
+	/// a rejected line, a refusal of the write gate or a refused commit, and only where its automatic rollback applied to the send (see <see cref="DeviceConfigRequestV2.RollbackCommands"/>); otherwise the lines may
+	/// stay pending and the outcome is unknown. After a commit that succeeded they run in the applying session and are committed. A push that fails after the device accepted a commit line in the middle of its lines runs none: those earlier lines stay live and the outcome is unknown. On the other commit-model
+	/// platforms the rollback in the applying session only cleans the uncommitted candidate configuration and is reported as not rolled back. The list is sent whole whenever it runs (it is never trimmed to the lines the
 	/// device holds), so it must be safe to run when only a prefix of the change is on the device, for example idempotent <c>no</c>, <c>unset</c> or <c>delete</c> forms.
 	/// </value>
 	public IReadOnlyList<string>? RollbackCommands { get; init; }
@@ -104,8 +106,8 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// </summary>
 	/// <value>
 	/// A regular expression; <see langword="null"/> or empty uses the resolved device type's own default pattern, when it has one
-	/// (a platform with no built-in default &#8212; <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>
-	/// &#8212; needs a pattern of your own for a rejected line to stop the push), the same as <see cref="DeviceConfigRequestV2.ErrorPattern"/>
+	/// (a platform with no built-in default, that is <c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>
+	/// , needs a pattern of your own, or <see cref="NoDefaultErrorPattern"/>: a push to it with neither is refused as <c>[NT:Unsupported]</c> before a line is sent, and the rollback is not needed), the same as <see cref="DeviceConfigRequestV2.ErrorPattern"/>
 	/// (unlike the Core <c>ConfigOptions.ErrorPattern</c>, where an explicit empty string turns detection off). Use
 	/// <see cref="NoDefaultErrorPattern"/> to opt out of the default for this push.
 	/// </value>
@@ -118,7 +120,9 @@ public sealed record ConfigChangeV2(IReadOnlyList<string> Commands)
 	/// <see langword="false"/> (the default) detects a rejected line with the resolved device type's own default pattern when
 	/// <see cref="ErrorPattern"/> names none. <see langword="true"/> turns that detection off for this push and its in-session
 	/// rollback &#8212; the <see cref="ConfigChangeV2"/> equivalent of <c>DeviceConfigOptions.NoDefaultErrorPattern</c> on
-	/// <see cref="DeviceConfigRequestV2"/>. Has no effect when <see cref="ErrorPattern"/> is set: an explicit pattern always wins.
+	/// <see cref="DeviceConfigRequestV2"/>. Has no effect when <see cref="ErrorPattern"/> is set: an explicit pattern always wins. It is the way to push to a platform with no default
+	/// pattern (<c>linux</c>, <c>generic</c>, <c>generic_termserver</c>, <c>terminal_server</c>) without a pattern of your own: the push is otherwise refused before a line is sent, and
+	/// when set it reaches both the apply request and the in-session rollback request.
 	/// </value>
 	public bool NoDefaultErrorPattern { get; init; }
 
