@@ -91,8 +91,10 @@ internal static class SapGuiMembers
 	internal const string MESSAGE_PARAMETER = "MessageParameter";
 	internal const string MESSAGE_AS_POPUP = "MessageAsPopup";
 
-	// GuiUserArea
-	internal const string FIND_BY_LABEL = "FindByLabel";
+	// GuiVComponent position in characters, and GuiComponent container flag
+	internal const string CHAR_TOP = "CharTop";
+	internal const string CHAR_LEFT = "CharLeft";
+	internal const string CONTAINER_TYPE = "ContainerType";
 
 	// GuiTextField family
 	internal const string DISPLAYED_TEXT = "DisplayedText";

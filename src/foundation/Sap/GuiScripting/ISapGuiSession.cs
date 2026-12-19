@@ -242,7 +242,8 @@ public interface ISapGuiSession : IDisposable
 	/// <returns>The component as <typeparamref name="T"/>.</returns>
 	/// <remarks>
 	/// <para>
-	/// The label text is localized, so the lookup is only as stable as the logon language. Prefer <see cref="FindById{T}"/> where an ID is available.
+	/// The component is the one nearest to the right of the label on the same line; a check box or radio button is also found by its own text. The label text is
+	/// localized, so the lookup is only as stable as the logon language. Prefer <see cref="FindById{T}"/> where an ID is available.
 	/// </para>
 	/// </remarks>
 	T FindByLabel<T>(string label)

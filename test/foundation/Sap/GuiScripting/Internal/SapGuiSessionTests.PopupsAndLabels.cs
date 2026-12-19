@@ -148,51 +148,70 @@ public sealed partial class SapGuiSessionTests
 		Assert.Throws<SapGuiComponentNotFoundException>(() => popup.PressButton("Maybe"));
 	}
 
-	/// <summary>
-	/// Verifies that a label lookup tries each text-field type in turn, skips a type that SAP GUI reports as not found, and returns the first match.
-	/// </summary>
-	[Fact]
-	public void FindByLabel_TriesEachTypeAndSkipsNotFound()
+	private static FakeComNode At(FakeComNode node, int row, int column, string text = "") =>
+		node.WithValue("CharTop", row).WithValue("CharLeft", column).WithValue("Text", text).WithValue("ContainerType", false);
+
+	private static FakeSessionHarness NewScreen(params FakeComNode[] children)
 	{
-		// Arrange
-		using FakeSessionHarness harness = new();
-		List<string> asked = [];
-		FakeComNode match = NewTextField("wnd[0]/usr/ctxtMATNR", SapGuiComponentType.CTextField);
-		harness.Add(
-			"wnd[0]/usr",
-			FakeComNode.Component("wnd[0]/usr", SapGuiComponentType.UserArea).WithMethod(
-				"FindByLabel",
-				args =>
-				{
-					asked.Add((string)args[1]!);
-					return (string)args[1]! == "GuiTextField" ? throw new SapGuiException("not found", new COMException("not found", 619)) : match;
-				}));
-
-		// Act
-		ISapGuiTextField field = harness.Session.FindByLabel<ISapGuiTextField>("Material");
-
-		// Assert
-		Assert.Equal(["GuiTextField", "GuiCTextField"], asked);
-		Assert.Equal("wnd[0]/usr/ctxtMATNR", field.Id);
+		FakeSessionHarness harness = new();
+		harness.Add("wnd[0]/usr", FakeComNode.Component("wnd[0]/usr", SapGuiComponentType.UserArea).WithChildren(children));
+		return harness;
 	}
 
 	/// <summary>
-	/// Verifies that a label that matches nothing raises a not-found exception, and that another failure is not swallowed.
+	/// Verifies that the field nearest to the right of the label is returned, although a text of the same type that comes first in a subscreen is on the same line.
 	/// </summary>
 	[Fact]
-	public void FindByLabel_NoMatch_ThrowsNotFoundAndOtherFailuresPropagate()
+	public void FindByLabel_TakesTheNearestFieldOnTheLineOfTheLabel()
 	{
 		// Arrange
-		using FakeSessionHarness harness = new();
-		bool fail = false;
-		harness.Add(
-			"wnd[0]/usr",
-			FakeComNode.Component("wnd[0]/usr", SapGuiComponentType.UserArea).WithMethod("FindByLabel", _ => fail ? throw new SapGuiException("broken") : null));
+		FakeComNode text = At(FakeComNode.Component("wnd[0]/usr/sub/txtINFO", SapGuiComponentType.TextField), 3, 36, "Welcome");
+		FakeComNode subscreen = At(FakeComNode.Component("wnd[0]/usr/sub", SapGuiComponentType.SimpleContainer), 1, 36)
+			.WithValue("ContainerType", true)
+			.WithChildren(text);
+		FakeComNode label = At(FakeComNode.Component("wnd[0]/usr/lblCODE", SapGuiComponentType.Label), 3, 1, "Password");
+		FakeComNode otherLine = At(FakeComNode.Component("wnd[0]/usr/txtUSER", SapGuiComponentType.TextField), 2, 20);
+		FakeComNode password = At(FakeComNode.Component("wnd[0]/usr/pwdCODE", SapGuiComponentType.PasswordField), 3, 20);
+		using FakeSessionHarness harness = NewScreen(subscreen, label, otherLine, password);
+
+		// Act
+		ISapGuiTextField field = harness.Session.FindByLabel<ISapGuiTextField>("Password");
+
+		// Assert
+		Assert.Equal("wnd[0]/usr/pwdCODE", field.Id);
+		Assert.Equal(1, harness.Dispatcher.ReleaseCount(text));
+		Assert.Equal(0, harness.Dispatcher.ReleaseCount(password));
+	}
+
+	/// <summary>
+	/// Verifies that a check box is found by its own text, and by a label to its right.
+	/// </summary>
+	[Fact]
+	public void FindByLabel_CheckBox_IsFoundByItsTextOrByALabelAfterIt()
+	{
+		// Arrange
+		FakeComNode titled = At(FakeComNode.Component("wnd[0]/usr/chkA", SapGuiComponentType.CheckBox), 1, 1, "Test run");
+		FakeComNode leading = At(FakeComNode.Component("wnd[0]/usr/chkB", SapGuiComponentType.CheckBox), 2, 1);
+		FakeComNode label = At(FakeComNode.Component("wnd[0]/usr/lblB", SapGuiComponentType.Label), 2, 4, "Archive ");
+		using FakeSessionHarness harness = NewScreen(titled, leading, label);
+
+		// Act & Assert
+		Assert.Equal("wnd[0]/usr/chkA", harness.Session.FindByLabel<ISapGuiCheckBox>("Test run").Id);
+		Assert.Equal("wnd[0]/usr/chkB", harness.Session.FindByLabel<ISapGuiCheckBox>("Archive").Id);
+	}
+
+	/// <summary>
+	/// Verifies that a label without a field, or no such label, raises a not-found exception.
+	/// </summary>
+	[Fact]
+	public void FindByLabel_NoMatch_ThrowsNotFound()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewScreen(At(FakeComNode.Component("wnd[0]/usr/lbl", SapGuiComponentType.Label), 1, 1, "Material"));
 
 		// Act & Assert
 		Assert.Throws<SapGuiComponentNotFoundException>(() => harness.Session.FindByLabel<ISapGuiTextField>("Material"));
-		fail = true;
-		Assert.Equal("broken", Assert.Throws<SapGuiException>(() => harness.Session.FindByLabel<ISapGuiTextField>("Material")).Message);
+		Assert.Throws<SapGuiComponentNotFoundException>(() => harness.Session.FindByLabel<ISapGuiTextField>("Plant"));
 	}
 
 	/// <summary>
@@ -207,6 +226,6 @@ public sealed partial class SapGuiSessionTests
 
 		// Act & Assert
 		Assert.Throws<SapGuiComponentNotFoundException>(() => harness.Session.FindByLabel<ISapGuiButton>("Material"));
-		Assert.Equal(0, harness.Dispatcher.CallCount("invoke FindByLabel"));
+		Assert.Equal(0, harness.Dispatcher.CallCount("get Children"));
 	}
 }

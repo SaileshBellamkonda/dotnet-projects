@@ -102,35 +102,77 @@ internal sealed partial class SapGuiSession
 		ArgumentException.ThrowIfNullOrWhiteSpace(label);
 		ThrowIfDisposed();
 
-		IComDispatcher dispatcher = Context.Dispatcher;
-		object userArea = Acquire(USER_AREA_ID);
-		foreach (string typeName in SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(T)))
+		IReadOnlyList<SapGuiComponentType> wanted = SapGuiComponentFactory.GetLabelLookupTypes(typeof(T));
+		if (wanted.Count > 0)
 		{
-			object? com;
+			object userArea = Acquire(USER_AREA_ID);
+			List<object> descendants = [];
 			try
 			{
-				com = dispatcher.Invoke(userArea, SapGuiMembers.FIND_BY_LABEL, label, typeName);
+				CollectDescendants(userArea, descendants);
+				object? match = FindLabelled(descendants, label.Trim(), wanted);
+				if (match is not null)
+				{
+					descendants.Remove(match);
+					Track(match);
+					return (T)Wrap(match);
+				}
 			}
-			catch (SapGuiException ex) when (ComHResults.IsComponentNotFound(ex))
+			finally
 			{
-				continue;
+				Context.Dispatcher.ReleaseAll(descendants);
 			}
-
-			if (com is null)
-			{
-				continue;
-			}
-
-			Track(com);
-			if (Wrap(com) is T typed)
-			{
-				return typed;
-			}
-
-			ReleaseTracked(com);
 		}
 
 		throw new SapGuiComponentNotFoundException($"No {typeof(T).Name} with the label '{label}' was found.") { ComponentId = USER_AREA_ID };
+	}
+
+	private void CollectDescendants(object container, List<object> found)
+	{
+		List<object> children = Context.Dispatcher.GetChildren(container);
+		found.AddRange(children);
+		foreach (object child in children)
+		{
+			if (Context.Dispatcher.GetBoolean(child, SapGuiMembers.CONTAINER_TYPE))
+			{
+				CollectDescendants(child, found);
+			}
+		}
+	}
+
+	// SAP's own FindByLabel returns the first control of a type on the label's line, which can be a text far to the right of the field. The nearest one is taken instead.
+	private object? FindLabelled(List<object> components, string label, IReadOnlyList<SapGuiComponentType> wanted)
+	{
+		IComDispatcher dispatcher = Context.Dispatcher;
+		List<(object Com, SapGuiComponentType Type)> typed = [.. components.Select(com => (com, SapGuiComponentFactory.ReadType(dispatcher, com)))];
+
+		bool IsToggle(SapGuiComponentType type) => type is SapGuiComponentType.CheckBox or SapGuiComponentType.RadioButton;
+		bool HasText(object com) => string.Equals(dispatcher.GetString(com, SapGuiMembers.TEXT).Trim(), label, StringComparison.Ordinal);
+		int Row(object com) => dispatcher.GetInt32(com, SapGuiMembers.CHAR_TOP);
+		int Column(object com) => dispatcher.GetInt32(com, SapGuiMembers.CHAR_LEFT);
+
+		// A check box or radio button carries its label as its own text.
+		object? own = typed.FirstOrDefault(item => IsToggle(item.Type) && wanted.Contains(item.Type) && HasText(item.Com)).Com;
+		if (own is not null)
+		{
+			return own;
+		}
+
+		foreach ((object caption, _) in typed.Where(item => item.Type == SapGuiComponentType.Label && HasText(item.Com)))
+		{
+			int row = Row(caption);
+			int column = Column(caption);
+			List<(object Com, SapGuiComponentType Type)> sameRow = [.. typed.Where(item => wanted.Contains(item.Type) && Row(item.Com) == row)];
+
+			object? nearest = sameRow.Where(item => Column(item.Com) > column).OrderBy(item => Column(item.Com)).FirstOrDefault().Com
+				?? sameRow.Where(item => IsToggle(item.Type) && Column(item.Com) < column).OrderByDescending(item => Column(item.Com)).FirstOrDefault().Com;
+			if (nearest is not null)
+			{
+				return nearest;
+			}
+		}
+
+		return null;
 	}
 
 	/// <inheritdoc />
