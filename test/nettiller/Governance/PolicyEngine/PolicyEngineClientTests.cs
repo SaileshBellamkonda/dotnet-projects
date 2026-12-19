@@ -75,6 +75,26 @@ public sealed class PolicyEngineClientTests : IDisposable
 		Assert.DoesNotContain("uname", everyText, StringComparison.Ordinal);
 	}
 
+	// A read-only mode is one rule on the access. The command-line client says nothing about the access of a call, so everything that is not a known read counts as a write, on a session that a caller holds too.
+	[Fact]
+	public async Task AReadOnlyRule_RefusesTheWritesOfACommandLineClient_OnAHeldSessionToo()
+	{
+		// Arrange
+		using EngineRig rig = RigWith(Rule(PolicyEffect.Deny, "policy.read-only", access: [DeviceOperationAccess.Write]));
+
+		// Act
+		DeviceUnsupportedException configured = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => rig.Client.SendConfigAsync(Target(), ["hostname lab1"], new ConfigOptions { ErrorPattern = "^error" }, Ct));
+		DeviceUnsupportedException commanded = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => Run(rig.Client, Target(), "uname -r"));
+		await using DeviceSessionLease lease = await rig.Provider.GetRequiredService<INetTillerDeviceClient>().OpenAsync(Target(), cancellationToken: Ct);
+		DeviceUnsupportedException held = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => lease.Session.SendCommandAsync("uname -a", null, Ct));
+
+		// Assert
+		Assert.Equal(PolicyRefusal("policy.read-only"), configured.Message);
+		Assert.Equal(PolicyRefusal("policy.read-only"), commanded.Message);
+		Assert.Equal(GateRefusal("policy.read-only"), held.Message);
+		Assert.DoesNotContain(rig.Ssh.Writes, static write => write.Contains("hostname", StringComparison.Ordinal) || write.Contains("uname", StringComparison.Ordinal));
+	}
+
 	/// <summary>
 	/// Verifies that a command that no rule matches runs and returns its output.
 	/// </summary>

@@ -44,6 +44,13 @@ public sealed class DeviceEndpointDescriptor
 	public int DefaultCapacity { get; init; } = 1;
 
 	/// <summary>Gets a value indicating whether each operation is guarded as one connection attempt, for a protocol that keeps no connection state.</summary>
+	/// <remarks>
+	/// <para>
+	/// The connection guards are asked about each operation after the policies and the write gate and before its work, as attempt 1 of 1 with the purpose <see cref="ConnectionPurpose.Endpoint"/>, and are told how the work ended.
+	/// A connect of such a protocol that succeeds is reported as <see cref="ConnectionAttemptResult.NotAttempted"/>, so it takes no token and clears no count; a connect that fails, and a connection test, are reported as they are.
+	/// </para>
+	/// <para>There is no separate guard for the operations of a long-lived connection.</para>
+	/// </remarks>
 	public bool GuardEveryOperation { get; init; }
 
 	/// <summary>Gets a value indicating whether the package of the protocol can detect the device type.</summary>

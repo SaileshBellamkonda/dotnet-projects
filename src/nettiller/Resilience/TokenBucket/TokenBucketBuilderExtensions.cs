@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the verbs register the experimental settings of the buckets of protocols
+
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.NetTiller.Resilience.TokenBucket;
@@ -58,6 +60,7 @@ public static class TokenBucketBuilderExtensions
 	/// <para>
 	/// <b>Options.</b> The options (<see cref="TokenBucketOptions"/>) are the options without a name. <see cref="UpdateTokenBucket"/> changes them from code, and a host can bind them from configuration with <c>services.Configure&lt;TokenBucketOptions&gt;(section)</c>; the verb
 	/// binds no section itself, so it does not need <c>IConfiguration</c>. They are validated when the host starts, and when the guard is first used if the host does not start: an invalid value fails with a message that names the option and its limits and never the value.
+	/// The buckets of endpoint protocols have options of their own (<c>TokenBucketProtocolOptions</c>, which is experimental), registered and validated the same way, which a host sets with <c>services.Configure</c>.
 	/// </para>
 	/// <para>
 	/// <b>Position.</b> The guard is registered where this call is made, so it is asked after the guards that were added before and before those that are added later. The bucket has no priority of its own.
@@ -134,11 +137,14 @@ public static class TokenBucketBuilderExtensions
 		{
 			_ = added.AddOptions<TokenBucketOptions>().ValidateOnStart();
 			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketOptions>, TokenBucketOptionsValidator>());
+			_ = added.AddOptions<TokenBucketProtocolOptions>().ValidateOnStart();
+			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TokenBucketProtocolOptions>, TokenBucketProtocolOptionsValidator>());
 			added.AddSingleton<IConnectionGuard>(static provider => new TokenBucketGuard(
 				provider.GetRequiredService<IOptions<TokenBucketOptions>>().Value,
 				provider.GetService<TimeProvider>() ?? TimeProvider.System,
 				CreateCounter(provider.GetService<NetTillerTelemetry>()),
-				provider.GetService<ILogger<TokenBucketGuard>>()));
+				provider.GetService<ILogger<TokenBucketGuard>>(),
+				provider.GetRequiredService<IOptions<TokenBucketProtocolOptions>>().Value));
 		});
 		services.AddSingleton(registrations);
 	}

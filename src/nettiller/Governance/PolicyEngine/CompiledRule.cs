@@ -28,6 +28,12 @@ internal sealed class CompiledRule
 
 	private readonly Regex[] _commands;
 
+	private readonly DeviceOperationAccess[] _access;
+
+	private readonly string[] _protocols;
+
+	private readonly Regex[] _operationNames;
+
 	private CompiledRule(PolicyEffect effect, string reasonCode, PolicyRule rule, Regex[] sites, Regex[] commands)
 	{
 		Effect = effect;
@@ -37,7 +43,12 @@ internal sealed class CompiledRule
 		_sites = sites;
 		_operations = [.. rule.Operations];
 		_commands = commands;
-		Specificity = Count(_roles.Length) + Count(_deviceTypes.Length) + Count(_sites.Length) + Count(_operations.Length) + Count(_commands.Length);
+		_access = [.. rule.Access];
+		TypedOperationRule? typed = rule as TypedOperationRule;
+		_protocols = typed is null ? [] : [.. typed.Protocols];
+		_operationNames = typed is null ? [] : [.. typed.OperationNames.Select(OperationNameGlob)];
+		Specificity = Count(_roles.Length) + Count(_deviceTypes.Length) + Count(_sites.Length) + Count(_operations.Length) + Count(_commands.Length)
+			+ Count(_access.Length) + Count(_protocols.Length) + Count(_operationNames.Length);
 		Severity = SeverityOf(effect);
 	}
 
@@ -113,7 +124,7 @@ internal sealed class CompiledRule
 			return false;
 		}
 
-		if (_roles.Length == 0 && _sites.Length == 0 && _operations.Length == 0)
+		if (_roles.Length == 0 && _sites.Length == 0 && _operations.Length == 0 && _access.Length == 0 && _protocols.Length == 0 && _operationNames.Length == 0)
 		{
 			return true;
 		}
@@ -123,7 +134,8 @@ internal sealed class CompiledRule
 			return Effect != PolicyEffect.Allow;
 		}
 
-		return HasARole(context.Actor) && (_operations.Length == 0 || Array.IndexOf(_operations, context.Kind) >= 0) && (_sites.Length == 0 || MatchesAny(_sites, context.Host));
+		return HasARole(context.Actor) && (_operations.Length == 0 || Array.IndexOf(_operations, context.Kind) >= 0) && (_sites.Length == 0 || MatchesAny(_sites, context.Host))
+			&& HasTheAccess(context) && HasTheProtocol(context.Protocol) && HasTheName(context.OperationName);
 	}
 
 	/// <summary>Determines whether a command meets the condition of the rule that is about the command.</summary>
@@ -166,6 +178,36 @@ internal sealed class CompiledRule
 
 		return compiled;
 	}
+
+	// The glob of the deny list of operations: "*" stays inside one segment of a name, and a trailing ".*" takes the rest.
+	private static Regex OperationNameGlob(string pattern)
+	{
+		bool takesTheRest = pattern.EndsWith(".*", StringComparison.Ordinal);
+		string head = Regex.Escape(takesTheRest ? pattern[..^2] : pattern).Replace(@"\*", "[^.]*", StringComparison.Ordinal);
+		string tail = takesTheRest ? @"\..+" : string.Empty;
+		return new Regex($@"\A{head}{tail}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+	}
+
+	// A call that does not say what it does counts as a write, unless its kind is one that is known to read. The kind of a session that a caller holds (Open) is not one: the engine is asked about such a session only when something is written through it.
+	private bool HasTheAccess(PolicyContext context)
+	{
+		if (_access.Length == 0)
+		{
+			return true;
+		}
+
+		if (context.Access != DeviceOperationAccess.Unspecified)
+		{
+			return Array.IndexOf(_access, context.Access) >= 0;
+		}
+
+		return Array.IndexOf(_access, DeviceOperationAccess.Write) >= 0
+			&& context.Kind is not (DeviceOperationKind.GetConfig or DeviceOperationKind.TestConnection or DeviceOperationKind.DetectDeviceType);
+	}
+
+	private bool HasTheProtocol(string? protocol) => _protocols.Length == 0 || (protocol is not null && _protocols.Contains(protocol, StringComparer.OrdinalIgnoreCase));
+
+	private bool HasTheName(string? name) => _operationNames.Length == 0 || (name is not null && MatchesAny(_operationNames, name));
 
 	private bool HasARole(OperationActor? actor)
 	{

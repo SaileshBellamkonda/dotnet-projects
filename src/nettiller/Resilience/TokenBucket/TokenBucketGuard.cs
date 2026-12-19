@@ -3,12 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the bucket of an attempt is chosen by the experimental protocol it names
+
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.NetTiller.Resilience.TokenBucket;
 
 /// <summary>
-/// The connection guard that limits the attempts for a device with a token bucket: one bucket for each credential domain, site and device, refilled by the clock it is given.
+/// The connection guard that limits the attempts for a device with a token bucket: one bucket for each credential domain, site and device, and for each endpoint protocol of a device beside the one of its command line, refilled by the clock it is given.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -57,12 +59,12 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 
 	private readonly Func<PolicyContext, string?>? _siteOf;
 
-	private readonly int _burst;
+	// The size and the rate of the buckets, and of those of the protocols that have their own.
+	private readonly Limits _limits;
+
+	private readonly Dictionary<string, Limits> _protocolLimits = new(StringComparer.OrdinalIgnoreCase);
 
 	private readonly int _maxKeys;
-
-	// The refill interval in timestamps of the clock, rounded up: a clock that ticks less often than the interval must not refill faster than it is set to. It is at least one, because the interval is at least a millisecond and a tick is at most a second.
-	private readonly long _intervalStamps;
 
 	// How many times the table was searched for buckets that are full again.
 	private int _sweeps;
@@ -78,8 +80,9 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 	/// <param name="time">The clock the buckets are refilled by.</param>
 	/// <param name="rejected">The counter of refusals, or <see langword="null"/> for a guard that counts nothing.</param>
 	/// <param name="logger">The logger of the message of a saturated table, or <see langword="null"/> for none.</param>
+	/// <param name="protocols">The sizes and rates of the buckets of endpoint protocols, read once, or <see langword="null"/> for none.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="options"/> or <paramref name="time"/> is <see langword="null"/>.</exception>
-	internal TokenBucketGuard(TokenBucketOptions options, TimeProvider time, Counter<long>? rejected, ILogger? logger = null)
+	internal TokenBucketGuard(TokenBucketOptions options, TimeProvider time, Counter<long>? rejected, ILogger? logger = null, TokenBucketProtocolOptions? protocols = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(time);
@@ -88,9 +91,12 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 
 		_time = time;
 		_siteOf = options.SiteOf;
-		_burst = options.Burst;
 		_maxKeys = options.MaxKeys;
-		_intervalStamps = (long)((((Int128)options.RefillInterval.Ticks * time.TimestampFrequency) + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond);
+		_limits = LimitsOf(options.Burst, options.RefillInterval, time);
+		foreach ((string protocol, TokenBucketProtocolLimit own) in protocols?.PerProtocol ?? Enumerable.Empty<KeyValuePair<string, TokenBucketProtocolLimit>>())
+		{
+			_protocolLimits[protocol] = LimitsOf(own.Burst ?? options.Burst, own.RefillInterval ?? options.RefillInterval, time);
+		}
 	}
 
 	/// <summary>Gets the number of buckets that are kept.</summary>
@@ -176,7 +182,7 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 	{
 		PolicyContext operation = attempt.Operation;
 		string? site = _siteOf?.Invoke(operation);
-		return new BucketKey(operation.CredentialDomain, string.IsNullOrWhiteSpace(site) ? null : site, operation.Identity);
+		return new BucketKey(operation.CredentialDomain, string.IsNullOrWhiteSpace(site) ? null : site, operation.Identity, attempt.Protocol);
 	}
 
 	// Takes a token for the key; answers null when it was taken, else the reason code of the refusal. The flag says that the refusal is the first for a full table since a device without a bucket was last admitted.
@@ -200,7 +206,8 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 				}
 
 				_saturated = false;
-				bucket = new Bucket(_burst, now);
+				Limits limits = key.Protocol is { } protocol && _protocolLimits.TryGetValue(protocol, out Limits own) ? own : _limits;
+				bucket = new Bucket(limits, now);
 				_buckets.Add(key, bucket);
 			}
 
@@ -219,7 +226,7 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 	{
 		lock (_gate)
 		{
-			if (_buckets.TryGetValue(key, out Bucket? bucket) && bucket.Tokens < _burst)
+			if (_buckets.TryGetValue(key, out Bucket? bucket) && bucket.Tokens < bucket.Limits.Burst)
 			{
 				bucket.Tokens++;
 
@@ -241,14 +248,15 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 			return;
 		}
 
-		if (bucket.Tokens < _burst && elapsed >= _intervalStamps)
+		(int burst, long interval) = bucket.Limits;
+		if (bucket.Tokens < burst && elapsed >= interval)
 		{
-			long returned = elapsed / _intervalStamps;
-			bucket.Tokens = Math.Min(_burst, bucket.Tokens + returned);
-			bucket.Stamp += returned * _intervalStamps;
+			long returned = elapsed / interval;
+			bucket.Tokens = Math.Min(burst, bucket.Tokens + returned);
+			bucket.Stamp += returned * interval;
 		}
 
-		if (bucket.Tokens >= _burst)
+		if (bucket.Tokens >= burst)
 		{
 			bucket.Stamp = now;
 		}
@@ -267,7 +275,7 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 		foreach (KeyValuePair<BucketKey, Bucket> entry in _buckets)
 		{
 			Refill(entry.Value, now);
-			if (entry.Value.Tokens >= _burst)
+			if (entry.Value.Tokens >= entry.Value.Limits.Burst)
 			{
 				_ = _buckets.Remove(entry.Key);
 			}
@@ -288,16 +296,25 @@ internal sealed class TokenBucketGuard : IConnectionGuard
 	}
 
 	// The time at which a bucket that is not used again is full: the time up to which its refill is counted plus the time its missing tokens need, kept inside the range of a timestamp.
-	private long FullAt(Bucket bucket)
+	private static long FullAt(Bucket bucket)
 	{
-		Int128 full = (Int128)bucket.Stamp + ((Int128)(_burst - bucket.Tokens) * _intervalStamps);
+		Int128 full = (Int128)bucket.Stamp + ((Int128)(bucket.Limits.Burst - bucket.Tokens) * bucket.Limits.IntervalStamps);
 		return full > long.MaxValue ? long.MaxValue : (long)full;
 	}
 
-	// The tokens of one key and the time up to which their refill is accounted, in timestamps of the clock.
-	private sealed class Bucket(long tokens, long stamp)
+	// The refill interval in timestamps of the clock, rounded up: a clock that ticks less often than the interval must not refill faster than it is set to. It is at least one, because the interval is at least a millisecond and a tick is at most a second.
+	private static Limits LimitsOf(int burst, TimeSpan refill, TimeProvider time) =>
+		new(burst, (long)((((Int128)refill.Ticks * time.TimestampFrequency) + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond));
+
+	// The size of a bucket and the timestamps of the clock in which one token comes back.
+	private readonly record struct Limits(int Burst, long IntervalStamps);
+
+	// The tokens of one key, its limits and the time up to which their refill is accounted, in timestamps of the clock. It starts full.
+	private sealed class Bucket(Limits limits, long stamp)
 	{
-		public long Tokens { get; set; } = tokens;
+		public Limits Limits { get; } = limits;
+
+		public long Tokens { get; set; } = limits.Burst;
 
 		public long Stamp { get; set; } = stamp;
 	}

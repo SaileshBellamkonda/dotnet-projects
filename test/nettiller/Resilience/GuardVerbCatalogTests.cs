@@ -53,6 +53,8 @@ public sealed class GuardVerbCatalogTests
 		[
 			"Transient IConfigureOptions<StartupValidatorOptions> => factory",
 			"Singleton IValidateOptions<TokenBucketOptions> => TokenBucketOptionsValidator",
+			"Transient IConfigureOptions<StartupValidatorOptions> => factory",
+			"Singleton IValidateOptions<TokenBucketProtocolOptions> => TokenBucketProtocolOptionsValidator",
 			"Singleton IConnectionGuard => factory",
 			"Singleton BucketRegistrations => BucketRegistrations",
 		],

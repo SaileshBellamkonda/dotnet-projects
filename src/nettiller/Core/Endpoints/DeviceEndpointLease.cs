@@ -105,6 +105,12 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 	// The decoded credentials of this caller's call, whose secrets the transcript of the lease masks.
 	internal DeviceCredentials? Credentials { get; set; }
 
+	/// <summary>Gets a value indicating whether each operation on the lease is one guarded attempt (<see cref="DeviceEndpointDescriptor.GuardEveryOperation"/>).</summary>
+	internal bool GuardsEveryOperation { get; init; }
+
+	/// <summary>Gets the fingerprint of the credentials of the lease, which the connection guards count an operation by.</summary>
+	internal string CredentialFingerprint { get; init; } = string.Empty;
+
 	// The transcript of the typed messages of the lease, or null when nothing records them. The end of the lease closes it.
 	internal OperationTranscript? Transcript { get; set; }
 

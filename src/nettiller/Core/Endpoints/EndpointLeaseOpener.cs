@@ -248,7 +248,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 		if (poolKey is { } wanted && await _pool.TryTakeAsync(wanted).ConfigureAwait(false) is { } idle)
 		{
-			return Lend(idle, request, credentials);
+			return Lend(idle, request, credentials, fingerprint);
 		}
 
 		// As for a command-line call: an open and a connection test have their span from the pipeline, and any other call has a connect span of its own over the claim of the slot and the connect.
@@ -286,11 +286,11 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 		if (poolKey is not { } key)
 		{
-			return Lend(endpoint, request, credentials, slot, session, static (open, _) => open.DisposeAsync());
+			return Lend(endpoint, request, credentials, fingerprint, slot, session, static (open, _) => open.DisposeAsync());
 		}
 
 		_pool.Opened();
-		return Lend(new PooledEndpoint(key, endpoint, slot, session), request, credentials);
+		return Lend(new PooledEndpoint(key, endpoint, slot, session), request, credentials, fingerprint);
 	}
 
 	/// <summary>Closes the idle connections of the pool. A lease that is disposed afterwards closes its connection.</summary>
@@ -300,11 +300,11 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	public ValueTask DisposeAsync() => _pool.DisposeAsync();
 
-	private DeviceEndpointLease Lend(PooledEndpoint pooled, DeviceEndpointRequest request, DeviceCredentials credentials) =>
-		Lend(pooled.Endpoint, request, credentials, pooled.Slot, pooled.Session, (_, reusable) => _pool.ReturnAsync(pooled, reusable));
+	private DeviceEndpointLease Lend(PooledEndpoint pooled, DeviceEndpointRequest request, DeviceCredentials credentials, string fingerprint) =>
+		Lend(pooled.Endpoint, request, credentials, fingerprint, pooled.Slot, pooled.Session, (_, reusable) => _pool.ReturnAsync(pooled, reusable));
 
 	// The lease of one caller over an open connection, counted while the caller holds it.
-	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceCredentials credentials, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
+	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceCredentials credentials, string fingerprint, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
 	{
 		string deviceType = endpoint.DeviceType;
 		string protocol = request.Descriptor.EffectiveTelemetryName;
@@ -330,6 +330,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		{
 			TargetActor = request.Target.Actor,
 			Credentials = credentials,
+			CredentialFingerprint = fingerprint,
+			GuardsEveryOperation = request.Descriptor.GuardEveryOperation,
 			TelemetryName = protocol,
 			NetworkTransport = request.Descriptor.NetworkTransport,
 		};
@@ -423,15 +425,42 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			PolicyContext operation = PolicyContext.From(context);
 			int maxAttempts = Math.Max(_connectRetry.MaxAttempts, 1);
 			int number = 0;
+
+			// A protocol that keeps no connection state is limited operation by operation, and a connect of it that succeeds says nothing about the device: it must not take a token nor clear a circuit or a lockout count, so the guards are told
+			// that it was not an attempt. A connect that fails is counted, and a connection test, which has no operation, is judged as the connect it is.
+			bool successCounts = !request.Descriptor.GuardEveryOperation || context.Kind is DeviceOperationKind.TestConnection;
 			attempt = token => guards.ConnectAsync(
 				new ConnectionAttempt { Operation = operation, Number = ++number, MaxAttempts = maxAttempts, Purpose = ConnectionPurpose.Endpoint, CredentialFingerprint = fingerprint, Protocol = operation.Protocol },
 				connect,
+				successCounts,
 				token);
 		}
 
 		return _connectRetry.MaxAttempts <= 1
 			? attempt(cancellationToken)
 			: ConnectRetryLoop.RunAsync(_connectRetry, _timeProvider, attempt, ConnectRetryLoop.CreateObserver(_connectRetry, _telemetry, endpoint.DeviceType, scope?.Activity, _logger, cancellationToken), cancellationToken);
+	}
+
+	/// <summary>Runs one operation of a protocol that keeps no connection state as the one attempt that the connection guards judge.</summary>
+	/// <typeparam name="T">What the operation returns.</typeparam>
+	/// <param name="context">The context of the operation.</param>
+	/// <param name="fingerprint">The fingerprint of the credentials of the lease.</param>
+	/// <param name="operation">The work; it is called only when every guard allowed the attempt.</param>
+	/// <param name="cancellationToken">A token to observe while the guards decide and the work runs.</param>
+	/// <returns>A task that returns what <paramref name="operation"/> returned.</returns>
+	/// <exception cref="DeviceBusyException">A guard refused the attempt.</exception>
+	/// <exception cref="DeviceAuthenticationException">A guard refused the attempt to protect the account from a lockout.</exception>
+	/// <remarks>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</remarks>
+	internal Task<T> GuardOperationAsync<T>(DeviceOperationContext context, string fingerprint, Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken)
+	{
+		if (_connectionGuards is not { } guards)
+		{
+			return operation(cancellationToken);
+		}
+
+		PolicyContext policy = PolicyContext.From(context);
+		ConnectionAttempt attempt = new() { Operation = policy, Number = 1, MaxAttempts = 1, Purpose = ConnectionPurpose.Endpoint, CredentialFingerprint = fingerprint, Protocol = policy.Protocol };
+		return guards.ConnectAsync(attempt, operation, cancellationToken);
 	}
 
 	// One attempt. What it opened is closed again when it fails.

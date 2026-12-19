@@ -32,7 +32,7 @@ public sealed class DangerousCommandWriteGateTests : IDisposable
 
 	private static WriteGateRequest Request(string deviceType, params IReadOnlyList<GatedWrite> writes) => new() { DeviceType = deviceType, Writes = writes };
 
-	private ISessionWriteGate Gate => _provider.GetServices<ISessionWriteGate>().Single();
+	private DangerousCommandWriteGate Gate => _provider.GetServices<ISessionWriteGate>().OfType<DangerousCommandWriteGate>().Single();
 
 	private async Task<CommandPolicyDecision> AskAsync(string deviceType, params IReadOnlyList<GatedWrite> writes) => await Gate.EvaluateAsync(Request(deviceType, writes), Ct);
 
@@ -40,13 +40,13 @@ public sealed class DangerousCommandWriteGateTests : IDisposable
 	/// Verifies that the container hands out one gate of this package, and that the gate is the one that the verbs register.
 	/// </summary>
 	[Fact]
-	public void TheContainer_HandsOutTheGateOfThisPackageOnce()
+	public void TheContainer_HandsOutEachGateOfThisPackageOnce()
 	{
 		// Act
-		ISessionWriteGate gate = Assert.Single(_provider.GetServices<ISessionWriteGate>());
+		Type[] gates = [.. _provider.GetServices<ISessionWriteGate>().Select(static gate => gate.GetType())];
 
 		// Assert
-		Assert.IsType<DangerousCommandWriteGate>(gate);
+		Assert.Equal([typeof(DangerousCommandWriteGate), typeof(DangerousOperationWriteGate)], gates);
 	}
 
 	/// <summary>
@@ -223,7 +223,7 @@ public sealed class DangerousCommandWriteGateTests : IDisposable
 		ServiceCollection services = new();
 		_ = services.AddNetTiller().ConfigureDrivers(static drivers => drivers.AddDefaultDrivers().AddDangerousCommandLists().UpdateDangerousCommandLists("cisco_ios", new DangerousCommandList { Commands = ["show tech-support"] }).RemoveDangerousCommandLists("linux"));
 		await using ServiceProvider provider = services.BuildServiceProvider();
-		ISessionWriteGate gate = provider.GetServices<ISessionWriteGate>().Single();
+		DangerousCommandWriteGate gate = provider.GetServices<ISessionWriteGate>().OfType<DangerousCommandWriteGate>().Single();
 
 		// Act
 		bool[] allowed =

@@ -31,6 +31,11 @@ A line is refused when it starts with a listed command, ignoring case. Abbreviat
 separator are not recognized: a list prevents slips, it does not stop a determined user. Many of the shipped lists are
 marked `Unverified`; read a list before you rely on it.
 
+A typed operation of an endpoint protocol has a name instead of a command line. It is refused when the name matches a
+pattern of `DangerousOperations` in the descriptor of its protocol: `*` stands for characters inside one dot-separated
+segment, and a trailing `.*` for the rest of the name. The protocol package declares the patterns; this package ships
+none.
+
 ## You also need
 
 - `GoldBull.NetTiller.Core` (installed as a dependency).

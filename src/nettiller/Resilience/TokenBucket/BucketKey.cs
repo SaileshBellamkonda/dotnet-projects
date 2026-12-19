@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Resilience.TokenBucket;
 
 /// <summary>
-/// The key of a bucket: the credential domain, the site and the device.
+/// The key of a bucket: the credential domain, the site, the device and the endpoint protocol.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,15 +17,17 @@ namespace GoldBull.NetTiller.Resilience.TokenBucket;
 /// <param name="Domain">The credential domain, or <see langword="null"/> for the default one.</param>
 /// <param name="Site">The site, or <see langword="null"/> for a device that has none.</param>
 /// <param name="Device">The identity of the device.</param>
-internal readonly record struct BucketKey(string? Domain, string? Site, string Device)
+/// <param name="Protocol">The endpoint protocol, or <see langword="null"/> (the default) for the command line.</param>
+internal readonly record struct BucketKey(string? Domain, string? Site, string Device, string? Protocol = null)
 {
-	/// <summary>Tells whether another key names the same credential domain (exactly), site and device (without regard to case).</summary>
+	/// <summary>Tells whether another key names the same credential domain (exactly), site and device (without regard to case) and protocol (exactly).</summary>
 	/// <param name="other">The other key.</param>
 	/// <returns><see langword="true"/> when the keys name the same bucket.</returns>
 	public bool Equals(BucketKey other) =>
 		string.Equals(Domain, other.Domain, StringComparison.Ordinal)
 		&& string.Equals(Site, other.Site, StringComparison.OrdinalIgnoreCase)
-		&& string.Equals(Device, other.Device, StringComparison.OrdinalIgnoreCase);
+		&& string.Equals(Device, other.Device, StringComparison.OrdinalIgnoreCase)
+		&& string.Equals(Protocol, other.Protocol, StringComparison.Ordinal);
 
 	/// <summary>Gets a hash code that agrees with <see cref="Equals(BucketKey)"/>.</summary>
 	/// <returns>The hash code.</returns>
@@ -33,5 +35,6 @@ internal readonly record struct BucketKey(string? Domain, string? Site, string D
 		HashCode.Combine(
 			Domain?.GetHashCode(StringComparison.Ordinal) ?? 0,
 			Site?.GetHashCode(StringComparison.OrdinalIgnoreCase) ?? 0,
-			Device.GetHashCode(StringComparison.OrdinalIgnoreCase));
+			Device.GetHashCode(StringComparison.OrdinalIgnoreCase),
+			Protocol?.GetHashCode(StringComparison.Ordinal) ?? 0);
 }

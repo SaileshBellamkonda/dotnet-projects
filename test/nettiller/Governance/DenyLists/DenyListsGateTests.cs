@@ -306,7 +306,7 @@ public sealed class DenyListsGateTests : IDisposable
 		// Assert
 		Assert.Equal(GateRefusal(CODE), ours.Message);
 		Assert.Equal(GateRefusal("other.denied"), theirs.Message);
-		Assert.Equal(2, rig.Provider.GetServices<ISessionWriteGate>().Count());
+		Assert.Equal(3, rig.Provider.GetServices<ISessionWriteGate>().Count());
 	}
 
 	/// <summary>

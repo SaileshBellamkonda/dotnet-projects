@@ -26,7 +26,7 @@ internal sealed partial class DeviceOperationRunner
 		context.EndpointSessionId = lease.SessionId;
 		context.FailureSecrets = _opener.SecretsOf(lease.Credentials);
 		await GovernAsync(context, spec).ConfigureAwait(false);
-		return await RunPipelineAsync<T>(context, spec, token => WorkAsync(context, lease, work, token), cancellationToken).ConfigureAwait(false);
+		return await RunPipelineAsync<T>(context, spec, token => GuardedWorkAsync(context, lease, work, token), cancellationToken).ConfigureAwait(false);
 	}
 
 	// One pass through the pipeline. A dry run returns its plan from inside it, so that it is audited and approved as the operation would be, and the device is never contacted.
@@ -43,6 +43,19 @@ internal sealed partial class DeviceOperationRunner
 					: await execute(token).ConfigureAwait(false);
 			},
 			cancellationToken);
+
+	// A protocol that keeps no connection state has no connect that the guards could limit, so each of its operations is one attempt: asked about before the work and told how the work ended. A refusal comes before the work, so it leaves the connection usable.
+	private async ValueTask<DeviceOperationOutcome<T>> GuardedWorkAsync<T>(
+		DeviceOperationContext context, DeviceEndpointLease lease, Func<DeviceOperationScope, CancellationToken, ValueTask<T>> work, CancellationToken cancellationToken)
+	{
+		if (!lease.GuardsEveryOperation)
+		{
+			return await WorkAsync(context, lease, work, cancellationToken).ConfigureAwait(false);
+		}
+
+		lease.ThrowIfUnusable();
+		return await _opener.GuardOperationAsync(context, lease.CredentialFingerprint, token => WorkAsync(context, lease, work, token).AsTask(), cancellationToken).ConfigureAwait(false);
+	}
 
 	// The work sees one token for the caller's cancellation and for the loss of the lease. It has to observe it: work that goes on holds the lease.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every failure of the work marks the lease, and is rethrown as it is or as what it means for the device.")]

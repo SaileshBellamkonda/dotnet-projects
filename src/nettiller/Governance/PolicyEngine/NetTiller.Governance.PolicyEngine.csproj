@@ -3,6 +3,8 @@
 	<PropertyGroup>
 		<Description>Policy engine for NetTiller governance: the verb that adds the engine to the governance of a container, and the options, read from configuration, of the rules that decide by role, device type, site and operation whether a command is allowed, denied or sent for approval.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
+		<!-- The rules on typed operations are experimental types, which the engine, its validator and the configuration binding of the package read. -->
+		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

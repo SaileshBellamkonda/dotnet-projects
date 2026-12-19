@@ -20,7 +20,8 @@ namespace GoldBull.NetTiller.Resilience.TokenBucket;
 /// a host replaces for its own devices and its own policy for logins.
 /// </para>
 /// <para>
-/// <b>The key.</b> A bucket belongs to a credential domain, a site and a device: two devices never share a bucket, one device reached through two credential domains has a bucket in each, and a device that two sites name the same (the same device key) has one bucket for each site. A device
+/// <b>The key.</b> A bucket belongs to a credential domain, a site and a device: two devices never share a bucket, one device reached through two credential domains has a bucket in each, and a device that two sites name the same (the same device key) has one bucket for each site. An attempt over
+/// an endpoint protocol takes from a bucket of that protocol, beside the one of the command line, so that polling over one protocol cannot use up the attempts of another (<c>TokenBucketProtocolOptions</c>, which is experimental, gives a protocol a size and a rate of its own). A device
 /// is the identity of the target as the client resolved it (<see cref="PolicyContext.Identity"/>: the device key, else <c>host:port</c>) and is compared without regard to case, as is the site; the credential domain is compared exactly. The identity is not made canonical: the same machine
 /// reached by its name, by its address, under an alias or under another device key has a bucket for each of them. The site is not a part of the attempt: the host says how to find it (<see cref="SiteOf"/>), and without it every device has no site.
 /// </para>

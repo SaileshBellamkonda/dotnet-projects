@@ -46,6 +46,6 @@ public sealed class TokenBucketPackageTests
 		string[] exported = [.. assembly.GetExportedTypes().Where(static type => string.Equals(type.Namespace, "GoldBull.NetTiller.Resilience.TokenBucket", StringComparison.Ordinal)).Select(static type => type.Name).Order(StringComparer.Ordinal)];
 
 		// Assert
-		Assert.Equal(["TokenBucketBuilderExtensions", "TokenBucketOptions"], exported);
+		Assert.Equal(["TokenBucketBuilderExtensions", "TokenBucketOptions", "TokenBucketProtocolLimit", "TokenBucketProtocolOptions"], exported);
 	}
 }

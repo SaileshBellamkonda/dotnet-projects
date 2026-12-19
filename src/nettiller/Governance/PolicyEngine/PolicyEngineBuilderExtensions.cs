@@ -137,7 +137,11 @@ public static class PolicyEngineBuilderExtensions
 		EngineRegistrations registrations = new();
 		registrations.Record(services, static added =>
 		{
-			_ = added.AddOptions<PolicyEngineOptions>().BindConfiguration(SECTION_PATH).ValidateOnStart();
+			_ = added.AddOptions<PolicyEngineTypedOptions>().BindConfiguration(SECTION_PATH);
+			_ = added.AddOptions<PolicyEngineOptions>()
+				.BindConfiguration(SECTION_PATH)
+				.PostConfigure<IOptions<PolicyEngineTypedOptions>>(static (options, typed) => options.Rules.AddRange(typed.Value.TypedRules))
+				.ValidateOnStart();
 			added.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PolicyEngineOptions>, PolicyEngineOptionsValidator>());
 			added.AddSingleton(static provider => PolicyRuleSet.Create(provider.GetRequiredService<IOptions<PolicyEngineOptions>>().Value));
 			added.AddSingleton<ICommandPolicy, PolicyEngineCommandPolicy>();

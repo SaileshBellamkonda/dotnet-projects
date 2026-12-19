@@ -86,7 +86,7 @@ internal sealed partial class DeviceOperationRunner
 				await using ConfiguredAsyncDisposable scope = lease.ConfigureAwait(false);
 				context.EndpointSessionId = lease.SessionId;
 				await PrepareAsync(lease, request.Descriptor, redactor, token).ConfigureAwait(false);
-				return await WorkAsync(context, lease, work, token).ConfigureAwait(false);
+				return await GuardedWorkAsync(context, lease, work, token).ConfigureAwait(false);
 			},
 			cancellationToken).ConfigureAwait(false);
 	}

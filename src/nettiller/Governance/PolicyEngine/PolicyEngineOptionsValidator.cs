@@ -20,6 +20,11 @@ namespace GoldBull.NetTiller.Governance.PolicyEngine;
 	Justification = "This class is instantiated via dependency injection and used as the implementation of IValidateOptions<PolicyEngineOptions>, so it is not actually unused.")]
 internal sealed class PolicyEngineOptionsValidator : IValidateOptions<PolicyEngineOptions>
 {
+	// The limits of the names that the core takes: an operation name has at most 64 characters and a protocol key at most 32.
+	private const int MAX_OPERATION_NAME_LENGTH = 64;
+
+	private const int MAX_PROTOCOL_LENGTH = 32;
+
 	private static readonly TimeSpan _matchTimeoutLimit = TimeSpan.FromSeconds(5);
 
 	// A pattern is only checked for what it is, so the time of a match, which is itself checked, is not what it is compiled with here.
@@ -96,6 +101,56 @@ internal sealed class PolicyEngineOptionsValidator : IValidateOptions<PolicyEngi
 		}
 
 		ValidatePatterns(at, "Commands", rule.Commands, maxLength, ignoreCase, failures);
+		for (int access = 0; access < rule.Access.Count; access++)
+		{
+			if (rule.Access[access] is DeviceOperationAccess.Unspecified || !Enum.IsDefined(rule.Access[access]))
+			{
+				failures.Add($"{at}.Access[{access}] is not Read, Write, Control or Subscribe.");
+			}
+		}
+
+		if (rule is TypedOperationRule typed)
+		{
+			ValidateProtocols(at, typed.Protocols, failures);
+			ValidateOperationNames(at, typed.OperationNames, failures);
+		}
+	}
+
+	private static void ValidateProtocols(string at, List<string> protocols, List<string> failures)
+	{
+		for (int index = 0; index < protocols.Count; index++)
+		{
+			string protocol = protocols[index];
+			if (string.IsNullOrWhiteSpace(protocol))
+			{
+				failures.Add($"{at}.Protocols[{index}] is blank.");
+			}
+			else if (protocol.Length > MAX_PROTOCOL_LENGTH || !char.IsAsciiLetter(protocol[0]) || !protocol.All(static character => char.IsAsciiLetterOrDigit(character) || character == '-'))
+			{
+				failures.Add($"{at}.Protocols[{index}] is not a protocol key: 1 to {MAX_PROTOCOL_LENGTH} ASCII letters, digits or hyphens that start with a letter.");
+			}
+		}
+	}
+
+	// A pattern with a character that no name has matches nothing, and a rule that denies would be silently off, so it is a fault and not a pattern.
+	private static void ValidateOperationNames(string at, List<string> patterns, List<string> failures)
+	{
+		for (int index = 0; index < patterns.Count; index++)
+		{
+			string pattern = patterns[index];
+			if (string.IsNullOrWhiteSpace(pattern))
+			{
+				failures.Add($"{at}.OperationNames[{index}] is blank.");
+			}
+			else if (pattern.Length > MAX_OPERATION_NAME_LENGTH)
+			{
+				failures.Add($"{at}.OperationNames[{index}] has more than {MAX_OPERATION_NAME_LENGTH} characters.");
+			}
+			else if (!pattern.All(static character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character is '.' or '-' or '*'))
+			{
+				failures.Add($"{at}.OperationNames[{index}] can match no operation name: a name has lower-case ASCII letters, digits, dots and hyphens, and a pattern may add stars.");
+			}
+		}
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Only the refusal of a reason code outside the grammar is caught, and it is turned into a fixed message.")]
