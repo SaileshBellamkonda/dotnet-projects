@@ -23,6 +23,22 @@ internal sealed partial class MockSession
 	private SapGuiMockScreen? _noticePopup;
 	private (SapGuiMockUser? Account, string UserName, string Client, string Language) _pending;
 
+	// What SAP does for a connection with single sign-on: no logon screen, only the dialogs that still have to be answered.
+	internal void SignInWithSingleSignOn(string userName)
+	{
+		SapGuiMockUser? account = Mock.FindUser(userName);
+		if (account is { IsLocked: true })
+		{
+			ShowLogonScreen();
+			Refuse("158", "User is locked. Please notify the person responsible");
+			return;
+		}
+
+		_pending = (account, userName, Mock.Client ?? "100", "EN");
+		Show(new SapGuiMockScreen("SAPMSYST", isPopup: false) { Title = "SAP", Program = "SAPMSYST", ScreenNumber = 20 });
+		AskAboutOtherLogons();
+	}
+
 	internal void ShowLogonScreen()
 	{
 		SapGuiMockScreen screen = new("SAPMSYST", isPopup: false) { Title = "SAP", Program = "SAPMSYST", ScreenNumber = 20 };

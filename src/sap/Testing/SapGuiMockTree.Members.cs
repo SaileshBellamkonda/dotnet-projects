@@ -11,6 +11,15 @@ public sealed partial class SapGuiMockTree
 {
 	internal override object? Get(MockElementCall call) => call.Member == "SelectedNode" ? SelectedNodeKey : base.Get(call);
 
+	internal override void CheckContextMenu(MockElementCall call)
+	{
+		// A node menu needs a node that exists.
+		if (call.Member is "NodeContextMenu" or "ItemContextMenu")
+		{
+			_ = Node(call);
+		}
+	}
+
 	internal override object? Call(MockElementCall call) => call.Member switch
 	{
 		"GetAllNodeKeys" => new MockCollection([.. _nodes.Select(static node => node.Key)]),

@@ -137,6 +137,13 @@ public sealed partial class SapGuiMockScreen
 		return element;
 	}
 
+	// Puts a control that was built elsewhere on the screen, such as the hit list of a value help.
+	internal void Attach(SapGuiMockElement element)
+	{
+		Prepare(element.Id);
+		Register(element);
+	}
+
 	private SapGuiMockElement AddLabelled(string id, SapGuiComponentType type, string text, string? label)
 	{
 		ArgumentNullException.ThrowIfNull(text);

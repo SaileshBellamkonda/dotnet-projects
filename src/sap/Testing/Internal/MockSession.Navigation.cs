@@ -10,6 +10,7 @@ internal sealed partial class MockSession
 	// A round-trip to the server: the status bar empties, and the set-up of the action, if any, answers.
 	internal void Perform(SapGuiMockAction action, SapGuiMockScreen origin, bool hasDefault = false)
 	{
+		CloseMenu();
 		Status = MockStatus.None;
 		if (!Answer(action, origin) && !hasDefault)
 		{
@@ -33,6 +34,11 @@ internal sealed partial class MockSession
 			return;
 		}
 
+		if (HandleValueHelpKey(screen, key))
+		{
+			return;
+		}
+
 		bool closes = key is SapGuiVKey.Enter or SapGuiVKey.F12 && ClosePopup(screen);
 		Perform(SapGuiMockAction.Key(key), screen, closes);
 	}
@@ -49,7 +55,7 @@ internal sealed partial class MockSession
 	{
 		if (Mock.Behavior == SapGuiMockBehavior.Strict)
 		{
-			throw new SapGuiMockException($"The strict mock has no set-up for '{action}'.");
+			throw Mock.Failure($"The strict mock has no set-up for '{action}'.");
 		}
 	}
 

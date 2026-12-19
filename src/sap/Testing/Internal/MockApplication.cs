@@ -42,7 +42,16 @@ internal sealed class MockApplication(SapGuiMock mock) : MockComObject
 
 		MockConnection connection = new(this, _opened++, Text(args[0]));
 		_connections.Add(connection);
-		connection.OpenSession().ShowLogonScreen();
+		MockSession session = connection.OpenSession();
+		if (mock.SingleSignOnUser is { } user && !mock.IsOpeningSession)
+		{
+			session.SignInWithSingleSignOn(user);
+		}
+		else
+		{
+			session.ShowLogonScreen();
+		}
+
 		return connection;
 	}
 }
