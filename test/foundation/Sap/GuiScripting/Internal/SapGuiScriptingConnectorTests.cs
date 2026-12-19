@@ -210,4 +210,23 @@ public sealed class SapGuiScriptingConnectorTests
 		Assert.Throws<ArgumentNullException>(() => new SapGuiScriptingConnector(new FakeComDispatcher(), null!, options));
 		Assert.Throws<ArgumentNullException>(() => new SapGuiScriptingConnector(new FakeComDispatcher(), new FakeRotAccessor(null), null!));
 	}
+
+	/// <summary>
+	/// Verifies that connecting keeps trying until the connect timeout elapses, and fails at once without one.
+	/// </summary>
+	/// <param name="timeoutMilliseconds">The connect timeout.</param>
+	/// <param name="attempts">How often the Running Object Table is asked.</param>
+	[Theory]
+	[InlineData(0, 1)]
+	[InlineData(1000, 6)]
+	public void Connect_SapLogonNotRunning_RetriesUntilTheConnectTimeout(int timeoutMilliseconds, int attempts)
+	{
+		// Arrange
+		FakeRotAccessor rot = new(null);
+		SapGuiScriptingConnector connector = NewConnector(new FakeComDispatcher(), rot, new SapGuiScriptingOptions { ConnectTimeout = TimeSpan.FromMilliseconds(timeoutMilliseconds) });
+
+		// Act & Assert
+		Assert.Throws<SapGuiScriptingUnavailableException>(connector.Connect);
+		Assert.Equal(attempts, rot.Requests.Count);
+	}
 }

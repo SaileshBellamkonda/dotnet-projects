@@ -59,6 +59,22 @@ internal sealed class SapGuiScriptingConnector : ISapGuiConnector
 	/// <inheritdoc />
 	public ISapGuiApplication Connect()
 	{
+		long start = _timeProvider.GetTimestamp();
+		while (true)
+		{
+			try
+			{
+				return Attach();
+			}
+			catch (SapGuiScriptingUnavailableException) when (_timeProvider.GetElapsedTime(start) < _options.ConnectTimeout)
+			{
+				_timeProvider.Sleep(_options.PollInterval);
+			}
+		}
+	}
+
+	private SapGuiApplication Attach()
+	{
 		object rotObject = _rotAccessor.TryGetObject(ROT_DISPLAY_NAME)
 			?? throw new SapGuiScriptingUnavailableException("SAP GUI is not running, scripting is disabled in SAP GUI, or the process is not in the interactive user's logon session.");
 
