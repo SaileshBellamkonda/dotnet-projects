@@ -22,6 +22,9 @@ internal static class ComHResults
 	/// <summary>The callee is busy and asks the caller to retry (<c>RPC_E_SERVERCALL_RETRYLATER</c>).</summary>
 	internal const int RPC_E_SERVERCALL_RETRYLATER = unchecked((int)0x8001010A);
 
+	/// <summary>The object has no member of the requested name (<c>DISP_E_UNKNOWNNAME</c>), as an older SAP GUI release reports for a newer method.</summary>
+	internal const int DISP_E_UNKNOWNNAME = unchecked((int)0x80020006);
+
 	/// <summary>SAP GUI error: scripting is disabled by the SAP server.</summary>
 	internal const int SAP_SCRIPTING_DISABLED_BY_SERVER = 624;
 

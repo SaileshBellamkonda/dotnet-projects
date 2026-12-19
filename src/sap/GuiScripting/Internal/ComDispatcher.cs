@@ -96,6 +96,7 @@ internal sealed class ComDispatcher : IComDispatcher
 		COMException { HResult: ComHResults.SAP_SCRIPTING_DISABLED_BY_SERVER } com => new SapGuiScriptingUnavailableException(
 			"SAP GUI scripting is disabled by the SAP server (error 624).", com)
 		{ MemberName = member },
+		COMException { HResult: ComHResults.DISP_E_UNKNOWNNAME } or MissingMemberException => new SapGuiException($"SAP GUI call '{member}' failed: this SAP GUI release has no such member.", cause) { MemberName = member },
 		COMException com => new SapGuiException(
 			string.Create(CultureInfo.InvariantCulture, $"SAP GUI call '{member}' failed (HRESULT 0x{com.HResult:X8}): {com.Message}"), com)
 		{ MemberName = member },
