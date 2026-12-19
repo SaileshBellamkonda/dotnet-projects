@@ -35,7 +35,7 @@ public sealed class SapGuiScriptingServiceCollectionExtensionsTests
 
 		// Assert
 		Assert.IsType<SapGuiScriptingConnector>(connector);
-		Assert.Equal(new SapGuiVersionRange(new SapGuiVersion(8, 0), new SapGuiVersion(8, 10)), connector.SupportedVersions);
+		Assert.Equal(new SapGuiVersionRange(new SapGuiVersion(7, 40), new SapGuiVersion(8, 10)), connector.SupportedVersions);
 		Assert.Same(connector, provider.GetRequiredService<ISapGuiConnector>());
 	}
 

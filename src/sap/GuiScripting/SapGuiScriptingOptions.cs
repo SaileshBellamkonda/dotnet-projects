@@ -23,18 +23,18 @@ namespace GoldBull.Sap.GuiScripting;
 public sealed class SapGuiScriptingOptions
 {
 	/// <summary>
-	/// The range of SAP GUI releases the library has been validated against.
+	/// The range of SAP GUI releases that the library accepts.
 	/// </summary>
-	internal static SapGuiVersionRange ValidatedRange { get; } = new(new SapGuiVersion(8, 0), new SapGuiVersion(8, 10));
+	internal static SapGuiVersionRange ValidatedRange { get; } = new(new SapGuiVersion(7, 40), new SapGuiVersion(8, 10));
 
 	/// <summary>
 	/// Gets or sets the SAP GUI releases that <see cref="ISapGuiConnector.Connect"/> accepts.
 	/// </summary>
 	/// <value>
-	/// An inclusive range that defaults to releases 8.00 through 8.10. The range may be narrowed but not widened beyond the validated releases.
+	/// An inclusive range that defaults to releases 7.40 through 8.10. The range may be narrowed but not widened.
 	/// </value>
 	/// <remarks>
-	/// Widening the validated range requires a passing integration run against the new release; a value outside the validated range fails options validation at startup.
+	/// A range that reaches outside those releases fails options validation at startup.
 	/// </remarks>
 	public SapGuiVersionRange SupportedVersions { get; set; } = ValidatedRange;
 

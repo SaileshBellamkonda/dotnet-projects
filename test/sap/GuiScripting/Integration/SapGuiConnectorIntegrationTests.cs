@@ -34,7 +34,7 @@ public sealed class SapGuiConnectorIntegrationTests
 		ISapGuiApplication application = live.Application;
 
 		// Assert
-		Assert.True(new SapGuiVersionRange(new SapGuiVersion(8, 0), new SapGuiVersion(8, 10)).Contains(application.Version), $"Unexpected SAP GUI release {application.Version}.");
+		Assert.True(new SapGuiVersionRange(new SapGuiVersion(7, 40), new SapGuiVersion(8, 10)).Contains(application.Version), $"Unexpected SAP GUI release {application.Version}.");
 		Assert.NotNull(application.Capabilities);
 		Assert.NotNull(application.Connections);
 	}
@@ -108,6 +108,6 @@ public sealed class SapGuiConnectorIntegrationTests
 
 		// Assert
 		Assert.SkipUnless(version is not null, NOT_RUNNING);
-		Assert.True(version.Value.Major >= 8);
+		Assert.True(version.Value >= new SapGuiVersion(7, 40));
 	}
 }

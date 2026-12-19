@@ -331,6 +331,9 @@ public interface ISapGuiSession : IDisposable
 	/// <para>
 	/// The dump contains screen content, including field values. Do not write it to a shared log without considering the data it holds.
 	/// </para>
+	/// <para>
+	/// Older releases such as SAP GUI 7.40 do not have the underlying method; the call then raises a <see cref="SapGuiException"/>.
+	/// </para>
 	/// </remarks>
 	string GetObjectTree(string id = "wnd[0]");
 

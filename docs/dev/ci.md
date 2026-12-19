@@ -38,7 +38,7 @@ Locally, `dotnet build dotnet-projects.slnx` still includes the SAP projects (`S
 `build/ref/sapnco31/` is populated). Any PR touching `src/sap/**` must be built/tested locally before merge and noted in the PR
 description. CI cannot build `Sap.NCo` or test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
 Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
-8.00 and 8.10 before changing the supported range.
+7.40, 7.70, 8.00 and 8.10 before changing the supported range.
 
 When adding a new project to `dotnet-projects.slnx`, add it to all three filters. Leave it out of one only when it does
 not belong to that platform, or when CI cannot build or run it (an unrestorable binary, or software CI does not have),

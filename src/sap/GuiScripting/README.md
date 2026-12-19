@@ -151,6 +151,7 @@ capture.
 - A project that targets `net10.0-windows`. The package cannot be trimmed or compiled ahead of time.
 - SAP Logon running in the same interactive Windows session as your process. It does not work from a Windows service.
 - Scripting enabled on the SAP server (`sapgui/user_scripting`) and in SAP GUI.
-- SAP GUI release 8.00 to 8.10. `SapGuiScriptingOptions.SupportedVersions` can narrow this range but not widen it.
+- SAP GUI release 7.40 to 8.10. `SapGuiScriptingOptions.SupportedVersions` can narrow this range but not widen it.
+  `GetObjectTree` needs a newer release than 7.40.
 
 `GoldBull.WinNative` is installed with this package.

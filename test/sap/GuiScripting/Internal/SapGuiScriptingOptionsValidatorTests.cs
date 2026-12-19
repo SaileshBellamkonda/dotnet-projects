@@ -56,8 +56,8 @@ public sealed class SapGuiScriptingOptionsValidatorTests
 	/// <param name="maxMinor">The minor number of the maximum.</param>
 	[Theory]
 	[InlineData(8, 0, 8, 20)]
-	[InlineData(7, 70, 8, 10)]
-	[InlineData(7, 70, 9, 0)]
+	[InlineData(7, 30, 8, 10)]
+	[InlineData(7, 30, 9, 0)]
 	[InlineData(9, 0, 9, 10)]
 	public void Validate_RangeWiderThanValidated_Fails(int minMajor, int minMinor, int maxMajor, int maxMinor)
 	{

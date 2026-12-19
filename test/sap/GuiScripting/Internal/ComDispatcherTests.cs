@@ -134,6 +134,24 @@ public sealed class ComDispatcherTests
 	}
 
 	/// <summary>
+	/// Verifies that a member that the SAP GUI release does not have is reported as such.
+	/// </summary>
+	[Fact]
+	public void Invoke_UnknownMember_SaysThatTheReleaseLacksIt()
+	{
+		// Arrange
+		ComDispatcher dispatcher = NewDispatcher(new SteppingTimeProvider());
+		Target target = new() { FailuresBeforeSuccess = int.MaxValue, FailureHResult = unchecked((int)0x80020006) };
+
+		// Act
+		SapGuiException exception = Assert.Throws<SapGuiException>(() => dispatcher.Invoke(target, nameof(Target.Flaky)));
+
+		// Assert
+		Assert.Contains("has no such member", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(nameof(Target.Flaky), exception.MemberName);
+	}
+
+	/// <summary>
 	/// Verifies that error 624 is reported as scripting being unavailable.
 	/// </summary>
 	[Fact]

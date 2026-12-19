@@ -105,7 +105,7 @@ public sealed class SapGuiSessionIntegrationTests
 		ISapGuiSession? session = live.FindLoggedOnSession();
 		Assert.SkipUnless(session is not null, NO_SESSION);
 		session.StartTransaction($"/n{EASY_ACCESS}");
-		session.SendVKey(SapGuiVKey.F3);
+		session.Execute(SapGuiCommand.Exit);
 		ISapGuiPopup? popup = session.GetPopup();
 		Assert.SkipUnless(popup is not null, "The Easy Access menu did not raise the log-off confirmation.");
 

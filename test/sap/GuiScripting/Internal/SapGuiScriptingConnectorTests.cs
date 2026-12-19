@@ -73,7 +73,7 @@ public sealed class SapGuiScriptingConnectorTests
 	/// </summary>
 	/// <param name="majorVersion">The value that SAP GUI reports.</param>
 	[Theory]
-	[InlineData(7700)]
+	[InlineData(7300)]
 	[InlineData(8110)]
 	[InlineData(8200)]
 	[InlineData(9000)]
@@ -89,8 +89,27 @@ public sealed class SapGuiScriptingConnectorTests
 
 		// Assert
 		Assert.Equal(SapGuiScriptingConnector.MapVersion(majorVersion), exception.Version);
-		Assert.Equal(new SapGuiVersionRange(new SapGuiVersion(8, 0), new SapGuiVersion(8, 10)), exception.SupportedVersions);
+		Assert.Equal(new SapGuiVersionRange(new SapGuiVersion(7, 40), new SapGuiVersion(8, 10)), exception.SupportedVersions);
 		Assert.Equal(1, dispatcher.ReleaseCount(engine));
+	}
+
+	/// <summary>
+	/// Verifies that the older releases that the library supports are accepted by default.
+	/// </summary>
+	/// <param name="majorVersion">The value that SAP GUI reports.</param>
+	[Theory]
+	[InlineData(7400)]
+	[InlineData(7700)]
+	public void Connect_OlderSupportedVersion_Attaches(int majorVersion)
+	{
+		// Arrange
+		SapGuiScriptingConnector connector = NewConnector(new FakeComDispatcher(), new FakeRotAccessor(NewRoot(NewEngine(majorVersion))));
+
+		// Act
+		using ISapGuiApplication application = connector.Connect();
+
+		// Assert
+		Assert.Equal(SapGuiScriptingConnector.MapVersion(majorVersion), application.Version);
 	}
 
 	/// <summary>
