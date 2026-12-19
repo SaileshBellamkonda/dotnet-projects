@@ -219,9 +219,9 @@ The optional packages add codes of their own, with the same grammar:
 | `policy.approval-not-granted` | Policy engine (write gate) | A write needs approval under a code that was not approved for the call |
 | `policy.timeout` | Policy engine | A rule pattern did not finish within `MatchTimeout` |
 | `deny-list.dangerous-command` | Dangerous command lists ([4.17](04h-governance-packages.md#417-dangerous-command-lists)) | A command is on the list of the platform |
-| `ratelimit.exhausted`, `ratelimit.saturated`, `ratelimit.failed` | Token bucket ([4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) | A refusal of a connect |
-| `circuit-breaker.open` | Circuit breaker | A refusal of a connect |
-| `lockout.active` | Lockout guard | A refusal of a connect (`ConnectionRefusal.LockedOut`) |
+| `ratelimit.exhausted`, `ratelimit.saturated`, `ratelimit.failed` | Token bucket ([4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) | A refusal of a connect or of a guarded operation |
+| `circuit-breaker.open` | Circuit breaker | A refusal of a connect or of a guarded operation |
+| `lockout.active` | Lockout guard | A refusal of a connect or of a guarded operation (`ConnectionRefusal.LockedOut`) |
 
 The codes of the guards are refusals of a connect and not denials: they come as a `DeviceBusyException` or a
 `DeviceAuthenticationException` ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)).
@@ -239,12 +239,13 @@ surface is experimental (`GBNP0003`), and no protocol package ships yet.
 
 | Feature | What it does with a typed operation |
 |---|---|
-| Command policy | Judges the texts of the `Writes`, or the `Summary` of an operation that writes nothing, with `Access` and `OperationName` in the `PolicyContext`. It refuses before the pipeline and before a connection |
+| Command policy | Judges the texts of the `Writes`, or the `Summary` of an operation that writes nothing, with `Access`, `OperationName` and `Protocol` in the `PolicyContext`, which [policy engine rules](04h-governance-packages.md#416-the-policy-engine) can match. It refuses before the pipeline and before a connection |
 | Approval hook | Asked for every run. A policy that asks for approval needs a hook, as on the command line |
 | Operation filters | Run once per `RunAsync` |
-| Session write gate | Asked once, after the filters and before a connection is opened, with every intent of the spec in one `WriteGateRequest`. An operation without `Writes` does not reach it |
+| Session write gate | Asked once, after the filters and before a connection is opened, with every intent of the spec in one `WriteGateRequest`. An operation without `Writes` does not reach it. The [deny lists](04h-governance-packages.md#417-dangerous-command-lists) refuse a dangerous operation name here |
 | Dry run (`DeviceOperationSpec.DryRun`) | Plan only ([section 4.13](04g-connection-guard-dry-run-and-fleet.md#413-dry-run)) |
 | Audit | The events carry `Protocol`, `OperationName` and `Access` |
+| Connection guards | Asked at each connect, and before each operation of a `GuardEveryOperation` protocol ([section 4.12](04g-connection-guard-dry-run-and-fleet.md#412-the-connection-guard)) |
 
 The command-line gate is asked as a session writes, so it can refuse a later line after earlier ones reached the device.
 A typed operation is judged up front, with all its intents, so a refusal means that nothing was sent.

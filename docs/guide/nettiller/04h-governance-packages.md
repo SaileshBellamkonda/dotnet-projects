@@ -43,7 +43,7 @@ platform; the policy and gate of the deny lists stay registered and allow a plat
 ### 4.16 The policy engine
 
 `NetTiller.Governance.PolicyEngine` (namespace `GoldBull.NetTiller.Governance.PolicyEngine`) decides by role, device type, site,
-operation and command text whether a command is allowed, denied or allowed only after approval. `AddPolicyEngine()` registers one
+operation, access and command text whether a command is allowed, denied or allowed only after approval. `AddPolicyEngine()` registers one
 rule set as both a command policy and a session write gate, so the same rules judge the client calls
 ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)) and the text a session writes
 ([section 4.11](04f-approval-actor-and-write-gate.md#411-the-session-write-gate)). `UpdatePolicyEngine` changes the options and `RemovePolicyEngine` takes out what
@@ -81,12 +81,51 @@ the container first builds them.
 | `DeviceTypes` | Base device type keys of platforms (no protocol suffix), compared ignoring case. A suffix or a typo matches nothing, so such a rule has no effect and nothing reports it |
 | `Sites` | Patterns over the host of the call |
 | `Operations` | `DeviceOperationKind` values of the client call |
+| `Access` | `Read`, `Write`, `Control` or `Subscribe`: what the call may do to the device (below) |
 | `Commands` | Patterns over the text of one command |
 
 A rule matches when every kind of condition it names holds (one entry of a list is enough); a rule with no condition matches
 everything. Patterns run on the linear-time engine with the invariant culture and are searched for, so anchor with `^` and `$` to
 match a whole text; a command is trimmed of white space first. A pattern that the linear-time engine cannot run is refused, and a
 match that does not finish within `MatchTimeout` denies with `policy.timeout`.
+
+**Read-only mode.** A [typed operation](04f-approval-actor-and-write-gate.md#typed-operations) has the kind `Management`, so
+a rule that lists only kinds of the command line in `Operations` does not cover it. To hold devices read-only, deny on the
+access instead:
+
+```csharp
+options.Rules.Add(new PolicyRule
+{
+    Effect = PolicyEffect.Deny,
+    ReasonCode = "change.read-only",
+    Access = { DeviceOperationAccess.Write, DeviceOperationAccess.Control },
+});
+```
+
+An unspecified access counts as a write, except for the operation kinds that only read: `GetConfig`, `TestConnection` and
+`DetectDeviceType`. A call of the command line says nothing about its access, so this rule refuses a `show` command too. A
+session that a caller holds is of the kind `Open` at the write gate, so everything sent through it counts as a write. A
+configuration read with a command of the caller is still `GetConfig` and counts as a read: guard such a command with a rule
+on `Commands`.
+
+**Rules on typed operations.** 🧪 `TypedOperationRule` is a `PolicyRule` with two more conditions, `Protocols` (protocol
+keys, ignoring case) and `OperationNames` (globs over the operation name: `*` stays inside one dot-separated segment and a
+trailing `.*` takes the rest). A call of the command line has neither, so it matches no rule with one of them. The two
+lists are experimental (`GBNP0003`) and no protocol package ships yet; `Access` is stable. Code adds such a rule to
+`Rules`, configuration lists it under `TypedRules`
+(`NetTiller:Governance:PolicyEngine:TypedRules:0:OperationNames:0`).
+
+```csharp
+#pragma warning disable GBNP0003
+options.Rules.Add(new TypedOperationRule
+{
+    Effect = PolicyEffect.Deny,
+    ReasonCode = "change.interfaces",
+    Protocols = { "acme-api" },          // an illustrative protocol
+    OperationNames = { "interface.*" },
+});
+#pragma warning restore GBNP0003
+```
 
 **Which rule wins.**
 
@@ -107,8 +146,8 @@ configuration read with a command of the caller. The write gate judges every wri
 commit its comment, an upload `Put <path>`), with the `Operation` of the client call. So a rule whose `Operations` name
 `TransferFile`, `Execute` or `Open` applies at the gate only, one that names `TestConnection` or `DetectDeviceType` never applies,
 and a rule on an operation guards that operation alone, not the same text sent through another one. A write with no call context (a
-session that no client call serves) meets restrictions (deny, require approval) that have a role, site or operation condition, and
-does not meet allowances that have one.
+session that no client call serves) meets restrictions (deny, require approval) that have a condition on the role, site, operation,
+access, protocol or operation name, and does not meet allowances that have one.
 
 **Approval.** A require-approval verdict at the pre-flight goes to the approval hooks, which must confirm the code
 ([section 4.9](04f-approval-actor-and-write-gate.md#49-approval-hooks-and-command-policies)). The write gate then allows a write that needs approval only when the code
@@ -138,8 +177,8 @@ with `deny-list.dangerous-command`. The verbs are on `IDriversBuilder`, so they 
 
 A second `Add` of an equal list changes nothing and of a different list is a start-up problem (use `Update`), so a list of your own
 for a platform that has a library list is an `Update`. Removing a driver removes its list. The `Add` verbs also register, once, a
-command policy, a session write gate and the options; `Remove` takes out the list only, and the policy and gate then allow that
-platform.
+command policy, two session write gates (command lines and typed operations) and the options; `Remove` takes out the list only,
+and the command policy and the gate of command lines then allow that platform.
 
 ```csharp
 .ConfigureDrivers(drivers => drivers
@@ -159,6 +198,11 @@ configuration-mode command included) and a configuration read with a command of 
 configuration-mode command, raw and save writes of a session, so `ExecuteAsync`, an open session and the steps and activities of the
 product are covered; it does not judge a commit comment or an upload. In an `ExecuteAsync` batch the writes are judged one by one,
 so the commands before the refused one have already run.
+
+**Typed operations.** 🧪 A typed operation of an endpoint protocol has a name. The second gate refuses one that writes, with
+`deny-list.dangerous-command`, when its name matches a pattern of `DangerousOperations` in the descriptor of its protocol
+(`*` inside one dot-separated segment, a trailing `.*` for the rest). The patterns come from the protocol package, not from
+this package, and no protocol package ships yet. An operation without write intents does not reach a write gate.
 
 **The library lists.** 14 platforms have one. The lists of `linux`, `nokia_srl` and `vyos` are not marked `Unverified`: an
 integration test runs every entry against a lab device and shows that the gate refuses it, not that the device knows the command.
@@ -335,7 +379,8 @@ Common rules:
   bucket refuses it.
 
 **Token bucket** (`AddTokenBucket`). One bucket per credential domain, site and device (domain compared exactly; site and device
-ignoring case). An attempt takes a token; one token returns every `RefillInterval`, up to `Burst`. Time is measured on the
+ignoring case), and one more for each endpoint protocol used with the device, so polling over one protocol cannot use up the
+attempts of another. An attempt takes a token; one token returns every `RefillInterval`, up to `Burst`. Time is measured on the
 `TimeProvider` of the container in whole tokens, with the interval rounded up to whole ticks. A clock that goes back is counted from
 the new time: it earns no tokens for the distance and does not wait for the clock to catch up.
 
@@ -345,6 +390,18 @@ the new time: it earns no tokens for the distance and does not wait for the cloc
 | `RefillInterval` | 1 s | The time per token, 1 millisecond to 1 hour |
 | `MaxKeys` | 10000 | The most buckets, 1 to 1000000 |
 | `SiteOf` | `null` | `Func<PolicyContext, string?>` that names the site of a call; `null`, empty or white space is no site |
+
+🧪 `TokenBucketProtocolOptions.PerProtocol` gives the buckets of a protocol their own `Burst` and `RefillInterval` (a value
+left `null` is that of `TokenBucketOptions`). It is experimental (`GBNP0003`), a type of its own and not part of
+`TokenBucketOptions`; set it with `services.Configure<TokenBucketProtocolOptions>`. Every bucket counts toward `MaxKeys`.
+
+```csharp
+#pragma warning disable GBNP0003
+services.Configure<TokenBucketProtocolOptions>(options =>
+    options.PerProtocol["acme-api"] = new TokenBucketProtocolLimit { Burst = 20 });
+#pragma warning restore GBNP0003
+```
+
 
 - Refusals, all `Busy`: `ratelimit.exhausted` (no token), `ratelimit.saturated` (the table is full and no bucket is full again),
   `ratelimit.failed` (the guard could not decide, for example `SiteOf` threw).
@@ -362,7 +419,9 @@ the new time: it earns no tokens for the distance and does not wait for the cloc
 - One untagged counter, `nettiller.ratelimit.rejected`, counts every refusal, exhausted, saturated and failed alike, so there is no
   series per reason. The Warning 14001 `TokenBucketSaturated` says that saturation began.
 
-**Circuit breaker** (`AddCircuitBreaker`). One circuit per device (no credential domain), closed, open or half-open.
+**Circuit breaker** (`AddCircuitBreaker`). One circuit per device (no credential domain), and one more for each endpoint
+protocol used with it, closed, open or half-open. A management service that is switched off therefore does not open the
+circuit of the command line. Each circuit counts toward `MaxTrackedDevices`.
 
 | `CircuitBreakerOptions` | Default | Meaning |
 |---|---|---|
@@ -370,8 +429,9 @@ the new time: it earns no tokens for the distance and does not wait for the cloc
 | `Cooldown` | 30 s | How long it stays open: more than zero, at most 1 hour |
 | `MaxTrackedDevices` | 16384 | The most devices tracked, 1 to 100000 |
 
-- Only a `ConnectFailed` or `ConnectTimeout` outcome counts, and the count never ages. A connection, a rejected host key, or an
-  authentication failure that the device itself reported (`IsDeviceRefusal`) shows that the device answered: it clears the count of a
+- Only a `ConnectFailed` or `ConnectTimeout` outcome counts, and the count never ages. A connection, a rejected host key, a
+  refused authorization (`AuthorizationDenied`) or an authentication failure that the device itself reported
+  (`IsDeviceRefusal`) shows that the device answered: it clears the count of a
   closed circuit and closes a half-open one. Everything else is neutral: a busy device, a cancellation, a read timeout, a refusal by
   another guard, an unclassified failure, and a login that failed before it reached the device (such as an unresolved secret).
 - An open circuit refuses with `circuit-breaker.open` (`Busy`) for the cooldown. Then it is half-open and lets **one** probe through:
@@ -389,7 +449,8 @@ the new time: it earns no tokens for the distance and does not wait for the cloc
 **Lockout guard** (`AddLockoutGuard`). Counts, per device and credential fingerprint (not the credential domain), the **consecutive
 refusals by the device** (outcomes with `IsDeviceRefusal`), and refuses the pair for a cooldown once there are `MaxRefusals` of them,
 with `lockout.active` and `ConnectionRefusal.LockedOut`, so the caller gets a `DeviceAuthenticationException` of the kind
-`LockoutGuard`.
+`LockoutGuard`. The protocol is not part of the key: refusals over the command line and over endpoint protocols count
+together, and a locked pair is locked for all of them.
 
 | `LockoutGuardOptions` | Default | Meaning |
 |---|---|---|

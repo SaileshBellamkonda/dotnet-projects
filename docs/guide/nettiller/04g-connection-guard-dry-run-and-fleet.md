@@ -17,13 +17,21 @@ the session factory, so it also guards a factory that the application replaced a
 builds by hand is not a connect of the client and is not guarded, and a session that the pool hands out again is not a connect
 either.
 
+🧪 The [endpoint leases](04e-sessions-leases-and-filters.md#endpoint-leases) of the device operation runner ask the same
+guards at each connect. A protocol whose descriptor sets `GuardEveryOperation` keeps no connection state that a guard could
+limit, so the guards are also asked before each of its operations, as attempt 1 of 1, after the policies and the write gate
+and before the work. They are told how the work ended, and a refusal sends nothing and leaves the connection usable. A
+connect of such a protocol that succeeds is reported as `NotAttempted`, so it takes no token and clears no count; a failed
+connect and a connection test are reported as they are.
+
 **What a guard is given.** `ConnectionAttempt` (a sealed class with init-only members) carries:
 
 | Member | Meaning |
 |---|---|
 | `Operation` | The `PolicyContext` of the call: the device (`Identity`, `DeviceKey`, `Host`, `Port`), the `DeviceType`, the `CredentialDomain`, the kind of call (probes and detections included) and the `Actor` |
+| `Protocol` | 🧪 The key of the endpoint protocol; `null` for the command line |
 | `Number`, `MaxAttempts` | The number of the attempt from 1, and the most the connect retry allows (1 when the connect is not repeated) |
-| `Purpose` | `ConnectionPurpose.Session` (a session with a shell: the commands of a call, a probe, a detection, a lease a caller holds, the shell of a transfer) or `FileChannel` (the connection that carries the bytes of a transfer; a guard that counts connections tells the two apart) |
+| `Purpose` | `ConnectionPurpose.Session` (a session with a shell: the commands of a call, a probe, a detection, a lease a caller holds, the shell of a transfer) or `FileChannel` (the connection that carries the bytes of a transfer; a guard that counts connections tells the two apart); 🧪 `Endpoint` for an endpoint lease and for a guarded operation |
 | `CredentialFingerprint` | An opaque text that lets a guard tell credentials apart without seeing them |
 
 The fingerprint is a keyed hash of the user name, the password, the enable secret, the private key, the path of a private key file

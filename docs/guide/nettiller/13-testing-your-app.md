@@ -125,7 +125,8 @@ Limits of recording:
 **Replaying.** `UseReplayProtocol()` serves a session from a recording instead of a device. The verb takes no recording:
 set one per host on the directory of the built container, `ReplayRecordings.Set(host, recording, mode)` (hosts compare
 without regard to case; setting is thread-safe). Every connection replays from the start. A host without a recording is
-refused at the connection. Only the interactive channel is replayed.
+refused at the connection. Only the interactive channel is replayed; for typed messages see
+[section 13.18](#1318-replaying-typed-messages).
 
 | `ReplayMode` | A write matches when |
 |---|---|
@@ -310,16 +311,38 @@ Three members are `null` unless the harness builds them, and their scenarios are
 that denies writes) and `RunnerWithDenyLists` (the deny lists, with the name of the control operation declared as
 dangerous).
 
-**Replaying typed messages.** 🧪 `ReplayMessageTransport.FromTranscriptAsync` reads the transcript of one session of typed
-messages, of at most 16 MiB, and `ReplyAsync` answers a request by its operation, correlation and content.
-`ReplayMode.Strict` fails on a request that the recording does not hold; `ReplayMode.Tolerant` answers it with the only
-exchange of the operation that is left and lists the difference in `Mismatches`. `CanonicalPayloadMatcher` ignores white
-space, the order of attributes and properties, masked values and the values of `message-id`, `id`, `timestamp` and
-`time`; give it other names, or none. `RecordingMessageExchange` records the requests and replies of a delegate into the
-transcript of an operation, which needs a protocol with payload redaction.
-
 | Double | What it does |
 |---|---|
 | `RecordingSinks` | Stands for the audit and transcript sinks, the logger, the span and meter listeners, the command policy, the approval hook, the write gate and the connection guard. It records every call and can be told to refuse or throw. |
 | `LoopbackDeviceBase` | The base of a test device. It counts the connections, requests and bytes, so that a test can assert that nothing was sent. |
 | `InMemoryEndpointDevice` | A message device whose replies (`Reply`), faults (`Fail`) and delays you script. Delays run on the `TimeProvider` that you give it. |
+
+### 13.18 Replaying typed messages
+
+🧪 `ReplayMessageTransport` answers the typed messages of an endpoint protocol from a transcript. It is experimental
+(`GBNP0003`), and no protocol package uses it yet.
+
+`RecordingMessageExchange` wraps the delegate that exchanges one message with the device and records each request and reply
+in the transcript of the operation; the protocol needs payload redaction, or the bodies are withheld and cannot be
+replayed. `ReplayMessageTransport.FromTranscriptAsync` then reads the transcript of one session, of at most 16 MiB, and
+`ReplyAsync` answers a request with a recorded exchange of the same operation and matching content, preferring the one with
+the same correlation, and uses each exchange once. It refuses a truncated recording and one with a cut or withheld body.
+Give it the `SecretMasker` of the recording session, when there is one, so that a secret in a request
+matches its masked form.
+
+| `ReplayMode` | A request that the recording does not hold |
+|---|---|
+| `Strict` | Fails with `ReplayMismatchException` |
+| `Tolerant` | Is answered with the only unused exchange of the operation, and the difference is listed in `Mismatches`; it fails when several are left or none |
+
+`CanonicalPayloadMatcher`, the default `IPayloadMatcher`, ignores white space around text, the order of attributes and
+properties, masked values and the values of `message-id`, `id`, `timestamp` and `time`. Pass it other names, or none.
+
+```csharp
+#pragma warning disable GBNP0003
+await using FileStream recording = File.OpenRead("session.jsonl");
+ReplayMessageTransport replay = await ReplayMessageTransport.FromTranscriptAsync(recording, ReplayMode.Strict);
+OperationPayload reply = await replay.ReplyAsync(
+    "interface.get", "1", new OperationPayload(PayloadFormat.Json, "{\"name\":\"eth0\"}"), CancellationToken.None);
+#pragma warning restore GBNP0003
+```

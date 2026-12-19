@@ -105,6 +105,10 @@
   typed operations. A token that a connect delegate obtains by itself, for example from a login request, is not known to
   Core and is not masked. A request whose credentials hold a kind of secret that the descriptor does not list in
   `AcceptedSecrets` is refused.
+- **Lockout across protocols.** 🧪 The lockout guard counts the refusals of a credential by a device together for the
+  command line and every endpoint protocol, so a second protocol gives a wrong password no extra tries. A refused
+  authorization (`DeviceAuthorizationException`, kind `AuthorizationDenied`) never counts toward a lockout: the device
+  accepted the login ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)).
 - **Payload redaction of typed operations.** 🧪 A transcript records the body of a message only when the descriptor of
   the protocol sets `PayloadRedaction`; otherwise it records the envelope and the length of the body. The body passes a
   redactor before it is written: the first registered `IPayloadRedactor` that handles the protocol, else
