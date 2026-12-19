@@ -25,7 +25,7 @@ benchmark/   # BenchmarkDotNet projects mirroring test/ (`.Benchmarks` suffix); 
 samples/     # Demo apps (Web), the UI shell samples (ShellApp, CustomHost), the NetTiller sample (a library of verbs) and its Workflow/DTFx satellites — not packaged, not part of src/ layering
 test/        # Mirrors src/ layout 1:1; test projects add a .Tests suffix; test/architecture enforces the rules below
 build/       # MSBuild property/target injection (namespace derivation, centrally-injected references, etc.)
-database/postgresql/   # Schema scripts, one folder per schema: core, logging, opsrotaplus, workflow
+database/postgresql/   # Schema scripts, one folder per schema: core, logging, nettiller, opsrotaplus, workflow
 docs/guide/  # Usage guide, published to GitHub Pages
 docs/dev/    # Contributor docs: the authoritative standards of this repository, process and internals
 ```
@@ -129,7 +129,9 @@ Apps.*          → anything                                 ✅  exempt: a comp
   `NetTiller.Leasing.InMemory` and each `NetTiller.Governance.*` reference only `NetTiller.Core`, zero packages;
   `NetTiller.Health` and `NetTiller.Testing` reference only `NetTiller.Core`, exactly one package; each
   `NetTiller.Drivers.<Vendor>` references only `NetTiller.Core` and `NetTiller.Profiles`, the umbrella `NetTiller.Drivers`
-  only `NetTiller.Core` and the vendors (under `src/` referenced by `Apps.*` only), both zero packages.
+  only `NetTiller.Core` and the vendors (under `src/` referenced by `Apps.*` only), both zero packages;
+  `NetTiller.Leasing.PostgreSQL` references only `NetTiller.Core` and `foundation/PostgreSQL` and declares no
+  `PackageReference` (not checked by a rule).
 
 **Details**: [`docs/dev/architecture.md`](docs/dev/architecture.md)
 
