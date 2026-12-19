@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text;
+
 using GoldBull.NetTiller.Core.Parsing;
 using GoldBull.NetTiller.TestKit.Contracts;
 
@@ -129,7 +130,8 @@ public sealed partial class TemplateSourceContractSuiteTests
 		private string[] NamesOfOverlappingCalls(string[] names)
 		{
 			// The first two calls are the pair, and they are answered wrongly only when they really were in flight together: the second arrives while the first waits. A call whose partner does not arrive within the bound, as
-			// when a runner executes the calls one after the other, is answered correctly, so that a runner that does not bring the calls together does not meet the fault.
+			// when a runner executes the calls one after the other, is answered correctly, so that a runner that does not bring the calls together does not meet the fault. The bound is longer than the one of the suite, so how late
+			// the runner gets to the second call does not decide the answer.
 			int arrival = Interlocked.Increment(ref _namesArrivals);
 			if (arrival == 1)
 			{

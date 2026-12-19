@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text;
+
 using GoldBull.NetTiller.Core.Parsing;
 using GoldBull.NetTiller.TestKit.Contracts;
 
@@ -33,7 +34,8 @@ public sealed partial class TemplateSourceContractSuiteTests
 
 	private const string CONCURRENT = "Calls_FromSeveralThreadsAtOnce_EachGetTheWholeSource";
 
-	private static readonly TimeSpan _rendezvousBound = TimeSpan.FromSeconds(10);
+	// Longer than the 30 seconds that the suite gives its concurrent calls, so that a loaded machine cannot make a broken source miss its fault: either the two calls meet, or the scenario gives up first and the test fails.
+	private static readonly TimeSpan _rendezvousBound = TimeSpan.FromSeconds(60);
 
 	private static readonly string[] _names = ["alpha", "bravo", "charlie"];
 
