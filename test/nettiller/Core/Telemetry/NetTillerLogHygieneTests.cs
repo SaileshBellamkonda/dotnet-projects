@@ -151,6 +151,7 @@ public sealed partial class NetTillerLogHygieneTests
 		["Governance.AUDIT_SINK_FAILED"] = 11000,
 		["Governance.CONNECTION_GUARD_OBSERVE_FAILED"] = 11010,
 		["Governance.CALL_TIMED_OUT"] = 11020,
+		["Governance.PAYLOAD_WITHHELD"] = 11030,
 	};
 
 	/// <summary>One <c>[LoggerMessage]</c> method with the values of its attribute.</summary>

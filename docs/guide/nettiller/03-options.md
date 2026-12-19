@@ -201,6 +201,23 @@ not bound a protocol that has a group of its own, whose capacity is `Capacity`.
 The validation reports every `Capacity` entry that names no protocol or is below 1, and a `PoolIdleTimeout` outside its
 range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hours.`
 
+### Payload redaction
+
+`PayloadRedactionOptions` is experimental (`GBNP0003`), and no protocol package uses it yet. It holds the names that
+`NameBasedPayloadRedactor` masks in the XML and JSON payloads of typed operations. A domain added with
+`AddNetTiller("NetTiller")` reads it from the `PayloadRedaction` subsection of its section, for example
+`NetTiller:PayloadRedaction:RedactedNames:0`. Code creates the redactor from these options and a `SecretMasker`;
+`AddNetTiller` does not register one.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `RedactedNames` | `password`, `secret`, `passphrase`, `private-key`, `community`, `token`, `auth-key`, `priv-key`, `psk`, `key`, `md5`, `sha`, `md5-key`, `sha-key`, `hmac-key`, `key-string`, `key-value`, `authentication-key`, `auth-password`, `priv-password`, `encrypted-password`, `hashed-password`, `pre-shared-key`, `shared-secret`, `client-secret`, `api-key`, `access-token` | The XML elements and attributes and the JSON properties whose values are masked. Configured names are added to the defaults. At most 256 names of at most 64 characters, none blank or with a control character. |
+
+A name is compared with the local name, ignoring a namespace or module prefix, letter case, hyphens and underscores.
+Redaction by name is best effort: a secret under an unlisted name, or inside free text, is masked only when it is a
+registered secret. A payload that is not valid XML or JSON, has a document type declaration, is nested more than 64
+levels deep or is longer than 1,048,576 characters is withheld as a whole.
+
 ### Validation
 
 `NetTillerOptionsValidator` (an `IValidateOptions<NetTillerOptions>`, registered with the first `AddNetTiller`) checks

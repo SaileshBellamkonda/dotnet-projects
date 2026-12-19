@@ -75,7 +75,7 @@ internal static class NetTillerLogEvents
 		new("Telemetry: session transcript", 9100, 9199, LogEventOwner.Core, "TelemetryLog.Transcript"),
 		new("Telemetry: health", 9200, 9299, LogEventOwner.Core, "reserved for future use"),
 		new("Features (feature model and capability providers of a lease)", 10000, 10999, LogEventOwner.Core, "NetTillerLog.Lease.cs (10000 and 10001), FeatureStartupReport (10002); the rest is reserved for future use"),
-		new("Governance and resilience", 11000, 11999, LogEventOwner.Core, "AuditOperationFilter (11000), ConnectionGuardChain (11010), AbandonableCalls (11020); the rest is reserved for future use"),
+		new("Governance and resilience", 11000, 11999, LogEventOwner.Core, "AuditOperationFilter (11000), ConnectionGuardChain (11010), AbandonableCalls (11020), NameBasedPayloadRedactor (11030); the rest is reserved for future use"),
 		new("Reserved for packages (12000 to 12999)", 12000, 12999, LogEventOwner.Plugin, "reserved for packages"),
 		new("Management (compliance, rendering, archive)", 13000, 13999, LogEventOwner.Plugin, "reserved for future plugin families"),
 	];
@@ -216,5 +216,8 @@ internal static class NetTillerLogEvents
 
 		/// <summary>A session write gate or a connection guard did not answer within its time bound, and the call it judged was refused.</summary>
 		internal const int CALL_TIMED_OUT = 11020;
+
+		/// <summary><c>NameBasedPayloadRedactor</c> withheld a payload that it could not redact.</summary>
+		internal const int PAYLOAD_WITHHELD = 11030;
 	}
 }

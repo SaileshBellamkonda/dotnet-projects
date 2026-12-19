@@ -376,7 +376,7 @@ reserves the block it logs in.
 | 9100-9199 | Telemetry: session transcript | NetTiller.Core | 9100, 9101, 9102 |
 | 9200-9299 | Telemetry: health | NetTiller.Core | none |
 | 10000-10999 | Features (feature model and capability providers of a lease) | NetTiller.Core | 10000, 10001, 10002 |
-| 11000-11999 | Governance (the block is named "Governance and resilience"; the resilience messages are in 14000-14099) | NetTiller.Core | 11000, 11010, 11020 |
+| 11000-11999 | Governance (the block is named "Governance and resilience"; the resilience messages are in 14000-14099) | NetTiller.Core | 11000, 11010, 11020, 11030 |
 | 12000-12999 | Reserved for packages | - | none |
 | 13000-13999 | Management (compliance, rendering, archive), reserved for future plugin families | - | none |
 | 14000-14099 | Resilience (connect retry and guards) | NetTiller.Resilience | 14000, 14001, 14002, 14003, 14004, 14005, 14006 |
@@ -461,6 +461,7 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 11000 | `AuditSinkFailed` | Warning | `ExceptionType` | `An audit sink failed and its event was dropped. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 11010 | `ConnectionGuardObserveFailed` | Warning | `ExceptionType` | `A connection guard failed to record the outcome of an attempt, and the attempt went on. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 11020 | `GovernanceCallTimedOut` | Warning | `Component`, `TimeoutMilliseconds` | `A governance call did not answer within its time bound, was abandoned, and the call it judged was refused. Component={Component}, TimeoutMilliseconds={TimeoutMilliseconds}.` | NetTiller.Core |
+| 11030 | `PayloadWithheld` | Warning | `Protocol` | `A payload could not be redacted and was withheld. Later ones of the protocol are withheld without a message. Protocol={Protocol}.` | NetTiller.Core |
 | 14000 | `ConnectRetrying` | Debug | `DeviceType`, `Attempt`, `MaxAttempts`, `DelayMs`, `ErrorType` | `The connect step failed and will be repeated. DeviceType={DeviceType}, Attempt={Attempt}, MaxAttempts={MaxAttempts}, DelayMs={DelayMs}, ErrorType={ErrorType}.` | NetTiller.Resilience |
 | 14001 | `TokenBucketSaturated` | Warning | `Capacity` | `The token bucket table is full of buckets in use, so attempts for devices without a bucket are refused until one is free. Capacity={Capacity}.` | NetTiller.Resilience |
 | 14002 | `CircuitOpened` | Warning | `FailureThreshold`, `CooldownMs` | `A circuit opened after repeated connect failures, so connects to that device are refused for the cooldown. FailureThreshold={FailureThreshold}, CooldownMs={CooldownMs}.` | NetTiller.Resilience |
@@ -506,7 +507,7 @@ other failed attempt.
 | Level | Events |
 |---|---|
 | Error | `UnclassifiedFailure` (no id) |
-| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 9100, 10000, 10001, 11000, 11010, 11020, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
+| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
 | Information | 1001, 9101, 10002, 14003 |
 | Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
 
@@ -532,6 +533,7 @@ other failed attempt.
     audit sink that failed (11000);
   - a connection guard that failed to learn how an attempt ended (11010) and a gate or guard that did not answer in time
     (11020);
+  - a payload that could not be redacted, once per protocol and process (11030);
   - a guard of `NetTiller.Resilience` whose table is full (14001, 14004, 14006), whose circuit opened (14002) or that
     locked a pair (14005).
 - **Debug** is everything else, including the start and the end of every operation (9000, 9001), the connect repeats
