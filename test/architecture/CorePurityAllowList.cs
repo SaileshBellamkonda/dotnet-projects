@@ -65,6 +65,7 @@ internal static class CorePurityAllowList
 		new("Files", null, "File-transfer contracts, digests and the generic command-set machinery."),
 		new("Governance", null, "Governance seams, filters, the enforcer and the reference command policy."),
 		new("Health", null, "Engine-fed health counters and the health snapshot."),
+		new("Operations", null, "The operation runner and its vocabulary."),
 		new("Parsing", null, "The parsing seams and the parser chain."),
 		new("Sessions", null, "Sessions, commands, configuration operations and their options."),
 		new("State", null, "State sources and the inventory sources (file and configuration)."),

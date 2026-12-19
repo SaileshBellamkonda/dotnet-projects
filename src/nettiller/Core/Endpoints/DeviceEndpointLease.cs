@@ -12,8 +12,8 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// A lease of a device for a protocol other than the command line: the connection of the package of the protocol, and the slot it counts in. Disposing it closes the facilities and the connection and gives the slot back, unless the request asked for reuse (see <see cref="DisposeAsync"/>).
 /// </summary>
 /// <remarks>
-/// Governance differs from <see cref="DeviceSessionLease"/>. What a caller does with the session of a command-line lease is not filtered again after the lease was opened, while an operation that runs on an endpoint lease
-/// passes the whole pipeline.
+/// Governance differs from <see cref="DeviceSessionLease"/>. What a caller does with the session of a command-line lease is not filtered again after the lease was opened, while each operation that
+/// <see cref="Operations.IDeviceOperationRunner"/> runs on an endpoint lease is checked and passes the whole pipeline. What a caller does with <see cref="Connection{T}"/> outside the runner is not governed.
 /// </remarks>
 [Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class DeviceEndpointLease : IDeviceLeaseHandle
@@ -94,6 +94,11 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 	/// <inheritdoc/>
 	public CancellationToken LostToken { get; }
 
+	// The actor that the target of this caller's request named, and the protocol value of the request's descriptor: a typed operation on the lease resolves and reports them.
+	internal OperationActor? TargetActor { get; init; }
+
+	internal string? TelemetryName { get; init; }
+
 	/// <summary>Gets the connection object of the package of the protocol. The lease owns it and disposes it.</summary>
 	/// <typeparam name="T">The type of the connection, or a type that it implements.</typeparam>
 	/// <returns>The connection.</returns>
@@ -152,7 +157,7 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		_onLost?.Invoke();
 	}
 
-	private void ThrowIfUnusable()
+	internal void ThrowIfUnusable()
 	{
 		ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 		if (Volatile.Read(ref _lost) != 0)

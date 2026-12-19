@@ -214,25 +214,12 @@ internal sealed partial class NetTillerClient
 		}
 		catch (Exception ex) when (probeFailure is not null && ReferenceEquals(ex, probeFailure))
 		{
-			DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.Describe(ex);
-			DeviceHostKeyException? hostKey = ex as DeviceHostKeyException;
 			if (_logger is not null)
 			{
 				NetTillerLog.ProbeCompleted(_logger, NetTillerTagValues.DeviceType(device.DeviceType), connected: false, NetTillerTagValues.OutcomeOf(ex));
 			}
 
-			return new DeviceProbeResult
-			{
-				Connected = false,
-				Host = device.Host,
-				Port = device.Port,
-				DeviceType = device.DeviceType,
-				HostKeyName = hostKey?.HostKeyName,
-				HostKeyFingerprintSha256 = hostKey?.PresentedFingerprintSha256,
-				Error = diagnostic.Message ?? $"The connection failed ({diagnostic.ExceptionType}).",
-				ErrorKind = ex.GetType().Name,
-				Duration = _timeProvider.GetElapsedTime(start),
-			};
+			return DeviceProbeResult.Failed(ex, device.Host, device.Port, device.DeviceType, _timeProvider.GetElapsedTime(start));
 		}
 	}
 
@@ -352,7 +339,7 @@ internal sealed partial class NetTillerClient
 	private static IReadOnlyList<string> TextTypedBy(IReadOnlyList<string> commands, ConfigOptions options) =>
 		options is { EnterConfigMode: true, ConfigModeCommand: { Length: > 0 } configModeCommand } ? [configModeCommand, .. commands] : commands;
 
-	private static bool IsProbeFailure(Exception exception) => exception is
+	internal static bool IsProbeFailure(Exception exception) => exception is
 		(DeviceConnectionException or DeviceBusyException or DeviceReadException or DevicePromptNotFoundException or DeviceModeException)
 		or IOException or SocketException;
 }

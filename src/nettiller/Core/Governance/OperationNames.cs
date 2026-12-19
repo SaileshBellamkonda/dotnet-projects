@@ -23,19 +23,24 @@ internal static class OperationNames
 	{
 		ArgumentNullException.ThrowIfNull(name);
 
-		if (name.Length is 0 or > MAX_LENGTH)
+		return IsValid(name) ? name : throw new ArgumentException(INVALID_NAME_MESSAGE, nameof(name));
+	}
+
+	internal static bool IsValid([NotNullWhen(true)] string? name)
+	{
+		if (name is null || name.Length is 0 or > MAX_LENGTH)
 		{
-			throw new ArgumentException(INVALID_NAME_MESSAGE, nameof(name));
+			return false;
 		}
 
 		foreach (char character in name)
 		{
 			if (!char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character) && character != '.' && character != '-')
 			{
-				throw new ArgumentException(INVALID_NAME_MESSAGE, nameof(name));
+				return false;
 			}
 		}
 
-		return name;
+		return true;
 	}
 }

@@ -42,6 +42,10 @@ public sealed record DeviceProbeResult
 	/// <value>The prompt, or <see langword="null"/>.</value>
 	public string? Prompt { get; init; }
 
+	/// <summary>Gets the key of the endpoint protocol that was probed, or <see langword="null"/> for a command-line connection.</summary>
+	[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public string? Protocol { get; init; }
+
 	/// <summary>Gets the SSH server identification string.</summary>
 	/// <value>A version string, or <see langword="null"/>.</value>
 	public string? ServerVersion { get; init; }
@@ -65,4 +69,23 @@ public sealed record DeviceProbeResult
 	/// <summary>Gets the wall-clock time the probe took.</summary>
 	/// <value>A <see cref="TimeSpan"/>.</value>
 	public TimeSpan Duration { get; init; }
+
+	// The result of a connection test that failed: the failure as data, with a message that holds no secret.
+	internal static DeviceProbeResult Failed(Exception failure, string host, int port, string deviceType, TimeSpan duration)
+	{
+		DeviceFailureDiagnostic diagnostic = DeviceExceptionSanitizer.Describe(failure);
+		DeviceHostKeyException? hostKey = failure as DeviceHostKeyException;
+		return new DeviceProbeResult
+		{
+			Connected = false,
+			Host = host,
+			Port = port,
+			DeviceType = deviceType,
+			HostKeyName = hostKey?.HostKeyName,
+			HostKeyFingerprintSha256 = hostKey?.PresentedFingerprintSha256,
+			Error = diagnostic.Message ?? $"The connection failed ({diagnostic.ExceptionType}).",
+			ErrorKind = failure.GetType().Name,
+			Duration = duration,
+		};
+	}
 }

@@ -172,11 +172,18 @@ The eight seams below have no xunit adapter: a test class runs them as a theory 
 | Audit sink (3) | `AuditSinkContractScenarios` | `NetTiller.Core.Tests` (`CoreSeamContractTests`, `AuditSinkContractSuiteTests`), `NetTiller.Governance.AuditChain.Tests` (`HashChainedAuditContractTests`), `NetTiller.Sample.Tests` (`SampleSeamContractTests`) |
 | Approval hook (6) | `ApprovalHookContractScenarios` | `NetTiller.Core.Tests` (`CoreSeamContractTests`, `ApprovalHookContractSuiteTests`), `NetTiller.Sample.Tests`. Not run against `CallbackApprovalHook` of the approval package, which has its own tests. |
 | Command policy (6) | `CommandPolicyContractScenarios` | `NetTiller.Core.Tests` (`CoreSeamContractTests`, `CommandPolicyContractSuiteTests`), `NetTiller.Governance.PolicyEngine.Tests` (`PolicyEngineContractTests`), `NetTiller.Governance.DenyLists.Tests` (`DenyListsPolicyContractTests`), `NetTiller.Sample.Tests` |
+| Endpoint operations over `IDeviceOperationRunner` (experimental) (26) | `EndpointContractScenarios` | `NetTiller.Core.Tests` (`StubRunnerEndpointContractTests`, a runner that does the work and nothing else, which every scenario must fail with its name). A protocol package derives the `EndpointContractTests` adapter and supplies an `IEndpointContractHarness`: the real runner over its client, the `RecordingSinks` and a `LoopbackDeviceBase` device. |
 | Device credential provider (4) | `DeviceCredentialProviderContractScenarios` | `NetTiller.Core.Tests` (`DeviceCredentialProviderContractSuiteTests`, against test doubles) |
 | Secret decoder (6) | `SecretDecoderContractScenarios` | `NetTiller.Core.Tests` (`CoreSeamContractTests`, `SecretDecoderContractSuiteTests`), `NetTiller.Sample.Tests` |
 | Device inventory source (6) | `DeviceInventorySourceContractScenarios` | `NetTiller.Core.Tests` (`CoreSeamContractTests`, `DeviceInventorySourceContractSuiteTests`), `NetTiller.Sample.Tests` |
 | State source (3) | `StateSourceContractScenarios` | `NetTiller.Core.Tests` (`StateSourceContractSuiteTests`, against test doubles) |
 | Template source (8) | `TemplateSourceContractScenarios` | `NetTiller.Core.Tests`: `CoreSeamContractTests` (an in-memory source), `TemplateSourceContractSuiteTests` and `EmbeddedTemplateSourceContractTests` (all eight on the built-in `EmbeddedTemplateSource`, behind a lock adapter). The sample has no template source. |
+
+**Endpoint doubles.** `NetTiller.Testing` ships `LoopbackDeviceBase`, which counts the connections, requests and bytes
+that reach a test device, so that "nothing was sent" is an assertion; `InMemoryEndpointDevice`, a message device whose
+replies, faults and delays are scripted and run on a `ManualTimeProvider`; and `RecordingSinks`, the audit and
+transcript sinks, logger, span and meter listeners, command policy, approval hook, write gate and connection guard that
+record every call and can be told to refuse or throw.
 
 The `*ContractSuiteTests` classes break a double on purpose in each place and require the matching scenario to fail. An
 approval hook or a command policy that throws, answers `null` or cancels itself is not failed for it: the interfaces

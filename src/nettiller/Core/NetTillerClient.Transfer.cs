@@ -122,15 +122,8 @@ internal sealed partial class NetTillerClient
 	/// </para>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter. The wait for the gate ends at the cancellation of the caller even when the gate ignores its token.</para>
 	/// </remarks>
-	private static async ValueTask AdmitTransferAsync(DeviceOperationContext context, ResolvedDevice device, ISessionWriteGate gate, FileTransferPlan plan, CancellationToken cancellationToken)
-	{
-		CommandPolicyDecision decision = await SessionWriteGates.AskAsync(gate, SessionWriteGates.RequestOf([SessionWriteGates.WriteOf(plan)], device.DeviceType, context), cancellationToken).ConfigureAwait(false);
-		if (!decision.Allowed)
-		{
-			context.NoteDenial(decision.ReasonCode);
-			throw SessionWriteGates.Refusal(decision, earlierLinesWritten: false);
-		}
-	}
+	private static ValueTask AdmitTransferAsync(DeviceOperationContext context, ResolvedDevice device, ISessionWriteGate gate, FileTransferPlan plan, CancellationToken cancellationToken) =>
+		SessionWriteGates.AdmitAsync(context, gate, [SessionWriteGates.WriteOf(plan)], cancellationToken);
 
 	/// <summary>Takes the slots of a transfer and opens its sessions, as one connect operation of the telemetry.</summary>
 	/// <remarks>One slot and one session for a platform that carries the file channel on the connection of the shell; two

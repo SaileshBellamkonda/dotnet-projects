@@ -72,6 +72,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	private readonly ILogger? _logger;
 
+	private readonly IFailureClassifier? _failureClassifier;
+
 	private readonly EndpointPool _pool;
 
 	private readonly EndpointIdentityTracker _identities;
@@ -125,6 +127,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		_connectionGuards = guards.Length == 0 ? null : new ConnectionGuardChain(guards, timeProvider, options.SessionCloseTimeout, logger, failureClassifier, options.GovernanceCallTimeout);
 		_capabilities = capabilities ?? ServiceProviderCapabilityRegistry.None;
 		_logger = logger;
+		_failureClassifier = failureClassifier;
 		_identities = identities ?? EndpointIdentityTracker.Shared;
 		_pool = new EndpointPool(pools.PoolIdleTimeout, timeProvider, telemetry.HealthCounters);
 	}
@@ -237,46 +240,55 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 		if (poolKey is { } wanted && await _pool.TryTakeAsync(wanted).ConfigureAwait(false) is { } idle)
 		{
-			return Lend(idle);
+			return Lend(idle, request);
 		}
 
-		DeviceLease slot;
-
-		// While the caller asks for the slot, a connection that comes back under its key is closed; one that came back before is found idle by the claim, which closes it when it holds the slot.
-		using (_pool.BeginWait(endpoint.PoolKey))
-		{
-			slot = await AcquireSlotAsync(LeaseRequestOf(request, endpoint), cancellationToken).ConfigureAwait(false);
-		}
-
+		// As for a command-line call: an open and a connection test have their span from the pipeline, and any other call has a connect span of its own over the claim of the slot and the connect.
+		using NetTillerOperationScope? scope = context.Kind is DeviceOperationKind.TestConnection or DeviceOperationKind.Open
+			? null
+			: _telemetry.StartOperation(NetTillerOperation.Connect, new NetTillerOperationContext(endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Protocol, SessionId: null, _serviceKey, descriptor.EffectiveTelemetryName), _logger);
+		DeviceLease? slot = null;
 		EndpointSession session;
 		try
 		{
-			session = await ConnectAsync(context, endpoint, request, credentials, keyPath, fingerprint, slot, cancellationToken).ConfigureAwait(false);
+			// While the caller asks for the slot, a connection that comes back under its key is closed; one that came back before is found idle by the claim, which closes it when it holds the slot.
+			using (_pool.BeginWait(endpoint.PoolKey))
+			{
+				slot = await AcquireSlotAsync(LeaseRequestOf(request, endpoint), cancellationToken).ConfigureAwait(false);
+			}
+
+			session = await ConnectAsync(context, endpoint, request, credentials, keyPath, fingerprint, slot, scope, cancellationToken).ConfigureAwait(false);
+			scope?.Succeeded();
 		}
-		catch
+		catch (Exception ex)
 		{
-			await slot.DisposeAsync().ConfigureAwait(false);
+			scope?.Failed(ex, _failureClassifier);
+			if (slot is not null)
+			{
+				await slot.DisposeAsync().ConfigureAwait(false);
+			}
+
 			throw;
 		}
 
 		if (poolKey is not { } key)
 		{
-			return Lend(endpoint, slot, session, static (open, _) => open.DisposeAsync());
+			return Lend(endpoint, request, slot, session, static (open, _) => open.DisposeAsync());
 		}
 
 		_pool.Opened();
-		return Lend(new PooledEndpoint(key, endpoint, slot, session));
+		return Lend(new PooledEndpoint(key, endpoint, slot, session), request);
 	}
 
 	/// <summary>Closes the idle connections of the pool. A lease that is disposed afterwards closes its connection.</summary>
 	/// <returns>A task that ends when the idle connections are closed. It does not throw.</returns>
 	public ValueTask DisposeAsync() => _pool.DisposeAsync();
 
-	private DeviceEndpointLease Lend(PooledEndpoint pooled) =>
-		Lend(pooled.Endpoint, pooled.Slot, pooled.Session, (_, reusable) => _pool.ReturnAsync(pooled, reusable));
+	private DeviceEndpointLease Lend(PooledEndpoint pooled, DeviceEndpointRequest request) =>
+		Lend(pooled.Endpoint, request, pooled.Slot, pooled.Session, (_, reusable) => _pool.ReturnAsync(pooled, reusable));
 
 	// The lease of one caller over an open connection, counted while the caller holds it.
-	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
+	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
 	{
 		string deviceType = endpoint.DeviceType;
 		_telemetry.LeaseHeld(deviceType);
@@ -293,7 +305,11 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			},
 			() => OnLeaseLost(deviceType),
 			_options.RedactCommandOutput,
-			slot.LostToken);
+			slot.LostToken)
+		{
+			TargetActor = request.Target.Actor,
+			TelemetryName = request.Descriptor.EffectiveTelemetryName,
+		};
 	}
 
 	// As for a command-line call that never uses the pool: when idle connections hold slots of the key, a claim without waiting comes first, and they are closed only when it is refused.
@@ -375,7 +391,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 	// As for a command-line connect: every attempt is asked of the guards first, and it is repeated after a transient failure when the retry policy allows more than one.
 	private Task<EndpointSession> ConnectAsync(
-		DeviceOperationContext context, ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceCredentials credentials, string? keyPath, string fingerprint, DeviceLease slot, CancellationToken cancellationToken)
+		DeviceOperationContext context, ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceCredentials credentials, string? keyPath, string fingerprint, DeviceLease slot, NetTillerOperationScope? scope, CancellationToken cancellationToken)
 	{
 		Func<CancellationToken, Task<EndpointSession>> attempt = token => ConnectOnceAsync(endpoint, request, credentials, keyPath, slot, token);
 		if (_connectionGuards is { } guards)
@@ -392,7 +408,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 
 		return _connectRetry.MaxAttempts <= 1
 			? attempt(cancellationToken)
-			: ConnectRetryLoop.RunAsync(_connectRetry, _timeProvider, attempt, ConnectRetryLoop.CreateObserver(_connectRetry, _telemetry, endpoint.DeviceType, span: null, _logger, cancellationToken), cancellationToken);
+			: ConnectRetryLoop.RunAsync(_connectRetry, _timeProvider, attempt, ConnectRetryLoop.CreateObserver(_connectRetry, _telemetry, endpoint.DeviceType, scope?.Activity, _logger, cancellationToken), cancellationToken);
 	}
 
 	// One attempt. What it opened is closed again when it fails.

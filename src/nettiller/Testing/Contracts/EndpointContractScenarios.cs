@@ -1,0 +1,140 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.NetTiller.Testing.Contracts;
+
+/// <summary>
+/// The contract of the operation runner over an endpoint protocol: leases, pools, guards, governance, audit, telemetry, failures, probes and cancellation. A test project runs the scenarios against the real runner with the client of
+/// one protocol.
+/// </summary>
+[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+public static partial class EndpointContractScenarios
+{
+	private const string PLANNED = "planned-fake";
+
+	// The longest any one call of a scenario may take; the harness waits at most a second for a slot.
+	private static readonly TimeSpan _bound = TimeSpan.FromSeconds(10);
+
+	/// <summary>Gets the scenarios.</summary>
+	public static IReadOnlyList<ContractScenario<IEndpointContractHarness>> All { get; } =
+	[
+		new("Open_OnAFreeDevice_TakesOneSlotOfItsGroup", "An open lease holds the one slot of its pool, so a second open of the same device is refused.", OpenTakesASlotAsync),
+		new("Open_WhenTheGroupIsFull_WaitsThenFailsWithDeviceBusy", "A call that finds no slot waits for it and then fails as busy, before anything is connected.", FullGroupAsync),
+		new("Dispose_ReleasesTheSlot_AndNeverThrows", "Disposing a lease gives the slot back, and disposing it again does nothing.", DisposeReleasesAsync),
+		new("LostLease_CancelsInFlightOperations", "An operation on a lease that is lost ends at once with a connection error.", LostLeaseAsync),
+		new("TwoProtocolsOfOneDevice_DoNotShareACapacity_UnlessTheGroupSaysSo", "Pools of different groups do not limit each other, and the session group is shared.", GroupsAsync),
+		new("Reuse_ReusesTheConnection_ForTheSameCredential", "A request that allows reuse takes the connection that the same credentials left.", ReuseAsync),
+		new("Reuse_NeverForAnotherCredential", "A connection is never handed to a call with other credentials.", ReuseOtherCredentialAsync),
+		new("ConnectionGuard_Refusal_StopsBeforeAnyByteIsSent", "A guard that refuses keeps the call from connecting.", GuardRefusesAsync),
+		new("PolicyDeny_StopsBeforeAnyByteIsSent", "A command policy that denies refuses the operation before anything is sent, and the refusal is audited.", PolicyDeniesAsync),
+		new("ApprovalRequired_WithoutAHook_IsRefused", "An operation that needs an approval is refused when nothing can give one.", ApprovalWithoutHookAsync),
+		new("ApprovalRequired_WithAHookThatApproves_Proceeds", "An operation that needs an approval runs when a hook approves it.", ApprovalWithHookAsync),
+		new("WriteGate_Deny_StopsBeforeAnyByteIsSent", "A write gate that denies refuses the operation before anything is sent.", GateDeniesAsync),
+		new("WriteGate_IsAskedOncePerOperation_WithAllIntents", "The write gate is asked once, with every intent of the operation.", GateOnceAsync),
+		new("DryRun_ReturnsPlannedText_AndTouchesNothing", "A dry run returns the planned text, runs no work and sends nothing.", DryRunAsync),
+		new("ReadOperation_IsPolicyChecked_OnItsSummary", "A read is judged by the command policy on its summary.", ReadPolicyAsync),
+		new("Audit_RecordsStartedThenSucceeded_WithTheOperationName", "A fail-closed host records that an operation started and then how it ended, with its name, access and protocol.", AuditRecordsAsync),
+		new("Audit_FailClosed_RefusesWhenTheSinkFails", "A fail-closed host refuses an operation that it cannot record, before anything is sent.", AuditFailClosedAsync),
+		new("Audit_NeverContainsPayloadOrSecrets", "No audit event holds a credential or a result.", AuditSecretsAsync),
+		new("Span_HasTheCatalogAttributes_AndOnlyTheirClosedValues", "An operation has one span with the attributes of the catalog and no other.", SpanAsync),
+		new("Metrics_UseOnlyCatalogTags", "The measurements of an operation carry only the tags of the catalog.", MetricsAsync),
+		new("Operation_FeedsHealthCounters", "An operation counts in the health of the host.", HealthAsync),
+		new("Failure_Classification_MatchesTheKindsOfTheException", "A failure of the work reaches the caller as it is and is audited with its kind.", FailureKindAsync),
+		new("FailureAfterTheFirstWriteByte_HasUnknownImpact", "A failure after a write was sent says that the state of the device is not known.", UnknownImpactAsync),
+		new("AuthorizationDenied_DoesNotCountTowardLockout", "A refusal for lack of rights is not reported to the guards as an authentication failure.", AuthorizationAsync),
+		new("Probe_FailOpenOnLeaseStoreFailure_ReturnsResult", "A probe connects although the lease store fails.", ProbeAsync),
+		new("Cancel_DuringWork_ReturnsWithinTheBound", "A cancelled operation ends at once, is audited and gives its slot back.", CancelAsync),
+	];
+
+	/// <summary>Finds a scenario by its name.</summary>
+	/// <param name="name">The name.</param>
+	/// <returns>The scenario.</returns>
+	/// <exception cref="ArgumentException">There is no scenario of that name.</exception>
+	public static ContractScenario<IEndpointContractHarness> Find(string name)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+		return All.FirstOrDefault(scenario => string.Equals(scenario.Name, name, StringComparison.Ordinal))
+			?? throw new ArgumentException($"There is no endpoint contract scenario named '{name}'.", nameof(name));
+	}
+
+	// A host of its own for every call of a scenario, so that the spans and leases of one run are not mistaken for those of another.
+	private static string NewHost() => $"dev-{Guid.NewGuid():N}";
+
+	private static Task<DeviceEndpointLease> OpenAsync(IEndpointContractHarness harness, DeviceEndpointRequest request, CancellationToken cancellationToken) =>
+		ContractCheck.CompletesWithinAsync(harness.Runner.OpenEndpointAsync(request, cancellationToken).AsTask(), _bound, "The open", cancellationToken);
+
+	// Opens and closes at once, for a call that is expected to end either way.
+	private static async Task OpenAndCloseAsync(IDeviceOperationRunner runner, DeviceEndpointRequest request, CancellationToken cancellationToken)
+	{
+		DeviceEndpointLease lease = await runner.OpenEndpointAsync(request, cancellationToken).ConfigureAwait(false);
+		await lease.DisposeAsync().ConfigureAwait(false);
+	}
+
+	private static async Task RefusedAsBusyAsync(IEndpointContractHarness harness, DeviceEndpointRequest request, string subject, CancellationToken cancellationToken) =>
+		_ = await ContractCheck.ThrowsWithinAsync<DeviceBusyException>(() => OpenAndCloseAsync(harness.Runner, request, cancellationToken), _bound, subject, cancellationToken).ConfigureAwait(false);
+
+	private static Task<DeviceOperationOutcome<string>> RunAsync(
+		IEndpointContractHarness harness, IDeviceOperationRunner runner, DeviceOperationSpec spec, CancellationToken cancellationToken, DeviceEndpointRequest? request = null) =>
+		ContractCheck.CompletesWithinAsync(
+			runner.RunAsync(request ?? harness.NewRequest(NewHost()), spec, spec.Access == DeviceOperationAccess.Read ? harness.ReadWork : harness.WriteWork, cancellationToken).AsTask(), _bound, "The operation", cancellationToken);
+
+	// The operation is refused as unsupported and the device saw no byte.
+	private static async Task RefusedBeforeAnyByteAsync(IEndpointContractHarness harness, IDeviceOperationRunner runner, DeviceOperationSpec spec, CancellationToken cancellationToken)
+	{
+		_ = await ContractCheck.ThrowsAsync<DeviceUnsupportedException>(() => RunAsync(harness, runner, spec, cancellationToken), "The refused operation").ConfigureAwait(false);
+		ContractCheck.Equal(0L, harness.Device.BytesReceived, "The bytes the device received for a refused operation");
+	}
+
+	private static List<AuditEvent> EventsOf(IEndpointContractHarness harness, DeviceOperationSpec spec) =>
+		[.. harness.Sinks.AuditEvents.Where(auditEvent => string.Equals(auditEvent.OperationName, spec.Name, StringComparison.Ordinal))];
+
+	private static async Task GuardRefusesAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)
+	{
+		harness.Sinks.GuardVerdict = RecordingVerdict.Deny;
+
+		await RefusedAsBusyAsync(harness, harness.NewRequest(NewHost()), "The open that a guard refuses", cancellationToken).ConfigureAwait(false);
+
+		ContractCheck.Equal(0, harness.Device.ConnectionsOpened, "The connections opened after a refusal");
+		ContractCheck.Equal(0L, harness.Device.BytesReceived, "The bytes sent after a refusal");
+	}
+
+	private static async Task ProbeAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)
+	{
+		ContractCheck.Requires(harness.Capabilities.CanFailLeaseStore, "The harness cannot make the lease store fail.");
+		harness.FailLeaseStore();
+		DeviceEndpointRequest request = harness.NewRequest(NewHost());
+
+		DeviceProbeResult result = await ContractCheck.CompletesWithinAsync(harness.Runner.ProbeAsync(request, cancellationToken).AsTask(), _bound, "The probe", cancellationToken).ConfigureAwait(false);
+
+		ContractCheck.True(result.Connected, "The probe did not connect although it goes on when the lease store fails.");
+		ContractCheck.Equal(request.Descriptor.Key, result.Protocol, "The protocol of the probe result");
+		ContractCheck.True(harness.Sinks.GuardCalls.Count > 0, "The connection guard was not asked about the probe.");
+	}
+
+	private static async Task CancelAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		DeviceEndpointRequest request = harness.NewRequest(NewHost());
+		Task running = harness.Runner.RunAsync<string>(
+			request,
+			harness.ReadSpec,
+			async (_, token) =>
+			{
+				started.SetResult();
+				await Task.Delay(Timeout.InfiniteTimeSpan, token).ConfigureAwait(false);
+				return string.Empty;
+			},
+			cancel.Token).AsTask();
+		await ContractCheck.CompletesWithinAsync(started.Task, _bound, "The start of the work", cancellationToken).ConfigureAwait(false);
+
+		await cancel.CancelAsync().ConfigureAwait(false);
+
+		_ = await ContractCheck.ThrowsWithinAsync<OperationCanceledException>(() => running, _bound, "The cancelled operation", cancellationToken).ConfigureAwait(false);
+		ContractCheck.True(EventsOf(harness, harness.ReadSpec).Exists(static auditEvent => auditEvent.Outcome == AuditOutcome.Failed), "The cancelled operation was not audited as failed.");
+		await OpenAndCloseAsync(harness.Runner, request, cancellationToken).ConfigureAwait(false);
+	}
+}
