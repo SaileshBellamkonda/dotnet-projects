@@ -52,6 +52,7 @@ internal sealed partial class MockSession : MockComObject
 
 	internal void Show(SapGuiMockScreen screen)
 	{
+		CloseMenu();
 		if (screen.IsPopup)
 		{
 			_popups.Add(screen);

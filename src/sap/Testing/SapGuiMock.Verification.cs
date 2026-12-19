@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text;
+using GoldBull.Sap.GuiScripting.Testing.Internal;
 
 namespace GoldBull.Sap.GuiScripting.Testing;
 
@@ -55,7 +56,25 @@ public sealed partial class SapGuiMock
 			message.AppendLine().Append("  ").Append(actual);
 		}
 
-		throw new SapGuiMockException(message.ToString());
+		throw Failure(message.ToString());
+	}
+
+	// With failure capture on, a failure of the mock also says what its sessions showed.
+	internal SapGuiMockException Failure(string message)
+	{
+		if (!_capture.Enabled || !_capture.IncludeScreenDetails)
+		{
+			return new SapGuiMockException(message);
+		}
+
+		StringBuilder text = new(message);
+		foreach (MockSession session in Application.Connections.SelectMany(static connection => connection.Sessions))
+		{
+			text.AppendLine();
+			session.Describe(text, _capture.IncludeFieldValues);
+		}
+
+		return new SapGuiMockException(text.ToString());
 	}
 
 	internal void Record(SapGuiMockAction action) => _actions.Add(action);

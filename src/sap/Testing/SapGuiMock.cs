@@ -39,6 +39,7 @@ public sealed partial class SapGuiMock : IDisposable
 	private readonly Dictionary<string, SapGuiMockScreen> _screens = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, SapGuiMockScreen> _transactions = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, SapGuiMockUser> _users = new(StringComparer.OrdinalIgnoreCase);
+	private readonly SapGuiFailureCaptureOptions _capture;
 	private ISapGuiApplication? _application;
 
 	/// <summary>
@@ -56,6 +57,7 @@ public sealed partial class SapGuiMock : IDisposable
 			PollInterval = TimeSpan.FromMilliseconds(10),
 		};
 		configure?.Invoke(options);
+		_capture = options.FailureCapture;
 
 		Application = new MockApplication(this);
 		Connector = new SapGuiScriptingConnector(new MockComDispatcher(), new MockRotAccessor(Application), Options.Create(options));
@@ -88,6 +90,10 @@ public sealed partial class SapGuiMock : IDisposable
 	/// <value>The text SAP GUI would report, or <see langword="null"/> to open connections.</value>
 	public string? ConnectionError { get; set; }
 
+	/// <summary>Gets or sets the user that every new connection signs on without a logon screen, as single sign-on does.</summary>
+	/// <value>A user name, or <see langword="null"/> to show the logon screen. <see cref="OpenSession"/> is not affected.</value>
+	public string? SingleSignOnUser { get; set; }
+
 	/// <summary>Gets the connector to give to the code under test.</summary>
 	/// <value>The library's connector, attached to the mock.</value>
 	public ISapGuiConnector Connector { get; }
@@ -101,6 +107,8 @@ public sealed partial class SapGuiMock : IDisposable
 	public SapGuiMockScreen Home { get; }
 
 	internal MockApplication Application { get; }
+
+	internal bool IsOpeningSession { get; private set; }
 
 	/// <summary>Adds a user. Once a mock has users, only they can log on.</summary>
 	/// <param name="userName">The user name.</param>
@@ -174,7 +182,17 @@ public sealed partial class SapGuiMock : IDisposable
 		ArgumentException.ThrowIfNullOrWhiteSpace(client);
 
 		_application ??= Connector.Connect();
-		ISapGuiConnection connection = _application.OpenConnection("mock");
+		ISapGuiConnection connection;
+		IsOpeningSession = true;
+		try
+		{
+			connection = _application.OpenConnection("mock");
+		}
+		finally
+		{
+			IsOpeningSession = false;
+		}
+
 		Application.Connections[^1].Sessions[0].SignIn(userName, client, "EN");
 		return connection.Sessions[0];
 	}

@@ -27,17 +27,34 @@ internal sealed class MockNode(MockSession session, SapGuiMockScreen screen, int
 		"ContainerType" => screen.ChildrenOf(element.Id).Any(),
 		"Children" => new MockCollection([.. Children()]),
 		"SelectedTab" when element.Type == SapGuiComponentType.TabStrip => Children().FirstOrDefault(static child => child.IsSelected) ?? Children().FirstOrDefault(),
+		"CurrentContextMenu" => session.CurrentMenu(element, FullId),
 		_ => element.Get(Access(member, args)),
 	};
 
 	internal override void Set(string member, object? value) => element.Set(Access(member, []), value);
 
-	internal override object? Call(string member, object?[] args) => member switch
+	internal override object? Call(string member, object?[] args)
 	{
-		"SetFocus" or "Visualize" => null,
-		"FindById" => session.Resolve($"{FullId}/{Text(args[0])}"),
-		_ => element.Call(Access(member, args)),
-	};
+		switch (member)
+		{
+			case "Visualize":
+				return null;
+			case "SetFocus":
+				session.Focus(element, screen, FullId);
+				return null;
+			case "FindById":
+				return session.Resolve($"{FullId}/{Text(args[0])}");
+			case "ShowContextMenu" or "ContextMenu" or "DefaultContextMenu" or "NodeContextMenu" or "ItemContextMenu":
+				element.CheckContextMenu(Access(member, args));
+				session.OpenMenu(element, FullId);
+				return null;
+			case "SelectContextMenuItem" or "SelectContextMenuItemByText" when session.HoldsMenu(element, FullId):
+				session.SelectMenuItem(screen, member, Text(args[0]));
+				return null;
+			default:
+				return element.Call(Access(member, args));
+		}
+	}
 
 	private bool IsSelected => element.IsSelected;
 

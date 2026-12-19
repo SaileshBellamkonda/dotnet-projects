@@ -88,6 +88,30 @@ of the user decides the result:
 
 `sap.ConnectionError` makes opening a connection fail.
 
+## Value help, context menus and single sign-on
+
+```csharp
+// F4 on the field opens a hit list; choosing a row writes its first column into the field.
+screen.TextField("usr/ctxtPRINTER").ValueHelp("NAME", "TEXT").AddRow("LP01", "Printer 1");
+
+// Selecting an entry records SapGuiMockAction.Select(controlId, functionCode).
+screen.TextField("usr/ctxtMATNR").AddContextMenuItem("OPT", "Options");
+
+// New connections are signed on without a logon screen.
+sap.SingleSignOnUser = "JSMITH";
+```
+
+`AddSapGuiMock` also serves `ISapGuiAsyncConnector`, when the application registers it with `AddSapGuiScripting`.
+
+## Failure capture
+
+With failure capture enabled, exceptions of the library carry a screen capture as they do in production, and the
+failures of the mock itself (`Verify` and strict behaviour) list the open screens in their message:
+
+```csharp
+using SapGuiMock sap = new(configure: options => options.FailureCapture.Enabled = true);
+```
+
 ## Releases and timeouts
 
 The mock reports SAP GUI 8.00. Set `sap.Version` to test the behaviour on another release. Waits time out after one

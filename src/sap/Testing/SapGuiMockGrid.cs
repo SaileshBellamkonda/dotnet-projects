@@ -52,6 +52,8 @@ public sealed partial class SapGuiMockGrid : SapGuiMockElement
 
 	private int FirstVisibleRow { get; set; }
 
+	internal string FirstColumn => _columns[0];
+
 	/// <summary>Adds a row.</summary>
 	/// <param name="values">One value per column; missing values are empty.</param>
 	/// <returns>This grid.</returns>
@@ -113,6 +115,12 @@ public sealed partial class SapGuiMockGrid : SapGuiMockElement
 		}
 
 		return this;
+	}
+
+	internal void ResetSelection()
+	{
+		_selected = [];
+		(CurrentRow, CurrentColumn) = (-1, string.Empty);
 	}
 
 	private int IndexOf(string column)

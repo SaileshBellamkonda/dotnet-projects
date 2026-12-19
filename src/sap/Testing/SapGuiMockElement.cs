@@ -62,12 +62,56 @@ public class SapGuiMockElement
 	/// <value>The position.</value>
 	public int CaretPosition { get; set; }
 
+	/// <summary>Gets the list of hits that F4 opens on this field.</summary>
+	/// <value>The grid that <see cref="ValueHelp"/> returned, or <see langword="null"/> when the field has no value help.</value>
+	public SapGuiMockGrid? HitList { get; private set; }
+
+	internal List<SapGuiContextMenuItem> ContextMenu { get; } = [];
+
 	internal string? SubType { get; init; }
 
 	// Character position, which FindByLabel reads.
 	internal int Row { get; set; }
 
 	internal int Column { get; set; }
+
+	/// <summary>
+	/// Adds an entry to the context menu of the control. Selecting it records <see cref="SapGuiMockAction.Select"/> with the function code.
+	/// </summary>
+	/// <param name="functionCode">The function code.</param>
+	/// <param name="text">The text of the entry.</param>
+	/// <returns>This control.</returns>
+	public SapGuiMockElement AddContextMenuItem(string functionCode, string text)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(functionCode);
+		ArgumentNullException.ThrowIfNull(text);
+
+		ContextMenu.Add(new SapGuiContextMenuItem(functionCode, text, []));
+		return this;
+	}
+
+	/// <summary>
+	/// Gives the field a value help: F4 opens a popup with a grid, and choosing a row there writes its first column into the field.
+	/// </summary>
+	/// <param name="columns">The technical column names of the hit list.</param>
+	/// <returns>The hit list; add its rows with <see cref="SapGuiMockGrid.AddRow"/>.</returns>
+	public SapGuiMockGrid ValueHelp(params string[] columns)
+	{
+		ArgumentNullException.ThrowIfNull(columns);
+		ArgumentOutOfRangeException.ThrowIfZero(columns.Length, nameof(columns));
+
+		HitList = new SapGuiMockGrid("usr/cntlCUSTOM_CONTAINER/shellcont/shell", columns);
+		return HitList;
+	}
+
+	// Raises for a way of opening a menu that the control does not have.
+	internal virtual void CheckContextMenu(MockElementCall call)
+	{
+		if (call.Member is "NodeContextMenu" or "ItemContextMenu")
+		{
+			throw call.Unsupported();
+		}
+	}
 
 	internal virtual object? Get(MockElementCall call) => call.Member switch
 	{
