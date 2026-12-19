@@ -31,6 +31,7 @@ internal sealed class FakeSessionHarness : IDisposable
 		Time = new SteppingTimeProvider();
 		Node = new FakeComNode("session")
 			.WithValue("Id", "/app/con[0]/ses[0]")
+			.WithValue("ActiveWindow", FakeComNode.Component("wnd[0]", SapGuiComponentType.MainWindow))
 			.WithGetter("Busy", _ => _busyPolls-- > 0)
 			.WithMethod("FindById", args => Components.GetValueOrDefault((string)args[0]!));
 		Context = new SapGuiContext(Dispatcher, Options, Time, logger ?? NullLogger.Instance);

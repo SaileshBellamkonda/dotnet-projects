@@ -18,6 +18,9 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 {
 	private const string MAIN_WINDOW_ID = "wnd[0]";
 	private const string STATUS_BAR_ID = "wnd[0]/sbar";
+
+	// The ABAP program behind SAP's system message popups.
+	private const string SYSTEM_MESSAGE_PROGRAM = "SAPMSDYP";
 	private const string USER_AREA_ID = "wnd[0]/usr";
 	private const string LOGON_CLIENT_ID = "wnd[0]/usr/txtRSYST-MANDT";
 	private const string LOGON_USER_ID = "wnd[0]/usr/txtRSYST-BNAME";
@@ -148,6 +151,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		SapGuiLog.TransactionStarted(Context.Logger, code);
 		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.START_TRANSACTION, code);
 		WaitReady();
+		ThrowIfSystemMessage();
 	}
 
 	/// <inheritdoc />
@@ -168,6 +172,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		SapGuiLog.CommandSent(Context.Logger);
 		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.SEND_COMMAND, command);
 		WaitReady();
+		ThrowIfSystemMessage();
 	}
 
 	/// <inheritdoc />
@@ -515,6 +520,23 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		{
 			throw new SapGuiLogonException("Logon stopped because the user is already logged on to the system.");
 		}
+	}
+
+	private void ThrowIfSystemMessage()
+	{
+		ISapGuiPopup? popup = GetPopup();
+		if (popup is null || !string.Equals(Info.Program, SYSTEM_MESSAGE_PROGRAM, StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		string title = popup.Title;
+		string text = popup.Message;
+		throw new SapGuiPopupException($"SAP answered with a message popup: {text}")
+		{
+			Title = title,
+			PopupMessage = text,
+		};
 	}
 
 	private static SapGuiVKey ToVKey(SapGuiCommand command) => command switch

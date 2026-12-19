@@ -17,6 +17,7 @@ internal sealed class SapGuiPopup : SapGuiWindow, ISapGuiPopup
 {
 	private const int MESSAGE_FIELD_COUNT = 4;
 	private static readonly string[] _buttonContainers = ["tbar[0]", "usr"];
+	private static readonly string[] _cancelButtons = ["usr/btnSPOP-OPTION_CAN", "usr/btnSPOP-OPTION2"];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SapGuiPopup"/> class.
@@ -46,7 +47,38 @@ internal sealed class SapGuiPopup : SapGuiWindow, ISapGuiPopup
 	public void Confirm() => SendVKey(SapGuiVKey.Enter);
 
 	/// <inheritdoc />
-	public void Cancel() => SendVKey(SapGuiVKey.F12);
+	public void Cancel()
+	{
+		if (IsVKeyAllowed(SapGuiVKey.F12))
+		{
+			SendVKey(SapGuiVKey.F12);
+			return;
+		}
+
+		// SAP's standard confirmation dialog does not allow F12; its buttons have fixed IDs in every language.
+		foreach (string path in _cancelButtons)
+		{
+			object? button = Dispatcher.Invoke(ComObject, SapGuiMembers.FIND_BY_ID, path, false);
+			if (button is null)
+			{
+				continue;
+			}
+
+			try
+			{
+				Dispatcher.Invoke(button, SapGuiMembers.PRESS);
+			}
+			finally
+			{
+				Dispatcher.Release(button);
+			}
+
+			WaitReady();
+			return;
+		}
+
+		throw new SapGuiException($"The popup cannot be cancelled; its buttons are: {string.Join(", ", ButtonTexts)}.") { MemberName = SapGuiMembers.SEND_V_KEY };
+	}
 
 	/// <inheritdoc />
 	public void PressButton(string text)
