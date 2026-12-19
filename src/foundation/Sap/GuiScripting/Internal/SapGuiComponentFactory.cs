@@ -66,15 +66,15 @@ internal static class SapGuiComponentFactory
 	}
 
 	/// <summary>
-	/// Gets the COM type names that a label lookup tries for a typed interface.
+	/// Gets the component types that a label lookup returns for a typed interface.
 	/// </summary>
 	/// <param name="componentInterface">The interface that the caller asked for.</param>
-	/// <returns>The COM type names in the order they are tried; empty for an interface that has no label-addressed input.</returns>
-	internal static IReadOnlyList<string> GetLabelLookupTypeNames(Type componentInterface)
+	/// <returns>The component types; empty for an interface that has no label-addressed input.</returns>
+	internal static IReadOnlyList<SapGuiComponentType> GetLabelLookupTypes(Type componentInterface)
 	{
 		ArgumentNullException.ThrowIfNull(componentInterface);
 
-		string[] textFields = ["GuiTextField", "GuiCTextField", "GuiPasswordField"];
+		SapGuiComponentType[] textFields = [SapGuiComponentType.TextField, SapGuiComponentType.CTextField, SapGuiComponentType.PasswordField];
 		if (componentInterface == typeof(ISapGuiTextField))
 		{
 			return textFields;
@@ -82,22 +82,22 @@ internal static class SapGuiComponentFactory
 
 		if (componentInterface == typeof(ISapGuiComponent))
 		{
-			return [.. textFields, "GuiComboBox", "GuiCheckBox", "GuiRadioButton"];
+			return [.. textFields, SapGuiComponentType.ComboBox, SapGuiComponentType.CheckBox, SapGuiComponentType.RadioButton];
 		}
 
 		if (componentInterface == typeof(ISapGuiComboBox))
 		{
-			return ["GuiComboBox"];
+			return [SapGuiComponentType.ComboBox];
 		}
 
 		if (componentInterface == typeof(ISapGuiCheckBox))
 		{
-			return ["GuiCheckBox"];
+			return [SapGuiComponentType.CheckBox];
 		}
 
 		if (componentInterface == typeof(ISapGuiRadioButton))
 		{
-			return ["GuiRadioButton"];
+			return [SapGuiComponentType.RadioButton];
 		}
 
 		return [];

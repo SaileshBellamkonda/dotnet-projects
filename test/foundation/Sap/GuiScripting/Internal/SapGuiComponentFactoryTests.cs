@@ -135,26 +135,26 @@ public sealed class SapGuiComponentFactoryTests
 	/// Verifies that a text field lookup by label tries the three text-field types in order.
 	/// </summary>
 	[Fact]
-	public void GetLabelLookupTypeNames_TextField_TriesTheTextFieldTypes()
+	public void GetLabelLookupTypes_TextField_AreTheTextFieldTypes()
 	{
 		// Act
-		IReadOnlyList<string> names = SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(ISapGuiTextField));
+		IReadOnlyList<SapGuiComponentType> types = SapGuiComponentFactory.GetLabelLookupTypes(typeof(ISapGuiTextField));
 
 		// Assert
-		Assert.Equal(["GuiTextField", "GuiCTextField", "GuiPasswordField"], names);
+		Assert.Equal([SapGuiComponentType.TextField, SapGuiComponentType.CTextField, SapGuiComponentType.PasswordField], types);
 	}
 
 	/// <summary>
-	/// Verifies the label lookup type names of the other interfaces.
+	/// Verifies the label lookup types of the other interfaces.
 	/// </summary>
 	[Fact]
-	public void GetLabelLookupTypeNames_OtherInterfaces()
+	public void GetLabelLookupTypes_OtherInterfaces()
 	{
 		// Act & Assert
-		Assert.Equal(["GuiComboBox"], SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(ISapGuiComboBox)));
-		Assert.Equal(["GuiCheckBox"], SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(ISapGuiCheckBox)));
-		Assert.Equal(["GuiRadioButton"], SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(ISapGuiRadioButton)));
-		Assert.Equal(6, SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(ISapGuiComponent)).Count);
-		Assert.Empty(SapGuiComponentFactory.GetLabelLookupTypeNames(typeof(ISapGuiButton)));
+		Assert.Equal([SapGuiComponentType.ComboBox], SapGuiComponentFactory.GetLabelLookupTypes(typeof(ISapGuiComboBox)));
+		Assert.Equal([SapGuiComponentType.CheckBox], SapGuiComponentFactory.GetLabelLookupTypes(typeof(ISapGuiCheckBox)));
+		Assert.Equal([SapGuiComponentType.RadioButton], SapGuiComponentFactory.GetLabelLookupTypes(typeof(ISapGuiRadioButton)));
+		Assert.Equal(6, SapGuiComponentFactory.GetLabelLookupTypes(typeof(ISapGuiComponent)).Count);
+		Assert.Empty(SapGuiComponentFactory.GetLabelLookupTypes(typeof(ISapGuiButton)));
 	}
 }
