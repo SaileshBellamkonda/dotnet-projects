@@ -259,8 +259,8 @@ host, device name or user is part of a name or of the header.
 
 #### Schema 2: sessions of typed messages
 
-The kind `rpc` and the two fields below are experimental (`GBNP0003`): no protocol package records such a session yet,
-and the format may change in a minor release. Command-line sessions are still written in schema 1, unchanged.
+The kind `rpc` and the two fields below are experimental (`GBNP0003`): no protocol package ships yet, and the format may
+change in a minor release. Command-line sessions are still written in schema 1, unchanged.
 
 | Field of an event | `TranscriptEntry` member | Form |
 |---|---|---|
@@ -279,6 +279,29 @@ A writer cuts a correlation to 128 characters, replaces its control characters a
 leaves out an operation name of another form. The `TextWriter` of `DeviceConnectionOptions.TranscriptWriter` puts
 `[operation correlation]` in front of such a message and a line break after it. A reader of an earlier version refuses a
 schema 2 file as an unsupported schema.
+
+**What the runner records.** When a transcript sink is registered, or `SessionLogDirectory` is set, the
+[device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) opens a `/2` transcript of kind `rpc` for
+each lease, and a connection test records nothing. The work of an operation records its messages through
+`DeviceOperationScope.Transcript`:
+
+```csharp
+await runner.RunAsync(request, spec, (scope, token) =>
+{
+    scope.Transcript.Record(TranscriptDirection.Write, new OperationPayload(PayloadFormat.Json, body), correlation: "1");
+    return ValueTask.FromResult(body);
+}, ct);
+```
+
+- **Envelope only.** Unless the descriptor of the protocol sets `PayloadRedaction`, the text of a message is
+  `[payload withheld: N bytes]`: the operation, the correlation, the direction and the length stay.
+- **Redaction.** With `PayloadRedaction`, the body goes through the payload redactor, and then the registered secrets of
+  the domain and of the call are masked ([section 9](09-security-model.md#9-security-model)). A redactor that fails
+  withholds the message.
+- **Errors.** `RecordError` writes the failure kind of one correlation, and a failure of the work writes its masked
+  description.
+- **Bounds and failure.** A message is cut at 1,048,576 characters. A transcript that cannot be opened or written fails
+  the call, and its lease is not reused.
 
 **Bounds.** A session writes at most `MaxFilesPerSession` files of at most `MaxFileBytes` bytes (4 files of 4 MiB by
 default, 16 MiB per session). An entry is never split between two files: when the next entry does not fit, the file is

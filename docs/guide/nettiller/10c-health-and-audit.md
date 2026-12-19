@@ -232,7 +232,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | Member | Type | Meaning |
 |---|---|---|
 | `Timestamp` | `DateTimeOffset` | The UTC time the operation started, from the `TimeProvider` of the client |
-| `Kind` | `DeviceOperationKind` | The client member that was called (`SendCommand`, `SendCommands`, `SendConfig`, `GetConfig`, `TransferFile`, `TestConnection`, `Execute`, `DetectDeviceType`, `Open`) |
+| `Kind` | `DeviceOperationKind` | The client member that was called (`SendCommand`, `SendCommands`, `SendConfig`, `GetConfig`, `TransferFile`, `TestConnection`, `Execute`, `DetectDeviceType`, `Open`), or `Management` for a typed operation |
 | `Host`, `Port` | `string`, `int` | The resolved endpoint the connection used |
 | `DeviceType` | `string` | The resolved device type |
 | `Identity` | `string` | The device key of the target when it has one, otherwise `host:port` |
@@ -246,12 +246,14 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | `Actor` | `string?` | The `OperationActor.Id` of the call, `null` for an anonymous caller; asserted by the caller and not verified, and the roles are not recorded ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)) |
 | `ReasonCode` | `string?` | Set only on a `Denied` event: the reason code of the first refusal of the call (`policy.denied`, `approval.timeout`, `gate.failed`, ...); `null` on every other event |
 | `Duration` | `TimeSpan` | From `Timestamp` to the end of the operation; zero on a `Started` event |
+| `Protocol`, `OperationName` | `string?` | The protocol key and the operation name of a typed operation of the device operation runner (experimental, `GBNP0003`); `null` for a command-line call |
+| `Access` | `DeviceOperationAccess?` | The access that a typed operation declared; `null` for a command-line call |
 
 - **No free text, by construction.** The event has no member that can hold a command, an output, a configuration line, the
   message of an exception or a secret. Its members are a time, enumerations, three numbers (the port, the count of lines and the
   sequence), one flag (`IsDryRun`), a duration, the five strings that name the device and the route to it (`Host`, `DeviceType`, `Identity`,
-  `CredentialDomain`, `TransportName`; they come from the target of the call and the configuration, never from the device), and two
-  strings that a grammar bounds: the `Actor`, the one text that a caller supplies, which is validated when the actor is created (1 to
+  `CredentialDomain`, `TransportName`; they come from the target of the call and the configuration, never from the device), and the
+  strings that a grammar bounds: the `Protocol` and `OperationName` of a typed operation, the `Actor`, the one text that a caller supplies, which is validated when the actor is created (1 to
   128 characters, no control, format or private-use character, no white space at either end), and the `ReasonCode`, which can only
   hold a reason code (lowercase letters and digits with single separators, at most 64 characters; a value outside the grammar is
   refused when it is set). A failure is its classification, never its message. So "no secrets" needs no filter and no scrubbing,
@@ -334,6 +336,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   (`Sequence` numbers the events of one container and has gaps; it is not a chain), the actor is asserted by the caller and never
   verified, and the roles are not recorded. `AddHashChainedAudit` of `NetTiller.Governance.AuditChain` adds a sink that writes one
   record of a SHA-256 chain per event to a stream the host supplies, with a chain index of its own and no command text
+  (format `/2` for typed operations)
   ([section 4.19](04h-governance-packages.md#419-the-hash-chained-audit)). The chain has no signature and no key, so records cut off the end, or an edit with
   the rest chained again, show only against a head that the host keeps elsewhere; a destination takes one writer, and an event that
   the sink drops leaves no trace in the file. Approving or refusing an operation is the job of an approval hook, a

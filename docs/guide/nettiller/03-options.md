@@ -206,8 +206,8 @@ range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hour
 `PayloadRedactionOptions` is experimental (`GBNP0003`), and no protocol package uses it yet. It holds the names that
 `NameBasedPayloadRedactor` masks in the XML and JSON payloads of typed operations. A domain added with
 `AddNetTiller("NetTiller")` reads it from the `PayloadRedaction` subsection of its section, for example
-`NetTiller:PayloadRedaction:RedactedNames:0`. Code creates the redactor from these options and a `SecretMasker`;
-`AddNetTiller` does not register one.
+`NetTiller:PayloadRedaction:RedactedNames:0`. `AddNetTiller` registers a redactor with these options for each domain,
+which the device operation runner uses when no registered `IPayloadRedactor` handles the protocol.
 
 | Option | Default | Meaning |
 | --- | --- | --- |

@@ -257,6 +257,15 @@ to `durationTicks` except `previousHash`, which enters only as those 32 bytes: t
 strict UTF-8 (`null` has the length `0xFFFFFFFF`), numbers as 8 bytes big-endian, the flag as one byte. Enums are written by
 name, the timestamp in UTC round-trip form, the duration in ticks. The hash before the first record (the genesis) is 64 zeros.
 
+**Formats `/1` and `/2`.** The record above is of format `/1`. An event that has a `Protocol`, an `OperationName` or an
+`Access`, which only a [typed operation](04f-approval-actor-and-write-gate.md#typed-operations) has, is written in format
+`/2`: the members `protocol`, `operationName` and `access` follow `reasonCode`, all three present (`null` for one without
+a value), the hash covers them and the format tag is `GoldBull.NetTiller.AuditChain/2`. Every other record is written
+exactly as before. One chain can hold both formats, and the verifier reads both. A line does not name its format: the
+tag is inside the hash, so a record that gains or loses the three members does not verify. A verifier of
+3.0.0-alpha.3 or earlier reports a `/2` record as `Malformed`, so verify a chain with a package at least as new as the one
+that wrote it. A chain of either format holds hashes and no signature.
+
 **What a returned call means.** The record was appended and flushed. Waiting calls and the record being written are lost on a crash,
 and what a flush reaches is the stream's own matter. `MaxPendingRecords` bounds the calls that wait or write at once. An append that
 has started is finished even after the audit filter gave up on it (`SessionCloseTimeout`), so a `Started` record can exist for an

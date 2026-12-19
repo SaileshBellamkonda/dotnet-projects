@@ -101,9 +101,18 @@
   `GBNP0003`). `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
   [secret reference](01-standalone-use.md#secret-references). Every member, `Additional` included, is part of the
   credential fingerprint, so a pooled connection is never handed to a caller with other credentials. `ToString` shows
-  none of them. Core has a mask that covers every secret member, but no result passes through it yet, because no endpoint
-  protocol ships. A request whose credentials hold a kind of secret that the descriptor does not list in
+  none of them. The secrets of the domain and of the call are masked in the failure text and the recorded payloads of
+  typed operations. A token that a connect delegate obtains by itself, for example from a login request, is not known to
+  Core and is not masked. A request whose credentials hold a kind of secret that the descriptor does not list in
   `AcceptedSecrets` is refused.
+- **Payload redaction of typed operations.** 🧪 A transcript records the body of a message only when the descriptor of
+  the protocol sets `PayloadRedaction`; otherwise it records the envelope and the length of the body. The body passes a
+  redactor before it is written: the first registered `IPayloadRedactor` that handles the protocol, else
+  `NameBasedPayloadRedactor`, which masks the values under the names in
+  [`RedactedNames`](03-options.md#payload-redaction) and the registered secrets. Redaction by name is best effort. It does
+  not find a secret in a field whose name is not listed, or inside free text, unless that secret is registered. While
+  `RedactCommandOutput` is on, the runner refuses a protocol that does not set `PayloadRedaction`
+  (`DeviceUnsupportedException`). No protocol package ships yet.
 - **Config secrets and command output.** A running configuration contains secrets. The client returns redacted text
   (`RedactConfigSecrets`, on by default) plus the hash of the normalized unredacted text; the `Config/Get` step returns
   the same (normalize, hash, redact, scrub, cap). Command output is **not** redacted by default:

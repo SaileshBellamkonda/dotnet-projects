@@ -377,7 +377,8 @@ the features that do not exist.
   service on an authenticated connection), which the SSH library behind the package does not offer as a raw byte stream.
   It will arrive in a later release as a protocol-neutral channel contract, together with an SSH library that has one; the
   first NETCONF support is over TLS. The transcript format has an experimental revision for sessions of typed messages
-  (schema `/2`, kind `rpc`), but nothing in the library records or replays one yet
+  (schema `/2`, kind `rpc`), which the device operation runner records, but no protocol package uses it and nothing replays
+  one
   ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
 - **State sources carry a name only, and the seam is experimental.** `IStateSource` has `Name` and nothing else and no
   state records (facts, interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform
