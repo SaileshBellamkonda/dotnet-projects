@@ -67,4 +67,18 @@ public sealed class SapGuiScriptingOptions
 	/// Only <c>RPC_E_CALL_REJECTED</c> and <c>RPC_E_SERVERCALL_RETRYLATER</c> are retried, <see cref="PollInterval"/> apart.
 	/// </remarks>
 	public int CallRejectedRetryCount { get; set; } = 5;
+
+	/// <summary>
+	/// Gets or sets a value indicating whether windows that the library opens are minimized to the taskbar.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> to minimize the windows of new connections and of sessions that <see cref="ISapGuiSession.CreateSession"/> opens; otherwise,
+	/// <see langword="false"/>. The default is <see langword="false"/>.
+	/// </value>
+	/// <remarks>
+	/// <para>
+	/// SAP GUI has no headless mode: a minimized window still needs SAP Logon and an interactive Windows session. Scripting keeps working while the window is minimized.
+	/// </para>
+	/// </remarks>
+	public bool IconifyNewWindows { get; set; }
 }

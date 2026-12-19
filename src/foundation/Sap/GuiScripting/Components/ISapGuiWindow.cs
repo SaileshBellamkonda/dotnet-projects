@@ -46,6 +46,27 @@ public interface ISapGuiWindow : ISapGuiComponent
 	void Maximize();
 
 	/// <summary>
+	/// Gets a value indicating whether the window is minimized.
+	/// </summary>
+	/// <value><see langword="true"/> while the window is minimized to the taskbar; otherwise, <see langword="false"/>.</value>
+	bool IsIconified { get; }
+
+	/// <summary>
+	/// Minimizes the window to the taskbar.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// SAP GUI has no headless mode; this is the closest to it. Scripting keeps working while the window is minimized.
+	/// </para>
+	/// </remarks>
+	void Iconify();
+
+	/// <summary>
+	/// Restores a minimized window.
+	/// </summary>
+	void Restore();
+
+	/// <summary>
 	/// Closes the window.
 	/// </summary>
 	void Close();
@@ -55,5 +76,10 @@ public interface ISapGuiWindow : ISapGuiComponent
 	/// </summary>
 	/// <param name="format">The image format. The default is <see cref="SapGuiImageFormat.Png"/>.</param>
 	/// <returns>The encoded image bytes.</returns>
+	/// <remarks>
+	/// <para>
+	/// SAP GUI renders nothing for a minimized window, so the window is restored for the capture and minimized again.
+	/// </para>
+	/// </remarks>
 	byte[] HardCopy(SapGuiImageFormat format = SapGuiImageFormat.Png);
 }

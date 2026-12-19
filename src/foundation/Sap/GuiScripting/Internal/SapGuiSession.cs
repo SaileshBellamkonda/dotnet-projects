@@ -245,6 +245,11 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 			_owner?.Adopt(session);
 
 			session.WaitReady(timeout);
+			if (Context.Options.IconifyNewWindows)
+			{
+				session.MainWindow.Iconify();
+			}
+
 			return session;
 		}
 		finally
@@ -252,6 +257,42 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 			dispatcher.Release(connection);
 		}
 	}
+
+	/// <inheritdoc />
+	public void Logoff()
+	{
+		ThrowIfDisposed();
+		SapGuiLog.ConnectionClosing(Context.Logger);
+		InvokeOnConnection(SapGuiMembers.CLOSE_CONNECTION);
+	}
+
+	/// <inheritdoc />
+	public void Close()
+	{
+		ThrowIfDisposed();
+		SapGuiLog.SessionClosing(Context.Logger);
+		InvokeOnConnection(SapGuiMembers.CLOSE_SESSION, Id);
+	}
+
+	/// <inheritdoc />
+	public bool CanExecute(SapGuiCommand command)
+	{
+		SapGuiVKey key = ToVKey(command);
+		ThrowIfDisposed();
+
+		object window = Context.Dispatcher.GetProperty(ComObject, SapGuiMembers.ACTIVE_WINDOW) ?? throw new SapGuiException("The session has no active window.") { MemberName = SapGuiMembers.ACTIVE_WINDOW };
+		try
+		{
+			return SapGuiWindow.IsKeyAllowed(Context.Dispatcher, window, key);
+		}
+		finally
+		{
+			Context.Dispatcher.Release(window);
+		}
+	}
+
+	/// <inheritdoc />
+	public void Execute(SapGuiCommand command) => SendVKey(ToVKey(command));
 
 	/// <inheritdoc />
 	public void Logon(SapGuiLogonRequest request)
@@ -473,6 +514,36 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		if (action == SapGuiMultipleLogonAction.Fail)
 		{
 			throw new SapGuiLogonException("Logon stopped because the user is already logged on to the system.");
+		}
+	}
+
+	private static SapGuiVKey ToVKey(SapGuiCommand command) => command switch
+	{
+		SapGuiCommand.Save => SapGuiVKey.CtrlS,
+		SapGuiCommand.Back => SapGuiVKey.F3,
+		SapGuiCommand.Exit => SapGuiVKey.ShiftF3,
+		SapGuiCommand.Cancel => SapGuiVKey.F12,
+		SapGuiCommand.Print => SapGuiVKey.CtrlP,
+		SapGuiCommand.Find => SapGuiVKey.CtrlF,
+		SapGuiCommand.FindNext => SapGuiVKey.CtrlG,
+		SapGuiCommand.FirstPage => SapGuiVKey.CtrlPageUp,
+		SapGuiCommand.PreviousPage => SapGuiVKey.PageUp,
+		SapGuiCommand.NextPage => SapGuiVKey.PageDown,
+		SapGuiCommand.LastPage => SapGuiVKey.CtrlPageDown,
+		_ => throw new ArgumentOutOfRangeException(nameof(command), command, "The command is not defined."),
+	};
+
+	private void InvokeOnConnection(string member, params object?[] args)
+	{
+		IComDispatcher dispatcher = Context.Dispatcher;
+		object connection = dispatcher.GetProperty(ComObject, SapGuiMembers.PARENT) ?? throw new SapGuiException("The session has no connection.") { MemberName = SapGuiMembers.PARENT };
+		try
+		{
+			dispatcher.Invoke(connection, member, args);
+		}
+		finally
+		{
+			dispatcher.Release(connection);
 		}
 	}
 

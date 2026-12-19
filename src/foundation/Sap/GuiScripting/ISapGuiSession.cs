@@ -138,6 +138,25 @@ public interface ISapGuiSession : IDisposable
 	void PressCancel();
 
 	/// <summary>
+	/// Determines whether the active window currently allows a standard command.
+	/// </summary>
+	/// <param name="command">The command to test.</param>
+	/// <returns><see langword="true"/> when the command is allowed; otherwise, <see langword="false"/>.</returns>
+	bool CanExecute(SapGuiCommand command);
+
+	/// <summary>
+	/// Runs a standard toolbar command, such as find or next page, on the active window.
+	/// </summary>
+	/// <param name="command">The command to run.</param>
+	/// <remarks>
+	/// <para>
+	/// A command that the active screen does not allow raises a <see cref="SapGuiException"/>. Some commands open a popup, for example
+	/// <see cref="SapGuiCommand.Print"/> and <see cref="SapGuiCommand.Find"/>; see <see cref="GetPopup"/>.
+	/// </para>
+	/// </remarks>
+	void Execute(SapGuiCommand command);
+
+	/// <summary>
 	/// Raises an error when the status bar reports an error or an abort message.
 	/// </summary>
 	/// <remarks>
@@ -259,11 +278,32 @@ public interface ISapGuiSession : IDisposable
 	/// <param name="request">The credentials and options.</param>
 	/// <remarks>
 	/// <para>
-	/// The helper fills the logon fields, presses Enter, answers the multiple-logon dialog as <see cref="SapGuiLogonRequest.MultipleLogon"/> states, and then checks the status
-	/// bar. A failure raises a <see cref="SapGuiLogonException"/>. The password is never logged.
+	/// The helper fills the logon fields, presses Enter, answers the multiple-logon dialog as <see cref="SapGuiLogonRequest.MultipleLogon"/> states, then checks the status
+	/// bar and that the logon screen was left. A failure raises a <see cref="SapGuiLogonException"/>; this includes a system that asks for a new password. A popup that SAP
+	/// shows after a successful logon, such as a system message, stays open. The password is never logged.
 	/// </para>
 	/// </remarks>
 	void Logon(SapGuiLogonRequest request);
+
+	/// <summary>
+	/// Logs off from the SAP system: closes the connection of the session, and with it every session of that connection.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// SAP GUI asks for no confirmation and unsaved data is lost. The session and the other sessions of the connection must not be used afterwards.
+	/// </para>
+	/// </remarks>
+	void Logoff();
+
+	/// <summary>
+	/// Closes this session (window) and leaves the other sessions of the connection open.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Closing the only session of a connection logs off. Unsaved data of the session is lost. The session must not be used afterwards.
+	/// </para>
+	/// </remarks>
+	void Close();
 
 	/// <summary>
 	/// Returns a JSON description of a component and its children, for diagnostics.

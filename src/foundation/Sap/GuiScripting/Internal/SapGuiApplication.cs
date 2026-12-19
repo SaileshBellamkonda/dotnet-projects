@@ -125,7 +125,37 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 		ArgumentException.ThrowIfNullOrWhiteSpace(logonEntry);
 		ThrowIfDisposed();
 
-		object? connection = Context.Dispatcher.Invoke(ComObject, SapGuiMembers.OPEN_CONNECTION, logonEntry, true, false);
+		return Open(SapGuiMembers.OPEN_CONNECTION, logonEntry);
+	}
+
+	/// <inheritdoc />
+	public ISapGuiConnection OpenConnectionByConnectionString(string connectionString)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+		ThrowIfDisposed();
+
+		return Open(SapGuiMembers.OPEN_CONNECTION_BY_STRING, connectionString);
+	}
+
+	/// <inheritdoc />
+	public ISapGuiSession Logon(string logonEntry, SapGuiLogonRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return Logon(OpenConnection(logonEntry), request);
+	}
+
+	/// <inheritdoc />
+	public ISapGuiSession LogonByConnectionString(string connectionString, SapGuiLogonRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return Logon(OpenConnectionByConnectionString(connectionString), request);
+	}
+
+	private SapGuiConnection Open(string member, string target)
+	{
+		object? connection = Context.Dispatcher.Invoke(ComObject, member, target, true, false);
 		if (connection is null)
 		{
 			string errorText = Context.Dispatcher.GetString(ComObject, SapGuiMembers.CONNECTION_ERROR_TEXT);
@@ -135,6 +165,50 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 			};
 		}
 
-		return Adopt(new SapGuiConnection(Context, connection));
+		SapGuiConnection opened = Adopt(new SapGuiConnection(Context, connection));
+		if (Context.Options.IconifyNewWindows && !opened.IsScriptingDisabledByServer)
+		{
+			foreach (ISapGuiSession session in opened.Sessions)
+			{
+				session.MainWindow.Iconify();
+			}
+		}
+
+		return opened;
+	}
+
+	private ISapGuiSession Logon(ISapGuiConnection connection, SapGuiLogonRequest request)
+	{
+		bool loggedOn = false;
+		try
+		{
+			IReadOnlyList<ISapGuiSession> sessions = connection.Sessions;
+			ISapGuiSession session = sessions.Count > 0 ? sessions[0] : throw new SapGuiLogonException("The new connection has no session.");
+			session.WaitReady();
+			session.Logon(request);
+			loggedOn = true;
+			return session;
+		}
+		finally
+		{
+			if (!loggedOn)
+			{
+				Abandon(connection);
+			}
+		}
+	}
+
+	private void Abandon(ISapGuiConnection connection)
+	{
+		try
+		{
+			connection.Close();
+		}
+		catch (SapGuiException)
+		{
+			// The server may have closed the connection already; the logon failure is what the caller must see.
+		}
+
+		DisposeChild(connection);
 	}
 }

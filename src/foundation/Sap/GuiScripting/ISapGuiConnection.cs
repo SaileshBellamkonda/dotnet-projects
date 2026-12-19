@@ -37,4 +37,14 @@ public interface ISapGuiConnection : IDisposable
 	/// </summary>
 	/// <value>The sessions in the order SAP GUI lists them; empty when none is open.</value>
 	IReadOnlyList<ISapGuiSession> Sessions { get; }
+
+	/// <summary>
+	/// Closes the connection and every session of it, which logs off.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// SAP GUI asks for no confirmation and unsaved data is lost. The connection and its sessions must not be used afterwards.
+	/// </para>
+	/// </remarks>
+	void Close();
 }
