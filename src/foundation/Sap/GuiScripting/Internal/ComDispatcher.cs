@@ -74,7 +74,9 @@ internal sealed class ComDispatcher : IComDispatcher
 				SapGuiLog.Call(_logger, member);
 				return target.GetType().InvokeMember(member, flags, null, target, args, CultureInfo.InvariantCulture);
 			}
-			catch (Exception ex) when (ex is TargetInvocationException or COMException or InvalidComObjectException or MissingMemberException)
+			// A COM call surfaces some HRESULTs unwrapped as other .NET types, for example E_NOTIMPL from a stale component as NotImplementedException.
+			catch (Exception ex) when (ex is TargetInvocationException or COMException or InvalidComObjectException or MissingMemberException
+				or NotImplementedException or ArgumentException or InvalidCastException or UnauthorizedAccessException or TargetParameterCountException)
 			{
 				Exception cause = ex is TargetInvocationException { InnerException: { } inner } ? inner : ex;
 				if (cause is COMException com && ComHResults.IsCallRejected(com.HResult) && attempt < maxRetries)
