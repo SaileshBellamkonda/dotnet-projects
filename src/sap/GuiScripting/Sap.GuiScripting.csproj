@@ -8,8 +8,6 @@
 			compiled ahead of time.
 		-->
 		<IsAotCompatible>false</IsAotCompatible>
-		<!-- Built in CI but not published, so there is no package of it to compare with (ApiBaselineVersion in Directory.Build.props). -->
-		<DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -35,6 +35,7 @@ internal static class SealedClassRules
 		new("AdvisoryLock", "Base of the sealed AdvisoryTransactionLock; its constructor is internal, so only its own assembly derives from it."),
 		new("ExecutionCompletedRecord", "Base of the sealed ContinueAsNewRecord."),
 		new("PolicyRule", "Base of the sealed, experimental TypedOperationRule, which keeps the experimental conditions off the type that hosts bind."),
+		new("SapGuiMockElement", "Base of the sealed controls of the SAP GUI mock; its constructor is internal, so only its own assembly derives from it."),
 		new("ServiceNowParms", "Base of ServiceNowParmsExtended."),
 		new("ServiceNowResult", "Generic base of the two sealed result types."),
 	];

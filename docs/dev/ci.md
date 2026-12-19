@@ -405,7 +405,7 @@ These are not gated:
 | `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
-| `Cli`, `ContainerLab`, `Sap.*`, `Utils`, `WinNative` (foundation) | no leg collects their coverage |
+| `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
