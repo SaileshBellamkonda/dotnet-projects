@@ -30,6 +30,6 @@ internal sealed class SapGuiLabel : SapGuiComponent, ISapGuiLabel
 	public override string Text
 	{
 		get => base.Text;
-		set => throw new SapGuiException("A label is read-only.") { MemberName = SapGuiMembers.TEXT };
+		set => throw Session.Failed(new SapGuiException("A label is read-only.") { MemberName = SapGuiMembers.TEXT });
 	}
 }

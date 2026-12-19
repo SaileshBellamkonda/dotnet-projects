@@ -77,7 +77,7 @@ internal sealed class SapGuiPopup : SapGuiWindow, ISapGuiPopup
 			return;
 		}
 
-		throw new SapGuiException($"The popup cannot be cancelled; its buttons are: {string.Join(", ", ButtonTexts)}.") { MemberName = SapGuiMembers.SEND_V_KEY };
+		throw Session.Failed(new SapGuiException($"The popup cannot be cancelled; its buttons are: {string.Join(", ", ButtonTexts)}.") { MemberName = SapGuiMembers.SEND_V_KEY });
 	}
 
 	/// <inheritdoc />
@@ -94,14 +94,15 @@ internal sealed class SapGuiPopup : SapGuiWindow, ISapGuiPopup
 			}
 		}
 
-		throw new SapGuiComponentNotFoundException($"The popup has no button with the text '{text}'.") { ComponentId = Id };
+		throw Session.Failed(new SapGuiComponentNotFoundException($"The popup has no button with the text '{text}'.") { ComponentId = Id });
 	}
 
 	private string ReadDialogText()
 	{
 		try
 		{
-			return Dispatcher.GetString(ComObject, SapGuiMembers.POPUP_DIALOG_TEXT);
+			// The raw dispatcher: a popup without dialog text is expected, not a failure to capture.
+			return Session.Context.Dispatcher.GetString(ComObject, SapGuiMembers.POPUP_DIALOG_TEXT);
 		}
 		catch (SapGuiException)
 		{

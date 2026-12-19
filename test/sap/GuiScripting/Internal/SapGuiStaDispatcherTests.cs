@@ -41,6 +41,26 @@ public sealed class SapGuiStaDispatcherTests
 	}
 
 	/// <summary>
+	/// Verifies that the ambient values of the caller, which carry the current trace, are visible on the thread.
+	/// </summary>
+	[Fact]
+	public async Task InvokeAsync_FlowsTheExecutionContextOfTheCaller()
+	{
+		// Arrange
+		await using SapGuiStaDispatcher dispatcher = NewDispatcher();
+		AsyncLocal<string> ambient = new() { Value = "first" };
+
+		// Act
+		string? first = await dispatcher.InvokeAsync(() => ambient.Value, Ct).WaitAsync(_timeout, Ct);
+		ambient.Value = "second";
+		string? second = await dispatcher.InvokeAsync(() => ambient.Value, Ct).WaitAsync(_timeout, Ct);
+
+		// Assert
+		Assert.Equal("first", first);
+		Assert.Equal("second", second);
+	}
+
+	/// <summary>
 	/// Verifies that every item runs on the same thread and that the items run in submission order.
 	/// </summary>
 	[Fact]

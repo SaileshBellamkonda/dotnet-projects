@@ -39,4 +39,25 @@ internal sealed class SapGuiTextField : SapGuiComponent, ISapGuiTextField
 		get => Dispatcher.GetInt32(ComObject, SapGuiMembers.CARET_POSITION);
 		set => Dispatcher.SetProperty(ComObject, SapGuiMembers.CARET_POSITION, value);
 	}
+
+	/// <inheritdoc />
+	public ISapGuiValueHelp OpenValueHelp(bool skipRestrictions = true)
+	{
+		string id = Id;
+		SetFocus();
+		Session.SendVKey(SapGuiVKey.F4);
+		ISapGuiPopup popup = Session.GetPopup() ?? throw Session.Failed(new SapGuiException($"No value help dialog opened for '{id}'.") { MemberName = SapGuiMembers.SEND_V_KEY });
+
+		// SAP's dialog help first asks for search restrictions; its tab strip has this ID on every system.
+		if (skipRestrictions && Session.TryFindById($"{popup.Id}/usr/tabsG_SELONETABSTRIP", out ISapGuiTabStrip? _))
+		{
+			Session.PressEnter();
+			if (Session.GetPopup() is null)
+			{
+				throw Session.Failed(new SapGuiException($"The value help of '{id}' closed without a hit list; the status bar says: {Session.StatusBar.Text}") { MemberName = SapGuiMembers.SEND_V_KEY });
+			}
+		}
+
+		return new SapGuiValueHelp(Session);
+	}
 }

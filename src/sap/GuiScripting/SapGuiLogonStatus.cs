@@ -47,4 +47,7 @@ public enum SapGuiLogonStatus
 
 	/// <summary>The logon failed for another reason; see <see cref="SapGuiLogonResult.Message"/>.</summary>
 	Failed = 10,
+
+	/// <summary>A single sign-on logon was asked for, but SAP did not sign the user on.</summary>
+	SingleSignOnNotPerformed = 11,
 }

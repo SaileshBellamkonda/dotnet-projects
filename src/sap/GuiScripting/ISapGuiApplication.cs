@@ -113,4 +113,25 @@ public interface ISapGuiApplication : IDisposable
 	/// </para>
 	/// </remarks>
 	SapGuiLogonResult LogonByConnectionString(string connectionString, SapGuiLogonRequest request);
+
+	/// <summary>
+	/// Opens a connection through an SAP Logon entry that uses single sign-on, and waits for SAP to sign the user on.
+	/// </summary>
+	/// <param name="logonEntry">The text of the SAP Logon entry.</param>
+	/// <param name="multipleLogon">How to answer the dialog that SAP shows when the user is already logged on.</param>
+	/// <returns>What happened; <see cref="SapGuiLogonStatus.SingleSignOnNotPerformed"/> when SAP asks for credentials instead.</returns>
+	/// <remarks>
+	/// <para>
+	/// Single sign-on (SNC or a logon ticket) is configured in SAP Logon and on the server; the library sends no credentials. A refused connection is closed again.
+	/// </para>
+	/// </remarks>
+	SapGuiLogonResult LogonWithSingleSignOn(string logonEntry, SapGuiMultipleLogonAction multipleLogon = SapGuiMultipleLogonAction.Fail);
+
+	/// <summary>
+	/// Opens a connection from an SAP connection string that uses single sign-on, and waits for SAP to sign the user on.
+	/// </summary>
+	/// <param name="connectionString">The SAP connection string, with its SNC parameters.</param>
+	/// <param name="multipleLogon">How to answer the dialog that SAP shows when the user is already logged on.</param>
+	/// <returns>What happened; <see cref="SapGuiLogonStatus.SingleSignOnNotPerformed"/> when SAP asks for credentials instead.</returns>
+	SapGuiLogonResult LogonWithSingleSignOnByConnectionString(string connectionString, SapGuiMultipleLogonAction multipleLogon = SapGuiMultipleLogonAction.Fail);
 }

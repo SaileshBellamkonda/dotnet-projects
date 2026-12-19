@@ -28,6 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">
+		<Using Include="System.Diagnostics" />
 		<Using Include="System.Diagnostics.CodeAnalysis" />
 		<Using Include="System.Globalization" />
 		<Using Include="System.Runtime.InteropServices" />

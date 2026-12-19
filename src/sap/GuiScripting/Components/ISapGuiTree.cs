@@ -122,4 +122,19 @@ public interface ISapGuiTree : ISapGuiComponent
 	/// <param name="itemName">The item (column) name.</param>
 	/// <param name="isChecked"><see langword="true"/> to check the box.</param>
 	void SetItemChecked(string nodeKey, string itemName, bool isChecked);
+
+	/// <summary>
+	/// Opens the context menu of a node.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <returns>The menu.</returns>
+	ISapGuiContextMenu ShowNodeContextMenu(string nodeKey);
+
+	/// <summary>
+	/// Opens the context menu of an item of a node in a column tree.
+	/// </summary>
+	/// <param name="nodeKey">The node key.</param>
+	/// <param name="itemName">The column or item name.</param>
+	/// <returns>The menu.</returns>
+	ISapGuiContextMenu ShowItemContextMenu(string nodeKey, string itemName);
 }

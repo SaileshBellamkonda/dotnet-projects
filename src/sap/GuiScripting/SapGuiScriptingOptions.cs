@@ -89,4 +89,10 @@ public sealed class SapGuiScriptingOptions
 	/// Zero, the default, to fail at once; otherwise, the longest time to try, at <see cref="PollInterval"/>.
 	/// </value>
 	public TimeSpan ConnectTimeout { get; set; }
+
+	/// <summary>
+	/// Gets the settings of the screen capture that is taken when something fails.
+	/// </summary>
+	/// <value>The settings. The capture is off by default.</value>
+	public SapGuiFailureCaptureOptions FailureCapture { get; } = new();
 }

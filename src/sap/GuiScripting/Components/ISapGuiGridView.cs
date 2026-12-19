@@ -143,4 +143,12 @@ public interface ISapGuiGridView : ISapGuiComponent
 	/// Selects all rows and columns.
 	/// </summary>
 	void SelectAll();
+
+	/// <summary>
+	/// Makes a cell current and opens its context menu.
+	/// </summary>
+	/// <param name="row">The zero-based row.</param>
+	/// <param name="column">The technical column name.</param>
+	/// <returns>The menu.</returns>
+	ISapGuiContextMenu ShowCellContextMenu(int row, string column);
 }

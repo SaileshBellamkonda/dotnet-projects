@@ -31,10 +31,12 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 			}
 
 			SapGuiLog.SessionCreating(Context.Logger);
-			dispatcher.Invoke(ComObject, SapGuiMembers.CREATE_SESSION);
+			using Activity? activity = StartActivity(SapGuiTracing.CREATE_SESSION);
+			Dispatcher.Invoke(ComObject, SapGuiMembers.CREATE_SESSION);
 
-			object created = Context.Waiter.For(() => FindNewSession(connection, knownIds), timeout, "the new session to appear");
-			SapGuiSession session = new(Context, created, _owner);
+			object? created = null;
+			WaitFor(() => (created = FindNewSession(connection, knownIds)) is not null, timeout, "the new session to appear", CancellationToken.None);
+			SapGuiSession session = new(Context, created!, _owner);
 			_owner?.Adopt(session);
 
 			session.WaitReady(timeout);

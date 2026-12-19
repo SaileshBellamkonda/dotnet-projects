@@ -63,4 +63,16 @@ public interface ISapGuiComponent
 	/// </summary>
 	/// <param name="enabled"><see langword="true"/> to draw the highlight; <see langword="false"/> to remove it.</param>
 	void Highlight(bool enabled);
+
+	/// <summary>
+	/// Opens the context menu of the component, as a right click does.
+	/// </summary>
+	/// <returns>The menu. It has no entries when SAP offers none for the component.</returns>
+	/// <remarks>
+	/// <para>
+	/// A component without a context menu, such as a toolbar button, raises a <see cref="SapGuiException"/>. For a cell of a grid or a node of a tree, use the methods of
+	/// <see cref="ISapGuiGridView"/> and <see cref="ISapGuiTree"/>.
+	/// </para>
+	/// </remarks>
+	ISapGuiContextMenu ShowContextMenu();
 }

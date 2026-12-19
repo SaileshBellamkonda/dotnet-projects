@@ -26,10 +26,34 @@ internal sealed partial class SapGuiSession
 		ArgumentNullException.ThrowIfNull(request);
 		ThrowIfDisposed();
 
+		return TraceLogon(() => PerformLogon(request), request.Client, singleSignOn: false);
+	}
+
+	private SapGuiLogonResult TraceLogon(Func<SapGuiLogonResult> logon, string? client, bool singleSignOn)
+	{
 		SapGuiLog.LogonStarted(Context.Logger);
-		SapGuiLogonResult result = PerformLogon(request);
-		SapGuiLog.LogonFinished(Context.Logger, result.Status);
-		return result;
+		using Activity? activity = StartActivity(SapGuiTracing.LOGON);
+		activity?.SetTag(SapGuiTracing.CLIENT_TAG, client).SetTag(SapGuiTracing.SINGLE_SIGN_ON_TAG, singleSignOn);
+		try
+		{
+			SapGuiLogonResult result = logon();
+			SapGuiLog.LogonFinished(Context.Logger, result.Status);
+			activity?.SetTag(SapGuiTracing.LOGON_STATUS_TAG, result.Status.ToString());
+			if (!result.Succeeded)
+			{
+				activity?.SetStatus(ActivityStatusCode.Error, result.Status.ToString());
+				if (Context.Options.FailureCapture.Enabled)
+				{
+					result.ScreenCapture = Record();
+				}
+			}
+
+			return result;
+		}
+		catch (Exception ex) when (SapGuiTracing.Fail(activity, ex))
+		{
+			throw;
+		}
 	}
 
 	private static SapGuiLogonResult Refused(SapGuiLogonStatus status, string message, SapGuiStatusMessage? statusMessage = null) =>
@@ -52,19 +76,20 @@ internal sealed partial class SapGuiSession
 
 	private SapGuiLogonResult PerformLogon(SapGuiLogonRequest request)
 	{
-		try
-		{
-			FindById<ISapGuiTextField>(LOGON_CLIENT_ID).Text = request.Client;
-			FindById<ISapGuiTextField>(LOGON_USER_ID).Text = request.User;
-			FindById<ISapGuiTextField>(LOGON_PASSWORD_ID).Text = request.Password;
-			if (!string.IsNullOrEmpty(request.Language))
-			{
-				FindById<ISapGuiTextField>(LOGON_LANGUAGE_ID).Text = request.Language;
-			}
-		}
-		catch (SapGuiComponentNotFoundException)
+		// Probed rather than caught, so that a session without a logon screen is a result and not a captured failure.
+		if (!TryFindById(LOGON_CLIENT_ID, out ISapGuiTextField? client)
+			|| !TryFindById(LOGON_USER_ID, out ISapGuiTextField? user)
+			|| !TryFindById(LOGON_PASSWORD_ID, out ISapGuiTextField? password))
 		{
 			return Refused(SapGuiLogonStatus.LogonScreenNotDisplayed, "The logon screen is not displayed.");
+		}
+
+		client.Text = request.Client;
+		user.Text = request.User;
+		password.Text = request.Password;
+		if (!string.IsNullOrEmpty(request.Language))
+		{
+			FindById<ISapGuiTextField>(LOGON_LANGUAGE_ID).Text = request.Language;
 		}
 
 		bool changing = !string.IsNullOrEmpty(request.NewPassword);

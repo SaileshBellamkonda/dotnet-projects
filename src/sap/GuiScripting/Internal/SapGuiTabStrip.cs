@@ -68,7 +68,7 @@ internal sealed class SapGuiTabStrip : SapGuiComponent, ISapGuiTabStrip
 		try
 		{
 			object tab = tabs.Find(candidate => string.Equals(Title(candidate), title, StringComparison.OrdinalIgnoreCase))
-				?? throw new SapGuiComponentNotFoundException($"The tab strip has no tab with the title '{title}'.") { ComponentId = id };
+				?? throw Session.Failed(new SapGuiComponentNotFoundException($"The tab strip has no tab with the title '{title}'.") { ComponentId = id });
 			Dispatcher.Invoke(tab, SapGuiMembers.SELECT);
 		}
 		finally

@@ -44,4 +44,18 @@ public interface ISapGuiTextField : ISapGuiComponent
 	/// </summary>
 	/// <value>The zero-based cursor position.</value>
 	int CaretPosition { get; set; }
+
+	/// <summary>
+	/// Opens the value help (F4) of the field.
+	/// </summary>
+	/// <param name="skipRestrictions">
+	/// Whether to confirm the search restriction dialog that SAP shows before the hit list. With <see langword="false"/>, fill its fields, press Enter and then read the hits.
+	/// </param>
+	/// <returns>The open value help.</returns>
+	/// <remarks>
+	/// <para>
+	/// A field without value help, and a search without hits, raise a <see cref="SapGuiException"/>.
+	/// </para>
+	/// </remarks>
+	ISapGuiValueHelp OpenValueHelp(bool skipRestrictions = true);
 }

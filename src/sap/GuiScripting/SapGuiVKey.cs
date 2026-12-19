@@ -82,6 +82,9 @@ public enum SapGuiVKey
 	/// <summary>Shift+F9.</summary>
 	ShiftF9 = 21,
 
+	/// <summary>Shift+F10, which SAP GUI uses to open the context menu.</summary>
+	ShiftF10 = 22,
+
 	/// <summary>Shift+F11.</summary>
 	ShiftF11 = 23,
 

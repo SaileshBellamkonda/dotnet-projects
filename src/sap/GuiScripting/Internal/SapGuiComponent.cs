@@ -60,14 +60,36 @@ internal class SapGuiComponent : ISapGuiComponent
 	/// <summary>Gets the session that tracks the COM object.</summary>
 	protected SapGuiSession Session { get; }
 
-	/// <summary>Gets the late-bound COM dispatcher.</summary>
-	protected IComDispatcher Dispatcher => Session.Context.Dispatcher;
+	/// <summary>Gets the dispatcher of the session, whose failures capture the screen when that is enabled.</summary>
+	protected IComDispatcher Dispatcher => Session.Dispatcher;
+
+	/// <summary>Gets the member of a shell control that opens its own context menu.</summary>
+	private protected virtual string ContextMenuMember => SapGuiMembers.SHOW_CONTEXT_MENU;
 
 	/// <inheritdoc />
 	public void SetFocus() => Dispatcher.Invoke(ComObject, SapGuiMembers.SET_FOCUS);
 
 	/// <inheritdoc />
 	public void Highlight(bool enabled) => Dispatcher.Invoke(ComObject, SapGuiMembers.VISUALIZE, enabled);
+
+	/// <inheritdoc />
+	public ISapGuiContextMenu ShowContextMenu() => ShowMenu(ContextMenuMember);
+
+	/// <summary>
+	/// Calls the member that opens a context menu and reads the menu.
+	/// </summary>
+	/// <param name="member">The COM member.</param>
+	/// <param name="args">Its arguments.</param>
+	/// <returns>The open menu.</returns>
+	private protected ISapGuiContextMenu ShowMenu(string member, params object?[] args)
+	{
+		string id = Id;
+		Dispatcher.Invoke(ComObject, member, args);
+		WaitReady();
+
+		// A shell holds its own menu; the menu of any other control belongs to the user area of its window.
+		return SapGuiContextMenu.Read(Session, ComponentType == SapGuiComponentType.Shell ? id : SapGuiContextMenu.UserAreaOf(id));
+	}
 
 	/// <summary>
 	/// Waits until the session has finished the round-trip that an action started.

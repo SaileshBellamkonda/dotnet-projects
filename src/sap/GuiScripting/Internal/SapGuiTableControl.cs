@@ -105,7 +105,8 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 		ScrollTo(absoluteRow);
 		Refresh(id);
 
-		object row = Dispatcher.Invoke(ComObject, SapGuiMembers.GET_ABSOLUTE_ROW, absoluteRow) ?? throw new SapGuiException($"The table control has no row {absoluteRow}.") { MemberName = SapGuiMembers.GET_ABSOLUTE_ROW };
+		object row = Dispatcher.Invoke(ComObject, SapGuiMembers.GET_ABSOLUTE_ROW, absoluteRow)
+			?? throw Session.Failed(new SapGuiException($"The table control has no row {absoluteRow}.") { MemberName = SapGuiMembers.GET_ABSOLUTE_ROW });
 		try
 		{
 			Dispatcher.SetProperty(row, SapGuiMembers.SELECTED, true);
@@ -125,7 +126,8 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 
 	private (int Position, int Maximum) ScrollTo(int position)
 	{
-		object scrollbar = Dispatcher.GetProperty(ComObject, SapGuiMembers.VERTICAL_SCROLLBAR) ?? throw new SapGuiException("The table control has no vertical scrollbar.") { MemberName = SapGuiMembers.VERTICAL_SCROLLBAR };
+		object scrollbar = Dispatcher.GetProperty(ComObject, SapGuiMembers.VERTICAL_SCROLLBAR)
+			?? throw Session.Failed(new SapGuiException("The table control has no vertical scrollbar.") { MemberName = SapGuiMembers.VERTICAL_SCROLLBAR });
 		try
 		{
 			// SAP GUI ignores a position behind the maximum instead of stopping at it.
@@ -151,14 +153,21 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 		{
 			return null;
 		}
+		catch (SapGuiException ex)
+		{
+			Session.Failed(ex);
+			throw;
+		}
 	}
 
 	private List<string> ReadVisibleRow(int visibleIndex, int columnCount)
 	{
+		// The raw dispatcher: reading past the last row is how the end is found, not a failure to capture.
+		IComDispatcher dispatcher = Session.Context.Dispatcher;
 		List<string> cells = new(columnCount);
 		for (int column = 0; column < columnCount; column++)
 		{
-			object? cell = Dispatcher.Invoke(ComObject, SapGuiMembers.GET_CELL, visibleIndex, column);
+			object? cell = dispatcher.Invoke(ComObject, SapGuiMembers.GET_CELL, visibleIndex, column);
 			if (cell is null)
 			{
 				cells.Add(string.Empty);
@@ -167,11 +176,11 @@ internal sealed class SapGuiTableControl : SapGuiComponent, ISapGuiTableControl
 
 			try
 			{
-				cells.Add(Dispatcher.GetString(cell, SapGuiMembers.TEXT));
+				cells.Add(dispatcher.GetString(cell, SapGuiMembers.TEXT));
 			}
 			finally
 			{
-				Dispatcher.Release(cell);
+				dispatcher.Release(cell);
 			}
 		}
 

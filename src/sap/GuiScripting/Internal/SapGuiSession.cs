@@ -102,7 +102,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	public void WaitReady(TimeSpan? timeout = null, CancellationToken cancellationToken = default)
 	{
 		ThrowIfDisposed();
-		Context.Waiter.Until(() => !IsBusy, timeout, "the session to become ready", cancellationToken);
+		WaitFor(() => !IsBusy, timeout, "the session to become ready", cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -111,7 +111,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
 		ThrowIfDisposed();
 
-		return Convert.ToString(Context.Dispatcher.Invoke(ComObject, SapGuiMembers.GET_OBJECT_TREE, id), CultureInfo.InvariantCulture) ?? string.Empty;
+		return Convert.ToString(Dispatcher.Invoke(ComObject, SapGuiMembers.GET_OBJECT_TREE, id), CultureInfo.InvariantCulture) ?? string.Empty;
 	}
 
 	/// <inheritdoc />
@@ -152,7 +152,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	private object? TryAcquire(string id)
 	{
 		SapGuiLog.ComponentLookup(Context.Logger, id);
-		object? com = Context.Dispatcher.Invoke(ComObject, SapGuiMembers.FIND_BY_ID, id, false);
+		object? com = Dispatcher.Invoke(ComObject, SapGuiMembers.FIND_BY_ID, id, false);
 		if (com is not null)
 		{
 			Track(com);
@@ -161,7 +161,7 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		return com;
 	}
 
-	private object Acquire(string id) => TryAcquire(id) ?? throw new SapGuiComponentNotFoundException($"No component with the ID '{id}' exists.") { ComponentId = id };
+	private object Acquire(string id) => TryAcquire(id) ?? throw Failed(new SapGuiComponentNotFoundException($"No component with the ID '{id}' exists.") { ComponentId = id });
 
 	private void ReleaseAllTracked()
 	{
