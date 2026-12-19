@@ -399,7 +399,7 @@ template mikrotik_routeros_interface_print_brief
         pattern "\\A(?:\\s*#\\s+NAME\\s+TYPE\\s+ACTUAL-MTU\\s+L2MTU\\s+MAX-L2MTU\\s+MAC-ADDRESS\\s*$)"
         captures none
       rule 3 line 23 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*Flags:\\s+(?:[A-Z]\\s+-\\s+[A-Z]+[;,]?\\s*)+$)"
+        pattern "\\A(?:\\s*Flags:\\s+[A-Z]\\s+-\\s+[A-Z]+(?:(?:[;,]\\s*|\\s+)[A-Z]\\s+-\\s+[A-Z]+)*[;,]?\\s*$)"
         captures none
       rule 4 line 24 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Columns:\\s+NAME,\\s+TYPE,\\s+ACTUAL-MTU(?:,\\s+L2MTU)?,\\s+MAC-ADDRESS\\s*$)"
@@ -478,7 +478,7 @@ template mikrotik_routeros_interface_print_detail
         captures none
     state 2 "Interface7" rules=19
       rule 1 line 34 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?:[A-Z]\\s+-\\s+[A-Z]+[;,]?\\s*)+$)"
+        pattern "\\A(?:\\s*[A-Z]\\s+-\\s+[A-Z]+(?:(?:[;,]\\s*|\\s+)[A-Z]\\s+-\\s+[A-Z]+)*[;,]?\\s*$)"
         captures none
       rule 2 line 35 screen=yes record=emit flow=fall-through
         pattern "\\A(?:\\s*\\d+\\s+)"
@@ -1431,7 +1431,7 @@ template mikrotik_routeros_ip_route_print_detail
         captures none
     state 2 "Routes7" rules=12
       rule 1 line 34 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*(?:[A-Za-z+*]\\s+-\\s+[A-Z0-9-]+[;,]?\\s*)+$)"
+        pattern "\\A(?:\\s*[A-Za-z+*]\\s+-\\s+[A-Z0-9-]+(?:(?:[;,]\\s*|\\s+)[A-Za-z+*]\\s+-\\s+[A-Z0-9-]+)*[;,]?\\s*$)"
         captures none
       rule 2 line 35 screen=yes record=emit flow=fall-through
         pattern "\\A(?:\\s*(?:\\d+\\s+)?[DXIAcsrbodivmyH+]+\\s+(?:dst-address=|;;;))"
@@ -2331,7 +2331,7 @@ template mikrotik_routeros_user_print
         pattern "\\A(?:\\s*#\\s+NAME\\s+GROUP\\s+ADDRESS\\s+LAST-LOGGED-IN\\s*$)"
         captures none
       rule 3 line 19 screen=yes record=none flow=none
-        pattern "\\A(?:\\s*Flags:\\s+(?:[A-Z]\\s+-\\s+[A-Z]+[;,]?\\s*)+$)"
+        pattern "\\A(?:\\s*Flags:\\s+[A-Z]\\s+-\\s+[A-Z]+(?:(?:[;,]\\s*|\\s+)[A-Z]\\s+-\\s+[A-Z]+)*[;,]?\\s*$)"
         captures none
       rule 4 line 20 screen=yes record=none flow=none
         pattern "\\A(?:\\s*Columns:\\s+NAME,\\s+GROUP,(?:\\s+ADDRESS,)?\\s+LAST-LOGGED-IN,\\s+INACTIVITY-POLICY\\s*$)"

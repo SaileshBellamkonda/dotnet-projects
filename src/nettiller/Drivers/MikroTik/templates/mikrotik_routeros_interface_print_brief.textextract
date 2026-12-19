@@ -20,7 +20,7 @@ state Start
   match `\s*Flags:\s+D\s+-\s+dynamic,\s+X\s+-\s+disabled,\s+R\s+-\s+running,\s+S\s+-\s+slave\s*$`
   match `\s*#\s+NAME\s+TYPE\s+ACTUAL-MTU\s+L2MTU\s+MAX-L2MTU\s+MAC-ADDRESS\s*$` then goto IfaceTable
   # RouterOS 7.23: the legend names the flags that occur, and the columns are others.
-  match `\s*Flags:\s+(?:[A-Z]\s+-\s+[A-Z]+[;,]?\s*)+$`
+  match `\s*Flags:\s+[A-Z]\s+-\s+[A-Z]+(?:(?:[;,]\s*|\s+)[A-Z]\s+-\s+[A-Z]+)*[;,]?\s*$`
   match `\s*Columns:\s+NAME,\s+TYPE,\s+ACTUAL-MTU(?:,\s+L2MTU)?,\s+MAC-ADDRESS\s*$`
   match `\s*#\s+NAME\s+TYPE\s+ACTUAL-MTU(?:\s+L2MTU)?\s+MAC-ADDRESS\s*$` then goto IfaceTable7
   match `\s*$`

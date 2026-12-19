@@ -31,7 +31,7 @@ state Start
 
 # RouterOS 7.23: the legend may go on to further lines, only a static route has a number, and at 80 columns a route is wrapped over several lines.
 state Routes7
-  match `\s*(?:[A-Za-z+*]\s+-\s+[A-Z0-9-]+[;,]?\s*)+$`
+  match `\s*[A-Za-z+*]\s+-\s+[A-Z0-9-]+(?:(?:[;,]\s*|\s+)[A-Za-z+*]\s+-\s+[A-Z0-9-]+)*[;,]?\s*$`
   match `\s*(?:\d+\s+)?[DXIAcsrbodivmyH+]+\s+(?:dst-address=|;;;)` then emit, fall-through
   match `\s+dst-address={{NETWORK}}/{{MASK}}(?:\s+routing-table=\S+)?(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway={{GATEWAY}})?(?:\s+immediate-gw=\S+)?(?:\s+check-gateway={{CHECK_GATEWAY}})?(?:\s+distance={{DISTANCE}})?(?:\s+[a-z-]+=\S+)*\s*$`
   match `\s*(?:{{NUMBER}}\s+)?(?:(?=D){{DYNAMIC}})?[XI]?(?:(?=A){{ACTIVE}})?(?:(?=[csrbodivmy]){{PROTOCOL}})?H?\+?\s+dst-address={{NETWORK}}/{{MASK}}(?:\s+routing-table=\S+)?(?:\s+pref-src={{PREF_SRC}})?(?:\s+gateway={{GATEWAY}})?(?:\s+immediate-gw=\S+)?(?:\s+check-gateway={{CHECK_GATEWAY}})?(?:\s+distance={{DISTANCE}})?(?:\s+[a-z-]+=\S+)*\s*$`

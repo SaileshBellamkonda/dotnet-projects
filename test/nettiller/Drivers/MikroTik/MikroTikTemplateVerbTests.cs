@@ -28,7 +28,7 @@ public sealed class MikroTikTemplateVerbTests
 
 	// The digest of the 47 templates: the SHA-256 of the text that holds, for every template in ordinal order of its file name, the name, a colon, the SHA-256 of the file in lower-case hex and a line feed. A fixed literal,
 	// so a change of a template changes the digest and fails the test: a change is deliberate, and templates/LOCAL_TEMPLATES lists the templates changed by hand.
-	private const string TEMPLATES_DIGEST = "c44170ff5b3b9fc51c320dfc1a0d0436f6b83becb266baa7f92f4b0fb1eeb59e";
+	private const string TEMPLATES_DIGEST = "93c8b2b4ebf39757e62a76f8190b1ebd6cd13108968353c3e9ed3726ef37154f";
 
 	private static (string Owner, TemplatePack Pack) AddedPackOf(RecordingTemplates scope) => Assert.Single(scope.AddedPacks);
 

@@ -16,7 +16,7 @@ state Start
   match `\s*Flags:\s+X\s+-\s+disabled\s*$`
   match `\s*#\s+NAME\s+GROUP\s+ADDRESS\s+LAST-LOGGED-IN\s*$` then goto UsersTable
   # RouterOS 7.23: other flags and columns, and a comment stands on the line above its user.
-  match `\s*Flags:\s+(?:[A-Z]\s+-\s+[A-Z]+[;,]?\s*)+$`
+  match `\s*Flags:\s+[A-Z]\s+-\s+[A-Z]+(?:(?:[;,]\s*|\s+)[A-Z]\s+-\s+[A-Z]+)*[;,]?\s*$`
   match `\s*Columns:\s+NAME,\s+GROUP,(?:\s+ADDRESS,)?\s+LAST-LOGGED-IN,\s+INACTIVITY-POLICY\s*$`
   match `\s*#\s+NAME\s+GROUP(?:\s+ADDRESS)?\s+LAST-LOGGED-IN\s+INACTIVITY-POLICY\s*$` then goto UsersTable7
   match `\s*$`

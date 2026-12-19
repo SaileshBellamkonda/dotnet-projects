@@ -31,7 +31,7 @@ state Start
 
 # RouterOS 7.23: the legend may go on to a second line, and at 80 columns an interface is wrapped over several lines.
 state Interface7
-  match `\s*(?:[A-Z]\s+-\s+[A-Z]+[;,]?\s*)+$`
+  match `\s*[A-Z]\s+-\s+[A-Z]+(?:(?:[;,]\s*|\s+)[A-Z]\s+-\s+[A-Z]+)*[;,]?\s*$`
   match `\s*\d+\s+` then emit, fall-through
   match `\s*{{ID}}(?:\s+{{DYNAMIC}})?(?:\s*{{STATUS}})?(?:\s*I)?(?:\s*{{SLAVE}})?(?:\s*P)?\s+name="{{NAME}}"(?:\s+default-name="{{DEFAULT_NAME}}")?(?:\s+type="{{TYPE}}")?(?:\s+mtu={{MTU}})?(?:\s+actual-mtu={{ACTUAL_MTU}})?(?:\s+l2mtu={{L2MTU}})?(?:\s+max-l2mtu={{MAX_L2MTU}})?(?:\s+vrf={{VRF}})?(?:\s+mac-address={{MAC_ADDRESS}})?(?:\s+last-link-down-time={{LAST_LINK_DOWN_TIME}})?(?:\s+last-link-up-time={{LAST_LINK_UP_TIME}})?(?:\s+link-downs={{LINK_DOWNS}})?\s*$`
   match `\s*{{ID}}(?:\s+{{DYNAMIC}})?(?:\s*{{STATUS}})?(?:\s*I)?(?:\s*{{SLAVE}})?(?:\s*P)?\s+;{3}\s+{{DESCRIPTION}}\s*$`

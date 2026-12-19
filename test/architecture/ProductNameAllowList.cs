@@ -72,7 +72,7 @@ internal static class ProductNameAllowList
 			AllowanceKind.Vendored,
 			"NetTiller.Drivers.MikroTik",
 			"The MikroTik templates converted from the ntc-templates project: every converted file, the version file and the licence name the project they come from. The folder is written by the sync script; the templates changed by hand are listed in its LOCAL_TEMPLATES.",
-			Sha256: "08417857192F25DC04FCC0D942B75BA2C1E58448ABA6B07A7D5D266DB7BA79EB"),
+			Sha256: "36B1A686B53ABD00EA7DA46C3B6C3759DEE0B4DFEA98AFB4A129A8947D57BFAE"),
 		new(
 			"src/nettiller/Drivers/PaloAlto/templates/**",
 			AllowanceKind.Vendored,
