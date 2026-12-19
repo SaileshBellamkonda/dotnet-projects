@@ -376,9 +376,8 @@ the features that do not exist.
 - **No NETCONF.** The SSH package opens exec and direct-TCP channels. NETCONF over SSH needs a service channel (a named
   service on an authenticated connection), which the SSH library behind the package does not offer as a raw byte stream.
   It will arrive in a later release as a protocol-neutral channel contract, together with an SSH library that has one; the
-  first NETCONF support is over TLS. The transcript format names one kind of conversation, a command-line session; a
-  session of structured messages needs a new schema revision, because it must carry a correlation and an operation name,
-  so a header with any other kind, `rpc` and `netconf` included, is refused
+  first NETCONF support is over TLS. The transcript format has an experimental revision for sessions of typed messages
+  (schema `/2`, kind `rpc`), but nothing in the library records or replays one yet
   ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
 - **State sources carry a name only, and the seam is experimental.** `IStateSource` has `Name` and nothing else and no
   state records (facts, interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform

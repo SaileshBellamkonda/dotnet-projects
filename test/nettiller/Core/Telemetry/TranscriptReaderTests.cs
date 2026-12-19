@@ -248,7 +248,7 @@ public sealed partial class TranscriptReaderTests : IDisposable
 		Assert.Equal(TimeSpan.FromTicks(9_223_372_036_854_770_000L), Assert.Single(recording.Entries).Offset);
 	}
 
-	/// <summary>Verifies that a header with the kind that this schema once reserved is refused like any other unknown kind, with the fixed message, and that the kind enumeration has the one member.</summary>
+	/// <summary>Verifies that a schema 1 header with the kind of typed messages, which only schema 2 has, is refused like any other unknown kind, with the fixed message.</summary>
 	[Fact]
 	public async Task ReadAsync_WithAnRpcHeader_IsRefusedAsAnUnknownKind()
 	{
@@ -260,7 +260,7 @@ public sealed partial class TranscriptReaderTests : IDisposable
 
 		// Assert
 		Assert.Equal(TranscriptNdjson.HEADER_INVALID_MESSAGE, refusal.Message);
-		Assert.Equal([TranscriptKind.Cli], Enum.GetValues<TranscriptKind>());
+		Assert.Equal(TranscriptKind.Cli, default);
 	}
 
 	/// <summary>Verifies that the text of a line may be longer than the buffer of the reader, up to the size of the largest entry the sink writes.</summary>

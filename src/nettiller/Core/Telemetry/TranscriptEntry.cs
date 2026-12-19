@@ -28,4 +28,18 @@ public readonly record struct TranscriptEntry(TimeSpan Offset, TranscriptDirecti
 	/// </para>
 	/// </remarks>
 	public int? OriginalLength { get; init; }
+
+	/// <summary>
+	/// Gets what ties a request to its reply, or <see langword="null"/>. Only a transcript of typed messages (schema <c>/2</c>) keeps it.
+	/// </summary>
+	/// <value>At most 128 characters without control characters. A writer cuts a longer value and replaces the characters it cannot keep.</value>
+	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
+	public string? Correlation { get; init; }
+
+	/// <summary>
+	/// Gets the name of the operation the entry belongs to, or <see langword="null"/>. Only a transcript of typed messages (schema <c>/2</c>) keeps it.
+	/// </summary>
+	/// <value>1 to 64 lower-case ASCII letters, digits, dots or hyphens. A writer leaves out a value that is not of that form.</value>
+	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
+	public string? Operation { get; init; }
 }

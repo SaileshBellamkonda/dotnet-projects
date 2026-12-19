@@ -245,7 +245,7 @@ host, device name or user is part of a name or of the header.
 | Part | Form | Content |
 |---|---|---|
 | file name | `{start}-{sessionId}-{n}.ndjson` | `start` is the UTC time of the first write (`yyyyMMddTHHmmssZ`), `sessionId` is the GUID without dashes, `n` is the one-based number of the file |
-| header (line 1) | `{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"...","segment":1}` | `schema` is `goldbull.nettiller.transcript/1`; `kind` is `cli` (an interactive command-line session), the only kind there is, and any other value, `rpc` and `netconf` included, is refused (a session of structured messages needs a new schema revision, because it must carry a correlation and an operation name); `deviceType` is the bounded device type; `sessionId` is the GUID without dashes; `segment` is the number of the file |
+| header (line 1) | `{"schema":"goldbull.nettiller.transcript/1","kind":"cli","deviceType":"linux","sessionId":"...","segment":1}` | `schema` is `goldbull.nettiller.transcript/1` for a command-line session and `goldbull.nettiller.transcript/2` for a session of typed messages; `kind` is `cli` or `rpc` (see [schema 2](#schema-2-sessions-of-typed-messages)); `deviceType` is the bounded device type; `sessionId` is the GUID without dashes; `segment` is the number of the file |
 | event (every other line) | `{"t":12.345,"d":"read","x":"text"}` | `t` is the offset from the start of the session in milliseconds (3 decimals), `d` is `write`, `read`, `close`, `error`, `x` is the scrubbed text (left out when empty), `cut` is the original length in characters (only when the text was cut) |
 | end marker (last line) | `{"end":"size-limit"}` | written when the last permitted file is full; later entries are dropped |
 | encoding | UTF-8, no byte order mark, LF line ends | all text is JSON-escaped and non-ASCII characters are escaped, so a file is plain ASCII; unpaired surrogates become U+FFFD |
@@ -256,6 +256,29 @@ host, device name or user is part of a name or of the header.
 | `read` | Text the session read from the device. |
 | `close` | The session closed; the entry has no text. |
 | `error` | The session failed; the text is the one-line, device-text-free description of the failure (see `DeviceExceptionSanitizer`). |
+
+#### Schema 2: sessions of typed messages
+
+The kind `rpc` and the two fields below are experimental (`GBNP0003`): no protocol package records such a session yet,
+and the format may change in a minor release. Command-line sessions are still written in schema 1, unchanged.
+
+| Field of an event | `TranscriptEntry` member | Form |
+|---|---|---|
+| `c` | `Correlation` | ties a request to its reply; 1 to 128 characters, no control characters |
+| `o` | `Operation` | the operation name; 1 to 64 lower-case ASCII letters, digits, dots or hyphens |
+
+Both fields are optional. The reader accepts these combinations and refuses every other one:
+
+| Header `schema` | Header `kind` | `c` and `o` in events |
+|---|---|---|
+| `/1` | `cli` | refused |
+| `/2` | `cli` | refused |
+| `/2` | `rpc` | accepted |
+
+A writer cuts a correlation to 128 characters, replaces its control characters and unpaired surrogates with U+FFFD, and
+leaves out an operation name of another form. The `TextWriter` of `DeviceConnectionOptions.TranscriptWriter` puts
+`[operation correlation]` in front of such a message and a line break after it. A reader of an earlier version refuses a
+schema 2 file as an unsupported schema.
 
 **Bounds.** A session writes at most `MaxFilesPerSession` files of at most `MaxFileBytes` bytes (4 files of 4 MiB by
 default, 16 MiB per session). An entry is never split between two files: when the next entry does not fit, the file is
@@ -368,10 +391,11 @@ foreach (TranscriptEntry entry in recording.Entries.Where(static entry => entry.
 }
 ```
 
-- **The format is closed.** The reader accepts the format family `goldbull.nettiller.transcript/1` (`TranscriptReader.SCHEMA`): a
-  header line, one event line per entry and, for a transcript that reached its size limit, the end marker as the last line. A field, a
-  value or a schema that the format does not define is refused. The schema id names the family: a changed value of a field that the
-  format defines, such as a value of `kind`, does not by itself give a new id. Both a line feed and a
+- **The format is closed.** The reader accepts the schemas `goldbull.nettiller.transcript/1` (`TranscriptReader.SCHEMA`)
+  and `goldbull.nettiller.transcript/2` (`TranscriptReader.SCHEMA_V2`, experimental): a header line, one event line per
+  entry and, for a transcript that reached its size limit, the end marker as the last line. A field, a value or a schema
+  that the format does not define is refused. A new event field needs a new schema id; a new value of a field, such as
+  `kind`, does not by itself. Both a line feed and a
   carriage return plus a line feed end a line, so a transcript that a checkout converted to the line ends of the platform reads like
   the file that was written. A text that the writer left out reads as `null`; a text that the writer cut records its original length
   in `TranscriptEntry.OriginalLength`.
