@@ -21,6 +21,23 @@ internal sealed class SapGuiTree : SapGuiComponent, ISapGuiTree
 	{
 	}
 
+	private protected override string ContextMenuMember => SapGuiMembers.DEFAULT_CONTEXT_MENU;
+
+	/// <inheritdoc />
+	public ISapGuiContextMenu ShowNodeContextMenu(string nodeKey)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(nodeKey);
+		return ShowMenu(SapGuiMembers.NODE_CONTEXT_MENU, nodeKey);
+	}
+
+	/// <inheritdoc />
+	public ISapGuiContextMenu ShowItemContextMenu(string nodeKey, string itemName)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(nodeKey);
+		ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
+		return ShowMenu(SapGuiMembers.ITEM_CONTEXT_MENU, nodeKey, itemName);
+	}
+
 	/// <inheritdoc />
 	public string SelectedNode => Dispatcher.GetString(ComObject, SapGuiMembers.SELECTED_NODE);
 

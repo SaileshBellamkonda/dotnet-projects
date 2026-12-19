@@ -19,6 +19,8 @@ internal sealed class SapGuiTextEdit : SapGuiComponent, ISapGuiTextEdit
 	{
 	}
 
+	private protected override string ContextMenuMember => SapGuiMembers.CONTEXT_MENU;
+
 	/// <inheritdoc />
 	public int LineCount => Dispatcher.GetInt32(ComObject, SapGuiMembers.LINE_COUNT);
 

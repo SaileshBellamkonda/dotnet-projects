@@ -69,7 +69,10 @@ internal sealed class SapGuiStaDispatcher : ISapGuiStaDispatcher
 		});
 		try
 		{
-			_queue.Add(() => Execute(func, completion, ref state, registration, cancellationToken), CancellationToken.None);
+			Action work = () => Execute(func, completion, ref state, registration, cancellationToken);
+			// The caller's context goes with the work, so that spans started on the thread belong to the caller's trace.
+			ExecutionContext? caller = ExecutionContext.Capture();
+			_queue.Add(caller is null ? work : () => ExecutionContext.Run(caller, static item => ((Action)item!)(), work), CancellationToken.None);
 		}
 		catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
 		{

@@ -153,6 +153,14 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 		return Logon(OpenConnectionByConnectionString(connectionString), request);
 	}
 
+	/// <inheritdoc />
+	public SapGuiLogonResult LogonWithSingleSignOn(string logonEntry, SapGuiMultipleLogonAction multipleLogon = SapGuiMultipleLogonAction.Fail) =>
+		Logon(OpenConnection(logonEntry), session => ((SapGuiSession)session).LogonWithSingleSignOn(multipleLogon));
+
+	/// <inheritdoc />
+	public SapGuiLogonResult LogonWithSingleSignOnByConnectionString(string connectionString, SapGuiMultipleLogonAction multipleLogon = SapGuiMultipleLogonAction.Fail) =>
+		Logon(OpenConnectionByConnectionString(connectionString), session => ((SapGuiSession)session).LogonWithSingleSignOn(multipleLogon));
+
 	private SapGuiConnection Open(string member, string target)
 	{
 		object? connection = Context.Dispatcher.Invoke(ComObject, member, target, true, false);
@@ -177,7 +185,9 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 		return opened;
 	}
 
-	private SapGuiLogonResult Logon(ISapGuiConnection connection, SapGuiLogonRequest request)
+	private SapGuiLogonResult Logon(ISapGuiConnection connection, SapGuiLogonRequest request) => Logon(connection, session => session.Logon(request));
+
+	private SapGuiLogonResult Logon(ISapGuiConnection connection, Func<ISapGuiSession, SapGuiLogonResult> logon)
 	{
 		bool loggedOn = false;
 		try
@@ -185,7 +195,7 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 			IReadOnlyList<ISapGuiSession> sessions = connection.Sessions;
 			ISapGuiSession session = sessions.Count > 0 ? sessions[0] : throw new SapGuiLogonException("The new connection has no session.");
 			session.WaitReady();
-			SapGuiLogonResult result = session.Logon(request);
+			SapGuiLogonResult result = logon(session);
 			loggedOn = result.Succeeded;
 			return result;
 		}

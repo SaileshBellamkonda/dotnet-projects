@@ -40,10 +40,10 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		SapGuiStatusMessage status = StatusBar;
 		if (status.IsError)
 		{
-			throw new SapGuiStatusMessageException(string.Create(CultureInfo.InvariantCulture, $"SAP reported a {status.Type} message {status.MessageId} {status.MessageNumber}: {status.Text}"))
+			throw Failed(new SapGuiStatusMessageException(string.Create(CultureInfo.InvariantCulture, $"SAP reported a {status.Type} message {status.MessageId} {status.MessageNumber}: {status.Text}"))
 			{
 				StatusMessage = status,
-			};
+			});
 		}
 	}
 
@@ -84,8 +84,9 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		{
 			Type = MapMessageType(dispatcher.GetString(bar, SapGuiMembers.MESSAGE_TYPE)),
 			Text = dispatcher.GetString(bar, SapGuiMembers.TEXT),
-			MessageId = dispatcher.GetString(bar, SapGuiMembers.MESSAGE_ID),
-			MessageNumber = dispatcher.GetString(bar, SapGuiMembers.MESSAGE_NUMBER),
+			// SAP pads the message class to the width of its database field.
+			MessageId = dispatcher.GetString(bar, SapGuiMembers.MESSAGE_ID).Trim(),
+			MessageNumber = dispatcher.GetString(bar, SapGuiMembers.MESSAGE_NUMBER).Trim(),
 			Parameters = parameters,
 			IsPopup = dispatcher.GetBoolean(bar, SapGuiMembers.MESSAGE_AS_POPUP),
 		};

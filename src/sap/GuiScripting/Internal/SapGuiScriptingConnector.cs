@@ -59,17 +59,27 @@ internal sealed class SapGuiScriptingConnector : ISapGuiConnector
 	/// <inheritdoc />
 	public ISapGuiApplication Connect()
 	{
-		long start = _timeProvider.GetTimestamp();
-		while (true)
+		using Activity? activity = SapGuiTracing.Source.StartActivity(SapGuiTracing.CONNECT, ActivityKind.Client);
+		try
 		{
-			try
+			long start = _timeProvider.GetTimestamp();
+			while (true)
 			{
-				return Attach();
+				try
+				{
+					SapGuiApplication application = Attach();
+					activity?.SetTag(SapGuiTracing.VERSION_TAG, application.Version.ToString());
+					return application;
+				}
+				catch (SapGuiScriptingUnavailableException) when (_timeProvider.GetElapsedTime(start) < _options.ConnectTimeout)
+				{
+					_timeProvider.Sleep(_options.PollInterval);
+				}
 			}
-			catch (SapGuiScriptingUnavailableException) when (_timeProvider.GetElapsedTime(start) < _options.ConnectTimeout)
-			{
-				_timeProvider.Sleep(_options.PollInterval);
-			}
+		}
+		catch (Exception ex) when (SapGuiTracing.Fail(activity, ex))
+		{
+			throw;
 		}
 	}
 

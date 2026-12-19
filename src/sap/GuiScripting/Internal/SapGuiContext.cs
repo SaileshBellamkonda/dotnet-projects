@@ -32,8 +32,12 @@ internal sealed class SapGuiContext
 		Dispatcher = dispatcher;
 		Options = options;
 		Logger = logger;
+		TimeProvider = timeProvider;
 		Waiter = new SapGuiWaiter(options, timeProvider, logger);
 	}
+
+	/// <summary>Gets the clock.</summary>
+	internal TimeProvider TimeProvider { get; }
 
 	/// <summary>Gets the late-bound COM dispatcher.</summary>
 	internal IComDispatcher Dispatcher { get; }

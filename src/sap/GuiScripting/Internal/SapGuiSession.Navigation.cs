@@ -18,9 +18,18 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 
 		string code = NormalizeTransactionCode(transactionCode);
 		SapGuiLog.TransactionStarted(Context.Logger, code);
-		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.START_TRANSACTION, code);
-		WaitReady();
-		ThrowIfSystemMessage();
+		using Activity? activity = StartActivity(SapGuiTracing.TRANSACTION);
+		activity?.SetTag(SapGuiTracing.TRANSACTION_TAG, code.ToUpperInvariant());
+		try
+		{
+			Dispatcher.Invoke(ComObject, SapGuiMembers.START_TRANSACTION, code);
+			WaitReady();
+			ThrowIfSystemMessage();
+		}
+		catch (Exception ex) when (SapGuiTracing.Fail(activity, ex))
+		{
+			throw;
+		}
 	}
 
 	/// <inheritdoc />
@@ -28,8 +37,16 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	{
 		ThrowIfDisposed();
 		SapGuiLog.TransactionEnded(Context.Logger);
-		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.END_TRANSACTION);
-		WaitReady();
+		using Activity? activity = StartActivity(SapGuiTracing.END_TRANSACTION);
+		try
+		{
+			Dispatcher.Invoke(ComObject, SapGuiMembers.END_TRANSACTION);
+			WaitReady();
+		}
+		catch (Exception ex) when (SapGuiTracing.Fail(activity, ex))
+		{
+			throw;
+		}
 	}
 
 	/// <inheritdoc />
@@ -39,9 +56,22 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		ThrowIfDisposed();
 
 		SapGuiLog.CommandSent(Context.Logger);
-		Context.Dispatcher.Invoke(ComObject, SapGuiMembers.SEND_COMMAND, command);
-		WaitReady();
-		ThrowIfSystemMessage();
+		using Activity? activity = StartActivity(SapGuiTracing.COMMAND);
+		if (activity is not null && SapGuiTracing.TransactionOf(command) is { } code)
+		{
+			activity.SetTag(SapGuiTracing.TRANSACTION_TAG, code);
+		}
+
+		try
+		{
+			Dispatcher.Invoke(ComObject, SapGuiMembers.SEND_COMMAND, command);
+			WaitReady();
+			ThrowIfSystemMessage();
+		}
+		catch (Exception ex) when (SapGuiTracing.Fail(activity, ex))
+		{
+			throw;
+		}
 	}
 
 	/// <inheritdoc />
@@ -125,11 +155,11 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 
 		string title = popup.Title;
 		string text = popup.Message;
-		throw new SapGuiPopupException($"SAP answered with a message popup: {text}")
+		throw Failed(new SapGuiPopupException($"SAP answered with a message popup: {text}")
 		{
 			Title = title,
 			PopupMessage = text,
-		};
+		});
 	}
 
 	private static SapGuiVKey ToVKey(SapGuiCommand command) => command switch

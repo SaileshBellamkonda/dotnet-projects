@@ -46,6 +46,12 @@ public sealed class SapGuiLogonResult
 	public ISapGuiSession? Session { get; init; }
 
 	/// <summary>
+	/// Gets what the screen showed when the logon was refused.
+	/// </summary>
+	/// <value>The capture, or <see langword="null"/> when the logon succeeded or <see cref="SapGuiScriptingOptions.FailureCapture"/> is not enabled.</value>
+	public SapGuiScreenCapture? ScreenCapture { get; internal set; }
+
+	/// <summary>
 	/// Gets whether the user is logged on.
 	/// </summary>
 	/// <value><see langword="true"/> for <see cref="SapGuiLogonStatus.LoggedOn"/> and <see cref="SapGuiLogonStatus.LoggedOnPasswordNotChanged"/>.</value>
@@ -60,5 +66,5 @@ public sealed class SapGuiLogonResult
 	public ISapGuiSession EnsureLoggedOn() =>
 		Succeeded && Session is not null
 			? Session
-			: throw new SapGuiLogonException($"Logon failed ({Status}). {Message}".TrimEnd()) { Status = Status, StatusMessage = StatusMessage };
+			: throw new SapGuiLogonException($"Logon failed ({Status}). {Message}".TrimEnd()) { Status = Status, StatusMessage = StatusMessage, ScreenCapture = ScreenCapture };
 }

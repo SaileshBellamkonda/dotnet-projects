@@ -124,6 +124,50 @@ session.FindAll<ISapGuiTabStrip>()[0].SelectTab("Fields");
 - A tab selection, like every server round-trip, makes the other components that you found stale: find them again. A
   table control is the exception and stays usable after `ReadRows` and `SelectRow`.
 
+## Value help and context menus
+
+```csharp
+// F4: read the hit list and choose a row, which fills the field.
+ISapGuiValueHelp help = session.FindById<ISapGuiTextField>(printerId).OpenValueHelp();
+IReadOnlyList<IReadOnlyList<string>> hits = help.ReadRows();
+help.SelectRow(0);
+
+// A right click, on any control, a grid cell or a tree node.
+session.FindById(materialId).ShowContextMenu().SelectItemByText("Multiple Selection");
+session.FindAll<ISapGuiGridView>()[0].ShowCellContextMenu(0, "MATNR").SelectItem("&FILTER");
+session.FindAll<ISapGuiTree>()[0].ShowNodeContextMenu(nodeKey).SelectItem(functionCode);
+```
+
+- `OpenValueHelp` confirms SAP's search restriction dialog. Pass `skipRestrictions: false` to fill its fields first,
+  then press Enter and read the hits.
+- Function codes are the same in every logon language; texts are not.
+- Shift+F10 is `SapGuiVKey.ShiftF10`.
+
+## Async code
+
+`ISapGuiAsyncConnector` runs everything on the STA thread for you, so no dispatcher is needed:
+
+```csharp
+ISapGuiAsyncConnector connector = provider.GetRequiredService<ISapGuiAsyncConnector>();
+
+SapGuiAsyncLogonResult result = await connector.LogonAsync("PRD", request, cancellationToken);
+await using ISapGuiAsyncSession session = result.EnsureLoggedOn();
+
+await session.StartTransactionAsync("MM03", cancellationToken);
+string title = await session.RunAsync(sap => sap.ActiveWindow.Text, cancellationToken);
+await session.LogoffAsync(cancellationToken);
+```
+
+- Components belong to the STA thread: use them inside `RunAsync`, and return data from it, never a component.
+- `AttachAsync` takes a session that is already open.
+- Disposing a session releases it without logging it off.
+
+## Single sign-on
+
+Where SAP Logon signs users on by itself (SNC or a logon ticket), use `LogonWithSingleSignOn(logonEntry)` or
+`LogonWithSingleSignOnByConnectionString`. No credentials are sent. When SAP asks for them after all, the result is
+`SingleSignOnNotPerformed` and the connection is closed.
+
 ## Popups and errors
 
 - Every failure is a `SapGuiException` or a type derived from it.
@@ -133,6 +177,42 @@ session.FindAll<ISapGuiTabStrip>()[0].SelectTab("Fields");
   `SapGuiPopupException` and leave the popup open.
 - Set `ConnectTimeout` to wait for an SAP Logon that is still starting:
   `services.AddSapGuiScripting(options => options.ConnectTimeout = TimeSpan.FromSeconds(30));`
+
+## Failure capture
+
+Off by default. When it is on, a `SapGuiException` and a refused logon carry what the screen showed:
+
+```csharp
+services.AddSapGuiScripting(options =>
+{
+	options.FailureCapture.Enabled = true;
+	options.FailureCapture.Directory = @"C:\logs\sap"; // optional: also writes a .png and a .json file
+});
+
+try
+{
+	session.FindById(materialId).Text = "100-100";
+}
+catch (SapGuiException ex) when (ex.ScreenCapture is { } capture)
+{
+	logger.LogError(ex, "SAP GUI failed: {Screen}", capture.ToString());
+}
+```
+
+- A capture has the image of the active window, its controls, the status bar, the popup text and the session
+  information. `session.CaptureScreen()` takes one at any time.
+- `IncludeScreenshot`, `IncludeScreenDetails` and `IncludeFieldValues` narrow it.
+- **Treat captures as confidential.** They show business data and the user name. Password fields are never read, but the
+  image shows whatever the screen shows.
+
+## Tracing
+
+Connecting, logon, transactions, commands and new sessions are reported as spans in the caller's trace. They name the
+system, client, transaction and logon status, never a user, a password or a field value.
+
+```csharp
+services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(SapGuiDiagnostics.ActivitySourceName));
+```
 
 ## Minimized windows
 

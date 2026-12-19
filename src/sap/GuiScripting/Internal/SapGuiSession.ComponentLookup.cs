@@ -31,12 +31,12 @@ internal sealed partial class SapGuiSession
 		}
 
 		ReleaseTracked(com);
-		throw new SapGuiComponentTypeMismatchException(string.Create(CultureInfo.InvariantCulture, $"Component '{id}' is a {component.ComponentType}, not a {typeof(T).Name}."))
+		throw Failed(new SapGuiComponentTypeMismatchException(string.Create(CultureInfo.InvariantCulture, $"Component '{id}' is a {component.ComponentType}, not a {typeof(T).Name}."))
 		{
 			ComponentId = id,
 			ExpectedType = typeof(T),
 			ActualType = component.ComponentType,
-		};
+		});
 	}
 
 	/// <inheritdoc />
@@ -69,7 +69,9 @@ internal sealed partial class SapGuiSession
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
 		ThrowIfDisposed();
 
-		return Context.Waiter.For(() => TryFindById(id, out T? component) ? component : null, timeout, $"component '{id}' to exist", cancellationToken);
+		T? found = null;
+		WaitFor(() => TryFindById(id, out found), timeout, $"component '{id}' to exist", cancellationToken);
+		return found!;
 	}
 
 	/// <inheritdoc />
@@ -78,7 +80,7 @@ internal sealed partial class SapGuiSession
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
 		ThrowIfDisposed();
 
-		Context.Waiter.Until(
+		WaitFor(
 			() =>
 			{
 				object? com = TryAcquire(id);
@@ -124,7 +126,7 @@ internal sealed partial class SapGuiSession
 			}
 		}
 
-		throw new SapGuiComponentNotFoundException($"No {typeof(T).Name} with the label '{label}' was found.") { ComponentId = USER_AREA_ID };
+		throw Failed(new SapGuiComponentNotFoundException($"No {typeof(T).Name} with the label '{label}' was found.") { ComponentId = USER_AREA_ID });
 	}
 
 	/// <inheritdoc />

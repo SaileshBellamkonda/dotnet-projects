@@ -111,6 +111,15 @@ internal sealed class SapGuiGridView : SapGuiComponent, ISapGuiGridView
 		WaitReady();
 	}
 
+	private protected override string ContextMenuMember => SapGuiMembers.CONTEXT_MENU;
+
+	/// <inheritdoc />
+	public ISapGuiContextMenu ShowCellContextMenu(int row, string column)
+	{
+		SetCurrentCell(row, column);
+		return ShowContextMenu();
+	}
+
 	/// <inheritdoc />
 	public void Click(int row, string column)
 	{

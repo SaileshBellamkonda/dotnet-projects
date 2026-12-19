@@ -68,6 +68,9 @@ public static class SapGuiScriptingServiceCollectionExtensions
 			provider.GetService<TimeProvider>(),
 			GetLoggerFactory(provider)));
 		services.TryAddSingleton<ISapGuiStaDispatcher>(static provider => new SapGuiStaDispatcher(GetLoggerFactory(provider).CreateLogger<SapGuiStaDispatcher>()));
+		services.TryAddSingleton<ISapGuiAsyncConnector>(static provider => new SapGuiAsyncConnector(
+			provider.GetRequiredService<ISapGuiConnector>(),
+			provider.GetRequiredService<ISapGuiStaDispatcher>()));
 
 		return services;
 	}

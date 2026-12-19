@@ -66,7 +66,7 @@ internal class SapGuiWindow : SapGuiComponent, ISapGuiWindow
 			{
 				byte[] bytes => bytes,
 				Array array => [.. array.Cast<object>().Select(static item => Convert.ToByte(item, CultureInfo.InvariantCulture))],
-				_ => throw new SapGuiException("SAP GUI returned no image data.") { MemberName = SapGuiMembers.HARD_COPY_TO_MEMORY },
+				_ => throw Session.Failed(new SapGuiException("SAP GUI returned no image data.") { MemberName = SapGuiMembers.HARD_COPY_TO_MEMORY }),
 			};
 		}
 		finally
@@ -87,10 +87,10 @@ internal class SapGuiWindow : SapGuiComponent, ISapGuiWindow
 	/// <exception cref="SapGuiException">The active screen does not allow the key.</exception>
 	internal static void SendKey(SapGuiSession session, object window, SapGuiVKey key)
 	{
-		IComDispatcher dispatcher = session.Context.Dispatcher;
+		IComDispatcher dispatcher = session.Dispatcher;
 		if (!IsKeyAllowed(dispatcher, window, key))
 		{
-			throw new SapGuiException($"The virtual key {key} is not allowed on the active screen.") { MemberName = SapGuiMembers.SEND_V_KEY };
+			throw session.Failed(new SapGuiException($"The virtual key {key} is not allowed on the active screen.") { MemberName = SapGuiMembers.SEND_V_KEY });
 		}
 
 		dispatcher.Invoke(window, SapGuiMembers.SEND_V_KEY, (int)key);

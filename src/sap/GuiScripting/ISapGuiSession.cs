@@ -152,6 +152,17 @@ public partial interface ISapGuiSession : IDisposable
 	string GetObjectTree(string id = "wnd[0]");
 
 	/// <summary>
+	/// Captures what the active window shows now: an image and its controls.
+	/// </summary>
+	/// <returns>The capture.</returns>
+	/// <remarks>
+	/// <para>
+	/// It works whether or not <see cref="SapGuiScriptingOptions.FailureCapture"/> is enabled, and follows its other settings, including the folder to write to.
+	/// </para>
+	/// </remarks>
+	SapGuiScreenCapture CaptureScreen();
+
+	/// <summary>
 	/// Releases every component wrapper that this session has handed out so far.
 	/// </summary>
 	/// <remarks>

@@ -47,4 +47,10 @@ public class SapGuiException : InvalidOperationException
 	/// </summary>
 	/// <value>The member name, or <see langword="null"/> when the failure is not tied to a COM member.</value>
 	public string? MemberName { get; init; }
+
+	/// <summary>
+	/// Gets what the screen showed when the failure happened.
+	/// </summary>
+	/// <value>The capture, or <see langword="null"/> when <see cref="SapGuiScriptingOptions.FailureCapture"/> is not enabled or the failure is not tied to a session.</value>
+	public SapGuiScreenCapture? ScreenCapture { get; internal set; }
 }

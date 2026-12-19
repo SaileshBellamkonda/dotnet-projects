@@ -126,6 +126,13 @@ internal static class SapGuiMembers
 	internal const string TRIGGER_MODIFIED = "TriggerModified";
 	internal const string PRESS_TOOLBAR_BUTTON = "PressToolbarButton";
 	internal const string SELECT_CONTEXT_MENU_ITEM = "SelectContextMenuItem";
+	internal const string SELECT_CONTEXT_MENU_ITEM_BY_TEXT = "SelectContextMenuItemByText";
+	internal const string SHOW_CONTEXT_MENU = "ShowContextMenu";
+	internal const string CONTEXT_MENU = "ContextMenu";
+	internal const string DEFAULT_CONTEXT_MENU = "DefaultContextMenu";
+	internal const string NODE_CONTEXT_MENU = "NodeContextMenu";
+	internal const string ITEM_CONTEXT_MENU = "ItemContextMenu";
+	internal const string CURRENT_CONTEXT_MENU = "CurrentContextMenu";
 	internal const string GET_CELL_CHANGEABLE = "GetCellChangeable";
 	internal const string GET_CELL_CHECK_BOX_CHECKED = "GetCellCheckBoxChecked";
 	internal const string MODIFY_CHECK_BOX = "ModifyCheckBox";
