@@ -91,24 +91,26 @@ public interface ISapGuiApplication : IDisposable
 	/// </summary>
 	/// <param name="logonEntry">The text of the SAP Logon entry.</param>
 	/// <param name="request">The credentials and options.</param>
-	/// <returns>The logged-on session. It is released with the application; <see cref="ISapGuiSession.Logoff"/> ends it.</returns>
+	/// <returns>What happened. A logged-on session is released with the application; <see cref="ISapGuiSession.Logoff"/> ends it.</returns>
 	/// <remarks>
 	/// <para>
-	/// The logon is done as <see cref="ISapGuiSession.Logon"/> describes. When it fails, the new connection is closed again.
+	/// The logon is done as <see cref="ISapGuiSession.Logon"/> describes, in a new connection, so each call can log on a different user. When SAP refuses the logon, the
+	/// connection is closed again. A connection that cannot be opened raises a <see cref="SapGuiLogonException"/>.
 	/// </para>
 	/// </remarks>
-	ISapGuiSession Logon(string logonEntry, SapGuiLogonRequest request);
+	SapGuiLogonResult Logon(string logonEntry, SapGuiLogonRequest request);
 
 	/// <summary>
 	/// Opens a connection from an SAP connection string and logs on.
 	/// </summary>
 	/// <param name="connectionString">The SAP connection string; see <see cref="OpenConnectionByConnectionString"/>.</param>
 	/// <param name="request">The credentials and options.</param>
-	/// <returns>The logged-on session. It is released with the application; <see cref="ISapGuiSession.Logoff"/> ends it.</returns>
+	/// <returns>What happened. A logged-on session is released with the application; <see cref="ISapGuiSession.Logoff"/> ends it.</returns>
 	/// <remarks>
 	/// <para>
-	/// The logon is done as <see cref="ISapGuiSession.Logon"/> describes. When it fails, the new connection is closed again.
+	/// The logon is done as <see cref="ISapGuiSession.Logon"/> describes, in a new connection, so each call can log on a different user. When SAP refuses the logon, the
+	/// connection is closed again. A connection that cannot be opened raises a <see cref="SapGuiLogonException"/>.
 	/// </para>
 	/// </remarks>
-	ISapGuiSession LogonByConnectionString(string connectionString, SapGuiLogonRequest request);
+	SapGuiLogonResult LogonByConnectionString(string connectionString, SapGuiLogonRequest request);
 }

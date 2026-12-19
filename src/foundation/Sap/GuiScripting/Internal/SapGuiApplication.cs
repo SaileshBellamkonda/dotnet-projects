@@ -138,7 +138,7 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 	}
 
 	/// <inheritdoc />
-	public ISapGuiSession Logon(string logonEntry, SapGuiLogonRequest request)
+	public SapGuiLogonResult Logon(string logonEntry, SapGuiLogonRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
@@ -146,7 +146,7 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 	}
 
 	/// <inheritdoc />
-	public ISapGuiSession LogonByConnectionString(string connectionString, SapGuiLogonRequest request)
+	public SapGuiLogonResult LogonByConnectionString(string connectionString, SapGuiLogonRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
@@ -177,7 +177,7 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 		return opened;
 	}
 
-	private ISapGuiSession Logon(ISapGuiConnection connection, SapGuiLogonRequest request)
+	private SapGuiLogonResult Logon(ISapGuiConnection connection, SapGuiLogonRequest request)
 	{
 		bool loggedOn = false;
 		try
@@ -185,9 +185,9 @@ internal sealed class SapGuiApplication : SapGuiComObject, ISapGuiApplication
 			IReadOnlyList<ISapGuiSession> sessions = connection.Sessions;
 			ISapGuiSession session = sessions.Count > 0 ? sessions[0] : throw new SapGuiLogonException("The new connection has no session.");
 			session.WaitReady();
-			session.Logon(request);
-			loggedOn = true;
-			return session;
+			SapGuiLogonResult result = session.Logon(request);
+			loggedOn = result.Succeeded;
+			return result;
 		}
 		finally
 		{

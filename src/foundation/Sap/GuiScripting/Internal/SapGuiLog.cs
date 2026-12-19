@@ -70,6 +70,18 @@ internal static partial class SapGuiLog
 	[LoggerMessage(LogLevel.Information, "Logging on at the logon screen.")]
 	internal static partial void LogonStarted(ILogger logger);
 
+	/// <summary>Logs the outcome of a logon.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="status">The outcome.</param>
+	[LoggerMessage(LogLevel.Information, "Logon finished with status {Status}.")]
+	internal static partial void LogonFinished(ILogger logger, SapGuiLogonStatus status);
+
+	/// <summary>Logs that a logon dialog could not be cancelled.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="exception">The failure.</param>
+	[LoggerMessage(LogLevel.Warning, "A logon dialog could not be cancelled.")]
+	internal static partial void LogonDialogNotCancelled(ILogger logger, Exception exception);
+
 	/// <summary>Logs that the multiple-logon dialog was answered.</summary>
 	/// <param name="logger">The logger.</param>
 	/// <param name="action">The action that was chosen.</param>
