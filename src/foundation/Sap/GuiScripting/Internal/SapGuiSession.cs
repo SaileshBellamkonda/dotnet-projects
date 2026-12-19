@@ -22,13 +22,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	// The ABAP program behind SAP's system message popups.
 	private const string SYSTEM_MESSAGE_PROGRAM = "SAPMSDYP";
 	private const string USER_AREA_ID = "wnd[0]/usr";
-	private const string LOGON_CLIENT_ID = "wnd[0]/usr/txtRSYST-MANDT";
-	private const string LOGON_USER_ID = "wnd[0]/usr/txtRSYST-BNAME";
-	private const string LOGON_PASSWORD_ID = "wnd[0]/usr/pwdRSYST-BCODE";
-	private const string LOGON_LANGUAGE_ID = "wnd[0]/usr/txtRSYST-LANGU";
-	private const string MULTI_LOGON_END_OTHERS_ID = "wnd[1]/usr/radMULTI_LOGON_OPT1";
-	private const string MULTI_LOGON_KEEP_OTHERS_ID = "wnd[1]/usr/radMULTI_LOGON_OPT2";
-	private const string MULTI_LOGON_TERMINATE_ID = "wnd[1]/usr/radMULTI_LOGON_OPT3";
 	private const int MAX_MESSAGE_PARAMETERS = 4;
 
 	private readonly List<object> _tracked = [];
@@ -300,46 +293,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 	public void Execute(SapGuiCommand command) => SendVKey(ToVKey(command));
 
 	/// <inheritdoc />
-	public void Logon(SapGuiLogonRequest request)
-	{
-		ArgumentNullException.ThrowIfNull(request);
-		ThrowIfDisposed();
-
-		SapGuiLog.LogonStarted(Context.Logger);
-		try
-		{
-			FindById<ISapGuiTextField>(LOGON_CLIENT_ID).Text = request.Client;
-			FindById<ISapGuiTextField>(LOGON_USER_ID).Text = request.User;
-			FindById<ISapGuiTextField>(LOGON_PASSWORD_ID).Text = request.Password;
-			if (!string.IsNullOrEmpty(request.Language))
-			{
-				FindById<ISapGuiTextField>(LOGON_LANGUAGE_ID).Text = request.Language;
-			}
-		}
-		catch (SapGuiComponentNotFoundException ex)
-		{
-			throw new SapGuiLogonException("The logon screen is not displayed.", ex);
-		}
-
-		PressEnter();
-		AnswerMultipleLogonDialog(request.MultipleLogon);
-
-		SapGuiStatusMessage status = StatusBar;
-		if (status.IsError)
-		{
-			throw new SapGuiLogonException($"Logon failed: {status.Text}") { StatusMessage = status };
-		}
-
-		// A new-password prompt and other dialogs keep the logon screen without reporting a status error.
-		if (TryFindById(LOGON_PASSWORD_ID, out ISapGuiTextField? _))
-		{
-			ISapGuiPopup? popup = GetPopup();
-			string reason = popup is null ? status.Text : $"SAP shows the popup '{popup.Title}'.";
-			throw new SapGuiLogonException($"Logon did not leave the logon screen. {reason}".TrimEnd()) { StatusMessage = status };
-		}
-	}
-
-	/// <inheritdoc />
 	public string GetObjectTree(string id = MAIN_WINDOW_ID)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -489,37 +442,6 @@ internal sealed partial class SapGuiSession : SapGuiComObject, ISapGuiSession
 		}
 
 		return found;
-	}
-
-	private void AnswerMultipleLogonDialog(SapGuiMultipleLogonAction action)
-	{
-		if (!TryFindById(MULTI_LOGON_END_OTHERS_ID, out ISapGuiRadioButton? _))
-		{
-			return;
-		}
-
-		SapGuiLog.MultipleLogonAnswered(Context.Logger, action);
-		string optionId = action switch
-		{
-			SapGuiMultipleLogonAction.EndOtherLogons => MULTI_LOGON_END_OTHERS_ID,
-			SapGuiMultipleLogonAction.ContinueWithoutEnding => MULTI_LOGON_KEEP_OTHERS_ID,
-			_ => MULTI_LOGON_TERMINATE_ID,
-		};
-
-		// A system can leave out the option that keeps the other logons; the logon is then stopped rather than answered with another option.
-		bool offered = TryFindById(optionId, out ISapGuiRadioButton? option);
-		(option ?? FindById<ISapGuiRadioButton>(MULTI_LOGON_TERMINATE_ID)).Select();
-		PressEnter();
-
-		if (!offered)
-		{
-			throw new SapGuiLogonException("Logon stopped because the system does not offer to continue without ending the other logons.");
-		}
-
-		if (action == SapGuiMultipleLogonAction.Fail)
-		{
-			throw new SapGuiLogonException("Logon stopped because the user is already logged on to the system.");
-		}
 	}
 
 	private void ThrowIfSystemMessage()

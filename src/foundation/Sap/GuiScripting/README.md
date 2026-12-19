@@ -48,8 +48,8 @@ Call this inside the dispatcher delegate, with the application from `connector.C
 ```csharp
 SapGuiLogonRequest request = new() { Client = "100", User = user, Password = password, Language = "EN" };
 
-// Through an SAP Logon entry, or with app.LogonByConnectionString("/H/sap.example.com/S/3200", request).
-using ISapGuiSession session = application.Logon("PRD", request);
+// Through an SAP Logon entry, or with application.LogonByConnectionString("/H/sap.example.com/S/3200", request).
+using ISapGuiSession session = application.Logon("PRD", request).EnsureLoggedOn();
 
 session.StartTransaction("SE16");
 if (session.CanExecute(SapGuiCommand.NextPage))
@@ -65,8 +65,45 @@ session.Logoff();
   allows them.
 - `Logoff` closes the connection and `Close` closes one session. Neither asks for confirmation, so unsaved data is
   lost.
-- `SapGuiLogonRequest.MultipleLogon` decides what happens when the user is already logged on. The default stops the
-  new logon; `EndOtherLogons` ends the other logons and loses their unsaved data.
+
+## Logon results and password change
+
+A logon that SAP refuses is a `SapGuiLogonResult`, not an exception, so you can decide what to do:
+
+```csharp
+SapGuiLogonResult result = application.Logon("PRD", request);
+switch (result.Status)
+{
+    case SapGuiLogonStatus.LoggedOn:
+        break;
+    case SapGuiLogonStatus.PasswordChangeNeeded:
+        // Log on again with request.NewPassword set.
+        break;
+    case SapGuiLogonStatus.AlreadyLoggedOn:
+        // Log on again with MultipleLogon = SapGuiMultipleLogonAction.EndOtherLogons.
+        break;
+    default:
+        // InvalidLogon, UserLocked, InvalidClient, MissingInput, ... with SAP's text in result.Message.
+        break;
+}
+```
+
+- Set `NewPassword` to change the password during the logon, whether SAP asks for it or not. Check
+  `result.PasswordChanged` before you store the new password. `NewPasswordRejected` means that it breaks a password
+  rule, and `LoggedOnPasswordNotChanged` that SAP offered no change, for example because a password can be changed
+  only once a day.
+- Do not repeat a logon that returned `InvalidLogon`: SAP locks a user after a few wrong passwords.
+- `MultipleLogon` decides what happens when the user is already logged on. The default stops the new logon;
+  `EndOtherLogons` ends the other logons and loses their unsaved data. A system may not offer
+  `ContinueWithoutEnding`.
+
+## Several windows
+
+- Each `Logon` call opens its own connection, so windows can be logged on to different systems, clients or users at
+  the same time.
+- A second logon of the same user needs a system that allows it.
+- `session.CreateSession()` opens another window of the same logon.
+- All windows are driven from the dispatcher's one thread, so their actions run one after the other.
 
 ## Find and read controls
 

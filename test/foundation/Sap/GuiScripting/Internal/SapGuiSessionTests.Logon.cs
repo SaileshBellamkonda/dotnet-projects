@@ -59,7 +59,8 @@ public sealed partial class SapGuiSessionTests
 		selected = [];
 		harness.Node
 			.WithValue("ActiveWindow", NewWindow(sent))
-			.WithMethod("FindById", args => leavesLogonScreen && pressed.Count > 0 && (string)args[0]! == "wnd[0]/usr/pwdRSYST-BCODE" ? null : harness.Components.GetValueOrDefault((string)args[0]!));
+			.WithMethod("FindById", args => leavesLogonScreen && pressed.Count > 0 && (string)args[0]! == "wnd[0]/usr/pwdRSYST-BCODE" ? null : harness.Components.GetValueOrDefault((string)args[0]!))
+			.WithGetter("Info", _ => NewInfo(leavesLogonScreen && pressed.Count > 0 ? "BOB" : string.Empty));
 		harness.Add("wnd[0]/usr/txtRSYST-MANDT", NewTextField("wnd[0]/usr/txtRSYST-MANDT"));
 		harness.Add("wnd[0]/usr/txtRSYST-BNAME", NewTextField("wnd[0]/usr/txtRSYST-BNAME"));
 		harness.Add("wnd[0]/usr/pwdRSYST-BCODE", NewTextField("wnd[0]/usr/pwdRSYST-BCODE", SapGuiComponentType.PasswordField));
@@ -69,6 +70,45 @@ public sealed partial class SapGuiSessionTests
 	}
 
 	private static string TextOf(FakeSessionHarness harness, string id) => (string)harness.Components[id].Get("Text", [])!;
+
+	private static FakeComNode NewInfo(string user, string program = "SAPMSYST") =>
+		new FakeComNode("info")
+			.WithValue("SystemName", "S4H")
+			.WithValue("Client", "100")
+			.WithValue("User", user)
+			.WithValue("Language", "EN")
+			.WithValue("Transaction", "S000")
+			.WithValue("Program", program)
+			.WithValue("ScreenNumber", 20)
+			.WithValue("SessionNumber", 1);
+
+	private static SapGuiLogonRequest NewRequest(string? newPassword = null) => new() { Client = "100", User = "BOB", Password = "pw", NewPassword = newPassword };
+
+	// The dialog opens on "New password", or on Enter when SAP forces the change, and closes when the password is accepted or cancelled.
+	private static FakeSessionHarness NewPasswordHarness(out List<int> sent, bool accepts, bool forced)
+	{
+		FakeSessionHarness harness = NewLogonHarness(out sent, out _);
+		List<int> keys = sent;
+		bool DialogOpen() => keys.Count > 0 && (forced || keys[0] == 5) && !keys.Contains(12) && !(accepts && keys is [5, 0]);
+		bool OnLogonScreen() => !(accepts && keys is [5, 0]);
+
+		FakeComNode main = NewWindow(keys);
+		FakeComNode modal = NewWindow(keys, type: SapGuiComponentType.ModalWindow).WithValue("Text", "SAP").WithValue("PopupDialogText", "Enter a new password");
+		harness.Add("wnd[1]/usr/pwdRSYST-NCODE", NewTextField("wnd[1]/usr/pwdRSYST-NCODE", SapGuiComponentType.PasswordField));
+		harness.Add("wnd[1]/usr/pwdRSYST-NCOD2", NewTextField("wnd[1]/usr/pwdRSYST-NCOD2", SapGuiComponentType.PasswordField));
+		harness.Node
+			.WithGetter("ActiveWindow", _ => DialogOpen() ? modal : main)
+			.WithMethod(
+				"FindById",
+				args =>
+				{
+					string id = (string)args[0]!;
+					bool hidden = (id.StartsWith("wnd[1]", StringComparison.Ordinal) && !DialogOpen()) || (id == "wnd[0]/usr/pwdRSYST-BCODE" && !OnLogonScreen());
+					return hidden ? null : harness.Components.GetValueOrDefault(id);
+				})
+			.WithGetter("Info", _ => NewInfo(OnLogonScreen() ? string.Empty : "BOB"));
+		return harness;
+	}
 
 	/// <summary>
 	/// Verifies that logon fills the client, user, password and language, then presses Enter.
@@ -107,35 +147,155 @@ public sealed partial class SapGuiSessionTests
 	}
 
 	/// <summary>
-	/// Verifies that a session that shows no logon screen raises a logon exception with the lookup failure as its cause.
+	/// Verifies that a logon that leaves the logon screen succeeds and returns the session.
 	/// </summary>
 	[Fact]
-	public void Logon_NoLogonScreen_ThrowsLogonException()
+	public void Logon_LeavesTheLogonScreen_Succeeds()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewLogonHarness(out _, out _);
+
+		// Act
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest());
+
+		// Assert
+		Assert.Equal(SapGuiLogonStatus.LoggedOn, result.Status);
+		Assert.False(result.PasswordChanged);
+		Assert.Same(harness.Session, result.EnsureLoggedOn());
+	}
+
+	/// <summary>
+	/// Verifies that a session that shows no logon screen is reported.
+	/// </summary>
+	[Fact]
+	public void Logon_NoLogonScreen_ReportsIt()
 	{
 		// Arrange
 		using FakeSessionHarness harness = new();
 
 		// Act
-		SapGuiLogonException exception = Assert.Throws<SapGuiLogonException>(() => harness.Session.Logon(new SapGuiLogonRequest { Client = "100", User = "BOB", Password = "pw" }));
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest());
 
 		// Assert
-		Assert.IsType<SapGuiComponentNotFoundException>(exception.InnerException);
+		Assert.Equal(SapGuiLogonStatus.LogonScreenNotDisplayed, result.Status);
+		Assert.False(result.Succeeded);
 	}
 
 	/// <summary>
-	/// Verifies that an error in the status bar after logon raises a logon exception that carries the message.
+	/// Verifies that the status follows the number of SAP's logon message, and that turning a refusal into an exception keeps the status and the message.
 	/// </summary>
-	[Fact]
-	public void Logon_StatusBarError_ThrowsLogonExceptionWithTheMessage()
+	/// <param name="messageNumber">The number in message class 00.</param>
+	/// <param name="expected">The expected status.</param>
+	[Theory]
+	[InlineData("152", SapGuiLogonStatus.InvalidLogon)]
+	[InlineData("158", SapGuiLogonStatus.UserLocked)]
+	[InlineData("200", SapGuiLogonStatus.UserLocked)]
+	[InlineData("153", SapGuiLogonStatus.PasswordChangeNeeded)]
+	[InlineData("187", SapGuiLogonStatus.NewPasswordRejected)]
+	[InlineData("163", SapGuiLogonStatus.InvalidClient)]
+	[InlineData("055", SapGuiLogonStatus.MissingInput)]
+	[InlineData("278", SapGuiLogonStatus.MissingInput)]
+	[InlineData("999", SapGuiLogonStatus.Failed)]
+	public void Logon_Refused_ReportsTheStatusOfTheMessage(string messageNumber, SapGuiLogonStatus expected)
 	{
 		// Arrange
-		using FakeSessionHarness harness = NewLogonHarness(out _, out _, statusType: "E");
+		using FakeSessionHarness harness = NewLogonHarness(out _, out _, leavesLogonScreen: false);
+		harness.Add("wnd[0]/sbar", NewStatusBar("E", "Refused", "00", messageNumber));
 
 		// Act
-		SapGuiLogonException exception = Assert.Throws<SapGuiLogonException>(() => harness.Session.Logon(new SapGuiLogonRequest { Client = "100", User = "BOB", Password = "bad" }));
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest());
+		SapGuiLogonException exception = Assert.Throws<SapGuiLogonException>(result.EnsureLoggedOn);
 
 		// Assert
-		Assert.Equal("Name or password is incorrect", exception.StatusMessage!.Text);
+		Assert.Equal(expected, result.Status);
+		Assert.Equal("Refused", result.Message);
+		Assert.Null(result.Session);
+		Assert.Equal(expected, exception.Status);
+		Assert.Equal("Refused", exception.StatusMessage!.Text);
+	}
+
+	/// <summary>
+	/// Verifies that a new-password dialog without a new password is reported and cancelled.
+	/// </summary>
+	[Fact]
+	public void Logon_SapAsksForANewPassword_ReportsItAndCancelsTheDialog()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewPasswordHarness(out List<int> sent, accepts: true, forced: true);
+
+		// Act
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest());
+
+		// Assert
+		Assert.Equal(SapGuiLogonStatus.PasswordChangeNeeded, result.Status);
+		Assert.Equal([0, 12], sent);
+	}
+
+	/// <summary>
+	/// Verifies that a new password is entered twice in the dialog that SAP shows or that "New password" opens.
+	/// </summary>
+	/// <param name="forced">Whether SAP asks for the password after Enter.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Logon_WithNewPassword_ChangesThePassword(bool forced)
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewPasswordHarness(out List<int> sent, accepts: true, forced);
+
+		// Act
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest("n3w-Secret"));
+
+		// Assert
+		Assert.Equal(SapGuiLogonStatus.LoggedOn, result.Status);
+		Assert.True(result.PasswordChanged);
+		Assert.Equal([5, 0], sent);
+		Assert.Equal("n3w-Secret", TextOf(harness, "wnd[1]/usr/pwdRSYST-NCODE"));
+		Assert.Equal("n3w-Secret", TextOf(harness, "wnd[1]/usr/pwdRSYST-NCOD2"));
+	}
+
+	/// <summary>
+	/// Verifies that a dialog that stays after the new password was submitted means that SAP rejected it.
+	/// </summary>
+	[Fact]
+	public void Logon_NewPasswordNotAccepted_ReportsTheRejection()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewPasswordHarness(out List<int> sent, accepts: false, forced: true);
+
+		// Act
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest("short"));
+
+		// Assert
+		Assert.Equal(SapGuiLogonStatus.NewPasswordRejected, result.Status);
+		Assert.False(result.PasswordChanged);
+		Assert.Equal([5, 0, 12], sent);
+	}
+
+	/// <summary>
+	/// Verifies that a system message that holds the logon is confirmed, and that a change that SAP did not offer is reported.
+	/// </summary>
+	[Fact]
+	public void Logon_ChangeNotOffered_ConfirmsTheMessageAndReportsIt()
+	{
+		// Arrange
+		using FakeSessionHarness harness = NewLogonHarness(out List<int> sent, out _);
+		FakeComNode main = NewWindow(sent);
+		FakeComNode popup = NewWindow(sent, type: SapGuiComponentType.ModalWindow).WithValue("Text", "Information").WithValue("PopupDialogText", "Only once a day");
+		harness.Node
+			.WithGetter("ActiveWindow", _ => sent.Count == 1 ? popup : main)
+			.WithMethod("FindById", args => sent.Count > 0 && (string)args[0]! == "wnd[0]/usr/pwdRSYST-BCODE" ? null : harness.Components.GetValueOrDefault((string)args[0]!))
+			.WithGetter("Info", _ => NewInfo(sent.Count > 1 ? "BOB" : string.Empty, "SAPMSDYP"));
+
+		// Act
+		SapGuiLogonResult result = harness.Session.Logon(NewRequest("n3w-Secret"));
+
+		// Assert
+		Assert.Equal(SapGuiLogonStatus.LoggedOnPasswordNotChanged, result.Status);
+		Assert.True(result.Succeeded);
+		Assert.False(result.PasswordChanged);
+		Assert.Equal("Only once a day", result.Message);
+		Assert.Equal([5, 0], sent);
 	}
 
 	/// <summary>
@@ -143,12 +303,12 @@ public sealed partial class SapGuiSessionTests
 	/// </summary>
 	/// <param name="action">The requested action.</param>
 	/// <param name="optionId">The option that is expected to be selected.</param>
-	/// <param name="fails">Whether the logon is expected to fail.</param>
+	/// <param name="expected">The expected status.</param>
 	[Theory]
-	[InlineData(SapGuiMultipleLogonAction.EndOtherLogons, "wnd[1]/usr/radMULTI_LOGON_OPT1", false)]
-	[InlineData(SapGuiMultipleLogonAction.ContinueWithoutEnding, "wnd[1]/usr/radMULTI_LOGON_OPT2", false)]
-	[InlineData(SapGuiMultipleLogonAction.Fail, "wnd[1]/usr/radMULTI_LOGON_OPT3", true)]
-	public void Logon_MultipleLogonDialog_SelectsTheOptionForTheAction(SapGuiMultipleLogonAction action, string optionId, bool fails)
+	[InlineData(SapGuiMultipleLogonAction.EndOtherLogons, "wnd[1]/usr/radMULTI_LOGON_OPT1", SapGuiLogonStatus.LoggedOn)]
+	[InlineData(SapGuiMultipleLogonAction.ContinueWithoutEnding, "wnd[1]/usr/radMULTI_LOGON_OPT2", SapGuiLogonStatus.LoggedOn)]
+	[InlineData(SapGuiMultipleLogonAction.Fail, "wnd[1]/usr/radMULTI_LOGON_OPT3", SapGuiLogonStatus.AlreadyLoggedOn)]
+	public void Logon_MultipleLogonDialog_SelectsTheOptionForTheAction(SapGuiMultipleLogonAction action, string optionId, SapGuiLogonStatus expected)
 	{
 		// Arrange
 		using FakeSessionHarness harness = NewLogonHarness(out List<int> sent, out List<string> selected);
@@ -158,12 +318,12 @@ public sealed partial class SapGuiSessionTests
 		SapGuiLogonRequest request = new() { Client = "100", User = "BOB", Password = "pw", MultipleLogon = action };
 
 		// Act
-		Exception? failure = Record.Exception(() => harness.Session.Logon(request));
+		SapGuiLogonResult result = harness.Session.Logon(request);
 
 		// Assert
 		Assert.Equal([optionId], selected);
 		Assert.Equal([0, 0], sent);
-		Assert.Equal(fails, failure is SapGuiLogonException);
+		Assert.Equal(expected, result.Status);
 	}
 
 	/// <summary>
@@ -192,7 +352,7 @@ public sealed partial class SapGuiSessionTests
 	public void SapGuiLogonRequest_ToString_RedactsThePassword()
 	{
 		// Arrange
-		SapGuiLogonRequest request = new() { Client = "100", User = "BOB", Password = "s3cret!", Language = "EN" };
+		SapGuiLogonRequest request = new() { Client = "100", User = "BOB", Password = "s3cret!", NewPassword = "n3w-Secret", Language = "EN" };
 
 		// Act
 		string text = request.ToString();
@@ -200,20 +360,21 @@ public sealed partial class SapGuiSessionTests
 		// Assert
 		Assert.DoesNotContain("s3cret!", text, StringComparison.Ordinal);
 		Assert.Contains("Password = ***", text, StringComparison.Ordinal);
+		Assert.DoesNotContain("n3w-Secret", text, StringComparison.Ordinal);
 		Assert.Contains("BOB", text, StringComparison.Ordinal);
 	}
 
 	/// <summary>
-	/// Verifies that a logon that stays on the logon screen without a status error, as a new-password prompt does, is a failure.
+	/// Verifies that a logon that stays on the logon screen without a status error is a failure.
 	/// </summary>
 	[Fact]
-	public void Logon_StaysOnTheLogonScreen_ThrowsLogonException()
+	public void Logon_StaysOnTheLogonScreen_Fails()
 	{
 		// Arrange
 		using FakeSessionHarness harness = NewLogonHarness(out _, out _, leavesLogonScreen: false);
 
 		// Act & Assert
-		Assert.Throws<SapGuiLogonException>(() => harness.Session.Logon(new SapGuiLogonRequest { Client = "100", User = "BOB", Password = "pw" }));
+		Assert.Equal(SapGuiLogonStatus.Failed, harness.Session.Logon(NewRequest()).Status);
 	}
 
 	/// <summary>
@@ -229,7 +390,7 @@ public sealed partial class SapGuiSessionTests
 		SapGuiLogonRequest request = new() { Client = "100", User = "BOB", Password = "pw", MultipleLogon = SapGuiMultipleLogonAction.ContinueWithoutEnding };
 
 		// Act & Assert
-		Assert.Throws<SapGuiLogonException>(() => harness.Session.Logon(request));
+		Assert.Equal(SapGuiLogonStatus.AlreadyLoggedOn, harness.Session.Logon(request).Status);
 		Assert.Equal(["wnd[1]/usr/radMULTI_LOGON_OPT3"], selected);
 	}
 }

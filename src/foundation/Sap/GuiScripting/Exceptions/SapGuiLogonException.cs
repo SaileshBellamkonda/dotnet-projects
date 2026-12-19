@@ -10,9 +10,9 @@ namespace GoldBull.Sap.GuiScripting.Exceptions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="ISapGuiApplication.OpenConnection"/> supplies <see cref="ConnectionErrorText"/> when SAP GUI cannot open the connection. <see cref="ISapGuiSession.Logon"/>
-/// supplies <see cref="StatusMessage"/> when the logon screen reports an error, or when the multiple-logon dialog is answered with
-/// <see cref="SapGuiMultipleLogonAction.Fail"/>. Neither the message nor the properties ever contain the password.
+/// <see cref="ISapGuiApplication.OpenConnection"/> supplies <see cref="ConnectionErrorText"/> when SAP GUI cannot open the connection.
+/// <see cref="SapGuiLogonResult.EnsureLoggedOn"/> supplies <see cref="Status"/> and <see cref="StatusMessage"/>. Neither the message nor the properties ever contain the
+/// password.
 /// </para>
 /// </remarks>
 public class SapGuiLogonException : SapGuiException
@@ -36,6 +36,12 @@ public class SapGuiLogonException : SapGuiException
 		: base(message, innerException)
 	{
 	}
+
+	/// <summary>
+	/// Gets why the logon failed.
+	/// </summary>
+	/// <value>The status, or <see langword="null"/> when the exception was not raised by <see cref="SapGuiLogonResult.EnsureLoggedOn"/>.</value>
+	public SapGuiLogonStatus? Status { get; init; }
 
 	/// <summary>
 	/// Gets the status message of the logon screen.

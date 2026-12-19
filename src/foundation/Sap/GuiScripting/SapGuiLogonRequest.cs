@@ -36,6 +36,15 @@ public sealed class SapGuiLogonRequest
 	public required string Password { get; init; }
 
 	/// <summary>
+	/// Gets the new password, when the password is to be changed during the logon.
+	/// </summary>
+	/// <value>
+	/// The new password, or <see langword="null"/> to keep the password. It is used when SAP asks for a new password, and it also requests a change that SAP does not ask
+	/// for. SAP allows such a change only once a day.
+	/// </value>
+	public string? NewPassword { get; init; }
+
+	/// <summary>
 	/// Gets the logon language.
 	/// </summary>
 	/// <value>The language key, for example <c>EN</c>, or <see langword="null"/> to keep the default of the SAP system.</value>
@@ -48,8 +57,8 @@ public sealed class SapGuiLogonRequest
 	public SapGuiMultipleLogonAction MultipleLogon { get; init; } = SapGuiMultipleLogonAction.Fail;
 
 	/// <summary>
-	/// Formats the request without the password.
+	/// Formats the request without the passwords.
 	/// </summary>
-	/// <returns>A description that contains the client, user, language, and multiple-logon action, and a placeholder for the password.</returns>
-	public override string ToString() => $"{nameof(SapGuiLogonRequest)} {{ {nameof(Client)} = {Client}, {nameof(User)} = {User}, {nameof(Language)} = {Language}, {nameof(MultipleLogon)} = {MultipleLogon}, {nameof(Password)} = *** }}";
+	/// <returns>A description that contains the client, user, language, and multiple-logon action, and placeholders for the passwords.</returns>
+	public override string ToString() => $"{nameof(SapGuiLogonRequest)} {{ {nameof(Client)} = {Client}, {nameof(User)} = {User}, {nameof(Language)} = {Language}, {nameof(MultipleLogon)} = {MultipleLogon}, {nameof(Password)} = ***, {nameof(NewPassword)} = {(NewPassword is null ? "none" : "***")} }}";
 }

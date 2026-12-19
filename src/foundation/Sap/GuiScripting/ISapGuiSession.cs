@@ -293,14 +293,14 @@ public interface ISapGuiSession : IDisposable
 	/// Logs on at the logon screen of the session.
 	/// </summary>
 	/// <param name="request">The credentials and options.</param>
+	/// <returns>What happened; <see cref="SapGuiLogonResult.EnsureLoggedOn"/> turns a refusal into an exception.</returns>
 	/// <remarks>
 	/// <para>
-	/// The helper fills the logon fields, presses Enter, answers the multiple-logon dialog as <see cref="SapGuiLogonRequest.MultipleLogon"/> states, then checks the status
-	/// bar and that the logon screen was left. A failure raises a <see cref="SapGuiLogonException"/>; this includes a system that asks for a new password. A popup that SAP
-	/// shows after a successful logon, such as a system message, stays open. The password is never logged.
+	/// The helper fills the logon fields and presses Enter, or "New password" when <see cref="SapGuiLogonRequest.NewPassword"/> is set. It then answers the new-password and
+	/// multiple-logon dialogs, and confirms system messages that hold the logon. A popup that SAP shows after a successful logon stays open. The passwords are never logged.
 	/// </para>
 	/// </remarks>
-	void Logon(SapGuiLogonRequest request);
+	SapGuiLogonResult Logon(SapGuiLogonRequest request);
 
 	/// <summary>
 	/// Logs off from the SAP system: closes the connection of the session, and with it every session of that connection.

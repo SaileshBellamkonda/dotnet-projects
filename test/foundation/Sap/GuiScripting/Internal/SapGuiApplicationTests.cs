@@ -336,7 +336,9 @@ public sealed class SapGuiApplicationTests
 		using SapGuiApplication application = NewApplication(dispatcher, engine);
 
 		// Act & Assert
-		Assert.Throws<SapGuiLogonException>(() => application.Logon("S4H DEV", new SapGuiLogonRequest { Client = "100", User = "BOB", Password = "pw" }));
+		SapGuiLogonResult result = application.Logon("S4H DEV", new SapGuiLogonRequest { Client = "100", User = "BOB", Password = "pw" });
+		Assert.Equal(SapGuiLogonStatus.LogonScreenNotDisplayed, result.Status);
+		Assert.Null(result.Session);
 		Assert.Equal(1, closed);
 		Assert.Equal(1, dispatcher.ReleaseCount(connection));
 	}
