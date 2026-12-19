@@ -639,6 +639,7 @@ jobs:
           project: test/foundation/PostgreSQL/PostgreSQL.Tests.csproj
           filter: --filter-trait Category=Docker
           name: postgresql-docker
+          coverage: true
 
       - name: TextExtract.Tests
         if: ${{ !cancelled() }}

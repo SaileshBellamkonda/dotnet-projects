@@ -407,10 +407,10 @@ These are not gated:
 | `Cli`, `ContainerLab`, `Sap.*`, `Utils`, `WinNative` (foundation) | no leg collects their coverage |
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
-missed. The minimums outside NetTiller were first measured without the Docker tiers. `GoldBull.PostgreSQL` is mostly
-tested in its Docker tier, so its minimum is close to zero. The `workflow-api` and `workflow-store-http` legs run their
-whole project in CI, `Docker` classes included. The other legs, the integration projects and the ContainerLab tiers do
-not add a Docker-backed figure to the gate.
+missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
+is mostly tested in its Docker tier and is fed by both of its legs. The `workflow-api` and `workflow-store-http` legs run
+their whole project in CI, `Docker` classes included. The other legs, the integration projects and the ContainerLab tiers
+do not add a Docker-backed figure to the gate.
 
 | Leg (`name` of the step) | Job | Test project | Selection |
 |---|---|---|---|
@@ -452,6 +452,7 @@ not add a Docker-backed figure to the gate.
 | `http` | `test-foundation` | `Http.Tests` | the whole project |
 | `json` | `test-foundation` | `Json.Tests` | the whole project |
 | `postgresql-hermetic` | `test-foundation` | `PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
+| `postgresql-docker` | `test-foundation` | `PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `ui` | `test-foundation` | `Ui.Tests` | the whole project |
 | `ui-abstractions` | `test-foundation` | `Ui.Abstractions.Tests` | the whole project |
 | `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
@@ -546,6 +547,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
 - **Local run.** Build the test projects in Release, collect the way a leg does, then gate. A gate run with only some of
   the legs reports the missing ones as errors. `workflow-api` and `workflow-store-http` run as in CI and need a Docker
   engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those two lines.
+  `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -592,6 +594,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg http test/foundation/Http/Http.Tests.csproj
   leg json test/foundation/Json/Json.Tests.csproj
   leg postgresql-hermetic test/foundation/PostgreSQL/PostgreSQL.Tests.csproj --filter-not-trait Category=Docker
+  leg postgresql-docker test/foundation/PostgreSQL/PostgreSQL.Tests.csproj --filter-trait Category=Docker
   leg ui test/foundation/Ui/Ui.Tests.csproj
   leg ui-abstractions test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj

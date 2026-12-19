@@ -1029,14 +1029,15 @@
     "GoldBull.PostgreSQL": {
       "root": "src/foundation/PostgreSQL",
       "feeds": [
+        "postgresql-docker",
         "postgresql-hermetic"
       ],
-      "line": 0.2,
-      "branch": 5.9,
+      "line": 96.2,
+      "branch": 78.7,
       "folders": {
         "(root)": {
-          "line": 0.2,
-          "branch": 5.9
+          "line": 96.2,
+          "branch": 78.7
         }
       }
     },
