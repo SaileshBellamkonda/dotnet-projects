@@ -369,6 +369,7 @@ jobs:
             test/foundation/Logging/Testing/Logging.Testing.csproj
             test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj
             test/nettiller/TestKit/NetTiller.TestKit.csproj
+            test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
           )
           standalone=test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj
