@@ -257,40 +257,45 @@ function Invoke-SelfTest {
 	$logging = "-- Logging`r`nCREATE SCHEMA IF NOT EXISTS logging;`r`n";
 	$root = New-ScriptTree -Scripts @{ 'core/00001-baseline.pgsql' = $core; 'logging/00001-baseline.pgsql' = $logging };
 	$manifest = Join-Path $root 'frozen-scripts.json';
+	# Several cases expect a problem. Its ::error line stays out of the log, where a CI runner would raise a failure annotation for it.
+	$update = {
+		param([bool]$FreezeNow, [bool]$CheckOnly)
+		Invoke-Update -Manifest $manifest -Root $root -FreezeNow $FreezeNow -CheckOnly $CheckOnly 6>$null;
+	};
 
 	try {
 		& $report 'the hash of abc is the known SHA-256' ((Get-TextHash -Text 'abc') -ceq 'BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD');
 		& $report 'CRLF and LF text, with or without a byte-order mark, hash the same' (
 			((Get-TextHash -Text "a`r`nb`r`n") -ceq (Get-TextHash -Text "a`nb`n")) -and ((Get-TextHash -Text "$([char]0xFEFF)a`nb`n") -ceq (Get-TextHash -Text "a`nb`n")) -and ((Get-TextHash -Text "a`nb") -cne (Get-TextHash -Text "a`nb`n")));
 
-		& $report 'no switch refuses an unfrozen manifest' ((Invoke-Update -Manifest $manifest -Root $root) -eq 1 -and -not (Test-Path -LiteralPath $manifest));
-		& $report '-Check with -Freeze writes nothing and reports the pending freeze' ((Invoke-Update -Manifest $manifest -Root $root -FreezeNow $true -CheckOnly $true) -eq 1 -and -not (Test-Path -LiteralPath $manifest));
+		& $report 'no switch refuses an unfrozen manifest' ((& $update) -eq 1 -and -not (Test-Path -LiteralPath $manifest));
+		& $report '-Check with -Freeze writes nothing and reports the pending freeze' ((& $update -FreezeNow $true -CheckOnly $true) -eq 1 -and -not (Test-Path -LiteralPath $manifest));
 
-		$code = Invoke-Update -Manifest $manifest -Root $root -FreezeNow $true;
+		$code = & $update -FreezeNow $true;
 		$written = [System.IO.File]::ReadAllText($manifest, $utf8);
 		$expected = "{`r`n`t`"frozen`": true,`r`n`t`"scripts`": {`r`n`t`t`"core/00001-baseline.pgsql`": `"$(Get-TextHash -Text $core)`",`r`n`t`t`"logging/00001-baseline.pgsql`": `"$(Get-TextHash -Text $logging)`"`r`n`t}`r`n}`r`n";
 		& $report '-Freeze lists every script, sets the flag and writes CRLF, tabs and a final newline' ($code -eq 0 -and $written -ceq $expected);
 
 		$bytes = [System.IO.File]::ReadAllBytes($manifest);
-		& $report 'a second -Freeze changes nothing' ((Invoke-Update -Manifest $manifest -Root $root -FreezeNow $true) -eq 0 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
-		& $report 'no switch on a frozen, current manifest changes nothing and -Check passes' ((Invoke-Update -Manifest $manifest -Root $root) -eq 0 -and (Invoke-Update -Manifest $manifest -Root $root -CheckOnly $true) -eq 0 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
+		& $report 'a second -Freeze changes nothing' ((& $update -FreezeNow $true) -eq 0 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
+		& $report 'no switch on a frozen, current manifest changes nothing and -Check passes' ((& $update) -eq 0 -and (& $update -CheckOnly $true) -eq 0 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
 
 		[System.IO.File]::WriteAllBytes((Join-Path $root 'core/00002-add-index.pgsql'), $utf8.GetBytes("-- two`r`n"));
-		& $report '-Check names a new script and writes nothing' ((Invoke-Update -Manifest $manifest -Root $root -CheckOnly $true) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
-		$code = Invoke-Update -Manifest $manifest -Root $root;
+		& $report '-Check names a new script and writes nothing' ((& $update -CheckOnly $true) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
+		$code = & $update;
 		$read = Read-Manifest -Path $manifest;
 		& $report 'a plain run adds the new script and keeps the other hashes' ($code -eq 0 -and $read.Frozen -and $read.Scripts.Count -eq 3 -and $read.Scripts['core/00001-baseline.pgsql'] -ceq (Get-TextHash -Text $core) -and $read.Scripts['core/00002-add-index.pgsql'] -ceq (Get-TextHash -Text "-- two`n"));
 
 		$bytes = [System.IO.File]::ReadAllBytes($manifest);
 		[System.IO.File]::WriteAllBytes((Join-Path $root 'core/00001-baseline.pgsql'), $utf8.GetBytes($core.Replace('core', 'Core')));
-		& $report 'a changed script fails and writes nothing' ((Invoke-Update -Manifest $manifest -Root $root) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
-		& $report 'a changed script fails -Freeze as well' ((Invoke-Update -Manifest $manifest -Root $root -FreezeNow $true) -eq 1);
+		& $report 'a changed script fails and writes nothing' ((& $update) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
+		& $report 'a changed script fails -Freeze as well' ((& $update -FreezeNow $true) -eq 1);
 
 		[System.IO.File]::WriteAllBytes((Join-Path $root 'core/00001-baseline.pgsql'), $utf8.GetBytes($core.Replace("`r`n", "`n")));
-		& $report 'a script with LF line ends instead of CRLF is still the published one' ((Invoke-Update -Manifest $manifest -Root $root) -eq 0);
+		& $report 'a script with LF line ends instead of CRLF is still the published one' ((& $update) -eq 0);
 
 		Remove-Item -LiteralPath (Join-Path $root 'logging/00001-baseline.pgsql');
-		& $report 'a removed script fails and writes nothing' ((Invoke-Update -Manifest $manifest -Root $root) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
+		& $report 'a removed script fails and writes nothing' ((& $update) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
 	}
 	finally {
 		Remove-Item -LiteralPath $root -Recurse -Force;
