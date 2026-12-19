@@ -202,8 +202,9 @@ dotnet format                                      # per .editorconfig
 
 `docs/**/*.md` follow `.claude/rules/docs.md` → [`documentation.md`](docs/dev/documentation.md). Find a page through
 [`docs/README.md`](docs/README.md); a new dev page, or a new product or entry page of the guide, is added there. Outside
-`docs/`, a package read-me or release notes link to the guide by its
-published-site address, everything else relatively; never link to the repository's own GitHub address.
+`docs/`, a package read-me links to the guide by its
+published-site address, everything else, release notes included, relatively; never link to the repository's own GitHub
+address.
 
 ## Plans & task tracking
 

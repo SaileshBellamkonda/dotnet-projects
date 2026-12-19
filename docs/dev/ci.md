@@ -278,8 +278,8 @@ described above.
 #### Release notes and the changelog
 
 Every release has one file, `release-notes/<version>.md`, and one line in `CHANGELOG.md` at the repository root (newest
-first) that links to it. The file is also the body of the GitHub release, which resolves no relative link, so it links to the guide by the address
-of the page on the published site. The published guide has no changelog page.
+first) that links to it. It links to the guide pages in the repository with relative links. The published guide has no
+changelog page. The file is also the body of the GitHub release, where a relative link does not resolve.
 
 Create the release notes and add the changelog line once every change planned for the release is implemented and the
 build, the unit tests and the integration tests pass in CI.

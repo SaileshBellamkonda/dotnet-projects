@@ -12,7 +12,7 @@ Load-bearing checklist:
 
 - **Guide or dev** — `docs/guide/` is published and for users of the packages; `docs/dev/` is for contributors.
 - **Links** — guide → guide relative; guide → anything outside `docs/guide/` the repository path in backticks; package
-  read-me and release notes → guide the published-site address; everywhere else relative. Never the repository's own
+  read-me → guide the published-site address; everywhere else, release notes included, relative. Never the repository's own
   GitHub address. Anchors of a published-site address are checked by nothing: check them by hand.
 - **Moved sections** — the old page keeps the identical heading and one line linking the new place.
 - **Numbered headings** — never renumber; rename a heading only together with every link and anchor to it.
