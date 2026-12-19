@@ -34,6 +34,8 @@ internal sealed partial class DeviceOperationRunner
 						made.Add(lease);
 					}
 
+					context.EndpointSessionId = lease.SessionId;
+
 					return lease;
 				},
 				cancellationToken).ConfigureAwait(false);
@@ -64,7 +66,7 @@ internal sealed partial class DeviceOperationRunner
 		cancellationToken.ThrowIfCancellationRequested();
 
 		ResolvedEndpoint endpoint = _opener.Resolve(request);
-		DeviceOperationContext context = CreateContext(endpoint, request.Descriptor.EffectiveTelemetryName, request.Target.Actor, spec);
+		DeviceOperationContext context = CreateContext(endpoint, request.Descriptor.EffectiveTelemetryName, request.Descriptor.NetworkTransport, request.Target.Actor, spec);
 
 		// A refused operation claims no slot and never connects.
 		await GovernAsync(context, spec).ConfigureAwait(false);
@@ -75,6 +77,7 @@ internal sealed partial class DeviceOperationRunner
 			{
 				DeviceEndpointLease lease = await _opener.OpenAsync(context, endpoint, request, token).ConfigureAwait(false);
 				await using ConfiguredAsyncDisposable scope = lease.ConfigureAwait(false);
+				context.EndpointSessionId = lease.SessionId;
 				return await WorkAsync(context, lease, work, token).ConfigureAwait(false);
 			},
 			cancellationToken).ConfigureAwait(false);

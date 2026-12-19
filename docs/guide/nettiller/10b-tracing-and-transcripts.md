@@ -15,6 +15,7 @@ call (otherwise the span of the caller, or none). NetTiller sends no trace conte
 | `nettiller.config.get` | client | `GetConfigAsync` | `nettiller.command.*` | Retrieving a configuration. |
 | `nettiller.file.transfer` | client | `TransferFileAsync` | `nettiller.command.*` | Transferring a file to or from a device. |
 | `nettiller.detect` | client | `DetectDeviceTypeAsync` | `nettiller.command.*` | Detecting the device type of a device. |
+| `nettiller.operation` | client | `RunAsync` of `IDeviceOperationRunner` (experimental, `GBNP0003`) | `nettiller.command.*`, `nettiller.operation.*` | Running a typed operation of a management protocol. |
 
 A commit has no span of its own: a commit that `SendConfigAsync` requests (`CommitAfter`) runs inside the
 `nettiller.config.send` span, and one that a caller sends on a session inside `ExecuteAsync` runs inside the
@@ -30,7 +31,9 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
     nettiller.connect              client     slot wait + connect (and its repeats); none for a pooled hit
 ```
 
-`TestConnectionAsync` and `OpenAsync` are a single `nettiller.connect` span with nothing nested. A call with a
+`TestConnectionAsync` and `OpenAsync` are a single `nettiller.connect` span with nothing nested, and so are
+`OpenEndpointAsync` and `ProbeAsync` of the operation runner. A `RunAsync` that connects for its one operation nests a
+`nettiller.connect` span in its `nettiller.operation` span; a `RunAsync` on an open lease does not. A call with a
 `SendCommandsAsync` batch is one `nettiller.command` span. A request refused before the pipeline starts no span.
 
 **Attributes.** Set only when the listener asked for data:
@@ -39,25 +42,29 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
 |---|---|---|---|
 | `server.address` | span start (when the host is known) | unbounded (never a tag) | Host of the device (a stable OpenTelemetry convention). Spans only, never a tag of a metric. |
 | `server.port` | span start (when the port is known) | unbounded (never a tag) | Port of the device (a stable OpenTelemetry convention). Spans only, never a tag of a metric. |
-| `network.transport` | span start | `tcp` | Transport protocol, always `tcp` (a stable OpenTelemetry convention). |
+| `network.transport` | span start | `tcp` or `udp` | Transport protocol (a stable OpenTelemetry convention): `udp` for a protocol whose endpoint runs over UDP, otherwise `tcp`. |
 | `network.protocol.name` | span start | a protocol key or `other` | Application protocol: the `TelemetryName` of the `TransportDescriptor` of the credential domain (a stable OpenTelemetry convention). |
 | `goldbull.nettiller.device_type` | span start | bounded device type | Device type, with the same values as `device.type`. |
-| `goldbull.nettiller.session.id` | after the session opens (when the session keeps a transcript) | unbounded (never a tag) | Identifier of the session (a version 7 GUID in the `N` format), set on the connect span of a session that keeps a transcript; it names the transcript. Spans only, never a tag of a metric. |
+| `goldbull.nettiller.session.id` | when the session or endpoint lease is known | unbounded (never a tag) | Identifier of the session (a version 7 GUID in the `N` format). For the command line it is set on the connect span of a session that keeps a transcript and names the transcript; for the operation runner it identifies the endpoint lease. Spans only, never a tag of a metric. |
 | `goldbull.nettiller.outcome` | span end (success and failure) | the 16 `outcome` values | Outcome, with the same values as `outcome`. |
-| `error.type` | span end, on failure only | the 19 `error.type` values | Category of a failure: one of the `error.type` values (a stable OpenTelemetry convention). Present only on a failed span. |
+| `goldbull.nettiller.operation.name` | span start of `nettiller.operation` | unbounded (never a tag) | Name of the typed operation, a constant of the protocol package in the grammar of an operation name. Experimental (`GBNP0003`). |
+| `goldbull.nettiller.operation.access` | span start of `nettiller.operation` | `read`, `write`, `control`, `subscribe`, `unspecified` | Access of the typed operation, with the same values as the tag of `nettiller.operation.*`. Experimental (`GBNP0003`). |
+| `error.type` | span end, on failure only | the 21 `error.type` values | Category of a failure: one of the `error.type` values (a stable OpenTelemetry convention). Present only on a failed span. |
 
-- `server.address`, `server.port` and `goldbull.nettiller.session.id` are unbounded and exist on spans only; a test
+- `server.address`, `server.port`, `goldbull.nettiller.session.id` and `goldbull.nettiller.operation.name` are
+  unbounded and exist on spans only; a test
   scans the source so that they are set in one place and can never become a metric tag.
 - `goldbull.nettiller.session.id` is set on the connect span of a session that keeps a transcript, once the session is
   open; it is the `sessionId` of the transcript header and the identifier in the file name
   ([section 10.5](#105-session-transcripts)). It is set on the nested connect span of command, configuration,
   retrieval, detection and `ExecuteAsync` calls; the connect span of a probe, an open and a file transfer does not
-  carry it.
+  carry it. The operation runner sets it on the `nettiller.operation` span, and on the `nettiller.connect` span of
+  `OpenEndpointAsync`, with one value for one lease.
 - `goldbull.nettiller.outcome` is on every span that ended; `error.type` only on a failed one.
 - `network.protocol.name` is bounded by the grammar of a protocol key (1 to 32 lower-case ASCII letters, digits or
   hyphens, starting with a letter). A protocol package declares its own value (the SSH and Telnet packages use `ssh` and
-  `telnet`), and a descriptor that declares none reads `other`. It is a span attribute and a log scope value, never a
-  metric tag. `network.transport` is always `tcp`.
+  `telnet`), and a descriptor that declares none reads `other`. It is a span attribute and a log scope value, and a
+  metric tag of the operation runner instruments only. A command-line call always reads `tcp` in `network.transport`.
 
 **Failure.** A failed span has the status `Error` whose description is the bounded `error.type` value, the attributes
 `goldbull.nettiller.outcome` and `error.type`, and one `exception` event. The message, the stack trace, a command,
@@ -128,7 +135,7 @@ starts (the engine's step span) as attributes; they are unbounded, so they are n
 | attribute on failure | - | `error.type` | the `[NT:Code]` of the failure when it is a known error code, else `other`; the status is `Error` without a description |
 
 **Cardinality.** The names of spans and events are fixed strings. Attribute values are bounded (a closed set, a
-device type bounded as above, or a protocol key bounded by its grammar) except the three unbounded span attributes and
+device type bounded as above, or a protocol key bounded by its grammar) except the four unbounded span attributes and
 the two workflow ids, which are not metric tags. A status description is always the bounded `error.type`, apart from the cancellation by the engine
 described above.
 

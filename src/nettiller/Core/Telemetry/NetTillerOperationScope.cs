@@ -18,8 +18,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// </para>
 /// <para>
 /// <b>What it records.</b> A <see cref="NetTillerOperation.Connect"/> operation records the connection instruments, every other operation the operation instruments (the instruments of the client have always been split that way, so a probe
-/// records the connection instruments only). The span is a client span named after the operation; its attributes are the endpoint, the transport, the device type, the session id, and on failure the outcome and the bounded
-/// <c>error.type</c>. A failed span has the status <see cref="ActivityStatusCode.Error"/> with the bounded error type as its description and one <c>exception</c> event that carries the sanitized type name only: never the
+/// records the connection instruments only). A <see cref="NetTillerOperation.Management"/> operation records the instruments of the typed operations besides. The span is a client span named after the operation; its attributes
+/// are the endpoint, the transport, the device type, the session id, the name and access of a typed operation, and on failure the outcome and the bounded <c>error.type</c>. A failed span has the status <see cref="ActivityStatusCode.Error"/> with the bounded error type as its description and one <c>exception</c> event that carries the sanitized type name only: never the
 /// message, the stack trace, a command, output or a credential. The attributes are set only when a listener asked for data.
 /// </para>
 /// <para>
@@ -84,6 +84,10 @@ internal sealed class NetTillerOperationScope : IDisposable
 			else
 			{
 				telemetry.Metrics.CommandStarted(_deviceType);
+				if (operation == NetTillerOperation.Management)
+				{
+					telemetry.Metrics.OperationStarted(context.TelemetryName ?? context.TransportName, context.Access);
+				}
 			}
 
 			if (logger is not null)
@@ -273,6 +277,10 @@ internal sealed class NetTillerOperationScope : IDisposable
 		else
 		{
 			_telemetry.Metrics.CommandFinished(_deviceType, outcome, elapsed);
+			if (_operation == NetTillerOperation.Management)
+			{
+				_telemetry.Metrics.OperationFinished(_context.TelemetryName ?? _context.TransportName, _context.Access, outcome, elapsed);
+			}
 		}
 	}
 
@@ -288,9 +296,15 @@ internal sealed class NetTillerOperationScope : IDisposable
 			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_SERVER_PORT, _context.Port);
 		}
 
-		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT, NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP);
+		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT, NetTillerTagValues.Transport(_context.NetworkTransport));
 		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTagValues.Protocol(_context.TelemetryName ?? _context.TransportName));
 		_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_DEVICE_TYPE, _deviceType);
+		if (_operation == NetTillerOperation.Management)
+		{
+			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_OPERATION_NAME, NetTillerTagValues.OperationName(_context.OperationName));
+			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS, NetTillerTagValues.Access(_context.Access));
+		}
+
 		if (_context.SessionId is { } sessionId)
 		{
 			_ = activity.SetTag(NetTillerTelemetryNames.ATTRIBUTE_SESSION_ID, sessionId.ToString("N", CultureInfo.InvariantCulture));

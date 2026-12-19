@@ -99,6 +99,11 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 
 	internal string? TelemetryName { get; init; }
 
+	internal EndpointNetworkTransport NetworkTransport { get; init; }
+
+	// The identifier that the spans of this lease carry; the identifier of a command-line session is that of its transcript.
+	internal Guid SessionId { get; } = Guid.CreateVersion7();
+
 	/// <summary>Gets the connection object of the package of the protocol. The lease owns it and disposes it.</summary>
 	/// <typeparam name="T">The type of the connection, or a type that it implements.</typeparam>
 	/// <returns>The connection.</returns>

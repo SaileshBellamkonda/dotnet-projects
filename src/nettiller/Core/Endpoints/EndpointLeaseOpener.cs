@@ -197,6 +197,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		{
 			Protocol = endpoint.Protocol,
 			TelemetryName = request.Descriptor.EffectiveTelemetryName,
+			NetworkTransport = request.Descriptor.NetworkTransport,
 		};
 	}
 
@@ -246,7 +247,10 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		// As for a command-line call: an open and a connection test have their span from the pipeline, and any other call has a connect span of its own over the claim of the slot and the connect.
 		using NetTillerOperationScope? scope = context.Kind is DeviceOperationKind.TestConnection or DeviceOperationKind.Open
 			? null
-			: _telemetry.StartOperation(NetTillerOperation.Connect, new NetTillerOperationContext(endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Protocol, SessionId: null, _serviceKey, descriptor.EffectiveTelemetryName), _logger);
+			: _telemetry.StartOperation(
+				NetTillerOperation.Connect,
+				new NetTillerOperationContext(endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Protocol, SessionId: null, _serviceKey, descriptor.EffectiveTelemetryName, descriptor.NetworkTransport),
+				_logger);
 		DeviceLease? slot = null;
 		EndpointSession session;
 		try
@@ -291,7 +295,9 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 	private DeviceEndpointLease Lend(ResolvedEndpoint endpoint, DeviceEndpointRequest request, DeviceLease slot, EndpointSession session, Func<EndpointSession, bool, ValueTask> giveBack)
 	{
 		string deviceType = endpoint.DeviceType;
+		string protocol = request.Descriptor.EffectiveTelemetryName;
 		_telemetry.LeaseHeld(deviceType);
+		_telemetry.EndpointOpened(protocol);
 		Action? forget = endpoint.DeviceKey is null ? _identities.Open(endpoint.Host, endpoint.Identity, _logger) : null;
 		return new DeviceEndpointLease(
 			endpoint,
@@ -300,6 +306,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			(open, reusable) =>
 			{
 				_telemetry.LeaseReleased(deviceType);
+				_telemetry.EndpointClosed(protocol);
 				forget?.Invoke();
 				return giveBack(open, reusable);
 			},
@@ -308,7 +315,8 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			slot.LostToken)
 		{
 			TargetActor = request.Target.Actor,
-			TelemetryName = request.Descriptor.EffectiveTelemetryName,
+			TelemetryName = protocol,
+			NetworkTransport = request.Descriptor.NetworkTransport,
 		};
 	}
 

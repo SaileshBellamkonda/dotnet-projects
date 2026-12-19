@@ -87,13 +87,14 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 	public void Dispose() => Task.Run(() => DisposeAsync().AsTask()).GetAwaiter().GetResult();
 
 	// The context of one typed operation; the actor resolves as the client resolves it: the target, then the ambient scope, then the provider.
-	private DeviceOperationContext CreateContext(ResolvedEndpoint endpoint, string? telemetryName, OperationActor? targetActor, DeviceOperationSpec spec) =>
+	private DeviceOperationContext CreateContext(ResolvedEndpoint endpoint, string? telemetryName, EndpointNetworkTransport networkTransport, OperationActor? targetActor, DeviceOperationSpec spec) =>
 		new(DeviceOperationKind.Management, endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Identity, endpoint.DeviceKey, endpoint.CredentialDomain, endpoint.Protocol, spec.ItemCount, ActorResolver.Resolve(targetActor, _actorProvider))
 		{
 			OperationName = spec.Name,
 			Access = spec.Access,
 			Protocol = endpoint.Protocol,
 			TelemetryName = telemetryName,
+			NetworkTransport = networkTransport,
 			IsDryRun = spec.DryRun,
 		};
 }

@@ -11,10 +11,13 @@ public static partial class EndpointContractScenarios
 	[
 		NetTillerTelemetryNames.ATTRIBUTE_SERVER_ADDRESS, NetTillerTelemetryNames.ATTRIBUTE_SERVER_PORT, NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT,
 		NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryNames.ATTRIBUTE_DEVICE_TYPE, NetTillerTelemetryNames.ATTRIBUTE_OUTCOME,
-		NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE, NetTillerTelemetryNames.ATTRIBUTE_SESSION_ID,
+		NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE, NetTillerTelemetryNames.ATTRIBUTE_SESSION_ID, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_NAME, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS,
 	];
 
-	private static readonly string[] _metricTags = [NetTillerTelemetryNames.TAG_DEVICE_TYPE, NetTillerTelemetryNames.TAG_OUTCOME, NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME];
+	private static readonly string[] _metricTags =
+	[
+		NetTillerTelemetryNames.TAG_DEVICE_TYPE, NetTillerTelemetryNames.TAG_OUTCOME, NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME, NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS,
+	];
 
 	private static async Task AuditRecordsAsync(IEndpointContractHarness harness, CancellationToken cancellationToken)
 	{

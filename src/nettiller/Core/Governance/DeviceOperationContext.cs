@@ -116,6 +116,12 @@ public sealed class DeviceOperationContext
 	/// <c>other</c>.</value>
 	internal string? TelemetryName { get; init; }
 
+	/// <summary>Gets the network transport under the protocol of an endpoint call, for the telemetry; TCP for every command-line call.</summary>
+	internal EndpointNetworkTransport NetworkTransport { get; init; }
+
+	/// <summary>Gets or sets the session identifier of the endpoint lease of the call, for the span; <see langword="null"/> while the call holds none and for a command-line call.</summary>
+	internal Guid? EndpointSessionId { get; set; }
+
 	/// <summary>Gets the number of command or configuration lines the call carries.</summary>
 	/// <value>Zero for an operation that sends none (a probe, a configuration read, an <see cref="INetTillerClient.ExecuteAsync{T}"/> operation).</value>
 	public int CommandCount { get; }

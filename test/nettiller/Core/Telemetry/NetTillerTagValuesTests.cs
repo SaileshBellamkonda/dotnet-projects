@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the values of the experimental operation runner
+
 namespace GoldBull.NetTiller.Core.Telemetry;
 
 /// <summary>
@@ -282,6 +284,43 @@ public sealed partial class NetTillerTagValuesTests
 	{
 		// Act
 		string value = NetTillerTagValues.Protocol(name);
+
+		// Assert
+		Assert.Equal(expected, value);
+	}
+
+	/// <summary>
+	/// Verifies the values of the network transport and of the access of an operation, and that a value outside an enumeration reads as its fallback.
+	/// </summary>
+	[Fact]
+	public void TransportAndAccess_MapToTheirClosedValues()
+	{
+		// Act and Assert
+		Assert.Equal("tcp", NetTillerTagValues.Transport(EndpointNetworkTransport.Tcp));
+		Assert.Equal("udp", NetTillerTagValues.Transport(EndpointNetworkTransport.Udp));
+		Assert.Equal("tcp", NetTillerTagValues.Transport((EndpointNetworkTransport)99));
+		Assert.Equal(
+			["unspecified", "read", "write", "control", "subscribe"],
+			Enum.GetValues<DeviceOperationAccess>().Select(NetTillerTagValues.Access));
+		Assert.Equal("unspecified", NetTillerTagValues.Access((DeviceOperationAccess)99));
+	}
+
+	/// <summary>
+	/// Verifies that the name of an operation is bounded by its grammar, and that any other string reads as the fallback.
+	/// </summary>
+	/// <param name="name">The name.</param>
+	/// <param name="expected">The attribute value.</param>
+	[Theory]
+	[InlineData("echo.set", "echo.set")]
+	[InlineData("loopback.get-config", "loopback.get-config")]
+	[InlineData(null, "other")]
+	[InlineData("", "other")]
+	[InlineData("echo set /a", "other")]
+	[InlineData("Echo.Set", "other")]
+	public void OperationName_ForAnyName_IsTheNameOfTheGrammarOrTheFallback(string? name, string expected)
+	{
+		// Act
+		string value = NetTillerTagValues.OperationName(name);
 
 		// Assert
 		Assert.Equal(expected, value);

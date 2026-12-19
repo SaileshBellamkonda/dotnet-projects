@@ -30,14 +30,18 @@ subscribes to `GoldBull.NetTiller` only. The step layer starts its spans on the 
 [workflow observability](../workflow/store-and-observability.md#8-observability); the Durable Task layer over the
 same client is a separate document ([the DTFx guide](../dtfx/index.md)) and its instruments are not described here.
 
-**Tag policy.** A metric of `NetTiller.Core` has at most two tag keys, `device.type` and `outcome`; a metric of the
+**Tag policy.** A metric of the `NetTiller.Core` client has at most two tag keys, `device.type` and `outcome`; the
+instruments of the operation runner ([section 10.1](#101-core-instruments)) use `network.protocol.name`,
+`goldbull.nettiller.operation.access` and `outcome` instead; a metric of the
 workflow step layer at most three, `device.type`, `operation` and `outcome`; a counter of `NetTiller.Resilience` at most
 one, `outcome`. Every value comes from a closed set or from a set bounded by shape and length, and a Core value outside
 its set maps to the fixed fallback of the tag (`unknown` or `other` for a device type, `error` for an outcome), so a
 free string can never become a series. **Never a tag:** the host, the port, the device name, the user, a command, device
-text, a credential domain, the protocol, and every identifier of a session, a workflow instance or an execution. The
-host, the port and the session id are attributes of a span only ([section 10.4](10b-tracing-and-transcripts.md#104-tracing)); the protocol is a span
-attribute and a log scope value; the workflow instance and execution ids are attributes of the step span only.
+text, a credential domain, the name of a typed operation, and every identifier of a session, a workflow instance or an
+execution. The protocol is a tag of the instruments of the operation runner only. The host, the port, the session id and
+the operation name are attributes of a span only ([section 10.4](10b-tracing-and-transcripts.md#104-tracing)); the
+protocol is also a span attribute and a log scope value; the workflow instance and execution ids are attributes of the
+step span only.
 
 **Units.** Durations are in milliseconds (`ms`), not in the seconds of the OpenTelemetry conventions, and the Core
 duration histograms carry bucket advice for exporters that honor it ([section 10.1](#101-core-instruments)). The Core
@@ -74,10 +78,12 @@ keeps its event ids in a block of its own ([section 10.3](#103-logging)).
 
 ### 10.1 Core instruments
 
-The Core client creates the sixteen instruments below on the meter `GoldBull.NetTiller`. The first seven rows
-describe a call (the connection family `nettiller.session.connect.*` and the operation family `nettiller.command.*`);
-the others describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
+The Core package creates the twenty instruments below on the meter `GoldBull.NetTiller`. The first seven rows
+describe a call (the connection family `nettiller.session.connect.*` and the command family `nettiller.command.*`);
+the next nine describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
 ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) and capability providers.
+The last four belong to the operation runner for protocols that are not the command line. That runner is experimental
+(`GBNP0003`), and so are the names of its instruments.
 
 | Instrument | Type | Unit | Tags | Description |
 |---|---|---|---|---|
@@ -97,9 +103,15 @@ the others describe sessions, the session pool ([section 4.7](04e-sessions-lease
 | `nettiller.lease.held` | up-down counter | `{lease}` | `device.type` | Session leases that callers hold now. |
 | `nettiller.lease.lost` | counter | `{lease}` | `device.type` | Session leases the lease coordinator lost while a caller held them. |
 | `nettiller.capability.failures` | counter | `{failure}` | `device.type` | Capability providers that failed while a lease asked them for a facility. |
+| `nettiller.operation.runs` | counter | none | `network.protocol.name`, `goldbull.nettiller.operation.access` | Typed operations run through the operation runner; nettiller.command.runs counts them too. |
+| `nettiller.operation.failures` | counter | none | `network.protocol.name`, `goldbull.nettiller.operation.access`, `outcome` | Failed typed operations. |
+| `nettiller.operation.duration` | histogram | `ms` | `network.protocol.name`, `goldbull.nettiller.operation.access`, `outcome` | Duration of a typed operation, including the wait for a device slot and the connect when the call makes them. |
+| `nettiller.endpoint.active` | up-down counter | `{lease}` | `network.protocol.name` | Endpoint leases that are lent now. |
 
-Every Core instrument carries `device.type`; `outcome` is carried by the five instruments that count a failure or
-record a duration. The pool counters are zero while the pool is off (`SessionPoolEnabled` is `false`, the default).
+Each of the sixteen instruments of the client carries `device.type`; `outcome` is carried by the five of them that
+count a failure or record a duration. A typed operation is recorded by the command family like any other operation, and
+by `nettiller.operation.*`, which splits it by protocol and access. So do not add the two families together. The names
+`nettiller.stream.active` and `nettiller.stream.events` are reserved for streams and are not recorded yet. The pool counters are zero while the pool is off (`SessionPoolEnabled` is `false`, the default).
 `nettiller.session.connect.retries` counts the repeats that a connect retry policy reports through its observer.
 `NetTiller.Core` itself makes one attempt to connect, so the counter stays zero unless the credential domain selects a
 retry policy that records its repeats: that of `NetTiller.Resilience` (`UseConnectRetryPolicy`, with `MaxAttempts` above
@@ -124,6 +136,10 @@ creates no observer emits no retry counter, span event or log message.
 | `nettiller.lease.held` | a session lease is held by a caller; a session lease that a caller held is disposed |
 | `nettiller.lease.lost` | the lease coordinator lost a lease while a caller held it |
 | `nettiller.capability.failures` | a capability provider failed while a lease asked it for a facility |
+| `nettiller.operation.runs` | the start of a typed operation |
+| `nettiller.operation.failures` | the end of a typed operation with an outcome other than `success` |
+| `nettiller.operation.duration` | the end of a typed operation |
+| `nettiller.endpoint.active` | an endpoint lease is lent; a lent endpoint lease is disposed |
 
 For the command family an "operation" in this table is the whole client call, as the next list defines it, not only the
 time a session is held.
@@ -137,6 +153,11 @@ time a session is held.
   and the credentials are resolved) and the duration covers everything the call does until it returns: the operation
   filters ([section 4.8](04e-sessions-leases-and-filters.md#48-operation-filters)), the wait for a device slot, the connect, the operation and the
   close. It is therefore longer than the time a session is held.
+- **The operation runner** records one `nettiller.command.*` run and one `nettiller.operation.*` run for each
+  `RunAsync`, whether it runs on an open lease or connects for one operation; the second kind records the connection
+  family for its connect too. `OpenEndpointAsync` and `ProbeAsync` record the connection family only, like `OpenAsync`
+  and `TestConnectionAsync`. `nettiller.endpoint.active` counts the leases that are lent, so a connection that waits in
+  the endpoint pool is not counted. An endpoint lease counts in `nettiller.lease.held` and `nettiller.lease.lost` too.
 - **The connection family** (`nettiller.session.connect.attempts`, `.failures`, `.duration`) is recorded for the
   connecting part of such a call (the wait for the slot and the connect, retries included) as a nested operation, and
   as a whole for `TestConnectionAsync` and `OpenAsync`, which record the connection family only. A call that reuses a
@@ -171,8 +192,10 @@ time a session is held.
 
 | Tag | Instruments that carry it | Values |
 |---|---|---|
-| `device.type` | all 16 of Core | `unknown` for a blank device type, `other` for a value of another shape, otherwise the device type in lower case |
-| `outcome` | 5 of the 16 of Core | one of 16 fixed values; `error` is the fallback |
+| `device.type` | all 16 of the client | `unknown` for a blank device type, `other` for a value of another shape, otherwise the device type in lower case |
+| `outcome` | 5 of the 16 of the client, `nettiller.operation.failures` and `.duration` | one of 16 fixed values; `error` is the fallback |
+| `network.protocol.name` | the 4 of the operation runner | the telemetry name of the protocol (a protocol key), or `other` |
+| `goldbull.nettiller.operation.access` | `nettiller.operation.*` | `read`, `write`, `control`, `subscribe` or `unspecified` |
 
 `device.type` is bounded as follows; the same function bounds the span attribute `goldbull.nettiller.device_type`.
 
@@ -211,7 +234,7 @@ The duration histograms advise these bucket boundaries to an exporter that honor
 
 | Instruments | Bucket boundaries (ms) |
 |---|---|
-| `nettiller.session.connect.duration`, `nettiller.command.duration` | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000 |
+| `nettiller.session.connect.duration`, `nettiller.command.duration`, `nettiller.operation.duration` | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000 |
 
 **Instruments of `NetTiller.Resilience`.** The three connection guards of the package
 ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) declare six counters of their own and publish them on

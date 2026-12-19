@@ -24,4 +24,17 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// credential domain declares (<see cref="TransportDescriptor.TelemetryName"/>), or <see langword="null"/> when none
 /// was given, which leaves the value to <paramref name="TransportName"/>: the key itself when it has the shape of a
 /// protocol key, otherwise <c>other</c>.</param>
-internal readonly record struct NetTillerOperationContext(string? Host, int Port, string? DeviceType, string? TransportName = null, Guid? SessionId = null, string? CredentialDomain = null, string? TelemetryName = null);
+/// <param name="NetworkTransport">The network transport under the protocol; TCP for every command-line transport.</param>
+/// <param name="OperationName">The name of a typed operation, which is put on the span of a typed operation only.</param>
+/// <param name="Access">The access of a typed operation, which is put on its span and instruments only.</param>
+internal readonly record struct NetTillerOperationContext(
+	string? Host,
+	int Port,
+	string? DeviceType,
+	string? TransportName = null,
+	Guid? SessionId = null,
+	string? CredentialDomain = null,
+	string? TelemetryName = null,
+	EndpointNetworkTransport NetworkTransport = EndpointNetworkTransport.Tcp,
+	string? OperationName = null,
+	DeviceOperationAccess Access = DeviceOperationAccess.Unspecified);

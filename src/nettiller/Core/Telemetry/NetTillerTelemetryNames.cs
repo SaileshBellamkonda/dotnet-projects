@@ -16,8 +16,8 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// <para>
 /// <b>Cardinality.</b> A tag of a metric takes a value from a closed set (<see cref="Outcomes"/>, <see cref="ErrorTypes"/>) or from a set that is bounded by shape and length
 /// (<see cref="TAG_DEVICE_TYPE"/>: at most <see cref="DEVICE_TYPE_MAX_LENGTH"/> characters of lower-case letters, digits, <c>_</c> and <c>-</c>). The protocol attribute (<see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>) is
-/// bounded by shape and length too, and is an attribute of a span and a field of a log, never a tag of a metric: it takes the key of the protocol that the host registered, at most 32 characters of lower-case letters,
-/// digits and <c>-</c>. A value outside its set or shape is replaced by the fixed fallback of that tag
+/// bounded by shape and length too: it takes the key of the protocol that the host registered, at most 32 characters of lower-case letters, digits and <c>-</c>. It is an attribute of a span and a field of a log, and a tag
+/// of the instruments of the operation runner only (<c>nettiller.operation.*</c> and <c>nettiller.endpoint.active</c>), never of another instrument. A value outside its set or shape is replaced by the fixed fallback of that tag
 /// (<see cref="DEVICE_TYPE_UNKNOWN"/>, <see cref="OUTCOME_ERROR"/>, <see cref="ERROR_TYPE_OTHER"/>, <see cref="PROTOCOL_OTHER"/>), so a free string can never become a series. The host name, the port, the user, a
 /// command, device text and every identifier of a session or an execution are never tags of a metric; the host, the port and the session id are attributes of a span only
 /// (<see cref="ATTRIBUTE_SERVER_ADDRESS"/>, <see cref="ATTRIBUTE_SERVER_PORT"/>, <see cref="ATTRIBUTE_SESSION_ID"/>).
@@ -136,6 +136,28 @@ public static class NetTillerTelemetryNames
 	/// <summary>Counter of the capability providers that failed while a lease asked them for a facility. Tags: <see cref="TAG_DEVICE_TYPE"/>.</summary>
 	public const string METRIC_CAPABILITY_FAILURES = "nettiller.capability.failures";
 
+	/// <summary>
+	/// Counter of the typed operations run through the operation runner. Each is counted by <see cref="METRIC_COMMAND_RUNS"/> too. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>,
+	/// <see cref="ATTRIBUTE_OPERATION_ACCESS"/>.
+	/// </summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string METRIC_OPERATION_RUNS = "nettiller.operation.runs";
+
+	/// <summary>Counter of the failed typed operations. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>, <see cref="ATTRIBUTE_OPERATION_ACCESS"/>, <see cref="TAG_OUTCOME"/>.</summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string METRIC_OPERATION_FAILURES = "nettiller.operation.failures";
+
+	/// <summary>
+	/// Histogram, in milliseconds, of the time of a typed operation: the operation filters, the wait for a device slot and the connect when the call makes them, and the work. Tags:
+	/// <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>, <see cref="ATTRIBUTE_OPERATION_ACCESS"/>, <see cref="TAG_OUTCOME"/>.
+	/// </summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string METRIC_OPERATION_DURATION = "nettiller.operation.duration";
+
+	/// <summary>Up-down counter, in leases, of the endpoint leases that are lent now: to a caller of <c>OpenEndpointAsync</c>, or to a one-shot operation or a connection test while it runs. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>.</summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string METRIC_ENDPOINT_ACTIVE = "nettiller.endpoint.active";
+
 	// ------------------------------------------------------------------ keys of the tags of a metric
 
 	/// <summary>The tag key of the device type: a registered device type, <see cref="DEVICE_TYPE_UNKNOWN"/>, or <see cref="VALUE_OTHER"/>.</summary>
@@ -152,10 +174,13 @@ public static class NetTillerTelemetryNames
 	/// <summary>The attribute key of the port of the device (a stable OpenTelemetry convention). Spans only, never a tag of a metric.</summary>
 	public const string ATTRIBUTE_SERVER_PORT = "server.port";
 
-	/// <summary>The attribute key of the transport protocol, always <see cref="NETWORK_TRANSPORT_TCP"/> (a stable OpenTelemetry convention).</summary>
+	/// <summary>The attribute key of the transport protocol: <see cref="NETWORK_TRANSPORT_TCP"/>, or <c>udp</c> for a protocol whose endpoint declares it (a stable OpenTelemetry convention).</summary>
 	public const string ATTRIBUTE_NETWORK_TRANSPORT = "network.transport";
 
-	/// <summary>The attribute key of the application protocol: the key of the protocol that the host registered, or <see cref="PROTOCOL_OTHER"/> (a stable OpenTelemetry convention).</summary>
+	/// <summary>
+	/// The attribute key of the application protocol: the key of the protocol that the host registered, or <see cref="PROTOCOL_OTHER"/> (a stable OpenTelemetry convention). It is also a tag of the instruments of the
+	/// operation runner.
+	/// </summary>
 	public const string ATTRIBUTE_NETWORK_PROTOCOL_NAME = "network.protocol.name";
 
 	/// <summary>The attribute key of the category of a failure: one of <see cref="ErrorTypes"/> (a stable OpenTelemetry convention). Present only on a failed span.</summary>
@@ -169,6 +194,18 @@ public static class NetTillerTelemetryNames
 
 	/// <summary>The attribute key of the identifier of the session (a version 7 GUID in the <c>N</c> format), set on the connect span of a session that keeps a transcript; it names the transcript. Spans only, never a tag of a metric.</summary>
 	public const string ATTRIBUTE_SESSION_ID = "goldbull.nettiller.session.id";
+
+	/// <summary>
+	/// The attribute key of the name of a typed operation, a constant of the package of the protocol in the grammar of an operation name. Spans only, never a tag of a metric.
+	/// </summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string ATTRIBUTE_OPERATION_NAME = "goldbull.nettiller.operation.name";
+
+	/// <summary>
+	/// The attribute key, and the tag key of the operation instruments, of the access of a typed operation: <c>read</c>, <c>write</c>, <c>control</c>, <c>subscribe</c> or <c>unspecified</c>.
+	/// </summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string ATTRIBUTE_OPERATION_ACCESS = "goldbull.nettiller.operation.access";
 
 	/// <summary>The name of the event a failed span carries; its only attribute is <see cref="ATTRIBUTE_EXCEPTION_TYPE"/>.</summary>
 	public const string EVENT_EXCEPTION = "exception";
@@ -310,8 +347,12 @@ public static class NetTillerTelemetryNames
 	/// <summary>The <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/> value of a protocol whose descriptor declares no name, and the fallback of the attribute.</summary>
 	public const string PROTOCOL_OTHER = "other";
 
-	/// <summary>The <see cref="ATTRIBUTE_NETWORK_TRANSPORT"/> value of every transport NetTiller has: a TCP connection.</summary>
+	/// <summary>The <see cref="ATTRIBUTE_NETWORK_TRANSPORT"/> value of a TCP connection, which every command-line transport uses, and the fallback of the attribute.</summary>
 	public const string NETWORK_TRANSPORT_TCP = "tcp";
+
+	/// <summary>The <see cref="ATTRIBUTE_NETWORK_TRANSPORT"/> value of a protocol whose endpoint runs over UDP.</summary>
+	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	public const string NETWORK_TRANSPORT_UDP = "udp";
 
 	/// <summary>Gets the closed set of the values of <see cref="TAG_OUTCOME"/> and <see cref="ATTRIBUTE_OUTCOME"/>.</summary>
 	/// <value>The sixteen outcomes; <see cref="OUTCOME_ERROR"/> is the fallback.</value>

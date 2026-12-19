@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// The client puts it in front of all other filters, so it times what a refusing or retrying filter does too, and it cannot be left out. It wraps the operation in a
 /// <see cref="NetTillerOperationScope"/> of the operation that the kind maps to (a probe is a connect, everything else an operation of its own) and reports the outcome: success when the rest of the
 /// pipeline returns, failure when it throws, with the exception handed to the scope, which records only its bounded type through <see cref="DeviceExceptionSanitizer"/> and never its message. The scope
-/// is told the device type, the transport, the endpoint and the credential domain, and nothing else; no command, output or credential is available to this class.
+/// is told the device type, the transport, the endpoint and the credential domain, and for a typed operation its name, access and endpoint session, and nothing else; no command, output or credential is available to this class.
 /// </para>
 /// </remarks>
 internal sealed class TelemetryOperationFilter : INetTillerOperationFilter
@@ -62,18 +62,39 @@ internal sealed class TelemetryOperationFilter : INetTillerOperationFilter
 		ArgumentNullException.ThrowIfNull(context);
 		ArgumentNullException.ThrowIfNull(continuation);
 
-		NetTillerOperationContext scopeContext = new(context.Host, context.Port, context.DeviceType, context.TransportName, SessionId: null, context.CredentialDomain, context.TelemetryName);
+		NetTillerOperationContext scopeContext = new(
+			context.Host,
+			context.Port,
+			context.DeviceType,
+			context.TransportName,
+			context.EndpointSessionId,
+			context.CredentialDomain,
+			context.TelemetryName,
+			context.NetworkTransport,
+			context.OperationName,
+			context.Access);
 		using NetTillerOperationScope scope = _telemetry.StartOperation(OperationFor(context.Kind), scopeContext, _logger);
 		try
 		{
 			T result = await continuation(cancellationToken).ConfigureAwait(false);
+			NoteSession(scope, context);
 			scope.Succeeded();
 			return result;
 		}
 		catch (Exception ex)
 		{
+			NoteSession(scope, context);
 			scope.Failed(ex, _classifier);
 			throw;
+		}
+	}
+
+	// An open and a one-shot operation lease their endpoint inside the pipeline, so its session is known only now.
+	private static void NoteSession(NetTillerOperationScope scope, DeviceOperationContext context)
+	{
+		if (context.EndpointSessionId is { } sessionId)
+		{
+			scope.SessionOpened(sessionId);
 		}
 	}
 }
