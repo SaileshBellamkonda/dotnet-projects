@@ -34,7 +34,7 @@ public interface ISapGuiPopup : ISapGuiWindow
 	void Confirm();
 
 	/// <summary>
-	/// Cancels the popup by pressing F12.
+	/// Cancels the popup: presses F12 or, for a confirmation that does not allow it, its Cancel or No button.
 	/// </summary>
 	void Cancel();
 

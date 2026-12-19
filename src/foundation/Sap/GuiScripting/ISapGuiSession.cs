@@ -85,7 +85,8 @@ public interface ISapGuiSession : IDisposable
 	/// <param name="transactionCode">The transaction code. A leading <c>/n</c> or <c>/N</c> is removed before the code is sent in the form that replaces the current transaction.</param>
 	/// <remarks>
 	/// <para>
-	/// The helper does not inspect the status bar; call <see cref="ThrowIfStatusError"/> to detect an unknown or unauthorized transaction.
+	/// When SAP answers with a system message popup, such as "Cannot start transaction", a <see cref="SapGuiPopupException"/> is raised and the popup stays open. The
+	/// helper does not inspect the status bar; call <see cref="ThrowIfStatusError"/> to detect an unknown or unauthorized transaction.
 	/// </para>
 	/// </remarks>
 	void StartTransaction(string transactionCode);
@@ -99,6 +100,11 @@ public interface ISapGuiSession : IDisposable
 	/// Sends a command to the command field, such as <c>/nSE16</c> or <c>/o</c>.
 	/// </summary>
 	/// <param name="command">The command text.</param>
+	/// <remarks>
+	/// <para>
+	/// A system message popup raises a <see cref="SapGuiPopupException"/>, as for <see cref="StartTransaction"/>.
+	/// </para>
+	/// </remarks>
 	void SendCommand(string command);
 
 	/// <summary>
