@@ -40,6 +40,12 @@ internal enum ConnectionGuardFault
 	/// <summary>It keeps one state for every device, so what it learns about one device decides for all.</summary>
 	SharesOneStateAcrossDevices,
 
+	/// <summary>One state for every protocol of a device.</summary>
+	SharesOneStateAcrossProtocols,
+
+	/// <summary>Refuses an attempt of an endpoint.</summary>
+	RefusesAnEndpoint,
+
 	/// <summary>It forgets every other device when a device connects, so it keeps what it learned about the device that connected last and nothing else.</summary>
 	RemembersOnlyTheLastDevice,
 

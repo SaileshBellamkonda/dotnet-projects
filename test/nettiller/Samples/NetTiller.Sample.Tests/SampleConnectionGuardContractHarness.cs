@@ -21,7 +21,7 @@ namespace GoldBull.NetTiller.Sample;
 internal sealed class SampleConnectionGuardContractHarness : IConnectionGuardContractHarness
 {
 	/// <inheritdoc/>
-	public ConnectionGuardContractCapabilities Capabilities { get; } = new() { CanBeDrivenToRefusal = true, Refusal = ConnectionRefusal.LockedOut, KeepsStatePerDevice = true, CallBound = TimeSpan.FromSeconds(5) };
+	public ConnectionGuardContractCapabilities Capabilities { get; } = new() { CanBeDrivenToRefusal = true, Refusal = ConnectionRefusal.LockedOut, KeepsStatePerDevice = true, KeepsStatePerProtocol = false, CallBound = TimeSpan.FromSeconds(5) };
 
 	/// <inheritdoc/>
 	public IConnectionGuard Guard { get; } = new LoopbackConnectionGuard();

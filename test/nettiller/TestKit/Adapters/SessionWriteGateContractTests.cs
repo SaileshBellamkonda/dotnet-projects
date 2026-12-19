@@ -3,8 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.NetTiller.TestKit.Contracts;
 using GoldBull.NetTiller.Testing.Contracts;
+using GoldBull.NetTiller.TestKit.Contracts;
 
 namespace GoldBull.NetTiller.TestKit.Adapters;
 
@@ -52,6 +52,11 @@ public abstract class SessionWriteGateContractTests
 	/// <returns>A task that completes when the scenario has passed.</returns>
 	[Fact(Timeout = 120_000)]
 	public Task Gate_ForAConfigSend_IsToldTheWholeListBeforeTheFirstLineIsWritten() => RunAsync(nameof(Gate_ForAConfigSend_IsToldTheWholeListBeforeTheFirstLineIsWritten));
+
+	/// <summary>A typed operation is judged once, on all of its intents together.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact(Timeout = 120_000)]
+	public Task Gate_ForSeveralOperationIntents_DecidesThemTogether() => RunAsync(nameof(Gate_ForSeveralOperationIntents_DecidesThemTogether));
 
 	/// <summary>The request of an upload is asked of the gate once, by the client, before it takes a lease or opens a connection: the gate is told one write of the kind FileTransfer whose text is the direction and the path of the file (the file system joined to the remote path when one is named, else the remote path as given), never the local path or the content; a refusal is the fixed text of every refusal with nothing opened, and a gate that cannot decide does not let the upload through.</summary>
 	/// <returns>A task that completes when the scenario has passed.</returns>

@@ -58,6 +58,9 @@ public sealed partial class DeviceAuthenticationSiteInventoryTests
 		new("SshConnectionContextFactory.cs", "\"Authentication is not configured.", IsDeviceRefusal: false),
 		new("SshConnectionContextFactory.cs", "\"Failed to load the configured private key.", IsDeviceRefusal: false),
 
+		// A contract scenario that plays a device which refuses the credentials.
+		new("EndpointContractScenarios.Protocols.cs", "\"The device refused the credentials.\"", IsDeviceRefusal: true),
+
 		// No attempt reached the device: a connection guard refused the attempt to protect the account from a lockout, so the exception is never counted as a refusal by the device.
 		new("ConnectionGuardChain.cs", "$\"The connection was refused by a connection guard to protect the account from a lockout", IsDeviceRefusal: false),
 	];

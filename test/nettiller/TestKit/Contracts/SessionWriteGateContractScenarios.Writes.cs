@@ -262,4 +262,25 @@ public static partial class SessionWriteGateContractScenarios
 	/// <param name="Connections">The number of connections that were asked for.</param>
 	/// <param name="Failure">The exception that ended the upload, or <see langword="null"/> when it completed.</param>
 	private sealed record UploadOutcome(IReadOnlyList<RecordedAsk> Asks, int Connections, Exception? Failure);
+
+	// A typed operation is judged once, on the whole list of its intents, so there is no session to drive: the gate is asked as the runner asks it.
+	private static async Task OperationIntentsAsync(ISessionWriteGateContractHarness harness, CancellationToken cancellationToken)
+	{
+		RequireStatelessGate(harness);
+		GatedWrite[] allowed = [.. RequireAllowed(harness).Select(AsOperation)];
+		GatedWrite denied = AsOperation(RequireDenied(harness)[0]);
+
+		CommandPolicyDecision first = await AskAsync(harness.Gate, allowed, "the gate asked about an operation whose intents it allows", cancellationToken);
+		ContractCheck.True(first.Allowed, "The gate refused an operation that holds only intents that it allows.");
+
+		GatedWrite[] mixed = [.. allowed, denied];
+		CommandPolicyDecision second = await AskAsync(harness.Gate, mixed, "the gate asked about an operation that holds a denied intent", cancellationToken);
+		ContractCheck.False(second.Allowed, "The gate allowed an operation that holds, after its allowed intents, one that it denies.");
+		ContractCheck.False(mixed.Any(write => write.Text.Length > 0 && second.ReasonCode.Contains(write.Text, StringComparison.Ordinal)), "The reason code of the refusal quotes the text of an intent.");
+	}
+
+	private static GatedWrite AsOperation(GatedWrite write) => new() { Kind = WriteKind.Operation, Text = write.Text.Trim() };
+
+	private static Task<CommandPolicyDecision> AskAsync(ISessionWriteGate gate, GatedWrite[] writes, string subject, CancellationToken cancellationToken) =>
+		BoundedAsync(async token => ContractCheck.NotNull(await gate.EvaluateAsync(new WriteGateRequest { Writes = writes, DeviceType = DEVICE_TYPE }, token), subject), subject, cancellationToken);
 }

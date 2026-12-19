@@ -61,6 +61,21 @@ public abstract class LeaseStoreContractTests
 	[Fact]
 	public Task TryAcquire_ForDifferentKeys_DoesNotInterfere() => RunAsync(nameof(TryAcquire_ForDifferentKeys_DoesNotInterfere));
 
+	/// <summary>A key that adds a protocol to the identity of a device is limited apart from the identity alone.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task TryAcquire_WithAProtocolQualifiedKey_IsIndependentOfTheBareIdentity() => RunAsync(nameof(TryAcquire_WithAProtocolQualifiedKey_IsIndependentOfTheBareIdentity));
+
+	/// <summary>A key of 512 characters is taken and limited like any other.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task TryAcquire_WithA512CharacterKey_IsAccepted() => RunAsync(nameof(TryAcquire_WithA512CharacterKey_IsAccepted));
+
+	/// <summary>Keys that differ only in their last character are different keys.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task TryAcquire_WithTwoKeysSharingAPrefix_DoNotInterfere() => RunAsync(nameof(TryAcquire_WithTwoKeysSharingAPrefix_DoNotInterfere));
+
 	/// <summary>The fencing token of a grant is at least 1 (0 is the token of a lease that no store gave) and greater than the token of every earlier grant for the same key, also after the key was released.</summary>
 	/// <returns>A task that completes when the scenario has passed.</returns>
 	[Fact]

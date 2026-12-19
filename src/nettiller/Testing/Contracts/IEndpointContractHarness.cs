@@ -72,4 +72,18 @@ public interface IEndpointContractHarness : IAsyncDisposable
 
 	/// <summary>Makes the lease store fail from now on.</summary>
 	void FailLeaseStore();
+
+	/// <summary>Gets a runner whose host has the circuit breaker and the lockout guard of <c>NetTiller.Resilience</c>, with their default options.</summary>
+	/// <value>The runner, or <see langword="null"/> (the default) when the harness does not build one; the scenarios of those guards are then not applicable.</value>
+	IDeviceOperationRunner? RunnerWithResilience => null;
+
+	/// <summary>Gets the policy of the shipped policy engine with one rule, which denies the access <see cref="DeviceOperationAccess.Write"/>.</summary>
+	/// <value>The policy, or <see langword="null"/> (the default) when the harness does not build one; the scenario of the engine is then not applicable.</value>
+	ICommandPolicy? PolicyDenyingWrites => null;
+
+	/// <summary>
+	/// Gets a runner whose host has the deny lists of <c>NetTiller.Governance.DenyLists</c> and registers the protocol of <see cref="NewRequest"/> with the name of <see cref="ControlSpec"/> as a dangerous operation.
+	/// </summary>
+	/// <value>The runner, or <see langword="null"/> (the default) when the harness does not build one; the scenario of the deny lists is then not applicable.</value>
+	IDeviceOperationRunner? RunnerWithDenyLists => null;
 }

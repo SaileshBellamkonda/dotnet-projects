@@ -25,6 +25,7 @@ public sealed class SessionWriteGateContractGuardTests
 		"SendConfig_WithADeniedLine_IsRefusedAsAWholeBeforeAnyLineIsWritten",
 		"Gate_ForEachWrite_IsToldItsKindAndText",
 		"Gate_ForAConfigSend_IsToldTheWholeListBeforeTheFirstLineIsWritten",
+		"Gate_ForSeveralOperationIntents_DecidesThemTogether",
 		"Gate_ForAnUpload_IsAskedOnceBeforeAnythingIsOpenedAndNeverAllowedWhileFailing",
 		"Gate_WhenItFails_DeniesTheWriteWithAFixedText",
 		"Gate_WhenItNeverAnswers_IsNotLetThroughAtTheBound",

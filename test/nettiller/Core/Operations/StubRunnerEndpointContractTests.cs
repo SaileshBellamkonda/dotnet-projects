@@ -73,6 +73,11 @@ public sealed class StubRunnerEndpointContractTests
 		}
 	}
 
+	private sealed class AllowingPolicy : ICommandPolicy
+	{
+		public CommandPolicyDecision Evaluate(PolicyContext context, IReadOnlyList<string> commands) => CommandPolicyDecision.Allow();
+	}
+
 	private sealed class Harness : IEndpointContractHarness
 	{
 		private readonly InMemoryEndpointDevice _device = new InMemoryEndpointDevice().Reply(static _ => true, "reply-fake");
@@ -92,6 +97,12 @@ public sealed class StubRunnerEndpointContractTests
 		public IDeviceOperationRunner RunnerWithoutApprovalHook => _runner;
 
 		public IDeviceOperationRunner RunnerWithRedactedOutput => _runner;
+
+		public IDeviceOperationRunner? RunnerWithResilience => _runner;
+
+		public ICommandPolicy? PolicyDenyingWrites { get; } = new AllowingPolicy();
+
+		public IDeviceOperationRunner? RunnerWithDenyLists => _runner;
 
 		public RecordingSinks Sinks { get; } = new(new object());
 

@@ -220,21 +220,22 @@ public static partial class EndpointContractScenarios
 	}
 
 	// The descriptor of the harness with another answer to whether the protocol redacts its payloads.
-	private static DeviceEndpointDescriptor DescriptorOf(DeviceEndpointDescriptor descriptor, bool payloadRedaction, TransportSecretKinds? acceptedSecrets = null) => new()
-	{
-		Key = descriptor.Key,
-		DefaultPort = descriptor.DefaultPort,
-		Carrier = descriptor.Carrier,
-		CarrierService = descriptor.CarrierService,
-		NetworkTransport = descriptor.NetworkTransport,
-		RequiresUsername = descriptor.RequiresUsername,
-		AcceptedSecrets = acceptedSecrets ?? descriptor.AcceptedSecrets,
-		LeaseGroup = descriptor.LeaseGroup,
-		DefaultCapacity = descriptor.DefaultCapacity,
-		GuardEveryOperation = descriptor.GuardEveryOperation,
-		SupportsDeviceDetection = descriptor.SupportsDeviceDetection,
-		PayloadRedaction = payloadRedaction,
-		TelemetryName = descriptor.TelemetryName,
-		DangerousOperations = descriptor.DangerousOperations,
-	};
+	private static DeviceEndpointDescriptor DescriptorOf(
+		DeviceEndpointDescriptor descriptor, bool payloadRedaction, TransportSecretKinds? acceptedSecrets = null, bool? guardEveryOperation = null, string? key = null) => new()
+		{
+			Key = key ?? descriptor.Key,
+			DefaultPort = descriptor.DefaultPort,
+			Carrier = descriptor.Carrier,
+			CarrierService = descriptor.CarrierService,
+			NetworkTransport = descriptor.NetworkTransport,
+			RequiresUsername = descriptor.RequiresUsername,
+			AcceptedSecrets = acceptedSecrets ?? descriptor.AcceptedSecrets,
+			LeaseGroup = descriptor.LeaseGroup,
+			DefaultCapacity = descriptor.DefaultCapacity,
+			GuardEveryOperation = guardEveryOperation ?? descriptor.GuardEveryOperation,
+			SupportsDeviceDetection = descriptor.SupportsDeviceDetection,
+			PayloadRedaction = payloadRedaction,
+			TelemetryName = descriptor.TelemetryName,
+			DangerousOperations = descriptor.DangerousOperations,
+		};
 }

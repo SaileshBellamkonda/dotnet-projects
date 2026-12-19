@@ -50,6 +50,11 @@ public static partial class EndpointContractScenarios
 		new("RedactCommandOutput_RefusesAnEndpointWithoutPayloadRedaction", "A host that redacts command output refuses a protocol that cannot redact its payloads, before anything is connected.", RedactedOutputRefusesAsync),
 		new("Transcript_RecordsRpcKindSchema2_WithCorrelation_AndRedactedBodies", "An operation is recorded as typed messages with their correlation and redacted bodies, which the schema of typed messages holds.", TranscriptAsync),
 		new("Transcript_WithoutRedaction_RecordsEnvelopeOnly", "A protocol without payload redaction is recorded without a body.", EnvelopeOnlyAsync),
+		new("CircuitBreaker_IsPerProtocol", "A circuit that the failures of one protocol opened refuses that protocol and not another one of the same device.", BreakerPerProtocolAsync),
+		new("Lockout_IsSharedAcrossProtocolsForTheSameCredential", "A credential that a device refused until it was locked out is locked out for every protocol of the device, and no connection is made for it.", LockoutAcrossProtocolsAsync),
+		new("StatelessProtocol_GuardsEveryOperation", "A protocol that guards every operation asks the guards before each of them, with its purpose and protocol, and a refusal stops the operation before anything is sent.", GuardsEveryOperationAsync),
+		new("UnknownAccess_IsTreatedAsAWrite_ByTheShippedPolicyEngine", "A call that does not say what access it needs is judged as a write by the shipped policy engine.", UnknownAccessAsync),
+		new("DangerousOperation_IsDeniedWhenDenyListsAreInstalled", "An operation that the protocol declares as dangerous is refused before anything is sent when the deny lists are installed.", DangerousOperationAsync),
 	];
 
 	/// <summary>Finds a scenario by its name.</summary>

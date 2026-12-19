@@ -3,8 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.NetTiller.TestKit.Contracts;
 using GoldBull.NetTiller.Testing.Contracts;
+using GoldBull.NetTiller.TestKit.Contracts;
 
 namespace GoldBull.NetTiller.TestKit.Adapters;
 
@@ -47,6 +47,16 @@ public abstract class ConnectionGuardContractTests
 	/// <returns>A task that completes when the scenario has passed.</returns>
 	[Fact(Timeout = 120_000)]
 	public Task Evaluate_ForTwoDevices_JudgesEachOnItsOwn() => RunAsync(nameof(Evaluate_ForTwoDevices_JudgesEachOnItsOwn), TestContext.Current.CancellationToken);
+
+	/// <summary>A guard allows the first attempt of an endpoint of a protocol and learns how it ended.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact(Timeout = 120_000)]
+	public Task Evaluate_ForAnEndpointAttempt_AllowsItAndLearnsHowItEnded() => RunAsync(nameof(Evaluate_ForAnEndpointAttempt_AllowsItAndLearnsHowItEnded), TestContext.Current.CancellationToken);
+
+	/// <summary>A guard that keeps its state by protocol refuses one protocol of a device without refusing another.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact(Timeout = 120_000)]
+	public Task Evaluate_AfterTheCommandLineIsRefused_AllowsAnotherProtocolOfTheDevice() => RunAsync(nameof(Evaluate_AfterTheCommandLineIsRefused_AllowsAnotherProtocolOfTheDevice), TestContext.Current.CancellationToken);
 
 	/// <summary>A guard is told exactly once how each attempt that it allowed ended, with the attempt it was asked about: a connection, a failure with its category, or a failure by the device that refused the credentials, and it never throws while it learns.</summary>
 	/// <returns>A task that completes when the scenario has passed.</returns>

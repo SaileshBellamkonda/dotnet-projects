@@ -82,6 +82,13 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 
 	public LoopbackDeviceBase Device => _device;
 
+	// The packages of these three are not references of this project, so a harness that has them overrides.
+	public virtual IDeviceOperationRunner? RunnerWithResilience => null;
+
+	public virtual ICommandPolicy? PolicyDenyingWrites => null;
+
+	public virtual IDeviceOperationRunner? RunnerWithDenyLists => null;
+
 	public NetTillerHealth Health { get; }
 
 	public DeviceCredentials OtherCredentials { get; }
@@ -119,6 +126,28 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 		GC.SuppressFinalize(this);
 	}
 
+	// A runner over the shared device, sinks, meters and leases, with more features registered. The protocol of the endpoint declares the given operations as dangerous.
+	protected IDeviceOperationRunner BuildRunner(Action<INetTillerBuilder> extend, IReadOnlyList<string>? dangerous = null) =>
+		Build(extend: extend, dangerous: dangerous).GetRequiredService<IDeviceOperationRunner>();
+
+	private static DeviceEndpointDescriptor WithDangerous(DeviceEndpointDescriptor descriptor, IReadOnlyList<string> dangerous) => new()
+	{
+		Key = descriptor.Key,
+		DefaultPort = descriptor.DefaultPort,
+		Carrier = descriptor.Carrier,
+		CarrierService = descriptor.CarrierService,
+		NetworkTransport = descriptor.NetworkTransport,
+		RequiresUsername = descriptor.RequiresUsername,
+		AcceptedSecrets = descriptor.AcceptedSecrets,
+		LeaseGroup = descriptor.LeaseGroup,
+		DefaultCapacity = descriptor.DefaultCapacity,
+		GuardEveryOperation = descriptor.GuardEveryOperation,
+		SupportsDeviceDetection = descriptor.SupportsDeviceDetection,
+		PayloadRedaction = descriptor.PayloadRedaction,
+		TelemetryName = descriptor.TelemetryName,
+		DangerousOperations = dangerous,
+	};
+
 	// The in-process coordinator of a container of its own, which all runners of the harness then share.
 	private IDeviceLeaseCoordinator InProcessLeases()
 	{
@@ -131,7 +160,8 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 	}
 
 	// A container of its own over the shared device, sinks, meters and leases.
-	private ServiceProvider Build(Action<NetTillerOptions>? configure = null, bool approvalHook = true)
+	private ServiceProvider Build(
+		Action<NetTillerOptions>? configure = null, bool approvalHook = true, Action<INetTillerBuilder>? extend = null, IReadOnlyList<string>? dangerous = null)
 	{
 		ServiceCollection services = new();
 		_ = services.AddSingleton<IMeterFactory>(_meters);
@@ -153,8 +183,9 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 			options.SessionAcquireTimeout = TimeSpan.FromMilliseconds(200);
 			configure?.Invoke(options);
 		});
-		_ = builder.AddEndpointProtocol("Tests", _descriptor);
+		_ = builder.AddEndpointProtocol("Tests", dangerous is null ? _descriptor : WithDangerous(_descriptor, dangerous));
 		_carrier(builder);
+		extend?.Invoke(builder);
 
 		ServiceProvider provider = services.BuildServiceProvider();
 		_providers.Add(provider);

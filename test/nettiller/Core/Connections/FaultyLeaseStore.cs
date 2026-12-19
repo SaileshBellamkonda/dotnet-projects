@@ -65,6 +65,12 @@ internal enum LeaseStoreFault
 
 	/// <summary>The store gives the fencing token 0 to its first grant, which is the token of a lease that no store gave.</summary>
 	FenceStartsAtZero,
+
+	IgnoresTheKeySuffix,
+
+	RefusesLongKeys,
+
+	CutsKeys,
 }
 
 /// <summary>
@@ -114,6 +120,11 @@ internal sealed class FaultyLeaseStore(LeaseStoreFault fault, TimeProvider timeP
 			return Busy();
 		}
 
+		if (fault == LeaseStoreFault.RefusesLongKeys && claim.Key.Length > 440)
+		{
+			return Busy();
+		}
+
 		bool contended = fault == LeaseStoreFault.OverGrantsUnderContention && await OverlapsAnotherClaimAsync(cancellationToken).ConfigureAwait(false);
 
 		DeviceLeaseClaim mapped = fault switch
@@ -122,6 +133,8 @@ internal sealed class FaultyLeaseStore(LeaseStoreFault fault, TimeProvider timeP
 			LeaseStoreFault.GrantsBeyondCapacity => claim with { Capacity = 1_000 },
 			LeaseStoreFault.RemembersTheFirstCapacity => claim with { Capacity = _capacities.GetOrAdd(claim.Key, claim.Capacity) },
 			LeaseStoreFault.OneKeyForAllDevices => claim with { Key = ONE_DEVICE },
+			LeaseStoreFault.IgnoresTheKeySuffix => claim with { Key = claim.Key.Split('#')[0] },
+			LeaseStoreFault.CutsKeys => claim with { Key = claim.Key[..Math.Min(claim.Key.Length, 255)] },
 			LeaseStoreFault.IgnoresTheTtl => claim with { Ttl = TimeSpan.FromDays(10_000) },
 			_ => claim,
 		};
@@ -143,7 +156,7 @@ internal sealed class FaultyLeaseStore(LeaseStoreFault fault, TimeProvider timeP
 			LeaseStoreFault.ConstantFence => real with { FenceToken = 7 },
 			LeaseStoreFault.FenceStartsAtZero => real with { FenceToken = real.FenceToken - 1 },
 			LeaseStoreFault.OverGrantsUnderContention when contended => real with { Key = claim.Key },
-			LeaseStoreFault.OneKeyForAllDevices => real with { Key = claim.Key },
+			LeaseStoreFault.OneKeyForAllDevices or LeaseStoreFault.IgnoresTheKeySuffix or LeaseStoreFault.CutsKeys => real with { Key = claim.Key },
 			LeaseStoreFault.IgnoresTheTtl => real with { Ttl = claim.Ttl },
 			_ => real,
 		};

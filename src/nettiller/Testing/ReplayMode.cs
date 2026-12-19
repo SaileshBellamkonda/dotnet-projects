@@ -16,6 +16,9 @@ namespace GoldBull.NetTiller.Testing;
 /// <para>
 /// A text that is compared is first masked with the secrets of the connection, on both sides, so a recording that was made with the secrets masked equals what a session writes with them, and a recording that holds a secret in the clear still matches. Each call of the session is masked on its own, as the recorder masks each write on its own, so a secret that the session writes in two calls is not found in either and is a mismatch.
 /// </para>
+/// <para>
+/// <see cref="ReplayMessageTransport"/> uses <see cref="Strict"/> and <see cref="Tolerant"/> for typed messages, where they say whether a request that the recording does not hold fails.
+/// </para>
 /// </remarks>
 public enum ReplayMode
 {

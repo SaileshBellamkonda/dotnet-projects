@@ -305,6 +305,19 @@ and a control operation, a request for a host, and ways to lose the leases or fa
 `ContractNotApplicableException`. Register `RecordingSinks.Transcripts` in the host of each runner for the transcript
 scenarios, or set `RecordsTranscripts` to `false`.
 
+Three members are `null` unless the harness builds them, and their scenarios are then reported as not applicable:
+`RunnerWithResilience` (the circuit breaker and the lockout guard), `PolicyDenyingWrites` (the policy engine with a rule
+that denies writes) and `RunnerWithDenyLists` (the deny lists, with the name of the control operation declared as
+dangerous).
+
+**Replaying typed messages.** 🧪 `ReplayMessageTransport.FromTranscriptAsync` reads the transcript of one session of typed
+messages, of at most 16 MiB, and `ReplyAsync` answers a request by its operation, correlation and content.
+`ReplayMode.Strict` fails on a request that the recording does not hold; `ReplayMode.Tolerant` answers it with the only
+exchange of the operation that is left and lists the difference in `Mismatches`. `CanonicalPayloadMatcher` ignores white
+space, the order of attributes and properties, masked values and the values of `message-id`, `id`, `timestamp` and
+`time`; give it other names, or none. `RecordingMessageExchange` records the requests and replies of a delegate into the
+transcript of an operation, which needs a protocol with payload redaction.
+
 | Double | What it does |
 |---|---|
 | `RecordingSinks` | Stands for the audit and transcript sinks, the logger, the span and meter listeners, the command policy, the approval hook, the write gate and the connection guard. It records every call and can be told to refuse or throw. |

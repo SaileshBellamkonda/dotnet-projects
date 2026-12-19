@@ -53,6 +53,8 @@ public static partial class ConnectionGuardContractScenarios
 		new("Evaluate_WhenDrivenToRefuse_RefusesTheCallBeforeAnythingIsOpened", "A guard that was driven to a refusal refuses the next call to the device with the exception of its kind and fixed text that names its reason code and neither the host nor a credential; no transport is created, the lease is released, and the guard is told nothing about an attempt it refused.", DrivenToRefuseAsync),
 		new("Evaluate_WhenItRefuses_NamesItsOwnReasonCodeAndTheKindItDeclares", "A refusal is a decision that names a reason code of its own, not the code of an allowance, and is of the kind that the harness declares; a guard refuses by answering, never by throwing.", RefusalNamesItselfAsync),
 		new("Evaluate_ForTwoDevices_JudgesEachOnItsOwn", "A guard that was driven to refuse one device still allows a device that it has no history with, and keeps refusing the first one.", TwoDevicesAsync),
+		new("Evaluate_ForAnEndpointAttempt_AllowsItAndLearnsHowItEnded", "A guard allows the first attempt of an endpoint of a protocol, which carries the purpose Endpoint and the key of the protocol, and learns how it ended without throwing.", EndpointAttemptAsync),
+		new("Evaluate_AfterTheCommandLineIsRefused_AllowsAnotherProtocolOfTheDevice", "A guard that keeps its state by protocol and was driven to refuse the command line of a device still allows another protocol of that device.", ProtocolsApartAsync),
 		new("Observe_AfterEveryAttempt_IsToldHowItEnded", "A guard is told exactly once how each attempt that it allowed ended, with the attempt it was asked about: a connection, a failure with its category, or a failure by the device that refused the credentials, and it never throws while it learns.", ToldHowItEndedAsync),
 		new("Observe_WhenTheGuardFailsToLearn_DoesNotChangeTheResultOfTheAttempt", "A guard that fails while it is told an outcome changes nothing for the caller: a connection still returns its result, and a failed connect still ends with its own exception, without the failure of the guard in it.", FailsToLearnAsync),
 		new("Observe_WhenALaterGuardRefuses_IsToldNotAttemptedAndGivesBackWhatItHeld", "A guard that allowed an attempt that a later guard refused is told that the attempt was never made, and gives back what it held for it, so the next attempt for the device is not refused because of it.", NotAttemptedAsync),
@@ -107,6 +109,9 @@ public static partial class ConnectionGuardContractScenarios
 	// Ends the scenario as not applicable when the harness cannot bring its guard to a refusal.
 	private static void RequireRefusal(IConnectionGuardContractHarness harness) =>
 		ContractCheck.Requires(harness.Capabilities.CanBeDrivenToRefusal, "The harness says that its guard cannot be driven to a refusal.");
+
+	private static void RequireStatePerProtocol(IConnectionGuardContractHarness harness) =>
+		ContractCheck.Requires(harness.Capabilities.KeepsStatePerProtocol, "The harness says that its guard keeps one state for every protocol of a device.");
 
 	// Ends the scenario as not applicable when the guard keeps one state for the whole client and so cannot be held to a judgement of devices apart.
 	private static void RequireStatePerDevice(IConnectionGuardContractHarness harness) =>

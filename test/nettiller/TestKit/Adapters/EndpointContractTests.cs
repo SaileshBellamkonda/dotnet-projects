@@ -107,6 +107,31 @@ public abstract class EndpointContractTests
 	[Fact]
 	public Task Transcript_WithoutRedaction_RecordsEnvelopeOnly() => RunAsync(nameof(Transcript_WithoutRedaction_RecordsEnvelopeOnly));
 
+	/// <summary>A circuit opened by one protocol does not refuse another.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task CircuitBreaker_IsPerProtocol() => RunAsync(nameof(CircuitBreaker_IsPerProtocol));
+
+	/// <summary>A locked out credential is locked out for every protocol.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task Lockout_IsSharedAcrossProtocolsForTheSameCredential() => RunAsync(nameof(Lockout_IsSharedAcrossProtocolsForTheSameCredential));
+
+	/// <summary>A protocol that guards every operation asks the guards before each one.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task StatelessProtocol_GuardsEveryOperation() => RunAsync(nameof(StatelessProtocol_GuardsEveryOperation));
+
+	/// <summary>The shipped policy engine judges a call without an access as a write.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task UnknownAccess_IsTreatedAsAWrite_ByTheShippedPolicyEngine() => RunAsync(nameof(UnknownAccess_IsTreatedAsAWrite_ByTheShippedPolicyEngine));
+
+	/// <summary>A dangerous operation is refused when the deny lists are installed.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public Task DangerousOperation_IsDeniedWhenDenyListsAreInstalled() => RunAsync(nameof(DangerousOperation_IsDeniedWhenDenyListsAreInstalled));
+
 	private async Task RunAsync(string name)
 	{
 		ContractScenario<IEndpointContractHarness> scenario = EndpointContractScenarios.Find(name);

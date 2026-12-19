@@ -26,7 +26,7 @@ public sealed class LockoutGuardContractTests : ConnectionGuardContractTests
 		public LockoutGuardContractHarness() => Guard = new DeviceLockoutGuard(new LockoutGuardOptions { MaxRefusals = MAX_REFUSALS }, Clock);
 
 		/// <inheritdoc/>
-		public ConnectionGuardContractCapabilities Capabilities { get; } = new() { CanBeDrivenToRefusal = true, Refusal = ConnectionRefusal.LockedOut, KeepsStatePerDevice = true, CallBound = TimeSpan.FromSeconds(5) };
+		public ConnectionGuardContractCapabilities Capabilities { get; } = new() { CanBeDrivenToRefusal = true, Refusal = ConnectionRefusal.LockedOut, KeepsStatePerDevice = true, KeepsStatePerProtocol = false, CallBound = TimeSpan.FromSeconds(5) };
 
 		/// <inheritdoc/>
 		public IConnectionGuard Guard { get; }

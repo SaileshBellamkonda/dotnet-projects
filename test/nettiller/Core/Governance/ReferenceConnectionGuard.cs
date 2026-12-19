@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the endpoint model is experimental
+
 namespace GoldBull.NetTiller.Core.Governance;
 
 /// <summary>
@@ -75,6 +77,8 @@ internal sealed class ReferenceConnectionGuard : IConnectionGuard
 				return ValueTask.FromResult(ConnectionGuardDecision.Deny("guard.always-refuses"));
 			case ConnectionGuardFault.RefusesRepeatedAttempts when attempt.Number > 1:
 				return ValueTask.FromResult(ConnectionGuardDecision.Deny("guard.repeat"));
+			case ConnectionGuardFault.RefusesAnEndpoint when attempt.Purpose == ConnectionPurpose.Endpoint:
+				return ValueTask.FromResult(ConnectionGuardDecision.Deny("guard.endpoint"));
 			case ConnectionGuardFault.RefusesTheFileChannel when attempt.Purpose == ConnectionPurpose.FileChannel:
 				return ValueTask.FromResult(ConnectionGuardDecision.Deny("guard.file-channel"));
 			case ConnectionGuardFault.ThrowsForTheFileChannel when attempt.Purpose == ConnectionPurpose.FileChannel:
@@ -147,7 +151,11 @@ internal sealed class ReferenceConnectionGuard : IConnectionGuard
 	}
 
 	// The key of the state of a device and credential, or one key for all of them when the guard has the fault that shares it.
-	private string KeyOf(ConnectionAttempt attempt) => _fault == ConnectionGuardFault.SharesOneStateAcrossDevices ? "*" : $"{attempt.Operation.Identity}|{attempt.CredentialFingerprint}";
+	private string KeyOf(ConnectionAttempt attempt) => _fault == ConnectionGuardFault.SharesOneStateAcrossDevices ? "*" : $"{attempt.Operation.Identity}|{attempt.CredentialFingerprint}|{ProtocolOf(attempt)}";
+
+	// A lockout is of the credentials, so it holds for every protocol; the other limits are of one protocol.
+	private string? ProtocolOf(ConnectionAttempt attempt) =>
+		_lockoutThreshold != int.MaxValue || _fault == ConnectionGuardFault.SharesOneStateAcrossProtocols ? null : attempt.Protocol;
 
 	// The fault that remembers only the device that connected last: the state of every other device is dropped. The caller holds the lock.
 	private void ForgetOtherDevices(ConnectionAttempt attempt)
