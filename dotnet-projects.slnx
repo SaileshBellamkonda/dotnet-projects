@@ -40,10 +40,6 @@
   <Folder Name="/src/foundation/TextExtract/">
     <Project Path="src/foundation/TextExtract/TextExtract.csproj" />
   </Folder>
-  <Folder Name="/src/foundation/Sap/">
-    <Project Path="src/foundation/Sap/GuiScripting/Sap.GuiScripting.csproj" />
-    <Project Path="src/foundation/Sap/NCo/Sap.NCo.csproj" />
-  </Folder>
   <Folder Name="/src/foundation/Ui/">
     <Project Path="src/foundation/Ui/Ui.csproj" />
     <Project Path="src/foundation/Ui/Abstractions/Ui.Abstractions.csproj" />
@@ -89,6 +85,10 @@
   </Folder>
   <Folder Name="/src/dtfx/Activities/Ssh/">
     <Project Path="src/dtfx/Activities/Ssh/DTFx.Activities.Ssh.csproj" />
+  </Folder>
+  <Folder Name="/src/sap/">
+    <Project Path="src/sap/GuiScripting/Sap.GuiScripting.csproj" />
+    <Project Path="src/sap/NCo/Sap.NCo.csproj" />
   </Folder>
   <Folder Name="/src/servicenow/" />
   <Folder Name="/src/servicenow/Api/">
@@ -311,9 +311,6 @@
     <Project Path="test/foundation/ContainerLab/ContainerLab.Tests.csproj" />
     <Project Path="test/foundation/ContainerLab/Testing/ContainerLab.Testing.csproj" />
   </Folder>
-  <Folder Name="/test/foundation/Sap/">
-    <Project Path="test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj" />
-  </Folder>
   <Folder Name="/test/foundation/Ui/">
     <Project Path="test/foundation/Ui/Ui.Tests.csproj" />
     <Project Path="test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj" />
@@ -483,6 +480,9 @@
   </Folder>
   <Folder Name="/test/samples/Web/">
     <Project Path="test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/sap/">
+    <Project Path="test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj" />
   </Folder>
   <Folder Name="/test/servicenow/" />
   <Folder Name="/test/servicenow/Api/">

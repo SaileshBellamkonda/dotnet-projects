@@ -31,6 +31,7 @@ src/
 ├── logmgmt/       # The LogMgmt product: gRPC hosting, PostgreSQL store, Serilog sink
 ├── servicenow/    # The ServiceNow product: standalone REST client + workflow-step and Durable Task contracts/implementation
 ├── nettiller/      # The NetTiller product: network-device automation (engine core, vendor driver, transport and extension packages), workflow steps/workflows, Durable Task orchestrations
+├── sap/           # The SAP product: SAP GUI scripting and SAP .NET Connector helpers
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
 samples/           # Demo hosts (Web, Ui: an application on the UI shell), the NetTiller sample (a library of verbs) and its satellites
@@ -40,8 +41,8 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`, `Sap.GuiScripting`, `Sap.NCo`,
-`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the six
+`ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
+`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the seven
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), four step libraries
@@ -49,6 +50,8 @@ API and client (`Workflow.Api`, `Workflow.Api.Client`), four step libraries
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against both, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
+
+`src/sap/` holds `Sap.GuiScripting`, which automates SAP GUI for Windows, and `Sap.NCo`, helpers over SAP's .NET Connector.
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the

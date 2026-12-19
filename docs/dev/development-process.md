@@ -17,7 +17,7 @@
 ### 1. Read Architectural Context
 
 - Review [Architecture Guidelines](architecture.md) to understand product and tier responsibilities.
-- Identify which product (`foundation`, `workflow`, `dtfx`, `opsrotaplus`, `logmgmt`, `servicenow`, `nettiller`, or
+- Identify which product (`foundation`, `workflow`, `dtfx`, `opsrotaplus`, `logmgmt`, `servicenow`, `nettiller`, `sap`, or
   `apps`) and tier your code belongs in.
 
 ### 2. Identify the Correct Product and Tier

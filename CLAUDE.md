@@ -17,6 +17,7 @@ src/
 ├── logmgmt/      # gRPC hosting, PostgreSQL store, Serilog sink
 ├── servicenow/   # standalone REST client + workflow and Durable Task layers
 ├── nettiller/    # network-device automation: core, vendor drivers, protocols, workflow and Durable Task layers
+├── sap/          # SAP GUI scripting and SAP .NET Connector helpers
 └── apps/         # composition roots only; every project is runnable
 
 test/        # mirrors src/ 1:1 (`.Tests` suffix); test/architecture enforces the rules below

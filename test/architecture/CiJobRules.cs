@@ -43,7 +43,7 @@ internal static class CiJobRules
 	];
 
 	// Test projects of the Windows CI filter alone that no step runs: CI does not test Sap.GuiScripting.
-	private static readonly string[] _windowsProjectsNotRun = ["test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj"];
+	private static readonly string[] _windowsProjectsNotRun = ["test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj"];
 
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string Job)[] _folders =

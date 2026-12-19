@@ -35,7 +35,7 @@ This is machine-enforced by `BuildSystemInvariantTests` in `test/architecture/Ar
 the build if a filter ever drifts from the solution, or holds a project that references one left out of it.
 
 Locally, `dotnet build dotnet-projects.slnx` still includes the SAP projects (`Sap.NCo` compiles only if
-`build/ref/sapnco31/` is populated). Any PR touching `src/foundation/Sap/**` must be built/tested locally before merge and noted in the PR
+`build/ref/sapnco31/` is populated). Any PR touching `src/sap/**` must be built/tested locally before merge and noted in the PR
 description. CI cannot build `Sap.NCo` or test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
 Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
 8.00 and 8.10 before changing the supported range.

@@ -54,9 +54,9 @@ public partial class BuildSystemInvariantTests
 	/// </summary>
 	private static readonly ImmutableArray<string> ExcludedFromLinuxFilter =
 	[
-		"src/foundation/Sap/NCo/Sap.NCo.csproj",
-		"src/foundation/Sap/GuiScripting/Sap.GuiScripting.csproj",
-		"test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
+		"src/sap/NCo/Sap.NCo.csproj",
+		"src/sap/GuiScripting/Sap.GuiScripting.csproj",
+		"test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
 		"test/foundation/WinNative/WinNative.Tests.csproj",
 		"test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
 		"test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",
@@ -72,7 +72,7 @@ public partial class BuildSystemInvariantTests
 	/// </summary>
 	private static readonly ImmutableArray<string> ExcludedFromWindowsCiFilter =
 	[
-		"src/foundation/Sap/NCo/Sap.NCo.csproj",
+		"src/sap/NCo/Sap.NCo.csproj",
 	];
 
 	/// <summary>
