@@ -21,8 +21,7 @@ PowerShell 7 (`pwsh`) on the `PATH`, and push them to your own feed:
 dotnet pack dotnet-projects.linux.slnf -c Release -o artifacts/nupkg
 ```
 
-The `Sap.NCo` and `Sap.GuiScripting` projects are left out of that solution filter (`Sap.NCo` needs SAP's own binaries,
-and `Sap.GuiScripting` drives SAP GUI for Windows), so they are not published either.
+The `Sap.NCo` project is left out of that solution filter (it needs SAP's own binaries), so it is not published either.
 
 ## Which package do I need?
 
@@ -43,6 +42,7 @@ and `Sap.GuiScripting` drives SAP GUI for Windows), so they are not published ei
 | LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt/index.md) |
 | OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store) and `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus/index.md) |
 | Compliance | `GoldBull.Compliance.Abstractions` | [Compliance](compliance/index.md) |
+| SAP GUI scripting | `GoldBull.Sap.GuiScripting`; for unit tests `GoldBull.Sap.GuiScripting.Testing` | Package read-mes (`src/sap/GuiScripting/README.md`, `src/sap/Testing/README.md`) |
 | ServiceNow REST client | `GoldBull.ServiceNow.Api.Client` | Package read-me (`src/servicenow/Api/Client/README.md`) |
 | JSON | `GoldBull.Json` | [JSON](json/index.md) |
 | Shared libraries | `GoldBull.Http`, `GoldBull.PostgreSQL`, `GoldBull.Utils`, `GoldBull.Cli`, `GoldBull.WinNative` | The read-me of each package (sources, `src/foundation`) |
@@ -56,6 +56,6 @@ Every library package claims to be trimmable and AOT-compatible except these:
 - every `GoldBull.Workflow*` and `GoldBull.DTFx.*` package
 - the NetTiller and ServiceNow packages with `Workflow` or `DTFx` in their name
 - `GoldBull.Cli`, `GoldBull.CodeTools`, `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab`, `GoldBull.Json`,
-  `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
+  `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.GuiScripting.Testing`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
 - the `GoldBull.OpsRotaPlus.Notifications` adapters `AzureNotificationHubs`, `Gmail`, `Plivo`, `Sinch`, `Telnyx`,
   `Twilio` and `Vonage`

@@ -245,7 +245,7 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
 - **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-browser` and
   `test-browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
-  see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (the SAP projects,
+  see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (`Sap.NCo`, the SAP tests,
   `WinNative.Tests`, the native-AOT smoke hosts). The script ends with this list.
 - **Container engine.** An Integration run first runs `docker info` and stops with exit code 2, before it builds, when no engine
   answers, because a missing engine would otherwise show as skipped (green) tests. On WSL with `TESTCONTAINERS_HOST_OVERRIDE` unset it

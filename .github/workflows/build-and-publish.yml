@@ -20,7 +20,7 @@ name: Build and publish
 #
 # Docker-backed tiers are detected, not switched: a test skips when no Docker engine answers and fails when one answers but
 # its container or lab cannot be started, so every job that runs them first requires `docker info` to succeed (a skip is
-# green). dotnet-projects.linux.slnf leaves out Sap.NCo (proprietary SAP binaries), the Windows-only Sap.GuiScripting and WinNative.Tests,
+# green). dotnet-projects.linux.slnf leaves out Sap.NCo (proprietary SAP binaries), the Windows-only tests of Sap.GuiScripting and WinNative,
 # and the hosts that `aot-smoke` publishes; dotnet-projects.windows-ci.slnf leaves out Sap.NCo only - see
 # docs/dev/ci.md#ci-build-scope. The build-output artifacts are tar archives (a zip upload loses the executable
 # bit and roots a multi-path upload at the paths' common ancestor); the layout is described in
