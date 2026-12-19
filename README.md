@@ -6,7 +6,7 @@ central log storage, localized log messages, on-call rota storage and notificati
 client. The [product table](docs/guide/index.md#products) says what each one does and where to start.
 
 The repository is one multi-project solution organized product-first, one folder per product (foundation, workflow, dtfx,
-opsrotaplus, logmgmt, servicenow, nettiller, apps), with dependency rules enforced by `test/architecture` rather than a
+opsrotaplus, logmgmt, servicenow, nettiller, sap, apps), with dependency rules enforced by `test/architecture` rather than a
 layer stack.
 
 ## Packages

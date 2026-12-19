@@ -19,6 +19,7 @@ src/
 ├── logmgmt/      # The LogMgmt product: gRPC hosting, PostgreSQL store, Serilog sink
 ├── servicenow/   # The ServiceNow product: standalone REST client + workflow-step and Durable Task contracts/implementation
 ├── nettiller/     # The NetTiller product: network-device automation (core engine, vendor driver, SSH/Telnet and extension packages), workflow steps/workflows, Durable Task orchestrations
+├── sap/          # The SAP product: SAP GUI scripting and SAP .NET Connector helpers
 └── apps/         # Composition roots only (Cli, Workflow's Server/Wasm hosts) — every project here is runnable
 
 benchmark/   # BenchmarkDotNet projects mirroring test/ (`.Benchmarks` suffix); built everywhere, run by hand, never in CI

@@ -17,7 +17,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\WinNative\WinNative.csproj" />
+		<ProjectReference Include="..\..\foundation\WinNative\WinNative.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

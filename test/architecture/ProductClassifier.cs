@@ -18,7 +18,7 @@ internal static class ProductClassifier
 	/// </summary>
 	private static readonly ImmutableHashSet<string> _productFolders = ImmutableHashSet.Create(
 		StringComparer.Ordinal,
-		"workflow", "opsrotaplus", "logmgmt", "servicenow", "nettiller", "dtfx", "foundation", "apps");
+		"workflow", "opsrotaplus", "logmgmt", "servicenow", "nettiller", "dtfx", "sap", "foundation", "apps");
 
 	/// <summary>
 	/// Resolves the product a project belongs to.

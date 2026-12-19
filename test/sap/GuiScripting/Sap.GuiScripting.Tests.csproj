@@ -9,7 +9,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\..\src\foundation\Sap\GuiScripting\Sap.GuiScripting.csproj" />
+		<ProjectReference Include="..\..\..\src\sap\GuiScripting\Sap.GuiScripting.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">
