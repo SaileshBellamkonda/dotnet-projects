@@ -47,44 +47,69 @@ internal sealed partial class RestConfClient
 			: request.Body ?? throw new ArgumentException("The method sends a body, and the request has none.", nameof(request));
 		ReadOnlyMemory<byte> body = payload is null ? ReadOnlyMemory<byte>.Empty : RestConfPayloadCodec.Encode(payload, RestConfOptions.MAX_RESPONSE_BYTES_CEILING);
 
+		return await SendOnceAsync(
+			target,
+			spec,
+			method,
+			connection => Resource(connection, request, method),
+			Headers(request, payload?.Encoding ?? request.Encoding ?? options.PreferredEncoding, payload),
+			body,
+			answer => Answered(method.Method, answer, options, Succeeds(method, answer.StatusCode)),
+			cancellationToken).ConfigureAwait(false);
+	}
+
+	// Runs the operation of a request that is sent once. A spec that is not a read marks the point of no return.
+	private async Task<RestConfResponse> SendOnceAsync(
+		DeviceTarget target,
+		DeviceOperationSpec spec,
+		HttpMethod method,
+		Func<RestConfConnection, string> resource,
+		IReadOnlyDictionary<string, string> headers,
+		ReadOnlyMemory<byte> body,
+		Func<RestConfMessage, RestConfResponse> answered,
+		CancellationToken cancellationToken)
+	{
 		DeviceOperationOutcome<RestConfResponse> outcome = await Runner.RunAsync(
 			CreateEndpointRequest(target),
 			spec,
 			async (scope, token) =>
 			{
 				RestConfConnection connection = scope.Connection<RestConfConnection>();
-				string resource = Resource(connection, request, method);
-				IReadOnlyDictionary<string, string> headers = Headers(request, payload?.Encoding ?? request.Encoding ?? options.PreferredEncoding, payload);
+				string path = resource(connection);
 
 				// The point of no return: what fails from here on may have changed the device.
-				scope.NoteWriteSent();
-				RestConfMessage answer = await connection.SendAsync(method, resource, headers, body, token).ConfigureAwait(false);
-				return Written(method, answer, options);
+				if (spec.Access != DeviceOperationAccess.Read)
+				{
+					scope.NoteWriteSent();
+				}
+
+				return answered(await connection.SendAsync(method, path, headers, body, token).ConfigureAwait(false));
 			},
 			cancellationToken).ConfigureAwait(false);
 
 		return outcome.Executed ? outcome.Value! : new() { PlannedText = outcome.PlannedText };
 	}
 
-	// RFC 8040 sections 4.4.1, 4.5, 4.6.1 and 4.7: the statuses of success of each method, and 409 and 412 as the device refusing the write.
-	private static RestConfResponse Written(HttpMethod method, RestConfMessage answer, RestConfOptions options)
+	// RFC 8040 sections 4.4.1, 4.5, 4.6.1 and 4.7: the statuses of success of each method.
+	private static bool Succeeds(HttpMethod method, int status) => status switch
 	{
-		int status = answer.StatusCode;
-		bool done = status switch
-		{
-			200 => method == HttpMethod.Patch,
-			201 => method == HttpMethod.Put || method == HttpMethod.Post,
-			204 => method != HttpMethod.Post,
-			_ => false,
-		};
-		if (done)
-		{
-			return Response(answer, found: true, status == 200 && answer.Body.Length > 0
-				? RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes)
-				: null);
-		}
+		200 => method == HttpMethod.Patch,
+		201 => method == HttpMethod.Put || method == HttpMethod.Post,
+		204 => method != HttpMethod.Post,
+		_ => false,
+	};
 
-		string message = string.Create(CultureInfo.InvariantCulture, $"The device answered the {method.Method} with status {status}.");
-		throw status is 409 or 412 ? new DeviceConfigException(message) : new DeviceProtocolException(message);
+	// The answer of a success, with the data of a 200, or the failure of the status.
+	private static RestConfResponse Answered(string what, RestConfMessage answer, RestConfOptions options, bool succeeded) => succeeded
+		? Response(answer, found: true, answer.StatusCode == 200 && answer.Body.Length > 0
+			? RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes)
+			: null)
+		: throw Refusal(what, answer.StatusCode);
+
+	// 409 and 412 are the device refusing the write.
+	private static NetTillerException Refusal(string what, int status)
+	{
+		string message = string.Create(CultureInfo.InvariantCulture, $"The device answered the {what} with status {status}.");
+		return status is 409 or 412 ? new DeviceConfigException(message) : new DeviceProtocolException(message);
 	}
 }

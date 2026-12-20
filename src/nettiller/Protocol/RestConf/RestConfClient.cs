@@ -16,17 +16,11 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions options, TimeProvider time);
 
 /// <summary>The client of a credential domain.</summary>
-/// <remarks>YANG Patch, operations, capabilities, probing, detection and leases are not implemented yet.</remarks>
+/// <remarks>Capabilities, probing, detection and leases are not implemented yet.</remarks>
 /// <param name="services">The services of the host.</param>
 /// <param name="domain">The name of the credential domain, or <see langword="null"/> for the default one.</param>
 internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient
 {
-	/// <inheritdoc/>
-	public Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
 	/// <inheritdoc/>
 	public Task<RestConfCapabilities> GetCapabilitiesAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 

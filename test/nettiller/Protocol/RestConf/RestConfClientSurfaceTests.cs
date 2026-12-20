@@ -49,6 +49,7 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfInsertPosition: First, Last, Before, After",
 		"RestConfModule: Name, Namespace, Revision",
 		"RestConfOptions: AllowHttp2, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, UseProxy",
+		"RestConfPatchException: EditStatuses",
 		"RestConfPayload: Content, Encoding",
 		"RestConfQuery: Content, Depth, Fields, Insert, Point, WithDefaults",
 		"RestConfRequest: AccessHint, Body, Comment, Datastore, DryRun, Edits, Encoding, IfMatch, IfUnmodifiedSince, PatchId, Path, Query",
@@ -210,11 +211,10 @@ public sealed class RestConfClientSurfaceTests
 	public Task PatchAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.PatchAsync(_target, request, token), "PATCH", WriteRequest());
 
 	/// <summary>
-	/// Once implemented: a dry run of a YANG Patch (RFC 8072 section 2) plans a <c>PATCH</c> and sends nothing.
+	/// A dry run of a YANG Patch (RFC 8072 section 2) plans a <c>PATCH</c> and sends nothing.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public Task PatchEditsAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync(
 		(client, request, token) => client.PatchEditsAsync(_target, request, token),
 		"PATCH",
@@ -228,11 +228,10 @@ public sealed class RestConfClientSurfaceTests
 	public Task PostAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.PostAsync(_target, request, token), "POST", WriteRequest());
 
 	/// <summary>
-	/// Once implemented: a dry run of an operation invocation plans a <c>POST</c> (RFC 8040 section 4.4.2) and sends nothing.
+	/// A dry run of an operation invocation plans a <c>POST</c> (RFC 8040 section 4.4.2) and sends nothing.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public Task InvokeOperationAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync(
 		(client, request, token) => client.InvokeOperationAsync(_target, request, token), "POST", new() { Path = "example-ops:reboot" });
 

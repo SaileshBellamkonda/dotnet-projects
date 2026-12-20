@@ -21,7 +21,7 @@ internal sealed record RestConfReceived(int Connection, string Method, Uri Addre
 /// preconditions, the <c>errors</c> body of section 7 and faults on demand. It counts what reaches it, so that a test can assert that nothing was sent.
 /// </summary>
 /// <remarks>
-/// It reads no YANG schema: a test declares its lists. The query parameters of section 4.8 are checked but do not shape the answer. YANG Patch and operations are not served. Every data resource carries the entity tag and time
+/// It reads no YANG schema: a test declares its lists and its operations. The query parameters of section 4.8 are checked but do not shape the answer. Every data resource carries the entity tag and time
 /// of the datastore, which section 3.5 allows.
 /// </remarks>
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "A response and its content belong to the caller of the handler, which disposes them.")]
@@ -186,6 +186,12 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 			return read ? Headless(request, Root(path == rootPath, xml)) : NotAllowed("GET, HEAD, OPTIONS", xml);
 		}
 
+		string operations = $"{rootPath}/operations/";
+		if (path.StartsWith(operations, StringComparison.Ordinal))
+		{
+			return Invoke(request, path[operations.Length..], xml);
+		}
+
 		string data = $"{rootPath}/data";
 		if (path != data && !path.StartsWith(data + "/", StringComparison.Ordinal))
 		{
@@ -206,10 +212,15 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 
 		CheckQuery(address.Query, read, request.Method == HttpMethod.Post || request.Method == HttpMethod.Put);
 		// The encoding of the request is that of its body, or of the answer it asks for; an entity tag holds for one encoding.
-		CheckPreconditions(request, steps, body.Length > 0 ? request.Content!.Headers.ContentType?.MediaType == XML : xml);
+		CheckPreconditions(request, steps, body.Length > 0 ? request.Content!.Headers.ContentType?.MediaType is XML or PATCH_XML : xml);
 		if (read)
 		{
 			return Headless(request, Read(steps, xml));
+		}
+
+		if (request.Method == HttpMethod.Patch && request.Content?.Headers.ContentType?.MediaType is PATCH_JSON or PATCH_XML)
+		{
+			return ApplyPatch(request, path.Length <= data.Length + 1 ? string.Empty : path[(data.Length + 1)..], body, xml);
 		}
 
 		// An edit works on a copy that replaces the tree only when the whole request succeeds.

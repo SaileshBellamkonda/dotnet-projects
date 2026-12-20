@@ -1,0 +1,137 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Text.Json;
+using System.Xml.Linq;
+
+using GoldBull.NetTiller.Core.Operations;
+
+namespace GoldBull.NetTiller.Protocol.RestConf;
+
+internal sealed partial class RestConfClient
+{
+	// The patch-id of a request that names none. It only relates the status to the patch of the same exchange, and a fixed one keeps a recorded exchange repeatable.
+	private const string PATCH_ID = "patch";
+
+	/// <inheritdoc/>
+	public async Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+		ArgumentNullException.ThrowIfNull(request);
+
+		// The list belongs to the caller: what the policy judges is what is sent.
+		RestConfRequest copy = request with { Edits = [.. request.Edits ?? []] };
+		RestConfOptions options = Options;
+		DeviceOperationSpec spec = RestConfOperations.Edits(copy, options, Redactor);
+		RestConfEncoding encoding = copy.Encoding ?? copy.Edits.Select(static edit => edit.Value).FirstOrDefault(static value => value is not null)?.Encoding ?? options.PreferredEncoding;
+		ReadOnlyMemory<byte> body = RestConfYangPatch.Build(copy.PatchId ?? PATCH_ID, copy.Comment, encoding, copy.Path, copy.Edits);
+		Dictionary<string, string> headers = Headers(copy, encoding, body: null);
+		headers["Content-Type"] = RestConfMediaTypes.PatchFor(encoding);
+		string[] ids = [.. copy.Edits.Select(static edit => edit.EditId)];
+
+		return await SendOnceAsync(
+			target,
+			spec,
+			HttpMethod.Patch,
+			connection => Resource(connection, copy, HttpMethod.Patch),
+			headers,
+			body,
+			answer => Patched(answer, options, ids),
+			cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	public async Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+		ArgumentNullException.ThrowIfNull(request);
+
+		RestConfOptions options = Options;
+		DeviceOperationSpec spec = RestConfOperations.Invoke(request, options, Redactor);
+		ReadOnlyMemory<byte> body = ReadOnlyMemory<byte>.Empty;
+		if (request.Body is { } input)
+		{
+			body = RestConfPayloadCodec.Encode(input, RestConfOptions.MAX_RESPONSE_BYTES_CEILING);
+			RequireInput(request.Path, input);
+		}
+
+		return await SendOnceAsync(
+			target,
+			spec,
+			HttpMethod.Post,
+			connection => $"{connection.RootPath.TrimEnd('/')}/operations/{request.Path}",
+			Headers(request, request.Body?.Encoding ?? request.Encoding ?? options.PreferredEncoding, request.Body),
+			body,
+			answer => Answered("operation", answer, options, answer.StatusCode is 200 or 204),
+			cancellationToken).ConfigureAwait(false);
+	}
+
+	// RFC 8040 section 3.6.1: the body is the input node of the module of the operation.
+	private static void RequireInput(string operation, RestConfPayload body)
+	{
+		bool input;
+		if (body.Encoding == RestConfEncoding.Xml)
+		{
+			// The namespace of a module cannot be told from its name.
+			input = RestConfPayloadCodec.ParseXml(body).Name.LocalName == "input";
+		}
+		else
+		{
+			using JsonDocument document = RestConfPayloadCodec.ParseJson(body);
+			string name = $"{operation[..operation.IndexOf(':', StringComparison.Ordinal)]}:input";
+			input = document.RootElement.EnumerateObject().Select(static member => member.Name).SequenceEqual([name], StringComparer.Ordinal);
+		}
+
+		if (!input)
+		{
+			throw new ArgumentException("The body of an operation is its input node: module:input in JSON and input in XML.");
+		}
+	}
+
+	// RFC 8072 sections 2.3, 2.6 and 2.7: success is a status that says ok; an error is a status, or else only its HTTP status.
+	private static RestConfResponse Patched(RestConfMessage answer, RestConfOptions options, string[] editIds)
+	{
+		bool success = answer.StatusCode is >= 200 and < 300;
+		RestConfPayload? payload = null;
+		RestConfPatchStatus? status = null;
+		try
+		{
+			if (answer.Body.Length > 0)
+			{
+				payload = RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes);
+				status = RestConfYangPatch.ParseStatus(payload, editIds);
+			}
+		}
+		catch (DeviceProtocolException) when (!success)
+		{
+			// The HTTP status says more than the body that cannot be read.
+		}
+
+		if (status is null)
+		{
+			throw success ? new DeviceProtocolException("The device answered the YANG Patch without its status.") : Refusal("YANG Patch", answer.StatusCode);
+		}
+
+		if (status.Ok && success)
+		{
+			return Response(answer, found: true, payload) with { EditStatuses = status.Edits };
+		}
+
+		if (status.Ok)
+		{
+			throw Refusal("YANG Patch", answer.StatusCode);
+		}
+
+		IEnumerable<string> failures = status.GlobalTags
+			.Concat(status.Edits.Where(static edit => !edit.Succeeded).Select(static edit => $"{edit.EditId} ({string.Join(", ", edit.ErrorTags)})"));
+
+		// RFC 8072 section 3: a patch that fails applies nothing. A server error proves less.
+		throw new RestConfPatchException($"The device refused the YANG Patch: {string.Join("; ", failures.Take(8))}.")
+		{
+			EditStatuses = status.Edits,
+			DeviceStateImpact = answer.StatusCode is >= 400 and < 500 ? DeviceStateImpact.None : DeviceStateImpact.Unknown,
+		};
+	}
+}

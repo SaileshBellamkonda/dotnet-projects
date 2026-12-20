@@ -46,6 +46,9 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <remarks>
+	/// Success is a status that says <c>ok</c>. A status with errors fails with a <see cref="RestConfPatchException"/>; an HTTP error without a status fails as the other writes do. The request holds from 1 to 64 edits with unique identifiers, and is sent once.
+	/// </remarks>
 	Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Creates a child resource.</summary>
@@ -61,7 +64,9 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.4.2.</remarks>
+	/// <remarks>
+	/// RFC 8040 sections 3.6 and 4.4.2. The body is the input of the operation as the specification wraps it: <c>module:input</c> in JSON, <c>input</c> in XML. The statuses of success are 200, with the output, and 204. The request is sent once.
+	/// </remarks>
 	Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Deletes a data resource.</summary>
