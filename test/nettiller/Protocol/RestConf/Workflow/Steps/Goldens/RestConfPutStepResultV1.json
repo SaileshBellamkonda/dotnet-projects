@@ -1,0 +1,11 @@
+{
+  "statusCode": 11,
+  "executed": true,
+  "eTag": "ETag",
+  "plannedText": "PlannedText",
+  "body": "Body",
+  "encoding": "Xml",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

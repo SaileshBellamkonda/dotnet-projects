@@ -1,0 +1,14 @@
+{
+  "path": "Path",
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "encoding": "Xml",
+  "datastore": "Datastore",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

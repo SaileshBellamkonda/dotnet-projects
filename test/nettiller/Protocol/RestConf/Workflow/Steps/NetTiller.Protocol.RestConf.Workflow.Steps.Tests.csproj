@@ -11,4 +11,9 @@
 		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
 		<ProjectReference Include="..\..\..\..\TestKit\NetTiller.TestKit.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The golden files that pin the wire form of the contract records; the tests read them from the output folder. -->
+		<None Update="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 </Project>
