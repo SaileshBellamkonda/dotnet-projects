@@ -126,6 +126,9 @@ public sealed class RestConfHttpExchangeTests
 		Assert.Equal(mode, handler.SslOptions.CertificateChainPolicy.RevocationMode);
 		Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, handler.SslOptions.EnabledSslProtocols);
 		Assert.Null(handler.ActivityHeadersPropagator);
+
+		// A connection that is kept is made anew after a while, so that a new address of the name is found.
+		Assert.Equal(TimeSpan.FromMinutes(5), handler.PooledConnectionLifetime);
 	}
 
 	/// <summary>

@@ -20,8 +20,10 @@ internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions opti
 /// <remarks>Capabilities, probing, detection and leases are not implemented yet.</remarks>
 /// <param name="services">The services of the host.</param>
 /// <param name="domain">The name of the credential domain, or <see langword="null"/> for the default one.</param>
-internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient
+internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient, IDisposable
 {
+	private readonly RestConfExchangePool _exchanges = new();
+
 	[LoggerMessage(EventId = 7202, EventName = "RestConfUntrustedCertificateAccepted", Level = LogLevel.Warning, Message = "Any certificate of the RESTCONF server of {Endpoint} is accepted, because Tls.AllowUntrustedServerCertificate is set.")]
 	private static partial void UntrustedAccepted(ILogger logger, string endpoint);
 
@@ -96,26 +98,39 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 			UntrustedAccepted(Logger, context.Endpoint.Identity);
 		}
 
-		// What cannot be authenticated fails here, before the device is connected. The exchange owns the result.
-		RestConfAuthentication authentication = RestConfAuthentication.Create(options.AuthenticationMode, context.Credentials);
-		IRestConfExchange? made = null;
-		try
-		{
-			made = services.GetService<RestConfExchangeFactory>() is { } factory
-				? factory(options, context.TimeProvider, authentication)
-				: new RestConfHttpExchange(options, context.TimeProvider, authentication);
-		}
-		finally
-		{
-			if (made is null)
-			{
-				authentication.Dispose();
-			}
-		}
-
-		IRestConfExchange exchange = made;
+		IRestConfExchange exchange = TakeExchange(options, origin, context);
 		RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
 		connection.Owner = this;
 		return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());
 	}
+
+	// The exchange of the credential and the address. What cannot be authenticated fails here, before the device is connected.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The exchange owns the authentication once it is made; before that the finally block disposes it.")]
+	private IRestConfExchange TakeExchange(RestConfOptions options, string origin, DeviceEndpointConnectContext context)
+	{
+		RestConfAuthentication authentication = RestConfAuthentication.Create(options.AuthenticationMode, context.Credentials);
+		bool owned = false;
+		try
+		{
+			return _exchanges.Take(new(RestConfCredentialKey.Of(context.Credentials), origin, options), context.TimeProvider, () =>
+			{
+				IRestConfExchange made = services.GetService<RestConfExchangeFactory>() is { } factory
+					? factory(options, context.TimeProvider, authentication)
+					: new RestConfHttpExchange(options, context.TimeProvider, authentication);
+				owned = true;
+				return made;
+			});
+		}
+		finally
+		{
+			// An exchange that exists has one of its own.
+			if (!owned)
+			{
+				authentication.Dispose();
+			}
+		}
+	}
+
+	/// <summary>Disposes the exchanges that are kept; what is in use is disposed when its connection is.</summary>
+	public void Dispose() => _exchanges.Dispose();
 }

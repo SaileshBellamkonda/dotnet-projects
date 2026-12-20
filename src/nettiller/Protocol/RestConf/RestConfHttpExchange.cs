@@ -122,6 +122,9 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 		// The built-in diagnostics send trace and baggage headers to the device, and name the path of the resource in a span.
 		ActivityHeadersPropagator = null,
 
+		// The exchange is shared by the calls of one credential; an old connection would keep an address that the name no longer has.
+		PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+
 		SslOptions = new SslClientAuthenticationOptions
 		{
 			EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
