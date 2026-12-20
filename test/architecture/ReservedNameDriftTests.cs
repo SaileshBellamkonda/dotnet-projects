@@ -50,10 +50,12 @@ public partial class ReservedNameDriftTests
 	// The reserved first segments that the table of the core holds, compared without regard to case as the core does.
 	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx"];
 
-	// The reserved first segments that the core cannot hold, because its vocabulary rule forbids them as words.
-	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp"];
+	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf would make the own registration of that protocol pack, which goes through the contributed-step helpers, fail the
+	// name policy for third parties (a name that starts with a reserved word is refused).
+	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp", "RestConf"];
 
-	// The names that exist before the policy: five steps and five activities under the two words the core cannot enforce, then the bare names that no pack leads.
+	// The names that exist before the policy: five steps and five activities under two of the words the core cannot enforce, then the bare names that no pack leads, and the six steps of a protocol pack whose own registration
+	// goes through the contributed-step helpers (the pack is listed here exactly as the two words are, because the core cannot reserve its word).
 	private static readonly (string Kind, string Name)[] _grandfathered =
 	[
 		("Step", "Ssh/ExecuteCommand"),
@@ -66,6 +68,12 @@ public partial class ReservedNameDriftTests
 		("Activity", "Ssh/TestConnection"),
 		("Activity", "Sftp/Upload"),
 		("Activity", "Sftp/Download"),
+		("Step", "RestConf/Get"),
+		("Step", "RestConf/Put"),
+		("Step", "RestConf/Patch"),
+		("Step", "RestConf/Post"),
+		("Step", "RestConf/Delete"),
+		("Step", "RestConf/GetCapabilities"),
 		("Step", "JsonHttpGet"),
 		("Step", "JsonHttpPost"),
 		("Step", "JsonHttpPut"),
