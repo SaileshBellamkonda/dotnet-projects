@@ -49,6 +49,8 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 
 	private readonly ConcurrentQueue<string?> _clientCertificates = new();
 
+	private readonly ConcurrentQueue<string[]> _headers = new();
+
 	private readonly X509Certificate2? _made;
 
 	private readonly RestConfKestrelApp _app;
@@ -61,7 +63,7 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 	{
 		_made = options.Certificate is null ? MakeCertificate() : null;
 		Certificate = options.Certificate ?? _made!;
-		_app = new(Server, _clientCertificates.Enqueue);
+		_app = new(Server, _clientCertificates.Enqueue, _headers.Enqueue);
 		_host = Build(options);
 		_host.Run(_app.HandleAsync);
 	}
@@ -75,6 +77,9 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 
 	/// <summary>The certificate that the client of each request presented, as its thumbprint.</summary>
 	public IReadOnlyList<string?> ClientCertificates => [.. _clientCertificates];
+
+	/// <summary>The names of the headers of each request that reached the service.</summary>
+	public IReadOnlyList<string[]> RequestHeaders => [.. _headers];
 
 	public static async Task<RestConfKestrelFixture> StartAsync(RestConfKestrelOptions? options = null, CancellationToken cancellationToken = default)
 	{

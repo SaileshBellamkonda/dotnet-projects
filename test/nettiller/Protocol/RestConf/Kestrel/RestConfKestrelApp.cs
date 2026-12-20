@@ -17,7 +17,8 @@ namespace GoldBull.NetTiller.Protocol.RestConf.Kestrel;
 /// </summary>
 /// <param name="server">The device.</param>
 /// <param name="presented">Told the thumbprint of the client certificate of a request that has one.</param>
-internal sealed class RestConfKestrelApp(RestConfLoopbackServer server, Action<string?> presented) : IDisposable
+/// <param name="headers">Told the names of the headers of each request.</param>
+internal sealed class RestConfKestrelApp(RestConfLoopbackServer server, Action<string?> presented, Action<string[]> headers) : IDisposable
 {
 	// One handler for each connection, so that the device records which requests shared one.
 	private readonly ConcurrentDictionary<string, HttpMessageInvoker> _connections = new(StringComparer.Ordinal);
@@ -29,6 +30,7 @@ internal sealed class RestConfKestrelApp(RestConfLoopbackServer server, Action<s
 			presented(certificate.Thumbprint);
 		}
 
+		headers([.. context.Request.Headers.Keys]);
 		try
 		{
 			using HttpRequestMessage request = await ReadAsync(context).ConfigureAwait(false);
