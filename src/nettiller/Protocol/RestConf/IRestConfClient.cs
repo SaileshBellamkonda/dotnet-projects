@@ -170,6 +170,6 @@ public interface IRestConfClient
 	/// <param name="target">The device.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the held lease, which the caller disposes.</returns>
-	/// <remarks>The connect step reads the capabilities and the YANG modules into <see cref="DeviceEndpointLease.Info"/>. The lease holds one slot of the device until it is disposed; a call that takes a target claims a slot of its own.</remarks>
+	/// <remarks>The connect step reads the capabilities and the YANG modules into <see cref="DeviceEndpointLease.Info"/>. A part that the device refuses or answers unreadably is left out, and <c>Attributes["restconf-root"]</c> holds the path of the root resource. The lease holds one slot of the device until it is disposed; a call that takes a target claims a slot of its own.</remarks>
 	Task<DeviceEndpointLease> OpenAsync(DeviceTarget target, CancellationToken cancellationToken = default);
 }

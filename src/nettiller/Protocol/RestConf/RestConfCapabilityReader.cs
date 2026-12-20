@@ -41,16 +41,20 @@ internal static partial class RestConfCapabilityReader
 	private const string DATASTORES_NAMESPACE = "urn:ietf:params:xml:ns:yang:ietf-datastores";
 
 	/// <summary>Reads the library and the capabilities. A device that offers neither yields an empty set.</summary>
-	internal static async Task<RestConfCapabilities> ReadAsync(RestConfConnection connection, RestConfOptions options, ILogger logger, CancellationToken cancellationToken)
+	/// <remarks>
+	/// With <paramref name="failures"/>, a read that the device refuses or answers unreadably is noted there and leaves its part out; a lost connection and a refused authentication are still thrown.
+	/// </remarks>
+	internal static async Task<RestConfCapabilities> ReadAsync(
+		RestConfConnection connection, RestConfOptions options, ILogger logger, CancellationToken cancellationToken, Failures? failures = null)
 	{
-		RestConfCapabilities library = await ReadLibraryAsync(connection, options, cancellationToken).ConfigureAwait(false);
+		RestConfCapabilities library = await ReadLibraryAsync(connection, options, cancellationToken, failures).ConfigureAwait(false);
 
 		List<string> capabilities = [];
 		bool truncated = library.Truncated;
 
 		// A server may forbid the monitoring state to the account (RFC 8341); that is read as an empty list.
 		(RestConfPayload? payload, bool unreadable) = await FetchAsync(
-			connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{MONITORING}:restconf-state/capabilities"), forbiddenIsAbsent: true, cancellationToken).ConfigureAwait(false);
+			connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{MONITORING}:restconf-state/capabilities"), forbiddenIsAbsent: true, failures, cancellationToken).ConfigureAwait(false);
 		truncated |= unreadable;
 		if (payload is not null)
 		{
@@ -75,7 +79,7 @@ internal static partial class RestConfCapabilityReader
 			}
 		}
 
-		if (capabilities.Count == 0 && library.Modules.Count == 0)
+		if (capabilities.Count == 0 && library.Modules.Count == 0 && failures?.Any != true)
 		{
 			NothingOffered(logger);
 		}
@@ -84,10 +88,11 @@ internal static partial class RestConfCapabilityReader
 	}
 
 	/// <summary>Reads the version and the content of the YANG library.</summary>
-	internal static async Task<RestConfCapabilities> ReadLibraryAsync(RestConfConnection connection, RestConfOptions options, CancellationToken cancellationToken)
+	internal static async Task<RestConfCapabilities> ReadLibraryAsync(
+		RestConfConnection connection, RestConfOptions options, CancellationToken cancellationToken, Failures? failures = null)
 	{
 		(RestConfPayload? answer, bool truncated) = await FetchAsync(
-			connection, options, $"{connection.RootPath.TrimEnd('/')}/yang-library-version", forbiddenIsAbsent: false, cancellationToken).ConfigureAwait(false);
+			connection, options, $"{connection.RootPath.TrimEnd('/')}/yang-library-version", forbiddenIsAbsent: false, failures, cancellationToken).ConfigureAwait(false);
 		string? version = null;
 		if (answer is not null)
 		{
@@ -117,7 +122,7 @@ internal static partial class RestConfCapabilityReader
 		async Task<bool> ReadContainerAsync(string name)
 		{
 			(RestConfPayload? payload, bool unreadable) = await FetchAsync(
-				connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{LIBRARY}:{name}"), forbiddenIsAbsent: false, cancellationToken).ConfigureAwait(false);
+				connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{LIBRARY}:{name}"), forbiddenIsAbsent: false, failures, cancellationToken).ConfigureAwait(false);
 			truncated |= unreadable;
 			if (payload is null)
 			{
@@ -153,39 +158,63 @@ internal static partial class RestConfCapabilityReader
 	}
 
 	// Null when there is nothing to read; unreadable when the device answered with something that is no document of the encoding it names.
-	private static async Task<(RestConfPayload? Payload, bool Unreadable)> FetchAsync(RestConfConnection connection, RestConfOptions options, string resource, bool forbiddenIsAbsent, CancellationToken cancellationToken)
+	private static async Task<(RestConfPayload? Payload, bool Unreadable)> FetchAsync(
+		RestConfConnection connection, RestConfOptions options, string resource, bool forbiddenIsAbsent, Failures? failures, CancellationToken cancellationToken)
 	{
-		RestConfMessage answer = await connection.SendAsync(
-			HttpMethod.Get,
-			resource,
-			new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Accept"] = RestConfMediaTypes.Accept(options.PreferredEncoding) },
-			ReadOnlyMemory<byte>.Empty,
-			cancellationToken).ConfigureAwait(false);
-
-		if (answer.StatusCode is 204 or 404 || (answer.StatusCode == 403 && forbiddenIsAbsent))
-		{
-			return (null, false);
-		}
-
-		if (answer.StatusCode != 200)
-		{
-			throw new DeviceProtocolException(string.Create(CultureInfo.InvariantCulture, $"The device answered the read of its capabilities with status {answer.StatusCode}."));
-		}
-
 		try
 		{
-			return (RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes), false);
+			RestConfMessage answer = await connection.SendAsync(
+				HttpMethod.Get,
+				resource,
+				new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Accept"] = RestConfMediaTypes.Accept(options.PreferredEncoding) },
+				ReadOnlyMemory<byte>.Empty,
+				cancellationToken).ConfigureAwait(false);
+
+			if (answer.StatusCode is 204 or 404 || (answer.StatusCode == 403 && forbiddenIsAbsent))
+			{
+				return (null, false);
+			}
+
+			if (answer.StatusCode == 200)
+			{
+				try
+				{
+					return (RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes), false);
+				}
+				catch (DeviceProtocolException)
+				{
+					failures?.Note();
+					return (null, true);
+				}
+			}
+
+			// A 401 says that the caller was not accepted, which no description is to hide.
+			if (failures is null || answer.StatusCode == 401)
+			{
+				throw new DeviceProtocolException(string.Create(CultureInfo.InvariantCulture, $"The device answered the read of its capabilities with status {answer.StatusCode}."));
+			}
 		}
-		catch (DeviceProtocolException)
+		catch (DeviceOutputLimitExceededException) when (failures is not null)
 		{
-			return (null, true);
 		}
+
+		failures.Note();
+		return (null, true);
 	}
 
 	private static string? Bounded(string? text, int length) => text is { Length: > 0 } && text.Length <= length ? text : null;
 
 	[LoggerMessage(EventId = 7200, EventName = "RestConfNoCapabilities", Level = LogLevel.Information, Message = "The device offers no YANG library and no capability list; the module set is empty.")]
 	private static partial void NothingOffered(ILogger logger);
+
+	/// <summary>Records that a part of the description could not be read.</summary>
+	internal sealed class Failures
+	{
+		/// <summary>Gets a value indicating whether a read failed.</summary>
+		internal bool Any { get; private set; }
+
+		internal void Note() => Any = true;
+	}
 
 	private sealed class Library
 	{

@@ -115,6 +115,7 @@ public sealed class RestConfCapabilityReaderTests
 	/// <param name="status">The status.</param>
 	[Theory]
 	[InlineData(401)]
+	[InlineData(403)]
 	[InlineData(429)]
 	[InlineData(503)]
 	public async Task AFailureOfTheServer_FailsTheRead(int status)

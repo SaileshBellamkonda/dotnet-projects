@@ -5,6 +5,7 @@
 
 using GoldBull.NetTiller.Protocol.RestConf.Loopback;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
@@ -120,6 +121,27 @@ public sealed class RestConfDetectionTests
 		await using RestConfContractHarness harness = Harness("""{"ietf-yang-library:yang-library":{"module-set":"canary"}}""");
 
 		Assert.Null((await DetectAsync(harness)).BestMatch);
+	}
+
+	/// <summary>
+	/// Verifies that an unknown result for a library that could not be read is logged as a warning without text of the device, and a result is not.
+	/// </summary>
+	/// <param name="status">The status that the device answers for the library.</param>
+	[Theory]
+	[InlineData(403)]
+	[InlineData(404)]
+	public async Task AnUnknownResult_IsLoggedAsAWarning(int status)
+	{
+		await using RestConfContractHarness harness = Harness(library: null);
+		_ = await DetectAsync(harness);
+		Assert.DoesNotContain(harness.Sinks.LogEntries, static entry => entry.EventId == 7201);
+		FailLibrary(harness, status);
+
+		_ = await DetectAsync(harness);
+
+		RecordedLogEntry warning = Assert.Single(harness.Sinks.LogEntries, static entry => entry.EventId == 7201);
+		Assert.Equal(LogLevel.Warning, warning.Level);
+		Assert.Equal("The YANG library of the device could not be read, so the device type is unknown.", warning.Text);
 	}
 
 	/// <summary>

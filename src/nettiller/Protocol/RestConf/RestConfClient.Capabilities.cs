@@ -54,7 +54,15 @@ internal sealed partial class RestConfClient
 		bool described = false;
 		try
 		{
-			RestConfCapabilities capabilities = await RestConfCapabilityReader.ReadAsync(connection, Options, Logger, cancellationToken).ConfigureAwait(false);
+			// A lease opens although the access control of the device keeps a part of the description back.
+			RestConfCapabilityReader.Failures failures = new();
+			RestConfCapabilities capabilities = await RestConfCapabilityReader.ReadAsync(connection, Options, Logger, cancellationToken, failures).ConfigureAwait(false);
+			Dictionary<string, string> attributes = new(StringComparer.Ordinal) { ["restconf-root"] = connection.RootPath };
+			if (capabilities.YangLibraryVersion is { } version)
+			{
+				attributes["yang-library-version"] = version;
+			}
+
 			DeviceEndpointInfo info = new()
 			{
 				// RFC 7950 section 5.6.4: the form in which a module is advertised.
@@ -63,11 +71,10 @@ internal sealed partial class RestConfClient
 					.. capabilities.Capabilities,
 					.. capabilities.Modules.Select(static module => $"{module.Namespace}?module={module.Name}{(module.Revision is null ? null : $"&revision={module.Revision}")}"),
 				],
-				Attributes = capabilities.YangLibraryVersion is { } version
-					? new Dictionary<string, string>(StringComparer.Ordinal) { ["yang-library-version"] = version }
-					: new Dictionary<string, string>(StringComparer.Ordinal),
+				Attributes = attributes,
 			};
-			connection.Library = capabilities;
+			// What was read only in part is not kept, so that a request with a datastore asks again.
+			connection.Library = failures.Any ? null : capabilities;
 			described = true;
 			return new DeviceEndpointConnection(connection, info);
 		}
