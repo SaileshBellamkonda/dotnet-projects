@@ -18,7 +18,7 @@ public class CiJobTests
 
 	private const string WINDOWS_CI_FILTER_PATH = "dotnet-projects.windows-ci.slnf";
 
-	private const string GUI_SCRIPTING_TESTS = "test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj";
+	private const string GUI_SCRIPTING_TESTS = "test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj";
 
 	private const string CORE_TESTS = "test/nettiller/Core/NetTiller.Core.Tests.csproj";
 

@@ -24,6 +24,7 @@ name (`guide/ui/shell.md` and `dev/ui/shell.md`).
 | a guide page | another guide page | a relative link |
 | a guide page | anything else: contributor docs, source, samples, tests | the repository path in backticks, not a link: `docs/dev/ci.md` |
 | a package read-me | a guide page | the address of the page on the published site: `https://saileshbellamkonda.github.io/dotnet-projects/` and the page path ending in `.html` |
+| the root `README.md` and `docs/README.md` | the guide or one of its pages | the published address, as for a package read-me, or a relative link |
 | a contributor page or any other file | a guide or contributor page | a relative link |
 
 The published site holds the guide only, so a relative link that leaves `docs/guide/` is broken there, and the guide

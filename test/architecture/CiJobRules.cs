@@ -42,8 +42,12 @@ internal static class CiJobRules
 		("test/nettiller/Core/NetTiller.Core.Tests.csproj", "--filter-class *LocalPathGuard*"),
 	];
 
-	// Test projects of the Windows CI filter alone that no step runs: CI does not test Sap.GuiScripting.
-	private static readonly string[] _windowsProjectsNotRun = ["test/foundation/Sap/GuiScripting/Sap.GuiScripting.Tests.csproj"];
+	// Test projects of the Windows CI filter alone that no step runs: CI does not test Sap.GuiScripting or its testing package.
+	private static readonly string[] _windowsProjectsNotRun =
+	[
+		"test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
+		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
+	];
 
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string Job)[] _folders =

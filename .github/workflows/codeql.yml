@@ -2,7 +2,7 @@ name: CodeQL
 
 # Code scanning. C# is built by hand (build-mode manual) because a database made without a build does not see generated
 # code, and this repository generates some (CodeTools log messages, Regex and JSON source generators, gRPC stubs). The
-# build is the Linux solution filter, so it leaves out the SAP projects and the Windows-only tests - see docs/dev/ci.md.
+# build is the Linux solution filter, so it leaves out Sap.NCo and the Windows-only tests - see docs/dev/ci.md.
 # Do not also enable the "default setup" of CodeQL in the repository settings: GitHub accepts only one of the two.
 on:
   push:

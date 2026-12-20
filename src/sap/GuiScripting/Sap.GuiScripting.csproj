@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Version-independent .NET API over SAP GUI for Windows scripting: attaches to the running SAP Logon through late-bound COM, validates the SAP GUI release, and offers waiting, navigation, status-bar, typed-control, grid/table, logon, and STA-hosting helpers behind public interfaces only.</Description>
+		<TargetFrameworkSuffix>-windows</TargetFrameworkSuffix>
+		<!--
+			The library drives SAP GUI through late-bound COM automation, which needs runtime reflection and cannot be trimmed or
+			compiled ahead of time.
+		-->
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\WinNative\WinNative.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Sap.GuiScripting.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Sap.GuiScripting.Testing$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Diagnostics" />
+		<Using Include="System.Diagnostics.CodeAnalysis" />
+		<Using Include="System.Globalization" />
+		<Using Include="System.Runtime.InteropServices" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Microsoft.Extensions.Logging.Abstractions" />
+		<Using Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Sap.GuiScripting.Components" />
+		<Using Include="GoldBull.Sap.GuiScripting.Exceptions" />
+	</ItemGroup>
+</Project>

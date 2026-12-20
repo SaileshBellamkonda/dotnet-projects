@@ -1,7 +1,7 @@
 # GoldBull .NET Projects documentation
 
 The index of every documentation page. The usage guide is for people who use the libraries and tools, and is also
-published at <https://saileshbellamkonda.github.io/dotnet-projects/>. The contributor documentation is for work on this
+published to [GitHub Pages](https://saileshbellamkonda.github.io/dotnet-projects/). The contributor documentation is for work on this
 repository. How the two trees are organized and published: [Documentation](dev/documentation.md).
 
 ## Usage guide
@@ -36,6 +36,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [JSON](guide/json/index.md) | The JMESPath and JSON Logic engines |
 | [Logging](guide/logging.md) | The localized log-message generator, translations, `GBLOG` diagnostics |
 | [Compliance](guide/compliance/index.md) | Data-classification taxonomy and redactors |
+| [SAP RFC](guide/sap/index.md) | Destinations, typed calls, table reads, BAPI transactions, health and telemetry over SAP NCo |
 
 ### User interface
 

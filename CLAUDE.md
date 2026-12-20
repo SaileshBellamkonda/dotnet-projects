@@ -17,6 +17,7 @@ src/
 ├── logmgmt/      # gRPC hosting, PostgreSQL store, Serilog sink
 ├── servicenow/   # standalone REST client + workflow and Durable Task layers
 ├── nettiller/    # network-device automation: core, vendor drivers, protocols, workflow and Durable Task layers
+├── sap/          # SAP GUI scripting and SAP .NET Connector helpers
 └── apps/         # composition roots only; every project is runnable
 
 test/        # mirrors src/ 1:1 (`.Tests` suffix); test/architecture enforces the rules below
@@ -202,9 +203,11 @@ dotnet format                                      # per .editorconfig
 
 `docs/**/*.md` follow `.claude/rules/docs.md` → [`documentation.md`](docs/dev/documentation.md). Find a page through
 [`docs/README.md`](docs/README.md); a new dev page, or a new product or entry page of the guide, is added there. Outside
-`docs/`, a package read-me links to the guide by its
-published-site address, everything else, release notes included, relatively; never link to the repository's own GitHub
-address.
+`docs/`, a package read-me, the root `README.md` and `docs/README.md` link to the guide by its published-site address,
+everything else, release notes included, relatively; never link to the repository's own GitHub address.
+
+- **No published-site links** outside package read-mes, the root `README.md` and `docs/README.md`: link the markdown file
+  by a relative path; no file to point at, no link ([Links](docs/dev/documentation.md#links)).
 
 ## Plans & task tracking
 

@@ -77,6 +77,8 @@
       "src/nettiller/Workflow/NetTiller.Workflow.csproj",
       "src/nettiller/Workflow/Abstractions/NetTiller.Workflow.Abstractions.csproj",
       "src/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.csproj",
+      "src/sap/GuiScripting/Sap.GuiScripting.csproj",
+      "src/sap/Testing/Sap.GuiScripting.Testing.csproj",
       "src/logmgmt/Abstractions/LogMgmt.Abstractions.csproj",
       "src/logmgmt/Grpc/LogMgmt.Grpc.csproj",
       "src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj",

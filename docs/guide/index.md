@@ -25,6 +25,7 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 | [JSON](json/index.md) | The JMESPath query engine and the JSON Logic rule engine of `GoldBull.Json`, with custom functions and operators. |
 | [Logging](logging.md) | A source generator for localized, redaction-aware log messages. |
 | [Compliance](compliance/index.md) | A data-classification taxonomy and masking redactors on `Microsoft.Extensions.Compliance`. |
+| [SAP RFC](sap/index.md) | A layer over the SAP .NET Connector for RFC function modules and BAPIs. Built from source only. |
 
 ### Services and UI
 

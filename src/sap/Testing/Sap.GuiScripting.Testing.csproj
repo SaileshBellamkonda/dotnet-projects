@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Unit testing of code that uses GoldBull.Sap.GuiScripting, without SAP GUI: an in-memory SAP GUI with screens, controls, logon outcomes, set-ups and verification, behind the library's own connector and sessions.</Description>
+		<TargetFrameworkSuffix>-windows</TargetFrameworkSuffix>
+		<!-- References GoldBull.Sap.GuiScripting, which does not claim AOT compatibility. -->
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\GuiScripting\Sap.GuiScripting.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Globalization" />
+		<Using Include="System.Runtime.InteropServices" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>

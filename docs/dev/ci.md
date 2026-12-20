@@ -7,17 +7,18 @@ CI builds/tests/packs solution filters, not `dotnet-projects.slnx` directly. The
 - `dotnet-projects.linux.slnf` holds the projects for Linux and macOS. The `build` job, and so the test and `pack` jobs,
   the CodeQL scan and every leg of `build-other-os` except `windows-x64` use it.
 - `dotnet-projects.windows-ci.slnf` holds the projects for Windows that CI can build: every project of the solution
-  except `Sap.NCo`. The `windows-x64` leg of `build-other-os` builds it.
+  except `Sap.NCo` and `Sap.NCo.Tests`. The `windows-x64` leg of `build-other-os` builds it.
 - `dotnet-projects.windows.slnf` holds every project for a Windows developer machine, `Sap.NCo` included, so it needs
   the SAP NCo binaries. CI does not build it.
 
 What is left out, from which filter (in brackets), and why:
 
-- `Sap.NCo` (Linux and Windows CI filters) requires proprietary SAP NCo 3.1 binaries (`build/ref/sapnco31/`, see `build/ref/README.md`) that are
+- `Sap.NCo` and `Sap.NCo.Tests` (Linux and Windows CI filters) require proprietary SAP NCo 3.1 binaries (`build/ref/sapnco31/`, see `build/ref/README.md`) that are
   licensed per S-user account and can't be restored in CI.
-- `Sap.GuiScripting` and `Sap.GuiScripting.Tests` (Linux filter) need no SAP binary to build, but the library drives SAP GUI for
-  Windows through COM, targets `-windows`, and its integration tests (`[Trait("Category", "SapGui")]`) need a
-  Windows desktop with SAP GUI installed. CI builds them on Windows and does not test or pack them.
+- `Sap.GuiScripting.Tests` and `Sap.GuiScripting.Testing.Tests` (Linux filter) target `-windows`, and the integration tests of
+  `Sap.GuiScripting` (`[Trait("Category", "SapGui")]`) need a Windows desktop with SAP GUI installed. CI builds both on
+  Windows and does not run them. The two libraries, `Sap.GuiScripting` and `Sap.GuiScripting.Testing`, need no SAP binary,
+  are in both filters, and are packed.
 - `WinNative.Tests` (`test/foundation/WinNative`, Linux filter) targets `-windows` and tests the P/Invoke declarations of
   `WinNative`; its privilege lookup round trip runs on Windows only. The `windows-x64` leg runs it. `WinNative` itself is
   in both filters.
@@ -35,10 +36,10 @@ This is machine-enforced by `BuildSystemInvariantTests` in `test/architecture/Ar
 the build if a filter ever drifts from the solution, or holds a project that references one left out of it.
 
 Locally, `dotnet build dotnet-projects.slnx` still includes the SAP projects (`Sap.NCo` compiles only if
-`build/ref/sapnco31/` is populated). Any PR touching `src/foundation/Sap/**` must be built/tested locally before merge and noted in the PR
-description. CI cannot build `Sap.NCo` or test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
+`build/ref/sapnco31/` is populated). Any PR touching `src/sap/**` must be built/tested locally before merge and noted in the PR
+description. CI cannot build `Sap.NCo` (run `Sap.NCo.Tests` locally) and does not test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
 Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
-8.00 and 8.10 before changing the supported range.
+7.40, 7.70, 8.00 and 8.10 before changing the supported range.
 
 When adding a new project to `dotnet-projects.slnx`, add it to all three filters. Leave it out of one only when it does
 not belong to that platform, or when CI cannot build or run it (an unrestorable binary, or software CI does not have),
@@ -100,7 +101,7 @@ differ: the browser tests, and the integration hosts of NetTiller with their Con
 
 **A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
-fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (`Sap.GuiScripting.Tests` excepted);
+fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
@@ -404,7 +405,7 @@ These are not gated:
 | `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
-| `Cli`, `ContainerLab`, `Sap.*`, `Utils`, `WinNative` (foundation) | no leg collects their coverage |
+| `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
