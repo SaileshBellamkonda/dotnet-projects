@@ -150,7 +150,9 @@ public sealed class RestConfKestrelFixtureTests : IDisposable
 
 		await fixture.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(20), Token);
 
-		_ = await Assert.ThrowsAnyAsync<Exception>(() => body.WaitAsync(TimeSpan.FromSeconds(20), Token));
+		// The body must end by itself: the timeout of this wait is not an end of the body.
+		Exception? ended = await Record.ExceptionAsync(() => body.WaitAsync(TimeSpan.FromSeconds(20), Token));
+		Assert.True(ended is HttpRequestException or IOException or OperationCanceledException, $"The body ended with {ended?.GetType().Name ?? "no exception"}.");
 	}
 
 	/// <summary>

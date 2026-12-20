@@ -70,12 +70,27 @@ public sealed class RestConfSecretListsTests
 	/// Verifies that the values are found as the device would echo them, decoded, one for each key.
 	/// </summary>
 	[Fact]
-	public void KeyValues_AreDecoded()
+	public void KeyValues_AreDecoded_AndKeepTheFormsThatADeviceOrABodyRepeats()
 	{
-		Assert.Equal(["a/b", "c", "def"], _lists.KeyValues("ex:vault/secret=a%2Fb,c/user=zz/private-key=def"));
+		// A value with an escape is found as it is decoded, as the path wrote it and in the canonical escape, because a body or a device text repeats the one it likes.
+		Assert.Equal(["a/b", "a%2Fb", "c", "def"], _lists.KeyValues("ex:vault/secret=a%2Fb,c/user=zz/private-key=def"));
+		Assert.Equal(["a/b", "a%2fb", "a%2Fb"], _lists.KeyValues("ex:vault/secret=a%2fb"));
 		Assert.Empty(_lists.KeyValues("ex:vault/user=zz"));
 		Assert.Empty(RestConfSecretLists.Empty.KeyValues(SECRET_PATH));
 		Assert.Equal(SECRET_PATH, RestConfSecretLists.Empty.Mask(SECRET_PATH));
+	}
+
+	/// <summary>
+	/// Verifies that a location is masked as a path in its path, in the parameters of its query, whose values hold an escaped path, and in its fragment, and that the rest is kept.
+	/// </summary>
+	[Fact]
+	public void ALocation_IsMaskedInItsPathItsQueryAndItsFragment()
+	{
+		Assert.Equal(
+			"https://h.invalid/restconf/data/ex:vault/secret=********?point=%2Fex%3Avault%2Fsecret%3D********&depth=1#/ex:vault/secret=********",
+			_lists.MaskUri("https://h.invalid/restconf/data/ex:vault/secret=ge-0%2F0?point=%2Fex%3Avault%2Fsecret%3Dge-0%252F0&depth=1#/ex:vault/secret=abc"));
+		Assert.Equal("/restconf/data/ex:vault/user=abc?x=%2Fa%2Fuser%3Dabc", _lists.MaskUri("/restconf/data/ex:vault/user=abc?x=%2Fa%2Fuser%3Dabc"));
+		Assert.Equal("ex:vault/secret=abc", RestConfSecretLists.Empty.MaskUri("ex:vault/secret=abc"));
 	}
 
 	/// <summary>
@@ -204,6 +219,68 @@ public sealed class RestConfSecretListsTests
 		Assert.Equal("/ex:vault/secret[name='***']", error.Path);
 		Assert.Equal("no such entry ***", error.Message);
 		Assert.DoesNotContain(KEY, failure.ToString(), StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a device that repeats a key value that has an escape, in either form, does not bring it back.
+	/// </summary>
+	/// <param name="wire">The key as the path writes it.</param>
+	/// <param name="decoded">The key as a device names it.</param>
+	[Theory]
+	[InlineData("ge-0%2F0", "ge-0/0")]
+	[InlineData("bob%40corp", "bob@corp")]
+	public async Task AnErrorThatEchoesAKeyWithAnEscape_IsMasked_InBothForms(string wire, string decoded)
+	{
+		await using RestConfContractHarness harness = Harness();
+		JsonObject echo = new()
+		{
+			["ietf-restconf:errors"] = new JsonObject
+			{
+				["error"] = new JsonArray(new JsonObject
+				{
+					["error-type"] = "application",
+					["error-tag"] = "invalid-value",
+					["error-path"] = $"/ex:vault/secret[name='{decoded}']",
+					["error-message"] = $"no entry secret={wire} named {decoded}",
+				}),
+			},
+		};
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(400, echo.ToJsonString()));
+
+		NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(() => harness.Client.GetAsync(harness.Target(HOST), new() { Path = $"ex:vault/secret={wire}" }, Token));
+
+		RestConfError error = Assert.Single(failure.GetRestConfErrors());
+		Assert.Equal("/ex:vault/secret[name='***']", error.Path);
+		Assert.Equal("no entry secret=*** named ***", error.Message);
+	}
+
+	/// <summary>
+	/// Verifies that a dry run holds no key value of a secret list that the body or an edit value repeats in a leaf that no name covers, in either form, for a key with an escape too.
+	/// </summary>
+	/// <param name="wire">The key as the path writes it.</param>
+	/// <param name="decoded">The key as a body holds it.</param>
+	[Theory]
+	[InlineData(KEY, KEY)]
+	[InlineData("ge-0%2F0", "ge-0/0")]
+	[InlineData("bob%40corp", "bob@corp")]
+	public async Task TheDryRunBodies_HideTheKeyValuesThatTheyRepeat(string wire, string decoded)
+	{
+		await using RestConfContractHarness harness = Harness();
+		DeviceTarget target = harness.Target(HOST);
+		RestConfPayload json = new() { Encoding = RestConfEncoding.Json, Content = $$"""{"ex:alias":"{{decoded}}","ex:ref":"/secret={{wire}}"}""" };
+		RestConfPayload xml = new() { Encoding = RestConfEncoding.Xml, Content = $"""<alias xmlns="urn:loopback:ex">{decoded}</alias>""" };
+
+		RestConfResponse posted = await harness.Client.PostAsync(target, new() { Path = $"ex:vault/secret={wire}", Body = json, DryRun = true }, Token);
+		RestConfResponse patched = await harness.Client.PatchEditsAsync(
+			target, new() { Path = "ex:vault", DryRun = true, Edits = [new() { EditId = "a", Operation = RestConfEditOperation.Merge, Target = $"/secret={wire}", Value = xml }] }, Token);
+
+		Assert.Contains("********", posted.PlannedText, StringComparison.Ordinal);
+		Assert.Contains("edit a: merge /secret=********", patched.PlannedText, StringComparison.Ordinal);
+		Assert.All([posted.PlannedText, patched.PlannedText], plan =>
+		{
+			Assert.DoesNotContain(wire, plan, StringComparison.Ordinal);
+			Assert.DoesNotContain(decoded, plan, StringComparison.Ordinal);
+		});
 	}
 
 	private static RestConfPayload Entry(string note) =>

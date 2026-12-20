@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Text;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -56,9 +58,12 @@ internal sealed class RestConfSecretLists
 		return string.Join('/', head.Split('/').Select(MaskSegment)) + tail;
 	}
 
-	/// <summary>Finds the key values of the secret lists of a path.</summary>
+	/// <summary>Finds the key values of the secret lists of a path, in every form that a body or a device text can repeat them in.</summary>
 	/// <param name="path">The encoded path.</param>
-	/// <returns>The decoded values, in the order of the path.</returns>
+	/// <returns>
+	/// For each value, in the order of the path: the decoded value, the value as the path writes it and the value in the canonical escape, without duplicates. RFC 8040 section 3.5.3 escapes the reserved characters of
+	/// a key, so a body holds the decoded value, a target or a device text may hold the escaped one, and the case of the escape (<c>%2f</c> or <c>%2F</c>) is the choice of the writer.
+	/// </returns>
 	internal IReadOnlyList<string> KeyValues(string path)
 	{
 		ArgumentNullException.ThrowIfNull(path);
@@ -73,11 +78,74 @@ internal sealed class RestConfSecretLists
 			int equals = segment.IndexOf('=', StringComparison.Ordinal);
 			if (equals > 0 && IsSecret(segment[..equals]))
 			{
-				values.AddRange(segment[(equals + 1)..].Split(',').Select(Uri.UnescapeDataString));
+				foreach (string wire in segment[(equals + 1)..].Split(','))
+				{
+					string decoded = Uri.UnescapeDataString(wire);
+					foreach (string form in new[] { decoded, wire, Uri.EscapeDataString(decoded) }.Distinct(StringComparer.Ordinal))
+					{
+						values.Add(form);
+					}
+				}
 			}
 		}
 
 		return values;
+	}
+
+	/// <summary>Replaces the key values of the secret lists of an address, in its path, in the values of its query and in its fragment.</summary>
+	/// <param name="uri">The address, absolute or relative.</param>
+	/// <returns>The address with the key values replaced by <see cref="SecretMasker.MASK"/>.</returns>
+	internal string MaskUri(string uri)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+		if (_names.Count == 0 || uri.Length == 0)
+		{
+			return uri;
+		}
+
+		int fragment = uri.IndexOf('#', StringComparison.Ordinal);
+		string beforeFragment = fragment < 0 ? uri : uri[..fragment];
+		int query = beforeFragment.IndexOf('?', StringComparison.Ordinal);
+		string path = query < 0 ? beforeFragment : beforeFragment[..query];
+		StringBuilder masked = new(Mask(path));
+		if (query >= 0)
+		{
+			_ = masked.Append('?').AppendJoin('&', beforeFragment[(query + 1)..].Split('&').Select(MaskParameter));
+		}
+
+		if (fragment >= 0)
+		{
+			_ = masked.Append('#').Append(MaskValue(uri[(fragment + 1)..]));
+		}
+
+		return masked.ToString();
+	}
+
+	// A value holds a path, written as it is or escaped once as the value of a parameter: the keys are found in either. The path as it is comes first, because decoding would turn the escape of
+	// a slash in a key into a separator.
+	private string MaskValue(string value)
+	{
+		string raw = Mask(value);
+		if (!string.Equals(raw, value, StringComparison.Ordinal))
+		{
+			return raw;
+		}
+
+		string decoded = Uri.UnescapeDataString(value);
+		string masked = Mask(decoded);
+		if (string.Equals(masked, decoded, StringComparison.Ordinal))
+		{
+			return value;
+		}
+
+		// The mask is written as it is: its asterisks are legal in a query.
+		return string.Equals(decoded, value, StringComparison.Ordinal) ? masked : Uri.EscapeDataString(masked).Replace("%2A", "*", StringComparison.Ordinal);
+	}
+
+	private string MaskParameter(string parameter)
+	{
+		int equals = parameter.IndexOf('=', StringComparison.Ordinal);
+		return equals < 0 ? parameter : $"{parameter[..(equals + 1)]}{MaskValue(parameter[(equals + 1)..])}";
 	}
 
 	private static string Fold(string name) => name.Replace("-", string.Empty, StringComparison.Ordinal).Replace("_", string.Empty, StringComparison.Ordinal);

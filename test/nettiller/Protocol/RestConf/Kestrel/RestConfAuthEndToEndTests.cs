@@ -56,7 +56,10 @@ public sealed class RestConfAuthEndToEndTests
 
 		Assert.Equal(200, ok.StatusCode);
 		Assert.All(fixture.Server.Received, request => Assert.Equal($"Basic {form}", request.Authorization));
-		Assert.NotNull(failure);
+
+		// The refusal is the answer to the read of the data, and not to the discovery of the root, which a configured root does not make.
+		DeviceAuthorizationException refused = Assert.IsType<DeviceAuthorizationException>(failure);
+		Assert.StartsWith("The device answered the read with status 403", refused.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain(Everything(harness, failure), text => text.Contains(CANARY_PASSWORD, StringComparison.Ordinal) || text.Contains(form, StringComparison.Ordinal));
 	}
 

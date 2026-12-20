@@ -194,7 +194,7 @@ internal sealed class RestConfTranscriptRecorder
 			: OperationPayload.Withheld(body.Length);
 	}
 
-	// The key values of a secret list in the address that a device returns.
+	// The key values of a secret list in the address that a device returns, in its path, its query and its fragment.
 	private string MaskLocation(string head)
 	{
 		const string LOCATION = "\nLocation: ";
@@ -207,7 +207,7 @@ internal sealed class RestConfTranscriptRecorder
 		start += LOCATION.Length;
 		int end = head.IndexOf('\n', start);
 		end = end < 0 ? head.Length : end;
-		return $"{head[..start]}{Lists.Mask(head[start..end])}{head[end..]}";
+		return $"{head[..start]}{Lists.MaskUri(head[start..end])}{head[end..]}";
 	}
 
 	// The body after the redactor of the protocol and the masking of the secrets of the call, or null when either cannot do it.

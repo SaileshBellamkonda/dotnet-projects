@@ -266,31 +266,63 @@ public sealed class RestConfTranscriptTests
 
 	/// <summary>
 	/// Verifies that the key values of a secret list are masked in what the transcript records of the path, in the location that the device returns and in the target of an edit, and nowhere else.
+	/// A key with an escape (RFC 8040 section 3.5.3 escapes the reserved characters of a key) is masked as the wire writes it and as it is decoded.
 	/// </summary>
-	[Fact]
-	public async Task TheKeyValuesOfASecretList_AreMaskedInEveryEntry()
+	/// <param name="wire">The key as the path writes it.</param>
+	/// <param name="decoded">The key as the device holds it.</param>
+	[Theory]
+	[InlineData(KEY, KEY)]
+	[InlineData("ge-0%2F0", "ge-0/0")]
+	[InlineData("bob%40corp", "bob@corp")]
+	public async Task TheKeyValuesOfASecretList_AreMaskedInEveryEntry(string wire, string decoded)
 	{
 		await using RestConfContractHarness harness = Harness();
 		harness.Server.Data.DefineList("secret", "name");
-		harness.Server.Data.Seed($$$"""{"ex:vault":{"secret":[{"name":"{{{KEY}}}","note":"n"}]}}""");
+		harness.Server.Data.Seed($$$"""{"ex:vault":{"secret":[{"name":"{{{decoded}}}","note":"n"}]}}""");
 		DeviceTarget target = harness.Target(HOST);
-		string path = $"ex:vault/secret={KEY}";
+		string path = $"ex:vault/secret={wire}";
 
 		_ = await harness.Client.GetAsync(target, new() { Path = path }, Token);
 		_ = await harness.Client.PostAsync(target, new() { Path = "ex:vault", Body = new() { Encoding = RestConfEncoding.Json, Content = """{"ex:secret":[{"name":"second-entry-0","note":"n"}]}""" } }, Token);
-		_ = await harness.Client.PatchEditsAsync(target, new() { Path = "ex:vault", Edits = [new() { EditId = "a", Operation = RestConfEditOperation.Delete, Target = $"/secret={KEY}" }] }, Token);
+		_ = await harness.Client.PatchEditsAsync(target, new() { Path = "ex:vault", Edits = [new() { EditId = "a", Operation = RestConfEditOperation.Delete, Target = $"/secret={wire}" }] }, Token);
 
 		string[] requests = [.. Messages(harness).Where(static entry => entry.Direction == TranscriptDirection.Write).Select(static entry => entry.Text!)];
 		Assert.StartsWith($"GET /restconf/data/ex:vault/secret={MASK}\n", requests[0], StringComparison.Ordinal);
 		// A value that the masker of the call finds inside a body is hidden by its mask, three asterisks.
 		Assert.Contains("\"target\":\"/secret=***\"", requests[2], StringComparison.Ordinal);
-		Assert.Contains($"/secret={KEY}", harness.Server.Received[^1].Body, StringComparison.Ordinal);
-		Assert.All(harness.Sinks.TranscriptEntries, static entry => Assert.DoesNotContain(KEY, entry.Text, StringComparison.Ordinal));
+		Assert.Contains($"/secret={wire}", harness.Server.Received[^1].Body, StringComparison.Ordinal);
+		Assert.All(harness.Sinks.TranscriptEntries, entry =>
+		{
+			Assert.DoesNotContain(wire, entry.Text, StringComparison.Ordinal);
+			Assert.DoesNotContain(decoded, entry.Text, StringComparison.Ordinal);
+		});
 
 		// The created entry is a second one: its key is masked in the location, and the key of the entry that is deleted is not repeated by the device either.
 		string location = Messages(harness).Single(static entry => entry.Direction == TranscriptDirection.Read && entry.Text!.Contains("Location:", StringComparison.Ordinal)).Text!;
 		Assert.Contains($"/secret={MASK}", location, StringComparison.Ordinal);
 		Assert.DoesNotContain("second-entry-0", location, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a key with an escape in the location that a device returns is masked in the path, in the query and in the fragment, whatever status carries it.
+	/// </summary>
+	[Fact]
+	public async Task ALocationWithAKey_IsMaskedInItsPathQueryAndFragment()
+	{
+		await using RestConfContractHarness harness = Harness();
+		harness.Server.Data.DefineList("secret", "name");
+		harness.Server.Faults.Add(RestConfFault.Redirect("https://other.invalid/restconf/data/ex:vault/secret=ge-0%2F0?point=%2Fex%3Avault%2Fsecret%3Dge-0%252F0&depth=1#/ex:vault/secret=ge-0%2F0"));
+
+		_ = await Assert.ThrowsAnyAsync<NetTillerException>(() => harness.Client.GetAsync(harness.Target(HOST), new() { Path = "ex:vault/secret=ge-0%2F0" }, Token));
+
+		string answer = Messages(harness)[1].Text!;
+		Assert.StartsWith("HTTP 302\nLocation: https://other.invalid/restconf/data/ex:vault/secret=********?point=%2Fex%3Avault%2Fsecret%3D********&depth=1#/ex:vault/secret=********", answer, StringComparison.Ordinal);
+		Assert.All(harness.Sinks.TranscriptEntries, static entry =>
+		{
+			Assert.DoesNotContain("ge-0%2F0", entry.Text, StringComparison.Ordinal);
+			Assert.DoesNotContain("ge-0/0", entry.Text, StringComparison.Ordinal);
+			Assert.DoesNotContain("ge-0%252F0", entry.Text, StringComparison.Ordinal);
+		});
 	}
 
 	private static TranscriptEntry[] Messages(RestConfContractHarness harness) =>

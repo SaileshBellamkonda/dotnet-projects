@@ -200,11 +200,13 @@ internal static class RestConfOperations
 
 	private static DeviceWriteIntent Intent(string text) => new() { Kind = WriteKind.Operation, Text = text };
 
-	// The plan goes to the caller only. It holds the path, with the key values of secret lists masked, and the body after redaction, never the query.
+	// The plan goes to the caller only. It holds the path, with the key values of secret lists masked, and the body after redaction and after the masking of those key values, never the query.
 	private static string Plan(
 		string name, HttpMethod method, string resource, RestConfRequest request, RestConfPayload? body, RestConfEdit[] edits, RestConfOptions options, IPayloadRedactor redactor, RestConfSecretLists lists)
 	{
 		RestConfEncoding encoding = body?.Encoding ?? request.Encoding ?? options.PreferredEncoding;
+		// A value of a key that a body or an edit value repeats is hidden by its value, in the forms that it is written in, as the path itself is hidden by its position.
+		SecretMasker keys = new(KeyValues(resource, request, edits, lists));
 		StringBuilder planned = new($"{method.Method} {lists.Mask(resource)}\nencoding: {(encoding == RestConfEncoding.Xml ? "xml" : "json")}");
 #pragma warning disable CA1308 // the parameter is written as RFC 8040 spells it
 		if (request.Query?.Insert is { } insert)
@@ -220,7 +222,7 @@ internal static class RestConfOperations
 
 		if (body is not null)
 		{
-			_ = planned.Append('\n').Append(Redacted(name, body, redactor));
+			_ = planned.Append('\n').Append(keys.Mask(Redacted(name, body, redactor)));
 		}
 
 		foreach (RestConfEdit edit in edits)
@@ -245,7 +247,7 @@ internal static class RestConfOperations
 #pragma warning restore CA1308
 			if (edit.Value is { } value)
 			{
-				_ = planned.Append('\n').Append(Redacted(name, value, redactor));
+				_ = planned.Append('\n').Append(keys.Mask(Redacted(name, value, redactor)));
 			}
 		}
 
@@ -262,6 +264,13 @@ internal static class RestConfOperations
 
 		return planned.ToString(0, length) + TRUNCATED;
 	}
+
+	private static IEnumerable<string> KeyValues(string resource, RestConfRequest request, RestConfEdit[] edits, RestConfSecretLists lists) =>
+	[
+		.. lists.KeyValues(resource),
+		.. request.Query?.Point is { } point ? lists.KeyValues(point) : [],
+		.. edits.SelectMany(edit => lists.KeyValues(edit.Target).Concat(edit.Point is { } entry ? lists.KeyValues(entry) : [])),
+	];
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever goes wrong, the body is left out of the plan; it must never come back unredacted.")]
 	private static string Redacted(string name, RestConfPayload payload, IPayloadRedactor redactor)
