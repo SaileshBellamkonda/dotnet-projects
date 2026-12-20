@@ -162,6 +162,18 @@ internal static class RestConfOperations
 		{
 			throw new ArgumentException("The encoding of the request is not a defined value.", nameof(request));
 		}
+
+		// One of the two would have to be ignored.
+		if (request.Body is { } body && request.Encoding is { } named && body.Encoding != named)
+		{
+			throw new ArgumentException("The encoding of the request and the encoding of its body differ.", nameof(request));
+		}
+
+		// RFC 9110 section 13.1.1: If-Match compares strongly, so a weak tag never matches. A control character would end the header.
+		if (request.IfMatch is { } tag && (tag.StartsWith("W/", StringComparison.Ordinal) || tag.Any(char.IsControl)))
+		{
+			throw new ArgumentException("IfMatch is a strong entity tag without control characters.", nameof(request));
+		}
 	}
 
 	private static DeviceWriteIntent Intent(string text) => new() { Kind = WriteKind.Operation, Text = text };

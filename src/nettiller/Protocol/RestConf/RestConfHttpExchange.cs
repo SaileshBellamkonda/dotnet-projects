@@ -104,7 +104,15 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 		catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			throw deadline.IsCancellationRequested ? new DeviceReadTimeoutException(TIMED_OUT) : new DeviceConnectionException(FAILED, ex);
+			if (deadline.IsCancellationRequested)
+			{
+				throw new DeviceReadTimeoutException(TIMED_OUT);
+			}
+
+			// A connection that was never made carried nothing, so a write over it changed nothing.
+			throw ex is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError or HttpRequestError.ProxyTunnelError }
+				? new DeviceConnectionException(FAILED, ex) { DeviceStateImpact = DeviceStateImpact.None }
+				: new DeviceConnectionException(FAILED, ex);
 		}
 	}
 

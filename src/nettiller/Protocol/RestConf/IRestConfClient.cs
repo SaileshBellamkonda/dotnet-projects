@@ -30,7 +30,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.5.</remarks>
+	/// <remarks>RFC 8040 section 4.5. The statuses of success are 201 and 204; 409 and 412 fail with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> PutAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Merges data into a data resource (the plain patch).</summary>
@@ -38,7 +38,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.6.1.</remarks>
+	/// <remarks>RFC 8040 section 4.6.1. The statuses of success are 200 and 204; 409 and 412 fail with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> PatchAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Applies the edits of a YANG Patch (RFC 8072 section 2), all or none.</summary>
@@ -53,7 +53,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.4.1.</remarks>
+	/// <remarks>RFC 8040 section 4.4.1. The status of success is 201; 409 and 412 fail with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> PostAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Invokes an operation of the device.</summary>
@@ -69,7 +69,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.7.</remarks>
+	/// <remarks>RFC 8040 section 4.7. The status of success is 204; 409 and 412 fail with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> DeleteAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Reads the capabilities and the YANG modules of a device.</summary>

@@ -30,20 +30,12 @@ internal sealed partial class RestConfClient
 	// RFC 8040 section 4.3. A body is whole or the read fails: structured data is never cut.
 	private static async Task<RestConfResponse> ReadAsync(RestConfConnection connection, RestConfRequest request, RestConfOptions options, CancellationToken cancellationToken)
 	{
-		string resource = RestConfResourcePath.Under(connection.RootPath, request.Datastore, request.Path)
-			+ request.Query?.ToQueryString(HttpMethod.Get, request.Path.Length == 0);
-		List<(string Name, string Value)> headers = [("Accept", RestConfMediaTypes.Accept(request.Encoding ?? options.PreferredEncoding))];
-		if (request.IfMatch is { } tag)
-		{
-			headers.Add(("If-Match", tag));
-		}
-
-		if (request.IfUnmodifiedSince is { } since)
-		{
-			headers.Add(("If-Unmodified-Since", since.ToString("r", CultureInfo.InvariantCulture)));
-		}
-
-		RestConfMessage answer = await connection.SendAsync(HttpMethod.Get, resource, RestConfMessage.HeadersOf([.. headers]), ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+		RestConfMessage answer = await connection.SendAsync(
+			HttpMethod.Get,
+			Resource(connection, request, HttpMethod.Get),
+			Headers(request, request.Encoding ?? options.PreferredEncoding, body: null),
+			ReadOnlyMemory<byte>.Empty,
+			cancellationToken).ConfigureAwait(false);
 
 		return answer.StatusCode switch
 		{
@@ -54,13 +46,4 @@ internal sealed partial class RestConfClient
 		};
 	}
 
-	private static RestConfResponse Response(RestConfMessage answer, bool found, RestConfPayload? payload) => new()
-	{
-		StatusCode = answer.StatusCode,
-		Found = found,
-		Payload = payload,
-		ETag = answer.Headers.GetValueOrDefault("ETag"),
-		LastModified = DateTimeOffset.TryParse(answer.Headers.GetValueOrDefault("Last-Modified"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset modified) ? modified : null,
-		Location = answer.Headers.GetValueOrDefault("Location"),
-	};
 }

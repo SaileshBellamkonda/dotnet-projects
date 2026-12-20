@@ -18,7 +18,7 @@ public sealed class RestConfClientSurfaceTests
 
 	private const string PATH = "ietf-interfaces:interfaces";
 
-	private static readonly DeviceTarget _target = new("device.invalid", Credentials: new DeviceCredentials("operator", "canary-password-1"));
+	private static readonly DeviceTarget _target = new("device.invalid", Credentials: new DeviceCredentials("operator", "canary-password-1")) { DeviceType = "generic" };
 
 	private static readonly string[] _clientMembers =
 	[
@@ -196,19 +196,17 @@ public sealed class RestConfClientSurfaceTests
 		await Assert.ThrowsAsync<ArgumentException>(() => CallAsync((client, token) => client.GetAsync(_target, new() { Path = "a:b/../c" }, token)));
 
 	/// <summary>
-	/// Once implemented: a dry run of a replace plans a <c>PUT</c> (RFC 8040 section 4.5) and sends nothing.
+	/// A dry run of a replace plans a <c>PUT</c> (RFC 8040 section 4.5) and sends nothing.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public Task PutAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.PutAsync(_target, request, token), "PUT", WriteRequest());
 
 	/// <summary>
-	/// Once implemented: a dry run of a plain patch plans a <c>PATCH</c> (RFC 8040 section 4.6.1) and sends nothing.
+	/// A dry run of a plain patch plans a <c>PATCH</c> (RFC 8040 section 4.6.1) and sends nothing.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public Task PatchAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.PatchAsync(_target, request, token), "PATCH", WriteRequest());
 
 	/// <summary>
@@ -223,11 +221,10 @@ public sealed class RestConfClientSurfaceTests
 		new() { Path = PATH, Edits = [new() { EditId = "1", Operation = RestConfEditOperation.Delete, Target = "/interface=eth0" }] });
 
 	/// <summary>
-	/// Once implemented: a dry run of a create plans a <c>POST</c> (RFC 8040 section 4.4.1) and sends nothing.
+	/// A dry run of a create plans a <c>POST</c> (RFC 8040 section 4.4.1) and sends nothing.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public Task PostAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.PostAsync(_target, request, token), "POST", WriteRequest());
 
 	/// <summary>
@@ -240,11 +237,10 @@ public sealed class RestConfClientSurfaceTests
 		(client, request, token) => client.InvokeOperationAsync(_target, request, token), "POST", new() { Path = "example-ops:reboot" });
 
 	/// <summary>
-	/// Once implemented: a dry run of a delete plans a <c>DELETE</c> (RFC 8040 section 4.7) and sends nothing.
+	/// A dry run of a delete plans a <c>DELETE</c> (RFC 8040 section 4.7) and sends nothing.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public Task DeleteAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.DeleteAsync(_target, request, token), "DELETE", new() { Path = PATH });
 
 	/// <summary>
