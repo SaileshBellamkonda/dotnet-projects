@@ -25,9 +25,6 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 {
 	private readonly RestConfExchangePool _exchanges = new();
 
-	[LoggerMessage(EventId = 7202, EventName = "RestConfUntrustedCertificateAccepted", Level = LogLevel.Warning, Message = "Any certificate of the RESTCONF server of {Endpoint} is accepted, because Tls.AllowUntrustedServerCertificate is set.")]
-	private static partial void UntrustedAccepted(ILogger logger, string endpoint);
-
 	/// <summary>Creates the endpoint request of a call to a device: the descriptor of the protocol and the step that connects.</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="describe">Whether the connect step reads what the device reports into the information of the lease; for a lease that the caller holds.</param>
@@ -87,23 +84,36 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		RestConfOptions options = Options;
-		// A host that is not a name or an address could change what the request addresses.
-		if (Uri.CheckHostName(context.Endpoint.Host) == UriHostNameType.Unknown)
+		ILogger logger = Logger;
+		RestConfLog.ConnectionOpening(logger, context.Endpoint.Host, context.Endpoint.Port, options.AuthenticationMode);
+		try
 		{
-			throw new DeviceConnectionException("The host of the device is not a host name or an address.");
-		}
+			// A host that is not a name or an address could change what the request addresses.
+			if (Uri.CheckHostName(context.Endpoint.Host) == UriHostNameType.Unknown)
+			{
+				throw new DeviceConnectionException("The host of the device is not a host name or an address.");
+			}
 
-		string origin = new UriBuilder(Uri.UriSchemeHttps, context.Endpoint.Host, context.Endpoint.Port).Uri.GetLeftPart(UriPartial.Authority);
-		if (options.Tls.AllowUntrustedServerCertificate)
+			string origin = new UriBuilder(Uri.UriSchemeHttps, context.Endpoint.Host, context.Endpoint.Port).Uri.GetLeftPart(UriPartial.Authority);
+			if (options.Tls.AllowUntrustedServerCertificate)
+			{
+				RestConfLog.UntrustedCertificateAccepted(logger, context.Endpoint.Identity);
+			}
+
+			IRestConfExchange exchange = TakeExchange(options, origin, context);
+			RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
+			connection.Owner = this;
+			connection.Secrets = SecretsOf(context.Credentials);
+			connection.Logger = logger;
+			RestConfLog.ConnectionOpened(logger, context.Endpoint.Host, context.Endpoint.Port);
+			return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());
+		}
+		catch (NetTillerException ex)
 		{
-			UntrustedAccepted(Logger, context.Endpoint.Identity);
+			string outcome = ex.GetType().Name;
+			RestConfLog.ConnectFailed(logger, context.Endpoint.Host, context.Endpoint.Port, outcome);
+			throw;
 		}
-
-		IRestConfExchange exchange = TakeExchange(options, origin, context);
-		RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
-		connection.Owner = this;
-		connection.Secrets = SecretsOf(context.Credentials);
-		return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());
 	}
 
 	// What the failures of a connection mask in the texts of the device.

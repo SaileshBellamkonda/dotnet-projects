@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <summary>
 /// Reads what a device reports about itself: the YANG library (RFC 8525, or the module state of RFC 7895) and the capabilities of the server (RFC 8040 section 9). Everything that is kept is bounded.
 /// </summary>
-internal static partial class RestConfCapabilityReader
+internal static class RestConfCapabilityReader
 {
 	private const int MAX_MODULES = 4096;
 
@@ -81,7 +81,7 @@ internal static partial class RestConfCapabilityReader
 
 		if (capabilities.Count == 0 && library.Modules.Count == 0 && failures?.Any != true)
 		{
-			NothingOffered(logger);
+			RestConfLog.NoCapabilities(logger);
 		}
 
 		return library with { Capabilities = capabilities.AsReadOnly(), Truncated = truncated };
@@ -203,9 +203,6 @@ internal static partial class RestConfCapabilityReader
 	}
 
 	private static string? Bounded(string? text, int length) => text is { Length: > 0 } && text.Length <= length ? text : null;
-
-	[LoggerMessage(EventId = 7200, EventName = "RestConfNoCapabilities", Level = LogLevel.Information, Message = "The device offers no YANG library and no capability list; the module set is empty.")]
-	private static partial void NothingOffered(ILogger logger);
 
 	/// <summary>Records that a part of the description could not be read.</summary>
 	internal sealed class Failures

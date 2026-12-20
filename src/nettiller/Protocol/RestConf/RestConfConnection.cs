@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -19,6 +21,9 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 
 	/// <summary>Gets or sets the client that opened the connection for a lease.</summary>
 	internal object? Owner { get; set; }
+
+	/// <summary>Gets or sets the logger that records what the device answers; none until a client opened the connection.</summary>
+	internal ILogger Logger { get; set; } = NullLogger.Instance;
 
 	/// <summary>Gets or sets the YANG library that was read over this connection, so that it is read once.</summary>
 	internal RestConfCapabilities? Library { get; set; }
@@ -60,8 +65,42 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer, whatever its status.</returns>
 	/// <inheritdoc cref="IRestConfExchange.SendAsync" path="/exception"/>
-	internal Task<RestConfMessage> SendAsync(HttpMethod method, string resource, IReadOnlyDictionary<string, string> headers, ReadOnlyMemory<byte> body, CancellationToken cancellationToken) =>
-		exchange.SendAsync(new() { Method = method, Address = new Uri(origin + resource), Headers = headers, Body = body }, cancellationToken);
+	internal async Task<RestConfMessage> SendAsync(HttpMethod method, string resource, IReadOnlyDictionary<string, string> headers, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+	{
+		RestConfMessage answer;
+		try
+		{
+			answer = await exchange.SendAsync(new() { Method = method, Address = new Uri(origin + resource), Headers = headers, Body = body }, cancellationToken).ConfigureAwait(false);
+		}
+		catch (DeviceOutputLimitExceededException)
+		{
+			RestConfLog.ResponseLimitExceeded(Logger, origin);
+			throw;
+		}
+		catch (NetTillerException ex)
+		{
+			string outcome = ex.GetType().Name;
+			RestConfLog.RequestFailed(Logger, origin, outcome);
+			throw;
+		}
+
+		// Only the method, the status and the endpoint are written: the path, the headers and the bodies can name data or hold secrets.
+		if (answer.BodyFailure is DeviceOutputLimitExceededException)
+		{
+			RestConfLog.ResponseLimitExceeded(Logger, origin);
+		}
+
+		if (answer.StatusCode is >= 300 and < 400)
+		{
+			RestConfLog.RedirectNotFollowed(Logger, origin, method.Method, answer.StatusCode);
+		}
+		else if (answer.StatusCode >= 400)
+		{
+			RestConfLog.RequestRefused(Logger, origin, method.Method, answer.StatusCode);
+		}
+
+		return answer;
+	}
 
 	/// <summary>Creates what masks a text that the device sent about a request. The secrets are gathered only when a text is masked.</summary>
 	/// <param name="request">The secrets of the request, <see langword="null"/> for one without a body, which return <see langword="null"/> when there are more than can be masked within bounds.</param>

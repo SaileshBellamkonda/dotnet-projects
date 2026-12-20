@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -150,6 +151,73 @@ public sealed class RestConfEndpointContractTests : EndpointContractTests
 		{
 			await AssertNoSecretOfTheClientAsync(mode);
 		}
+	}
+
+	/// <inheritdoc/>
+	public override async Task Span_HasTheCatalogAttributes_AndOnlyTheirClosedValues()
+	{
+		await base.Span_HasTheCatalogAttributes_AndOnlyTheirClosedValues();
+		await using RestConfContractHarness harness = new();
+
+		// A call of the client, whose span names the protocol by its key and the transport as TCP, and whose failure has an error type of the closed set (Core classifies the status; the package adds no value of its own).
+		// The listener of the spans is shared by the tests that run at the same time, so the spans are told apart by a host of their own.
+		string host = $"span-{Guid.NewGuid():N}.invalid";
+		DeviceTarget target = harness.Target(host);
+		_ = await GetAsync(harness, target);
+		harness.Server.Faults.Add(RestConfFault.Status(403));
+		_ = await Assert.ThrowsAsync<DeviceAuthorizationException>(() => GetAsync(harness, target));
+		harness.Server.Faults.Add(RestConfFault.ConnectionFailure);
+		_ = await Assert.ThrowsAnyAsync<NetTillerException>(() => GetAsync(harness, target));
+
+		RecordedActivity[] spans =
+		[
+			.. harness.Sinks.Activities.Where(activity => activity.Name == NetTillerTelemetryNames.SPAN_OPERATION && Equals(activity.Tags.GetValueOrDefault(NetTillerTelemetryNames.ATTRIBUTE_SERVER_ADDRESS), host)),
+		];
+		string[] closedErrorTypes = [.. typeof(NetTillerTelemetryNames).GetFields(BindingFlags.Public | BindingFlags.Static).Where(static field => field.Name.StartsWith("ERROR_TYPE_", StringComparison.Ordinal)).Select(static field => (string)field.GetRawConstantValue()!)];
+		Assert.Equal(3, spans.Length);
+		Assert.All(spans, span =>
+		{
+			Assert.Equal(RestConfOptions.PROTOCOL_KEY, span.Tags[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME]);
+			Assert.Equal(NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP, span.Tags[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT]);
+		});
+
+		string?[] errorTypes = [.. spans.Select(static span => span.Tags.GetValueOrDefault(NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE) as string)];
+		Assert.Null(errorTypes[0]);
+		Assert.Equal(NetTillerTelemetryNames.ERROR_TYPE_AUTHORIZATION_DENIED, errorTypes[1]);
+		Assert.Contains(errorTypes[2], closedErrorTypes);
+	}
+
+	/// <inheritdoc/>
+	public override async Task Metrics_UseOnlyCatalogTags()
+	{
+		await base.Metrics_UseOnlyCatalogTags();
+		await using RestConfContractHarness harness = new();
+
+		_ = await GetAsync(harness);
+		harness.Server.Faults.Add(RestConfFault.Status(500));
+		_ = await Assert.ThrowsAnyAsync<NetTillerException>(() => GetAsync(harness));
+
+		// The measurements that carry the protocol say that it is RESTCONF, and the call of the client made some.
+		string?[] protocols = [.. harness.Sinks.Measurements.Select(static measurement => measurement.Tags.GetValueOrDefault(NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME) as string).Where(static name => name is not null)];
+		Assert.NotEmpty(protocols);
+		Assert.All(protocols, static name => Assert.Equal(RestConfOptions.PROTOCOL_KEY, name));
+	}
+
+	/// <inheritdoc/>
+	public override async Task Operation_FeedsHealthCounters()
+	{
+		await base.Operation_FeedsHealthCounters();
+		await using RestConfContractHarness harness = new();
+
+		// One success and one failure that the device caused, under the key of the protocol.
+		_ = await GetAsync(harness);
+		harness.Server.Faults.Add(RestConfFault.Status(500));
+		_ = await Assert.ThrowsAnyAsync<NetTillerException>(() => GetAsync(harness));
+
+		ProtocolHealth health = harness.Health.GetSnapshot().ByProtocol[RestConfOptions.PROTOCOL_KEY];
+		Assert.Equal((2L, 1L), (health.Operations, health.Failures));
+		Assert.NotNull(health.LastSuccess);
+		Assert.NotNull(health.LastFailure);
 	}
 
 	private static Task<RestConfResponse> GetAsync(RestConfContractHarness harness, DeviceTarget? target = null) =>
