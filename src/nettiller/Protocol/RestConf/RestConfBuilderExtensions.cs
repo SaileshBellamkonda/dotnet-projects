@@ -102,6 +102,8 @@ public static class RestConfBuilderExtensions
 			_ = builder.Services.AddKeyedSingleton<ISecretsContributor>(builder.Name, (provider, _) => new RestConfSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<NetTillerOptions>>().Get(name)));
 		}
 
+		builder.Services.TryAddKeyedSingleton<IRestConfClient, RestConfClient>(builder.Name);
+
 		return builder.AddEndpointProtocol(OWNER, RestConfDescriptor.Instance);
 	}
 
