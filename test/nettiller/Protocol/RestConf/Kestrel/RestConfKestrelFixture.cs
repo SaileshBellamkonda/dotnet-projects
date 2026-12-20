@@ -14,6 +14,7 @@ using GoldBull.NetTiller.Protocol.RestConf.Loopback;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -77,6 +78,13 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 
 	/// <summary>The certificate that the client of each request presented, as its thumbprint.</summary>
 	public IReadOnlyList<string?> ClientCertificates => [.. _clientCertificates];
+
+	/// <summary>Answers every request in place of the device; null restores the device.</summary>
+	public Func<HttpContext, Task>? Respond
+	{
+		get => _app.Respond;
+		set => _app.Respond = value;
+	}
 
 	/// <summary>The names of the headers of each request that reached the service.</summary>
 	public IReadOnlyList<string[]> RequestHeaders => [.. _headers];

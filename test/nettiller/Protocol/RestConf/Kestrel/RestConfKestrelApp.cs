@@ -23,6 +23,9 @@ internal sealed class RestConfKestrelApp(RestConfLoopbackServer server, Action<s
 	// One handler for each connection, so that the device records which requests shared one.
 	private readonly ConcurrentDictionary<string, HttpMessageInvoker> _connections = new(StringComparer.Ordinal);
 
+	/// <summary>Answers every request in place of the device, as a hostile service would; null leaves it to the device.</summary>
+	public Func<HttpContext, Task>? Respond { get; set; }
+
 	public async Task HandleAsync(HttpContext context)
 	{
 		if (context.Connection.ClientCertificate is { } certificate)
@@ -33,6 +36,12 @@ internal sealed class RestConfKestrelApp(RestConfLoopbackServer server, Action<s
 		headers([.. context.Request.Headers.Keys]);
 		try
 		{
+			if (Respond is { } respond)
+			{
+				await respond(context).ConfigureAwait(false);
+				return;
+			}
+
 			using HttpRequestMessage request = await ReadAsync(context).ConfigureAwait(false);
 			HttpMessageInvoker device = _connections.GetOrAdd(context.Connection.Id, _ => new(server.CreateHandler()));
 			using HttpResponseMessage response = await device.SendAsync(request, context.RequestAborted).ConfigureAwait(false);
