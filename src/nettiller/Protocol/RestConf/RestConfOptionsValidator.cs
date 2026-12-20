@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -58,6 +60,8 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 			failures.Add($"{prefix}DetectionModules must map module names to device types: lower-case letters, digits and underscores, starting with a letter.");
 		}
 
+		ValidateTls(options.Tls, prefix, failures);
+
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 
@@ -67,6 +71,38 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 		&& !path.StartsWith("//", StringComparison.Ordinal)
 		&& !path.Any(static character => character is '?' or '#' or '%' or '\\' || char.IsWhiteSpace(character) || char.IsControl(character))
 		&& !path.Split('/').Any(static segment => segment is "." or "..");
+
+	// A pin that nothing reads, and a mode with nothing to compare with, would each look like a protection that is not there.
+	private static void ValidateTls(RestConfTlsOptions tls, string prefix, List<string> failures)
+	{
+		if (!Enum.IsDefined(tls.TrustMode))
+		{
+			failures.Add($"{prefix}Tls.TrustMode is not a defined value.");
+			return;
+		}
+
+		if ((tls.TrustMode == RestConfTrustMode.System) != (tls.ServerCertificatePins.Count == 0))
+		{
+			failures.Add($"{prefix}Tls.ServerCertificatePins must be empty with the trust mode System, and must hold a pin with PinnedOnly and SystemAndPinned.");
+		}
+
+		if (tls.ServerCertificatePins.Any(static pin => !IsPin(pin)))
+		{
+			failures.Add($"{prefix}Tls.ServerCertificatePins must hold only the base64 of a SHA-256 hash (32 bytes).");
+		}
+
+		if (tls.AllowUntrustedServerCertificate && tls.TrustMode != RestConfTrustMode.System)
+		{
+			failures.Add($"{prefix}Tls.AllowUntrustedServerCertificate is allowed with the trust mode System only.");
+		}
+	}
+
+	// The canonical text, which is what the comparison at the handshake produces.
+	private static bool IsPin(string? pin)
+	{
+		Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes + 1];
+		return pin is not null && Convert.TryFromBase64String(pin, hash, out int written) && written == SHA256.HashSizeInBytes && Convert.ToBase64String(hash[..written]) == pin;
+	}
 
 	private static bool IsDeviceType(string? value) =>
 		value is { Length: > 0 } && char.IsAsciiLetterLower(value[0]) && value.All(static character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '_');

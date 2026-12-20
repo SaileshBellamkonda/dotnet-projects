@@ -35,6 +35,60 @@ public sealed class RestConfOptionsValidatorTests
 		Assert.Equal(RestConfEncoding.Json, options.PreferredEncoding);
 	}
 
+	private const string PIN = "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+
+	/// <summary>
+	/// Verifies that the trust mode and the pins agree: pins that would be ignored, and a mode that has nothing to compare with, are refused.
+	/// </summary>
+	/// <param name="mode">The trust mode.</param>
+	/// <param name="pins">The number of pins.</param>
+	/// <param name="untrusted">Whether any certificate is accepted.</param>
+	/// <param name="valid">Whether the options are valid.</param>
+	[Theory]
+	[InlineData(RestConfTrustMode.System, 0, false, true)]
+	[InlineData(RestConfTrustMode.System, 0, true, true)]
+	[InlineData(RestConfTrustMode.System, 1, false, false)]
+	[InlineData(RestConfTrustMode.PinnedOnly, 1, false, true)]
+	[InlineData(RestConfTrustMode.PinnedOnly, 0, false, false)]
+	[InlineData(RestConfTrustMode.PinnedOnly, 1, true, false)]
+	[InlineData(RestConfTrustMode.SystemAndPinned, 2, false, true)]
+	[InlineData(RestConfTrustMode.SystemAndPinned, 0, false, false)]
+	[InlineData(RestConfTrustMode.SystemAndPinned, 1, true, false)]
+	[InlineData((RestConfTrustMode)9, 1, false, false)]
+	public void Validate_PinsAndTrustMode_MustAgree(RestConfTrustMode mode, int pins, bool untrusted, bool valid)
+	{
+		RestConfOptions options = new();
+		options.Tls.TrustMode = mode;
+		options.Tls.AllowUntrustedServerCertificate = untrusted;
+		for (int index = 0; index < pins; index++)
+		{
+			options.Tls.ServerCertificatePins.Add(PIN);
+		}
+
+		Assert.Equal(valid, Validate(options).Succeeded);
+	}
+
+	/// <summary>
+	/// Verifies that a pin that is not the base64 of 32 bytes is refused, with a message that names the member and not the value.
+	/// </summary>
+	/// <param name="pin">The pin.</param>
+	[Theory]
+	[InlineData("")]
+	[InlineData("canary")]
+	[InlineData("not base64 canary !")]
+	[InlineData("Y2FuYXJ5")]
+	[InlineData("47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFVjYW5hcnk=")]
+	public void Validate_AMalformedPin_Fails(string pin)
+	{
+		RestConfOptions options = new();
+		options.Tls.TrustMode = RestConfTrustMode.PinnedOnly;
+		options.Tls.ServerCertificatePins.Add(pin);
+
+		string failure = Assert.Single(Validate(options).Failures!);
+
+		Assert.Equal("Tls.ServerCertificatePins must hold only the base64 of a SHA-256 hash (32 bytes).", failure);
+	}
+
 	/// <summary>
 	/// Verifies the root paths that are accepted.
 	/// </summary>

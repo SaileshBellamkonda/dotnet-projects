@@ -5,7 +5,11 @@
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Security;
 using System.Runtime.CompilerServices;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
@@ -14,13 +18,15 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <see cref="RestConfOptions.MaxResponseBytes"/> and gives each request <see cref="RestConfOptions.RequestTimeout"/>.
 /// </summary>
 /// <remarks>
-/// Specification: RFC 8040 section 2 (TLS only). The options are read when the connection is created.
+/// Specification: RFC 8040 section 2 (TLS only). The server is judged by <see cref="RestConfTlsOptions"/>. The options are read when the connection is created.
 /// </remarks>
 internal sealed class RestConfHttpExchange : IRestConfExchange
 {
 	private const string CONTENT_TYPE = "Content-Type";
 
 	private const string FAILED = "The connection to the device failed.";
+
+	private const string UNTRUSTED = "Server identity not trusted.";
 
 	private const string TIMED_OUT = "The device did not answer within RestConfOptions.RequestTimeout.";
 
@@ -42,6 +48,9 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	private readonly bool _watched;
 
 	private volatile bool _established;
+
+	// Whether the last certificate that a handshake of this exchange judged was refused.
+	private volatile bool _rejected;
 
 	/// <summary>Initializes a new instance of the <see cref="RestConfHttpExchange"/> class with a handler of its own.</summary>
 	/// <param name="options">The options of the credential domain.</param>
@@ -72,6 +81,15 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 				_established = true;
 				return ValueTask.FromResult(context.PlaintextStream);
 			};
+
+			// A test server brings a callback of its own.
+			sockets.SslOptions.RemoteCertificateValidationCallback ??= (sender, certificate, chain, errors) =>
+			{
+				bool trusted = sender is SslStream stream
+					&& RestConfServerTrust.IsTrusted(options.Tls, stream.TargetHostName, certificate as X509Certificate2, chain, errors);
+				_rejected = !trusted;
+				return trusted;
+			};
 		}
 
 		// The deadline of a request is the only time limit: it covers the body too.
@@ -82,6 +100,7 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	/// <summary>Creates the handler of one connection.</summary>
 	/// <param name="options">The options of the credential domain.</param>
 	/// <returns>The handler.</returns>
+	[SuppressMessage("Security", "CA5398:Avoid hardcoded SslProtocols values", Justification = "TLS 1.2 is the oldest version that is spoken, whatever the system still allows.")]
 	internal static SocketsHttpHandler CreateHandler(RestConfOptions options) => new()
 	{
 		// A redirect would carry the credential to another address.
@@ -92,6 +111,22 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 
 		// A body that is refused is not read to its end to save the connection.
 		MaxResponseDrainSize = 0,
+
+		// The built-in diagnostics send trace and baggage headers to the device, and name the path of the resource in a span.
+		ActivityHeadersPropagator = null,
+
+		SslOptions = new SslClientAuthenticationOptions
+		{
+			EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+
+			// A certificate can name an address to fetch its issuer from, and the peer that sent it is not trusted yet.
+			CertificateChainPolicy = new X509ChainPolicy
+			{
+				DisableCertificateDownloads = true,
+				RevocationMode = options.Tls.CheckRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck,
+				ApplicationPolicy = { new Oid("1.3.6.1.5.5.7.3.1") },
+			},
+		},
 	};
 
 	/// <inheritdoc/>
@@ -134,11 +169,23 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	private static bool IsApplied(HttpMethod method, int status) => status is >= 200 and < 300 && method != HttpMethod.Get && method != HttpMethod.Head;
 
 	// Nothing left the client only when no connection was ever ready for a request; an error alone does not prove it, since a reset of a used connection can report the same one.
-	private NetTillerException Failure(Exception failure, CancellationTokenSource deadline) => deadline.IsCancellationRequested
-		? new DeviceReadTimeoutException(TIMED_OUT)
-		: _watched && !_established
-			? new DeviceConnectionException(FAILED, failure) { DeviceStateImpact = DeviceStateImpact.None }
-			: new DeviceConnectionException(FAILED, failure);
+	// The cause is not kept: the texts of the framework quote what the peer sent.
+	private NetTillerException Failure(Exception failure, CancellationTokenSource deadline)
+	{
+		if (deadline.IsCancellationRequested)
+		{
+			return new DeviceReadTimeoutException(TIMED_OUT);
+		}
+
+		if (_rejected && failure is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError })
+		{
+			return new DeviceHostKeyException(UNTRUSTED) { DeviceStateImpact = DeviceStateImpact.None };
+		}
+
+		return _watched && !_established
+			? new DeviceConnectionException(FAILED) { DeviceStateImpact = DeviceStateImpact.None }
+			: new DeviceConnectionException(FAILED);
+	}
 
 	/// <inheritdoc/>
 	public void Dispose() => _client.Dispose();

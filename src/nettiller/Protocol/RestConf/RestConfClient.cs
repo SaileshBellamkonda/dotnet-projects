@@ -21,6 +21,9 @@ internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions opti
 /// <param name="domain">The name of the credential domain, or <see langword="null"/> for the default one.</param>
 internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient
 {
+	[LoggerMessage(EventId = 7202, EventName = "RestConfUntrustedCertificateAccepted", Level = LogLevel.Warning, Message = "Any certificate of the RESTCONF server of {Endpoint} is accepted, because Tls.AllowUntrustedServerCertificate is set.")]
+	private static partial void UntrustedAccepted(ILogger logger, string endpoint);
+
 	/// <summary>Creates the endpoint request of a call to a device: the descriptor of the protocol and the step that connects.</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="describe">Whether the connect step reads what the device reports into the information of the lease; for a lease that the caller holds.</param>
@@ -87,6 +90,11 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 		}
 
 		string origin = new UriBuilder(Uri.UriSchemeHttps, context.Endpoint.Host, context.Endpoint.Port).Uri.GetLeftPart(UriPartial.Authority);
+		if (options.Tls.AllowUntrustedServerCertificate)
+		{
+			UntrustedAccepted(Logger, context.Endpoint.Identity);
+		}
+
 		IRestConfExchange exchange = services.GetService<RestConfExchangeFactory>() is { } factory
 			? factory(options, context.TimeProvider)
 			: new RestConfHttpExchange(options, context.TimeProvider);

@@ -54,13 +54,15 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfEncoding: Json, Xml",
 		"RestConfInsertPosition: First, Last, Before, After",
 		"RestConfModule: Name, Namespace, Revision",
-		"RestConfOptions: AllowHttp2, DetectionModules, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, UseProxy",
+		"RestConfOptions: AllowHttp2, DetectionModules, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, Tls, UseProxy",
 		"RestConfPatchException: EditStatuses",
 		"RestConfPayload: Content, Encoding",
 		"RestConfQuery: Content, Depth, Fields, Insert, Point, WithDefaults",
 		"RestConfRequest: AccessHint, Body, Comment, Datastore, DryRun, Edits, Encoding, IfMatch, IfUnmodifiedSince, PatchId, Path, Query",
 		"RestConfResourcePath: Value",
 		"RestConfResponse: EditStatuses, ETag, Found, LastModified, Location, Payload, PlannedText, StatusCode, Truncated",
+		"RestConfTlsOptions: AllowUntrustedServerCertificate, CheckRevocation, ServerCertificatePins, TrustMode",
+		"RestConfTrustMode: System, PinnedOnly, SystemAndPinned",
 	];
 
 	private static string Name(Type type) => type.IsGenericType

@@ -3,11 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
@@ -112,7 +114,7 @@ public sealed class RestConfHttpExchangeConnectionTests
 		Task server = ReadAndResetAsync(listener, certificate, TestContext.Current.CancellationToken);
 		using RestConfHttpExchange exchange = new(new RestConfOptions(), TimeProvider.System);
 
-		DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(() => exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken));
+		DeviceHostKeyException failure = await Assert.ThrowsAsync<DeviceHostKeyException>(() => exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken));
 		_ = await Record.ExceptionAsync(() => server);
 
 		Assert.Equal(DeviceStateImpact.None, failure.DeviceStateImpact);
@@ -135,5 +137,120 @@ public sealed class RestConfHttpExchangeConnectionTests
 	{
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
 			throw new HttpRequestException(HttpRequestError.ConnectionError, "reset");
+	}
+
+	// Answers one request with the given bytes and returns what it read.
+	private static async Task<string> AnswerAsync(TcpListener listener, X509Certificate2 certificate, string answer, CancellationToken cancellationToken)
+	{
+		using Socket socket = await listener.AcceptSocketAsync(cancellationToken);
+		await using NetworkStream network = new(socket, ownsSocket: false);
+		await using SslStream tls = new(network, leaveInnerStreamOpen: true);
+		await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, cancellationToken);
+		byte[] buffer = new byte[4096];
+		int read = await tls.ReadAtLeastAsync(buffer, 1, cancellationToken: cancellationToken);
+		await tls.WriteAsync(Encoding.ASCII.GetBytes(answer), cancellationToken);
+		await tls.FlushAsync(cancellationToken);
+		return Encoding.ASCII.GetString(buffer, 0, read);
+	}
+
+	private const string NO_CONTENT = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n";
+
+	/// <summary>
+	/// Verifies that a certificate that the platform does not trust is refused as a rejected identity with a fixed message, and that nothing left the client.
+	/// </summary>
+	[Fact]
+	public async Task AnUntrustedCertificate_IsARejectedIdentity()
+	{
+		using TestCertificates certificates = new();
+		using TcpListener listener = Listen();
+		Task server = AnswerAsync(listener, certificates.SelfSigned("127.0.0.1"), NO_CONTENT, TestContext.Current.CancellationToken);
+		using RestConfHttpExchange exchange = new(new RestConfOptions(), TimeProvider.System);
+
+		DeviceHostKeyException failure = await Assert.ThrowsAsync<DeviceHostKeyException>(() => exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken));
+		_ = await Record.ExceptionAsync(() => server);
+
+		Assert.Equal("Server identity not trusted.", failure.Message);
+		Assert.Null(failure.InnerException);
+		Assert.Null(failure.HostKeyName);
+		Assert.Null(failure.PresentedFingerprintSha256);
+		Assert.Equal(DeviceStateImpact.None, failure.DeviceStateImpact);
+	}
+
+	/// <summary>
+	/// Verifies that a pinned certificate is accepted over a real connection.
+	/// </summary>
+	[Fact]
+	public async Task APinnedCertificate_IsAccepted()
+	{
+		using TestCertificates certificates = new();
+		X509Certificate2 certificate = certificates.SelfSigned("127.0.0.1");
+		using TcpListener listener = Listen();
+		Task<string> server = AnswerAsync(listener, certificate, NO_CONTENT, TestContext.Current.CancellationToken);
+		RestConfOptions options = new();
+		options.Tls.TrustMode = RestConfTrustMode.PinnedOnly;
+		options.Tls.ServerCertificatePins.Add(TestCertificates.Pin(certificate));
+		using RestConfHttpExchange exchange = new(options, TimeProvider.System);
+
+		RestConfMessage answer = await exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken);
+		_ = await server;
+
+		Assert.Equal(204, answer.StatusCode);
+	}
+
+	/// <summary>
+	/// Verifies that a request carries no trace and no baggage header, and that no HTTP span is made: a span names the path of the resource, and the headers are not of the closed set.
+	/// </summary>
+	[Fact]
+	public async Task ARequest_CarriesNoTraceOrBaggageHeaderAndStartsNoHttpSpan()
+	{
+		List<string> spans = [];
+		using ActivityListener activities = new()
+		{
+			ShouldListenTo = static source => source.Name is "System.Net.Http" or "restconf-test",
+			Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+			ActivityStarted = activity =>
+			{
+				lock (spans)
+				{
+					spans.Add(activity.Source.Name);
+				}
+			},
+		};
+		ActivitySource.AddActivityListener(activities);
+		using TestCertificates certificates = new();
+		using TcpListener listener = Listen();
+		Task<string> server = AnswerAsync(listener, certificates.SelfSigned("127.0.0.1"), NO_CONTENT, TestContext.Current.CancellationToken);
+		using ActivitySource source = new("restconf-test");
+		using Activity? caller = source.StartActivity("call");
+		_ = caller!.AddBaggage("tenant", "canary-tenant");
+		using RestConfHttpExchange exchange = Trusting();
+
+		_ = await exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken);
+		string request = await server;
+
+		Assert.DoesNotContain("traceparent", request, StringComparison.OrdinalIgnoreCase);
+		Assert.DoesNotContain("canary-tenant", request, StringComparison.Ordinal);
+		lock (spans)
+		{
+			Assert.DoesNotContain("System.Net.Http", spans);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that the failure of an answer that is no HTTP holds no text of the peer, in the message or in an inner exception.
+	/// </summary>
+	[Fact]
+	public async Task ATransportFailure_HoldsNoTextOfTheDevice()
+	{
+		using TestCertificates certificates = new();
+		using TcpListener listener = Listen();
+		Task<string> server = AnswerAsync(listener, certificates.SelfSigned("127.0.0.1"), "HTTP/1.1 200 OK\r\ncanary-header-line\r\n\r\n", TestContext.Current.CancellationToken);
+		using RestConfHttpExchange exchange = Trusting();
+
+		DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(() => exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken));
+		_ = await server;
+
+		Assert.Null(failure.InnerException);
+		Assert.DoesNotContain("canary", failure.ToString(), StringComparison.Ordinal);
 	}
 }

@@ -6,6 +6,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 using GoldBull.NetTiller.Protocol.RestConf.Loopback;
@@ -102,6 +104,28 @@ public sealed class RestConfHttpExchangeTests
 		Assert.Null(handler.SslOptions.RemoteCertificateValidationCallback);
 		using SocketsHttpHandler proxied = RestConfHttpExchange.CreateHandler(new RestConfOptions { UseProxy = true });
 		Assert.True(proxied.UseProxy);
+	}
+
+	/// <summary>
+	/// Verifies that a certificate cannot make the handler fetch another one from an address of its choosing, that TLS 1.2 is the oldest version and that revocation is asked about only when the option says so.
+	/// </summary>
+	/// <param name="check">The option.</param>
+	/// <param name="mode">The revocation mode that is expected.</param>
+	[Theory]
+	[InlineData(false, X509RevocationMode.NoCheck)]
+	[InlineData(true, X509RevocationMode.Online)]
+	[SuppressMessage("Security", "CA5398:Avoid hardcoded SslProtocols values", Justification = "The test pins the versions that are spoken.")]
+	public void TheHandler_DownloadsNoCertificates(bool check, X509RevocationMode mode)
+	{
+		RestConfOptions options = new();
+		options.Tls.CheckRevocation = check;
+
+		using SocketsHttpHandler handler = RestConfHttpExchange.CreateHandler(options);
+
+		Assert.True(handler.SslOptions.CertificateChainPolicy!.DisableCertificateDownloads);
+		Assert.Equal(mode, handler.SslOptions.CertificateChainPolicy.RevocationMode);
+		Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, handler.SslOptions.EnabledSslProtocols);
+		Assert.Null(handler.ActivityHeadersPropagator);
 	}
 
 	/// <summary>

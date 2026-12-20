@@ -62,6 +62,10 @@ public sealed class RestConfOptions
 	/// <remarks>The specification cannot say that an operation changes nothing, so name one only when it is known to read. Such a call is judged by the policies as a read and is not asked about at the write gate.</remarks>
 	public IList<string> ReadOnlyOperations { get; } = [];
 
+	/// <summary>Gets how the certificate of the server is trusted.</summary>
+	/// <value>The TLS options.</value>
+	public RestConfTlsOptions Tls { get; } = new();
+
 	/// <summary>Gets the table that the detection of the device type reads: the name of a YANG module, and the device type of a device that has it.</summary>
 	/// <value>Module names mapped to device types. It starts with the rows that the package ships, of which there are none.</value>
 	/// <remarks>Module names are compared by their exact characters. A device whose library names no module of the table is detected as <c>endpoint_only</c>.</remarks>

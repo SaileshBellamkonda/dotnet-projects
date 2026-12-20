@@ -117,6 +117,31 @@ public sealed class RestConfClientDescribeTests
 	}
 
 	/// <summary>
+	/// Verifies that each connection that accepts any certificate warns once, naming the device and no certificate, and that a connection that judges it does not warn.
+	/// </summary>
+	/// <param name="untrusted">Whether any certificate is accepted.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task AnyCertificateBeingAccepted_IsLoggedForEachConnection(bool untrusted)
+	{
+		await using RestConfContractHarness harness = Harness(options => options.Tls.AllowUntrustedServerCertificate = untrusted);
+
+		for (int connection = 0; connection < 2; connection++)
+		{
+			_ = await harness.Client.GetAsync(harness.Target(HOST), new() { Path = "ex:interfaces" }, Token);
+		}
+
+		RecordedLogEntry[] warnings = [.. harness.Sinks.LogEntries.Where(static entry => entry.EventId == 7202)];
+		Assert.Equal(untrusted ? 2 : 0, warnings.Length);
+		Assert.All(warnings, static warning =>
+		{
+			Assert.Equal(LogLevel.Warning, warning.Level);
+			Assert.Contains(HOST, warning.Text, StringComparison.Ordinal);
+		});
+	}
+
+	/// <summary>
 	/// Verifies that the information of a lease holds the root path that the connection found (RFC 8040 section 3.1).
 	/// </summary>
 	[Fact]
