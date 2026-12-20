@@ -29,5 +29,7 @@
 		<PackageReference Include="Microsoft.Extensions.Configuration" />
 		<!-- Test-only: the registration tests build a service provider. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<!-- Test-only: the contract harness adds the log sink of the recording seams. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
 	</ItemGroup>
 </Project>

@@ -41,4 +41,11 @@ internal sealed class RestConfClient : IRestConfClient
 
 	/// <inheritdoc/>
 	public Task<DeviceEndpointLease> OpenAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+
+	/// <summary>Creates the endpoint request of a call to a device: the descriptor of the protocol and the step that connects.</summary>
+	/// <param name="target">The device.</param>
+	/// <returns>The request that the operation runner takes.</returns>
+	[SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "A stub: the request will use the options of the client's credential domain.")]
+	[SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "A stub.")]
+	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target) => throw new NotImplementedException();
 }
