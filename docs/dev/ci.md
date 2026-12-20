@@ -341,10 +341,11 @@ in its project file until its first release, then remove it. The rest of its pac
 `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is a console program, not a test project: the exit
 code of the published program is the verdict. It references `NetTiller.Core`, the umbrella driver package
 `NetTiller.Drivers` (which brings every vendor driver package), the transport packages `NetTiller.Protocol.Ssh` and
-`NetTiller.Protocol.Telnet`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four
-`NetTiller.Governance.*` packages, wires them the way an application does, and drives them against a scripted Telnet device
-that it serves on the loopback interface (no Docker, no external process). What it proves is that the code paths that are
-risky under trimming and ahead-of-time compilation (dependency injection of the client and the verbs, options bound and
+`NetTiller.Protocol.Telnet`, the endpoint protocol package `NetTiller.Protocol.RestConf`, `NetTiller.Health`,
+`NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four `NetTiller.Governance.*` packages, wires them the way an
+application does, and drives them against a scripted Telnet device that it serves on the loopback interface (no Docker, no
+external process). The RESTCONF client runs over an in-memory HTTP handler instead of a socket. What it proves is that the
+code paths that are risky under trimming and ahead-of-time compilation (dependency injection of the client and the verbs, options bound and
 validated by source generators, the driver registry, regular expressions, health checks, the parser chain, telemetry,
 JSON, the feature catalog, leases) behave in a native binary exactly as they do in managed code. The steps are listed in
 [the NetTiller native-AOT smoke host](nettiller/integration-tiers.md#138-the-native-aot-smoke-host); the workflow engine, the Durable Task layer and the

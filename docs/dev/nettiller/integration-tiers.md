@@ -414,17 +414,17 @@ DOCKER_HOST=unix:///nonexistent.sock dotnet test --project test/nettiller/Integr
 
 `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is a console program that wires the libraries the
 way an application does and drives them against a scripted Telnet device that the host itself serves on the loopback
-interface (no external process, no Docker). It references exactly eleven NetTiller projects: `NetTiller.Core`, the umbrella
-`NetTiller.Drivers`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`,
-`NetTiller.Resilience` and the four `NetTiller.Governance` projects. It reaches the vendor driver projects only through the
+interface (no external process, no Docker). It references exactly twelve NetTiller projects: `NetTiller.Core`, the umbrella
+`NetTiller.Drivers`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
+`NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four `NetTiller.Governance` projects. It reaches the vendor driver projects only through the
 umbrella verbs (`AddDefaultDrivers`, `AddDefaultTemplates`), and the experimental Huawei package,
 which no umbrella verb adds, through its own verbs, and registers the governance projects through their
 individual verbs (`AddPolicyEngine`, `AddHashChainedAudit` with a file destination, `AddCallbackApproval`,
 `AddDangerousCommandLists`).
 
-It has 17 steps: `drivers`, `options`, `commands`, `config`, `detect`, `text`, `parsers`, `structured`, `embedded`,
-`health`, `telemetry`, `features`, `seams`, `lease`, `files`, `transcripts` and `ssh`. They cover the code paths that are
-risky under trimming and ahead-of-time compilation: dependency injection of the client and the protocol verbs, options
+It has 18 steps: `drivers`, `options`, `commands`, `config`, `detect`, `text`, `parsers`, `structured`, `embedded`,
+`health`, `telemetry`, `features`, `seams`, `lease`, `files`, `restconf`, `transcripts` and `ssh`. They cover the code paths
+that are risky under trimming and ahead-of-time compilation: dependency injection of the client and the protocol verbs, options
 bound by the source-generated binder and validated by the source-generated validators, the driver registry, regular
 expressions, the transcript sink, health checks, the structured parser chain, the comparison and snapshot of structured
 documents, telemetry, JSON, the feature catalog, a verb of the host with its capability providers and state sources, the
@@ -433,8 +433,11 @@ over SSH only and 9 over SSH and Telnet; 12 reachable over Telnet) and reads a t
 template packs. The `embedded` step reads two embedded resources of the host (`Resources/alpha.txt` and
 `Resources/bravo.txt`, logical names `smoke-resources/<file>`) through the embedded template source. The SSH package is
 exercised on its non-network paths and up to the start of the handshake; the carrier against a real `sshd` is not part of
-the host, and neither are the workflow engine, the Durable Task layer and the template package with the TextExtract
-engine behind it.
+the host. The `restconf` step uses a credential domain of its own and reads a resource in JSON and in XML, replaces it and
+reads one that is not there, over an in-memory HTTP handler that the host passes to the exchange of the package (the package
+grants its internals to the host for this). The client code runs native; the TLS and socket handler is compiled and analysed
+but not run, because the host opens no socket for it. The workflow engine, the Durable Task layer and the template
+package with the TextExtract engine behind it are not part of the host either.
 
 The program prints deterministic text only (no port, path, time, duration or identifier), and the same lines in every
 build mode: the lines of `expected-output.txt`, which change only when a step is changed on purpose. The `features`
