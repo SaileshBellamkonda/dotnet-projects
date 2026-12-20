@@ -207,6 +207,9 @@ dotnet format                                      # per .editorconfig
 published-site address, everything else, release notes included, relatively; never link to the repository's own GitHub
 address.
 
+- **No published-site links** outside package read-mes: link the markdown file by a relative path; no file to point at,
+  no link ([Links](docs/dev/documentation.md#links)).
+
 ## Plans & task tracking
 
 - **Small change**: plan mode, one file `.claude/plans/<name>.md`; delete it once executed or moved into a successor.

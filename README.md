@@ -20,12 +20,12 @@ dotnet add package GoldBull.Workflow
 
 Add `--prerelease` to take the newest pre-release (alpha, beta or release candidate) instead of the newest stable version.
 
-[Getting started](docs/guide/getting-started.md) lists the packages of each product and shows how to build them yourself.
+[Getting started](https://saileshbellamkonda.github.io/dotnet-projects/getting-started.html) lists the packages of each product and shows how to build them yourself.
 
 ## Documentation
 
-- **Using the libraries**: the [usage guide](docs/guide/index.md), also published at <https://saileshbellamkonda.github.io/dotnet-projects/>. Start with
-  [Getting started](docs/guide/getting-started.md).
+- **Using the libraries**: the [usage guide](docs/guide/index.md), also published to [GitHub Pages](https://saileshbellamkonda.github.io/dotnet-projects/). Start with
+  [Getting started](https://saileshbellamkonda.github.io/dotnet-projects/getting-started.html).
 - **Working on the repository**: the [contributor documentation](docs/README.md#contributor-documentation) and
   [contribution guide](CONTRIBUTING.md).
 

@@ -1,7 +1,7 @@
 # GoldBull .NET Projects documentation
 
 The index of every documentation page. The usage guide is for people who use the libraries and tools, and is also
-published at <https://saileshbellamkonda.github.io/dotnet-projects/>. The contributor documentation is for work on this
+published to [GitHub Pages](https://saileshbellamkonda.github.io/dotnet-projects/). The contributor documentation is for work on this
 repository. How the two trees are organized and published: [Documentation](dev/documentation.md).
 
 ## Usage guide
