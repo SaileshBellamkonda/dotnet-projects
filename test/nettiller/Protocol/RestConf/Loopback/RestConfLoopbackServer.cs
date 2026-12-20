@@ -97,6 +97,8 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 				throw new HttpRequestException(HttpRequestError.ConnectionError, "The connection failed.");
 			case RestConfFaultKind.Status:
 				return Error(fault.Number, fault.Text ?? TagOf(fault.Number), xml);
+			case RestConfFaultKind.ErrorBody:
+				return Body(fault.Number, fault.Text!, fault.ContentType!);
 			case RestConfFaultKind.Redirect:
 				HttpResponseMessage moved = new((HttpStatusCode)fault.Number) { Content = new ByteArrayContent([]) };
 				moved.Headers.Location = new Uri(fault.Text!, UriKind.RelativeOrAbsolute);

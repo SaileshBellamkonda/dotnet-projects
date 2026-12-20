@@ -109,8 +109,6 @@ public sealed class RestConfClientReadTests
 	[Theory]
 	[InlineData(201)]
 	[InlineData(302)]
-	[InlineData(401)]
-	[InlineData(500)]
 	public async Task AnotherStatus_FailsAsAProtocolError(int status)
 	{
 		await using RestConfContractHarness harness = Harness();

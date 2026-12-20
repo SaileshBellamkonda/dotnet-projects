@@ -91,9 +91,8 @@ public sealed class RestConfClientDescribeTests
 		Fail(harness, RestConfFault.ConnectionFailure, resource);
 		_ = await Assert.ThrowsAsync<DeviceConnectionException>(() => OpenAsync(harness));
 
-		// Until a credential is sent, a refused authentication is a protocol failure that names the status.
 		Fail(harness, RestConfFault.Status(401), resource);
-		_ = await Assert.ThrowsAsync<DeviceProtocolException>(() => OpenAsync(harness));
+		_ = await Assert.ThrowsAsync<DeviceAuthenticationException>(() => OpenAsync(harness));
 	}
 
 	/// <summary>

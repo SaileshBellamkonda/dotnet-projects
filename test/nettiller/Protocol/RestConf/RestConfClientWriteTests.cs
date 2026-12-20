@@ -144,7 +144,7 @@ public sealed class RestConfClientWriteTests
 
 		DeviceConfigException failure = await Assert.ThrowsAsync<DeviceConfigException>(() => SendAsync(harness, "POST", new() { Path = LIST, Body = Json("eth0") }));
 
-		Assert.Equal("The device answered the POST with status 409.", failure.Message);
+		Assert.Equal("The device answered the POST with status 409 (data-exists).", failure.Message);
 	}
 
 	/// <summary>
@@ -160,7 +160,7 @@ public sealed class RestConfClientWriteTests
 		await using RestConfContractHarness harness = Harness();
 		harness.Server.Faults.Add(RestConfFault.Status(503));
 
-		_ = await Assert.ThrowsAsync<DeviceProtocolException>(() => SendAsync(harness, method, Request(method)));
+		_ = await Assert.ThrowsAsync<DeviceBusyException>(() => SendAsync(harness, method, Request(method)));
 
 		_ = Assert.Single(harness.Server.Received);
 	}

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Globalization;
+using System.Text;
 
 using GoldBull.NetTiller.Core.Operations;
 
@@ -101,8 +102,17 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 		IRestConfExchange exchange = TakeExchange(options, origin, context);
 		RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
 		connection.Owner = this;
+		connection.Secrets = SecretsOf(context.Credentials);
 		return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());
 	}
+
+	// What the failures of a connection mask in the texts of the device.
+	private Func<IReadOnlyList<string>, SecretMasker> SecretsOf(DeviceCredentials credentials) => request =>
+	{
+		NetTillerOptions common = services.GetRequiredService<IOptionsMonitor<NetTillerOptions>>().Get(domain ?? Microsoft.Extensions.Options.Options.DefaultName);
+		IEnumerable<ISecretsContributor> contributors = domain is null ? services.GetServices<ISecretsContributor>() : services.GetKeyedServices<ISecretsContributor>(domain);
+		return SecretMasker.ForCredentialDomain(common, [.. contributors, new CallSecrets(credentials, request)]);
+	};
 
 	// The exchange of the credential and the address. What cannot be authenticated fails here, before the device is connected.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The exchange owns the authentication once it is made; before that the finally block disposes it.")]
@@ -133,4 +143,23 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 
 	/// <summary>Disposes the exchanges that are kept; what is in use is disposed when its connection is.</summary>
 	public void Dispose() => _exchanges.Dispose();
+
+	// The secrets of one call, which the options of the domain need not hold.
+	private sealed class CallSecrets(DeviceCredentials credentials, IReadOnlyList<string> request) : ISecretsContributor
+	{
+		public IEnumerable<string?> GetSecrets()
+		{
+#pragma warning disable GBNP0003 // the endpoint members of the credentials
+			return
+			[
+				credentials.Password, credentials.PrivilegedModeSecret, credentials.PrivateKey, credentials.PrivateKeyPassphrase, credentials.Token,
+				credentials.ClientCertificatePem, credentials.ClientCertificateKeyPem, .. credentials.Additional?.Values ?? [],
+
+				// The form in which the pair travels in basic authentication (RFC 7617 section 2).
+				credentials.Username is { Length: > 0 } user && credentials.Password is { Length: > 0 } password ? Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")) : null,
+				.. request,
+			];
+#pragma warning restore GBNP0003
+		}
+	}
 }

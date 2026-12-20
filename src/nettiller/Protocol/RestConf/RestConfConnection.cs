@@ -23,6 +23,10 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 	/// <summary>Gets or sets the YANG library that was read over this connection, so that it is read once.</summary>
 	internal RestConfCapabilities? Library { get; set; }
 
+	/// <summary>Gets or sets what makes the masker of a failure: the secrets of the credential domain and of the credentials of this connection, with those of a request.</summary>
+	/// <value><see langword="null"/> for a connection that no client opened, whose error bodies are left unread.</value>
+	internal Func<IReadOnlyList<string>, SecretMasker>? Secrets { get; set; }
+
 	/// <summary>Creates the connection to a device, and asks it for its root when none is configured.</summary>
 	/// <param name="exchange">The exchange, which the connection disposes; it is disposed at once when the root is not found.</param>
 	/// <param name="origin">The scheme, host and port of the device.</param>
@@ -58,6 +62,20 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 	/// <inheritdoc cref="IRestConfExchange.SendAsync" path="/exception"/>
 	internal Task<RestConfMessage> SendAsync(HttpMethod method, string resource, IReadOnlyDictionary<string, string> headers, ReadOnlyMemory<byte> body, CancellationToken cancellationToken) =>
 		exchange.SendAsync(new() { Method = method, Address = new Uri(origin + resource), Headers = headers, Body = body }, cancellationToken);
+
+	/// <summary>Creates what masks a text that the device sent about a request. The secrets are gathered only when a text is masked.</summary>
+	/// <param name="request">The secrets of the request, or <see langword="null"/> for one without a body.</param>
+	/// <returns>The masking, or <see langword="null"/> when the connection knows no secrets.</returns>
+	internal Func<string, string>? MaskWith(Func<IReadOnlyList<string>>? request = null)
+	{
+		if (Secrets is not { } secrets)
+		{
+			return null;
+		}
+
+		Lazy<SecretMasker> masker = new(() => secrets(request?.Invoke() ?? []));
+		return text => masker.Value.Mask(text);
+	}
 
 	/// <inheritdoc/>
 	public ValueTask DisposeAsync()

@@ -9,7 +9,8 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// The device refused a YANG Patch (RFC 8072 section 2.3).
 /// </summary>
 /// <remarks>
-/// The message names at most eight error tags with the identifiers of their edits, and nothing else that the device sent.
+/// The message names at most eight error tags with the identifiers of their edits, and nothing else that the device sent. A status that says more than a refused patch, such as a busy device or a
+/// failed server, is thrown as that failure instead.
 /// </remarks>
 public sealed class RestConfPatchException : DeviceConfigException
 {

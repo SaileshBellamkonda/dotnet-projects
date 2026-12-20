@@ -120,7 +120,7 @@ public sealed class RestConfYangPatchTests
 	/// <param name="failure">The type of the failure.</param>
 	[Theory]
 	[InlineData(409, typeof(DeviceConfigException))]
-	[InlineData(500, typeof(DeviceProtocolException))]
+	[InlineData(500, typeof(NetTillerException))]
 	public async Task AnErrorWithoutAStatusDocument_FailsByItsStatus(int status, Type failure)
 	{
 		await using RestConfContractHarness harness = Harness();

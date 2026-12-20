@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Globalization;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
@@ -23,6 +22,7 @@ internal static class RestConfRootDiscovery
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the path of the root resource.</returns>
 	/// <exception cref="DeviceProtocolException">The device does not answer with a host-meta document that names one root.</exception>
+	/// <exception cref="NetTillerException">The device answers with a status that says why, such as a <see cref="DeviceAuthenticationException"/> for 401.</exception>
 	/// <inheritdoc cref="IRestConfExchange.SendAsync" path="/exception"/>
 	internal static async Task<string> DiscoverAsync(IRestConfExchange exchange, string origin, CancellationToken cancellationToken)
 	{
@@ -32,8 +32,12 @@ internal static class RestConfRootDiscovery
 
 		return answer.StatusCode == 200
 			? RestConfHostMeta.RootPath(answer.Body)
-			: throw new DeviceProtocolException(string.Create(
-				CultureInfo.InvariantCulture,
-				$"The device answered the discovery of the RESTCONF root with status {answer.StatusCode}; a redirect is not followed. Set RestConfOptions.RootPath."));
+			: throw RestConfErrorMapper.Map(
+				answer,
+				"discovery of the RESTCONF root",
+				setup: true,
+
+				// The path of the root does not help against a refused credential or a busy device.
+				advice: answer.StatusCode is 401 or 403 or 429 or 503 ? null : "; a redirect is not followed. Set RestConfOptions.RootPath.");
 	}
 }

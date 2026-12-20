@@ -53,6 +53,8 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfEditOperation: Create, Delete, Insert, Merge, Move, Replace, Remove",
 		"RestConfEditStatus: EditId, ErrorTags, Succeeded",
 		"RestConfEncoding: Json, Xml",
+		"RestConfError: AppTag, Message, Path, Tag, Type",
+		"RestConfExceptionExtensions",
 		"RestConfInsertPosition: First, Last, Before, After",
 		"RestConfModule: Name, Namespace, Revision",
 		"RestConfOptions: AllowHttp2, AuthenticationMode, DetectionModules, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, Tls, UseProxy",

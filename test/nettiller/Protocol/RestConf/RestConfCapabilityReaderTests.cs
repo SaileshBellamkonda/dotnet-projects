@@ -113,17 +113,18 @@ public sealed class RestConfCapabilityReaderTests
 	/// Verifies that a refusal that says nothing about the library fails the read, so that a busy or forbidding server is not taken for a device without one.
 	/// </summary>
 	/// <param name="status">The status.</param>
+	/// <param name="failure">The type of the failure.</param>
 	[Theory]
-	[InlineData(401)]
-	[InlineData(403)]
-	[InlineData(429)]
-	[InlineData(503)]
-	public async Task AFailureOfTheServer_FailsTheRead(int status)
+	[InlineData(401, typeof(DeviceAuthenticationException))]
+	[InlineData(403, typeof(DeviceAuthorizationException))]
+	[InlineData(429, typeof(DeviceBusyException))]
+	[InlineData(503, typeof(DeviceBusyException))]
+	public async Task AFailureOfTheServer_FailsTheRead(int status, Type failure)
 	{
 		await using RestConfContractHarness harness = Harness(LIBRARY);
 		harness.Server.Faults.Add(RestConfFault.Status(status), static request => request.RequestUri!.AbsolutePath.EndsWith(":yang-library", StringComparison.Ordinal));
 
-		_ = await Assert.ThrowsAsync<DeviceProtocolException>(() => ReadAsync(harness));
+		Assert.IsType(failure, await Assert.ThrowsAnyAsync<NetTillerException>(() => ReadAsync(harness)));
 	}
 
 	/// <summary>

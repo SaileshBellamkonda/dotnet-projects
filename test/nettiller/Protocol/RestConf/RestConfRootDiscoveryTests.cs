@@ -176,10 +176,8 @@ public sealed class RestConfRootDiscoveryTests
 	/// </summary>
 	/// <param name="status">The status.</param>
 	[Theory]
-	[InlineData(401)]
 	[InlineData(404)]
 	[InlineData(410)]
-	[InlineData(500)]
 	public async Task AnotherStatus_IsRefused(int status)
 	{
 		await using RestConfContractHarness harness = Harness();

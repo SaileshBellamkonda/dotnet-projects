@@ -19,10 +19,11 @@ internal enum RestConfFaultKind
 	ConnectionFailure,
 	HostMetaLinks,
 	HostMetaBody,
+	ErrorBody,
 }
 
 /// <summary>A fault of the loopback server. A <see cref="Status"/> fault refuses the request and changes nothing; the others damage the answer to a request that was carried out, except a connection failure.</summary>
-internal sealed record RestConfFault(RestConfFaultKind Kind, int Number = 0, string? Text = null, TimeSpan Delay = default)
+internal sealed record RestConfFault(RestConfFaultKind Kind, int Number = 0, string? Text = null, TimeSpan Delay = default, string? ContentType = null)
 {
 	public static RestConfFault MalformedBody { get; } = new(RestConfFaultKind.MalformedBody);
 
@@ -34,6 +35,10 @@ internal sealed record RestConfFault(RestConfFaultKind Kind, int Number = 0, str
 
 	/// <summary>An error status with an <c>errors</c> body; <paramref name="tag"/> replaces the usual <c>error-tag</c> of the status.</summary>
 	public static RestConfFault Status(int status, string? tag = null) => new(RestConfFaultKind.Status, status, tag);
+
+	/// <summary>Answers with a status and a body of the test instead of serving the request.</summary>
+	public static RestConfFault ErrorBody(int status, string body, string contentType = "application/yang-data+json") =>
+		new(RestConfFaultKind.ErrorBody, status, body, ContentType: contentType);
 
 	/// <summary>The right body under another status.</summary>
 	public static RestConfFault WrongStatus(int status) => new(RestConfFaultKind.WrongStatus, status);

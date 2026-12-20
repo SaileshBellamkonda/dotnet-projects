@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Globalization;
 
 using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Operations;
@@ -52,7 +51,7 @@ internal sealed partial class RestConfClient
 			200 => Response(answer, found: true, RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes)),
 			204 => Response(answer, found: true, payload: null),
 			404 => Response(answer, found: false, payload: null),
-			_ => throw new DeviceProtocolException(string.Create(CultureInfo.InvariantCulture, $"The device answered the read with status {answer.StatusCode}.")),
+			_ => throw RestConfErrorMapper.Map(answer, "read", connection.MaskWith()),
 		};
 	}
 

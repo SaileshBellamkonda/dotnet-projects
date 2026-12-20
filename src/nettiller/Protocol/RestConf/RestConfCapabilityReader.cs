@@ -191,7 +191,7 @@ internal static partial class RestConfCapabilityReader
 			// A 401 says that the caller was not accepted, which no description is to hide.
 			if (failures is null || answer.StatusCode == 401)
 			{
-				throw new DeviceProtocolException(string.Create(CultureInfo.InvariantCulture, $"The device answered the read of its capabilities with status {answer.StatusCode}."));
+				throw RestConfErrorMapper.Map(answer, "read of its capabilities", connection.MaskWith(), setup: true);
 			}
 		}
 		catch (DeviceOutputLimitExceededException) when (failures is not null)

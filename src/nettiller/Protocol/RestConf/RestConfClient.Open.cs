@@ -42,7 +42,7 @@ internal sealed partial class RestConfClient
 				cancellationToken).ConfigureAwait(false);
 			if (answer.StatusCode != 200)
 			{
-				throw new DeviceProtocolException(string.Create(CultureInfo.InvariantCulture, $"The device answered the read of the root resource with status {answer.StatusCode}."));
+				throw RestConfErrorMapper.Map(answer, "read of the root resource", connection.MaskWith(), setup: true);
 			}
 
 			answered = true;

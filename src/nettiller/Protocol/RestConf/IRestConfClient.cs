@@ -14,6 +14,14 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// A cancellation that follows the send of a write or of an operation leaves the state of the device unknown: the device may have carried the request out. A dry run sends nothing and returns a response with
 /// <see cref="RestConfResponse.StatusCode"/> 0 and only <see cref="RestConfResponse.PlannedText"/>.
 /// </para>
+/// <para>
+/// A status that is no success fails the call with the exception of Core that says what it means (RFC 8040 section 7): 401 <see cref="DeviceAuthenticationException"/>, 403
+/// <see cref="DeviceAuthorizationException"/>, 400, 404 on a write, 409, 412 and 422 <see cref="DeviceConfigException"/>, 405, 406, 415 and 501 <see cref="DeviceUnsupportedException"/>, 413, or
+/// 400 with the tag <c>too-big</c>, <see cref="DeviceOutputLimitExceededException"/>, 429, 503 or 409 with only <c>in-use</c> and <c>lock-denied</c> <see cref="DeviceBusyException"/>, another
+/// 5xx a <see cref="NetTillerException"/> of no narrower kind, and every other status, a redirect among them, <see cref="DeviceProtocolException"/>. A 4xx reports
+/// <see cref="DeviceStateImpact.None"/>. The message holds the status, the error tags and the node names of the error paths;
+/// <see cref="RestConfExceptionExtensions.GetRestConfErrors(Exception)"/> returns the errors that the device reported, with the secrets of the call masked.
+/// </para>
 /// <para>The verb <see cref="RestConfBuilderExtensions.UseRestConfProtocol(INetTillerBuilder, Action{RestConfOptions}?)"/> registers one client for its credential domain.</para>
 /// </remarks>
 public interface IRestConfClient
@@ -24,7 +32,7 @@ public interface IRestConfClient
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>
-	/// RFC 8040 section 4.3. A status 404 is an answer with <see cref="RestConfResponse.Found"/> <see langword="false"/>. Apart from 200 and 204, every other status fails the call with a <see cref="DeviceProtocolException"/>.
+	/// RFC 8040 section 4.3. A status 404 is an answer with <see cref="RestConfResponse.Found"/> <see langword="false"/>. Apart from 200 and 204, every other status fails the call as the interface describes.
 	/// The path of the root resource is <see cref="RestConfOptions.RootPath"/>, or else is asked for at <c>/.well-known/host-meta</c> when the device is connected.
 	/// </remarks>
 	Task<RestConfResponse> GetAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
@@ -43,7 +51,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.5. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
+	/// <remarks>RFC 8040 section 4.5. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. Another status fails the call as the interface describes. The request is sent once.</remarks>
 	Task<RestConfResponse> PutAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Creates or replaces a data resource, over a held lease.</summary>
@@ -60,7 +68,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.6.1. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
+	/// <remarks>RFC 8040 section 4.6.1. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. Another status fails the call as the interface describes. The request is sent once.</remarks>
 	Task<RestConfResponse> PatchAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Merges data into a data resource, over a held lease.</summary>
@@ -78,7 +86,7 @@ public interface IRestConfClient
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>
-	/// Every 2xx status is a success, unless its <c>yang-patch-status</c> names errors. A status with errors fails with a <see cref="RestConfPatchException"/>; an HTTP error without a status fails as the other writes do. The request holds from 1 to 64 edits with unique identifiers, and is sent once. A 4xx status with errors reports <see cref="DeviceStateImpact.None"/>, which rests on the device applying a patch atomically (RFC 8072 section 3).
+	/// Every 2xx status is a success, unless its <c>yang-patch-status</c> names errors. A status with errors fails with a <see cref="RestConfPatchException"/>; an HTTP error without a status fails as the other writes do. A status with errors also fails as its HTTP status says when that is not a refused configuration, such as a busy device or a 5xx. The request holds from 1 to 64 edits with unique identifiers, and is sent once. A 4xx status with errors reports <see cref="DeviceStateImpact.None"/>, which rests on the device applying a patch atomically (RFC 8072 section 3).
 	/// </remarks>
 	Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
@@ -96,7 +104,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.4.1. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
+	/// <remarks>RFC 8040 section 4.4.1. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. Another status fails the call as the interface describes. The request is sent once.</remarks>
 	Task<RestConfResponse> PostAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Creates a child resource, over a held lease.</summary>
@@ -114,7 +122,7 @@ public interface IRestConfClient
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>
-	/// RFC 8040 sections 3.6 and 4.4.2. The body is the input of the operation as the specification wraps it: <c>module:input</c> in JSON, <c>input</c> in XML. Every 2xx status is a success; an output that cannot be read fails the call. The request is sent once.
+	/// RFC 8040 sections 3.6 and 4.4.2. The body is the input of the operation as the specification wraps it: <c>module:input</c> in JSON, <c>input</c> in XML. Every 2xx status is a success; an output that cannot be read fails the call, and another status fails it as the interface describes. The request is sent once.
 	/// </remarks>
 	Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
@@ -132,7 +140,7 @@ public interface IRestConfClient
 	/// <param name="request">What to ask for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 8040 section 4.7. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
+	/// <remarks>RFC 8040 section 4.7. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. Another status fails the call as the interface describes. The request is sent once.</remarks>
 	Task<RestConfResponse> DeleteAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Deletes a data resource, over a held lease.</summary>

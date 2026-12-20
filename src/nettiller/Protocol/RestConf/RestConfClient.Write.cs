@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Globalization;
-
 using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Operations;
 
@@ -72,7 +70,7 @@ internal sealed partial class RestConfClient
 			connection => Resource(connection, request, method),
 			Headers(request, payload?.Encoding ?? request.Encoding ?? options.PreferredEncoding, payload),
 			body,
-			answer => Changed(method.Method, answer, options),
+			(answer, mask) => Changed(method.Method, answer, options, mask),
 			cancellationToken).ConfigureAwait(false);
 	}
 
@@ -85,7 +83,7 @@ internal sealed partial class RestConfClient
 		Func<RestConfConnection, string> resource,
 		IReadOnlyDictionary<string, string> headers,
 		ReadOnlyMemory<byte> body,
-		Func<RestConfMessage, RestConfResponse> answered,
+		Func<RestConfMessage, Func<string, string>?, RestConfResponse> answered,
 		CancellationToken cancellationToken)
 	{
 		DeviceOperationOutcome<RestConfResponse> outcome = await RunAsync(
@@ -103,7 +101,8 @@ internal sealed partial class RestConfClient
 					scope.NoteWriteSent();
 				}
 
-				return answered(await connection.SendAsync(method, path, headers, body, token).ConfigureAwait(false));
+				RestConfMessage answer = await connection.SendAsync(method, path, headers, body, token).ConfigureAwait(false);
+				return answered(answer, connection.MaskWith(() => RestConfRequestSecrets.Of(body, headers.GetValueOrDefault("Content-Type"), Redactor)));
 			},
 			cancellationToken).ConfigureAwait(false);
 
@@ -111,11 +110,11 @@ internal sealed partial class RestConfClient
 	}
 
 	// RFC 9110 section 15.3: a 2xx says that the request was carried out, so a write is done whichever 2xx it is and whatever its body holds.
-	private static RestConfResponse Changed(string what, RestConfMessage answer, RestConfOptions options)
+	private static RestConfResponse Changed(string what, RestConfMessage answer, RestConfOptions options, Func<string, string>? mask)
 	{
 		if (answer.StatusCode is < 200 or >= 300)
 		{
-			throw Refusal(what, answer.StatusCode);
+			throw RestConfErrorMapper.Map(answer, what, mask);
 		}
 
 		RestConfPayload? payload = null;
@@ -136,11 +135,4 @@ internal sealed partial class RestConfClient
 
 	private static RestConfPayload Payload(RestConfMessage answer, RestConfOptions options) =>
 		RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes);
-
-	// 409 and 412 are the device refusing the write.
-	private static NetTillerException Refusal(string what, int status)
-	{
-		string message = string.Create(CultureInfo.InvariantCulture, $"The device answered the {what} with status {status}.");
-		return status is 409 or 412 ? new DeviceConfigException(message) : new DeviceProtocolException(message);
-	}
 }

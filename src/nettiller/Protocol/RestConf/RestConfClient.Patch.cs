@@ -46,7 +46,7 @@ internal sealed partial class RestConfClient
 			connection => Resource(connection, copy, HttpMethod.Patch),
 			headers,
 			body,
-			answer => Patched(answer, options, ids),
+			(answer, mask) => Patched(answer, options, ids, mask),
 			cancellationToken).ConfigureAwait(false);
 	}
 
@@ -80,16 +80,16 @@ internal sealed partial class RestConfClient
 			connection => $"{connection.RootPath.TrimEnd('/')}/operations/{request.Path}",
 			Headers(request, request.Body?.Encoding ?? request.Encoding ?? options.PreferredEncoding, request.Body),
 			body,
-			answer => Invoked(answer, options),
+			(answer, mask) => Invoked(answer, options, mask),
 			cancellationToken).ConfigureAwait(false);
 	}
 
 	// The output is the point of an operation, so one that cannot be read fails the call, with a device that may have changed.
-	private static RestConfResponse Invoked(RestConfMessage answer, RestConfOptions options)
+	private static RestConfResponse Invoked(RestConfMessage answer, RestConfOptions options, Func<string, string>? mask)
 	{
 		if (answer.StatusCode is < 200 or >= 300)
 		{
-			throw Refusal("operation", answer.StatusCode);
+			throw RestConfErrorMapper.Map(answer, "operation", mask);
 		}
 
 		return answer.BodyFailure is { } failure
@@ -120,7 +120,7 @@ internal sealed partial class RestConfClient
 	}
 
 	// RFC 8072 sections 2.3, 2.6 and 2.7: an error is a status, or else only its HTTP status. A 2xx without a status that can be read is a patch that was applied.
-	private static RestConfResponse Patched(RestConfMessage answer, RestConfOptions options, string[] editIds)
+	private static RestConfResponse Patched(RestConfMessage answer, RestConfOptions options, string[] editIds, Func<string, string>? mask)
 	{
 		bool success = answer.StatusCode is >= 200 and < 300;
 		RestConfPayload? payload = null;
@@ -140,7 +140,7 @@ internal sealed partial class RestConfClient
 
 		if (status is null)
 		{
-			return success ? Response(answer, found: true, payload) : throw Refusal("YANG Patch", answer.StatusCode);
+			return success ? Response(answer, found: true, payload) : throw RestConfErrorMapper.Map(answer, "YANG Patch", mask);
 		}
 
 		if (status.Ok && success)
@@ -150,13 +150,24 @@ internal sealed partial class RestConfClient
 
 		if (status.Ok)
 		{
-			throw Refusal("YANG Patch", answer.StatusCode);
+			throw RestConfErrorMapper.Map(answer, "YANG Patch", mask);
+		}
+
+		// A status that stands for more than a refused patch, such as a busy device or a failed server, is that failure; the tags of the status tell them apart.
+		if (!success)
+		{
+			IEnumerable<string> tags = status.GlobalTags.Concat(status.Edits.Where(static edit => !edit.Succeeded).SelectMany(static edit => edit.ErrorTags));
+			NetTillerException failure = RestConfErrorMapper.Map(answer, "YANG Patch", mask, statusTags: tags);
+			if (failure is not DeviceConfigException)
+			{
+				throw failure;
+			}
 		}
 
 		IEnumerable<string> failures = status.GlobalTags
 			.Concat(status.Edits.Where(static edit => !edit.Succeeded).Select(static edit => $"{edit.EditId} ({string.Join(", ", edit.ErrorTags)})"));
 
-		// RFC 8072 section 3: a patch that fails applies nothing. A server error proves less.
+		// RFC 8072 section 3: a patch that fails applies nothing. A status in a success proves less.
 		throw new RestConfPatchException($"The device refused the YANG Patch: {string.Join("; ", failures.Take(8))}.")
 		{
 			EditStatuses = status.Edits,

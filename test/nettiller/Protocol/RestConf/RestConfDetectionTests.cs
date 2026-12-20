@@ -97,7 +97,7 @@ public sealed class RestConfDetectionTests
 	/// </summary>
 	/// <param name="status">The status that the device answers for the library.</param>
 	[Theory]
-	[InlineData(401)]
+	[InlineData(403)]
 	[InlineData(404)]
 	[InlineData(503)]
 	public async Task ALibraryThatCannotBeRead_GivesAnUnknownResult(int status)

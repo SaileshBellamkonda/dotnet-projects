@@ -128,7 +128,7 @@ public sealed class RestConfOperationInvokeTests
 		await using RestConfContractHarness harness = Harness();
 		harness.Server.Faults.Add(RestConfFault.Status(503));
 
-		DeviceProtocolException failure = await Assert.ThrowsAsync<DeviceProtocolException>(() => InvokeAsync(harness, new() { Path = "ex:reboot" }));
+		DeviceBusyException failure = await Assert.ThrowsAsync<DeviceBusyException>(() => InvokeAsync(harness, new() { Path = "ex:reboot" }));
 
 		Assert.Equal(DeviceStateImpact.Unknown, failure.DeviceStateImpact);
 		_ = Assert.Single(harness.Server.Received);

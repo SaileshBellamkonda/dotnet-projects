@@ -167,6 +167,11 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 				// The device applied the change; only what it said about it is lost.
 				return new() { StatusCode = status, Headers = headers, BodyFailure = ex as DeviceOutputLimitExceededException ?? Failure(ex, deadline) };
 			}
+			catch (Exception ex) when (IsDecidedBy(status, ex) && !cancellationToken.IsCancellationRequested)
+			{
+				// The status says what failed; only what the device said about it is lost.
+				return new() { StatusCode = status, Headers = headers };
+			}
 		}
 		catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException)
 		{
@@ -178,12 +183,22 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	// A 2xx answer to a method that changes the device.
 	private static bool IsApplied(HttpMethod method, int status) => status is >= 200 and < 300 && method != HttpMethod.Get && method != HttpMethod.Head;
 
+	// An error status says enough without a body over the limit. A refused credential has to count, however the answer ends.
+	private static bool IsDecidedBy(int status, Exception failure) => failure is DeviceOutputLimitExceededException
+		? status >= 300
+		: status is 401 or 403 && failure is OperationCanceledException or HttpRequestException or IOException;
+
 	// Nothing left the client only when no connection was ever ready for a request; an error alone does not prove it, since a reset of a used connection can report the same one.
 	// The cause is not kept: the texts of the framework quote what the peer sent.
 	private NetTillerException Failure(Exception failure, CancellationTokenSource deadline)
 	{
 		if (deadline.IsCancellationRequested)
 		{
+			if (_watched && !_established)
+			{
+				return new DeviceConnectTimeoutException(TIMED_OUT) { DeviceStateImpact = DeviceStateImpact.None };
+			}
+
 			return new DeviceReadTimeoutException(TIMED_OUT);
 		}
 
