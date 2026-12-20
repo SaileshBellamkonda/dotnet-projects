@@ -15,8 +15,7 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The endpoint request comes from the client of the package, so a scenario fails for the client while the client is a stub. The exchange of the package is not there yet; the requests of the client are routed to
-/// <see cref="RestConfLoopbackServer.CreateHandler"/> when it is.
+/// The endpoint request comes from the client of the package, whose exchange sends to <see cref="RestConfLoopbackServer.CreateHandler"/>. The work of the scenarios reads and replaces one data resource over the connection.
 /// </para>
 /// <para>
 /// RESTCONF keeps no connection state and the package does not reuse leases, so the harness claims neither lease loss nor reuse. The test project references neither the resilience package, the policy engine nor the deny lists,
@@ -37,8 +36,11 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 
 	private readonly DeviceCredentials _credentials = new("netops", "restconf-canary-password");
 
-	internal RestConfContractHarness()
+	private readonly Action<RestConfOptions>? _options;
+
+	internal RestConfContractHarness(Action<RestConfOptions>? options = null)
 	{
+		_options = options;
 		_leases = new SwitchableLeaseCoordinator(InProcessLeases());
 		Sinks = new RecordingSinks(_meters);
 
@@ -50,6 +52,10 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		RunnerWithoutApprovalHook = Build(approvalHook: false).GetRequiredService<IDeviceOperationRunner>();
 		RunnerWithRedactedOutput = Build(static options => options.RedactCommandOutput = true).GetRequiredService<IDeviceOperationRunner>();
 	}
+
+	internal RestConfClient Client => _client;
+
+	internal RestConfLoopbackServer Server => _server;
 
 	public EndpointContractCapabilities Capabilities { get; } = new() { CanLoseLeases = false, SupportsReuse = false };
 
@@ -85,12 +91,29 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		Writes = [new() { Kind = WriteKind.Operation, Text = "restconf post /operations/example-ops:reboot" }],
 	};
 
-	// Not reached while the request cannot be created.
-	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> ReadWork { get; } = static (_, _) => throw new NotImplementedException();
+	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> ReadWork { get; } = static async (scope, cancellationToken) =>
+	{
+		RestConfConnection connection = scope.Connection<RestConfConnection>();
+		RestConfMessage answer = await connection.SendAsync(HttpMethod.Get, Interfaces(connection), RestConfMessage.HeadersOf(), ReadOnlyMemory<byte>.Empty, cancellationToken);
+		return $"{answer.StatusCode}";
+	};
 
-	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> WriteWork { get; } = static (_, _) => throw new NotImplementedException();
+	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> WriteWork { get; } = static async (scope, cancellationToken) =>
+	{
+		RestConfConnection connection = scope.Connection<RestConfConnection>();
+		scope.NoteWriteSent();
+		RestConfMessage answer = await connection.SendAsync(
+			HttpMethod.Put,
+			Interfaces(connection),
+			RestConfMessage.HeadersOf(("Content-Type", "application/yang-data+json")),
+			"""{"ietf-interfaces:interfaces":{}}"""u8.ToArray(),
+			cancellationToken);
+		return $"{answer.StatusCode}";
+	};
 
-	public DeviceEndpointRequest NewRequest(string host) => _client.CreateEndpointRequest(new DeviceTarget(host) { Credentials = _credentials, DeviceKey = host });
+	internal DeviceTarget Target(string host) => new(host) { Credentials = _credentials, DeviceKey = host };
+
+	public DeviceEndpointRequest NewRequest(string host) => _client.CreateEndpointRequest(Target(host));
 
 	public ValueTask LoseLeasesAsync() => throw new NotSupportedException("The harness cannot cut a lease.");
 
@@ -106,6 +129,8 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		Sinks.Dispose();
 		_meters.Dispose();
 	}
+
+	private static string Interfaces(RestConfConnection connection) => RestConfResourcePath.Under(connection.RootPath, datastore: null, "ietf-interfaces:interfaces");
 
 	// The in-process coordinator of a container of its own, which all runners of the harness then share.
 	private IDeviceLeaseCoordinator InProcessLeases()
@@ -123,6 +148,7 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 	{
 		ServiceCollection services = new();
 		_ = services.AddSingleton<IMeterFactory>(_meters);
+		_ = services.AddSingleton<RestConfExchangeFactory>((options, time) => new RestConfHttpExchange(_server.CreateHandler(), options, time));
 		_ = services.AddSingleton<IDeviceLeaseCoordinator>(_leases);
 		_ = services.AddSingleton(Sinks.Audit);
 		_ = services.AddSingleton(Sinks.Policy);
@@ -140,7 +166,14 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 			options.DeviceType = "generic";
 			options.SessionAcquireTimeout = TimeSpan.FromMilliseconds(200);
 			configure?.Invoke(options);
-		}).UseRestConfProtocol(static options => options.RootPath = "/restconf");
+		}).UseRestConfProtocol(options =>
+		{
+			options.RootPath = "/restconf";
+			_options?.Invoke(options);
+		});
+
+		// The scenarios hold the one slot of a pool.
+		_ = services.Configure<EndpointPoolOptions>(static pools => pools.Capacity[RestConfOptions.PROTOCOL_KEY] = 1);
 
 		ServiceProvider provider = services.BuildServiceProvider();
 		_providers.Add(provider);

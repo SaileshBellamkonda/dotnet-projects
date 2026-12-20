@@ -3,15 +3,22 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.NetTiller.Core.Operations;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
-/// <summary>The client of a credential domain.</summary>
-/// <remarks>No member is implemented yet.</remarks>
-internal sealed class RestConfClient : IRestConfClient
-{
-	/// <inheritdoc/>
-	public Task<RestConfResponse> GetAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+/// <summary>Creates the exchange of one connection; a registration of this delegate replaces the HTTPS exchange, as a test server does.</summary>
+/// <param name="options">The options of the credential domain.</param>
+/// <param name="time">The clock of the deadlines.</param>
+/// <returns>The exchange.</returns>
+internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions options, TimeProvider time);
 
+/// <summary>The client of a credential domain.</summary>
+/// <remarks>Only <see cref="GetAsync"/> is implemented yet.</remarks>
+/// <param name="services">The services of the host.</param>
+/// <param name="domain">The name of the credential domain, or <see langword="null"/> for the default one.</param>
+internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient
+{
 	/// <inheritdoc/>
 	public Task<RestConfResponse> PutAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
@@ -45,7 +52,40 @@ internal sealed class RestConfClient : IRestConfClient
 	/// <summary>Creates the endpoint request of a call to a device: the descriptor of the protocol and the step that connects.</summary>
 	/// <param name="target">The device.</param>
 	/// <returns>The request that the operation runner takes.</returns>
-	[SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "A stub: the request will use the options of the client's credential domain.")]
-	[SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "A stub.")]
-	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target) => throw new NotImplementedException();
+	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+		return new() { Target = target, Descriptor = RestConfDescriptor.Instance, Connect = ConnectAsync };
+	}
+
+	private RestConfOptions Options => services.GetRequiredService<IOptionsMonitor<RestConfOptions>>().Get(domain ?? Microsoft.Extensions.Options.Options.DefaultName);
+
+	private IDeviceOperationRunner Runner => domain is null ? services.GetRequiredService<IDeviceOperationRunner>() : services.GetRequiredKeyedService<IDeviceOperationRunner>(domain);
+
+	// The redactor that the runner picks for the protocol.
+	private IPayloadRedactor Redactor => services.GetServices<IPayloadRedactor>().FirstOrDefault(redactor => redactor.Handles(RestConfOptions.PROTOCOL_KEY))
+		?? (domain is null ? services.GetRequiredService<NameBasedPayloadRedactor>() : services.GetRequiredKeyedService<NameBasedPayloadRedactor>(domain));
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection owns the exchange, and the endpoint lease disposes the connection.")]
+	private ValueTask<DeviceEndpointConnection> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		RestConfOptions options = Options;
+		if (options.RootPath is not { } rootPath)
+		{
+			throw new DeviceProtocolException("RestConfOptions.RootPath is not set, and the root of the device is not discovered yet.");
+		}
+
+		// A host that is not a name or an address could change what the request addresses.
+		if (Uri.CheckHostName(context.Endpoint.Host) == UriHostNameType.Unknown)
+		{
+			throw new DeviceConnectionException("The host of the device is not a host name or an address.");
+		}
+
+		string origin = new UriBuilder(Uri.UriSchemeHttps, context.Endpoint.Host, context.Endpoint.Port).Uri.GetLeftPart(UriPartial.Authority);
+		IRestConfExchange exchange = services.GetService<RestConfExchangeFactory>() is { } factory
+			? factory(options, context.TimeProvider)
+			: new RestConfHttpExchange(options, context.TimeProvider);
+		return ValueTask.FromResult(new DeviceEndpointConnection(new RestConfConnection(exchange, origin, rootPath), new DeviceEndpointInfo()));
+	}
 }

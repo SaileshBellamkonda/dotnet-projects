@@ -188,11 +188,10 @@ public sealed class RestConfClientSurfaceTests
 	}
 
 	/// <summary>
-	/// Once implemented: a path with a dot segment is refused before anything is sent (a path is data, RFC 8040 section 3.5.3 encodes it segment by segment).
+	/// A path with a dot segment is refused before anything is sent (a path is data, RFC 8040 section 3.5.3 encodes it segment by segment).
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task GetAsync_WithADotSegmentInThePath_IsRefused() =>
 		await Assert.ThrowsAsync<ArgumentException>(() => CallAsync((client, token) => client.GetAsync(_target, new() { Path = "a:b/../c" }, token)));
 
