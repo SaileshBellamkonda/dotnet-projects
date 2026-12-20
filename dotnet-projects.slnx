@@ -123,6 +123,8 @@
   </Folder>
   <Folder Name="/src/nettiller/Protocol/RestConf/">
     <Project Path="src/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.csproj" />
+    <Project Path="src/nettiller/Protocol/RestConf/Workflow/Abstractions/NetTiller.Protocol.RestConf.Workflow.Abstractions.csproj" />
+    <Project Path="src/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.csproj" />
   </Folder>
   <Folder Name="/src/nettiller/Templates/">
     <Project Path="src/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.csproj" />
@@ -292,6 +294,7 @@
   </Folder>
   <Folder Name="/test/nettiller/Protocol/RestConf/">
     <Project Path="test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj" />
+    <Project Path="test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Samples/">
     <Project Path="test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj" />

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.RestConf.Workflow.Steps.Tests
+	Tests of the workflow satellite of the RESTCONF pack, run the way a host that adds the satellite runs it: the steps through the container and the worker builder that the verb registers them with, the name policy, the shape of the contracts
+	and the project closure of the satellite.
+	The project references the satellite and the shared test library only, and neither the satellite nor the projects behind its facade grant it an InternalsVisibleTo: it sees what a host sees.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Protocol\RestConf\Workflow\Steps\NetTiller.Protocol.RestConf.Workflow.Steps.csproj" />
+		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
+		<ProjectReference Include="..\..\..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+</Project>
