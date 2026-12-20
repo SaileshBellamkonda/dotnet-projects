@@ -73,6 +73,9 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 
 	private RestConfOptions Options => services.GetRequiredService<IOptionsMonitor<RestConfOptions>>().Get(domain ?? Microsoft.Extensions.Options.Options.DefaultName);
 
+	// The lists whose key values are secret: those whose name the payload redaction of the domain lists.
+	private RestConfSecretLists Lists => new(services.GetRequiredService<IOptionsMonitor<PayloadRedactionOptions>>().Get(domain ?? Microsoft.Extensions.Options.Options.DefaultName).RedactedNames);
+
 	private IDeviceOperationRunner Runner => domain is null ? services.GetRequiredService<IDeviceOperationRunner>() : services.GetRequiredKeyedService<IDeviceOperationRunner>(domain);
 
 	// The redactor that the runner picks for the protocol.

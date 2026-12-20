@@ -34,12 +34,19 @@ internal static class RestConfRequestSecrets
 	/// <param name="body">The body as it is sent.</param>
 	/// <param name="contentType">The <c>Content-Type</c> of the request.</param>
 	/// <param name="redactor">The redactor of the protocol.</param>
+	/// <param name="pathSecrets">The key values of the secret lists that the request names, which a device can echo as well, or <see langword="null"/> for none.</param>
 	/// <returns>The values; every value of the body when the redactor withholds it or returns what cannot be compared; <see langword="null"/> when there are more than the bounds allow.</returns>
-	internal static IReadOnlyList<string>? Of(ReadOnlyMemory<byte> body, string? contentType, IPayloadRedactor redactor)
+	internal static IReadOnlyList<string>? Of(ReadOnlyMemory<byte> body, string? contentType, IPayloadRedactor redactor, IReadOnlyList<string>? pathSecrets = null)
 	{
+		Found secrets = new();
+		foreach (string value in pathSecrets ?? [])
+		{
+			secrets.Add(value);
+		}
+
 		if (body.IsEmpty)
 		{
-			return [];
+			return secrets.Over ? null : secrets.Values;
 		}
 
 		string content = Encoding.UTF8.GetString(body.Span);
@@ -53,7 +60,6 @@ internal static class RestConfRequestSecrets
 			return null;
 		}
 
-		Found secrets = new();
 		try
 		{
 			if (xml)

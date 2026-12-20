@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Read the errors of a failed call with <see cref="RestConfExceptionExtensions.GetRestConfErrors(Exception)"/>. The texts are those of the device, with the secrets of the call masked
+/// Read the errors of a failed call with <see cref="RestConfExceptionExtensions.GetRestConfErrors(Exception)"/>. The texts are those of the device, with the secrets of the call and the key values of secret lists masked
 /// and the length bounded. A device can name data in them, so treat them as data of the device.
 /// </para>
 /// </remarks>

@@ -102,7 +102,7 @@ public sealed class RestConfProtocolVerbTests
 		Assert.Equal(4, descriptor.DefaultCapacity);
 		Assert.False(descriptor.RequiresUsername);
 		Assert.Equal(TransportSecretKinds.Token | TransportSecretKinds.ClientCertificate | TransportSecretKinds.Password, descriptor.AcceptedSecrets);
-		Assert.False(descriptor.PayloadRedaction);
+		Assert.True(descriptor.PayloadRedaction);
 		Assert.True(descriptor.SupportsDeviceDetection);
 	}
 

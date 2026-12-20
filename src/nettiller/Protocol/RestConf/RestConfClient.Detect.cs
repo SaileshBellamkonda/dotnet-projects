@@ -48,9 +48,12 @@ internal sealed partial class RestConfClient
 			DeviceOperationOutcome<DeviceTypeDetectionResult> outcome = await Runner.RunAsync(
 				request,
 				RestConfOperations.Detect(),
-				(scope, token) => ReadAsync(async () => RestConfDetectionTable.Match(
-					(await RestConfCapabilityReader.ReadLibraryAsync(scope.Connection<RestConfConnection>(), options, token).ConfigureAwait(false)).Modules,
-					options.DetectionModules)),
+				(scope, token) => ReadAsync(async () =>
+				{
+					RestConfConnection connection = scope.Connection<RestConfConnection>();
+					RestConfCapabilities library = await RestConfCapabilityReader.ReadLibraryAsync(connection, options, token, recorder: RecorderOf(scope, connection, Lists, [])).ConfigureAwait(false);
+					return RestConfDetectionTable.Match(library.Modules, options.DetectionModules);
+				}),
 				cancellationToken).ConfigureAwait(false);
 			DeviceTypeDetectionResult result = outcome.Value!;
 			if (result.BestMatch is null)

@@ -220,6 +220,83 @@ public sealed class RestConfEndpointContractTests : EndpointContractTests
 		Assert.NotNull(health.LastFailure);
 	}
 
+	/// <inheritdoc/>
+	public override async Task Transcript_RecordsRpcKindSchema2_WithCorrelation_AndRedactedBodies()
+	{
+		await base.Transcript_RecordsRpcKindSchema2_WithCorrelation_AndRedactedBodies();
+		await using RestConfContractHarness harness = new();
+
+		// The messages are those that the client wrote for its own calls, not a payload that a scenario hands to the transcript.
+		_ = await PutAsync(harness, content: """{"ietf-interfaces:interfaces":{"password":"canary-transcript-leaf","name":"kept-name"}}""");
+
+		TranscriptSessionInfo session = Assert.Single(harness.Sinks.TranscriptSessions);
+		TranscriptEntry[] entries = [.. harness.Sinks.TranscriptEntries.Where(static entry => entry.Direction is TranscriptDirection.Write or TranscriptDirection.Read)];
+		Assert.Equal(TranscriptKind.Rpc, session.Kind);
+		Assert.Equal(2, entries.Length);
+		Assert.All(entries, entry => Assert.Equal(("restconf.put", entries[0].Correlation), (entry.Operation, entry.Correlation)));
+		Assert.False(string.IsNullOrEmpty(entries[0].Correlation));
+		Assert.Contains("kept-name", entries[0].Text, StringComparison.Ordinal);
+		Assert.Contains(SecretMasker.MASK, entries[0].Text, StringComparison.Ordinal);
+		Assert.All(harness.Sinks.TranscriptEntries, static entry => Assert.DoesNotContain("canary-transcript-leaf", entry.Text, StringComparison.Ordinal));
+
+		// The entries as a file sink stores them and a reader gives them back: typed messages, in the second schema.
+		DirectoryInfo directory = Directory.CreateTempSubdirectory("restconf-contract-");
+		try
+		{
+			FileSessionTranscriptSink files = new(new SessionTranscriptFileOptions { Directory = directory.FullName });
+			ISessionTranscript transcript = await files.OpenAsync(session, Token);
+			await using (transcript)
+			{
+				foreach (TranscriptEntry entry in entries)
+				{
+					await transcript.AppendAsync(entry, Token);
+				}
+			}
+
+			SessionRecording recording = await TranscriptReader.ReadSessionAsync(directory.FullName, session.SessionId, Token);
+			string header = (await File.ReadAllTextAsync(directory.GetFiles()[0].FullName, Token)).Split('\n')[0];
+			Assert.Contains(TranscriptReader.SCHEMA_V2, header, StringComparison.Ordinal);
+			Assert.Equal(entries.Select(static entry => (entry.Direction, entry.Text, entry.Correlation, entry.Operation)), recording.Entries.Select(static entry => (entry.Direction, entry.Text, entry.Correlation, entry.Operation)));
+		}
+		finally
+		{
+			directory.Delete(recursive: true);
+		}
+	}
+
+	/// <inheritdoc/>
+	public override async Task Transcript_WithoutRedaction_RecordsEnvelopeOnly()
+	{
+		await base.Transcript_WithoutRedaction_RecordsEnvelopeOnly();
+		await using RestConfContractHarness harness = new();
+
+		// The read of the client, run for an endpoint whose descriptor says that the payloads are not redacted: the operation runner then keeps the length of each message and nothing else.
+		(DeviceOperationSpec spec, Func<DeviceOperationScope, CancellationToken, ValueTask<RestConfResponse>> work) = harness.Client.PrepareGet(new() { Path = DATA_PATH });
+		DeviceEndpointRequest request = harness.Client.CreateEndpointRequest(harness.Target(HOST));
+		DeviceEndpointDescriptor own = request.Descriptor;
+		DeviceEndpointDescriptor plain = new()
+		{
+			Key = own.Key,
+			DefaultPort = own.DefaultPort,
+			Carrier = own.Carrier,
+			NetworkTransport = own.NetworkTransport,
+			AcceptedSecrets = own.AcceptedSecrets,
+			DefaultCapacity = own.DefaultCapacity,
+			GuardEveryOperation = own.GuardEveryOperation,
+			SupportsDeviceDetection = own.SupportsDeviceDetection,
+			PayloadRedaction = false,
+		};
+
+		_ = await harness.ClientRunner.RunAsync(request with { Descriptor = plain }, spec, work, Token);
+
+		TranscriptEntry[] entries = [.. harness.Sinks.TranscriptEntries.Where(static entry => entry.Direction is TranscriptDirection.Write or TranscriptDirection.Read)];
+		Assert.Equal(2, entries.Length);
+		string asked = $"GET /restconf/data/{DATA_PATH}\nAccept: application/yang-data+json, application/yang-data+xml;q=0.9";
+		Assert.Equal(OperationPayload.Withheld(Encoding.UTF8.GetByteCount(asked)).Content, entries[0].Text);
+		Assert.Matches(@"^\[payload withheld: \d+ bytes\]$", entries[1].Text);
+		Assert.All(entries, entry => Assert.Equal(("restconf.get", entries[0].Correlation), (entry.Operation, entry.Correlation)));
+	}
+
 	private static Task<RestConfResponse> GetAsync(RestConfContractHarness harness, DeviceTarget? target = null) =>
 		harness.Client.GetAsync(target ?? harness.Target(HOST), new() { Path = DATA_PATH }, Token);
 

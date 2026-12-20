@@ -47,14 +47,15 @@ internal sealed partial class RestConfClient
 		Destination destination,
 		RestConfRequest request,
 		HttpMethod method,
-		Func<RestConfRequest, RestConfOptions, IPayloadRedactor, DeviceOperationSpec> describe,
+		Func<RestConfRequest, RestConfOptions, IPayloadRedactor, RestConfSecretLists, DeviceOperationSpec> describe,
 		CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 		request = WithHintedEncoding(destination, request);
 
 		RestConfOptions options = Options;
-		DeviceOperationSpec spec = describe(request, options, Redactor);
+		RestConfSecretLists lists = Lists;
+		DeviceOperationSpec spec = describe(request, options, Redactor, lists);
 
 		// A body that the device could not read is refused before anything is connected.
 		RestConfPayload? payload = method == HttpMethod.Delete
@@ -71,6 +72,8 @@ internal sealed partial class RestConfClient
 			Headers(request, payload?.Encoding ?? request.Encoding ?? options.PreferredEncoding, payload),
 			body,
 			(answer, mask) => Changed(method.Method, answer, options, mask),
+			lists,
+			PathSecrets(lists, request),
 			cancellationToken).ConfigureAwait(false);
 	}
 
@@ -84,6 +87,8 @@ internal sealed partial class RestConfClient
 		IReadOnlyDictionary<string, string> headers,
 		ReadOnlyMemory<byte> body,
 		Func<RestConfMessage, Func<string, string?>?, RestConfResponse> answered,
+		RestConfSecretLists lists,
+		IReadOnlyList<string> pathSecrets,
 		CancellationToken cancellationToken)
 	{
 		DeviceOperationOutcome<RestConfResponse> outcome = await RunAsync(
@@ -92,8 +97,9 @@ internal sealed partial class RestConfClient
 			async (scope, token) =>
 			{
 				RestConfConnection connection = scope.Connection<RestConfConnection>();
+				RestConfTranscriptRecorder recorder = RecorderOf(scope, connection, lists, pathSecrets);
 				string path = resource(connection);
-				await RequireDatastoreAsync(connection, datastore, Options, token).ConfigureAwait(false);
+				await RequireDatastoreAsync(connection, datastore, Options, recorder, token).ConfigureAwait(false);
 
 				// The point of no return: what fails from here on may have changed the device.
 				if (spec.Access != DeviceOperationAccess.Read)
@@ -101,8 +107,8 @@ internal sealed partial class RestConfClient
 					scope.NoteWriteSent();
 				}
 
-				RestConfMessage answer = await connection.SendAsync(method, path, headers, body, token).ConfigureAwait(false);
-				return answered(answer, connection.MaskWith(() => RestConfRequestSecrets.Of(body, headers.GetValueOrDefault("Content-Type"), Redactor)));
+				RestConfMessage answer = await connection.SendAsync(method, path, headers, body, token, recorder).ConfigureAwait(false);
+				return answered(answer, connection.MaskWith(() => recorder.RequestSecrets(body, headers.GetValueOrDefault("Content-Type"))));
 			},
 			cancellationToken).ConfigureAwait(false);
 

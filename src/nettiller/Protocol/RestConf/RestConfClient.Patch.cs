@@ -31,7 +31,8 @@ internal sealed partial class RestConfClient
 		// The list belongs to the caller: what the policy judges is what is sent.
 		RestConfRequest copy = WithHintedEncoding(destination, request with { Edits = [.. request.Edits ?? []] });
 		RestConfOptions options = Options;
-		DeviceOperationSpec spec = RestConfOperations.Edits(copy, options, Redactor);
+		RestConfSecretLists lists = Lists;
+		DeviceOperationSpec spec = RestConfOperations.Edits(copy, options, Redactor, lists);
 		RestConfEncoding encoding = copy.Encoding ?? copy.Edits.Select(static edit => edit.Value).FirstOrDefault(static value => value is not null)?.Encoding ?? options.PreferredEncoding;
 		ReadOnlyMemory<byte> body = RestConfYangPatch.Build(copy.PatchId ?? PATCH_ID, copy.Comment, encoding, copy.Path, copy.Edits);
 		Dictionary<string, string> headers = Headers(copy, encoding, body: null);
@@ -47,6 +48,8 @@ internal sealed partial class RestConfClient
 			headers,
 			body,
 			(answer, mask) => Patched(answer, options, ids, mask),
+			lists,
+			PathSecrets(lists, copy),
 			cancellationToken).ConfigureAwait(false);
 	}
 
@@ -64,7 +67,8 @@ internal sealed partial class RestConfClient
 		request = WithHintedEncoding(destination, request);
 
 		RestConfOptions options = Options;
-		DeviceOperationSpec spec = RestConfOperations.Invoke(request, options, Redactor);
+		RestConfSecretLists lists = Lists;
+		DeviceOperationSpec spec = RestConfOperations.Invoke(request, options, Redactor, lists);
 		ReadOnlyMemory<byte> body = ReadOnlyMemory<byte>.Empty;
 		if (request.Body is { } input)
 		{
@@ -81,6 +85,8 @@ internal sealed partial class RestConfClient
 			Headers(request, request.Body?.Encoding ?? request.Encoding ?? options.PreferredEncoding, request.Body),
 			body,
 			(answer, mask) => Invoked(answer, options, mask),
+			lists,
+			PathSecrets(lists, request),
 			cancellationToken).ConfigureAwait(false);
 	}
 

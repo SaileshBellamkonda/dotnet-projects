@@ -23,10 +23,10 @@ public sealed class RestConfOperationSpecTests
 
 	private static readonly NameBasedPayloadRedactor _redactor = new(new PayloadRedactionOptions(), new SecretMasker([]));
 
-	private delegate DeviceOperationSpec Builder(RestConfRequest request, RestConfOptions options, IPayloadRedactor redactor);
+	private delegate DeviceOperationSpec Builder(RestConfRequest request, RestConfOptions options, IPayloadRedactor redactor, RestConfSecretLists lists);
 
-	private static DeviceOperationSpec Build(Builder builder, RestConfRequest request, RestConfOptions? options = null, IPayloadRedactor? redactor = null) =>
-		builder(request, options ?? new(), redactor ?? _redactor);
+	private static DeviceOperationSpec Build(Builder builder, RestConfRequest request, RestConfOptions? options = null, IPayloadRedactor? redactor = null, RestConfSecretLists? lists = null) =>
+		builder(request, options ?? new(), redactor ?? _redactor, lists ?? RestConfSecretLists.Empty);
 
 	private static Builder Named(string method) => method switch
 	{

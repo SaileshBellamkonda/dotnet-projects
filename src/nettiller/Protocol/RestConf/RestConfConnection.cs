@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
@@ -15,6 +17,8 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <param name="rootPath">The path of the root resource.</param>
 internal sealed class RestConfConnection(IRestConfExchange exchange, string origin, string rootPath) : IAsyncDisposable
 {
+	private long _sequence;
+
 	/// <summary>Gets the path of the root resource.</summary>
 	/// <value>The <see cref="RestConfOptions.RootPath"/> of the domain, or else the one that the device named.</value>
 	internal string RootPath => rootPath;
@@ -63,14 +67,17 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 	/// <param name="headers">The headers.</param>
 	/// <param name="body">The body, or empty.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <param name="recorder">What writes the request and the answer to the transcript of the operation, or <see langword="null"/> for a request that belongs to no operation.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer, whatever its status.</returns>
 	/// <inheritdoc cref="IRestConfExchange.SendAsync" path="/exception"/>
-	internal async Task<RestConfMessage> SendAsync(HttpMethod method, string resource, IReadOnlyDictionary<string, string> headers, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+	internal async Task<RestConfMessage> SendAsync(
+		HttpMethod method, string resource, IReadOnlyDictionary<string, string> headers, ReadOnlyMemory<byte> body, CancellationToken cancellationToken, RestConfTranscriptRecorder? recorder = null)
 	{
 		RestConfMessage answer;
 		try
 		{
-			answer = await exchange.SendAsync(new() { Method = method, Address = new Uri(origin + resource), Headers = headers, Body = body }, cancellationToken).ConfigureAwait(false);
+			Task<RestConfMessage> Send() => exchange.SendAsync(new() { Method = method, Address = new Uri(origin + resource), Headers = headers, Body = body }, cancellationToken);
+			answer = await (recorder is null ? Send() : recorder.ExchangeAsync(NextCorrelation(), method, resource, headers, body, Send)).ConfigureAwait(false);
 		}
 		catch (DeviceOutputLimitExceededException)
 		{
@@ -101,6 +108,9 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 
 		return answer;
 	}
+
+	// What ties the answer of a request to it in the transcript: a number, from one for the first request of the lease.
+	private string NextCorrelation() => Interlocked.Increment(ref _sequence).ToString(CultureInfo.InvariantCulture);
 
 	/// <summary>Creates what masks a text that the device sent about a request. The secrets are gathered only when a text is masked.</summary>
 	/// <param name="request">The secrets of the request, <see langword="null"/> for one without a body, which return <see langword="null"/> when there are more than can be masked within bounds.</param>

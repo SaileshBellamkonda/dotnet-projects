@@ -52,8 +52,17 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 
 	private readonly bool _oneSlot;
 
-	internal RestConfContractHarness(Action<RestConfOptions>? options = null, bool overTcp = false, bool oneSlot = true)
+	private readonly Action<NetTillerOptions>? _core;
+
+	private readonly Action<PayloadRedactionOptions>? _redaction;
+
+	private IDeviceOperationRunner? _clientRunner;
+
+	internal RestConfContractHarness(
+		Action<RestConfOptions>? options = null, bool overTcp = false, bool oneSlot = true, Action<NetTillerOptions>? core = null, Action<PayloadRedactionOptions>? redaction = null)
 	{
+		_core = core;
+		_redaction = redaction;
 		_oneSlot = oneSlot;
 		_options = options;
 		_overTcp = overTcp;
@@ -61,7 +70,8 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		_leases = new SwitchableLeaseCoordinator(InProcessLeases());
 		Sinks = new RecordingSinks(_meters);
 
-		ServiceProvider services = Build();
+		ServiceProvider services = Build(_core);
+		_clientRunner = services.GetRequiredService<IDeviceOperationRunner>();
 		Runner = Wrap(services);
 		Health = services.GetRequiredService<NetTillerHealth>();
 		_client = (RestConfClient)services.GetRequiredService<IRestConfClient>();
@@ -71,6 +81,9 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 	}
 
 	internal RestConfClient Client => _client;
+
+	/// <summary>Gets the runner of the container of the client, which makes no call of the client for an open of its request.</summary>
+	internal IDeviceOperationRunner ClientRunner => _clientRunner!;
 
 	internal RestConfLoopbackServer Server => _server;
 
@@ -238,6 +251,11 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 			options.AuthenticationMode = RestConfAuthenticationMode.Basic;
 			_options?.Invoke(options);
 		});
+
+		if (_redaction is not null)
+		{
+			_ = services.Configure(_redaction);
+		}
 
 		// The scenarios hold the one slot of a pool.
 		if (_oneSlot)
