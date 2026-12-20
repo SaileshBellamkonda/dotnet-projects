@@ -3,6 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json.Nodes;
+
+using GoldBull.NetTiller.Protocol.RestConf.Loopback;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -14,6 +20,10 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 public sealed class RestConfEndpointContractTests : EndpointContractTests
 {
 	private const string HOST = "device.invalid";
+
+	private const string DATA_PATH = "ietf-interfaces:interfaces";
+
+	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
 	protected override ValueTask<IEndpointContractHarness> CreateHarnessAsync() => ValueTask.FromResult<IEndpointContractHarness>(new RestConfContractHarness());
 
@@ -51,4 +61,191 @@ public sealed class RestConfEndpointContractTests : EndpointContractTests
 		await using DeviceEndpointLease lease = await harness.Client.OpenAsync(device, token);
 		Assert.Equal(HOST, lease.Endpoint.Host);
 	}
+
+	// The scenarios below run work of their own, which proves the runner of Core on the request of the client. Each then asks the same of the calls of the client.
+
+	/// <inheritdoc/>
+	public override async Task Failure_Classification_MatchesTheKindsOfTheException()
+	{
+		await base.Failure_Classification_MatchesTheKindsOfTheException();
+		await using RestConfContractHarness harness = new();
+
+		foreach ((bool write, int status, string? tag, NetTillerFailureKind kind) in new (bool, int, string?, NetTillerFailureKind)[]
+		{
+			(false, 302, null, NetTillerFailureKind.ProtocolError),
+			(true, 400, null, NetTillerFailureKind.ConfigRejected),
+			(false, 401, null, NetTillerFailureKind.AuthenticationFailed),
+			(true, 403, null, NetTillerFailureKind.AuthorizationDenied),
+			(true, 409, "in-use", NetTillerFailureKind.DeviceBusy),
+			(true, 412, null, NetTillerFailureKind.ConfigRejected),
+			(false, 413, null, NetTillerFailureKind.OutputLimitExceeded),
+			(true, 415, null, NetTillerFailureKind.Unsupported),
+			(false, 500, null, NetTillerFailureKind.Unknown),
+			(true, 503, null, NetTillerFailureKind.DeviceBusy),
+		})
+		{
+			harness.Server.Faults.Add(RestConfFault.Status(status, tag));
+
+			NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(() => write ? PutAsync(harness) : GetAsync(harness));
+
+			AuditEvent audited = harness.Sinks.AuditEvents[^1];
+			Assert.Equal((status, kind, AuditOutcome.Failed, kind), (status, failure.FailureKind, audited.Outcome, audited.FailureKind));
+		}
+	}
+
+	/// <inheritdoc/>
+	public override async Task FailureAfterTheFirstWriteByte_HasUnknownImpact()
+	{
+		await base.FailureAfterTheFirstWriteByte_HasUnknownImpact();
+		await using RestConfContractHarness harness = new();
+		RestConfClient client = harness.Client;
+		DeviceTarget target = harness.Target(HOST);
+
+		// A 503 says that nothing is known to have changed, unless the client noted that it had sent a write.
+		foreach (Func<Task> write in new Func<Task>[]
+		{
+			() => PutAsync(harness),
+			() => client.DeleteAsync(target, new() { Path = DATA_PATH }, Token),
+			() => client.PatchEditsAsync(target, new() { Path = DATA_PATH, Edits = [new() { EditId = "a", Operation = RestConfEditOperation.Delete, Target = "/interface=eth0" }] }, Token),
+			() => client.InvokeOperationAsync(target, new() { Path = "example-ops:reboot" }, Token),
+		})
+		{
+			harness.Server.Faults.Add(RestConfFault.Status(503));
+
+			NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(write);
+
+			Assert.Equal(DeviceStateImpact.Unknown, failure.DeviceStateImpact);
+		}
+
+		harness.Server.Faults.Add(RestConfFault.Status(503));
+		Assert.Equal(DeviceStateImpact.None, (await Assert.ThrowsAnyAsync<NetTillerException>(() => GetAsync(harness))).DeviceStateImpact);
+	}
+
+	/// <inheritdoc/>
+	public override async Task AuthorizationDenied_DoesNotCountTowardLockout()
+	{
+		await base.AuthorizationDenied_DoesNotCountTowardLockout();
+		await using RestConfContractHarness harness = new();
+
+		foreach (bool write in (bool[])[false, true])
+		{
+			harness.Server.Faults.Add(RestConfFault.Status(403));
+			_ = await Assert.ThrowsAsync<DeviceAuthorizationException>(() => write ? PutAsync(harness) : GetAsync(harness));
+		}
+
+		Assert.NotEmpty(harness.Sinks.GuardOutcomes);
+		Assert.DoesNotContain(harness.Sinks.GuardOutcomes, static outcome => outcome.IsDeviceRefusal || outcome.FailureKind == NetTillerFailureKind.AuthenticationFailed);
+
+		// A 401 is what counts, so the guard does hear of a request of the client.
+		harness.Server.Faults.Add(RestConfFault.Status(401));
+		_ = await Assert.ThrowsAsync<DeviceAuthenticationException>(() => GetAsync(harness));
+		Assert.Contains(harness.Sinks.GuardOutcomes, static outcome => outcome.IsDeviceRefusal && outcome.FailureKind == NetTillerFailureKind.AuthenticationFailed);
+	}
+
+	/// <inheritdoc/>
+	public override async Task Secrets_NeverAppearInAnySink()
+	{
+		await base.Secrets_NeverAppearInAnySink();
+		foreach (RestConfAuthenticationMode mode in (RestConfAuthenticationMode[])[RestConfAuthenticationMode.Basic, RestConfAuthenticationMode.Bearer, RestConfAuthenticationMode.Certificate])
+		{
+			await AssertNoSecretOfTheClientAsync(mode);
+		}
+	}
+
+	private static Task<RestConfResponse> GetAsync(RestConfContractHarness harness, DeviceTarget? target = null) =>
+		harness.Client.GetAsync(target ?? harness.Target(HOST), new() { Path = DATA_PATH }, Token);
+
+	private static Task<RestConfResponse> PutAsync(RestConfContractHarness harness, DeviceTarget? target = null, string content = """{"ietf-interfaces:interfaces":{}}""", bool dryRun = false) =>
+		harness.Client.PutAsync(target ?? harness.Target(HOST), new() { Path = DATA_PATH, Body = new() { Encoding = RestConfEncoding.Json, Content = content }, DryRun = dryRun }, Token);
+
+	// The calls of the client with every kind of credential and a secret leaf, against a device that repeats all of them.
+	private static async Task AssertNoSecretOfTheClientAsync(RestConfAuthenticationMode mode)
+	{
+		const string PRIVILEGED = "privileged-canary-secret";
+		const string BEARER = "token-canary-secret";
+		const string LEAF = "leaf-canary-value";
+
+		await using RestConfContractHarness harness = new(options => options.AuthenticationMode = mode);
+		using TestCertificates certificates = new();
+		X509Certificate2 certificate = certificates.Client("netops");
+		DeviceTarget plain = harness.Target(HOST);
+		DeviceCredentials credentials = plain.Credentials! with
+		{
+			PrivilegedModeSecret = PRIVILEGED,
+			Token = BEARER,
+			ClientCertificatePem = certificate.ExportCertificatePem(),
+			ClientCertificateKeyPem = TestCertificates.KeyPem(certificate),
+		};
+		DeviceTarget target = plain with { Credentials = credentials };
+
+		string basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{credentials.Username}:{credentials.Password}"));
+
+		// A line of each PEM text is enough to tell that it got out.
+		string[] secrets =
+		[
+			credentials.Password!, basic, BEARER, PRIVILEGED, LEAF, credentials.ClientCertificatePem!.Split('\n')[1].Trim(), credentials.ClientCertificateKeyPem!.Split('\n')[1].Trim(),
+		];
+
+		// A read holds no leaf, so the client cannot know one that the device repeats to it.
+		string[] held = [.. secrets.Where(static secret => secret != LEAF)];
+		string content = $$"""{"ietf-interfaces:interfaces":{"password":"{{LEAF}}"} }""";
+
+		_ = await PutAsync(harness, target, content);
+		_ = await PutAsync(harness, target, content, dryRun: true);
+
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(400, Echo(secrets)));
+		NetTillerException refused = await Assert.ThrowsAnyAsync<NetTillerException>(() => PutAsync(harness, target, content));
+
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(401, Echo(held)));
+		NetTillerException unauthenticated = await Assert.ThrowsAnyAsync<NetTillerException>(() => GetAsync(harness, target));
+
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(401, Echo(held)));
+		DeviceProbeResult probe = await harness.Client.ProbeAsync(target, Token);
+		Assert.False(probe.Connected);
+
+		List<string?> written = [probe.Error];
+		foreach ((NetTillerException failure, int echoed) in (ValueTuple<NetTillerException, int>[])[(refused, secrets.Length), (unauthenticated, held.Length)])
+		{
+			IReadOnlyList<RestConfError> kept = failure.GetRestConfErrors();
+			Assert.Equal(echoed, kept.Count);
+			written.AddRange([failure.ToString(), .. kept.SelectMany(static error => new[] { error.Path, error.Message })]);
+		}
+
+		foreach (AuditEvent audited in harness.Sinks.AuditEvents)
+		{
+			written.AddRange(
+			[
+				audited.Host, audited.DeviceType, audited.Identity, audited.CredentialDomain, audited.TransportName, audited.Protocol, audited.OperationName, audited.Actor, audited.ReasonCode,
+			]);
+		}
+
+		written.AddRange(harness.Sinks.TranscriptEntries.SelectMany(static entry => new[] { entry.Text, entry.Correlation, entry.Operation }));
+		written.AddRange(harness.Sinks.LogEntries.Select(static entry => entry.Text));
+		written.AddRange(harness.Sinks.Activities.SelectMany(static activity => activity.Tags.Values).Select(static value => value?.ToString()));
+		written.AddRange(harness.Sinks.Measurements.SelectMany(static measurement => measurement.Tags.Values).Select(static value => value?.ToString()));
+		written.AddRange(harness.Sinks.PolicyCalls.SelectMany(static call => call.Texts));
+		written.AddRange(harness.Sinks.GateCalls.SelectMany(static call => call.Writes).Select(static write => write.Text));
+
+		Assert.NotEmpty(harness.Sinks.AuditEvents);
+		Assert.NotEmpty(harness.Sinks.PolicyCalls);
+		foreach (string secret in secrets)
+		{
+			Assert.DoesNotContain(written, text => text?.Contains(secret, StringComparison.Ordinal) == true);
+		}
+	}
+
+	// The errors body of a device that repeats each value in a path and in a message.
+	private static string Echo(string[] values) => new JsonObject
+	{
+		["ietf-restconf:errors"] = new JsonObject
+		{
+			["error"] = new JsonArray([.. values.Select(static value => new JsonObject
+			{
+				["error-type"] = "application",
+				["error-tag"] = "invalid-value",
+				["error-path"] = $"/ex:a[k='{value}']",
+				["error-message"] = $"refused {value}",
+			})]),
+		},
+	}.ToJsonString();
 }
