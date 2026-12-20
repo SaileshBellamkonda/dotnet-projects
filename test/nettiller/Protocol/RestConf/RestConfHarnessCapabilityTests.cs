@@ -22,6 +22,47 @@ public sealed class RestConfHarnessCapabilityTests
 		"DangerousOperation_IsDeniedWhenDenyListsAreInstalled: The harness builds no runner with the deny lists.",
 	];
 
+	private static readonly string[] _throughTheClient =
+	[
+		"PolicyDeny_StopsBeforeAnyByteIsSent",
+		"ApprovalRequired_WithoutAHook_IsRefused",
+		"ApprovalRequired_WithAHookThatApproves_Proceeds",
+		"WriteGate_Deny_StopsBeforeAnyByteIsSent",
+		"DryRun_ReturnsPlannedText_AndTouchesNothing",
+		"ReadOperation_IsPolicyChecked_OnItsSummary",
+		"Audit_RecordsStartedThenSucceeded_WithProtocolOperationAndAccess",
+		"Audit_FailClosed_RefusesWhenTheSinkFails",
+		"Audit_NeverContainsPayloadOrSecrets",
+		"Span_HasTheCatalogAttributes_AndOnlyTheirClosedValues",
+		"Metrics_UseOnlyCatalogTags",
+		"Operation_FeedsHealthCounters",
+	];
+
+	/// <summary>
+	/// Verifies which scenarios are made by a call of the client, so that none goes back to the work of the harness without a change of this file.
+	/// </summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	public async Task TheScenariosThatCallTheClient_AreThePinnedOnes()
+	{
+		// Arrange
+		List<string> called = [];
+
+		// Act
+		foreach (ContractScenario<IEndpointContractHarness> scenario in EndpointContractScenarios.All.Where(scenario => !_notApplicable.Any(skipped => skipped.StartsWith($"{scenario.Name}:", StringComparison.Ordinal))))
+		{
+			await using RestConfContractHarness harness = new();
+			await scenario.RunAsync(harness, TestContext.Current.CancellationToken);
+			if (harness.ClientCalls > 0)
+			{
+				called.Add(scenario.Name);
+			}
+		}
+
+		// Assert
+		Assert.Equal(_throughTheClient.Order(StringComparer.Ordinal), called.Order(StringComparer.Ordinal));
+	}
+
 	/// <summary>
 	/// Verifies which scenarios report themselves as not applicable. A scenario says so before it does anything, so every other outcome is left to <see cref="RestConfEndpointContractTests"/>.
 	/// </summary>

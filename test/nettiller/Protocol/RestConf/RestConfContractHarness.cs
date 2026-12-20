@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.Metrics;
+using System.Text;
 
 using GoldBull.NetTiller.Protocol.RestConf.Loopback;
 using GoldBull.NetTiller.TestKit.TestDoubles;
@@ -15,7 +16,9 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The endpoint request comes from the client of the package, whose exchange sends to <see cref="RestConfLoopbackServer.CreateHandler"/>. The work of the scenarios reads and replaces one data resource over the connection.
+/// The endpoint request comes from the client of the package, whose exchange sends to <see cref="RestConfLoopbackServer.CreateHandler"/>. Where a scenario runs <see cref="ReadSpec"/>, <see cref="WriteSpec"/> or
+/// <see cref="ControlSpec"/> with its own work on an unchanged request, the runners (<see cref="RestConfContractRunner"/>) make the matching call of the client instead: a read, a replace or an operation invocation. In every
+/// other case, such as a scenario that holds a lease, changes the descriptor or writes its own work, the work of the harness or of the scenario runs over the connection of the client.
 /// </para>
 /// <para>
 /// RESTCONF keeps no connection state and the package does not reuse leases, so the harness claims neither lease loss nor reuse. The test project references neither the resilience package, the policy engine nor the deny lists,
@@ -24,6 +27,12 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// </remarks>
 internal sealed class RestConfContractHarness : IEndpointContractHarness
 {
+	private const string DATA_PATH = "ietf-interfaces:interfaces";
+
+	private const string OPERATION = "example-ops:reboot";
+
+	private const string DATA = """{"ietf-interfaces:interfaces":{}}""";
+
 	private readonly List<ServiceProvider> _providers = [];
 
 	private readonly Meters _meters = new();
@@ -41,21 +50,25 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 	internal RestConfContractHarness(Action<RestConfOptions>? options = null)
 	{
 		_options = options;
+		_server.Operations[OPERATION] = null;
 		_leases = new SwitchableLeaseCoordinator(InProcessLeases());
 		Sinks = new RecordingSinks(_meters);
 
 		ServiceProvider services = Build();
-		Runner = services.GetRequiredService<IDeviceOperationRunner>();
+		Runner = Wrap(services);
 		Health = services.GetRequiredService<NetTillerHealth>();
 		_client = (RestConfClient)services.GetRequiredService<IRestConfClient>();
-		FailClosedRunner = Build(static options => options.AuditFailureMode = AuditFailureMode.FailClosed).GetRequiredService<IDeviceOperationRunner>();
-		RunnerWithoutApprovalHook = Build(approvalHook: false).GetRequiredService<IDeviceOperationRunner>();
-		RunnerWithRedactedOutput = Build(static options => options.RedactCommandOutput = true).GetRequiredService<IDeviceOperationRunner>();
+		FailClosedRunner = Wrap(Build(static options => options.AuditFailureMode = AuditFailureMode.FailClosed));
+		RunnerWithoutApprovalHook = Wrap(Build(approvalHook: false));
+		RunnerWithRedactedOutput = Wrap(Build(static options => options.RedactCommandOutput = true));
 	}
 
 	internal RestConfClient Client => _client;
 
 	internal RestConfLoopbackServer Server => _server;
+
+	/// <summary>Gets the number of operations of the scenarios that a call of the client made.</summary>
+	internal int ClientCalls { get; private set; }
 
 	public EndpointContractCapabilities Capabilities { get; } = new() { CanLoseLeases = false, SupportsReuse = false };
 
@@ -84,10 +97,11 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		Writes = [new() { Kind = WriteKind.Operation, Text = "restconf put /data/ietf-interfaces:interfaces" }],
 	};
 
+	// RESTCONF states no operation as a control: an invocation is a write.
 	public DeviceOperationSpec ControlSpec { get; } = new()
 	{
 		Name = "restconf.invoke",
-		Access = DeviceOperationAccess.Control,
+		Access = DeviceOperationAccess.Write,
 		Writes = [new() { Kind = WriteKind.Operation, Text = "restconf post /operations/example-ops:reboot" }],
 	};
 
@@ -95,7 +109,7 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 	{
 		RestConfConnection connection = scope.Connection<RestConfConnection>();
 		RestConfMessage answer = await connection.SendAsync(HttpMethod.Get, Interfaces(connection), RestConfMessage.HeadersOf(), ReadOnlyMemory<byte>.Empty, cancellationToken);
-		return $"{answer.StatusCode}";
+		return $"status-{answer.StatusCode}";
 	};
 
 	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> WriteWork { get; } = static async (scope, cancellationToken) =>
@@ -106,14 +120,39 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 			HttpMethod.Put,
 			Interfaces(connection),
 			RestConfMessage.HeadersOf(("Content-Type", "application/yang-data+json")),
-			"""{"ietf-interfaces:interfaces":{}}"""u8.ToArray(),
+			Encoding.UTF8.GetBytes(DATA),
 			cancellationToken);
-		return $"{answer.StatusCode}";
+		return $"status-{answer.StatusCode}";
 	};
 
 	internal DeviceTarget Target(string host) => new(host) { Credentials = _credentials, DeviceKey = host };
 
 	public DeviceEndpointRequest NewRequest(string host) => _client.CreateEndpointRequest(Target(host));
+
+	// The call of the client that is the operation a scenario asks for, or null: it is one when the request is the client's own, the work is the harness's and the spec is one of the harness, dry run or not. A scenario that changed
+	// any of them asks for something that no method of the client does.
+	internal Func<IRestConfClient, CancellationToken, Task<RestConfResponse>>? ClientCall(DeviceEndpointRequest request, DeviceOperationSpec spec, object work)
+	{
+		if ((!ReferenceEquals(work, ReadWork) && !ReferenceEquals(work, WriteWork)) || request != _client.CreateEndpointRequest(request.Target))
+		{
+			return null;
+		}
+
+		DeviceOperationSpec asked = spec with { DryRun = false, PlannedText = null };
+		DeviceTarget target = request.Target;
+		bool dryRun = spec.DryRun;
+		Func<IRestConfClient, CancellationToken, Task<RestConfResponse>>? call =
+			asked == ReadSpec ? (client, token) => client.GetAsync(target, new() { Path = DATA_PATH, DryRun = dryRun }, token)
+			: asked == WriteSpec ? (client, token) => client.PutAsync(target, new() { Path = DATA_PATH, Body = new() { Encoding = RestConfEncoding.Json, Content = DATA }, DryRun = dryRun }, token)
+			: asked == ControlSpec ? (client, token) => client.InvokeOperationAsync(target, new() { Path = OPERATION, DryRun = dryRun }, token)
+			: null;
+		if (call is not null)
+		{
+			ClientCalls++;
+		}
+
+		return call;
+	}
 
 	public ValueTask LoseLeasesAsync() => throw new NotSupportedException("The harness cannot cut a lease.");
 
@@ -130,7 +169,9 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		_meters.Dispose();
 	}
 
-	private static string Interfaces(RestConfConnection connection) => RestConfResourcePath.Under(connection.RootPath, datastore: null, "ietf-interfaces:interfaces");
+	private static string Interfaces(RestConfConnection connection) => RestConfResourcePath.Under(connection.RootPath, datastore: null, DATA_PATH);
+
+	private RestConfContractRunner Wrap(ServiceProvider provider) => new(provider.GetRequiredService<IDeviceOperationRunner>(), provider.GetRequiredService<IRestConfClient>(), this);
 
 	// The in-process coordinator of a container of its own, which all runners of the harness then share.
 	private IDeviceLeaseCoordinator InProcessLeases()
