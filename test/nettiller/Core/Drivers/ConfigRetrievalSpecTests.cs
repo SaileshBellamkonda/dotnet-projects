@@ -16,6 +16,7 @@ public sealed class ConfigRetrievalSpecTests
 	/// <summary>The command of every registered platform, by the name of its description.</summary>
 	private static readonly Dictionary<string, (string? Running, string? Startup)> _expected = new(StringComparer.Ordinal)
 	{
+		["endpoint_only"] = (null, null),
 		["generic"] = (null, null),
 		["linux"] = (null, null),
 		["vyos"] = ("show configuration", null),

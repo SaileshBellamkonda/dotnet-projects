@@ -149,8 +149,8 @@ implements `IAsyncDisposable` or `IDisposable` is disposed when the lease ends, 
 [section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities).
 
 **Device types, protocol keys and platforms.** A device type names a platform and never a protocol. `AddNetTiller` alone
-registers the `generic` platform (the keys `generic`, `generic_termserver` and `terminal_server`);
-`AddDefaultDrivers()` brings the registry to 21 keys, the names and aliases of 14 platforms (24 and 16 with the
+registers the `generic` platform (the keys `generic`, `generic_termserver` and `terminal_server`) and `endpoint_only`;
+`AddDefaultDrivers()` brings the registry to 22 keys, the names and aliases of 15 platforms (25 and 17 with the
 experimental drivers added). No key carries a protocol: a
 name with an `_ssh` or `_telnet` suffix is an unsupported device type in every lookup.
 
@@ -162,12 +162,13 @@ protocol.
 
 A platform accepts a protocol by the way the protocol logs in, not by its name. The descriptor states its
 `TransportLoginStyle` (`Login`), and the platform lists the styles it accepts in `PlatformDescriptor.AcceptedLogins`
-(default: `TransportAuthenticated` only). Every shipped platform accepts `TransportAuthenticated`. `generic`,
+(default: `TransportAuthenticated` only). Every shipped platform with a shell accepts `TransportAuthenticated`;
+`endpoint_only`, which has none (`PlatformDescriptor.HasNoShell`), accepts no style. `generic`,
 `cisco_ios`, `cisco_xr`, `cisco_nxos`, `arista_eos`, `huawei`, `juniper_junos` and `paloalto_panos` also accept
-`InBandDialog` (14 of the 24 keys, aliases included); the others, `huawei_vrpv8` and `cisco_asa` among them, do not.
+`InBandDialog` (14 of the 25 keys, aliases included); the others, `huawei_vrpv8` and `cisco_asa` among them, do not.
 `cisco_ios` therefore connects over SSH in a domain that selected `UseSshProtocol` and over Telnet in a domain that
 selected `UseTelnetProtocol`, and a protocol that a package adds and that authenticates while it connects is accepted by
-every shipped platform. A platform needs at least one style, and a platform with a login dialog
+every shipped platform with a shell. Such a platform needs at least one style, and a platform with a login dialog
 (`PlatformDescriptor.DialogLogin`) has to accept `InBandDialog`; `Validate()` reports both.
 
 A call is refused with a `DeviceUnsupportedException` in these cases. The device type is judged before the protocol, and

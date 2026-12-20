@@ -1,6 +1,6 @@
 == drivers
-device types: 21
-resolved: 21
+device types: 22
+resolved: 22
 over ssh: 21
 over telnet: 12
 ok every default device type resolves to a driver

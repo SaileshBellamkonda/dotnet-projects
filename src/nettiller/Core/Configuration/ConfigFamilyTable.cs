@@ -67,6 +67,7 @@ internal sealed class ConfigFamilyTable
 		["generic"] = ConfigFamilyId.All,
 		["generic_termserver"] = ConfigFamilyId.All,
 		["terminal_server"] = ConfigFamilyId.All,
+		["endpoint_only"] = ConfigFamilyId.All,
 	}.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>Gets the table that knows the built-in platforms by name, for a normalizer that has no driver registry.</summary>

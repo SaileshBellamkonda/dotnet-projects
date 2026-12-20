@@ -26,6 +26,7 @@ public sealed class DefaultDriverRegistrationTests
 		("cisco_nxos", "CiscoNxosDriver", BOTH),
 		("cisco_xe", "CiscoIosDriver", BOTH),
 		("cisco_xr", "CiscoXrDriver", BOTH),
+		("endpoint_only", "EndpointOnlyDriver", ""),
 		("fortinet", "FortinetDriver", ONE),
 		("frr", "FrrDriver", ONE),
 		("generic", "TerminalServerDriver", BOTH),

@@ -209,8 +209,8 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   password change is not answered (the open fails as for an expired password). The context switch of `/system identity set` is recognized in its absolute form
   only. A caller that names `ReplyEndPattern` is not protected from either stop
   ([section 4.2](04a-client-and-sessions.md#42-command-options-and-results)).
-- **Platforms that have no driver.** `NetTiller.Core` holds the generic platform only, and the vendor packages add 15
-  more ([section 7](07a-driver-catalogue.md#7-driver-catalogue)); a host that calls `AddNetTiller()` and no driver verb reaches no vendor
+- **Platforms that have no driver.** `NetTiller.Core` holds the generic platform and `endpoint_only` only, and the vendor
+  packages add 15 more ([section 7](07a-driver-catalogue.md#7-driver-catalogue)); a host that calls `AddNetTiller()` and no driver verb reaches no vendor
   platform. AireOS, SmartAX, ScreenOS, the `hp_procurve` and `dell_force10` families and every other platform need a
   descriptor and a driver of their own ([section 14](14-adding-a-platform.md#14-adding-a-driver)).
 - **A refused add verb is not undone as a whole.** The add verb of a vendor package puts its command set and
@@ -435,7 +435,7 @@ the features that do not exist.
   [section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)). Still absent: a time-based rule (a change window;
   a policy rule has no time condition), an approval that waits for a workflow event or a ticket system (the callback
   approval calls a delegate; nothing waits or persists), a guard state shared between processes, and deny lists for
-  `generic` and `frr`.
+  `generic` and `frr` (`endpoint_only` takes no command and needs none).
 - **A lost lease needs a coordinator over a store.** The in-process coordinator cannot lose a lease, so `LostToken`, the
   `nettiller.lease.lost` counter and the lost-lease path of `DeviceSessionLease` run only with a coordinator over a lease
   store (`UseLeaseStore`, `UseInMemoryLeaseStore` or `UsePostgreSqlLeaseStore`) or one you supply

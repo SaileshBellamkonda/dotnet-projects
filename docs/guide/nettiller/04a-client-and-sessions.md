@@ -374,7 +374,7 @@ package is added ([section 7, Vendor packages](07a-driver-catalogue.md#vendor-pa
 | `nokia_srl` | `info from running /` | none |
 | `mikrotik_routeros` | `/export` (secrets are hidden unless the command carries `show-sensitive`; RouterOS keeps no separate startup configuration) | none |
 | `linux` | the `RunningConfigCommand` of the driver when one is set, otherwise none | none |
-| `generic`, `generic_termserver`, `terminal_server` | none | none |
+| `generic`, `generic_termserver`, `terminal_server`, `endpoint_only` | none | none |
 
 A request for a source that the platform has no command for, and a request on a platform that has none (`linux` without
 a command set, `generic`), is refused with `DeviceUnsupportedException` before the credentials are looked up and

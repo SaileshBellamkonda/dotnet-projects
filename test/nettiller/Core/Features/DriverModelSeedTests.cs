@@ -34,7 +34,7 @@ public sealed class DriverModelSeedTests
 			Assert.Equal(DriverScopes.Read(defaults, key).Name, DriverScopes.Read(built, key).Name);
 		}
 
-		Assert.Equal(3, built.DeviceTypes.Count);
+		Assert.Equal(4, built.DeviceTypes.Count);
 		Assert.DoesNotContain(built.DeviceTypes, static key => key.EndsWith("_telnet", StringComparison.Ordinal) || key.EndsWith("_ssh", StringComparison.Ordinal));
 		Assert.Equal([TransportLoginStyle.TransportAuthenticated, TransportLoginStyle.InBandDialog], built.Resolve("terminal_server").Platform.AcceptedLogins);
 		Assert.False(built.IsSupported("huawei"));
@@ -66,12 +66,13 @@ public sealed class DriverModelSeedTests
 	/// Verifies the group of the built-in driver: the generic driver, which serves the terminal servers too, is the only one, it is in the group of its own and it is protected. The groups of the vendor packages are not in the model.
 	/// </summary>
 	[Fact]
-	public void Drivers_OfTheDefaultModel_AreTheGenericOneAloneInItsOwnGroupAndItIsProtected()
+	public void Drivers_OfTheDefaultModel_AreTheTwoOfTheLibraryInTheirGroupsAndTheGenericOneIsProtected()
 	{
 		// Arrange
 		Dictionary<string, string> expected = new(StringComparer.Ordinal)
 		{
 			["generic"] = "Generic",
+			["endpoint_only"] = "EndpointOnly",
 		};
 
 		// Act
@@ -95,6 +96,6 @@ public sealed class DriverModelSeedTests
 
 		// Assert
 		Assert.All(groups, static group => Assert.True(FeatureNames.IsValidName(group), group));
-		Assert.Equal(["Generic"], groups);
+		Assert.Equal(["Generic", "EndpointOnly"], groups);
 	}
 }

@@ -80,7 +80,7 @@ when its driver and its pack are added: `linux` output, for example, parses with
 | `linux` | `linux` | 20 |
 | `mikrotik_routeros` | `mikrotik_routeros` | 47 (see below for what they read on RouterOS 7.23.8) |
 | `vyos`, `vyatta_vyos`, `brocade_vyos` | the key itself | 3 (the pattern `.*vyos.*`: `show ip bgp summary`, `show interfaces`, `show arp`) |
-| `frr`, `nokia_srl`, `generic`, `generic_termserver`, `terminal_server` | the key itself | none: `TemplateNotFound` unless a directory, a provider or a pack of your own has entries |
+| `endpoint_only`, `frr`, `nokia_srl`, `generic`, `generic_termserver`, `terminal_server` | the key itself | none: `TemplateNotFound` unless a directory, a provider or a pack of your own has entries |
 
 A platform pattern matches the whole platform name, so a name that only begins with the platform of an entry does not
 find it: `cisco_ioswlc` does not reach the entries of `cisco_ios`, and `huawei_vrpv8` does not reach those of
@@ -246,7 +246,7 @@ bool isInteger = row.TypedValues["value"].TryGetInteger(out long value);  // tru
   they name, are left out: 430 templates and 426 entries).
 - **Platform files.** The platform file of a vendor folder lists the platforms of the vendor; a name that is served
   through a fallback platform is marked `no-templates`. `src/nettiller/Templates/TextExtract/bundle-platforms.txt` lists
-  the names of the default driver registry that no vendor templates folder serves (`frr`, `generic`, `generic_termserver`,
+  the names of the default driver registry that no vendor templates folder serves (`endpoint_only`, `frr`, `generic`, `generic_termserver`,
   `nokia_srl`, `terminal_server`), all marked `no-templates`, and a test keeps it equal to the template platforms of the
   default drivers whose package has no templates folder. A platform that none of the files lists has no shipped template:
   a host that needs one brings it with `TemplateDirectory`, `Providers` or a pack of its own, or converts templates with

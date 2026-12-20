@@ -75,9 +75,9 @@ internal sealed class BuiltInDriverHarness : IDriverContractHarness
 		};
 	}
 
-	/// <summary>Gets the name of every platform of a registry, ordered.</summary>
+	/// <summary>Gets the name of every platform with a shell of a registry, ordered: the driver contract is about a command line.</summary>
 	/// <param name="registry">The registry.</param>
-	/// <returns>The names of the platforms the keys of <paramref name="registry"/> stand for.</returns>
+	/// <returns>The names of the platforms with a shell that the keys of <paramref name="registry"/> stand for.</returns>
 	internal static IReadOnlyList<string> PlatformNamesOf(DeviceDriverRegistry registry)
 	{
 		ArgumentNullException.ThrowIfNull(registry);
@@ -85,7 +85,9 @@ internal sealed class BuiltInDriverHarness : IDriverContractHarness
 		return
 		[
 			.. registry.DeviceTypes
-				.Select(key => PlatformOf(registry, key).Name)
+				.Select(key => PlatformOf(registry, key))
+				.Where(static platform => platform.AcceptedLogins.Count > 0)
+				.Select(static platform => platform.Name)
 				.Distinct(StringComparer.Ordinal)
 				.Order(StringComparer.Ordinal),
 		];

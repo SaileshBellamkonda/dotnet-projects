@@ -3,9 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.NetTiller.DTFx.Activities.Internal;
 using GoldBull.NetTiller.Drivers;
 using GoldBull.NetTiller.Drivers.Linux;
+using GoldBull.NetTiller.DTFx.Activities.Internal;
 
 namespace GoldBull.NetTiller.DTFx.Activities;
 
@@ -60,7 +60,7 @@ public sealed class DriverRequirementTests
 
 		// Assert
 		Assert.Equal([MESSAGE], failures);
-		Assert.Equal(["generic", "generic_termserver", "terminal_server"], provider.GetRequiredService<DeviceDriverRegistry>().DeviceTypes);
+		Assert.Equal(["endpoint_only", "generic", "generic_termserver", "terminal_server"], provider.GetRequiredService<DeviceDriverRegistry>().DeviceTypes);
 	}
 
 	/// <summary>Verifies that a host that added the driver of a vendor package with its verb starts.</summary>
@@ -191,7 +191,7 @@ public sealed class DriverRequirementTests
 		// Act & Assert
 		Assert.Empty(StartupFailures(started));
 		Assert.Equal([MESSAGE], StartupFailures(refused));
-		Assert.Equal(["generic", "generic_termserver", "terminal_server"], genericOnly.DeviceTypes);
+		Assert.Equal(["endpoint_only", "generic", "generic_termserver", "terminal_server"], genericOnly.DeviceTypes);
 	}
 
 	/// <summary>Verifies that a container that serves no driver registry holds no driver: the check fails with the fixed text instead of passing for a registry it could not ask.</summary>

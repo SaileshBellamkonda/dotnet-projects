@@ -9,6 +9,7 @@
 # The engine holds no template: the platforms that have templates are listed in the platform file of the templates folder of their vendor
 # package, so this file lists the names that no vendor package serves.
 
+endpoint_only no-templates
 frr no-templates
 generic no-templates
 generic_termserver no-templates

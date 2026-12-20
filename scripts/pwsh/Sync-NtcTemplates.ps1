@@ -200,7 +200,7 @@ Set-StrictMode -Version Latest;
 # shared bundle.
 # The rows hold the template platforms of the nine vendors and the fallback platforms of those vendors' own drivers (cisco_ioswlc and
 # cisco_xe fall back to cisco_ios, huawei_vrpv8 to huawei_vrp): the platform file that is generated for a moved vendor has to carry the
-# platforms of its own drivers. The five other platforms without templates (frr, generic, generic_termserver, nokia_srl,
+# platforms of its own drivers. The six other platforms without templates (endpoint_only, frr, generic, generic_termserver, nokia_srl,
 # terminal_server) belong to no vendor and are in no row; they stay in the platform file of the shared bundle.
 $vendors = @(
 	[pscustomobject]@{ Name = 'Arista'; Platforms = @('arista_eos'); Moved = $true },

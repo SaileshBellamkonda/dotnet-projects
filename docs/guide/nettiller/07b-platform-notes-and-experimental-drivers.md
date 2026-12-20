@@ -13,6 +13,16 @@ from a real node or container, and everything not marked comes from scripted tra
   an output. A configuration send has **no configuration mode**: its lines are written as ordinary commands and
   nothing is entered or left, so the lines select the mode themselves; `SaveAfter` and `CommitAfter` are refused
   before connecting. Over Telnet the platform is reached raw (no login dialog).
+- **Device without a shell (`endpoint_only`).** A device with no command line, reached only through an API such as
+  RESTCONF, has this built-in type, so that policies, audit entries and telemetry name a registered one. It accepts no
+  login style: every call over a session protocol (a command, a configuration send, a configuration read) fails with a
+  `DeviceUnsupportedException` before anything connects, while the client of a protocol with a connection of its own
+  opens its endpoint as on any other type. A host can remove it, and it does not count as the driver beyond `generic`
+  that the workflow steps and Durable Task activities ask for. A package that knows such a device registers a platform
+  of its own with `PlatformDescriptor.HasNoShell` set and `AcceptedLogins` empty (both experimental, `GBNP0003`);
+  `Validate()` reports every member that only a command line has. The driver contract suite of `NetTiller.Testing` is
+  about command lines and does not apply to such a platform, and a protocol that borrows its channel from a session
+  protocol needs a platform with a shell.
 - **Cisco IOS family (`cisco_ios`, `cisco_xe`, `cisco_ioswlc`).** One description for the three types; they differ
   only in the parsing templates chosen from the device type. Setup is `terminal width 511`, `terminal length 0`, and
   then the base prompt is found; the base prompt is cut to 20 characters because IOS abbreviates the host name in the
@@ -464,7 +474,7 @@ shares, the workflow steps included.
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
-| `GoldBull.NetTiller.Core`: the endpoint model, the device operation runner and the health of each protocol; `GoldBull.NetTiller.Testing`: the endpoint contract suite and in-memory endpoint device | `GBNP0003` |
+| `GoldBull.NetTiller.Core`: the endpoint model, the device operation runner, the health of each protocol and `PlatformDescriptor.HasNoShell`; `GoldBull.NetTiller.Testing`: the endpoint contract suite and in-memory endpoint device | `GBNP0003` |
 | Reserved: streams | `GBNP0004` |
 | `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
 

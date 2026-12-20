@@ -271,7 +271,7 @@ public sealed class DefaultErrorPatternTests
 			["set output standard\r\n"]),
 
 		// LinuxShellScript.cs:216 and the generic driver (which serves the terminal-server keys too): unbounded false-positive risk, so DefaultErrorPattern stays empty.
-		_ when driver is GenericDriver || driver.Platform.Name == "linux" => ([], []),
+		_ when driver is GenericDriver || driver.Platform.Name is "linux" or "endpoint_only" => ([], []),
 
 		// MikroTikCaptures: the plain lines RouterOS 7.23.8 printed for a command it rejected (no code; the prompt follows), and the notice of the device that no capture shows as a rejection. Never a line of a listing, the
 		// header of an export, or the words of a rejection inside a comment of an export.

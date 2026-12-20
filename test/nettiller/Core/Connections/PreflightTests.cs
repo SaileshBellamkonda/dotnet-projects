@@ -135,7 +135,7 @@ public sealed class PreflightTests
 		}
 
 		// Assert
-		Assert.Equal(["brocade_vyos", "cisco_xr", "fortinet", "generic", "generic_termserver", "huawei_vrpv8", "juniper", "juniper_junos", "linux", "mikrotik_routeros", "nokia_srl", "paloalto_panos", "terminal_server", "vyatta_vyos", "vyos"], refused);
+		Assert.Equal(["brocade_vyos", "cisco_xr", "endpoint_only", "fortinet", "generic", "generic_termserver", "huawei_vrpv8", "juniper", "juniper_junos", "linux", "mikrotik_routeros", "nokia_srl", "paloalto_panos", "terminal_server", "vyatta_vyos", "vyos"], refused);
 	}
 
 	/// <summary>

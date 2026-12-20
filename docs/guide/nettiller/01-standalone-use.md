@@ -81,9 +81,9 @@ session protocol, so a fleet that is reached over both SSH and Telnet uses one k
 Telnet, which stays off until `TelnetOptions.Allow` is set ([section 3](03-options.md#3-options-and-validation),
 [section 9](09-security-model.md#9-security-model)).
 
-**Drivers beyond `generic` are added by the host.** `AddNetTiller` registers one platform, `generic`, under the keys
-`generic`, `generic_termserver` and `terminal_server` (`DeviceDriverRegistry.Default` holds the same three keys). Every
-other platform comes with a vendor package and is added in `ConfigureDrivers`: `AddDefaultDrivers()` of
+**Drivers beyond `generic` are added by the host.** `AddNetTiller` registers the `generic` platform, under the keys
+`generic`, `generic_termserver` and `terminal_server`, and `endpoint_only`, the type of a device without a shell
+(`DeviceDriverRegistry.Default` holds the same four keys). Every other platform comes with a vendor package and is added in `ConfigureDrivers`: `AddDefaultDrivers()` of
 `NetTiller.Drivers` for all of them but the experimental Huawei ones, or the `Add...Driver` verbs of the vendors the host talks to
 ([vendor driver and template verbs](02a-layering-and-feature-model.md#vendor-driver-and-template-verbs)). A device type that no registered driver answers
 to is refused with a `DeviceUnsupportedException` whose text ends "Drivers beyond the generic one are registered with

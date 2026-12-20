@@ -16,11 +16,11 @@ namespace GoldBull.NetTiller.Core.Drivers;
 /// names a file-transfer command set the built-in set does not have: that command set is added in <see cref="CreateCommandSets"/>.
 /// </para>
 /// <para>
-/// Each platform belongs to a group, the vendor that supplies it (<see cref="GENERIC_GROUP"/> is the only group of the library; the vendor packages add their own): the drivers scope removes the drivers of a group together. The generic platform, which serves the terminal servers
-/// too, is protected from removal. <see cref="CreateEntries"/> hands the table to the driver model, which is where a host changes it; <see cref="CreateBuilder"/> builds the frozen registry of the library from the same table.
+/// Each platform belongs to a group, the vendor that supplies it (<see cref="GENERIC_GROUP"/> and <see cref="ENDPOINT_GROUP"/> are the groups of the library; the vendor packages add their own): the drivers scope removes the drivers of a group together. The generic platform, which serves the terminal servers
+/// too, is protected from removal; <c>endpoint_only</c>, the platform of a device without a shell, is in a group of its own and is not. <see cref="CreateEntries"/> hands the table to the driver model, which is where a host changes it; <see cref="CreateBuilder"/> builds the frozen registry of the library from the same table.
 /// </para>
 /// <para>
-/// The keys are the names of the platforms: each name (<see cref="PlatformDescriptor.Name"/> and every one of <see cref="PlatformDescriptor.Aliases"/>) is one key, so the registry holds 3 keys for the 1 platform. A key
+/// The keys are the names of the platforms: each name (<see cref="PlatformDescriptor.Name"/> and every one of <see cref="PlatformDescriptor.Aliases"/>) is one key, so the registry holds 4 keys for the 2 platforms. A key
 /// names a platform and no protocol: the session protocols a platform accepts are those whose login style its description lists (<see cref="PlatformDescriptor.AcceptedLogins"/>), and the credential domain of a call selects the one it uses. A test
 /// fails the build when the keys and the descriptions drift apart.
 /// </para>
@@ -30,10 +30,16 @@ internal static class DefaultDrivers
 	/// <summary>The group of the generic platform, which serves the terminal servers too and is protected from removal.</summary>
 	internal const string GENERIC_GROUP = "Generic";
 
+	/// <summary>The group of the platform of a device without a shell, apart from the generic one, so removing either group leaves the other.</summary>
+	internal const string ENDPOINT_GROUP = "EndpointOnly";
+
 	private static readonly PlatformRegistration[] _platforms =
 	[
 		// A terminal server is a device whose platform is not known, so it needs nothing the generic platform does not give.
 		new(GenericPlatform.Descriptor, static () => new TerminalServerDriver()) { Group = GENERIC_GROUP, Protected = true },
+
+		// A device that only endpoint protocols reach still has a device type, which audit, policy and telemetry name.
+		new(EndpointOnlyPlatform.Descriptor, static () => new EndpointOnlyDriver()) { Group = ENDPOINT_GROUP },
 	];
 
 	/// <summary>Gets the description of every platform of the built-in set.</summary>

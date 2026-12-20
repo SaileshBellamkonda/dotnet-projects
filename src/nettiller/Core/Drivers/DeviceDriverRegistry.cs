@@ -16,8 +16,8 @@ namespace GoldBull.NetTiller.Core.Drivers;
 /// does not accept, and a call from a credential domain that selected no protocol.
 /// </para>
 /// <para>
-/// <see cref="Default"/> is the frozen registry of the library alone, which no container hands out: the generic platform, which the keys <c>generic</c>, <c>generic_termserver</c> and <c>terminal_server</c> name, and no driver of a platform that a package supplies.
-/// <c>AddNetTiller</c> seeds the driver model of its container with the same generic driver, and a host adds the drivers of the platforms it serves, and customizes the model, with the verbs of the drivers scope (<c>ConfigureDrivers</c>: the <c>Add...Driver</c> verbs of the
+/// <see cref="Default"/> is the frozen registry of the library alone, which no container hands out: the generic platform, which the keys <c>generic</c>, <c>generic_termserver</c> and <c>terminal_server</c> name, the platform of a
+/// device without a shell, <c>endpoint_only</c>, and no driver of a platform that a package supplies. <c>AddNetTiller</c> seeds the driver model of its container with the same two drivers, and a host adds the drivers of the platforms it serves, and customizes the model, with the verbs of the drivers scope (<c>ConfigureDrivers</c>: the <c>Add...Driver</c> verbs of the
 /// packages that supply the drivers, or <c>AddDefaultDrivers</c>); the container builds its own registry from the model when it first resolves the registry. Each resolution creates a new driver instance, so drivers may hold per-session state.
 /// </para>
 /// <para>
@@ -49,8 +49,8 @@ public sealed class DeviceDriverRegistry
 		DeviceTypes = [.. registrations.Keys.Order(StringComparer.Ordinal)];
 	}
 
-	/// <summary>Gets the registry of the library alone: the generic platform and no driver of a platform that a package supplies.</summary>
-	/// <value>A frozen registry shared by the process, which holds the three keys of the generic platform.</value>
+	/// <summary>Gets the registry of the library alone: the generic platform, the platform of a device without a shell and no driver of a platform that a package supplies.</summary>
+	/// <value>A frozen registry shared by the process, which holds the three keys of the generic platform and <c>endpoint_only</c>.</value>
 	public static DeviceDriverRegistry Default => _default.Value;
 
 	/// <summary>Gets every registered device type in ordinal order.</summary>

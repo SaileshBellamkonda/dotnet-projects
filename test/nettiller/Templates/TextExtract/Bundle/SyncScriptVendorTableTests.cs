@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Templates.TextExtract.Bundle;
 public sealed class SyncScriptVendorTableTests
 {
 	// The platforms that belong to no vendor of the table and stay in the shared platform file, as literals: the five platforms without templates of the drivers that have no vendor row.
-	private static readonly string[] _unowned = ["frr no-templates", "generic no-templates", "generic_termserver no-templates", "nokia_srl no-templates", "terminal_server no-templates"];
+	private static readonly string[] _unowned = ["endpoint_only no-templates", "frr no-templates", "generic no-templates", "generic_termserver no-templates", "nokia_srl no-templates", "terminal_server no-templates"];
 
 	private const string TABLE = """
 		$vendors = @(

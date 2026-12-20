@@ -28,6 +28,9 @@ public sealed class NetTillerTelnetRejectionTests : IDisposable
 
 	private static readonly string[] _transportOnlyKeys = ["brocade_vyos", "cisco_asa", "fortinet", "frr", "huawei_vrpv8", "linux", "mikrotik_routeros", "nokia_srl", "vyatta_vyos", "vyos"];
 
+	// The platform of a device without a shell takes no session protocol at all.
+	private static readonly string[] _shellLessKeys = ["endpoint_only"];
+
 	private readonly ManualTimeProvider _time = new();
 
 	private readonly List<IDisposable> _disposables = [];
@@ -40,8 +43,8 @@ public sealed class NetTillerTelnetRejectionTests : IDisposable
 	/// <summary>Gets every key of the built-in registry whose platform does not accept a login dialog: a table of this class, not a list read from the descriptors.</summary>
 	public static TheoryData<string> NoTelnetKeys => [.. _transportOnlyKeys];
 
-	/// <summary>Gets every key of the built-in registry.</summary>
-	public static TheoryData<string> AllKeys => [.. AllDrivers.Registry.DeviceTypes];
+	/// <summary>Gets every key of the built-in registry whose platform has a shell.</summary>
+	public static TheoryData<string> ShellKeys => [.. _dialogKeys, .. _transportOnlyKeys];
 
 	/// <inheritdoc/>
 	public void Dispose()
@@ -110,7 +113,7 @@ public sealed class NetTillerTelnetRejectionTests : IDisposable
 	#region The tables of keys
 
 	/// <summary>
-	/// Verifies that the two tables of this class hold every key of the built-in registry, each in exactly one table, and that the table of the dialog keys is the set of keys whose platform accepts a login dialog, so that a platform
+	/// Verifies that the tables of this class hold every key of the built-in registry, each in exactly one table, and that the table of the dialog keys is the set of keys whose platform accepts a login dialog, so that a platform
 	/// that is added, or whose logins change, has to be put in a table or moved to the other; the rows below run the whole stack and do not notice a stale table.
 	/// </summary>
 	[Fact]
@@ -122,7 +125,7 @@ public sealed class NetTillerTelnetRejectionTests : IDisposable
 		// Act
 		string[] registered = [.. registry.DeviceTypes.Order(StringComparer.Ordinal)];
 		string[] accepting = [.. registered.Where(key => registry.TryGetPlatform(key, out PlatformDescriptor? platform) && platform.AcceptedLogins.Contains(TransportLoginStyle.InBandDialog))];
-		string[] tabled = [.. _dialogKeys.Concat(_transportOnlyKeys).Order(StringComparer.Ordinal)];
+		string[] tabled = [.. _dialogKeys.Concat(_transportOnlyKeys).Concat(_shellLessKeys).Order(StringComparer.Ordinal)];
 
 		// Assert
 		Assert.Equal(registered, tabled);
@@ -158,7 +161,7 @@ public sealed class NetTillerTelnetRejectionTests : IDisposable
 	/// </summary>
 	/// <param name="deviceType">The key.</param>
 	[Theory]
-	[MemberData(nameof(AllKeys))]
+	[MemberData(nameof(ShellKeys))]
 	public async Task SendCommandAsync_OverTheSshProtocol_StillConnects(string deviceType)
 	{
 		// Arrange

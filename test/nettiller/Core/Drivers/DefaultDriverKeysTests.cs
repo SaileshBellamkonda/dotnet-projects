@@ -16,16 +16,16 @@ namespace GoldBull.NetTiller.Core;
 /// </summary>
 /// <remarks>
 /// The check of the keys of one platform is the keys scenario of the driver contract suite (<see cref="DriverContractScenarios"/>). This class runs it for every built-in platform and keeps what only the
-/// built-in set has: its 24 keys, and the absence of a class that served a protocol.
+/// built-in set has: its 25 keys, and the absence of a class that served a protocol.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class DefaultDriverKeysTests
 {
 	/// <summary>
-	/// Verifies that the built-in registry holds exactly the 24 base keys (16 platform names and 8 aliases), sorted, and that none of them carries a protocol suffix.
+	/// Verifies that the built-in registry holds exactly the 25 base keys (17 platform names and 8 aliases), sorted, and that none of them carries a protocol suffix.
 	/// </summary>
 	[Fact]
-	public void DefaultRegistry_HoldsExactlyTheTwentyFourBaseKeys()
+	public void DefaultRegistry_HoldsExactlyTheTwentyFiveBaseKeys()
 	{
 		// Arrange
 		// The platforms of NetTiller.Core, and the keys that the vendor packages supply: one for each of MikroTik, Nokia, PaloAlto and Fortinet, two for Juniper (the platform and its alias), three for Huawei (its two platforms and the alias of the first), one for each of Linux, Frr and Arista, three for Vyos (its platform and its two aliases) and six for Cisco (IOS with its two aliases, IOS XR, NX-OS and the ASA).
@@ -35,7 +35,8 @@ public sealed class DefaultDriverKeysTests
 		IReadOnlyList<string> keys = AllDrivers.Registry.DeviceTypes;
 
 		// Assert
-		Assert.Equal(24, keys.Count);
+		Assert.Equal(25, keys.Count);
+		Assert.Contains("endpoint_only", keys);
 		Assert.Equal(expected, keys);
 		Assert.DoesNotContain(keys, static key => key.EndsWith("_ssh", StringComparison.Ordinal) || key.EndsWith("_telnet", StringComparison.Ordinal));
 	}

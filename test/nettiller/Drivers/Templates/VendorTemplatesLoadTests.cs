@@ -278,15 +278,15 @@ public sealed class VendorTemplatesLoadTests
 		Assert.Equal(VendorFolders.Real.Count + 1, all.Count);
 	}
 
-	/// <summary>Verifies that the real shared platform file lists only names marked <c>no-templates</c>, which are the five that no vendor package serves (frr, generic, generic_termserver, nokia_srl and terminal_server), because the platforms that have templates are listed in the platform file of their vendor folder.</summary>
+	/// <summary>Verifies that the real shared platform file lists only names marked <c>no-templates</c>, which are the six that no vendor package serves (endpoint_only, frr, generic, generic_termserver, nokia_srl and terminal_server), because the platforms that have templates are listed in the platform file of their vendor folder.</summary>
 	[Fact]
-	public void RealSharedPlatformFile_ListsOnlyTheFiveNoTemplatesNames()
+	public void RealSharedPlatformFile_ListsOnlyTheSixNoTemplatesNames()
 	{
 		// Act
 		VendorTemplates shared = Assert.Single(VendorFolders.RealWithShared, static vendor => vendor.IsShared);
 
 		// Assert
 		Assert.All(shared.Platforms, static platform => Assert.True(platform.NoTemplates, platform.Name));
-		Assert.Equal(["frr", "generic", "generic_termserver", "nokia_srl", "terminal_server"], shared.Platforms.Select(static platform => platform.Name).Order(StringComparer.Ordinal));
+		Assert.Equal(["endpoint_only", "frr", "generic", "generic_termserver", "nokia_srl", "terminal_server"], shared.Platforms.Select(static platform => platform.Name).Order(StringComparer.Ordinal));
 	}
 }

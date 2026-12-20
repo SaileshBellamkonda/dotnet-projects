@@ -240,8 +240,8 @@ The first use case is `Port`, the data the Port/Down flow needs about a platform
   entry of the description).
 - **The profiles of the vendor platforms.** Every vendor platform carries its own profile on its descriptor, in its vendor
   package; `huawei_vrpv8` derives its descriptor from `huawei` and so has the same one. The profiles package holds no
-  table of them, and `generic` has none by design. With all vendor drivers, the experimental ones included, 20 of the 24 keys have a profile (the three
-  of `generic` and `cisco_ioswlc` do not).
+  table of them, and `generic` has none by design. With all vendor drivers, the experimental ones included, 20 of the 25 keys have a profile (the three
+  of `generic`, `endpoint_only` and `cisco_ioswlc` do not).
 - **Reading it.** `registry.GetPortStateProfile(deviceType)` returns a `ResolvedPortStateProfile(Profile, CommitAfter,
   SharedCandidate)` or `null`. It finds the platform with `TryGetPlatform` (so an attachment counts) and takes the entry
   under `port-state`. The answer is `null` for a blank or unknown device type, a platform without the entry, an entry of

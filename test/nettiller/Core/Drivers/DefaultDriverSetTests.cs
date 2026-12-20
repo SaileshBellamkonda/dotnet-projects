@@ -21,16 +21,16 @@ public sealed class DefaultDriverSetTests
 
 	/// <summary>Verifies that the static default registry holds the three keys of the generic platform, in ordinal order, and no other.</summary>
 	[Fact]
-	public void Default_HoldsExactlyTheThreeKeysOfTheGenericPlatform()
+	public void Default_HoldsTheGenericKeysAndTheShellLessOne()
 	{
 		// Arrange & Act
 		IReadOnlyList<string> keys = DeviceDriverRegistry.Default.DeviceTypes;
 
 		// Assert
-		Assert.Equal(["generic", "generic_termserver", "terminal_server"], keys);
+		Assert.Equal(["endpoint_only", "generic", "generic_termserver", "terminal_server"], keys);
 	}
 
-	/// <summary>Verifies that every key of the static default registry resolves to the generic platform and its one driver class.</summary>
+	/// <summary>Verifies that every key of the static default registry, the shell-less one aside, resolves to the generic platform and its one driver class.</summary>
 	[Fact]
 	public void Default_ResolvesEveryKeyToTheGenericPlatform()
 	{
@@ -38,7 +38,7 @@ public sealed class DefaultDriverSetTests
 		DeviceDriverRegistry registry = DeviceDriverRegistry.Default;
 
 		// Act
-		DeviceDriver[] drivers = [.. registry.DeviceTypes.Select(registry.Resolve)];
+		DeviceDriver[] drivers = [.. registry.DeviceTypes.Where(static key => key != "endpoint_only").Select(registry.Resolve)];
 
 		// Assert
 		Assert.Equal(3, drivers.Length);
@@ -46,9 +46,9 @@ public sealed class DefaultDriverSetTests
 		Assert.All(drivers, static driver => Assert.IsType<TerminalServerDriver>(driver));
 	}
 
-	/// <summary>Verifies that the registry of a container with <c>AddNetTiller</c> alone holds the same three keys.</summary>
+	/// <summary>Verifies that the registry of a container with <c>AddNetTiller</c> alone holds the same four keys.</summary>
 	[Fact]
-	public void BareContainer_HoldsExactlyTheThreeKeysOfTheGenericPlatform()
+	public void BareContainer_HoldsTheGenericKeysAndTheShellLessOne()
 	{
 		// Arrange
 		ServiceCollection services = [];
@@ -59,7 +59,7 @@ public sealed class DefaultDriverSetTests
 		DeviceDriverRegistry registry = provider.GetRequiredService<DeviceDriverRegistry>();
 
 		// Assert
-		Assert.Equal(["generic", "generic_termserver", "terminal_server"], registry.DeviceTypes);
+		Assert.Equal(["endpoint_only", "generic", "generic_termserver", "terminal_server"], registry.DeviceTypes);
 	}
 
 	/// <summary>Verifies that the static default registry refuses the device type of a platform that a package supplies, with the fixed text.</summary>

@@ -41,7 +41,7 @@ so a driver may hold per-session state (the Fortinet driver does) and a factory 
   credentials are looked up; its message says that drivers beyond the generic one are registered with
   `ConfigureDrivers`. `DeviceDriverRegistry.DeviceTypes` lists every key of a registry in ordinal order. The registry
   is keyed by **base device type** only, the name of each platform and its aliases: `AddNetTiller()` alone holds the
-  3 keys of the generic platform, and with every vendor driver added there are 24. A key names a platform and never a
+  3 keys of the generic platform and `endpoint_only`, and with every vendor driver added there are 25. A key names a platform and never a
   protocol, so a base type followed by a protocol suffix (`_ssh` or `_telnet`) is an unsupported device type.
 - The protocol of a call is the one the credential domain selected (`UseSshProtocol`, `UseTelnetProtocol`), and the
   platform has to accept its **login style**: `PlatformDescriptor.AcceptedLogins`, a list of `TransportLoginStyle`
@@ -89,13 +89,13 @@ so a driver may hold per-session state (the Fortinet driver does) and a factory 
   applied to it (the validation of the options reports them).
 
 The catalogue below follows the descriptors of the generic platform and of the vendor packages. Unit of count: a
-**platform** is one registered `PlatformDescriptor`. `NetTiller.Core` ships **one platform**, `generic`, so
-`AddNetTiller()` alone resolves 3 device-type keys and **detects nothing**: every detection signature belongs to a
+**platform** is one registered `PlatformDescriptor`. `NetTiller.Core` ships **two platforms**, `generic` and
+`endpoint_only` (a device without a shell), so `AddNetTiller()` alone resolves 4 device-type keys and **detects nothing**: every detection signature belongs to a
 vendor platform. With every driver added (`AddDefaultDrivers()` of the `NetTiller.Drivers` package, then `AddHuaweiDrivers()` for
 the experimental platforms that it leaves out, [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)) the registry has
-**16 platforms**, 16 driver classes (`generic`, `generic_termserver` and `terminal_server` share one descriptor;
-`huawei` and `huawei_vrpv8` are two descriptors) and **24 device-type keys**, the names and aliases of the platforms.
-`AddDefaultDrivers()` alone gives 14 platforms and 21 keys. SSH reaches all of them; 14 of the keys (8 platforms) accept the in-band dialog login, and so Telnet, as well. In the
+**17 platforms**, 17 driver classes (`generic`, `generic_termserver` and `terminal_server` share one descriptor;
+`huawei` and `huawei_vrpv8` are two descriptors) and **25 device-type keys**, the names and aliases of the platforms.
+`AddDefaultDrivers()` alone gives 15 platforms and 22 keys. SSH reaches all of them but `endpoint_only`; 14 of the keys (8 platforms) accept the in-band dialog login, and so Telnet, as well. In the
 `Logins` column, `transport` is `TransportAuthenticated` (SSH) and `dialog` is `InBandDialog` (Telnet). The packages
 are `GoldBull.NetTiller.Drivers.<Package>`.
 
@@ -180,7 +180,7 @@ How to read the columns:
   has none and is never detected.
 
 **Telnet and the Telnet gate.** A credential domain that selected Telnet reaches a device type whose platform accepts
-the in-band dialog login (14 of the 24 keys with every driver added) over the transport named `telnet`, which the
+the in-band dialog login (14 of the 25 keys with every driver added) over the transport named `telnet`, which the
 `NetTiller.Protocol.Telnet` package supplies. The descriptor of the protocol states what the credentials must hold: a
 password, a user name optional. Key-based authentication is refused with a `DeviceUnsupportedException` when the
 credentials are resolved ("Key-based authentication is not supported by the session protocol of this credential domain.
@@ -218,7 +218,8 @@ does and does not protect.
 
 ### Vendor packages
 
-`NetTiller.Core` ships one driver, the generic one, in the group `Generic`, which is protected from removal. Every other
+`NetTiller.Core` ships the generic driver, in the group `Generic`, which is protected from removal, and that of
+`endpoint_only`, in the group `EndpointOnly`, which a host can remove. Every other
 platform comes from one of 11 vendor packages `GoldBull.NetTiller.Drivers.<Vendor>`, each with verbs on
 `IDriversBuilder` that are called inside `ConfigureDrivers`. The umbrella package `GoldBull.NetTiller.Drivers` holds no
 driver of its own: `AddDefaultDrivers` adds the drivers of the 10 packages that are not experimental (`RemoveDefaultDrivers` removes them;

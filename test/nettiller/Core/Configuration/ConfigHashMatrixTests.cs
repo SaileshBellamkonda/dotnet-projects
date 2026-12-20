@@ -28,7 +28,7 @@ namespace GoldBull.NetTiller.Core.Configuration;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed partial class ConfigHashMatrixTests
 {
-	// The device types of the matrix, as fixed text: the 24 device types of the registry of the default drivers and 16 further names that fall to the name rules of the family table ("<null>" stands for the device type null).
+	// The device types of the matrix, as fixed text: the 25 device types of the registry of the default drivers and 16 further names that fall to the name rules of the family table ("<null>" stands for the device type null).
 	private static readonly string[] _pinnedDeviceTypes =
 	[
 		"",
@@ -52,6 +52,7 @@ public sealed partial class ConfigHashMatrixTests
 		"cisco_xe_serial",
 		"cisco_xe_ssh",
 		"cisco_xr",
+		"endpoint_only",
 		"fortinet",
 		"frr",
 		"generic",
@@ -84,6 +85,7 @@ public sealed partial class ConfigHashMatrixTests
 		"cisco_nxos",
 		"cisco_xe",
 		"cisco_xr",
+		"endpoint_only",
 		"fortinet",
 		"frr",
 		"generic",
@@ -112,6 +114,7 @@ public sealed partial class ConfigHashMatrixTests
 		"BROCADE_VYOS_SSH",
 		"CISCO_FTD_SSH",
 		"brocade_vyos",
+		"endpoint_only",
 		"frr",
 		"generic",
 		"generic_termserver",

@@ -30,8 +30,8 @@ public sealed partial class CoreNetTillerServiceCollectionExtensionsTests
 		// Assert
 		Assert.NotSame(DeviceDriverRegistry.Default, registry);
 		Assert.Equal(DeviceDriverRegistry.Default.DeviceTypes, registry.DeviceTypes);
-		Assert.Equal(3, registry.DeviceTypes.Count);
-		Assert.All((string[])["generic", "generic_termserver", "terminal_server"], key => Assert.True(registry.IsSupported(key), key));
+		Assert.Equal(4, registry.DeviceTypes.Count);
+		Assert.All((string[])["endpoint_only", "generic", "generic_termserver", "terminal_server"], key => Assert.True(registry.IsSupported(key), key));
 		Assert.False(registry.IsSupported("linux"));
 		Assert.False(registry.IsSupported("frr"));
 		Assert.All((string[])["vyos", "vyatta_vyos", "brocade_vyos"], key => Assert.False(registry.IsSupported(key), key));
@@ -83,7 +83,7 @@ public sealed partial class CoreNetTillerServiceCollectionExtensionsTests
 		// Assert
 		Assert.NotNull(result);
 		Assert.Equal("linux", Assert.Single(_farm.Factory.Connections).DeviceType);
-		Assert.Equal(4, registry.DeviceTypes.Count);
+		Assert.Equal(5, registry.DeviceTypes.Count);
 		Assert.True(registry.IsSupported("linux"));
 		Assert.True(registry.TryGetFileTransferCommandSet("linux", out _));
 		Assert.False(DeviceDriverRegistry.Default.IsSupported("linux"));
@@ -133,7 +133,7 @@ public sealed partial class CoreNetTillerServiceCollectionExtensionsTests
 		// Assert
 		Assert.Contains("FRRouting 10.7.1_git", result.Output, StringComparison.Ordinal);
 		Assert.Equal("frr", Assert.Single(_farm.Factory.Connections).DeviceType);
-		Assert.Equal(4, registry.DeviceTypes.Count);
+		Assert.Equal(5, registry.DeviceTypes.Count);
 		Assert.True(registry.IsSupported("frr"));
 		Assert.False(registry.IsSupported("linux"));
 		Assert.False(registry.TryGetFileTransferCommandSet("frr", out _));
@@ -192,7 +192,7 @@ public sealed partial class CoreNetTillerServiceCollectionExtensionsTests
 		Assert.Contains("VyOS 2026.03", result.Output, StringComparison.Ordinal);
 		Assert.Equal(deviceType, Assert.Single(_farm.Factory.Connections).DeviceType);
 		Assert.Single(_farm.VyosDevices);
-		Assert.Equal(6, registry.DeviceTypes.Count);
+		Assert.Equal(7, registry.DeviceTypes.Count);
 		Assert.All((string[])["vyos", "vyatta_vyos", "brocade_vyos"], key => Assert.True(registry.IsSupported(key), key));
 		Assert.False(registry.IsSupported("linux"));
 		Assert.False(registry.TryGetFileTransferCommandSet("vyos", out _));

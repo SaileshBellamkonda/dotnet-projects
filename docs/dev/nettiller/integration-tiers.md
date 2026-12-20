@@ -428,8 +428,8 @@ risky under trimming and ahead-of-time compilation: dependency injection of the 
 bound by the source-generated binder and validated by the source-generated validators, the driver registry, regular
 expressions, the transcript sink, health checks, the structured parser chain, the comparison and snapshot of structured
 documents, telemetry, JSON, the feature catalog, a verb of the host with its capability providers and state sources, the
-session lease and the pool probe path. The `drivers` step pins 24 device types (3 generic and 21 vendor: 10 over SSH
-only and 11 over SSH and Telnet; 14 reachable over Telnet) and reads a template and its catalog from each of the 12
+session lease and the pool probe path. The `drivers` step pins 22 device types (3 generic, `endpoint_only` and 18 vendor: 9
+over SSH only and 9 over SSH and Telnet; 12 reachable over Telnet) and reads a template and its catalog from each of the 12
 template packs. The `embedded` step reads two embedded resources of the host (`Resources/alpha.txt` and
 `Resources/bravo.txt`, logical names `smoke-resources/<file>`) through the embedded template source. The SSH package is
 exercised on its non-network paths and up to the start of the handshake; the carrier against a real `sshd` is not part of

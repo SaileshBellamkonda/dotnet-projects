@@ -98,10 +98,10 @@ Host does), whatever `validateOptionsOnStart` says; a service provider that is b
 | Requirement | How it is judged | Message of the failure |
 |---|---|---|
 | An output parser or a template engine | For each credential domain; a keyed domain is satisfied by a parser of its own or by the unkeyed one. The check asks whether a parser is registered and resolves none. | `The NetTiller activities need a template engine or an output parser, and neither is registered. Call UseTextExtractTemplates (or the verb of another template engine), or choose a parser with UseOutputParser.` |
-| A driver beyond the generic one | Once for the container, on the driver registry that the container serves (one that the application registered is judged as it is). A key counts by the platform it names, so an alias of the generic platform does not count. | `The NetTiller activities need a driver beyond the generic one, and only the generic drivers are registered. Register the drivers of the platforms of the host with ConfigureDrivers: the Add...Driver verbs, or AddDefaultDrivers.` |
+| A driver beyond the generic one | Once for the container, on the driver registry that the container serves (one that the application registered is judged as it is). A key counts by the platform it names, so an alias of the generic platform does not count, and neither does a platform without a shell. | `The NetTiller activities need a driver beyond the generic one, and only the generic drivers are registered. Register the drivers of the platforms of the host with ConfigureDrivers: the Add...Driver verbs, or AddDefaultDrivers.` |
 
-`AddNetTiller` alone registers the `generic` platform only (the keys `generic`, `generic_termserver` and
-`terminal_server`). Every other platform comes from a vendor driver package, added with its verb in `ConfigureDrivers`,
+`AddNetTiller` alone registers the `generic` platform (the keys `generic`, `generic_termserver` and
+`terminal_server`) and `endpoint_only`, the type of a device without a shell. Every other platform comes from a vendor driver package, added with its verb in `ConfigureDrivers`,
 or all but the [experimental](../07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers) ones with `AddDefaultDrivers()` of `NetTiller.Drivers` ([vendor packages](../07a-driver-catalogue.md#vendor-packages)), so a
 device type such as `cisco_ios`, `arista_eos`, `juniper_junos`, `paloalto_panos`, `fortinet` or `huawei` reaches a
 device only in a worker that added its driver. The port-state profile of a platform comes with its driver

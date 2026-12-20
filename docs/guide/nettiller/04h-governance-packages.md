@@ -207,7 +207,8 @@ this package, and no protocol package ships yet. An operation without write inte
 **The library lists.** 14 platforms have one. The lists of `linux`, `nokia_srl` and `vyos` are not marked `Unverified`: an
 integration test runs every entry against a lab device and shows that the gate refuses it, not that the device knows the command.
 The other 11 are marked `Unverified`: drafts checked against neither a device nor the documentation of the vendor, so read one
-before relying on it. `generic` and `frr` ship no list; an alias of a platform (`cisco_xe`) answers with the list of its platform.
+before relying on it. `generic`, `frr` and `endpoint_only` (which takes no command) ship no list; an alias
+of a platform (`cisco_xe`) answers with the list of its platform.
 
 | Platform | Unverified | Commands |
 |---|---|---|
