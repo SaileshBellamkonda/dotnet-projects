@@ -5,6 +5,7 @@
 
 using System.Globalization;
 
+using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Operations;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
@@ -12,14 +13,20 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 internal sealed partial class RestConfClient
 {
 	/// <inheritdoc/>
-	public async Task<RestConfResponse> GetAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default)
+	public Task<RestConfResponse> GetAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		GetAsync(To(target), request, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> GetAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		GetAsync(To(lease), request, cancellationToken);
+
+	private async Task<RestConfResponse> GetAsync(Destination destination, RestConfRequest request, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(target);
 		ArgumentNullException.ThrowIfNull(request);
 
 		RestConfOptions options = Options;
-		DeviceOperationOutcome<RestConfResponse> outcome = await Runner.RunAsync(
-			CreateEndpointRequest(target),
+		DeviceOperationOutcome<RestConfResponse> outcome = await RunAsync(
+			destination,
 			RestConfOperations.Get(request, options, Redactor),
 			(scope, token) => new ValueTask<RestConfResponse>(ReadAsync(scope.Connection<RestConfConnection>(), request, options, token)),
 			cancellationToken).ConfigureAwait(false);

@@ -5,6 +5,7 @@
 
 using System.Globalization;
 
+using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Operations;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
@@ -13,29 +14,44 @@ internal sealed partial class RestConfClient
 {
 	/// <inheritdoc/>
 	public Task<RestConfResponse> PutAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
-		WriteAsync(target, request, HttpMethod.Put, RestConfOperations.Put, cancellationToken);
+		WriteAsync(To(target), request, HttpMethod.Put, RestConfOperations.Put, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> PutAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		WriteAsync(To(lease), request, HttpMethod.Put, RestConfOperations.Put, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<RestConfResponse> PatchAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
-		WriteAsync(target, request, HttpMethod.Patch, RestConfOperations.Patch, cancellationToken);
+		WriteAsync(To(target), request, HttpMethod.Patch, RestConfOperations.Patch, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> PatchAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		WriteAsync(To(lease), request, HttpMethod.Patch, RestConfOperations.Patch, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<RestConfResponse> PostAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
-		WriteAsync(target, request, HttpMethod.Post, RestConfOperations.Post, cancellationToken);
+		WriteAsync(To(target), request, HttpMethod.Post, RestConfOperations.Post, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> PostAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		WriteAsync(To(lease), request, HttpMethod.Post, RestConfOperations.Post, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<RestConfResponse> DeleteAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
-		WriteAsync(target, request, HttpMethod.Delete, RestConfOperations.Delete, cancellationToken);
+		WriteAsync(To(target), request, HttpMethod.Delete, RestConfOperations.Delete, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> DeleteAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		WriteAsync(To(lease), request, HttpMethod.Delete, RestConfOperations.Delete, cancellationToken);
 
 	// One governed operation and one request: a write is never repeated.
 	private async Task<RestConfResponse> WriteAsync(
-		DeviceTarget target,
+		Destination destination,
 		RestConfRequest request,
 		HttpMethod method,
 		Func<RestConfRequest, RestConfOptions, IPayloadRedactor, DeviceOperationSpec> describe,
 		CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(target);
 		ArgumentNullException.ThrowIfNull(request);
 
 		RestConfOptions options = Options;
@@ -48,7 +64,7 @@ internal sealed partial class RestConfClient
 		ReadOnlyMemory<byte> body = payload is null ? ReadOnlyMemory<byte>.Empty : RestConfPayloadCodec.Encode(payload, RestConfOptions.MAX_RESPONSE_BYTES_CEILING);
 
 		return await SendOnceAsync(
-			target,
+			destination,
 			spec,
 			method,
 			request.Datastore,
@@ -61,7 +77,7 @@ internal sealed partial class RestConfClient
 
 	// Runs the operation of a request that is sent once. A spec that is not a read marks the point of no return.
 	private async Task<RestConfResponse> SendOnceAsync(
-		DeviceTarget target,
+		Destination destination,
 		DeviceOperationSpec spec,
 		HttpMethod method,
 		string? datastore,
@@ -71,8 +87,8 @@ internal sealed partial class RestConfClient
 		Func<RestConfMessage, RestConfResponse> answered,
 		CancellationToken cancellationToken)
 	{
-		DeviceOperationOutcome<RestConfResponse> outcome = await Runner.RunAsync(
-			CreateEndpointRequest(target),
+		DeviceOperationOutcome<RestConfResponse> outcome = await RunAsync(
+			destination,
 			spec,
 			async (scope, token) =>
 			{

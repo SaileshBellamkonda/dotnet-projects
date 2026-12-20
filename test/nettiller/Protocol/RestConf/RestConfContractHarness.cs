@@ -49,8 +49,11 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 
 	private readonly bool _overTcp;
 
-	internal RestConfContractHarness(Action<RestConfOptions>? options = null, bool overTcp = false)
+	private readonly bool _oneSlot;
+
+	internal RestConfContractHarness(Action<RestConfOptions>? options = null, bool overTcp = false, bool oneSlot = true)
 	{
+		_oneSlot = oneSlot;
 		_options = options;
 		_overTcp = overTcp;
 		_server.Operations[OPERATION] = null;
@@ -221,7 +224,10 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		});
 
 		// The scenarios hold the one slot of a pool.
-		_ = services.Configure<EndpointPoolOptions>(static pools => pools.Capacity[RestConfOptions.PROTOCOL_KEY] = 1);
+		if (_oneSlot)
+		{
+			_ = services.Configure<EndpointPoolOptions>(static pools => pools.Capacity[RestConfOptions.PROTOCOL_KEY] = 1);
+		}
 
 		ServiceProvider provider = services.BuildServiceProvider();
 		_providers.Add(provider);

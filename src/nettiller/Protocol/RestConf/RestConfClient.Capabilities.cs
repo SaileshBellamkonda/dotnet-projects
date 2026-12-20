@@ -39,7 +39,7 @@ internal sealed partial class RestConfClient
 			return;
 		}
 
-		RestConfCapabilities library = await RestConfCapabilityReader.ReadLibraryAsync(connection, options, cancellationToken).ConfigureAwait(false);
+		RestConfCapabilities library = connection.Library ??= await RestConfCapabilityReader.ReadLibraryAsync(connection, options, cancellationToken).ConfigureAwait(false);
 		if (!library.SupportsNmda || !library.Datastores.Contains(datastore, StringComparer.Ordinal))
 		{
 			throw new DeviceUnsupportedException("The device does not report the datastore that the request names (RFC 8527).");
@@ -67,6 +67,7 @@ internal sealed partial class RestConfClient
 					? new Dictionary<string, string>(StringComparer.Ordinal) { ["yang-library-version"] = version }
 					: new Dictionary<string, string>(StringComparer.Ordinal),
 			};
+			connection.Library = capabilities;
 			described = true;
 			return new DeviceEndpointConnection(connection, info);
 		}

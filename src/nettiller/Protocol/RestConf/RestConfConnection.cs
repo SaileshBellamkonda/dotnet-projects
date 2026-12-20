@@ -17,6 +17,12 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 	/// <value>The <see cref="RestConfOptions.RootPath"/> of the domain, or else the one that the device named.</value>
 	internal string RootPath => rootPath;
 
+	/// <summary>Gets or sets the client that opened the connection for a lease.</summary>
+	internal object? Owner { get; set; }
+
+	/// <summary>Gets or sets the YANG library that was read over this connection, so that it is read once.</summary>
+	internal RestConfCapabilities? Library { get; set; }
+
 	/// <summary>Creates the connection to a device, and asks it for its root when none is configured.</summary>
 	/// <param name="exchange">The exchange, which the connection disposes; it is disposed at once when the root is not found.</param>
 	/// <param name="origin">The scheme, host and port of the device.</param>

@@ -6,6 +6,7 @@
 using System.Text.Json;
 using System.Xml.Linq;
 
+using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Operations;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
@@ -16,9 +17,15 @@ internal sealed partial class RestConfClient
 	private const string PATCH_ID = "patch";
 
 	/// <inheritdoc/>
-	public async Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default)
+	public Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		PatchEditsAsync(To(target), request, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> PatchEditsAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		PatchEditsAsync(To(lease), request, cancellationToken);
+
+	private async Task<RestConfResponse> PatchEditsAsync(Destination destination, RestConfRequest request, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(target);
 		ArgumentNullException.ThrowIfNull(request);
 
 		// The list belongs to the caller: what the policy judges is what is sent.
@@ -32,7 +39,7 @@ internal sealed partial class RestConfClient
 		string[] ids = [.. copy.Edits.Select(static edit => edit.EditId)];
 
 		return await SendOnceAsync(
-			target,
+			destination,
 			spec,
 			HttpMethod.Patch,
 			copy.Datastore,
@@ -44,9 +51,15 @@ internal sealed partial class RestConfClient
 	}
 
 	/// <inheritdoc/>
-	public async Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default)
+	public Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		InvokeOperationAsync(To(target), request, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<RestConfResponse> InvokeOperationAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default) =>
+		InvokeOperationAsync(To(lease), request, cancellationToken);
+
+	private async Task<RestConfResponse> InvokeOperationAsync(Destination destination, RestConfRequest request, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(target);
 		ArgumentNullException.ThrowIfNull(request);
 
 		RestConfOptions options = Options;
@@ -59,7 +72,7 @@ internal sealed partial class RestConfClient
 		}
 
 		return await SendOnceAsync(
-			target,
+			destination,
 			spec,
 			HttpMethod.Post,
 			datastore: null,

@@ -23,16 +23,23 @@ public sealed class RestConfClientSurfaceTests
 	private static readonly string[] _clientMembers =
 	[
 		"Task<RestConfResponse> DeleteAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> DeleteAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 		"Task<DeviceTypeDetectionResult> DetectDeviceTypeAsync(DeviceTarget, CancellationToken)",
 		"Task<RestConfResponse> GetAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> GetAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 		"Task<RestConfCapabilities> GetCapabilitiesAsync(DeviceTarget, CancellationToken)",
 		"Task<RestConfResponse> InvokeOperationAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> InvokeOperationAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 		"Task<DeviceEndpointLease> OpenAsync(DeviceTarget, CancellationToken)",
 		"Task<RestConfResponse> PatchAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> PatchAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 		"Task<RestConfResponse> PatchEditsAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> PatchEditsAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 		"Task<RestConfResponse> PostAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> PostAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 		"Task<DeviceProbeResult> ProbeAsync(DeviceTarget, CancellationToken)",
 		"Task<RestConfResponse> PutAsync(DeviceTarget, RestConfRequest, CancellationToken)",
+		"Task<RestConfResponse> PutAsync(DeviceEndpointLease, RestConfRequest, CancellationToken)",
 	];
 
 	private static readonly string[] _types =
@@ -251,11 +258,10 @@ public sealed class RestConfClientSurfaceTests
 		await Assert.ThrowsAsync<DeviceConnectionException>(() => CallAsync((client, token) => client.GetCapabilitiesAsync(_target, token)));
 
 	/// <summary>
-	/// Once implemented: a probe returns a failure as data and names the protocol.
+	/// A probe returns a failure as data and names the protocol.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task ProbeAsync_OfAnUnreachableDevice_ReturnsNotConnected()
 	{
 		// Act
@@ -282,11 +288,10 @@ public sealed class RestConfClientSurfaceTests
 	}
 
 	/// <summary>
-	/// Once implemented: opening a lease on a device that cannot be reached fails as a connection failure.
+	/// Opening a lease on a device that cannot be reached fails as a connection failure.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task OpenAsync_OfAnUnreachableDevice_FailsAsAConnectionFailure() =>
 		await Assert.ThrowsAsync<DeviceConnectionException>(() => CallAsync((client, token) => client.OpenAsync(_target, token)));
 }

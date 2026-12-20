@@ -29,6 +29,15 @@ public interface IRestConfClient
 	/// </remarks>
 	Task<RestConfResponse> GetAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
+	/// <summary>Reads a data resource or the datastore, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="GetAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> GetAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
+
 	/// <summary>Creates or replaces a data resource.</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="request">What to ask for.</param>
@@ -37,6 +46,15 @@ public interface IRestConfClient
 	/// <remarks>RFC 8040 section 4.5. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> PutAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
+	/// <summary>Creates or replaces a data resource, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="PutAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> PutAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
+
 	/// <summary>Merges data into a data resource (the plain patch).</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="request">What to ask for.</param>
@@ -44,6 +62,15 @@ public interface IRestConfClient
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>RFC 8040 section 4.6.1. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> PatchAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>Merges data into a data resource, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="PatchAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> PatchAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Applies the edits of a YANG Patch (RFC 8072 section 2), all or none.</summary>
 	/// <param name="target">The device.</param>
@@ -55,6 +82,15 @@ public interface IRestConfClient
 	/// </remarks>
 	Task<RestConfResponse> PatchEditsAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
+	/// <summary>Applies the edits of a YANG Patch, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="PatchEditsAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> PatchEditsAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
+
 	/// <summary>Creates a child resource.</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="request">What to ask for.</param>
@@ -62,6 +98,15 @@ public interface IRestConfClient
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>RFC 8040 section 4.4.1. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> PostAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>Creates a child resource, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="PostAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> PostAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Invokes an operation of the device.</summary>
 	/// <param name="target">The device.</param>
@@ -73,6 +118,15 @@ public interface IRestConfClient
 	/// </remarks>
 	Task<RestConfResponse> InvokeOperationAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 
+	/// <summary>Invokes an operation of the device, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="InvokeOperationAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> InvokeOperationAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
+
 	/// <summary>Deletes a data resource.</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="request">What to ask for.</param>
@@ -80,6 +134,15 @@ public interface IRestConfClient
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>RFC 8040 section 4.7. Every 2xx status is a success, since the device carried the request out; the body of one that cannot be read is left out. A status 409 or 412 fails with a <see cref="DeviceConfigException"/> and every other status with a <see cref="DeviceProtocolException"/>. The request is sent once.</remarks>
 	Task<RestConfResponse> DeleteAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>Deletes a data resource, over a held lease.</summary>
+	/// <param name="lease">A lease that <see cref="OpenAsync"/> of this client returned.</param>
+	/// <param name="request">What to ask for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
+	/// <exception cref="ArgumentException">The lease is not one of this client.</exception>
+	/// <remarks>As <see cref="DeleteAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, on the connection and in the slot of the lease.</remarks>
+	Task<RestConfResponse> DeleteAsync(DeviceEndpointLease lease, RestConfRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Reads the capabilities and the YANG modules of a device.</summary>
 	/// <param name="target">The device.</param>
@@ -99,9 +162,10 @@ public interface IRestConfClient
 	/// <returns>A <see cref="Task{TResult}"/> that returns the detection result.</returns>
 	Task<DeviceTypeDetectionResult> DetectDeviceTypeAsync(DeviceTarget target, CancellationToken cancellationToken = default);
 
-	/// <summary>Takes a lease on the RESTCONF endpoint of a device and holds it for a batch of operations through <c>IDeviceOperationRunner</c>.</summary>
+	/// <summary>Takes a lease on the RESTCONF endpoint of a device and holds it for a batch of requests.</summary>
 	/// <param name="target">The device.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the held lease, which the caller disposes.</returns>
+	/// <remarks>The connect step reads the capabilities and the YANG modules into <see cref="DeviceEndpointLease.Info"/>. The lease holds one slot of the device until it is disposed; a call that takes a target claims a slot of its own.</remarks>
 	Task<DeviceEndpointLease> OpenAsync(DeviceTarget target, CancellationToken cancellationToken = default);
 }

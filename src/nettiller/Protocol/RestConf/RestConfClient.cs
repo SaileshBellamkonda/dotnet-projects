@@ -22,13 +22,7 @@ internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions opti
 internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient
 {
 	/// <inheritdoc/>
-	public Task<DeviceProbeResult> ProbeAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
 	public Task<DeviceTypeDetectionResult> DetectDeviceTypeAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<DeviceEndpointLease> OpenAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
 	/// <summary>Creates the endpoint request of a call to a device: the descriptor of the protocol and the step that connects.</summary>
 	/// <param name="target">The device.</param>
@@ -37,6 +31,7 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target, bool describe = false)
 	{
 		ArgumentNullException.ThrowIfNull(target);
+		// Leases are not reused: HTTP connections are pooled inside the handler, and each claim costs a round trip to a shared lease store.
 		return new() { Target = target, Descriptor = RestConfDescriptor.Instance, Connect = describe ? ConnectAndDescribeAsync : ConnectAsync };
 	}
 
@@ -99,6 +94,7 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 			? factory(options, context.TimeProvider)
 			: new RestConfHttpExchange(options, context.TimeProvider);
 		RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
+		connection.Owner = this;
 		return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());
 	}
 }

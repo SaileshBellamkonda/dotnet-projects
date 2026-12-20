@@ -15,7 +15,7 @@ public sealed record RestConfRequest
 {
 	/// <summary>Gets the path of the data resource below the data resource of the root, or the operation to invoke.</summary>
 	/// <value>
-	/// For example <c>ietf-interfaces:interfaces</c>; empty (the default) is the datastore itself. For <see cref="IRestConfClient.InvokeOperationAsync"/> it is <c>module:operation</c>.
+	/// For example <c>ietf-interfaces:interfaces</c>; empty (the default) is the datastore itself. For <see cref="IRestConfClient.InvokeOperationAsync(DeviceTarget, RestConfRequest, CancellationToken)"/> it is <c>module:operation</c>.
 	/// </value>
 	/// <remarks>The text has the form of RFC 8040 section 3.5.3 and is already percent-encoded: a reserved character in a key value is written as its escape, for example <c>interface=ge-0%2F0</c>.</remarks>
 	public string Path { get; init; } = string.Empty;
@@ -44,7 +44,7 @@ public sealed record RestConfRequest
 	/// <value><see langword="null"/> for a request without a body.</value>
 	public RestConfPayload? Body { get; init; }
 
-	/// <summary>Gets the edits of <see cref="IRestConfClient.PatchEditsAsync"/>, in the order they are applied.</summary>
+	/// <summary>Gets the edits of <see cref="IRestConfClient.PatchEditsAsync(DeviceTarget, RestConfRequest, CancellationToken)"/>, in the order they are applied.</summary>
 	/// <value>Empty for every other call.</value>
 	public IReadOnlyList<RestConfEdit> Edits { get; init; } = [];
 
@@ -60,7 +60,7 @@ public sealed record RestConfRequest
 	/// <value><see langword="true"/> sends nothing and returns the plan in <see cref="RestConfResponse.PlannedText"/>.</value>
 	public bool DryRun { get; init; }
 
-	/// <summary>Gets what the caller declares that an operation of <see cref="IRestConfClient.InvokeOperationAsync"/> does to the device.</summary>
+	/// <summary>Gets what the caller declares that an operation of <see cref="IRestConfClient.InvokeOperationAsync(DeviceTarget, RestConfRequest, CancellationToken)"/> does to the device.</summary>
 	/// <value>
 	/// <see cref="DeviceOperationAccess.Read"/> declares the operation read-only, which counts only when <see cref="RestConfOptions.ReadOnlyOperations"/> names it. <see langword="null"/> (the default) and every other value mean a write.
 	/// The other calls ignore it.
