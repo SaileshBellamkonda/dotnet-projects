@@ -345,6 +345,7 @@ jobs:
             test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
             test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
+            test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
             test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj
             test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
             test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
@@ -1408,6 +1409,14 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: nettiller-restconf
           coverage: true
+
+      - name: NetTiller.Protocol.RestConf.Workflow.Steps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: nettiller-restconf-workflow-steps
 
       - name: NetTiller.Resilience.Tests
         if: ${{ !cancelled() }}
