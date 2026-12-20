@@ -52,6 +52,7 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfPayload: Content, Encoding",
 		"RestConfQuery: Content, Depth, Fields, Insert, Point, WithDefaults",
 		"RestConfRequest: Body, Comment, Datastore, DryRun, Edits, Encoding, IfMatch, IfUnmodifiedSince, PatchId, Path, Query",
+		"RestConfResourcePath: Value",
 		"RestConfResponse: EditStatuses, ETag, Found, LastModified, Location, Payload, PlannedText, StatusCode, Truncated",
 	];
 
