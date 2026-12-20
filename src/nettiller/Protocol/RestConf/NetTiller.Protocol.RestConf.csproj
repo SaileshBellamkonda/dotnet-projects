@@ -22,6 +22,8 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.Tests$(AssemblyNameSuffix)" />
+		<!-- The native-AOT smoke host replaces the HTTP handler of the exchange with an in-memory one, so that no socket is needed. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.AotSmoke$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">

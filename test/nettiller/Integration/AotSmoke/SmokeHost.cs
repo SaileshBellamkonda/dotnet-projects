@@ -35,6 +35,9 @@ internal sealed class SmokeHost : IAsyncDisposable
 	/// <summary>The service key of the credential domain that speaks SSH.</summary>
 	internal const string SSH_KEY = "ssh";
 
+	/// <summary>The service key of the credential domain that speaks RESTCONF.</summary>
+	internal const string RESTCONF_KEY = "restconf";
+
 	private readonly string _root;
 
 	private readonly ActivityListener _activities;
@@ -45,9 +48,10 @@ internal sealed class SmokeHost : IAsyncDisposable
 
 	private readonly ConcurrentDictionary<string, long> _measurements = new(StringComparer.Ordinal);
 
-	private SmokeHost(string root, ScriptedTelnetDevice defaultDevice, ScriptedTelnetDevice labDevice, ScriptedTelnetDevice slotDevice, ServiceProvider provider)
+	private SmokeHost(string root, ScriptedTelnetDevice defaultDevice, ScriptedTelnetDevice labDevice, ScriptedTelnetDevice slotDevice, ScriptedRestConfDevice restConfDevice, ServiceProvider provider)
 	{
 		_root = root;
+		RestConfDevice = restConfDevice;
 		DefaultDevice = defaultDevice;
 		LabDevice = labDevice;
 		SlotDevice = slotDevice;
@@ -82,6 +86,9 @@ internal sealed class SmokeHost : IAsyncDisposable
 	/// <summary>Gets the scripted device of the domain <c>slot</c>.</summary>
 	internal ScriptedTelnetDevice SlotDevice { get; }
 
+	/// <summary>Gets the in-memory RESTCONF device of the domain <c>restconf</c>.</summary>
+	internal ScriptedRestConfDevice RestConfDevice { get; }
+
 	/// <summary>Gets the service provider of the application.</summary>
 	internal ServiceProvider Provider { get; }
 
@@ -108,6 +115,7 @@ internal sealed class SmokeHost : IAsyncDisposable
 		ScriptedTelnetDevice defaultDevice = new(requiresLogin: true);
 		ScriptedTelnetDevice labDevice = new(requiresLogin: true);
 		ScriptedTelnetDevice slotDevice = new(requiresLogin: true);
+		ScriptedRestConfDevice restConfDevice = new();
 
 		Dictionary<string, string?> settings = new(StringComparer.Ordinal)
 		{
@@ -145,12 +153,22 @@ internal sealed class SmokeHost : IAsyncDisposable
 			["NetTiller:Slot:SessionPoolMaxIdleSessions"] = "1",
 			["NetTiller:Slot:SessionPoolIdleTimeout"] = "00:05:00",
 
+			["NetTiller:RestConf:Username"] = "restconf-user",
+			["NetTiller:RestConf:Password"] = ScriptedRestConfDevice.ACCOUNT_PASSWORD,
+			["NetTiller:RestConf:DeviceType"] = "generic",
+			["NetTiller:RestConf:ConnectionTimeout"] = "00:00:20",
+			["NetTiller:RestConf:SessionAcquireTimeout"] = "00:00:15",
+
 			["Telnet:Allow"] = "true",
 
 			["Ssh:HostKeyVerification"] = "Strict",
 			["Ssh:KeepAliveInterval"] = "00:00:05",
 			["Ssh:MaxConcurrentChannels"] = "2",
 			["Ssh:AllowKeyboardInteractive"] = "false",
+
+			["RestConf:RootPath"] = "/restconf",
+			["RestConf:AuthenticationMode"] = "Basic",
+			["RestConf:RequestTimeout"] = "00:00:20",
 		};
 
 		IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
@@ -196,7 +214,13 @@ internal sealed class SmokeHost : IAsyncDisposable
 			.UseTelnetProtocol(static options => options.Allow = true)
 			.AddSmokeFacilities();
 
-		return new SmokeHost(root, defaultDevice, labDevice, slotDevice, services.BuildServiceProvider());
+		// The fourth domain speaks RESTCONF over an exchange whose handler is the in-memory device, so that the run opens no socket and needs no certificate. The factory is the seam that the package gives its tests.
+		_ = services.AddSingleton<RestConfExchangeFactory>((restConfOptions, time, authentication) => new RestConfHttpExchange(restConfDevice, restConfOptions, time, authentication));
+		_ = services
+			.AddNetTiller("NetTiller:RestConf", RESTCONF_KEY, validateOptionsOnStart: true)
+			.UseRestConfProtocol("RestConf", validateOptionsOnStart: true);
+
+		return new SmokeHost(root, defaultDevice, labDevice, slotDevice, restConfDevice, services.BuildServiceProvider());
 	}
 
 	/// <summary>Gets the client of the default domain.</summary>
@@ -210,6 +234,10 @@ internal sealed class SmokeHost : IAsyncDisposable
 	/// <summary>Gets the client of the domain <c>slot</c>, as the contract that opens a session lease.</summary>
 	/// <returns>The device client.</returns>
 	internal INetTillerDeviceClient SlotDeviceClient() => Provider.GetRequiredKeyedService<INetTillerDeviceClient>(SLOT_KEY);
+
+	/// <summary>Gets the RESTCONF client of the domain <c>restconf</c>.</summary>
+	/// <returns>The client.</returns>
+	internal IRestConfClient RestConfClient() => Provider.GetRequiredKeyedService<IRestConfClient>(RESTCONF_KEY);
 
 	/// <summary>Gets the client of the domain <c>slot</c>, as the contract that runs single operations.</summary>
 	/// <returns>The client.</returns>
@@ -228,5 +256,6 @@ internal sealed class SmokeHost : IAsyncDisposable
 		DefaultDevice.Dispose();
 		LabDevice.Dispose();
 		SlotDevice.Dispose();
+		RestConfDevice.Dispose();
 	}
 }
