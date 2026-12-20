@@ -132,21 +132,15 @@ public sealed class RestConfClientReadTests
 	}
 
 	/// <summary>
-	/// Verifies that nothing is sent without the root path, or to a host that is not one.
+	/// Verifies that nothing is sent to a host that is not one.
 	/// </summary>
-	/// <param name="rootPath">The root path of the options.</param>
-	/// <param name="host">The host.</param>
-	/// <param name="failure">The type of the failure.</param>
-	[Theory]
-	[InlineData(null, HOST, typeof(DeviceProtocolException))]
-	[InlineData("/restconf", "other.invalid/x?", typeof(DeviceConnectionException))]
-	public async Task WithoutARootOrAHost_NothingIsSent(string? rootPath, string host, Type failure)
+	[Fact]
+	public async Task ToAHostThatIsNotOne_NothingIsSent()
 	{
-		await using RestConfContractHarness harness = Harness(options => options.RootPath = rootPath);
+		await using RestConfContractHarness harness = Harness();
 
-		Exception refusal = await Assert.ThrowsAnyAsync<Exception>(() => GetAsync(harness, new() { Path = PATH }, host));
+		_ = await Assert.ThrowsAsync<DeviceConnectionException>(() => GetAsync(harness, new() { Path = PATH }, "other.invalid/x?"));
 
-		Assert.IsType(failure, refusal);
 		Assert.Empty(harness.Server.Received);
 	}
 

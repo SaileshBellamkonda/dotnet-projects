@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
-/// The connection of an endpoint lease: the exchange with one device and the path of its RESTCONF root resource (RFC 8040 section 3.1).
+/// The connection of an endpoint lease: the exchange with one device and the path of its RESTCONF root resource (RFC 8040 section 3.1), which is found once for the life of the connection.
 /// </summary>
 /// <param name="exchange">The exchange, which the connection disposes.</param>
 /// <param name="origin">The scheme, host and port of the device.</param>
@@ -14,8 +14,33 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 internal sealed class RestConfConnection(IRestConfExchange exchange, string origin, string rootPath) : IAsyncDisposable
 {
 	/// <summary>Gets the path of the root resource.</summary>
-	/// <value>The <see cref="RestConfOptions.RootPath"/> of the domain.</value>
+	/// <value>The <see cref="RestConfOptions.RootPath"/> of the domain, or else the one that the device named.</value>
 	internal string RootPath => rootPath;
+
+	/// <summary>Creates the connection to a device, and asks it for its root when none is configured.</summary>
+	/// <param name="exchange">The exchange, which the connection disposes; it is disposed at once when the root is not found.</param>
+	/// <param name="origin">The scheme, host and port of the device.</param>
+	/// <param name="rootPath">The configured path of the root resource, or <see langword="null"/> to discover it.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the connection.</returns>
+	/// <inheritdoc cref="RestConfRootDiscovery.DiscoverAsync" path="/exception"/>
+	internal static async Task<RestConfConnection> OpenAsync(IRestConfExchange exchange, string origin, string? rootPath, CancellationToken cancellationToken)
+	{
+		bool opened = false;
+		try
+		{
+			RestConfConnection connection = new(exchange, origin, rootPath ?? await RestConfRootDiscovery.DiscoverAsync(exchange, origin, cancellationToken).ConfigureAwait(false));
+			opened = true;
+			return connection;
+		}
+		finally
+		{
+			if (!opened)
+			{
+				exchange.Dispose();
+			}
+		}
+	}
 
 	/// <summary>Sends a request to the device.</summary>
 	/// <param name="method">The method.</param>

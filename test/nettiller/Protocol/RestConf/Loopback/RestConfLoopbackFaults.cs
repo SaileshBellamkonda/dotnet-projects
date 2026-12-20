@@ -18,6 +18,7 @@ internal enum RestConfFaultKind
 	Redirect,
 	ConnectionFailure,
 	HostMetaLinks,
+	HostMetaBody,
 }
 
 /// <summary>A fault of the loopback server. A <see cref="Status"/> fault refuses the request and changes nothing; the others damage the answer to a request that was carried out, except a connection failure.</summary>
@@ -44,6 +45,9 @@ internal sealed record RestConfFault(RestConfFaultKind Kind, int Number = 0, str
 	public static RestConfFault Redirect(string location, int status = 302) => new(RestConfFaultKind.Redirect, status, location);
 
 	public static RestConfFault HostMetaLinks(int count) => new(RestConfFaultKind.HostMetaLinks, count);
+
+	/// <summary>Answers host-meta with the given document.</summary>
+	public static RestConfFault HostMetaBody(string document) => new(RestConfFaultKind.HostMetaBody, Text: document);
 }
 
 /// <summary>The faults that wait for a request. Each is used once, by the first request that it matches, in the order they were added.</summary>

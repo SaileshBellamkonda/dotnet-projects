@@ -86,15 +86,10 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 		?? (domain is null ? services.GetRequiredService<NameBasedPayloadRedactor>() : services.GetRequiredKeyedService<NameBasedPayloadRedactor>(domain));
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection owns the exchange, and the endpoint lease disposes the connection.")]
-	private ValueTask<DeviceEndpointConnection> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken)
+	private async ValueTask<DeviceEndpointConnection> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		RestConfOptions options = Options;
-		if (options.RootPath is not { } rootPath)
-		{
-			throw new DeviceProtocolException("RestConfOptions.RootPath is not set, and the root of the device is not discovered yet.");
-		}
-
 		// A host that is not a name or an address could change what the request addresses.
 		if (Uri.CheckHostName(context.Endpoint.Host) == UriHostNameType.Unknown)
 		{
@@ -105,6 +100,7 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 		IRestConfExchange exchange = services.GetService<RestConfExchangeFactory>() is { } factory
 			? factory(options, context.TimeProvider)
 			: new RestConfHttpExchange(options, context.TimeProvider);
-		return ValueTask.FromResult(new DeviceEndpointConnection(new RestConfConnection(exchange, origin, rootPath), new DeviceEndpointInfo()));
+		RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
+		return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());
 	}
 }

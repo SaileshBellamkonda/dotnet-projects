@@ -57,7 +57,7 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 	}
 
 	// A percent sign is refused whole: it covers encoded dot segments, slashes and controls, and malformed escapes.
-	private static bool IsRootPath(string path) =>
+	internal static bool IsRootPath(string path) =>
 		path.StartsWith('/')
 		&& !path.StartsWith("//", StringComparison.Ordinal)
 		&& !path.Any(static character => character is '?' or '#' or '%' or '\\' || char.IsWhiteSpace(character) || char.IsControl(character))

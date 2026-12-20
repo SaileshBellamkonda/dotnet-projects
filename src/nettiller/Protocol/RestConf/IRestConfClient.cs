@@ -25,7 +25,7 @@ public interface IRestConfClient
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
 	/// <remarks>
 	/// RFC 8040 section 4.3. A status 404 is an answer with <see cref="RestConfResponse.Found"/> <see langword="false"/>. Apart from 200 and 204, every other status fails the call with a <see cref="DeviceProtocolException"/>.
-	/// The root of the device is not discovered yet, so <see cref="RestConfOptions.RootPath"/> has to be set.
+	/// The path of the root resource is <see cref="RestConfOptions.RootPath"/>, or else is asked for at <c>/.well-known/host-meta</c> when the device is connected.
 	/// </remarks>
 	Task<RestConfResponse> GetAsync(DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken = default);
 

@@ -166,6 +166,11 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 			return NotAllowed("GET", xml: false);
 		}
 
+		if (fault?.Kind == RestConfFaultKind.HostMetaBody)
+		{
+			return Body(200, fault.Text!, "application/xrd+xml");
+		}
+
 		string link = $"<Link rel=\"restconf\" href=\"{rootPath}\"/>";
 		int links = fault?.Kind == RestConfFaultKind.HostMetaLinks ? fault.Number : 1;
 		return Body(200, $"<XRD xmlns=\"http://docs.oasis-open.org/ns/xri/xrd-1.0\">{string.Concat(Enumerable.Repeat(link, links))}</XRD>", "application/xrd+xml");
