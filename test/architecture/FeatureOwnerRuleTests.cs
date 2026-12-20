@@ -285,7 +285,7 @@ public class FeatureOwnerRuleTests
 		IReadOnlyList<OwnerConstant> constants = FeatureOwnerRules.ReadOwnerConstants(files);
 
 		// Assert
-		Assert.Contains(constants, static constant => constant is { Type: "NetTillerRestConfBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.RestConf" });
+		Assert.Contains(constants, static constant => constant is { Type: "RestConfBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.RestConf" });
 		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
 	}
 

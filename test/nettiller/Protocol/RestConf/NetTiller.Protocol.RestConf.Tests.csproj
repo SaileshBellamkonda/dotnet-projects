@@ -23,4 +23,11 @@
 		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the registration tests bind options from an in-memory configuration. -->
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<!-- Test-only: the registration tests build a service provider. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
 </Project>

@@ -1,0 +1,51 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.NetTiller.Protocol.RestConf;
+
+/// <summary>
+/// The settings of the RESTCONF protocol of a credential domain.
+/// </summary>
+/// <remarks>
+/// <para>Specification: RFC 8040 sections 2, 3.1 and 5.2; the limits are none (GoldBull design).</para>
+/// <para>
+/// The options bind from a configuration section, for example <c>NetTiller:RestConf</c>; a credential domain (a keyed <see cref="INetTillerBuilder"/>) has options of its own. They are read each time they are used, so a change
+/// applies without a restart.
+/// </para>
+/// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
+public sealed class RestConfOptions
+{
+	/// <summary>The protocol key of RESTCONF: <c>restconf</c>.</summary>
+	public const string PROTOCOL_KEY = "restconf";
+
+	/// <summary>The port of RESTCONF over HTTPS: 443.</summary>
+	public const int DEFAULT_PORT = 443;
+
+	/// <summary>The default of <see cref="MaxResponseBytes"/>: 8 MiB.</summary>
+	public const int DEFAULT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+
+	/// <summary>The largest value <see cref="MaxResponseBytes"/> takes: 64 MiB.</summary>
+	public const int MAX_RESPONSE_BYTES_CEILING = 64 * 1024 * 1024;
+
+	/// <summary>Gets or sets the path of the RESTCONF root resource on the device.</summary>
+	/// <value><see langword="null"/> by default, which means that the root is discovered.</value>
+	/// <remarks>
+	/// An absolute path that starts with one <c>/</c>, such as <c>/restconf</c>. It holds no scheme or host, because the device of the call names those, and no query, fragment, dot segment, backslash, space or control character.
+	/// </remarks>
+	public string? RootPath { get; set; }
+
+	/// <summary>Gets or sets the time one request may take.</summary>
+	/// <value>30 seconds by default; more than zero and at most one hour.</value>
+	public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets the number of bytes of a response body that are read at most.</summary>
+	/// <value><see cref="DEFAULT_MAX_RESPONSE_BYTES"/> by default; at least 1 and at most <see cref="MAX_RESPONSE_BYTES_CEILING"/>.</value>
+	public int MaxResponseBytes { get; set; } = DEFAULT_MAX_RESPONSE_BYTES;
+
+	/// <summary>Gets or sets the encoding that is used for a request that names none.</summary>
+	/// <value><see cref="RestConfEncoding.Json"/> by default.</value>
+	public RestConfEncoding PreferredEncoding { get; set; }
+}

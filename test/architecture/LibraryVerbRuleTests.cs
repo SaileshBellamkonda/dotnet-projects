@@ -237,7 +237,7 @@ public class LibraryVerbRuleTests
 	{
 		// Arrange
 		CSharpSourceFile builders = Source("src/nettiller/Probe/Builders.cs", BUILDERS);
-		CSharpSourceFile verb = Source("src/nettiller/Protocol/RestConf/NetTillerRestConfBuilderExtensions.cs", "namespace Probe; public static class NetTillerRestConfBuilderExtensions { public static INetTillerBuilder UseRestConfProtocol(this INetTillerBuilder b) => b; }");
+		CSharpSourceFile verb = Source("src/nettiller/Protocol/RestConf/RestConfBuilderExtensions.cs", "namespace Probe; public static class RestConfBuilderExtensions { public static INetTillerBuilder UseRestConfProtocol(this INetTillerBuilder b) => b; }");
 		LibraryProject[] libraries = [new("NetTiller.Protocol.RestConf", "src/nettiller/Protocol/RestConf")];
 
 		// Act

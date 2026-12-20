@@ -23,4 +23,8 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Protocol.RestConf" />
+	</ItemGroup>
 </Project>
