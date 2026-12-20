@@ -8,8 +8,7 @@ using System.Reflection;
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
-/// Tests of the public surface of the RESTCONF client. The surface tests pin the public types and members, so that a change of the API shows up as a change of this file. The tests in the <c>Pending</c> category call one member
-/// each and assert how it behaves once it is implemented; they fail while the member is a stub. None needs a server: the host is in the reserved <c>invalid</c> domain, so whatever tries to reach it fails.
+/// Tests of the public surface of the RESTCONF client. The surface tests pin the public types and members, so that a change of the API shows up as a change of this file. The behaviour tests here need no server: the host is in the reserved <c>invalid</c> domain, so whatever tries to reach it fails.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class RestConfClientSurfaceTests
@@ -55,7 +54,7 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfEncoding: Json, Xml",
 		"RestConfInsertPosition: First, Last, Before, After",
 		"RestConfModule: Name, Namespace, Revision",
-		"RestConfOptions: AllowHttp2, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, UseProxy",
+		"RestConfOptions: AllowHttp2, DetectionModules, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, UseProxy",
 		"RestConfPatchException: EditStatuses",
 		"RestConfPayload: Content, Encoding",
 		"RestConfQuery: Content, Depth, Fields, Insert, Point, WithDefaults",
@@ -273,11 +272,10 @@ public sealed class RestConfClientSurfaceTests
 	}
 
 	/// <summary>
-	/// Once implemented: a device whose library cannot be read gives an unknown result, not a failure.
+	/// A device whose library cannot be read gives an unknown result, not a failure.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task DetectDeviceTypeAsync_OfAnUnreachableDevice_IsUnknown()
 	{
 		// Act

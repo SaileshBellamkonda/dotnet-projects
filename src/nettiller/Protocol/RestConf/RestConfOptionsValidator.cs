@@ -53,6 +53,11 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 			failures.Add($"{prefix}ReadOnlyOperations must hold only names of the form module:operation.");
 		}
 
+		if (options.DetectionModules.Any(static row => string.IsNullOrWhiteSpace(row.Key) || !IsDeviceType(row.Value)))
+		{
+			failures.Add($"{prefix}DetectionModules must map module names to device types: lower-case letters, digits and underscores, starting with a letter.");
+		}
+
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 
@@ -62,4 +67,7 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 		&& !path.StartsWith("//", StringComparison.Ordinal)
 		&& !path.Any(static character => character is '?' or '#' or '%' or '\\' || char.IsWhiteSpace(character) || char.IsControl(character))
 		&& !path.Split('/').Any(static segment => segment is "." or "..");
+
+	private static bool IsDeviceType(string? value) =>
+		value is { Length: > 0 } && char.IsAsciiLetterLower(value[0]) && value.All(static character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '_');
 }
