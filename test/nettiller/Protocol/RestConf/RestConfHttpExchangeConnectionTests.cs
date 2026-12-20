@@ -248,12 +248,20 @@ public sealed class RestConfHttpExchangeConnectionTests
 	public async Task ARequest_CarriesNoTraceOrBaggageHeaderAndStartsNoHttpSpan()
 	{
 		List<string> spans = [];
+
+		// The listener hears the whole process, and tests of other classes run beside this one with HTTP requests of their own, so only the spans of this test's trace count. Their trace is not known until the caller starts.
+		ActivityTraceId trace = default;
 		using ActivityListener activities = new()
 		{
 			ShouldListenTo = static source => source.Name is "System.Net.Http" or "restconf-test",
 			Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
 			ActivityStarted = activity =>
 			{
+				if (activity.TraceId != trace)
+				{
+					return;
+				}
+
 				lock (spans)
 				{
 					spans.Add(activity.Source.Name);
@@ -266,7 +274,8 @@ public sealed class RestConfHttpExchangeConnectionTests
 		Task<string> server = AnswerAsync(listener, certificates.SelfSigned("127.0.0.1"), NO_CONTENT, TestContext.Current.CancellationToken);
 		using ActivitySource source = new("restconf-test");
 		using Activity? caller = source.StartActivity("call");
-		_ = caller!.AddBaggage("tenant", "canary-tenant");
+		trace = caller!.TraceId;
+		_ = caller.AddBaggage("tenant", "canary-tenant");
 		using RestConfHttpExchange exchange = Trusting();
 
 		_ = await exchange.SendAsync(Patch(PortOf(listener)), TestContext.Current.CancellationToken);
