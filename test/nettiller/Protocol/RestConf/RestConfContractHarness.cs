@@ -210,7 +210,7 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		_ = services.AddSingleton<IMeterFactory>(_meters);
 		if (!_overTcp)
 		{
-			_ = services.AddSingleton<RestConfExchangeFactory>((options, time) => new RestConfHttpExchange(_server.CreateHandler(), options, time));
+			_ = services.AddSingleton<RestConfExchangeFactory>((options, time, authentication) => new RestConfHttpExchange(_server.CreateHandler(), options, time, authentication));
 		}
 
 		_ = services.AddSingleton<IDeviceLeaseCoordinator>(_leases);
@@ -233,6 +233,9 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 		}).UseRestConfProtocol(options =>
 		{
 			options.RootPath = "/restconf";
+
+			// The redaction scenario gives its credentials a certificate that is no PEM, to see that it shows nowhere; the harness authenticates with the password, which every set of its credentials holds.
+			options.AuthenticationMode = RestConfAuthenticationMode.Basic;
 			_options?.Invoke(options);
 		});
 

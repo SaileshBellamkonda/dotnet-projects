@@ -62,6 +62,14 @@ public sealed class RestConfOptions
 	/// <remarks>The specification cannot say that an operation changes nothing, so name one only when it is known to read. Such a call is judged by the policies as a read and is not asked about at the write gate.</remarks>
 	public IList<string> ReadOnlyOperations { get; } = [];
 
+	/// <summary>Gets or sets which credential of a call authenticates its requests.</summary>
+	/// <value><see cref="RestConfAuthenticationMode.Auto"/> by default.</value>
+	/// <remarks>
+	/// The credentials are those of the target, of a credential provider or of the domain. A call whose credentials hold no secret of the mode fails before the device is connected. A client certificate comes from
+	/// <c>ClientCertificatePem</c> and <c>ClientCertificateKeyPem</c>, one of which may hold both; its key stays in memory, which the TLS stack of Windows does not accept.
+	/// </remarks>
+	public RestConfAuthenticationMode AuthenticationMode { get; set; }
+
 	/// <summary>Gets how the certificate of the server is trusted.</summary>
 	/// <value>The TLS options.</value>
 	public RestConfTlsOptions Tls { get; } = new();

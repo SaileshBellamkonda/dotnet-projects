@@ -40,7 +40,7 @@ public sealed class RestConfEndpointHintTests
 		RestConfLoopbackServer server = new(TimeProvider.System);
 		server.Data.Seed("""{"ex:interfaces":{}}""");
 		ServiceCollection services = new();
-		_ = services.AddSingleton<RestConfExchangeFactory>((options, time) => new RestConfHttpExchange(server.CreateHandler(), options, time));
+		_ = services.AddSingleton<RestConfExchangeFactory>((options, time, authentication) => new RestConfHttpExchange(server.CreateHandler(), options, time, authentication));
 		_ = services.AddNetTiller(static options => options.DeviceType = "generic")
 			.ConfigureDrivers(drivers =>
 			{

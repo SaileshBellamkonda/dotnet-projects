@@ -35,6 +35,12 @@ public sealed class RestConfOptionsValidatorTests
 		Assert.Equal(RestConfEncoding.Json, options.PreferredEncoding);
 	}
 
+	/// <summary>
+	/// Verifies that the authentication mode has to be a defined one.
+	/// </summary>
+	[Fact]
+	public void Validate_AnUndefinedAuthenticationMode_Fails() => Assert.True(Validate(new() { AuthenticationMode = (RestConfAuthenticationMode)9 }).Failed);
+
 	private const string PIN = "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
 
 	/// <summary>

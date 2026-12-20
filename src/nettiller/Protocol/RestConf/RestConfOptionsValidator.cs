@@ -60,6 +60,11 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 			failures.Add($"{prefix}DetectionModules must map module names to device types: lower-case letters, digits and underscores, starting with a letter.");
 		}
 
+		if (!Enum.IsDefined(options.AuthenticationMode))
+		{
+			failures.Add($"{prefix}AuthenticationMode is not a defined value.");
+		}
+
 		ValidateTls(options.Tls, prefix, failures);
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

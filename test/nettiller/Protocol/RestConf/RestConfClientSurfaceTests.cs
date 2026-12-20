@@ -44,6 +44,7 @@ public sealed class RestConfClientSurfaceTests
 	private static readonly string[] _types =
 	[
 		"IRestConfClient",
+		"RestConfAuthenticationMode: Auto, Certificate, Bearer, Basic",
 		"RestConfBuilderExtensions",
 		"RestConfCapabilities: Capabilities, Datastores, Modules, SupportsDepth, SupportsFields, SupportsNmda, SupportsYangPatch, Truncated, YangLibraryVersion",
 		"RestConfContent: Config, NonConfig, All",
@@ -54,7 +55,7 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfEncoding: Json, Xml",
 		"RestConfInsertPosition: First, Last, Before, After",
 		"RestConfModule: Name, Namespace, Revision",
-		"RestConfOptions: AllowHttp2, DetectionModules, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, Tls, UseProxy",
+		"RestConfOptions: AllowHttp2, AuthenticationMode, DetectionModules, MaxResponseBytes, PreferredEncoding, ReadOnlyOperations, RequestTimeout, RootPath, Tls, UseProxy",
 		"RestConfPatchException: EditStatuses",
 		"RestConfPayload: Content, Encoding",
 		"RestConfQuery: Content, Depth, Fields, Insert, Point, WithDefaults",

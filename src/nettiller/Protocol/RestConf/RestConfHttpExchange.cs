@@ -36,6 +36,8 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 
 	private readonly HttpClient _client;
 
+	private readonly RestConfAuthentication? _authentication;
+
 	private readonly TimeSpan _timeout;
 
 	private readonly int _maxResponseBytes;
@@ -55,9 +57,10 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	/// <summary>Initializes a new instance of the <see cref="RestConfHttpExchange"/> class with a handler of its own.</summary>
 	/// <param name="options">The options of the credential domain.</param>
 	/// <param name="time">The clock of the deadline.</param>
+	/// <param name="authentication">What authenticates the requests, which the exchange disposes; <see langword="null"/> for none.</param>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The HttpClient of the exchange owns the handler and disposes it.")]
-	internal RestConfHttpExchange(RestConfOptions options, TimeProvider time)
-		: this(CreateHandler(options), options, time)
+	internal RestConfHttpExchange(RestConfOptions options, TimeProvider time, RestConfAuthentication? authentication = null)
+		: this(CreateHandler(options), options, time, authentication)
 	{
 	}
 
@@ -65,8 +68,10 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	/// <param name="handler">The handler, which the exchange disposes.</param>
 	/// <param name="options">The options of the credential domain.</param>
 	/// <param name="time">The clock of the deadline.</param>
-	internal RestConfHttpExchange(HttpMessageHandler handler, RestConfOptions options, TimeProvider time)
+	/// <param name="authentication">What authenticates the requests, which the exchange disposes; <see langword="null"/> for none.</param>
+	internal RestConfHttpExchange(HttpMessageHandler handler, RestConfOptions options, TimeProvider time, RestConfAuthentication? authentication = null)
 	{
+		_authentication = authentication;
 		_timeout = options.RequestTimeout;
 		_maxResponseBytes = options.MaxResponseBytes;
 		_http2 = options.AllowHttp2;
@@ -75,6 +80,8 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 		// The filter runs once a connection is made and secured, before the first byte of a request is written to it.
 		if (handler is SocketsHttpHandler sockets)
 		{
+			sockets.SslOptions.ClientCertificateContext = authentication?.CertificateContext();
+
 			_watched = true;
 			sockets.PlaintextStreamFilter = (context, _) =>
 			{
@@ -188,7 +195,11 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	}
 
 	/// <inheritdoc/>
-	public void Dispose() => _client.Dispose();
+	public void Dispose()
+	{
+		_client.Dispose();
+		_authentication?.Dispose();
+	}
 
 	private HttpRequestMessage ToHttp(RestConfMessage request)
 	{
@@ -220,6 +231,13 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 		{
 			HttpHeaders headers = name.Equals(CONTENT_TYPE, StringComparison.OrdinalIgnoreCase) ? message.Content!.Headers : message.Headers;
 			_ = headers.TryAddWithoutValidation(name, value);
+		}
+
+		// The credential is set on each message, never as a default of the client.
+		if (_authentication?.Authorization is { } authorization)
+		{
+			_ = message.Headers.Remove("Authorization");
+			_ = message.Headers.TryAddWithoutValidation("Authorization", authorization);
 		}
 
 		return message;

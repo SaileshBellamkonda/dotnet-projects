@@ -12,8 +12,9 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <summary>Creates the exchange of one connection; a registration of this delegate replaces the HTTPS exchange, as a test server does.</summary>
 /// <param name="options">The options of the credential domain.</param>
 /// <param name="time">The clock of the deadlines.</param>
+/// <param name="authentication">What authenticates the requests, which the exchange disposes.</param>
 /// <returns>The exchange.</returns>
-internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions options, TimeProvider time);
+internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions options, TimeProvider time, RestConfAuthentication authentication);
 
 /// <summary>The client of a credential domain.</summary>
 /// <remarks>Capabilities, probing, detection and leases are not implemented yet.</remarks>
@@ -95,9 +96,24 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 			UntrustedAccepted(Logger, context.Endpoint.Identity);
 		}
 
-		IRestConfExchange exchange = services.GetService<RestConfExchangeFactory>() is { } factory
-			? factory(options, context.TimeProvider)
-			: new RestConfHttpExchange(options, context.TimeProvider);
+		// What cannot be authenticated fails here, before the device is connected. The exchange owns the result.
+		RestConfAuthentication authentication = RestConfAuthentication.Create(options.AuthenticationMode, context.Credentials);
+		IRestConfExchange? made = null;
+		try
+		{
+			made = services.GetService<RestConfExchangeFactory>() is { } factory
+				? factory(options, context.TimeProvider, authentication)
+				: new RestConfHttpExchange(options, context.TimeProvider, authentication);
+		}
+		finally
+		{
+			if (made is null)
+			{
+				authentication.Dispose();
+			}
+		}
+
+		IRestConfExchange exchange = made;
 		RestConfConnection connection = await RestConfConnection.OpenAsync(exchange, origin, options.RootPath, cancellationToken).ConfigureAwait(false);
 		connection.Owner = this;
 		return new DeviceEndpointConnection(connection, new DeviceEndpointInfo());

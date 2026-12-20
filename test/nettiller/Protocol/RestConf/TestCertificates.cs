@@ -30,6 +30,14 @@ internal sealed class TestCertificates : IDisposable
 
 	internal static string Pin(X509Certificate2 certificate) => Convert.ToBase64String(SHA256.HashData(certificate.PublicKey.ExportSubjectPublicKeyInfo()));
 
+	internal static string KeyPem(X509Certificate2 certificate)
+	{
+		using ECDsa key = certificate.GetECDsaPrivateKey()!;
+		return key.ExportPkcs8PrivateKeyPem();
+	}
+
+	internal X509Certificate2 Client(string name) => Make(name, issuer: null, authority: false, expired: false, "1.3.6.1.5.5.7.3.2");
+
 	internal X509Certificate2 SelfSigned(string host, bool expired = false) => Make(host, issuer: null, authority: false, expired, SERVER_USAGE);
 
 	internal X509Certificate2 Authority(string name, X509Certificate2? issuer = null, X509Certificate2? claiming = null) => Make(name, issuer, authority: true, expired: false, usage: null, claiming);
@@ -72,11 +80,18 @@ internal sealed class TestCertificates : IDisposable
 		DateTimeOffset now = DateTimeOffset.UtcNow;
 		DateTimeOffset from = now.AddDays(issuer is null ? -30 : -20);
 		DateTimeOffset to = expired ? now.AddDays(-1) : now.AddDays(issuer is null ? 30 : 20);
+
+		// The period is taken anew for each certificate, so it is held to that of the issuer.
+		if (issuer is not null && to > issuer.NotAfter)
+		{
+			to = issuer.NotAfter;
+		}
+
 		using X509Certificate2 created = issuer is null ? request.CreateSelfSigned(from, to) : request.Create(issuer, from.AddSeconds(++_serial), to, BitConverter.GetBytes(_serial));
 		using X509Certificate2 keyed = issuer is null ? X509CertificateLoader.LoadCertificate(created.RawData).CopyWithPrivateKey(key) : created.CopyWithPrivateKey(key);
 
 		// The TLS stack of Windows needs a key that was loaded, not one that was made.
-		X509Certificate2 loaded = X509CertificateLoader.LoadPkcs12(keyed.Export(X509ContentType.Pkcs12), password: null);
+		X509Certificate2 loaded = X509CertificateLoader.LoadPkcs12(keyed.Export(X509ContentType.Pkcs12), password: null, X509KeyStorageFlags.Exportable);
 		_made.Add(loaded);
 		return loaded;
 	}
