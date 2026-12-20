@@ -30,7 +30,7 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 
 		if (options.RootPath is { } path && !IsRootPath(path))
 		{
-			failures.Add($"{prefix}RootPath must be null or an absolute path that starts with one '/', without a scheme, host, query, fragment, dot segment, backslash, space or control character.");
+			failures.Add($"{prefix}RootPath must be null or an absolute path that starts with one '/', without a scheme, host, query, fragment, dot segment, percent sign, backslash, space or control character.");
 		}
 
 		if (options.RequestTimeout <= TimeSpan.Zero || options.RequestTimeout > _maxRequestTimeout)
@@ -51,10 +51,10 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 
-	// A dot segment is also refused percent-encoded, because a URI type removes it in that form too.
+	// A percent sign is refused whole: it covers encoded dot segments, slashes and controls, and malformed escapes.
 	private static bool IsRootPath(string path) =>
 		path.StartsWith('/')
 		&& !path.StartsWith("//", StringComparison.Ordinal)
-		&& !path.Any(static character => character is '?' or '#' or '\\' || char.IsWhiteSpace(character) || char.IsControl(character))
-		&& !path.Split('/').Any(static segment => Uri.UnescapeDataString(segment) is "." or "..");
+		&& !path.Any(static character => character is '?' or '#' or '%' or '\\' || char.IsWhiteSpace(character) || char.IsControl(character))
+		&& !path.Split('/').Any(static segment => segment is "." or "..");
 }

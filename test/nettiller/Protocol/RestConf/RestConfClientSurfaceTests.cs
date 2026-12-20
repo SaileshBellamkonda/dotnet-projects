@@ -173,6 +173,20 @@ public sealed class RestConfClientSurfaceTests
 	}
 
 	/// <summary>
+	/// Verifies that the text of a response shows the length of the planned text of a dry run and not the text, which holds the body that would be sent.
+	/// </summary>
+	[Fact]
+	public void ToString_OfAResponse_DoesNotShowThePlannedText()
+	{
+		// Act
+		string text = new RestConfResponse { PlannedText = "canary-secret" }.ToString();
+
+		// Assert
+		Assert.DoesNotContain("canary-secret", text, StringComparison.Ordinal);
+		Assert.Contains("PlannedTextLength = 13", text, StringComparison.Ordinal);
+	}
+
+	/// <summary>
 	/// Once implemented: a path with a dot segment is refused before anything is sent (a path is data, RFC 8040 section 3.5.3 encodes it segment by segment).
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>

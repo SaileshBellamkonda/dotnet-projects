@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -48,4 +50,9 @@ public sealed record RestConfResponse
 	/// <summary>Gets the outcome of the edits of a YANG Patch.</summary>
 	/// <value>Empty for every other call, and when the device reported none.</value>
 	public IReadOnlyList<RestConfEditStatus> EditStatuses { get; init; } = [];
+
+	/// <summary>Returns the status and the sizes of the answer, never the planned text, which holds what would be sent.</summary>
+	/// <returns>The description.</returns>
+	public override string ToString() => string.Create(CultureInfo.InvariantCulture,
+		$"RestConfResponse {{ StatusCode = {StatusCode}, Found = {Found}, Truncated = {Truncated}, PlannedTextLength = {PlannedText?.Length ?? 0}, EditStatuses = {EditStatuses.Count}, Payload = {Payload} }}");
 }

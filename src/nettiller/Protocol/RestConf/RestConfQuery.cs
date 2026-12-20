@@ -23,6 +23,7 @@ public sealed record RestConfQuery
 
 	/// <summary>Gets the nodes that a read is limited to.</summary>
 	/// <value>The <c>fields</c> expression.</value>
+	/// <remarks>Its node identifiers have the form of a request URI and are already percent-encoded (RFC 8040 section 3.5.3).</remarks>
 	public string? Fields { get; init; }
 
 	/// <summary>Gets how a read reports default values.</summary>
@@ -35,5 +36,6 @@ public sealed record RestConfQuery
 
 	/// <summary>Gets the entry that <see cref="Insert"/> refers to.</summary>
 	/// <value>The <c>point</c> parameter: the path of a list entry below the datastore; used with <see cref="RestConfInsertPosition.Before"/> and <see cref="RestConfInsertPosition.After"/>.</value>
+	/// <remarks>The text has the form of a resource path (RFC 8040 section 3.5.3) and is already percent-encoded, for example <c>/ietf-interfaces:interfaces/interface=ge-0%2F0</c>.</remarks>
 	public string? Point { get; init; }
 }

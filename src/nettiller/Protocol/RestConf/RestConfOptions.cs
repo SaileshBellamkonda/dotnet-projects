@@ -33,7 +33,7 @@ public sealed class RestConfOptions
 	/// <summary>Gets or sets the path of the RESTCONF root resource on the device.</summary>
 	/// <value><see langword="null"/> by default, which means that the root is discovered.</value>
 	/// <remarks>
-	/// An absolute path that starts with one <c>/</c>, such as <c>/restconf</c>. It holds no scheme or host, because the device of the call names those, and no query, fragment, dot segment, backslash, space or control character.
+	/// An absolute path that starts with one <c>/</c>, such as <c>/restconf</c>. It holds no scheme or host, because the device of the call names those, and no query, fragment, dot segment, percent sign, backslash, space or control character.
 	/// </remarks>
 	public string? RootPath { get; set; }
 

@@ -62,6 +62,10 @@ public sealed class RestConfOptionsValidatorTests
 	[InlineData("/rest\\conf")]
 	[InlineData("/rest\r\nconf")]
 	[InlineData("/rest conf")]
+	[InlineData("/restconf%00")]
+	[InlineData("/a%2Fb")]
+	[InlineData("/a%zz")]
+	[InlineData("/100%")]
 	public void Validate_ARootPathThatIsNotAPlainAbsolutePath_Fails(string path)
 	{
 		// Act
@@ -69,7 +73,7 @@ public sealed class RestConfOptionsValidatorTests
 
 		// Assert
 		string failure = Assert.Single(result.Failures!);
-		Assert.Equal("[lab] RootPath must be null or an absolute path that starts with one '/', without a scheme, host, query, fragment, dot segment, backslash, space or control character.", failure);
+		Assert.Equal("[lab] RootPath must be null or an absolute path that starts with one '/', without a scheme, host, query, fragment, dot segment, percent sign, backslash, space or control character.", failure);
 	}
 
 	/// <summary>

@@ -17,6 +17,7 @@ public sealed record RestConfRequest
 	/// <value>
 	/// For example <c>ietf-interfaces:interfaces</c>; empty (the default) is the datastore itself. For <see cref="IRestConfClient.InvokeOperationAsync"/> it is <c>module:operation</c>.
 	/// </value>
+	/// <remarks>The text has the form of RFC 8040 section 3.5.3 and is already percent-encoded: a reserved character in a key value is written as its escape, for example <c>interface=ge-0%2F0</c>.</remarks>
 	public string Path { get; init; } = string.Empty;
 
 	/// <summary>Gets the encoding of the exchange.</summary>

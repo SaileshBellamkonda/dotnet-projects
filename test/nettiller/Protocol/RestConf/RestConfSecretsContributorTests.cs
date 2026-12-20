@@ -5,6 +5,8 @@
 
 using System.Text;
 
+using GoldBull.NetTiller.Protocol.Telnet;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -47,6 +49,27 @@ public sealed class RestConfSecretsContributorTests
 		// Assert
 		_ = Assert.Single(ContributorsOf(provider, domain));
 		Assert.Empty(ContributorsOf(provider, other));
+	}
+
+	/// <summary>
+	/// Verifies that a repeat of the verb adds the contributor again after the selection of a session protocol removed it, and still only once.
+	/// </summary>
+	/// <param name="domain">The credential domain: <see langword="null"/> for the default one.</param>
+	[Theory]
+	[InlineData(null)]
+	[InlineData(LAB)]
+	public void UseRestConfProtocol_AfterASessionProtocolRemovedTheContributor_AddsItAgain(string? domain)
+	{
+		// Arrange
+		ServiceCollection services = new();
+		INetTillerBuilder builder = services.AddNetTillerWithDefaultDrivers(serviceKey: domain);
+
+		// Act
+		_ = builder.UseRestConfProtocol().UseTelnetProtocol().UseRestConfProtocol().UseRestConfProtocol();
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		// Assert
+		_ = Assert.Single(ContributorsOf(provider, domain));
 	}
 
 	/// <summary>

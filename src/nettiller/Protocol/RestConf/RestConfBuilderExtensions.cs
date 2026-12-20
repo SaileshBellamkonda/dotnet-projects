@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// domain of the builder on the management-capability seam, with the key <c>restconf</c> and the name of this assembly as the owner.
 /// </para>
 /// <para>
-/// <b>Order.</b> Selecting a session protocol removes the secrets contributors of the domain, so call the verb of the session protocol before <c>UseRestConfProtocol</c>.
+/// <b>Order.</b> Selecting a session protocol removes the secrets contributors of the domain, so call the verb of the session protocol before <c>UseRestConfProtocol</c>, or call <c>UseRestConfProtocol</c> again after it.
 /// </para>
 /// </remarks>
 /// <example>
@@ -89,23 +89,37 @@ public static class RestConfBuilderExtensions
 
 	private static OptionsBuilder<RestConfOptions> AddOptionsFor(INetTillerBuilder builder) => builder.Services.AddOptions<RestConfOptions>(builder.Name);
 
-	// The validator is shared by the container and the contributor belongs to the domain; each is registered once however often the verb is called.
+	// The validator is shared by the container and the contributor and the client belong to the domain; each is registered once however often the verb is called.
 	private static INetTillerBuilder Add(INetTillerBuilder builder)
 	{
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<RestConfOptions>, RestConfOptionsValidator>());
 
 		string name = builder.Name ?? Options.DefaultName;
-		// A factory registration shows no implementation type, so a repeat is recognised by a marker of the domain.
-		if (!builder.Services.Any(service => service.ServiceType == typeof(SecretsMarker) && Equals(service.ServiceKey, builder.Name)))
-		{
-			_ = builder.Services.AddKeyedSingleton<SecretsMarker>(builder.Name);
-			_ = builder.Services.AddKeyedSingleton<ISecretsContributor>(builder.Name, (provider, _) => new RestConfSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<NetTillerOptions>>().Get(name)));
-		}
+		AddSecretsContributor(builder);
 
 		builder.Services.TryAddKeyedSingleton<IRestConfClient, RestConfClient>(builder.Name);
 
 		return builder.AddEndpointProtocol(OWNER, RestConfDescriptor.Instance);
 	}
 
-	private sealed class SecretsMarker;
+	// Selecting a session protocol removes every contributor of the domain, so a repeat asks whether the registered one is still there. A factory registration shows no implementation type, so the domain keeps the descriptor.
+	private static void AddSecretsContributor(INetTillerBuilder builder)
+	{
+		bool registered = builder.Services.Any(service => service.ServiceType == typeof(SecretsRegistration) && Equals(service.ServiceKey, builder.Name)
+			&& (service.IsKeyedService ? service.KeyedImplementationInstance : service.ImplementationInstance) is SecretsRegistration registration
+			&& builder.Services.Contains(registration.Contributor));
+		if (registered)
+		{
+			return;
+		}
+
+		string name = builder.Name ?? Options.DefaultName;
+		ServiceDescriptor contributor = ServiceDescriptor.KeyedSingleton<ISecretsContributor>(
+			builder.Name,
+			(provider, _) => new RestConfSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<NetTillerOptions>>().Get(name)));
+		builder.Services.Add(contributor);
+		_ = builder.Services.AddKeyedSingleton(builder.Name, new SecretsRegistration(contributor));
+	}
+
+	private sealed record SecretsRegistration(ServiceDescriptor Contributor);
 }
