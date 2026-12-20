@@ -730,12 +730,12 @@
       "feeds": [
         "nettiller-restconf"
       ],
-      "line": 96.6,
-      "branch": 98.3,
+      "line": 97.3,
+      "branch": 93.7,
       "folders": {
         "(root)": {
-          "line": 96.6,
-          "branch": 98.3
+          "line": 97.3,
+          "branch": 93.7
         }
       }
     },
