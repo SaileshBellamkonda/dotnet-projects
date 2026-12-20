@@ -17,8 +17,9 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <remarks>
 /// <para>
 /// The endpoint request comes from the client of the package, whose exchange sends to <see cref="RestConfLoopbackServer.CreateHandler"/>. Where a scenario runs <see cref="ReadSpec"/>, <see cref="WriteSpec"/> or
-/// <see cref="ControlSpec"/> with its own work on an unchanged request, the runners (<see cref="RestConfContractRunner"/>) make the matching call of the client instead: a read, a replace or an operation invocation. In every
-/// other case, such as a scenario that holds a lease, changes the descriptor or writes its own work, the work of the harness or of the scenario runs over the connection of the client.
+/// <see cref="ControlSpec"/> with its own work on an unchanged request, the runners (<see cref="RestConfContractRunner"/>) make the matching call of the client instead: a read, a replace or an operation invocation. An open
+/// and a probe of an unchanged request are made by the open and the probe of the client. In every other case, such as a scenario that runs work over a held lease, changes the request or writes its own work, the work of
+/// the harness or of the scenario runs over the connection of the client.
 /// </para>
 /// <para>
 /// RESTCONF keeps no connection state and the package does not reuse leases, so the harness claims neither lease loss nor reuse. The test project references neither the resilience package, the policy engine nor the deny lists,
@@ -73,7 +74,7 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 
 	internal RestConfLoopbackServer Server => _server;
 
-	/// <summary>Gets the number of operations of the scenarios that a call of the client made.</summary>
+	/// <summary>Gets the number of operations, opens and probes of the scenarios that a call of the client made.</summary>
 	internal int ClientCalls { get; private set; }
 
 	public EndpointContractCapabilities Capabilities { get; } = new() { CanLoseLeases = false, SupportsReuse = false };
@@ -134,6 +135,18 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 	internal DeviceTarget Target(string host) => new(host) { Credentials = _credentials, DeviceKey = host };
 
 	public DeviceEndpointRequest NewRequest(string host) => _client.CreateEndpointRequest(Target(host));
+
+	// Whether an open or a probe that a scenario asks for is one the client makes itself: the request is its own. It is counted as a call of the client.
+	internal bool IsClientRequest(DeviceEndpointRequest request)
+	{
+		if (request != _client.CreateEndpointRequest(request.Target))
+		{
+			return false;
+		}
+
+		ClientCalls++;
+		return true;
+	}
 
 	// The call of the client that is the operation a scenario asks for, or null: it is one when the request is the client's own, the work is the harness's and the spec is one of the harness, dry run or not. A scenario that changed
 	// any of them asks for something that no method of the client does.

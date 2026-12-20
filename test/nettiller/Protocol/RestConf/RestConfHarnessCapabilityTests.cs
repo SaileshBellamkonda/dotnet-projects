@@ -36,6 +36,15 @@ public sealed class RestConfHarnessCapabilityTests
 		"Span_HasTheCatalogAttributes_AndOnlyTheirClosedValues",
 		"Metrics_UseOnlyCatalogTags",
 		"Operation_FeedsHealthCounters",
+
+		// Opens and probes of the client's own request.
+		"Open_OnAFreeDevice_TakesOneSlotOfItsGroup",
+		"Open_WhenTheGroupIsFull_WaitsThenFailsWithDeviceBusy",
+		"Dispose_ReleasesTheSlot_AndNeverThrows",
+		"TwoProtocolsOfOneDevice_DoNotShareACapacity_UnlessTheGroupSaysSo",
+		"ConnectionGuard_Refusal_StopsBeforeAnyByteIsSent",
+		"Cancel_DuringWork_ReturnsWithinTheBound",
+		"Probe_FailOpenOnLeaseStoreFailure_ReturnsResult",
 	];
 
 	/// <summary>

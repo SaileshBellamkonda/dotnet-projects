@@ -6,8 +6,8 @@
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
-/// The runner that a scenario of the endpoint contract holds. An operation that <see cref="RestConfContractHarness.ClientCall"/> knows as a call of the client is made by the client of the same container, which describes it itself and
-/// sends it through the runner of that container. Everything else goes to that runner as it is.
+/// The runner that a scenario of the endpoint contract holds. An operation that <see cref="RestConfContractHarness.ClientCall"/> knows as a call of the client, and an open or a probe of the client's own request
+/// (<see cref="RestConfContractHarness.IsClientRequest"/>), is made by the client of the same container, which describes it itself and sends it through the runner of that container. Everything else goes to that runner as it is.
 /// </summary>
 /// <remarks>
 /// A scenario gives the runner a spec and a work, which a public method of the client does not take. So the call of the client stands for both, and the scenario then judges what the client did: whether it asked the runner, what
@@ -18,7 +18,8 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <param name="harness">The harness, which knows the calls.</param>
 internal sealed class RestConfContractRunner(IDeviceOperationRunner runner, IRestConfClient client, RestConfContractHarness harness) : IDeviceOperationRunner
 {
-	public ValueTask<DeviceEndpointLease> OpenEndpointAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default) => runner.OpenEndpointAsync(request, cancellationToken);
+	public ValueTask<DeviceEndpointLease> OpenEndpointAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default) =>
+		harness.IsClientRequest(request) ? new(client.OpenAsync(request.Target, cancellationToken)) : runner.OpenEndpointAsync(request, cancellationToken);
 
 	public ValueTask<DeviceOperationOutcome<T>> RunAsync<T>(DeviceEndpointLease lease, DeviceOperationSpec spec, Func<DeviceOperationScope, CancellationToken, ValueTask<T>> work, CancellationToken cancellationToken = default) =>
 		runner.RunAsync(lease, spec, work, cancellationToken);
@@ -28,7 +29,8 @@ internal sealed class RestConfContractRunner(IDeviceOperationRunner runner, IRes
 			? CallAsync<T>(call, spec, cancellationToken)
 			: runner.RunAsync(request, spec, work, cancellationToken);
 
-	public ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default) => runner.ProbeAsync(request, cancellationToken);
+	public ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default) =>
+		harness.IsClientRequest(request) ? new(client.ProbeAsync(request.Target, cancellationToken)) : runner.ProbeAsync(request, cancellationToken);
 
 	// The response of the client as the outcome of the work. A response with a plan is a dry run; its planned text is replaced by that of the spec, which is what the scenario compares. The plan of the client is covered by the tests
 	// of the client and of the operation specs. The status is written so that no host name can hold it by chance, because a scenario looks for the value in the audit events.
