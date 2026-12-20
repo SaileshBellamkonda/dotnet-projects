@@ -28,6 +28,8 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 
 	private const string UNTRUSTED = "Server identity not trusted.";
 
+	private const int MAX_CAUSES = 8;
+
 	private const string TIMED_OUT = "The device did not answer within RestConfOptions.RequestTimeout.";
 
 	private static readonly string[] _requestHeaders = ["Accept", "Authorization", CONTENT_TYPE, "If-Match", "If-Unmodified-Since"];
@@ -50,9 +52,6 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 	private readonly bool _watched;
 
 	private volatile bool _established;
-
-	// Whether the last certificate that a handshake of this exchange judged was refused.
-	private volatile bool _rejected;
 
 	/// <summary>Initializes a new instance of the <see cref="RestConfHttpExchange"/> class with a handler of its own.</summary>
 	/// <param name="options">The options of the credential domain.</param>
@@ -94,8 +93,9 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 			{
 				bool trusted = sender is SslStream stream
 					&& RestConfServerTrust.IsTrusted(options.Tls, stream.TargetHostName, certificate as X509Certificate2, chain, errors);
-				_rejected = !trusted;
-				return trusted;
+
+				// The verdict travels in the failure of the handshake that it ended, so that no other request, before or beside it, can take it for its own.
+				return trusted ? true : throw new DeviceHostKeyException(UNTRUSTED);
 			};
 		}
 
@@ -202,7 +202,7 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 			return new DeviceReadTimeoutException(TIMED_OUT);
 		}
 
-		if (_rejected && failure is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError })
+		if (failure is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } && IsTrustRejection(failure))
 		{
 			return new DeviceHostKeyException(UNTRUSTED) { DeviceStateImpact = DeviceStateImpact.None };
 		}
@@ -210,6 +210,23 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 		return _watched && !_established
 			? new DeviceConnectionException(FAILED) { DeviceStateImpact = DeviceStateImpact.None }
 			: new DeviceConnectionException(FAILED);
+	}
+
+	// The exception that the validation of the certificate threw, which is never shown, is among the causes of the failed handshake.
+	private static bool IsTrustRejection(Exception failure)
+	{
+		Exception? cause = failure;
+		for (int depth = 0; cause is not null && depth < MAX_CAUSES; depth++)
+		{
+			if (cause is DeviceHostKeyException)
+			{
+				return true;
+			}
+
+			cause = cause.InnerException;
+		}
+
+		return false;
 	}
 
 	/// <inheritdoc/>

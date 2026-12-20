@@ -21,6 +21,9 @@ internal static class RestConfErrorBody
 
 	private const int MAX_APP_TAG = 128;
 
+	// A text of the device over this is dropped. The device is not trusted with the time that masking a text takes.
+	internal const int MAX_DEVICE_TEXT = 64 * 1024;
+
 	private const string ANY_ENCODING = "application/yang-data";
 
 	// RFC 8040 section 7 and RFC 6241 appendix A: the tags are an enumeration, so no other text of the device is taken for one.
@@ -33,10 +36,10 @@ internal static class RestConfErrorBody
 
 	/// <summary>Reads the errors of an answer.</summary>
 	/// <param name="answer">The answer with an error status.</param>
-	/// <param name="mask">What masks the secrets of the call in a text of the device.</param>
+	/// <param name="mask">What masks the secrets of the call in a text of the device; it returns <see langword="null"/> for a text that it cannot mask within bounds, which is then dropped.</param>
 	/// <returns>At most <see cref="MAX_ERRORS"/> errors; empty for another content type or a body that is no <c>errors</c> document.</returns>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever is wrong with the body, or with the masking of it, the status of the answer stays the failure.")]
-	internal static IReadOnlyList<RestConfError> Parse(RestConfMessage answer, Func<string, string> mask)
+	internal static IReadOnlyList<RestConfError> Parse(RestConfMessage answer, Func<string, string?> mask)
 	{
 		try
 		{
@@ -77,7 +80,7 @@ internal static class RestConfErrorBody
 		return body.StartsWith("{"u8) ? RestConfEncoding.Json : body.StartsWith("<"u8) ? RestConfEncoding.Xml : null;
 	}
 
-	private static IReadOnlyList<RestConfError> FromJson(RestConfPayload payload, Func<string, string> mask)
+	private static IReadOnlyList<RestConfError> FromJson(RestConfPayload payload, Func<string, string?> mask)
 	{
 		using JsonDocument document = RestConfPayloadCodec.ParseJson(payload);
 		if (Member(Member(document.RootElement, "ietf-restconf:errors"), "error") is not { ValueKind: JsonValueKind.Array } list)
@@ -92,7 +95,7 @@ internal static class RestConfErrorBody
 		];
 	}
 
-	private static IReadOnlyList<RestConfError> FromXml(RestConfPayload payload, Func<string, string> mask)
+	private static IReadOnlyList<RestConfError> FromXml(RestConfPayload payload, Func<string, string?> mask)
 	{
 		XElement root = RestConfPayloadCodec.ParseXml(payload);
 		return root.Name.LocalName != "errors"
@@ -107,7 +110,7 @@ internal static class RestConfErrorBody
 	private static JsonElement? Member(JsonElement? parent, string name) =>
 		parent is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out JsonElement member) ? member : null;
 
-	private static RestConfError Error(Func<string, string?> member, Func<string, string> mask) => new()
+	private static RestConfError Error(Func<string, string?> member, Func<string, string?> mask) => new()
 	{
 		Type = member("error-type") is "transport" or "rpc" or "protocol" or "application" ? member("error-type") : null,
 		Tag = member("error-tag") is { } tag && _tags.Contains(tag, StringComparer.Ordinal) ? tag : "unknown",
@@ -116,15 +119,14 @@ internal static class RestConfErrorBody
 		Message = Kept(member("error-message"), MAX_TEXT, mask),
 	};
 
-	// The whole text is masked before it is cut: a cut could leave the first part of a secret.
-	private static string? Kept(string? text, int length, Func<string, string> mask)
+	// A text over the cap, or one that cannot be masked within bounds, is dropped. What is kept is masked whole before it is cut: a cut could leave the first part of a secret.
+	private static string? Kept(string? text, int length, Func<string, string?> mask)
 	{
-		if (string.IsNullOrEmpty(text))
+		if (string.IsNullOrEmpty(text) || text.Length > MAX_DEVICE_TEXT || mask(text) is not { } masked)
 		{
 			return null;
 		}
 
-		string masked = mask(text);
 		int end = Math.Min(masked.Length, length);
 		if (end < masked.Length && char.IsHighSurrogate(masked[end - 1]))
 		{

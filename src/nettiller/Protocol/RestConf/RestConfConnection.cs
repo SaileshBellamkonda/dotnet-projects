@@ -64,17 +64,17 @@ internal sealed class RestConfConnection(IRestConfExchange exchange, string orig
 		exchange.SendAsync(new() { Method = method, Address = new Uri(origin + resource), Headers = headers, Body = body }, cancellationToken);
 
 	/// <summary>Creates what masks a text that the device sent about a request. The secrets are gathered only when a text is masked.</summary>
-	/// <param name="request">The secrets of the request, or <see langword="null"/> for one without a body.</param>
-	/// <returns>The masking, or <see langword="null"/> when the connection knows no secrets.</returns>
-	internal Func<string, string>? MaskWith(Func<IReadOnlyList<string>>? request = null)
+	/// <param name="request">The secrets of the request, <see langword="null"/> for one without a body, which return <see langword="null"/> when there are more than can be masked within bounds.</param>
+	/// <returns>The masking, which returns <see langword="null"/> for every text when the request has too many secrets, or <see langword="null"/> when the connection knows no secrets.</returns>
+	internal Func<string, string?>? MaskWith(Func<IReadOnlyList<string>?>? request = null)
 	{
 		if (Secrets is not { } secrets)
 		{
 			return null;
 		}
 
-		Lazy<SecretMasker> masker = new(() => secrets(request?.Invoke() ?? []));
-		return text => masker.Value.Mask(text);
+		Lazy<SecretMasker?> masker = new(() => (request is null ? [] : request()) is { } held ? secrets(held) : null);
+		return text => masker.Value?.Mask(text);
 	}
 
 	/// <inheritdoc/>

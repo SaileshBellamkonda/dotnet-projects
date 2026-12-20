@@ -33,7 +33,7 @@ internal sealed partial class RestConfClient
 			{
 				return await read().ConfigureAwait(false);
 			}
-			catch (Exception ex) when (ex is NetTillerException and not DeviceAuthenticationException)
+			catch (Exception ex) when (ex is NetTillerException and not (DeviceAuthenticationException or DeviceHostKeyException))
 			{
 				unreadable = ex;
 				throw;

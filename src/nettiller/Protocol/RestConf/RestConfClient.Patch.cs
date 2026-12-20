@@ -85,11 +85,11 @@ internal sealed partial class RestConfClient
 	}
 
 	// The output is the point of an operation, so one that cannot be read fails the call, with a device that may have changed.
-	private static RestConfResponse Invoked(RestConfMessage answer, RestConfOptions options, Func<string, string>? mask)
+	private static RestConfResponse Invoked(RestConfMessage answer, RestConfOptions options, Func<string, string?>? mask)
 	{
 		if (answer.StatusCode is < 200 or >= 300)
 		{
-			throw RestConfErrorMapper.Map(answer, "operation", mask);
+			throw RestConfErrorMapper.Map(answer, "operation", mask, invoke: true);
 		}
 
 		return answer.BodyFailure is { } failure
@@ -120,7 +120,7 @@ internal sealed partial class RestConfClient
 	}
 
 	// RFC 8072 sections 2.3, 2.6 and 2.7: an error is a status, or else only its HTTP status. A 2xx without a status that can be read is a patch that was applied.
-	private static RestConfResponse Patched(RestConfMessage answer, RestConfOptions options, string[] editIds, Func<string, string>? mask)
+	private static RestConfResponse Patched(RestConfMessage answer, RestConfOptions options, string[] editIds, Func<string, string?>? mask)
 	{
 		bool success = answer.StatusCode is >= 200 and < 300;
 		RestConfPayload? payload = null;
@@ -154,9 +154,9 @@ internal sealed partial class RestConfClient
 		}
 
 		// A status that stands for more than a refused patch, such as a busy device or a failed server, is that failure; the tags of the status tell them apart.
+		string[] tags = [.. status.GlobalTags.Concat(status.Edits.Where(static edit => !edit.Succeeded).SelectMany(static edit => edit.ErrorTags))];
 		if (!success)
 		{
-			IEnumerable<string> tags = status.GlobalTags.Concat(status.Edits.Where(static edit => !edit.Succeeded).SelectMany(static edit => edit.ErrorTags));
 			NetTillerException failure = RestConfErrorMapper.Map(answer, "YANG Patch", mask, statusTags: tags);
 			if (failure is not DeviceConfigException)
 			{
@@ -171,7 +171,7 @@ internal sealed partial class RestConfClient
 		throw new RestConfPatchException($"The device refused the YANG Patch: {string.Join("; ", failures.Take(8))}.")
 		{
 			EditStatuses = status.Edits,
-			DeviceStateImpact = answer.StatusCode is >= 400 and < 500 ? DeviceStateImpact.None : DeviceStateImpact.Unknown,
+			DeviceStateImpact = answer.StatusCode is >= 400 and < 500 && !RestConfErrorMapper.MayHaveApplied(tags) ? DeviceStateImpact.None : DeviceStateImpact.Unknown,
 		};
 	}
 }

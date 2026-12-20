@@ -15,14 +15,27 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// <summary>
 /// The secrets that the body of a request holds, which a device can echo: the values that the payload redactor of the protocol hides.
 /// </summary>
+/// <remarks>
+/// There are at most <see cref="MAX_SECRETS"/> values of at most <see cref="MAX_SECRET_CHARS"/> characters together. A request that holds more is not searched to its end: the texts of the device
+/// are dropped, which costs a diagnostic and nothing else, where masking them would cost time that a hostile device chooses.
+/// </remarks>
 internal static class RestConfRequestSecrets
 {
+	/// <summary>The most values that are searched for in a text of the device.</summary>
+	internal const int MAX_SECRETS = 256;
+
+	/// <summary>The most characters of all the values together.</summary>
+	internal const int MAX_SECRET_CHARS = 64 * 1024;
+
+	// A value that the masker would not hide anyway.
+	private const int MIN_SECRET = 3;
+
 	/// <summary>Finds the secret values of a body.</summary>
 	/// <param name="body">The body as it is sent.</param>
 	/// <param name="contentType">The <c>Content-Type</c> of the request.</param>
 	/// <param name="redactor">The redactor of the protocol.</param>
-	/// <returns>The values; every value of the body when the redactor withholds it or returns what cannot be compared.</returns>
-	internal static IReadOnlyList<string> Of(ReadOnlyMemory<byte> body, string? contentType, IPayloadRedactor redactor)
+	/// <returns>The values; every value of the body when the redactor withholds it or returns what cannot be compared; <see langword="null"/> when there are more than the bounds allow.</returns>
+	internal static IReadOnlyList<string>? Of(ReadOnlyMemory<byte> body, string? contentType, IPayloadRedactor redactor)
 	{
 		if (body.IsEmpty)
 		{
@@ -34,7 +47,13 @@ internal static class RestConfRequestSecrets
 		OperationPayload redacted = redactor.Redact(
 			new OperationPayload(xml ? PayloadFormat.Xml : PayloadFormat.Json, content), new PayloadRedactionContext(RestConfOptions.PROTOCOL_KEY, "restconf.error", IsRequest: true));
 
-		List<string> secrets = [];
+		// Every value of a body that the redactor withholds counts, and a body that large holds more than is kept.
+		if (redacted.IsWithheld && content.Length > MAX_SECRET_CHARS)
+		{
+			return null;
+		}
+
+		Found secrets = new();
 		try
 		{
 			if (xml)
@@ -54,12 +73,17 @@ internal static class RestConfRequestSecrets
 			secrets.Add(content);
 		}
 
-		return secrets;
+		return secrets.Over ? null : secrets.Values;
 	}
 
 	// A value that the redacted form does not hold in its place is a secret.
-	private static void Compare(JsonElement original, JsonElement? redacted, List<string> secrets)
+	private static void Compare(JsonElement original, JsonElement? redacted, Found secrets)
 	{
+		if (secrets.Over)
+		{
+			return;
+		}
+
 		if (original.ValueKind == JsonValueKind.Object)
 		{
 			foreach (JsonProperty member in original.EnumerateObject())
@@ -86,8 +110,13 @@ internal static class RestConfRequestSecrets
 		}
 	}
 
-	private static void Compare(XElement original, XElement? redacted, List<string> secrets)
+	private static void Compare(XElement original, XElement? redacted, Found secrets)
 	{
+		if (secrets.Over)
+		{
+			return;
+		}
+
 		foreach (XAttribute attribute in original.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration))
 		{
 			if (redacted?.Attribute(attribute.Name)?.Value != attribute.Value)
@@ -110,6 +139,32 @@ internal static class RestConfRequestSecrets
 		foreach (XElement child in original.Elements())
 		{
 			Compare(child, others?.MoveNext() == true ? others.Current : null, secrets);
+		}
+	}
+
+	private sealed class Found
+	{
+		private int _chars;
+
+		internal List<string> Values { get; } = [];
+
+		internal bool Over { get; private set; }
+
+		internal void Add(string value)
+		{
+			if (value.Length < MIN_SECRET || Over)
+			{
+				return;
+			}
+
+			_chars += value.Length;
+			if (Values.Count == MAX_SECRETS || _chars > MAX_SECRET_CHARS)
+			{
+				Over = true;
+				return;
+			}
+
+			Values.Add(value);
 		}
 	}
 }

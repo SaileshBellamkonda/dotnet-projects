@@ -133,6 +133,50 @@ public sealed class RestConfHttpExchangeConnectionTests
 		Assert.Equal(DeviceStateImpact.Unknown, failure.DeviceStateImpact);
 	}
 
+	// Accepts one connection and closes it before the handshake.
+	private static async Task CloseAsync(TcpListener listener, CancellationToken cancellationToken)
+	{
+		using Socket socket = await listener.AcceptSocketAsync(cancellationToken);
+		socket.LingerState = new LingerOption(enable: true, seconds: 0);
+		socket.Close();
+	}
+
+	/// <summary>
+	/// Verifies that the verdict on a certificate belongs to the request that saw it: a later handshake that fails is no rejected identity.
+	/// </summary>
+	[Fact]
+	public async Task ARejectedCertificate_IsNotHeldAgainstALaterFailure()
+	{
+		using TestCertificates certificates = new();
+		using TcpListener untrusted = Listen();
+		using TcpListener closing = Listen();
+		Task first = AnswerAsync(untrusted, certificates.SelfSigned("127.0.0.1"), NO_CONTENT, TestContext.Current.CancellationToken);
+		Task second = CloseAsync(closing, TestContext.Current.CancellationToken);
+		using RestConfHttpExchange exchange = new(new RestConfOptions(), TimeProvider.System);
+
+		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => exchange.SendAsync(Patch(PortOf(untrusted)), TestContext.Current.CancellationToken));
+		DeviceConnectionException failure = await Assert.ThrowsAnyAsync<DeviceConnectionException>(() => exchange.SendAsync(Patch(PortOf(closing)), TestContext.Current.CancellationToken));
+		_ = await Record.ExceptionAsync(() => first);
+		await second;
+
+		Assert.IsNotType<DeviceHostKeyException>(failure);
+	}
+
+	/// <summary>
+	/// Verifies that a device that presents a certificate that is not trusted fails the detection of its type, which does not turn it into an unknown type.
+	/// </summary>
+	[Fact]
+	public async Task ADetection_OfADeviceWithAnUntrustedCertificate_Fails()
+	{
+		using TestCertificates certificates = new();
+		using TcpListener listener = Listen();
+		Task server = AnswerAsync(listener, certificates.SelfSigned("127.0.0.1"), NO_CONTENT, TestContext.Current.CancellationToken);
+		await using RestConfContractHarness harness = new(overTcp: true);
+
+		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => harness.Client.DetectDeviceTypeAsync(harness.Target("127.0.0.1") with { Port = PortOf(listener) }, TestContext.Current.CancellationToken));
+		_ = await Record.ExceptionAsync(() => server);
+	}
+
 	private sealed class ThrowingHandler : HttpMessageHandler
 	{
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

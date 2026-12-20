@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Text;
 
 using GoldBull.NetTiller.Protocol.RestConf.Loopback;
@@ -139,6 +140,47 @@ public sealed class RestConfErrorBodyTests
 		Assert.Equal((512, 512), (errors[0].Path!.Length, errors[0].Message!.Length));
 		Assert.StartsWith("line  line", errors[0].Message, StringComparison.Ordinal);
 		Assert.True(Map(409, body).Message.Length < 4000);
+	}
+
+	/// <summary>
+	/// Verifies that a text over the cap is dropped without being masked, and that one under it is kept, cut.
+	/// </summary>
+	[Fact]
+	public void AnOverLongText_IsDropped_AndNeverMasked()
+	{
+		int masked = 0;
+		string body = Errors(("in-use", "/" + new string('p', 70_000), new string('m', 70_000)), ("in-use", "/ex:a", new string('m', 60_000)));
+
+		IReadOnlyList<RestConfError> errors = RestConfErrorBody.Parse(Answer(409, JSON, body), text =>
+		{
+			masked++;
+			return text;
+		});
+
+		Assert.Equal([(null, null), ("/ex:a", new string('m', 512))], errors.Select(static error => (error.Path, error.Message)));
+
+		// The two app tags and the path and message that fit.
+		Assert.Equal(4, masked);
+	}
+
+	/// <summary>
+	/// Verifies that a request whose every value counts as a secret, and a large message of the device, end quickly with the texts of the device dropped.
+	/// </summary>
+	[Fact]
+	public async Task ALargeWithheldBody_AndALargeMessage_EndQuicklyWithNoMessage()
+	{
+		await using RestConfContractHarness harness = Harness();
+
+		// Over the limit of the payload redactor, which withholds it: every value of it is then a secret.
+		string content = "{\"ietf-interfaces:interfaces\":{\"list\":[" + string.Join(',', Enumerable.Range(0, 5000).Select(static index => $"\"{index:D5}{new string('v', 295)}\"")) + "]}}";
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(400, Errors(("invalid-value", "/ex:a", new string('m', 200_000)))));
+		Stopwatch clock = Stopwatch.StartNew();
+
+		DeviceConfigException failure = await Assert.ThrowsAsync<DeviceConfigException>(() => harness.Client.PutAsync(harness.Target(HOST), new() { Path = LIST, Body = Body(RestConfEncoding.Json, content) }, Token));
+
+		RestConfError error = Assert.Single(failure.GetRestConfErrors());
+		Assert.Equal(("invalid-value", null), (error.Tag, error.Message));
+		Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"The failure took {clock.Elapsed}.");
 	}
 
 	/// <summary>

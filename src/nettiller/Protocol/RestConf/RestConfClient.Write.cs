@@ -83,7 +83,7 @@ internal sealed partial class RestConfClient
 		Func<RestConfConnection, string> resource,
 		IReadOnlyDictionary<string, string> headers,
 		ReadOnlyMemory<byte> body,
-		Func<RestConfMessage, Func<string, string>?, RestConfResponse> answered,
+		Func<RestConfMessage, Func<string, string?>?, RestConfResponse> answered,
 		CancellationToken cancellationToken)
 	{
 		DeviceOperationOutcome<RestConfResponse> outcome = await RunAsync(
@@ -110,7 +110,7 @@ internal sealed partial class RestConfClient
 	}
 
 	// RFC 9110 section 15.3: a 2xx says that the request was carried out, so a write is done whichever 2xx it is and whatever its body holds.
-	private static RestConfResponse Changed(string what, RestConfMessage answer, RestConfOptions options, Func<string, string>? mask)
+	private static RestConfResponse Changed(string what, RestConfMessage answer, RestConfOptions options, Func<string, string?>? mask)
 	{
 		if (answer.StatusCode is < 200 or >= 300)
 		{

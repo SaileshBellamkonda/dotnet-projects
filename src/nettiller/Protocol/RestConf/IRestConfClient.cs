@@ -170,7 +170,7 @@ public interface IRestConfClient
 	/// <returns>A <see cref="Task{TResult}"/> that returns the detection result.</returns>
 	/// <remarks>
 	/// The YANG modules of the device are looked up in <see cref="RestConfOptions.DetectionModules"/>; a device with no module of the table is <c>endpoint_only</c>. A device whose library cannot be read gives a result
-	/// without a match; a refusal by governance and a failed authentication are thrown.
+	/// without a match; a refusal by governance, a failed authentication and a server certificate that is not trusted are thrown.
 	/// </remarks>
 	Task<DeviceTypeDetectionResult> DetectDeviceTypeAsync(DeviceTarget target, CancellationToken cancellationToken = default);
 

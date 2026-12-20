@@ -90,7 +90,7 @@ public sealed class RestConfErrorMapperTests
 	[InlineData("PUT", 302, null, typeof(DeviceProtocolException), NetTillerFailureKind.ProtocolError, false, DeviceStateImpact.Unknown)]
 	[InlineData("GET", 400, null, typeof(DeviceConfigException), NetTillerFailureKind.ConfigRejected, false, DeviceStateImpact.None)]
 	[InlineData("PUT", 400, null, typeof(DeviceConfigException), NetTillerFailureKind.ConfigRejected, false, DeviceStateImpact.None)]
-	[InlineData("GET", 400, "too-big", typeof(DeviceOutputLimitExceededException), NetTillerFailureKind.OutputLimitExceeded, false, DeviceStateImpact.None)]
+	[InlineData("GET", 400, "too-big", typeof(DeviceOutputLimitExceededException), NetTillerFailureKind.OutputLimitExceeded, false, DeviceStateImpact.Unknown)]
 	[InlineData("GET", 401, null, typeof(DeviceAuthenticationException), NetTillerFailureKind.AuthenticationFailed, false, DeviceStateImpact.None)]
 	[InlineData("PUT", 401, null, typeof(DeviceAuthenticationException), NetTillerFailureKind.AuthenticationFailed, false, DeviceStateImpact.None)]
 	[InlineData("GET", 403, null, typeof(DeviceAuthorizationException), NetTillerFailureKind.AuthorizationDenied, false, DeviceStateImpact.None)]
@@ -131,6 +131,42 @@ public sealed class RestConfErrorMapperTests
 		Assert.Equal((kind, retriable, impact), (failure.FailureKind, failure.IsRetriable, failure.DeviceStateImpact));
 		Assert.Contains($"status {status}", failure.Message, StringComparison.Ordinal);
 		_ = Assert.Single(harness.Server.Received);
+	}
+
+	/// <summary>
+	/// Verifies that a refusal says the device is untouched only where its status and tags prove it.
+	/// </summary>
+	/// <param name="call">The call.</param>
+	/// <param name="status">The status.</param>
+	/// <param name="tag">The error tag, or <see langword="null"/> for the tag that goes with the status.</param>
+	/// <param name="impact">What the failure says about the state of the device.</param>
+	[Theory]
+	[InlineData("PUT", 413, "too-big", DeviceStateImpact.None)]
+	[InlineData("PUT", 400, "too-big", DeviceStateImpact.Unknown)]
+	[InlineData("PUT", 409, "partial-operation", DeviceStateImpact.Unknown)]
+	[InlineData("PUT", 400, "rollback-failed", DeviceStateImpact.Unknown)]
+	[InlineData("PUT", 401, "partial-operation", DeviceStateImpact.Unknown)]
+	[InlineData("GET", 403, "rollback-failed", DeviceStateImpact.Unknown)]
+	[InlineData("edits", 409, "partial-operation", DeviceStateImpact.Unknown)]
+	[InlineData("edits", 409, "data-exists", DeviceStateImpact.None)]
+	[InlineData("invoke", 400, null, DeviceStateImpact.Unknown)]
+	[InlineData("invoke", 409, "in-use", DeviceStateImpact.Unknown)]
+	[InlineData("invoke", 412, null, DeviceStateImpact.Unknown)]
+	[InlineData("invoke", 422, null, DeviceStateImpact.Unknown)]
+	[InlineData("invoke", 429, null, DeviceStateImpact.Unknown)]
+	[InlineData("invoke", 401, null, DeviceStateImpact.None)]
+	[InlineData("invoke", 403, null, DeviceStateImpact.None)]
+	[InlineData("invoke", 404, null, DeviceStateImpact.None)]
+	[InlineData("invoke", 405, null, DeviceStateImpact.None)]
+	[InlineData("invoke", 415, null, DeviceStateImpact.None)]
+	public async Task ARefusal_SaysNothingWasAppliedOnlyWhereTheStatusProvesIt(string call, int status, string? tag, DeviceStateImpact impact)
+	{
+		await using RestConfContractHarness harness = Harness();
+		harness.Server.Faults.Add(RestConfFault.Status(status, tag));
+
+		NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(() => CallAsync(harness, call));
+
+		Assert.Equal(impact, failure.DeviceStateImpact);
 	}
 
 	/// <summary>
@@ -286,7 +322,9 @@ public sealed class RestConfErrorMapperTests
 	[Theory]
 	[InlineData(409, "in-use", typeof(DeviceBusyException), DeviceStateImpact.None)]
 	[InlineData(409, "data-exists", typeof(RestConfPatchException), DeviceStateImpact.None)]
-	[InlineData(400, "too-big", typeof(DeviceOutputLimitExceededException), DeviceStateImpact.None)]
+	[InlineData(409, "partial-operation", typeof(RestConfPatchException), DeviceStateImpact.Unknown)]
+	[InlineData(422, "rollback-failed", typeof(RestConfPatchException), DeviceStateImpact.Unknown)]
+	[InlineData(400, "too-big", typeof(DeviceOutputLimitExceededException), DeviceStateImpact.Unknown)]
 	[InlineData(500, "operation-failed", typeof(NetTillerException), DeviceStateImpact.Unknown)]
 	[InlineData(200, "operation-failed", typeof(RestConfPatchException), DeviceStateImpact.Unknown)]
 	public async Task APatchStatusWithErrors_IsClassifiedByTheStatusAndTheTags(int status, string tag, Type type, DeviceStateImpact impact)
