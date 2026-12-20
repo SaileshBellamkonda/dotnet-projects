@@ -725,6 +725,20 @@
         }
       }
     },
+    "GoldBull.NetTiller.Protocol.RestConf": {
+      "root": "src/nettiller/Protocol/RestConf",
+      "feeds": [
+        "nettiller-restconf"
+      ],
+      "line": 96.6,
+      "branch": 98.3,
+      "folders": {
+        "(root)": {
+          "line": 96.6,
+          "branch": 98.3
+        }
+      }
+    },
     "GoldBull.NetTiller.Protocol.Ssh": {
       "root": "src/nettiller/Protocol/Ssh",
       "feeds": [
@@ -1573,6 +1587,7 @@
         "GoldBull.NetTiller.Health",
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Profiles",
+        "GoldBull.NetTiller.Protocol.RestConf",
         "GoldBull.NetTiller.Protocol.Ssh",
         "GoldBull.NetTiller.Protocol.Telnet",
         "GoldBull.NetTiller.Resilience",
