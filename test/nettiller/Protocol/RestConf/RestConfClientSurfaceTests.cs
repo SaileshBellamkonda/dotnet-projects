@@ -48,7 +48,7 @@ public sealed class RestConfClientSurfaceTests
 		"RestConfEncoding: Json, Xml",
 		"RestConfInsertPosition: First, Last, Before, After",
 		"RestConfModule: Name, Namespace, Revision",
-		"RestConfOptions: MaxResponseBytes, PreferredEncoding, RequestTimeout, RootPath",
+		"RestConfOptions: AllowHttp2, MaxResponseBytes, PreferredEncoding, RequestTimeout, RootPath, UseProxy",
 		"RestConfPayload: Content, Encoding",
 		"RestConfQuery: Content, Depth, Fields, Insert, Point, WithDefaults",
 		"RestConfRequest: Body, Comment, Datastore, DryRun, Edits, Encoding, IfMatch, IfUnmodifiedSince, PatchId, Path, Query",

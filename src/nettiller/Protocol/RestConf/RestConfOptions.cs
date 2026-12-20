@@ -48,4 +48,12 @@ public sealed class RestConfOptions
 	/// <summary>Gets or sets the encoding that is used for a request that names none.</summary>
 	/// <value><see cref="RestConfEncoding.Json"/> by default.</value>
 	public RestConfEncoding PreferredEncoding { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the proxy of the system is used.</summary>
+	/// <value><see langword="false"/> by default: the device is reached directly.</value>
+	public bool UseProxy { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether HTTP/2 is asked for.</summary>
+	/// <value><see langword="false"/> by default: HTTP 1.1 is used. When <see langword="true"/>, a device that offers only HTTP 1.1 is still reached.</value>
+	public bool AllowHttp2 { get; set; }
 }
