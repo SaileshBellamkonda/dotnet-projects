@@ -53,6 +53,7 @@ internal sealed partial class RestConfClient
 		CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		request = WithHintedEncoding(destination, request);
 
 		RestConfOptions options = Options;
 		DeviceOperationSpec spec = describe(request, options, Redactor);

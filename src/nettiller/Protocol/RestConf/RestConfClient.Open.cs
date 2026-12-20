@@ -10,6 +10,8 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 
 internal sealed partial class RestConfClient
 {
+	private const string ENCODING_SETTING = "encoding";
+
 	/// <inheritdoc/>
 	public Task<DeviceEndpointLease> OpenAsync(DeviceTarget target, CancellationToken cancellationToken = default)
 	{
@@ -76,6 +78,38 @@ internal sealed partial class RestConfClient
 			? new(Target: null, lease)
 			: throw new ArgumentException("The lease is not one that this RESTCONF client opened.", nameof(lease));
 	}
+
+	// A target that names no port takes that of the hint of its platform.
+	private DeviceTarget WithHintedPort(DeviceTarget target) =>
+		target.Port is null && HintOf(DeviceTypeOf(target))?.Port is { } port ? target with { Port = port } : target;
+
+	// A request takes the encoding of the hint where it has none of its own, neither by name nor through a body or the values of its edits.
+	private RestConfRequest WithHintedEncoding(Destination destination, RestConfRequest request)
+	{
+		if (request.Encoding is not null || request.Body is not null || request.Edits?.Any(static edit => edit?.Value is not null) == true)
+		{
+			return request;
+		}
+
+		string? encoding = HintOf(destination.Lease?.Endpoint.DeviceType ?? DeviceTypeOf(destination.Target!))?.Settings.GetValueOrDefault(ENCODING_SETTING);
+		return string.Equals(encoding, "xml", StringComparison.OrdinalIgnoreCase) ? request with { Encoding = RestConfEncoding.Xml }
+			: string.Equals(encoding, "json", StringComparison.OrdinalIgnoreCase) ? request with { Encoding = RestConfEncoding.Json }
+			: request;
+	}
+
+	// The device type that the operation runner takes for a target.
+	private string? DeviceTypeOf(DeviceTarget target) =>
+		string.IsNullOrWhiteSpace(target.DeviceType)
+			? services.GetRequiredService<IOptionsMonitor<NetTillerOptions>>().Get(domain ?? Microsoft.Extensions.Options.Options.DefaultName).DeviceType
+			: target.DeviceType;
+
+	// What the platform of a registered device type states for RESTCONF, or null.
+	private EndpointHint? HintOf(string? deviceType) =>
+		!string.IsNullOrWhiteSpace(deviceType)
+			&& services.GetRequiredService<DeviceDriverRegistry>().TryGetPlatform(deviceType.Trim(), out PlatformDescriptor? platform)
+			&& platform.TryGetExtension(EndpointHintsExtension.KEY, out EndpointHintsExtension? hints)
+				? hints.Hints.FirstOrDefault(static hint => hint.Protocol == RestConfOptions.PROTOCOL_KEY)
+				: null;
 
 	private readonly record struct Destination(DeviceTarget? Target, DeviceEndpointLease? Lease);
 }

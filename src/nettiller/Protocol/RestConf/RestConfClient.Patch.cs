@@ -29,7 +29,7 @@ internal sealed partial class RestConfClient
 		ArgumentNullException.ThrowIfNull(request);
 
 		// The list belongs to the caller: what the policy judges is what is sent.
-		RestConfRequest copy = request with { Edits = [.. request.Edits ?? []] };
+		RestConfRequest copy = WithHintedEncoding(destination, request with { Edits = [.. request.Edits ?? []] });
 		RestConfOptions options = Options;
 		DeviceOperationSpec spec = RestConfOperations.Edits(copy, options, Redactor);
 		RestConfEncoding encoding = copy.Encoding ?? copy.Edits.Select(static edit => edit.Value).FirstOrDefault(static value => value is not null)?.Encoding ?? options.PreferredEncoding;
@@ -61,6 +61,7 @@ internal sealed partial class RestConfClient
 	private async Task<RestConfResponse> InvokeOperationAsync(Destination destination, RestConfRequest request, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		request = WithHintedEncoding(destination, request);
 
 		RestConfOptions options = Options;
 		DeviceOperationSpec spec = RestConfOperations.Invoke(request, options, Redactor);

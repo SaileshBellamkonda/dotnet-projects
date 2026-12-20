@@ -23,6 +23,7 @@ internal sealed partial class RestConfClient
 	private async Task<RestConfResponse> GetAsync(Destination destination, RestConfRequest request, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		request = WithHintedEncoding(destination, request);
 
 		RestConfOptions options = Options;
 		DeviceOperationOutcome<RestConfResponse> outcome = await RunAsync(

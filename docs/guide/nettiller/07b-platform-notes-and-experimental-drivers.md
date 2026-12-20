@@ -474,7 +474,7 @@ shares, the workflow steps included.
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
-| `GoldBull.NetTiller.Core`: the endpoint model, the device operation runner, the health of each protocol and `PlatformDescriptor.HasNoShell`; `GoldBull.NetTiller.Testing`: the endpoint contract suite and in-memory endpoint device | `GBNP0003` |
+| `GoldBull.NetTiller.Core`: the endpoint model, the device operation runner, the health of each protocol, `PlatformDescriptor.HasNoShell` and `EndpointHintsExtension`; `GoldBull.NetTiller.Testing`: the endpoint contract suite and in-memory endpoint device | `GBNP0003` |
 | Reserved: streams | `GBNP0004` |
 | `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
 

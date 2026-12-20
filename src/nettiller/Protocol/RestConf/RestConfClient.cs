@@ -32,7 +32,7 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 	{
 		ArgumentNullException.ThrowIfNull(target);
 		// Leases are not reused: HTTP connections are pooled inside the handler, and each claim costs a round trip to a shared lease store.
-		return new() { Target = target, Descriptor = RestConfDescriptor.Instance, Connect = describe ? ConnectAndDescribeAsync : ConnectAsync };
+		return new() { Target = WithHintedPort(target), Descriptor = RestConfDescriptor.Instance, Connect = describe ? ConnectAndDescribeAsync : ConnectAsync };
 	}
 
 	// The path and query of the resource that a request names.

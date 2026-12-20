@@ -21,7 +21,7 @@ public sealed record RestConfRequest
 	public string Path { get; init; } = string.Empty;
 
 	/// <summary>Gets the encoding of the exchange.</summary>
-	/// <value><see langword="null"/> (the default) for <see cref="RestConfOptions.PreferredEncoding"/>.</value>
+	/// <value><see langword="null"/> (the default) for the <c>encoding</c> setting that the platform of the device states in its endpoint hints, else <see cref="RestConfOptions.PreferredEncoding"/>.</value>
 	public RestConfEncoding? Encoding { get; init; }
 
 	/// <summary>Gets the query parameters.</summary>
