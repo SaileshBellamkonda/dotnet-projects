@@ -249,5 +249,45 @@ public class FeatureOwnerRuleTests
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Owner constants that do not equal the assembly name of their project", violations));
 	}
 
+	/// <summary>
+	/// Verifies the owner that the RESTCONF package must record, the assembly name of the package: that constant passes and the name of another protocol package is reported.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheOwnerOfTheRestConfPackage_AcceptsItsAssemblyNameOnly()
+	{
+		// Arrange
+		CSharpSourceFile own = Source("src/nettiller/Protocol/RestConf/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.RestConf\"; }");
+		CSharpSourceFile other = Source("src/nettiller/Protocol/RestConf/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.Ssh\"; }");
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = FeatureOwnerRules.Check("NetTiller.Protocol.RestConf", [own]);
+		IReadOnlyList<SourceViolation> reported = FeatureOwnerRules.Check("NetTiller.Protocol.RestConf", [other]);
+
+		// Assert
+		Assert.Equal("GoldBull.NetTiller.Protocol.RestConf", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.RestConf"));
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the RESTCONF package records its features under its own assembly name, through the owner constant of its verbs. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void OwnerConstants_OfTheRestConfPackageOnTheTree_ShouldHoldItsAssemblyName()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.RestConf");
+		Assert.True(package is not null, "NetTiller.Protocol.RestConf does not exist under src/");
+
+		// Act
+		IReadOnlyList<CSharpSourceFile> files = EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath);
+		IReadOnlyList<OwnerConstant> constants = FeatureOwnerRules.ReadOwnerConstants(files);
+
+		// Assert
+		Assert.Contains(constants, static constant => constant is { Type: "NetTillerRestConfBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.RestConf" });
+		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 }

@@ -229,6 +229,50 @@ public class LibraryVerbRuleTests
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Libraries of the nettiller product that expose no builder verb", [.. violations.Select(static violation => violation.ToString())]));
 	}
 
+	/// <summary>
+	/// Verifies that <c>UseRestConfProtocol</c> counts as the builder verb of the RESTCONF package, and that the package is reported without it.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheRestConfLibrary_TakesUseRestConfProtocolAsItsVerb()
+	{
+		// Arrange
+		CSharpSourceFile builders = Source("src/nettiller/Probe/Builders.cs", BUILDERS);
+		CSharpSourceFile verb = Source("src/nettiller/Protocol/RestConf/NetTillerRestConfBuilderExtensions.cs", "namespace Probe; public static class NetTillerRestConfBuilderExtensions { public static INetTillerBuilder UseRestConfProtocol(this INetTillerBuilder b) => b; }");
+		LibraryProject[] libraries = [new("NetTiller.Protocol.RestConf", "src/nettiller/Protocol/RestConf")];
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = Run(libraries, [builders, verb]);
+		IReadOnlyList<SourceViolation> reported = Run(libraries, [builders]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the RESTCONF package exists and that a host adds it with <c>UseRestConfProtocol</c>. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void RestConfLibrary_OnTheTree_ShouldExposeUseRestConfProtocol()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.RestConf");
+		Assert.True(package is not null, "NetTiller.Protocol.RestConf does not exist under src/");
+		ProjectNode core = graph.Find("NetTiller.Core")!;
+
+		// Act
+		CSharpSourceFile[] files =
+		[
+			.. EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, core.RelativePath),
+			.. EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath),
+		];
+		IReadOnlyList<FeatureVerb> verbs = FeatureVerbRules.CollectVerbs(files, FeatureVerbRules.FindBuilderInterfaces(files), static path => path[..path.LastIndexOf('/')]);
+
+		// Assert
+		Assert.Contains(verbs, static found => found.Name == "UseRestConfProtocol" && found.Project == "src/nettiller/Protocol/RestConf");
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 
 	private static IReadOnlyList<SourceViolation> Run(IReadOnlyList<LibraryProject> libraries, IReadOnlyList<CSharpSourceFile> sources, IReadOnlyCollection<string>? projectFolders = null)

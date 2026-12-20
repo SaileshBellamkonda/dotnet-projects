@@ -24,6 +24,10 @@ public class CiJobTests
 
 	private const string WIN_NATIVE_TESTS = "test/foundation/WinNative/WinNative.Tests.csproj";
 
+	private const string RESTCONF_PACKAGE = "src/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.csproj";
+
+	private const string RESTCONF_TESTS = "test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj";
+
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
 
 	private const string OTHER_PLATFORMS_MESSAGE = "build-other-os: step 'Sample' is not a test step this job may hold";
@@ -188,6 +192,52 @@ public class CiJobTests
 		// Assert
 		string violation = Assert.Single(violations);
 		Assert.Equal($"{WIN_NATIVE_TESTS}: no step runs it; it belongs to test-foundation.", violation);
+	}
+
+	/// <summary>Verifies that the tests of the RESTCONF package are in both CI solution filters and run in the job of the nettiller product.</summary>
+	[Fact]
+	public void TestJobs_OfTheRealWorkflow_RunTheRestConfTestsInTheNetTillerJob()
+	{
+		// Arrange
+		string workflow = ReadWorkflow();
+
+		// Act
+		List<string> violations = CiJobRules.FindViolations(workflow, [RESTCONF_TESTS]);
+
+		// Assert
+		Assert.Contains(RESTCONF_TESTS, ReadTestProjects(LINUX_FILTER_PATH));
+		Assert.Contains(RESTCONF_TESTS, ReadTestProjects(WINDOWS_CI_FILTER_PATH));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("the RESTCONF tests outside the job of their product", violations));
+	}
+
+	/// <summary>Verifies that the step of the RESTCONF tests passes in the job of the nettiller product and is reported in another.</summary>
+	[Fact]
+	public void Rules_AcceptTheRestConfTestsInTheNetTillerJobOnly()
+	{
+		// Act
+		List<string> accepted = CiJobRules.FindViolations(Workflow("test-nettiller", RESTCONF_TESTS), [RESTCONF_TESTS]);
+		List<string> reported = CiJobRules.FindViolations(Workflow("test-workflow", RESTCONF_TESTS), [RESTCONF_TESTS]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.StartsWith("test-workflow: step 'Sample' runs test/nettiller/Protocol/RestConf/", Assert.Single(reported), StringComparison.Ordinal);
+	}
+
+	/// <summary>Verifies that the solution and each of its filters list the RESTCONF package and its tests.</summary>
+	/// <param name="path">The solution or solution filter file.</param>
+	[Theory]
+	[InlineData("dotnet-projects.slnx")]
+	[InlineData(LINUX_FILTER_PATH)]
+	[InlineData("dotnet-projects.windows.slnf")]
+	[InlineData(WINDOWS_CI_FILTER_PATH)]
+	public void Solutions_ListTheRestConfProjects(string path)
+	{
+		// Act
+		string text = (RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, path) ?? string.Empty).Replace("\\\\", "/", StringComparison.Ordinal).Replace('\\', '/');
+
+		// Assert
+		Assert.Contains($"\"{RESTCONF_PACKAGE}\"", text, StringComparison.Ordinal);
+		Assert.Contains($"\"{RESTCONF_TESTS}\"", text, StringComparison.Ordinal);
 	}
 
 	private static string ReadWorkflow() => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiTimeoutRules.WORKFLOW) ?? string.Empty;
