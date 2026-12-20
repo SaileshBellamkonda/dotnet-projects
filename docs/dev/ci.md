@@ -459,6 +459,7 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
+| `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | `--filter-not-trait Category=Pending` |
 | `nettiller-resilience` | `test-nettiller` | `NetTiller.Resilience.Tests` | the whole project |
 | `nettiller-templates-textextract` | `test-nettiller` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
 | `nettiller-testing` | `test-nettiller` | `NetTiller.Testing.Tests` | the whole project |
@@ -603,6 +604,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
+  leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj --filter-not-trait Category=Pending
   leg nettiller-resilience test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
   leg nettiller-templates-textextract test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj
   leg nettiller-testing test/nettiller/Testing/NetTiller.Testing.Tests.csproj
