@@ -112,7 +112,7 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		}
 		catch (RestConfRefusal refusal)
 		{
-			response = Error(refusal.Status, refusal.Tag, xml);
+			response = Error(refusal.Status, TagOf(refusal.Status) is null ? null : refusal.Tag, xml);
 		}
 
 		response.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
@@ -178,7 +178,12 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		CheckAccept(request);
 		if (path == rootPath || path == $"{rootPath}/yang-library-version")
 		{
-			return read ? Root(path == rootPath, xml) : NotAllowed("GET, HEAD, OPTIONS", xml);
+			if (request.Method == HttpMethod.Options)
+			{
+				return Options("GET, HEAD, OPTIONS");
+			}
+
+			return read ? Headless(request, Root(path == rootPath, xml)) : NotAllowed("GET, HEAD, OPTIONS", xml);
 		}
 
 		string data = $"{rootPath}/data";
@@ -191,7 +196,7 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		string allow = steps.Count == 0 ? "GET, HEAD, OPTIONS, POST, PUT, PATCH" : "GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE";
 		if (request.Method == HttpMethod.Options)
 		{
-			return Allowed(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) }, allow);
+			return Options(allow);
 		}
 
 		if (!allow.Split(", ").Contains(request.Method.Method))
@@ -200,16 +205,11 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		}
 
 		CheckQuery(address.Query, read, request.Method == HttpMethod.Post || request.Method == HttpMethod.Put);
-		CheckPreconditions(request, steps);
+		// The encoding of the request is that of its body, or of the answer it asks for; an entity tag holds for one encoding.
+		CheckPreconditions(request, steps, body.Length > 0 ? request.Content!.Headers.ContentType?.MediaType == XML : xml);
 		if (read)
 		{
-			HttpResponseMessage found = Read(steps, xml);
-			if (request.Method == HttpMethod.Head)
-			{
-				found.Content = new ByteArrayContent([]);
-			}
-
-			return found;
+			return Headless(request, Read(steps, xml));
 		}
 
 		// An edit works on a copy that replaces the tree only when the whole request succeeds.
@@ -250,6 +250,16 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		return Body(200, json.ToJsonString(), JSON);
 	}
 
+	// RFC 8525 section 3: the module set, its schema, the running datastore and the content identifier.
+	private static JsonObject Library() => RestConfDataTree.ParseJson(
+		$$$"""
+		{"ietf-yang-library:yang-library":{
+			"module-set":[{"name":"all","module":[{"name":"ietf-yang-library","revision":"{{{LIBRARY_VERSION}}}","namespace":"urn:ietf:params:xml:ns:yang:ietf-yang-library"}]}],
+			"schema":[{"name":"all","module-set":["all"]}],
+			"datastore":[{"name":"ietf-datastores:running","schema":"all"}],
+			"content-id":"1"}}
+		""");
+
 	private HttpResponseMessage Read(List<PathStep> steps, bool xml)
 	{
 		string module = "ietf-restconf";
@@ -257,7 +267,9 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		JsonNode? value = Data.Root;
 		if (steps.Count > 0)
 		{
-			Resource resource = Data.Find(Data.Root, steps, create: false);
+			// The advertised version names a YANG library, so one is served unless the test seeds its own.
+			bool builtIn = steps is [{ Module: "ietf-yang-library", Name: "yang-library" }, ..] && !Data.Root.ContainsKey("ietf-yang-library:yang-library");
+			Resource resource = Data.Find(builtIn ? Library() : Data.Root, steps, create: false);
 			JsonNode node = resource.Node ?? throw new RestConfRefusal(404, "invalid-value");
 			(module, name) = (resource.Module, resource.Step.Name);
 			value = resource.Step.Keys is null ? node : new JsonArray(node.DeepClone());
@@ -284,13 +296,13 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 	private string TagFor(bool xml) => string.Create(CultureInfo.InvariantCulture, $"\"r{_revision}-{(xml ? "xml" : "json")}\"");
 
 	// RFC 9110 sections 13.1.1, 13.1.4 and 13.2.2: If-Match compares strongly and, when present, If-Unmodified-Since is ignored.
-	private void CheckPreconditions(HttpRequestMessage request, List<PathStep> steps)
+	private void CheckPreconditions(HttpRequestMessage request, List<PathStep> steps, bool xml)
 	{
 		bool failed;
 		if (request.Headers.IfMatch.Count > 0)
 		{
 			bool exists = steps.Count == 0 || Data.Find((JsonObject)Data.Root.DeepClone(), steps, create: true).Node is not null;
-			failed = !request.Headers.IfMatch.Any(tag => !tag.IsWeak && (tag.Tag == "*" ? exists : tag.Tag == TagFor(xml: false) || tag.Tag == TagFor(xml: true)));
+			failed = !request.Headers.IfMatch.Any(tag => !tag.IsWeak && (tag.Tag == "*" ? exists : tag.Tag == TagFor(xml)));
 		}
 		else
 		{
@@ -327,6 +339,13 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 				throw new RestConfRefusal(400, "invalid-value");
 			}
 		}
+
+		// RFC 8040 sections 4.8.5 and 4.8.6: before and after need a point, and a point needs one of them.
+		bool relative = query.TrimStart('?').Split('&').Any(static pair => pair is "insert=before" or "insert=after");
+		if (relative != seen.Contains("point"))
+		{
+			throw new RestConfRefusal(400, "invalid-value");
+		}
 	}
 
 	// RFC 8040 section 5.2.
@@ -342,24 +361,25 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		? request.Headers.Accept.First().MediaType == XML
 		: request.Content?.Headers.ContentType?.MediaType == XML;
 
-	private static string TagOf(int status) => status switch
+	// The table of RFC 8040 section 7; a status that it does not list has no error tag, and the answer no body.
+	private static string? TagOf(int status) => status switch
 	{
+		400 or 404 or 406 => "invalid-value",
 		401 or 403 => "access-denied",
-		405 or 415 or 501 => "operation-not-supported",
+		405 or 501 => "operation-not-supported",
 		409 => "data-exists",
 		412 or 500 => "operation-failed",
 		413 => "too-big",
-		429 or 503 => "resource-denied",
-		_ => "invalid-value",
+		_ => null,
 	};
 
 	// RFC 8040 section 7.1, with the headers that RFC 9110 sections 15.5.2 and 15.5.6 and RFC 6585 section 4 give a status.
-	private static HttpResponseMessage Error(int status, string tag, bool xml)
+	private static HttpResponseMessage Error(int status, string? tag, bool xml)
 	{
 		string text = xml
 			? $"<errors xmlns=\"urn:ietf:params:xml:ns:yang:ietf-restconf\"><error><error-type>protocol</error-type><error-tag>{tag}</error-tag></error></errors>"
 			: new JsonObject { ["ietf-restconf:errors"] = new JsonObject { ["error"] = new JsonArray(new JsonObject { ["error-type"] = "protocol", ["error-tag"] = tag }) } }.ToJsonString();
-		HttpResponseMessage response = Body(status, text, xml ? XML : JSON);
+		HttpResponseMessage response = tag is null ? Empty(status) : Body(status, text, xml ? XML : JSON);
 		if (status == 401)
 		{
 			response.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Basic", "realm=\"loopback\""));
@@ -388,6 +408,24 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 		foreach (string method in allow.Split(", "))
 		{
 			response.Content.Headers.Allow.Add(method);
+		}
+
+		return response;
+	}
+
+	// RFC 8040 section 4.1: the methods, and the media types of a patch.
+	private static HttpResponseMessage Options(string allow)
+	{
+		HttpResponseMessage response = Allowed(Empty(200), allow);
+		response.Headers.Add("Accept-Patch", $"{JSON}, {XML}");
+		return response;
+	}
+
+	private static HttpResponseMessage Headless(HttpRequestMessage request, HttpResponseMessage response)
+	{
+		if (request.Method == HttpMethod.Head)
+		{
+			response.Content = new ByteArrayContent([]);
 		}
 
 		return response;

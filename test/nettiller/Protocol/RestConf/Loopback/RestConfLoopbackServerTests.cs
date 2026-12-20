@@ -277,6 +277,111 @@ public sealed class RestConfLoopbackServerTests : IDisposable
 	}
 
 	/// <summary>
+	/// Verifies that <c>OPTIONS</c> answers on the API resource and its version leaf as on the data resources, with <c>Accept-Patch</c> (RFC 8040 section 4.1).
+	/// </summary>
+	/// <param name="path">The resource.</param>
+	[Theory]
+	[InlineData("/restconf")]
+	[InlineData("/restconf/yang-library-version")]
+	[InlineData(DATA)]
+	[InlineData(ETH0)]
+	public async Task Options_AnswersOnEveryResource(string path)
+	{
+		// Act
+		using HttpResponseMessage response = await SendAsync("OPTIONS", path);
+
+		// Assert
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains("GET", response.Content.Headers.Allow);
+		Assert.True(response.Headers.Contains("Accept-Patch"));
+	}
+
+	/// <summary>
+	/// Verifies that the YANG library of the advertised version is served (RFC 8040 section 3.3.3, RFC 8525 section 3).
+	/// </summary>
+	[Fact]
+	public async Task YangLibrary_OfTheAdvertisedVersion_IsServed()
+	{
+		// Act
+		using HttpResponseMessage response = await SendAsync("GET", DATA + "/ietf-yang-library:yang-library");
+		string text = await TextAsync(response);
+
+		// Assert
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains("\"content-id\"", text, StringComparison.Ordinal);
+		Assert.Contains("\"revision\":\"2019-01-04\"", text, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a delete removes a container or one instance, never a whole list or leaf-list, declared or not (RFC 8040 section 4.7).
+	/// </summary>
+	[Fact]
+	public async Task Delete_RemovesOneInstanceOrANodeThatIsNoList()
+	{
+		// Arrange
+		_server.Data.Seed("""{"ex:box":{"tag":["a","b"],"undeclared":[1,2],"lid":{"open":[null]},"mark":[null]}}""");
+
+		// Act
+		using HttpResponseMessage list = await SendAsync("DELETE", INTERFACES + "/interface");
+		using HttpResponseMessage leafList = await SendAsync("DELETE", DATA + "/ex:box/tag");
+		using HttpResponseMessage undeclared = await SendAsync("DELETE", DATA + "/ex:box/undeclared");
+		using HttpResponseMessage empty = await SendAsync("DELETE", DATA + "/ex:box/mark");
+		using HttpResponseMessage one = await SendAsync("DELETE", DATA + "/ex:box/tag=a");
+		using HttpResponseMessage container = await SendAsync("DELETE", DATA + "/ex:box/lid");
+		using HttpResponseMessage read = await SendAsync("GET", DATA + "/ex:box");
+
+		// Assert
+		Assert.Equal(HttpStatusCode.BadRequest, list.StatusCode);
+		Assert.Equal(HttpStatusCode.BadRequest, leafList.StatusCode);
+		Assert.Equal(HttpStatusCode.BadRequest, undeclared.StatusCode);
+		Assert.Equal(HttpStatusCode.NoContent, empty.StatusCode);
+		Assert.Equal(HttpStatusCode.NoContent, one.StatusCode);
+		Assert.Equal(HttpStatusCode.NoContent, container.StatusCode);
+		AssertJson("""{"ex:box":{"tag":["b"],"undeclared":[1,2]}}""", await TextAsync(read));
+	}
+
+	/// <summary>
+	/// Verifies that an entity tag matches only in the encoding it was issued for, since each representation has its own (RFC 8040 section 3.4.1.2).
+	/// </summary>
+	[Fact]
+	public async Task IfMatch_TakesOnlyTheTagOfItsEncoding()
+	{
+		// Arrange
+		using HttpResponseMessage xml = await SendAsync("GET", ETH0, accept: XML);
+		string tag = xml.Headers.ETag!.Tag;
+		void IfMatch(HttpRequestMessage request) => request.Headers.TryAddWithoutValidation("If-Match", tag);
+
+		// Act
+		using HttpResponseMessage asJson = await SendAsync("PATCH", ETH0, """{"ex:interface":[{"name":"eth0","mtu":1400}]}""", change: IfMatch);
+		using HttpResponseMessage asXml = await SendAsync("DELETE", ETH0, accept: XML, change: IfMatch);
+
+		// Assert
+		Assert.Equal(HttpStatusCode.PreconditionFailed, asJson.StatusCode);
+		Assert.Equal(HttpStatusCode.NoContent, asXml.StatusCode);
+	}
+
+	/// <summary>
+	/// Verifies that <c>before</c> and <c>after</c> need a <c>point</c>, and a <c>point</c> needs one of them (RFC 8040 sections 4.8.5 and 4.8.6).
+	/// </summary>
+	/// <param name="query">The query of the request.</param>
+	/// <param name="status">The expected status.</param>
+	[Theory]
+	[InlineData("insert=first", 201)]
+	[InlineData("insert=before&point=%2Fex%3Ainterfaces%2Finterface%3Deth0", 201)]
+	[InlineData("insert=before", 400)]
+	[InlineData("insert=after", 400)]
+	[InlineData("point=%2Fex%3Ainterfaces%2Finterface%3Deth0", 400)]
+	[InlineData("insert=last&point=%2Fex%3Ainterfaces%2Finterface%3Deth0", 400)]
+	public async Task Insert_AndPoint_AreCrossChecked(string query, int status)
+	{
+		// Act
+		using HttpResponseMessage response = await SendAsync("POST", INTERFACES + "?" + query, """{"ex:interface":[{"name":"eth9"}]}""");
+
+		// Assert
+		Assert.Equal((HttpStatusCode)status, response.StatusCode);
+	}
+
+	/// <summary>
 	/// Verifies that each status can be set for the next request, with its error body in the asked encoding, and that the refused request changes nothing.
 	/// </summary>
 	/// <param name="status">The status.</param>
@@ -304,8 +409,16 @@ public sealed class RestConfLoopbackServerTests : IDisposable
 
 		// Assert
 		Assert.Equal((HttpStatusCode)status, response.StatusCode);
-		Assert.Equal(accept, response.Content.Headers.ContentType!.MediaType);
-		Assert.Contains("error-tag", await TextAsync(response), StringComparison.Ordinal);
+		if (status is 415 or 429 or 503)
+		{
+			Assert.Empty(await TextAsync(response));
+		}
+		else
+		{
+			Assert.Equal(accept, response.Content.Headers.ContentType!.MediaType);
+			Assert.Contains("error-tag", await TextAsync(response), StringComparison.Ordinal);
+		}
+
 		Assert.Equal(status == 401, response.Headers.WwwAuthenticate.Count > 0);
 		Assert.Equal(status == 405, response.Content.Headers.Allow.Count > 0);
 		Assert.Equal(status is 429 or 503, response.Headers.RetryAfter is not null);

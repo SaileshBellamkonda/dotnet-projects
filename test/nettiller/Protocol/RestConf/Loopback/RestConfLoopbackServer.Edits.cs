@@ -192,9 +192,9 @@ internal sealed partial class RestConfLoopbackServer
 		{
 			resource.List!.RemoveAt(resource.Index);
 		}
-		else if (Data.IsList(resource.Step.Name))
+		else if (Data.IsList(resource.Step.Name) || resource.Node is JsonArray and not [null])
 		{
-			// RFC 8040 section 4.7: one instance at a time.
+			// RFC 8040 section 4.7: a list or leaf-list is deleted one instance at a time; [null] is an empty leaf.
 			throw new RestConfRefusal(400, "invalid-value");
 		}
 
