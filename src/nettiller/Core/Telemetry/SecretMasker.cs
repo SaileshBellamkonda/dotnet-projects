@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
+using System.Text;
 
 using GoldBull.NetTiller.Core.Engine;
 
@@ -208,9 +209,14 @@ public sealed class SecretMasker
 			credentials.ClientCertificatePem,
 			credentials.ClientCertificateKeyPem,
 			.. credentials.Additional?.Values ?? [],
+			BasicFormOf(credentials.Username, credentials.Password),
 		];
 #pragma warning restore GBNP0003
 	}
+
+	// The form in which the pair travels in basic authentication (RFC 7617 section 2), so that an echo of the header is masked too.
+	private static string? BasicFormOf(string? username, string? password) =>
+		string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password) ? null : Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}"));
 
 	/// <summary>Gets whether the masker masks nothing.</summary>
 	/// <value><see langword="true"/> when no secret it was given is long enough to be masked.</value>
