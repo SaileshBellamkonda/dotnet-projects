@@ -19,17 +19,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
-		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
-		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<!-- Test-only: the TLS fixture hosts a RESTCONF service on Kestrel; it also brings the configuration, injection and hosting libraries of the other tests. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Test-only: the registration tests bind options from an in-memory configuration. -->
-		<PackageReference Include="Microsoft.Extensions.Configuration" />
-		<!-- Test-only: the registration tests build a service provider. -->
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-		<!-- Test-only: the contract harness adds the log sink of the recording seams. -->
-		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
 	</ItemGroup>
 </Project>
