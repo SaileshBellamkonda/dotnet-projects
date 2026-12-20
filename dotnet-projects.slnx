@@ -121,6 +121,9 @@
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
     <Project Path="src/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.csproj" />
   </Folder>
+  <Folder Name="/src/nettiller/Protocol/RestConf/">
+    <Project Path="src/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.csproj" />
+  </Folder>
   <Folder Name="/src/nettiller/Templates/">
     <Project Path="src/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.csproj" />
   </Folder>
@@ -286,6 +289,9 @@
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />
     <Project Path="test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Protocol/RestConf/">
+    <Project Path="test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Samples/">
     <Project Path="test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj" />
