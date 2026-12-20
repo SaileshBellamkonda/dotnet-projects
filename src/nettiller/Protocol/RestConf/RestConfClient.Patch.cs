@@ -64,8 +64,21 @@ internal sealed partial class RestConfClient
 			connection => $"{connection.RootPath.TrimEnd('/')}/operations/{request.Path}",
 			Headers(request, request.Body?.Encoding ?? request.Encoding ?? options.PreferredEncoding, request.Body),
 			body,
-			answer => Answered("operation", answer, options, answer.StatusCode is 200 or 204),
+			answer => Invoked(answer, options),
 			cancellationToken).ConfigureAwait(false);
+	}
+
+	// The output is the point of an operation, so one that cannot be read fails the call, with a device that may have changed.
+	private static RestConfResponse Invoked(RestConfMessage answer, RestConfOptions options)
+	{
+		if (answer.StatusCode is < 200 or >= 300)
+		{
+			throw Refusal("operation", answer.StatusCode);
+		}
+
+		return answer.BodyFailure is { } failure
+			? throw failure
+			: Response(answer, found: true, answer.Body.Length > 0 ? Payload(answer, options) : null);
 	}
 
 	// RFC 8040 section 3.6.1: the body is the input node of the module of the operation.
@@ -90,7 +103,7 @@ internal sealed partial class RestConfClient
 		}
 	}
 
-	// RFC 8072 sections 2.3, 2.6 and 2.7: success is a status that says ok; an error is a status, or else only its HTTP status.
+	// RFC 8072 sections 2.3, 2.6 and 2.7: an error is a status, or else only its HTTP status. A 2xx without a status that can be read is a patch that was applied.
 	private static RestConfResponse Patched(RestConfMessage answer, RestConfOptions options, string[] editIds)
 	{
 		bool success = answer.StatusCode is >= 200 and < 300;
@@ -100,18 +113,18 @@ internal sealed partial class RestConfClient
 		{
 			if (answer.Body.Length > 0)
 			{
-				payload = RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes);
+				payload = Payload(answer, options);
 				status = RestConfYangPatch.ParseStatus(payload, editIds);
 			}
 		}
-		catch (DeviceProtocolException) when (!success)
+		catch (DeviceProtocolException)
 		{
-			// The HTTP status says more than the body that cannot be read.
+			// The HTTP status says what the body cannot.
 		}
 
 		if (status is null)
 		{
-			throw success ? new DeviceProtocolException("The device answered the YANG Patch without its status.") : Refusal("YANG Patch", answer.StatusCode);
+			return success ? Response(answer, found: true, payload) : throw Refusal("YANG Patch", answer.StatusCode);
 		}
 
 		if (status.Ok && success)

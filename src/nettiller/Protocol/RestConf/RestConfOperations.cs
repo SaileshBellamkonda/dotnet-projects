@@ -137,6 +137,10 @@ internal static class RestConfOperations
 	{
 		Require(request, options, redactor);
 		string intent = RestConfIntentText.ForData(method, request.Datastore, request.Path);
+		if (!sendsBody && request.Body is not null)
+		{
+			throw new ArgumentException("The method takes no body.", nameof(request));
+		}
 
 		// Built only to refuse a parameter that the method or the resource does not take.
 		_ = request.Query?.ToQueryString(method, request.Path.Length == 0);
@@ -184,6 +188,18 @@ internal static class RestConfOperations
 	{
 		RestConfEncoding encoding = body?.Encoding ?? request.Encoding ?? options.PreferredEncoding;
 		StringBuilder planned = new($"{method.Method} {resource}\nencoding: {(encoding == RestConfEncoding.Xml ? "xml" : "json")}");
+#pragma warning disable CA1308 // the parameter is written as RFC 8040 spells it
+		if (request.Query?.Insert is { } insert)
+		{
+			_ = planned.Append("\ninsert: ").Append(insert.ToString().ToLowerInvariant());
+		}
+#pragma warning restore CA1308
+
+		if (request.Query?.Point is { } point)
+		{
+			_ = planned.Append("\npoint: ").Append(point);
+		}
+
 		if (body is not null)
 		{
 			_ = planned.Append('\n').Append(Redacted(name, body, redactor));
@@ -199,6 +215,15 @@ internal static class RestConfOperations
 
 #pragma warning disable CA1308 // the operation is written as RFC 8072 spells it
 			_ = planned.Append('\n').Append("edit ").Append(edit.EditId).Append(": ").Append(edit.Operation.ToString().ToLowerInvariant()).Append(' ').Append(edit.Target);
+			if (edit.Where is { } where)
+			{
+				_ = planned.Append(" where ").Append(where.ToString().ToLowerInvariant());
+			}
+
+			if (edit.Point is { } entry)
+			{
+				_ = planned.Append(" point ").Append(entry);
+			}
 #pragma warning restore CA1308
 			if (edit.Value is { } value)
 			{

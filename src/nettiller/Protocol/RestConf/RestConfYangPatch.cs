@@ -42,9 +42,10 @@ internal static partial class RestConfYangPatch
 	/// <param name="encoding">The encoding of the body and of every value.</param>
 	/// <param name="path">The path of the resource that the patch targets, empty for the datastore.</param>
 	/// <param name="edits">The edits, in the order they apply.</param>
+	/// <param name="maxBytes">The most bytes the values and the built body may have.</param>
 	/// <returns>The UTF-8 bytes to send.</returns>
 	/// <exception cref="ArgumentException">The patch breaks a rule of RFC 8072 or of this package; the message never repeats a value.</exception>
-	internal static ReadOnlyMemory<byte> Build(string patchId, string? comment, RestConfEncoding encoding, string path, IReadOnlyList<RestConfEdit> edits)
+	internal static ReadOnlyMemory<byte> Build(string patchId, string? comment, RestConfEncoding encoding, string path, IReadOnlyList<RestConfEdit> edits, int maxBytes = RestConfOptions.MAX_RESPONSE_BYTES_CEILING)
 	{
 		ArgumentNullException.ThrowIfNull(edits);
 		RequireText(patchId);
@@ -59,16 +60,20 @@ internal static partial class RestConfYangPatch
 		}
 
 		HashSet<string> ids = new(StringComparer.Ordinal);
+		long size = 0;
 		foreach (RestConfEdit edit in edits)
 		{
-			Require(edit, encoding, path);
+			size += Require(edit, encoding, path);
+			RequireSize(size, maxBytes);
 			if (!ids.Add(edit.EditId))
 			{
 				throw Refused("The identifiers of the edits of a YANG Patch are unique.");
 			}
 		}
 
-		return encoding == RestConfEncoding.Xml ? Xml(patchId, comment, edits) : Json(patchId, comment, edits);
+		ReadOnlyMemory<byte> body = encoding == RestConfEncoding.Xml ? Xml(patchId, comment, edits) : Json(patchId, comment, edits);
+		RequireSize(body.Length, maxBytes);
+		return body;
 	}
 
 	/// <summary>Reads the status of a patch.</summary>
@@ -87,7 +92,7 @@ internal static partial class RestConfYangPatch
 				? Status(
 					root.Element(ns + "ok") is not null,
 					Tags(root.Element(ns + "global-errors") ?? root.Element(ns + "errors")),
-					[.. (root.Element(ns + "edit-status")?.Elements(ns + "edit") ?? []).Select(edit =>
+					[.. (root.Element(ns + "edit-status")?.Elements(ns + "edit") ?? []).Take(editIds.Count).Select(edit =>
 						Edit(edit.Element(ns + "edit-id")?.Value, edit.Element(ns + "ok") is not null, Tags(edit.Element(ns + "errors"))))],
 					editIds)
 				: null;
@@ -101,7 +106,7 @@ internal static partial class RestConfYangPatch
 			return null;
 		}
 
-		IEnumerable<JsonElement> edits = Member(status, "edit-status") is { } editStatus ? Items(Member(editStatus, "edit")) : [];
+		JsonElement[] edits = Member(status, "edit-status") is { } editStatus ? Items(Member(editStatus, "edit"), editIds.Count) : [];
 		return Status(
 			Member(status, "ok") is not null,
 			Tags(Member(status, "global-errors") ?? Member(status, "errors")),
@@ -125,7 +130,7 @@ internal static partial class RestConfYangPatch
 			.Select(static error => Tag(error.Elements().FirstOrDefault(static child => child.Name.LocalName == "error-tag")?.Value))];
 
 	private static string[] Tags(JsonElement? errors) => errors is { } container
-		? [.. Items(Member(container, "error")).Take(MAX_TAGS).Select(static error => Tag(Text(error, "error-tag")))]
+		? [.. Items(Member(container, "error"), MAX_TAGS).Select(static error => Tag(Text(error, "error-tag")))]
 		: [];
 
 	private static string Tag(string? value) => value is not null && ErrorTag().IsMatch(value) ? value : UNKNOWN_TAG;
@@ -133,16 +138,31 @@ internal static partial class RestConfYangPatch
 	private static JsonElement? Member(JsonElement parent, string name) =>
 		parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out JsonElement member) ? member : null;
 
-	private static JsonElement[] Items(JsonElement? list) => list is { ValueKind: JsonValueKind.Array } array ? [.. array.EnumerateArray()] : [];
+	// Only as many entries as can matter are taken from a list of the device.
+	private static JsonElement[] Items(JsonElement? list, int max) => list is { ValueKind: JsonValueKind.Array } array ? [.. array.EnumerateArray().Take(max)] : [];
 
 	private static string? Text(JsonElement parent, string name) => Member(parent, name) is { ValueKind: JsonValueKind.String } text ? text.GetString() : null;
 
-	// RFC 8072 section 2.5: which operations take a value, a place and a point.
-	private static void Require(RestConfEdit edit, RestConfEncoding encoding, string path)
+	private static void RequireSize(long size, int maxBytes)
+	{
+		if (size > maxBytes)
+		{
+			throw Refused("The body of the YANG Patch is larger than the limit of a payload.");
+		}
+	}
+
+	// RFC 8072 section 2.5: which operations take a value, a place and a point. Returns the bytes of the value.
+	private static int Require(RestConfEdit edit, RestConfEncoding encoding, string path)
 	{
 		if (edit is null || string.IsNullOrWhiteSpace(edit.EditId) || !Enum.IsDefined(edit.Operation))
 		{
 			throw Refused("An edit has an identifier and an operation of RFC 8072.");
+		}
+
+		// The identifier is written into messages and plans, so it stays on one line.
+		if (edit.EditId.Any(static character => char.IsControl(character) || character is '\u2028' or '\u2029'))
+		{
+			throw Refused("The identifier of an edit holds no control character or line break.");
 		}
 
 		RequireText(edit.EditId);
@@ -181,8 +201,10 @@ internal static partial class RestConfYangPatch
 				throw Refused("The values of a YANG Patch have the encoding of the patch.");
 			}
 
-			_ = RestConfPayloadCodec.Encode(value, RestConfOptions.MAX_RESPONSE_BYTES_CEILING);
+			return RestConfPayloadCodec.Encode(value, RestConfOptions.MAX_RESPONSE_BYTES_CEILING).Length;
 		}
+
+		return 0;
 	}
 
 	// A character that XML does not take, such as an unpaired surrogate or most control characters, is refused in both encodings.

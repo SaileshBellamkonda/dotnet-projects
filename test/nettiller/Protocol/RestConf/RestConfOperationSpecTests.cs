@@ -388,6 +388,33 @@ public sealed class RestConfOperationSpecTests
 		}
 	}
 
+	/// <summary>
+	/// Verifies that the plan of a dry run names where an entry goes, which the intent does not.
+	/// </summary>
+	[Fact]
+	public void ThePlan_NamesInsertAndPoint()
+	{
+		RestConfRequest request = new()
+		{
+			Path = PATH,
+			Body = Json("""{"a:b":1}"""),
+			Query = new() { Insert = RestConfInsertPosition.After, Point = "/a:b=1" },
+			DryRun = true,
+		};
+		RestConfRequest patch = new()
+		{
+			Path = PATH,
+			Edits = [new() { EditId = "1", Operation = RestConfEditOperation.Move, Target = "/x=2", Where = RestConfInsertPosition.Before, Point = "/x=1" }],
+			DryRun = true,
+		};
+
+		DeviceOperationSpec put = Build(RestConfOperations.Put, request);
+
+		Assert.Contains("\ninsert: after\npoint: /a:b=1\n", put.PlannedText, StringComparison.Ordinal);
+		Assert.DoesNotContain("after", Assert.Single(put.Writes).Text, StringComparison.Ordinal);
+		Assert.Contains("edit 1: move /x=2 where before point /x=1", Build(RestConfOperations.Edits, patch).PlannedText, StringComparison.Ordinal);
+	}
+
 	private sealed class FailingRedactor : IPayloadRedactor
 	{
 		public OperationPayload Redact(OperationPayload payload, PayloadRedactionContext context) => throw new InvalidOperationException("canary");

@@ -97,6 +97,29 @@ public sealed class RestConfOperationInvokeTests
 	}
 
 	/// <summary>
+	/// Verifies that an output that cannot be read fails the invocation, with a device that may have changed.
+	/// </summary>
+	/// <param name="what">What is wrong with the output.</param>
+	[Theory]
+	[InlineData("malformed")]
+	[InlineData("too large")]
+	[InlineData("cut")]
+	public async Task AnUnreadableOutput_FailsWithAnUnknownImpact(string what)
+	{
+		await using RestConfContractHarness harness = Harness();
+		harness.Server.Faults.Add(what switch
+		{
+			"malformed" => RestConfFault.MalformedBody,
+			"too large" => RestConfFault.BodyOfLength(RestConfOptions.DEFAULT_MAX_RESPONSE_BYTES + 1),
+			_ => RestConfFault.CutBody,
+		});
+
+		NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(() => InvokeAsync(harness, new() { Path = "ex:ping" }));
+
+		Assert.Equal(DeviceStateImpact.Unknown, failure.DeviceStateImpact);
+	}
+
+	/// <summary>
 	/// Verifies that a failed invocation is sent once, and that a write that failed may have changed the device.
 	/// </summary>
 	[Fact]

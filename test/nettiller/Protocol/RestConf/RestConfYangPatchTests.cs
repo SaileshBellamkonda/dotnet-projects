@@ -133,6 +133,25 @@ public sealed class RestConfYangPatchTests
 	}
 
 	/// <summary>
+	/// Verifies that a 2xx answer is a success although its status cannot be read: the patch was applied.
+	/// </summary>
+	/// <param name="status">The status.</param>
+	/// <param name="malformed">Whether the body is malformed, or else another document.</param>
+	[Theory]
+	[InlineData(200, true)]
+	[InlineData(204, false)]
+	public async Task ASuccessWithoutAReadableStatus_IsNoFailure(int status, bool malformed)
+	{
+		await using RestConfContractHarness harness = Harness();
+		harness.Server.Faults.Add(malformed ? RestConfFault.MalformedBody : RestConfFault.WrongStatus(status));
+
+		RestConfResponse response = await PatchAsync(harness, new() { Path = LIST, Edits = [Edit("a", RestConfEditOperation.Delete, "eth0")] });
+
+		Assert.Equal((status, true), (response.StatusCode, response.Found));
+		Assert.Empty(response.EditStatuses);
+	}
+
+	/// <summary>
 	/// Verifies that a patch that is not well-formed is refused before anything is connected.
 	/// </summary>
 	/// <param name="what">What is wrong.</param>
@@ -151,6 +170,9 @@ public sealed class RestConfYangPatchTests
 	[InlineData("two encodings")]
 	[InlineData("malformed value")]
 	[InlineData("control character in comment")]
+	[InlineData("line break in id")]
+	[InlineData("tab in id")]
+	[InlineData("line separator in id")]
 	public async Task APatchThatIsWrong_IsRefusedBeforeItIsSent(string what)
 	{
 		await using RestConfContractHarness harness = Harness();
@@ -161,6 +183,9 @@ public sealed class RestConfYangPatchTests
 			"no edits" => [],
 			"duplicate id" => [create, Edit("a", RestConfEditOperation.Delete, "eth0")],
 			"blank id" => [create with { EditId = " " }],
+			"line break in id" => [create with { EditId = "canary\r\nedit b" }],
+			"tab in id" => [create with { EditId = "canary\t" }],
+			"line separator in id" => [create with { EditId = "canary\u2028" }],
 			"undefined operation" => [create with { Operation = (RestConfEditOperation)99 }],
 			"create without value" => [create with { Value = null }],
 			"delete with value" => [create with { Operation = RestConfEditOperation.Delete }],
@@ -236,4 +261,42 @@ public sealed class RestConfYangPatchTests
 	[InlineData("""{"ietf-yang-patch:yang-patch-status":{"patch-id":"p"}}""")]
 	[InlineData("""{"ietf-yang-patch:yang-patch-status":[1]}""")]
 	public void ADocumentWithoutAnOutcome_IsNotAStatus(string content) => Assert.Null(Parse(content));
+	/// <summary>
+	/// Verifies that no more edit statuses are read than the request has edits.
+	/// </summary>
+	[Fact]
+	public void EditStatuses_AreReadUpToTheNumberOfEdits()
+	{
+		string entries = string.Join(',', Enumerable.Repeat("""{"edit-id":"a","errors":{"error":[{"error-tag":"in-use"}]}}""", 500));
+
+		RestConfPatchStatus status = Parse($$$$"""{"ietf-yang-patch:yang-patch-status":{"patch-id":"p","edit-status":{"edit":[{{{{entries}}}}]}}}""")!;
+		RestConfPatchStatus xml = Parse(
+			$"<yang-patch-status xmlns=\"{XMLNS}\"><edit-status>{string.Concat(Enumerable.Repeat("<edit><edit-id>a</edit-id><ok/></edit>", 500))}</edit-status><ok/></yang-patch-status>",
+			RestConfEncoding.Xml)!;
+
+		Assert.Equal(2, status.Edits.Count);
+		Assert.Equal(2, xml.Edits.Count);
+	}
+
+	/// <summary>
+	/// Verifies that the body of a patch has a size limit of its own, over all its values.
+	/// </summary>
+	/// <param name="encoding">The encoding.</param>
+	[Theory]
+	[InlineData(RestConfEncoding.Json)]
+	[InlineData(RestConfEncoding.Xml)]
+	public void ABuiltPatch_IsBounded(RestConfEncoding encoding)
+	{
+		RestConfPayload value = new()
+		{
+			Encoding = encoding,
+			Content = encoding == RestConfEncoding.Json ? $$"""{"ex:a":"{{new string('x', 600)}}"}""" : $"<a xmlns=\"urn:x\">{new string('x', 600)}</a>",
+		};
+		RestConfEdit[] edits = [Edit("a", RestConfEditOperation.Create, "a", value), Edit("b", RestConfEditOperation.Create, "b", value)];
+
+		_ = RestConfYangPatch.Build("p", comment: null, encoding, LIST, edits, maxBytes: 2000);
+		ArgumentException refusal = Assert.Throws<ArgumentException>(() => RestConfYangPatch.Build("p", comment: null, encoding, LIST, edits, maxBytes: 1200));
+
+		Assert.Equal("The body of the YANG Patch is larger than the limit of a payload.", refusal.Message);
+	}
 }

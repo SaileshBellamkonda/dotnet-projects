@@ -38,6 +38,11 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 
 	private readonly TimeProvider _time;
 
+	// Whether the connections of the handler can be watched, and whether one of them ever carried more than its handshake.
+	private readonly bool _watched;
+
+	private volatile bool _established;
+
 	/// <summary>Initializes a new instance of the <see cref="RestConfHttpExchange"/> class with a handler of its own.</summary>
 	/// <param name="options">The options of the credential domain.</param>
 	/// <param name="time">The clock of the deadline.</param>
@@ -57,6 +62,17 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 		_maxResponseBytes = options.MaxResponseBytes;
 		_http2 = options.AllowHttp2;
 		_time = time;
+
+		// The filter runs once a connection is made and secured, before the first byte of a request is written to it.
+		if (handler is SocketsHttpHandler sockets)
+		{
+			_watched = true;
+			sockets.PlaintextStreamFilter = (context, _) =>
+			{
+				_established = true;
+				return ValueTask.FromResult(context.PlaintextStream);
+			};
+		}
 
 		// The deadline of a request is the only time limit: it covers the body too.
 		_client = new HttpClient(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
@@ -92,29 +108,37 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 
 			// The answer to HEAD declares the length of a body that it does not send.
 			long? declared = message.Method == HttpMethod.Head ? null : response.Content.Headers.ContentLength;
-			Stream body = await response.Content.ReadAsStreamAsync(either.Token).ConfigureAwait(false);
-			await using ConfiguredAsyncDisposable disposal = body.ConfigureAwait(false);
-			return new()
+			int status = (int)response.StatusCode;
+			Dictionary<string, string> headers = HeadersOf(response);
+			try
 			{
-				StatusCode = (int)response.StatusCode,
-				Headers = HeadersOf(response),
-				Body = await RestConfPayloadCodec.ReadAsync(body, declared, _maxResponseBytes, either.Token).ConfigureAwait(false),
-			};
+				Stream body = await response.Content.ReadAsStreamAsync(either.Token).ConfigureAwait(false);
+				await using ConfiguredAsyncDisposable disposal = body.ConfigureAwait(false);
+				return new() { StatusCode = status, Headers = headers, Body = await RestConfPayloadCodec.ReadAsync(body, declared, _maxResponseBytes, either.Token).ConfigureAwait(false) };
+			}
+			catch (Exception ex) when (IsApplied(message.Method, status) && ex is DeviceOutputLimitExceededException or OperationCanceledException or HttpRequestException or IOException
+				&& !cancellationToken.IsCancellationRequested)
+			{
+				// The device applied the change; only what it said about it is lost.
+				return new() { StatusCode = status, Headers = headers, BodyFailure = ex as DeviceOutputLimitExceededException ?? Failure(ex, deadline) };
+			}
 		}
 		catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			if (deadline.IsCancellationRequested)
-			{
-				throw new DeviceReadTimeoutException(TIMED_OUT);
-			}
-
-			// A connection that was never made carried nothing, so a write over it changed nothing.
-			throw ex is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError or HttpRequestError.ProxyTunnelError }
-				? new DeviceConnectionException(FAILED, ex) { DeviceStateImpact = DeviceStateImpact.None }
-				: new DeviceConnectionException(FAILED, ex);
+			throw Failure(ex, deadline);
 		}
 	}
+
+	// A 2xx answer to a method that changes the device.
+	private static bool IsApplied(HttpMethod method, int status) => status is >= 200 and < 300 && method != HttpMethod.Get && method != HttpMethod.Head;
+
+	// Nothing left the client only when no connection was ever ready for a request; an error alone does not prove it, since a reset of a used connection can report the same one.
+	private NetTillerException Failure(Exception failure, CancellationTokenSource deadline) => deadline.IsCancellationRequested
+		? new DeviceReadTimeoutException(TIMED_OUT)
+		: _watched && !_established
+			? new DeviceConnectionException(FAILED, failure) { DeviceStateImpact = DeviceStateImpact.None }
+			: new DeviceConnectionException(FAILED, failure);
 
 	/// <inheritdoc/>
 	public void Dispose() => _client.Dispose();

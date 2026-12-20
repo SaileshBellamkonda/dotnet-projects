@@ -54,7 +54,7 @@ internal sealed partial class RestConfClient
 			connection => Resource(connection, request, method),
 			Headers(request, payload?.Encoding ?? request.Encoding ?? options.PreferredEncoding, payload),
 			body,
-			answer => Answered(method.Method, answer, options, Succeeds(method, answer.StatusCode)),
+			answer => Changed(method.Method, answer, options),
 			cancellationToken).ConfigureAwait(false);
 	}
 
@@ -90,21 +90,32 @@ internal sealed partial class RestConfClient
 		return outcome.Executed ? outcome.Value! : new() { PlannedText = outcome.PlannedText };
 	}
 
-	// RFC 8040 sections 4.4.1, 4.5, 4.6.1 and 4.7: the statuses of success of each method.
-	private static bool Succeeds(HttpMethod method, int status) => status switch
+	// RFC 9110 section 15.3: a 2xx says that the request was carried out, so a write is done whichever 2xx it is and whatever its body holds.
+	private static RestConfResponse Changed(string what, RestConfMessage answer, RestConfOptions options)
 	{
-		200 => method == HttpMethod.Patch,
-		201 => method == HttpMethod.Put || method == HttpMethod.Post,
-		204 => method != HttpMethod.Post,
-		_ => false,
-	};
+		if (answer.StatusCode is < 200 or >= 300)
+		{
+			throw Refusal(what, answer.StatusCode);
+		}
 
-	// The answer of a success, with the data of a 200, or the failure of the status.
-	private static RestConfResponse Answered(string what, RestConfMessage answer, RestConfOptions options, bool succeeded) => succeeded
-		? Response(answer, found: true, answer.StatusCode == 200 && answer.Body.Length > 0
-			? RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes)
-			: null)
-		: throw Refusal(what, answer.StatusCode);
+		RestConfPayload? payload = null;
+		if (answer.Body.Length > 0)
+		{
+			try
+			{
+				payload = Payload(answer, options);
+			}
+			catch (DeviceProtocolException)
+			{
+				// The change is made; an unreadable body is left out.
+			}
+		}
+
+		return Response(answer, found: true, payload);
+	}
+
+	private static RestConfPayload Payload(RestConfMessage answer, RestConfOptions options) =>
+		RestConfPayloadCodec.Decode(answer.Body, answer.Headers.GetValueOrDefault("Content-Type"), options.MaxResponseBytes);
 
 	// 409 and 412 are the device refusing the write.
 	private static NetTillerException Refusal(string what, int status)

@@ -33,6 +33,10 @@ internal sealed record RestConfMessage
 	/// <value>Empty when there is none.</value>
 	public ReadOnlyMemory<byte> Body { get; init; }
 
+	/// <summary>Gets why the body of an answer that reports an applied change could not be read.</summary>
+	/// <value><see langword="null"/> when the body is whole, and for every answer that reports no change.</value>
+	public NetTillerException? BodyFailure { get; init; }
+
 	/// <summary>Creates the headers of a message.</summary>
 	/// <param name="headers">The names and values.</param>
 	/// <returns>The headers.</returns>

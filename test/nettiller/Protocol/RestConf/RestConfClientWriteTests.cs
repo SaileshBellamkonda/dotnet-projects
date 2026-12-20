@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+
 using GoldBull.NetTiller.Protocol.RestConf.Loopback;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
@@ -162,21 +166,95 @@ public sealed class RestConfClientWriteTests
 	}
 
 	/// <summary>
-	/// Verifies that a connection that fails after the request left makes the state of the device unknown, and that one that was never made leaves it untouched.
+	/// Verifies that a connection that fails once the request was handed over makes the state of the device unknown.
 	/// </summary>
-	/// <param name="cut">Whether the answer is cut after its headers, or else no connection is made.</param>
-	/// <param name="impact">The impact that is expected.</param>
+	/// <param name="cut">Whether the answer is cut after its headers, with a status that is not a success, or else the request fails.</param>
 	[Theory]
-	[InlineData(true, DeviceStateImpact.Unknown)]
-	[InlineData(false, DeviceStateImpact.None)]
-	public async Task ALostConnection_SaysWhetherTheDeviceMayHaveChanged(bool cut, DeviceStateImpact impact)
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task ALostConnection_LeavesTheStateUnknown(bool cut)
 	{
 		await using RestConfContractHarness harness = Harness();
 		harness.Server.Faults.Add(cut ? RestConfFault.CutBody : RestConfFault.ConnectionFailure);
 
-		DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(() => SendAsync(harness, "PATCH", Request("PATCH")));
+		// A POST of a child that exists is answered 409 with a body, which the cut ends.
+		DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(() => SendAsync(harness, "POST", Request("POST") with { Body = Json("eth0") }));
 
-		Assert.Equal(impact, failure.DeviceStateImpact);
+		Assert.Equal(DeviceStateImpact.Unknown, failure.DeviceStateImpact);
+	}
+
+	/// <summary>
+	/// Verifies that a write whose connection is refused says that the device is untouched.
+	/// </summary>
+	[Fact]
+	public async Task ARefusedConnection_HasNoImpact()
+	{
+		int port;
+		using (TcpListener listener = new(IPAddress.Loopback, 0))
+		{
+			listener.Start();
+			port = ((IPEndPoint)listener.LocalEndpoint).Port;
+		}
+
+		await using RestConfContractHarness harness = new(overTcp: true);
+
+		DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(
+			() => harness.Client.DeleteAsync(harness.Target("127.0.0.1") with { Port = port }, Request("DELETE"), TestContext.Current.CancellationToken));
+
+		Assert.Equal(DeviceStateImpact.None, failure.DeviceStateImpact);
+	}
+
+	/// <summary>
+	/// Verifies that a 2xx answer is a success whatever else is wrong with it: the change was applied.
+	/// </summary>
+	/// <param name="method">The method.</param>
+	/// <param name="what">What is wrong with the answer.</param>
+	[Theory]
+	[InlineData("PUT", "status 200")]
+	[InlineData("PATCH", "status 202")]
+	[InlineData("POST", "status 204")]
+	[InlineData("DELETE", "status 200")]
+	[InlineData("PUT", "malformed")]
+	[InlineData("DELETE", "other content type")]
+	[InlineData("PATCH", "too large")]
+	[InlineData("POST", "cut")]
+	public async Task ASuccessStatus_IsNeverAFailure(string method, string what)
+	{
+		await using RestConfContractHarness harness = Harness();
+		RestConfFault fault = what switch
+		{
+			"malformed" => RestConfFault.MalformedBody,
+			"other content type" => RestConfFault.WrongContentType,
+			"too large" => RestConfFault.BodyOfLength(RestConfOptions.DEFAULT_MAX_RESPONSE_BYTES + 1),
+			"cut" => RestConfFault.CutBody,
+			_ => RestConfFault.WrongStatus(int.Parse(what.AsSpan(7), CultureInfo.InvariantCulture)),
+		};
+		harness.Server.Faults.Add(fault);
+
+		RestConfResponse response = await SendAsync(harness, method, Request(method));
+
+		Assert.True(response.Found);
+		Assert.InRange(response.StatusCode, 200, 299);
+		Assert.Null(response.Payload);
+	}
+
+	/// <summary>
+	/// Verifies that a read and a delete refuse a body instead of dropping it.
+	/// </summary>
+	/// <param name="method">The method.</param>
+	[Theory]
+	[InlineData("GET")]
+	[InlineData("DELETE")]
+	public async Task ABodyThatTheMethodDoesNotTake_IsRefused(string method)
+	{
+		await using RestConfContractHarness harness = Harness();
+		RestConfRequest request = new() { Path = ETH0, Body = Json("eth0") };
+
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => method == "GET"
+			? harness.Client.GetAsync(harness.Target(HOST), request, TestContext.Current.CancellationToken)
+			: SendAsync(harness, method, request));
+
+		Assert.Equal(0, harness.Server.ConnectionsOpened);
 	}
 
 	/// <summary>

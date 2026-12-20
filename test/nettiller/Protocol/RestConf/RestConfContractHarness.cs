@@ -47,9 +47,12 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 
 	private readonly Action<RestConfOptions>? _options;
 
-	internal RestConfContractHarness(Action<RestConfOptions>? options = null)
+	private readonly bool _overTcp;
+
+	internal RestConfContractHarness(Action<RestConfOptions>? options = null, bool overTcp = false)
 	{
 		_options = options;
+		_overTcp = overTcp;
 		_server.Operations[OPERATION] = null;
 		_leases = new SwitchableLeaseCoordinator(InProcessLeases());
 		Sinks = new RecordingSinks(_meters);
@@ -189,7 +192,11 @@ internal sealed class RestConfContractHarness : IEndpointContractHarness
 	{
 		ServiceCollection services = new();
 		_ = services.AddSingleton<IMeterFactory>(_meters);
-		_ = services.AddSingleton<RestConfExchangeFactory>((options, time) => new RestConfHttpExchange(_server.CreateHandler(), options, time));
+		if (!_overTcp)
+		{
+			_ = services.AddSingleton<RestConfExchangeFactory>((options, time) => new RestConfHttpExchange(_server.CreateHandler(), options, time));
+		}
+
 		_ = services.AddSingleton<IDeviceLeaseCoordinator>(_leases);
 		_ = services.AddSingleton(Sinks.Audit);
 		_ = services.AddSingleton(Sinks.Policy);
