@@ -22,9 +22,6 @@ internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions opti
 internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient
 {
 	/// <inheritdoc/>
-	public Task<RestConfCapabilities> GetCapabilitiesAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
 	public Task<DeviceProbeResult> ProbeAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
 	/// <inheritdoc/>
@@ -35,11 +32,12 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 
 	/// <summary>Creates the endpoint request of a call to a device: the descriptor of the protocol and the step that connects.</summary>
 	/// <param name="target">The device.</param>
+	/// <param name="describe">Whether the connect step reads what the device reports into the information of the lease; for a lease that the caller holds.</param>
 	/// <returns>The request that the operation runner takes.</returns>
-	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target)
+	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target, bool describe = false)
 	{
 		ArgumentNullException.ThrowIfNull(target);
-		return new() { Target = target, Descriptor = RestConfDescriptor.Instance, Connect = ConnectAsync };
+		return new() { Target = target, Descriptor = RestConfDescriptor.Instance, Connect = describe ? ConnectAndDescribeAsync : ConnectAsync };
 	}
 
 	// The path and query of the resource that a request names.

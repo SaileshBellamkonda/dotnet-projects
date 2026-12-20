@@ -82,7 +82,7 @@ public sealed class RestConfRootDiscoveryTests
 		_ = await harness.Runner.RunAsync(lease, harness.ReadSpec, harness.ReadWork, TestContext.Current.CancellationToken);
 		_ = await harness.Runner.RunAsync(lease, harness.ReadSpec, harness.ReadWork, TestContext.Current.CancellationToken);
 
-		Assert.Equal(3, harness.Server.Received.Count);
+		Assert.Equal(2, Paths(harness).Count(static path => path == $"/restconf/data/ietf-interfaces:interfaces"));
 		_ = Assert.Single(Paths(harness), static path => path == HOST_META);
 	}
 

@@ -34,6 +34,8 @@ internal static class RestConfOperations
 
 	internal const string DELETE_NAME = "restconf.delete";
 
+	internal const string CAPABILITIES_NAME = "restconf.capabilities";
+
 	// The most intents an operation of the runner states.
 	private const int MAX_EDITS = 64;
 
@@ -43,6 +45,11 @@ internal static class RestConfOperations
 	private const string TRUNCATED = "\n(truncated)";
 
 	private const string WITHHELD = "(body withheld)";
+
+	/// <summary>The read of the YANG library and the capabilities of a device.</summary>
+	/// <returns>The specification.</returns>
+	internal static DeviceOperationSpec Capabilities() =>
+		new() { Name = CAPABILITIES_NAME, Access = DeviceOperationAccess.Read, Summary = "Read the YANG library and the capabilities" };
 
 	/// <summary>Describes a read.</summary>
 	/// <param name="request">What to ask for.</param>

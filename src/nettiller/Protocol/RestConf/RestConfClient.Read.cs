@@ -30,6 +30,8 @@ internal sealed partial class RestConfClient
 	// RFC 8040 section 4.3. A body is whole or the read fails: structured data is never cut.
 	private static async Task<RestConfResponse> ReadAsync(RestConfConnection connection, RestConfRequest request, RestConfOptions options, CancellationToken cancellationToken)
 	{
+		await RequireDatastoreAsync(connection, request.Datastore, options, cancellationToken).ConfigureAwait(false);
+
 		RestConfMessage answer = await connection.SendAsync(
 			HttpMethod.Get,
 			Resource(connection, request, HttpMethod.Get),

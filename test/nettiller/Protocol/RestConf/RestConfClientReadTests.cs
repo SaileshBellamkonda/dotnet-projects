@@ -66,10 +66,11 @@ public sealed class RestConfClientReadTests
 	public async Task TheQueryAndTheDatastore_ReachTheWire(string? datastore, string address)
 	{
 		await using RestConfContractHarness harness = Harness();
+		harness.Server.Data.Seed("""{"ietf-yang-library:yang-library":{"datastore":[{"name":"ietf-datastores:operational","schema":"all"}]}}""");
 
 		_ = await GetAsync(harness, new() { Path = PATH, Datastore = datastore, Query = new() { Content = RestConfContent.Config, Depth = 2 } });
 
-		Assert.Equal(address, Assert.Single(harness.Server.Received).Address.PathAndQuery);
+		Assert.Equal(address, harness.Server.Received[^1].Address.PathAndQuery);
 	}
 
 	/// <summary>

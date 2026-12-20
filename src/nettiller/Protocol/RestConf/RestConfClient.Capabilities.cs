@@ -1,0 +1,81 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.NetTiller.Core.Endpoints;
+using GoldBull.NetTiller.Core.Operations;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace GoldBull.NetTiller.Protocol.RestConf;
+
+internal sealed partial class RestConfClient
+{
+	/// <inheritdoc/>
+	public async Task<RestConfCapabilities> GetCapabilitiesAsync(DeviceTarget target, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+
+		RestConfOptions options = Options;
+		DeviceOperationOutcome<RestConfCapabilities> outcome = await Runner.RunAsync(
+			CreateEndpointRequest(target),
+			RestConfOperations.Capabilities(),
+			(scope, token) => new ValueTask<RestConfCapabilities>(RestConfCapabilityReader.ReadAsync(scope.Connection<RestConfConnection>(), options, Logger, token)),
+			cancellationToken).ConfigureAwait(false);
+
+		return outcome.Executed ? outcome.Value! : new();
+	}
+
+	private ILogger Logger => services.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.NetTiller.Protocol.RestConf") ?? NullLogger.Instance;
+
+	// A datastore is named only to a device that lists it, so that nothing else is sent to one without the datastores of RFC 8527.
+	private static async Task RequireDatastoreAsync(RestConfConnection connection, string? datastore, RestConfOptions options, CancellationToken cancellationToken)
+	{
+		if (datastore is null)
+		{
+			return;
+		}
+
+		RestConfCapabilities library = await RestConfCapabilityReader.ReadLibraryAsync(connection, options, cancellationToken).ConfigureAwait(false);
+		if (!library.SupportsNmda || !library.Datastores.Contains(datastore, StringComparer.Ordinal))
+		{
+			throw new DeviceUnsupportedException("The device does not report the datastore that the request names (RFC 8527).");
+		}
+	}
+
+	// The connect step of a lease that the caller holds: what the device reports goes into the information of the lease.
+	private async ValueTask<DeviceEndpointConnection> ConnectAndDescribeAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken)
+	{
+		DeviceEndpointConnection connected = await ConnectAsync(context, cancellationToken).ConfigureAwait(false);
+		RestConfConnection connection = (RestConfConnection)connected.Connection;
+		bool described = false;
+		try
+		{
+			RestConfCapabilities capabilities = await RestConfCapabilityReader.ReadAsync(connection, Options, Logger, cancellationToken).ConfigureAwait(false);
+			DeviceEndpointInfo info = new()
+			{
+				// RFC 7950 section 5.6.4: the form in which a module is advertised.
+				Capabilities =
+				[
+					.. capabilities.Capabilities,
+					.. capabilities.Modules.Select(static module => $"{module.Namespace}?module={module.Name}{(module.Revision is null ? null : $"&revision={module.Revision}")}"),
+				],
+				Attributes = capabilities.YangLibraryVersion is { } version
+					? new Dictionary<string, string>(StringComparer.Ordinal) { ["yang-library-version"] = version }
+					: new Dictionary<string, string>(StringComparer.Ordinal),
+			};
+			described = true;
+			return new DeviceEndpointConnection(connection, info);
+		}
+		finally
+		{
+			if (!described)
+			{
+				await connection.DisposeAsync().ConfigureAwait(false);
+			}
+		}
+	}
+}

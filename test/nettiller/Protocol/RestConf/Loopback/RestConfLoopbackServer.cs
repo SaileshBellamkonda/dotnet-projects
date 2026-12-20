@@ -47,6 +47,9 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 
 	public RestConfDataTree Data { get; } = new();
 
+	/// <summary>Gets or sets the <c>yang-library-version</c> that the API resource reports.</summary>
+	public string LibraryVersion { get; set; } = LIBRARY_VERSION;
+
 	public RestConfLoopbackFaults Faults { get; } = new();
 
 	public IReadOnlyList<RestConfReceived> Received
@@ -250,19 +253,19 @@ internal sealed partial class RestConfLoopbackServer(TimeProvider time, string r
 	}
 
 	// RFC 8040 sections 3.3 and 3.3.3.
-	private static HttpResponseMessage Root(bool whole, bool xml)
+	private HttpResponseMessage Root(bool whole, bool xml)
 	{
 		if (xml)
 		{
 			XNamespace ns = "urn:ietf:params:xml:ns:yang:ietf-restconf";
-			XElement version = new(ns + "yang-library-version", LIBRARY_VERSION);
+			XElement version = new(ns + "yang-library-version", LibraryVersion);
 			XElement document = whole ? new(ns + "restconf", new XElement(ns + "data"), new XElement(ns + "operations"), version) : version;
 			return Body(200, document.ToString(SaveOptions.DisableFormatting), XML);
 		}
 
 		JsonObject json = whole
-			? new() { ["ietf-restconf:restconf"] = new JsonObject { ["data"] = new JsonObject(), ["operations"] = new JsonObject(), ["yang-library-version"] = LIBRARY_VERSION } }
-			: new() { ["ietf-restconf:yang-library-version"] = LIBRARY_VERSION };
+			? new() { ["ietf-restconf:restconf"] = new JsonObject { ["data"] = new JsonObject(), ["operations"] = new JsonObject(), ["yang-library-version"] = LibraryVersion } }
+			: new() { ["ietf-restconf:yang-library-version"] = LibraryVersion };
 		return Body(200, json.ToJsonString(), JSON);
 	}
 

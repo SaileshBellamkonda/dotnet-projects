@@ -51,6 +51,7 @@ internal sealed partial class RestConfClient
 			target,
 			spec,
 			method,
+			request.Datastore,
 			connection => Resource(connection, request, method),
 			Headers(request, payload?.Encoding ?? request.Encoding ?? options.PreferredEncoding, payload),
 			body,
@@ -63,6 +64,7 @@ internal sealed partial class RestConfClient
 		DeviceTarget target,
 		DeviceOperationSpec spec,
 		HttpMethod method,
+		string? datastore,
 		Func<RestConfConnection, string> resource,
 		IReadOnlyDictionary<string, string> headers,
 		ReadOnlyMemory<byte> body,
@@ -76,6 +78,7 @@ internal sealed partial class RestConfClient
 			{
 				RestConfConnection connection = scope.Connection<RestConfConnection>();
 				string path = resource(connection);
+				await RequireDatastoreAsync(connection, datastore, Options, token).ConfigureAwait(false);
 
 				// The point of no return: what fails from here on may have changed the device.
 				if (spec.Access != DeviceOperationAccess.Read)

@@ -39,7 +39,7 @@ public sealed class RestConfClientSurfaceTests
 	[
 		"IRestConfClient",
 		"RestConfBuilderExtensions",
-		"RestConfCapabilities: Capabilities, Modules, Truncated, YangLibraryVersion",
+		"RestConfCapabilities: Capabilities, Datastores, Modules, SupportsDepth, SupportsFields, SupportsNmda, SupportsYangPatch, Truncated, YangLibraryVersion",
 		"RestConfContent: Config, NonConfig, All",
 		"RestConfDefaultsMode: ReportAll, Trim, Explicit, ReportAllTagged",
 		"RestConfEdit: EditId, Operation, Point, Target, Value, Where",
@@ -243,11 +243,10 @@ public sealed class RestConfClientSurfaceTests
 	public Task DeleteAsync_AsADryRun_PlansAndSendsNothing() => AssertDryRunAsync((client, request, token) => client.DeleteAsync(_target, request, token), "DELETE", new() { Path = PATH });
 
 	/// <summary>
-	/// Once implemented: reading the capabilities of a device that cannot be reached fails as a connection failure.
+	/// Reading the capabilities of a device that cannot be reached fails as a connection failure.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task GetCapabilitiesAsync_OfAnUnreachableDevice_FailsAsAConnectionFailure() =>
 		await Assert.ThrowsAsync<DeviceConnectionException>(() => CallAsync((client, token) => client.GetCapabilitiesAsync(_target, token)));
 
