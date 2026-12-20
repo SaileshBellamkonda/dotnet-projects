@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Sap.NCo.Diagnostics;
 using GoldBull.Sap.NCo.Exceptions;
 using GoldBull.Sap.NCo.Models;
 
@@ -50,7 +51,7 @@ public static partial class RfcDestinationExtensions
 	private static readonly ConcurrentDictionary<string, SapSystemData> _sapSystemDataCache = new();
 
 	/// <summary>
-	/// Builds a thread-safe cache of property setter actions for a given CLR type, indexed by SAP field name (UPPERCASE).
+	/// Builds the property setter actions for a given CLR type, indexed by SAP field name (UPPERCASE).
 	/// </summary>
 	/// <typeparam name="T">The CLR type to build the cache for.</typeparam>
 	/// <returns>
@@ -80,63 +81,73 @@ public static partial class RfcDestinationExtensions
 	/// </list>
 	/// </para>
 	/// </remarks>
-	private static Dictionary<string, Action<object?, object?>> BuildPropertySetterCache<T>()
+	internal static Dictionary<string, Action<object?, object?>> BuildPropertySetterCache<T>()
 	{
 		Dictionary<string, Action<object?, object?>> setters = [];
 
 		foreach (PropertyInfo property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite))
 		{
-			// Collect all SAP field name aliases using attribute priority
-			HashSet<string> fieldNames = [];
-
-			// Priority 1: MultiRefNameListAttribute (AllowMultiple=true, multiple names per instance)
-			foreach (MultiRefNameListAttribute? attr in property.GetCustomAttributes<MultiRefNameListAttribute>())
-			{
-				foreach (string name in attr.ReferenceNames)
-				{
-					fieldNames.Add(name.ToUpperInvariant());
-				}
-			}
-
-			// Priority 2: MultiRefNameAttribute (AllowMultiple=true, one name per instance)
-			foreach (MultiRefNameAttribute? attr in property.GetCustomAttributes<MultiRefNameAttribute>())
-			{
-				fieldNames.Add(attr.ReferenceName.ToUpperInvariant());
-			}
-
-			// Priority 3: RefNameListAttribute (single instance, multiple names)
-			if (property.GetCustomAttribute<RefNameListAttribute>() is { } refNameList)
-			{
-				foreach (string name in refNameList.ReferenceNames)
-				{
-					fieldNames.Add(name.ToUpperInvariant());
-				}
-			}
-
-			// Priority 4: RefNameAttribute (single instance, one name)
-			if (property.GetCustomAttribute<RefNameAttribute>() is { } refName)
-			{
-				fieldNames.Add(refName.ReferenceName.ToUpperInvariant());
-			}
-
-			// Priority 5: Convention fallback — property name
-			if (fieldNames.Count == 0)
-			{
-				fieldNames.Add(property.Name.ToUpperInvariant());
-			}
-
 			// Build the setter action for this property
 			Type? underlyingType = Nullable.GetUnderlyingType(property.PropertyType);
 			TypeConverter converter = TypeDescriptor.GetConverter(underlyingType ?? property.PropertyType);
 
 			// Register one setter per field name alias, so that a failure can name the SAP field (last property wins on conflict)
-			foreach (string fieldName in fieldNames)
+			foreach (string fieldName in GetFieldNames(property))
 			{
 				setters[fieldName] = (instance, rawValue) => SetPropertyValue(instance, rawValue, property, underlyingType, converter, fieldName);
 			}
 		}
 
 		return setters;
+	}
+
+	/// <summary>
+	/// Gets the SAP names of a property, in attribute priority order, or its own name when it has no attribute.
+	/// </summary>
+	/// <param name="property">The property.</param>
+	/// <returns>The names in upper case; never empty.</returns>
+	internal static string[] GetFieldNames(PropertyInfo property)
+	{
+		// Collect all SAP field name aliases using attribute priority
+		HashSet<string> fieldNames = [];
+
+		// Priority 1: MultiRefNameListAttribute (AllowMultiple=true, multiple names per instance)
+		foreach (MultiRefNameListAttribute? attr in property.GetCustomAttributes<MultiRefNameListAttribute>())
+		{
+			foreach (string name in attr.ReferenceNames)
+			{
+				fieldNames.Add(name.ToUpperInvariant());
+			}
+		}
+
+		// Priority 2: MultiRefNameAttribute (AllowMultiple=true, one name per instance)
+		foreach (MultiRefNameAttribute? attr in property.GetCustomAttributes<MultiRefNameAttribute>())
+		{
+			fieldNames.Add(attr.ReferenceName.ToUpperInvariant());
+		}
+
+		// Priority 3: RefNameListAttribute (single instance, multiple names)
+		if (property.GetCustomAttribute<RefNameListAttribute>() is { } refNameList)
+		{
+			foreach (string name in refNameList.ReferenceNames)
+			{
+				fieldNames.Add(name.ToUpperInvariant());
+			}
+		}
+
+		// Priority 4: RefNameAttribute (single instance, one name)
+		if (property.GetCustomAttribute<RefNameAttribute>() is { } refName)
+		{
+			fieldNames.Add(refName.ReferenceName.ToUpperInvariant());
+		}
+
+		// Priority 5: Convention fallback — property name
+		if (fieldNames.Count == 0)
+		{
+			fieldNames.Add(property.Name.ToUpperInvariant());
+		}
+
+		return [.. fieldNames];
 	}
 
 	/// <summary>
@@ -149,7 +160,7 @@ public static partial class RfcDestinationExtensions
 	/// <param name="converter">The converter of the property type.</param>
 	/// <param name="fieldName">The SAP field name, for the error message.</param>
 	/// <exception cref="InvalidOperationException">A non-empty value cannot be converted to the property type or assigned.</exception>
-	private static void SetPropertyValue(object? instance, object? rawValue, PropertyInfo property, Type? underlyingType, TypeConverter converter, string fieldName)
+	internal static void SetPropertyValue(object? instance, object? rawValue, PropertyInfo property, Type? underlyingType, TypeConverter converter, string fieldName)
 	{
 		if (rawValue is not string text)
 		{
@@ -229,10 +240,9 @@ public static partial class RfcDestinationExtensions
 	/// <returns>
 	/// <see langword="true"/> when the function has at least one parameter and all names in
 	/// <paramref name="parameterNames"/> are found; <see langword="false"/> otherwise, including when
-	/// metadata retrieval throws.
+	/// the function does not exist.
 	/// </returns>
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
-		Justification = "Metadata retrieval may fail for various transient SAP errors; returning false is the correct resilient fallback.")]
+	/// <exception cref="RfcBaseException">Thrown when the metadata cannot be read for another reason, such as a communication or logon failure.</exception>
 	internal static bool CheckIfRfcFunctionHasParameters(this RfcDestination rfcDestination,
 		string functionName,
 		IEnumerable<string> parameterNames)
@@ -243,11 +253,17 @@ public static partial class RfcDestinationExtensions
 			return rfcFunctionMetadata.ParameterCount > 0
 				&& parameterNames.All(paramName => rfcFunctionMetadata.TryNameToIndex(paramName) != -1);
 		}
-		catch
+		catch (RfcInvalidStateException ex) when (IsFunctionNotFound(ex))
 		{
 			return false;
 		}
 	}
+
+	/// <summary>Determines whether <paramref name="exception"/> says that the SAP system has no such function module.</summary>
+	/// <param name="exception">The exception of a metadata query.</param>
+	/// <returns><see langword="true"/> when the message has the <c>FU_NOT_FOUND</c> key.</returns>
+	private static bool IsFunctionNotFound(RfcInvalidStateException exception) =>
+		exception.Message.Contains("FU_NOT_FOUND", StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Retrieves and caches SAP system metadata (System ID and Client) for the specified RFC destination.
@@ -289,7 +305,7 @@ public static partial class RfcDestinationExtensions
 				{
 					RfcRepository repository = destination.Repository;
 					IRfcFunction rfcFunction = repository.CreateFunction("GET_SYSTEM_DATA_RFC");
-					rfcFunction.Invoke(destination);
+					SapNcoTelemetry.Invoke(rfcFunction, destination);
 
 					string systemId = rfcFunction.GetString("EV_SYSID");
 					string client = rfcFunction.GetString("EV_CLIENT");
@@ -303,7 +319,7 @@ public static partial class RfcDestinationExtensions
 						};
 					}
 				}
-				catch (RfcInvalidStateException ex) when (ex.Message?.Contains("FU_NOT_FOUND", StringComparison.OrdinalIgnoreCase) == true)
+				catch (RfcInvalidStateException ex) when (IsFunctionNotFound(ex))
 				{
 					// The GET_SYSTEM_DATA_RFC function module is not available on this SAP system, likely due to an older release version.
 					// In this case, we cannot retrieve the system ID and client, so we will leave the cache entry unset.

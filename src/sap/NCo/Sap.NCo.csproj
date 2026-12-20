@@ -8,12 +8,20 @@
 			caller types to map table rows.
 		-->
 		<IsAotCompatible>false</IsAotCompatible>
-		<!-- Built in CI but not published, so there is no package of it to compare with (ApiBaselineVersion in Directory.Build.props). -->
+		<!-- CI has no SAP binaries, so it never publishes this package: there is none to compare with (ApiBaselineVersion). -->
 		<DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>
 	</PropertyGroup>
 
 	<ItemGroup>
+		<!-- IConfiguration, to register destinations from a configuration section. -->
+		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<!-- IHealthChecksBuilder, for the opt-in destination health check. -->
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Sap.NCo.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">

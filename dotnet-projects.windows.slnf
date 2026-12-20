@@ -140,6 +140,7 @@
       "test/foundation/Utils/Utils.Tests.csproj",
       "test/foundation/WinNative/WinNative.Tests.csproj",
       "test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
+      "test/sap/NCo/Sap.NCo.Tests.csproj",
       "test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
       "test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
       "test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",

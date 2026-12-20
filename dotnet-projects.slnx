@@ -346,6 +346,7 @@
   </Folder>
   <Folder Name="/test/sap/">
     <Project Path="test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj" />
+    <Project Path="test/sap/NCo/Sap.NCo.Tests.csproj" />
     <Project Path="test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj" />
   </Folder>
   <Folder Name="/test/servicenow/">

@@ -18,6 +18,8 @@
     href: json/
   - name: Logging
     href: logging.md
+  - name: SAP RFC
+    href: sap/
   - name: Compliance
     href: compliance/
 - name: Services and UI

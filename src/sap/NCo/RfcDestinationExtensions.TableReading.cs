@@ -17,11 +17,13 @@ public static partial class RfcDestinationExtensions
 	/// <param name="rfcDestination">The RFC destination to invoke the function against.</param>
 	/// <param name="tableName">The name of the SAP transparent table.</param>
 	/// <param name="fields">Specific field names to retrieve metadata for; pass <see langword="null"/> to retrieve all fields.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe before each attempt.</param>
 	/// <returns>A list of <see cref="SapDbFieldInfo"/> describing each returned field's name, offset, length, type, and label.</returns>
 	private static List<SapDbFieldInfo> UsingRfcReadTabeGetFields(
 		RfcDestination rfcDestination,
 		string tableName,
-		List<string>? fields)
+		List<string>? fields,
+		CancellationToken cancellationToken)
 	{
 		List<SapDbFieldInfo> tableFields = [];
 
@@ -57,7 +59,7 @@ public static partial class RfcDestinationExtensions
 		#endregion
 
 		// Invoke the RFC function to get the field metadata
-		rfcReadTableFunction.Invoke(rfcDestination);
+		rfcReadTableFunction.InvokeWithRetry(rfcDestination, cancellationToken: cancellationToken);
 
 		// Iterate through the returned field metadata and populate our list of SapDbFieldInfo
 		foreach (IRfcStructure fieldInfo in rfcReadTableFieldsParmTbl)
@@ -90,7 +92,9 @@ public static partial class RfcDestinationExtensions
 	/// <param name="offset">Zero-based row offset to start reading from. Default is 0.</param>
 	/// <param name="maxRows">Maximum total rows to return. -1 means unlimited. Default is -1.</param>
 	/// <param name="batchSize">Number of rows to fetch per RFC call. Default is 1000.</param>
-	/// <param name="query">Optional RFC_READ_TABLE WHERE clause (max 72 chars per chunk; automatically split). Default is null.</param>
+	/// <param name="query">
+	/// Optional <c>WHERE</c> clause for <c>RFC_READ_TABLE</c>, of any length. It is split between words into the 72-character rows that SAP takes. Default is null.
+	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A lazy <see cref="IEnumerable{T}"/> that yields mapped instances as batches are retrieved.</returns>
 	/// <exception cref="NotSupportedException">
@@ -98,7 +102,9 @@ public static partial class RfcDestinationExtensions
 	/// the <c>USE_ET_DATA_4_RETURN</c> and <c>ET_DATA</c> parameters on <c>RFC_READ_TABLE</c>.
 	/// </exception>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="destination"/> is null.</exception>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="tableName"/> is null or whitespace.</exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown when <paramref name="tableName"/> is null or whitespace, or when <paramref name="query"/> cannot be split into rows: a word of more than 72 characters outside a quoted value, or a <c>"</c> on a later row of one.
+	/// </exception>
 	/// <exception cref="ArgumentOutOfRangeException">
 	/// Thrown when <paramref name="offset"/> is negative, <paramref name="batchSize"/> is not positive or <paramref name="maxRows"/> is less than -1.
 	/// </exception>
@@ -107,7 +113,8 @@ public static partial class RfcDestinationExtensions
 	/// </exception>
 	/// <remarks>
 	/// <para>
-	/// The arguments are checked when the method is called. The SAP system is called when the result is enumerated.
+	/// The arguments are checked when the method is called. The SAP system is called when the result is enumerated. A call that fails for a communication or resource reason is retried, as
+	/// <see cref="RfcFunctionExtensions.InvokeWithRetry"/> does, since reading a table is safe to repeat. <see cref="RfcQuery.Where"/> builds a <paramref name="query"/> from values.
 	/// </para>
 	/// <para>
 	/// Automatically selects the efficient <c>ET_DATA</c> retrieval path (using <see cref="SEPARATOR_UNIT"/>
@@ -155,9 +162,9 @@ public static partial class RfcDestinationExtensions
 		ArgumentOutOfRangeException.ThrowIfNegative(offset);
 		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(batchSize, 0);
 		ArgumentOutOfRangeException.ThrowIfLessThan(maxRows, -1);
-		// Query is only used when it is not null or whitespace, so no need to validate it.
+		IReadOnlyList<string> options = string.IsNullOrWhiteSpace(query) ? [] : SplitIntoOptionRows(query);
 
-		return ReadTable<T>(destination, tableName, fields, offset, maxRows, batchSize, query, cancellationToken);
+		return ReadTable<T>(destination, tableName, fields, offset, maxRows, batchSize, options, cancellationToken);
 	}
 
 	/// <summary>
@@ -170,7 +177,7 @@ public static partial class RfcDestinationExtensions
 		int offset,
 		int maxRows,
 		int batchSize,
-		string? query,
+		IReadOnlyList<string> options,
 		CancellationToken cancellationToken)
 		where T : new()
 	{
@@ -185,7 +192,7 @@ public static partial class RfcDestinationExtensions
 
 		// Initial call to get field metadata and calculate expected row string length
 		List<string>? requestedFields = fields?.ToList();
-		List<SapDbFieldInfo> tableFields = UsingRfcReadTabeGetFields(destination, tableName, requestedFields);
+		List<SapDbFieldInfo> tableFields = UsingRfcReadTabeGetFields(destination, tableName, requestedFields, cancellationToken);
 		if (tableFields.Count == 0)
 		{
 			string requested = requestedFields?.Count > 0 ? string.Join(", ", requestedFields) : "all";
@@ -240,17 +247,14 @@ public static partial class RfcDestinationExtensions
 					rfcFieldsTable.Append();
 					rfcFieldsTable.SetValue("FIELDNAME", field);
 				}
-				if (!string.IsNullOrWhiteSpace(query))
+				foreach (string row in options)
 				{
-					foreach (string optionsChunk in query.Chunk(72).Select(a => new string(a)))
-					{
-						rfcOptionsTable.Append();
-						rfcOptionsTable.SetValue("TEXT", optionsChunk);
-					}
+					rfcOptionsTable.Append();
+					rfcOptionsTable.SetValue("TEXT", row);
 				}
 
 				cancellationToken.ThrowIfCancellationRequested();
-				rfcFunction.Invoke(destination);
+				rfcFunction.InvokeWithRetry(destination, cancellationToken: cancellationToken);
 
 				int rowsFetched = rfcDataTable.RowCount;
 				if (rowsFetched == 0)

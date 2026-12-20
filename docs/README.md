@@ -36,6 +36,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [JSON](guide/json/index.md) | The JMESPath and JSON Logic engines |
 | [Logging](guide/logging.md) | The localized log-message generator, translations, `GBLOG` diagnostics |
 | [Compliance](guide/compliance/index.md) | Data-classification taxonomy and redactors |
+| [SAP RFC](guide/sap/index.md) | Destinations, typed calls, table reads, BAPI transactions, health and telemetry over SAP NCo |
 
 ### User interface
 

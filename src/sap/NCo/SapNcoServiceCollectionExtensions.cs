@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Sap.NCo.Diagnostics;
+
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace GoldBull.Sap.NCo;
@@ -50,8 +53,33 @@ public static class SapNcoServiceCollectionExtensions
 		foreach (string destinationName in sapConfig.Keys)
 		{
 			services.TryAddKeyedTransient(destinationName, (_, serviceKey) => RfcDestinationManager.GetDestination((string)serviceKey!));
+			SapNcoTelemetry.Watch(destinationName);
 		}
 		return services;
+	}
+
+	/// <summary>
+	/// Registers SAP RFC destinations from configuration, after checking them.
+	/// </summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
+	/// <param name="destinations">The section whose children are named after the destinations and hold their NCo parameters, such as <c>ASHOST</c>.</param>
+	/// <returns>The <paramref name="services"/> instance so that calls can be chained.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="destinations"/> is <see langword="null"/>.</exception>
+	/// <exception cref="InvalidOperationException">
+	/// Thrown when the section has no destination; when a key is not an NCo parameter; when a destination does not say where to connect in exactly one of the direct, load-balanced
+	/// and WebSocket ways; or for the reasons of the dictionary overload.
+	/// </exception>
+	/// <remarks>
+	/// <para>
+	/// Keys are found without regard to case, and an empty value leaves its parameter unset. The configuration is read once: a later change has no effect.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddSapRfcDestinations(this IServiceCollection services, IConfiguration destinations)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(destinations);
+
+		return services.AddSapRfcDestinations(RfcDestinationSettings.Read(destinations));
 	}
 
 	private static void RegisterConfigurationOnce(IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> sapConfig)

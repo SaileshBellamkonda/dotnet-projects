@@ -55,6 +55,7 @@ public partial class BuildSystemInvariantTests
 	private static readonly ImmutableArray<string> ExcludedFromLinuxFilter =
 	[
 		"src/sap/NCo/Sap.NCo.csproj",
+		"test/sap/NCo/Sap.NCo.Tests.csproj",
 		"test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
 		"test/foundation/WinNative/WinNative.Tests.csproj",
@@ -73,6 +74,7 @@ public partial class BuildSystemInvariantTests
 	private static readonly ImmutableArray<string> ExcludedFromWindowsCiFilter =
 	[
 		"src/sap/NCo/Sap.NCo.csproj",
+		"test/sap/NCo/Sap.NCo.Tests.csproj",
 	];
 
 	/// <summary>

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Sap.NCo.Diagnostics;
+
 namespace GoldBull.Sap.NCo;
 
 /// <summary>
@@ -55,7 +57,7 @@ public static class RfcFunctionExtensions
 			cancellationToken.ThrowIfCancellationRequested();
 			try
 			{
-				rfcFunction.Invoke(destination);
+				SapNcoTelemetry.Invoke(rfcFunction, destination);
 				return; // Success, exit the method
 			}
 			catch (RfcBaseException ex) when (attempt < maxRetries && ex is RfcCommunicationException or RfcResourceException)

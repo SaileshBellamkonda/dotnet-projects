@@ -93,6 +93,7 @@
 		<PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(NuGet_Microsoft_Extensions_Version)" />

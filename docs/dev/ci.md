@@ -7,13 +7,13 @@ CI builds/tests/packs solution filters, not `dotnet-projects.slnx` directly. The
 - `dotnet-projects.linux.slnf` holds the projects for Linux and macOS. The `build` job, and so the test and `pack` jobs,
   the CodeQL scan and every leg of `build-other-os` except `windows-x64` use it.
 - `dotnet-projects.windows-ci.slnf` holds the projects for Windows that CI can build: every project of the solution
-  except `Sap.NCo`. The `windows-x64` leg of `build-other-os` builds it.
+  except `Sap.NCo` and `Sap.NCo.Tests`. The `windows-x64` leg of `build-other-os` builds it.
 - `dotnet-projects.windows.slnf` holds every project for a Windows developer machine, `Sap.NCo` included, so it needs
   the SAP NCo binaries. CI does not build it.
 
 What is left out, from which filter (in brackets), and why:
 
-- `Sap.NCo` (Linux and Windows CI filters) requires proprietary SAP NCo 3.1 binaries (`build/ref/sapnco31/`, see `build/ref/README.md`) that are
+- `Sap.NCo` and `Sap.NCo.Tests` (Linux and Windows CI filters) require proprietary SAP NCo 3.1 binaries (`build/ref/sapnco31/`, see `build/ref/README.md`) that are
   licensed per S-user account and can't be restored in CI.
 - `Sap.GuiScripting.Tests` and `Sap.GuiScripting.Testing.Tests` (Linux filter) target `-windows`, and the integration tests of
   `Sap.GuiScripting` (`[Trait("Category", "SapGui")]`) need a Windows desktop with SAP GUI installed. CI builds both on
@@ -37,7 +37,7 @@ the build if a filter ever drifts from the solution, or holds a project that ref
 
 Locally, `dotnet build dotnet-projects.slnx` still includes the SAP projects (`Sap.NCo` compiles only if
 `build/ref/sapnco31/` is populated). Any PR touching `src/sap/**` must be built/tested locally before merge and noted in the PR
-description. CI cannot build `Sap.NCo` and does not test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
+description. CI cannot build `Sap.NCo` (run `Sap.NCo.Tests` locally) and does not test `Sap.GuiScripting`. For `Sap.GuiScripting` that means `dotnet test` on
 Windows; the integration tests skip when SAP GUI is not running, so run them against SAP GUI
 7.40, 7.70, 8.00 and 8.10 before changing the supported range.
 
