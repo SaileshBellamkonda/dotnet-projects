@@ -56,4 +56,9 @@ public sealed class RestConfOptions
 	/// <summary>Gets or sets a value indicating whether HTTP/2 is asked for.</summary>
 	/// <value><see langword="false"/> by default: HTTP 1.1 is used. When <see langword="true"/>, a device that offers only HTTP 1.1 is still reached.</value>
 	public bool AllowHttp2 { get; set; }
+
+	/// <summary>Gets the operations that a caller may declare read-only with <see cref="RestConfRequest.AccessHint"/>.</summary>
+	/// <value>Names of the form <c>module:operation</c>, compared as they are; empty by default, so that every operation invocation is a write.</value>
+	/// <remarks>The specification cannot say that an operation changes nothing, so name one only when it is known to read. Such a call is judged by the policies as a read and is not asked about at the write gate.</remarks>
+	public IList<string> ReadOnlyOperations { get; } = [];
 }

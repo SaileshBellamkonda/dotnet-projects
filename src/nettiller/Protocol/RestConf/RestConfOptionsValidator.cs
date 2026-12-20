@@ -48,6 +48,11 @@ internal sealed class RestConfOptionsValidator : IValidateOptions<RestConfOption
 			failures.Add($"{prefix}PreferredEncoding is not a defined value.");
 		}
 
+		if (options.ReadOnlyOperations.Any(static operation => !RestConfIntentText.IsOperation(operation)))
+		{
+			failures.Add($"{prefix}ReadOnlyOperations must hold only names of the form module:operation.");
+		}
+
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 

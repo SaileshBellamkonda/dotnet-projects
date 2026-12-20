@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Configuration;
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -101,6 +103,51 @@ public sealed class RestConfOptionsValidatorTests
 	[InlineData(RestConfOptions.MAX_RESPONSE_BYTES_CEILING, true)]
 	[InlineData(RestConfOptions.MAX_RESPONSE_BYTES_CEILING + 1, false)]
 	public void Validate_TheResponseSize_IsBounded(int bytes, bool valid) => Assert.Equal(valid, Validate(new() { MaxResponseBytes = bytes }).Succeeded);
+
+	/// <summary>
+	/// Verifies that a read-only operation is named by its module and its name (RFC 8040 section 3.6), and that the message does not repeat the entry.
+	/// </summary>
+	/// <param name="entry">The entry.</param>
+	/// <param name="valid">Whether it is accepted.</param>
+	[Theory]
+	[InlineData("example-ops:ping", true)]
+	[InlineData("canary", false)]
+	[InlineData("a:canary/b", false)]
+	[InlineData("a:*", false)]
+	[InlineData("", false)]
+	[InlineData(null, false)]
+	public void Validate_AReadOnlyOperation_IsAModuleAndAName(string? entry, bool valid)
+	{
+		// Arrange
+		RestConfOptions options = new();
+		options.ReadOnlyOperations.Add(entry!);
+
+		// Act
+		ValidateOptionsResult result = Validate(options);
+
+		// Assert
+		Assert.Equal(valid, result.Succeeded);
+		Assert.DoesNotContain("canary", result.FailureMessage ?? string.Empty, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that the list of read-only operations binds from configuration.
+	/// </summary>
+	[Fact]
+	public void ReadOnlyOperations_BindFromConfiguration()
+	{
+		// Arrange
+		ServiceCollection services = new();
+		_ = services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection([new("NetTiller:RestConf:ReadOnlyOperations:0", "example-ops:ping")]).Build());
+		_ = services.AddNetTillerWithDefaultDrivers().UseRestConfProtocol("NetTiller:RestConf");
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		// Act
+		RestConfOptions options = provider.GetRequiredService<IOptionsMonitor<RestConfOptions>>().CurrentValue;
+
+		// Assert
+		Assert.Equal(["example-ops:ping"], options.ReadOnlyOperations);
+	}
 
 	/// <summary>
 	/// Verifies that every problem is reported at once, including an encoding that is not defined.

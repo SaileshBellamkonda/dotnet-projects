@@ -59,4 +59,11 @@ public sealed record RestConfRequest
 	/// <summary>Gets a value indicating whether the call is only planned.</summary>
 	/// <value><see langword="true"/> sends nothing and returns the plan in <see cref="RestConfResponse.PlannedText"/>.</value>
 	public bool DryRun { get; init; }
+
+	/// <summary>Gets what the caller declares that an operation of <see cref="IRestConfClient.InvokeOperationAsync"/> does to the device.</summary>
+	/// <value>
+	/// <see cref="DeviceOperationAccess.Read"/> declares the operation read-only, which counts only when <see cref="RestConfOptions.ReadOnlyOperations"/> names it. <see langword="null"/> (the default) and every other value mean a write.
+	/// The other calls ignore it.
+	/// </value>
+	public DeviceOperationAccess? AccessHint { get; init; }
 }
