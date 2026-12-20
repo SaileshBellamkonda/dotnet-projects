@@ -96,9 +96,11 @@ public class EndpointRegistrationRuleTests
 		// Act
 		ImmutableArray<ProjectNode> packages = EndpointProtocolPackages(graph);
 		List<string> violations = [.. packages.SelectMany(package => FindViolations(package.Name, ReadSources(graph.RepositoryRoot, package.RelativePath)))];
+		IReadOnlyList<CSharpSourceFile> restConf = ReadSources(graph.RepositoryRoot, Assert.Single(packages, static package => package.Name == "NetTiller.Protocol.RestConf").RelativePath);
 
-		// Assert
-		Assert.Contains("NetTiller.Protocol.RestConf", packages.Select(static package => package.Name));
+		// Assert: sources and a verb were read for RESTCONF, so the rule did not pass for lack of them.
+		Assert.NotEmpty(restConf);
+		Assert.Contains("UseRestConfProtocol", VerbsOf(MethodsOf(restConf)));
 		Assert.All(SessionTransports, name => Assert.NotNull(graph.Find(name)));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Endpoint protocol packages that do not register their descriptor", violations));
 	}
@@ -138,9 +140,9 @@ public class EndpointRegistrationRuleTests
 			return [];
 		}
 
-		MethodDeclarationSyntax[] methods = [.. files.SelectMany(static file => file.Tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())];
+		MethodDeclarationSyntax[] methods = MethodsOf(files);
 		ILookup<string, MethodDeclarationSyntax> byName = methods.ToLookup(static method => method.Identifier.ValueText, StringComparer.Ordinal);
-		string[] verbs = [.. methods.Where(static method => IsProtocolVerb(method)).Select(static method => method.Identifier.ValueText).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+		string[] verbs = VerbsOf(methods);
 		List<string> violations = [];
 
 		if (verbs.Length == 0)
@@ -160,6 +162,12 @@ public class EndpointRegistrationRuleTests
 
 		return violations;
 	}
+
+	private static MethodDeclarationSyntax[] MethodsOf(IReadOnlyList<CSharpSourceFile> files) =>
+		[.. files.SelectMany(static file => file.Tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())];
+
+	private static string[] VerbsOf(IEnumerable<MethodDeclarationSyntax> methods) =>
+		[.. methods.Where(static method => IsProtocolVerb(method)).Select(static method => method.Identifier.ValueText).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
 	private static bool IsProtocolVerb(MethodDeclarationSyntax method) =>
 		method.Identifier.ValueText.StartsWith("Use", StringComparison.Ordinal)

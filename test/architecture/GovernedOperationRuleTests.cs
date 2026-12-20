@@ -33,7 +33,7 @@ public class GovernedOperationRuleTests
 	private const string GOVERNED_CLIENT = "internal sealed class AcmeClient(IDeviceOperationRunner runner) { void Get() => runner.RunAsync(default, default, default); }";
 
 	private static readonly ImmutableArray<string> WireTypes =
-		["ClientWebSocket", "HttpClient", "HttpMessageInvoker", "IHttpClientFactory", "NetworkStream", "QuicConnection", "QuicStream", "Socket", "SslStream", "TcpClient", "UdpClient"];
+		["ClientWebSocket", "HttpClient", "HttpClientHandler", "HttpMessageInvoker", "HttpWebRequest", "IHttpClientFactory", "NetworkStream", "QuicConnection", "QuicStream", "Socket", "SslStream", "TcpClient", "UdpClient", "WebRequest"];
 
 	private static readonly ImmutableArray<string> CarrierSuffixes = ["Connection", "Connector", "Exchange"];
 
@@ -84,6 +84,9 @@ public class GovernedOperationRuleTests
 	[InlineData("internal sealed class AcmeSender(IHttpClientFactory factory) { }", "IHttpClientFactory")]
 	[InlineData("internal static class AcmeHelper { static void Send() { using System.Net.Sockets.Socket socket = null!; } }", "Socket")]
 	[InlineData("using Wire = System.Net.Security.SslStream;", "SslStream")]
+	[InlineData("internal sealed class AcmeSender { private readonly HttpClientHandler _handler = new(); }", "HttpClientHandler")]
+	[InlineData("internal static class AcmeHelper { static void Send() { var request = WebRequest.Create(default(Uri)!); } }", "WebRequest")]
+	[InlineData("internal sealed class AcmeSender { HttpWebRequest? Request; }", "HttpWebRequest")]
 	public void Rule_ReportsAWireTypeOutsideACarryingClass(string source, string type)
 	{
 		// Arrange
