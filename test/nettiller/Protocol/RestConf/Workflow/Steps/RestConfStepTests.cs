@@ -35,9 +35,9 @@ public sealed class RestConfStepTests
 
 	private const string OUTPUT_TOO_LARGE = "The answer of the device is longer than the largest output that a step returns (NetTillerStepOptions.MaxOutputLength).";
 
-	private static readonly string[] _verbs = ["Get", "Put", "Patch", "Post", "Delete", "GetCapabilities"];
+	private static readonly string[] _verbs = RestConfParityCases.Verbs;
 
-	private static readonly string[] _writes = ["Put", "Patch", "Post", "Delete"];
+	private static readonly string[] _writes = RestConfParityCases.Writes;
 
 	/// <summary>Gets the verbs, one theory row each.</summary>
 	/// <value>The names of the six steps.</value>
@@ -47,58 +47,13 @@ public sealed class RestConfStepTests
 	/// <value>The names of the four write steps.</value>
 	public static TheoryData<string> WriteVerbs { get; } = [.. _writes];
 
-	/// <summary>Gets every row of the error table for every verb.</summary>
+	/// <summary>Gets every row of the error table for every verb, from the table that the Durable Task twin reads too.</summary>
 	/// <value>The verb, the kind of failure of the client and the code that the step reports.</value>
-	public static TheoryData<string, string, string> ErrorTable
-	{
-		get
-		{
-			TheoryData<string, string, string> rows = [];
-			(string Kind, string Code)[] table =
-			[
-				("unauthorized", "AuthFailed"),
-				("forbidden", "AuthorizationDenied"),
-				("too-big", "OutputLimitExceeded"),
-				("busy", "DeviceBusy"),
-				("unsupported", "Unsupported"),
-				("config", "ConfigRejected"),
-				("protocol", "ProtocolError"),
-				("connect", "ConnectFailed"),
-				("connect-timeout", "Timeout"),
-				("read-timeout", "Timeout"),
-				("read-timeout-after-write", "TimeoutAfterChange"),
-				("connection-lost-after-write", "ConnectionLostAfterChange"),
-				("lease-store", "LeaseStoreUnavailable"),
-			];
-			foreach (string verb in _verbs)
-			{
-				foreach ((string kind, string code) in table)
-				{
-					rows.Add(verb, kind, code);
-				}
-			}
+	public static TheoryData<string, string, string> ErrorTable => RestConfParityCases.ErrorTable;
 
-			return rows;
-		}
-	}
-
-	private static Exception Raise(string kind) => kind switch
-	{
-		"unauthorized" => new DeviceAuthenticationException("The device answered the request with status 401.") { IsDeviceRefusal = true, DeviceStateImpact = DeviceStateImpact.None },
-		"forbidden" => new DeviceAuthorizationException("The device answered the request with status 403.") { DeviceStateImpact = DeviceStateImpact.None },
-		"too-big" => new DeviceOutputLimitExceededException("The device answered the request with status 413.") { DeviceStateImpact = DeviceStateImpact.None },
-		"busy" => new DeviceBusyException("The device answered the request with status 429.") { DeviceStateImpact = DeviceStateImpact.None },
-		"unsupported" => new DeviceUnsupportedException("The device answered the request with status 405.") { DeviceStateImpact = DeviceStateImpact.None },
-		"config" => new DeviceConfigException("The device answered the request with status 409.") { DeviceStateImpact = DeviceStateImpact.None },
-		"protocol" => new DeviceProtocolException("The device answered the request with status 302.") { DeviceStateImpact = DeviceStateImpact.None },
-		"connect" => new DeviceConnectionException("The connection to the device failed.") { DeviceStateImpact = DeviceStateImpact.None },
-		"connect-timeout" => new DeviceConnectTimeoutException("The connection to the device timed out.") { DeviceStateImpact = DeviceStateImpact.None },
-		"read-timeout" => new DeviceReadTimeoutException("The device did not answer in time.") { DeviceStateImpact = DeviceStateImpact.None },
-		"read-timeout-after-write" => new DeviceReadTimeoutException("The device did not answer in time.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
-		"connection-lost-after-write" => new DeviceConnectionException("The connection to the device was lost.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
-		"lease-store" => new DeviceLeaseStoreException("The store of the leases is not reachable."),
-		_ => throw new ArgumentOutOfRangeException(nameof(kind)),
-	};
+	/// <summary>Gets what a plain server error after the request was sent makes of each verb, from the table that the Durable Task twin reads too.</summary>
+	/// <value>The verb and whether the step reports that the change may have been applied.</value>
+	public static TheoryData<string, bool> ServerErrors => RestConfParityCases.ServerErrors;
 
 	private static Task Invoke(IRestConfSteps steps, string verb, CancellationToken token) => verb switch
 	{
@@ -466,7 +421,7 @@ public sealed class RestConfStepTests
 	public async Task Steps_MapTheFailuresOfTheClient_ToTheCodesOfTheErrorTable(string verb, string kind, string expected)
 	{
 		// Arrange
-		FakeRestConfClient client = new FakeRestConfClient().Throws(Raise(kind));
+		FakeRestConfClient client = new FakeRestConfClient().Throws(RestConfParityCases.Failure(kind));
 		await using ServiceProvider provider = Host(client);
 
 		// Act
@@ -528,11 +483,7 @@ public sealed class RestConfStepTests
 	/// <param name="verb">The step.</param>
 	/// <param name="changed">Whether the step reports that the change may have been applied.</param>
 	[Theory(Timeout = 30_000)]
-	[InlineData("Get", false)]
-	[InlineData("Put", false)]
-	[InlineData("Patch", true)]
-	[InlineData("Post", true)]
-	[InlineData("Delete", false)]
+	[MemberData(nameof(ServerErrors))]
 	public async Task Steps_WhenTheDeviceAnswersWithAServerError_ReportTheChangeAsUnknownOnlyWhereARepeatIsNotSafe(string verb, bool changed)
 	{
 		// Arrange

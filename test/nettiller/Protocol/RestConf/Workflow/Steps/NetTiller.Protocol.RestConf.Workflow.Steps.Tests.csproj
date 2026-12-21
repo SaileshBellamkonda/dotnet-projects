@@ -15,5 +15,7 @@
 	<ItemGroup>
 		<!-- The golden files that pin the wire form of the contract records; the tests read them from the output folder. -->
 		<None Update="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+		<!-- The failure cases that the steps and the Durable Task activities of the pack must report with the same code; the Durable Task test project links the file. -->
+		<None Update="Parity\**" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 </Project>

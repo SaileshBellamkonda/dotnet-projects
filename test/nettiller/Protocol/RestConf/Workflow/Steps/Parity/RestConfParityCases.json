@@ -1,0 +1,417 @@
+{
+  "verbs": [
+    "Get",
+    "Put",
+    "Patch",
+    "Post",
+    "Delete",
+    "GetCapabilities"
+  ],
+  "writes": [
+    "Put",
+    "Patch",
+    "Post",
+    "Delete"
+  ],
+  "errorTable": [
+    {
+      "kind": "unauthorized",
+      "code": "AuthFailed",
+      "exception": {
+        "type": "DeviceAuthenticationException",
+        "message": "The device answered the request with status 401.",
+        "impact": "None",
+        "isDeviceRefusal": true
+      }
+    },
+    {
+      "kind": "forbidden",
+      "code": "AuthorizationDenied",
+      "exception": {
+        "type": "DeviceAuthorizationException",
+        "message": "The device answered the request with status 403.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "too-big",
+      "code": "OutputLimitExceeded",
+      "exception": {
+        "type": "DeviceOutputLimitExceededException",
+        "message": "The device answered the request with status 413.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "busy",
+      "code": "DeviceBusy",
+      "exception": {
+        "type": "DeviceBusyException",
+        "message": "The device answered the request with status 429.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "code": "Unsupported",
+      "exception": {
+        "type": "DeviceUnsupportedException",
+        "message": "The device answered the request with status 405.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "config",
+      "code": "ConfigRejected",
+      "exception": {
+        "type": "DeviceConfigException",
+        "message": "The device answered the request with status 409.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "protocol",
+      "code": "ProtocolError",
+      "exception": {
+        "type": "DeviceProtocolException",
+        "message": "The device answered the request with status 302.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "connect",
+      "code": "ConnectFailed",
+      "exception": {
+        "type": "DeviceConnectionException",
+        "message": "The connection to the device failed.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "connect-timeout",
+      "code": "Timeout",
+      "exception": {
+        "type": "DeviceConnectTimeoutException",
+        "message": "The connection to the device timed out.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "read-timeout",
+      "code": "Timeout",
+      "exception": {
+        "type": "DeviceReadTimeoutException",
+        "message": "The device did not answer in time.",
+        "impact": "None"
+      }
+    },
+    {
+      "kind": "read-timeout-after-write",
+      "code": "TimeoutAfterChange",
+      "exception": {
+        "type": "DeviceReadTimeoutException",
+        "message": "The device did not answer in time.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "kind": "connection-lost-after-write",
+      "code": "ConnectionLostAfterChange",
+      "exception": {
+        "type": "DeviceConnectionException",
+        "message": "The connection to the device was lost.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "kind": "lease-store",
+      "code": "LeaseStoreUnavailable",
+      "exception": {
+        "type": "DeviceLeaseStoreException",
+        "message": "The store of the leases is not reachable."
+      }
+    }
+  ],
+  "writeFailures": [
+    {
+      "verb": "Post",
+      "status": "503",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Post",
+      "status": "500",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Post",
+      "status": "302",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Post",
+      "status": "501",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "503",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "500",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "302",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "501",
+      "code": "UnknownAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Post",
+      "status": "lost",
+      "code": "ConnectionLostAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "lost",
+      "code": "ConnectionLostAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Put",
+      "status": "lost",
+      "code": "ConnectionLostAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Delete",
+      "status": "lost",
+      "code": "ConnectionLostAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Post",
+      "status": "read-timeout",
+      "code": "TimeoutAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "read-timeout",
+      "code": "TimeoutAfterChange",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Post",
+      "status": "429",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": false
+    },
+    {
+      "verb": "Post",
+      "status": "409-in-use",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": false
+    },
+    {
+      "verb": "Patch",
+      "status": "429",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": false
+    },
+    {
+      "verb": "Patch",
+      "status": "409-in-use",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": false
+    },
+    {
+      "verb": "Put",
+      "status": "503",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Put",
+      "status": "500",
+      "code": "Unknown",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Put",
+      "status": "302",
+      "code": "ProtocolError",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Put",
+      "status": "429",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": false
+    },
+    {
+      "verb": "Delete",
+      "status": "503",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Delete",
+      "status": "500",
+      "code": "Unknown",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Delete",
+      "status": "302",
+      "code": "ProtocolError",
+      "notRetriable": true,
+      "token": true
+    },
+    {
+      "verb": "Delete",
+      "status": "409-in-use",
+      "code": "DeviceBusy",
+      "notRetriable": false,
+      "token": false
+    }
+  ],
+  "writeFailureExceptions": [
+    {
+      "status": "503",
+      "exception": {
+        "type": "DeviceBusyException",
+        "message": "The device answered the write with status 503.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "500",
+      "exception": {
+        "type": "NetTillerException",
+        "message": "The device answered the write with status 500.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "302",
+      "exception": {
+        "type": "DeviceProtocolException",
+        "message": "The device answered the write with status 302.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "501",
+      "exception": {
+        "type": "DeviceUnsupportedException",
+        "message": "The device answered the write with status 501.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "lost",
+      "exception": {
+        "type": "DeviceConnectionException",
+        "message": "The connection was lost after the write was sent.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "read-timeout",
+      "exception": {
+        "type": "DeviceReadTimeoutException",
+        "message": "The device did not answer the write in time.",
+        "impact": "Unknown",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "429",
+      "exception": {
+        "type": "DeviceBusyException",
+        "message": "The device answered the write with status 429.",
+        "impact": "None",
+        "isRetriable": false
+      }
+    },
+    {
+      "status": "409-in-use",
+      "exception": {
+        "type": "DeviceBusyException",
+        "message": "The device answered the write with status 409.",
+        "impact": "None",
+        "isRetriable": false
+      }
+    }
+  ],
+  "serverErrors": [
+    {
+      "verb": "Get",
+      "changed": false
+    },
+    {
+      "verb": "Put",
+      "changed": false
+    },
+    {
+      "verb": "Patch",
+      "changed": true
+    },
+    {
+      "verb": "Post",
+      "changed": true
+    },
+    {
+      "verb": "Delete",
+      "changed": false
+    }
+  ]
+}
