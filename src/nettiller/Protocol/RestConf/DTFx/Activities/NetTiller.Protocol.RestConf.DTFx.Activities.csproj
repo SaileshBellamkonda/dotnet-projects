@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.RestConf.DTFx.Activities
+	The Durable Task satellite of the RESTCONF pack: the implementation of the activities of NetTiller.Protocol.RestConf.DTFx.Abstractions over the RESTCONF package (NetTiller.Protocol.RestConf) and the facade of NetTiller.DTFx.Activities, and the
+	one verb that registers them. A host that wants the activities adds this project and calls the verb on its Durable Task worker builder; a host that does not want a Durable Task engine references the package alone, which has no engine in its closure.
+	The references are the ones the satellite layout names: the package, its own contracts, the activity facade and the Durable Task contracts, and the two projects whose types the facade signatures use (DTFx.Core and NetTiller.Core).
+	No other protocol package and no workflow project is referenced.
+	IsAotCompatible: false. The activities are registered through DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch), so this project cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Durable Task satellite of the NetTiller RESTCONF pack: the RestConf activities over the RESTCONF package and the contribution facade of NetTiller.DTFx.Activities, and the verb that registers them.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Protocol.RestConf.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Protocol.RestConf.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.DTFx.Activities.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

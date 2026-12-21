@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.RestConf.DTFx.Abstractions
+	The contract layer of the Durable Task satellite of the RESTCONF pack: the activity interface, the name constants and the request and result of each of its activities. It references DTFx.Core and nothing else: no NetTiller.Core, no RESTCONF
+	package, no activity implementation, so a client can start an orchestration that calls an activity without the implementation.
+	The names of its types differ from those of the workflow satellite of the pack, so a host that references both layers imports the namespaces of both without a clash.
+	IsAotCompatible: false. The contract is an activity interface of DTFx.Core, which proxies it with Castle DynamicProxy and cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the Durable Task satellite of the NetTiller RESTCONF pack: the RestConf activity interface, its name constants, and the request and result of each activity.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+	</ItemGroup>
+</Project>
