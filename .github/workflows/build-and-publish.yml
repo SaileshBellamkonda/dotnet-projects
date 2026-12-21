@@ -1417,6 +1417,7 @@ jobs:
           project: test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: nettiller-restconf-workflow-steps
+          coverage: true
 
       - name: NetTiller.Resilience.Tests
         if: ${{ !cancelled() }}

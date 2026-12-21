@@ -739,6 +739,34 @@
         }
       }
     },
+    "GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions": {
+      "root": "src/nettiller/Protocol/RestConf/Workflow/Abstractions",
+      "feeds": [
+        "nettiller-restconf-workflow-steps"
+      ],
+      "line": 99.0,
+      "branch": 99.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps": {
+      "root": "src/nettiller/Protocol/RestConf/Workflow/Steps",
+      "feeds": [
+        "nettiller-restconf-workflow-steps"
+      ],
+      "line": 99.0,
+      "branch": 96.8,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 96.8
+        }
+      }
+    },
     "GoldBull.NetTiller.Protocol.Ssh": {
       "root": "src/nettiller/Protocol/Ssh",
       "feeds": [
@@ -1588,6 +1616,8 @@
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
+        "GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions",
+        "GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps",
         "GoldBull.NetTiller.Protocol.Ssh",
         "GoldBull.NetTiller.Protocol.Telnet",
         "GoldBull.NetTiller.Resilience",
