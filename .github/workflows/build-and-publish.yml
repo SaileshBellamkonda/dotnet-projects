@@ -1427,6 +1427,7 @@ jobs:
           project: test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: nettiller-restconf-dtfx-activities
+          coverage: true
 
       - name: NetTiller.Resilience.Tests
         if: ${{ !cancelled() }}

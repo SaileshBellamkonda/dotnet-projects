@@ -462,6 +462,7 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
 | `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | `--filter-not-trait Category=Pending` |
 | `nettiller-restconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | `--filter-not-trait Category=Pending` |
+| `nettiller-restconf-dtfx-activities` | `test-nettiller` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | `--filter-not-trait Category=Pending` |
 | `nettiller-resilience` | `test-nettiller` | `NetTiller.Resilience.Tests` | the whole project |
 | `nettiller-templates-textextract` | `test-nettiller` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
 | `nettiller-testing` | `test-nettiller` | `NetTiller.Testing.Tests` | the whole project |
@@ -608,6 +609,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
   leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj --filter-not-trait Category=Pending
   leg nettiller-restconf-workflow-steps test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj --filter-not-trait Category=Pending
+  leg nettiller-restconf-dtfx-activities test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj --filter-not-trait Category=Pending
   leg nettiller-resilience test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
   leg nettiller-templates-textextract test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj
   leg nettiller-testing test/nettiller/Testing/NetTiller.Testing.Tests.csproj

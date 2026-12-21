@@ -739,6 +739,34 @@
         }
       }
     },
+    "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions": {
+      "root": "src/nettiller/Protocol/RestConf/DTFx/Abstractions",
+      "feeds": [
+        "nettiller-restconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 99.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities": {
+      "root": "src/nettiller/Protocol/RestConf/DTFx/Activities",
+      "feeds": [
+        "nettiller-restconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 97.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 97.2
+        }
+      }
+    },
     "GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions": {
       "root": "src/nettiller/Protocol/RestConf/Workflow/Abstractions",
       "feeds": [
@@ -1616,6 +1644,8 @@
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
+        "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",
+        "GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities",
         "GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions",
         "GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps",
         "GoldBull.NetTiller.Protocol.Ssh",
