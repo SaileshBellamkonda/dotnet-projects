@@ -1,0 +1,7 @@
+{
+	"core": [],
+	"logging": ["core"],
+	"nettiller": ["core"],
+	"opsrotaplus": ["core"],
+	"workflow": ["core"]
+}
