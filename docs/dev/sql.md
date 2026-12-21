@@ -136,7 +136,8 @@ which the renewal sets itself.
 
 **Claim routines** follow the skill's "Claim functions". The lease columns here are `lock_token`, `locked_by`,
 `locked_until` and `dequeue_count`; `fn_claim_step` also calls `pg_notify` on the hub's change-feed channel
-(`fn_change_channel`) after its lease write.
+(`fn_change_channel`) after its lease write, unless its trailing `p_signal` is `FALSE`, which is what the store passes: it
+sends the notification itself after the commit ([the change feed](workflow/engine-and-storage.md#6-the-postgresql-provider)).
 
 ## Row-Lock Order
 
@@ -267,7 +268,14 @@ a throwaway script of the version tests, shows the shape. In this order:
    cannot run in a transaction block, such as `CREATE INDEX CONCURRENTLY` or `VACUUM`. A script also leaves no session
    state (`SET`, `SET ROLE`) and no temporary object behind: a replay runs many scripts on one session, and the tool
    resets it only between transactions. A script that creates routines repeats the ownership and
-   `REVOKE` block: the baseline's block does not run again.
+   `REVOKE` block: the baseline's block does not run again. A script that adds a parameter to a routine, even one with
+   a default, creates a second routine and leaves the old one: `CREATE OR REPLACE` replaces only a routine of the same
+   signature. Create the routine under its new signature, copy the `EXECUTE` grants of the old signature to it (the grant
+   option included) and then drop the old signature, so that a caller of the old arguments still binds to the new routine
+   and loses no grant. Keep the copy re-runnable: when the old signature is gone, there is nothing to copy and the new
+   routine keeps its grants. Do not save the grants in a temporary table, which would outlive the script on a replay's
+   session; read them from `pg_proc.proacl` as you go. The order guard accepts the script's own number as well as the
+   previous one, so that the script can run again.
 4. **History row**, the last statement, so that a run that fails partway records nothing:
 
    ```sql

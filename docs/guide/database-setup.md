@@ -90,7 +90,7 @@ core                 0          1
 logging              0          1
 nettiller            0          1
 opsrotaplus          0          1
-workflow             0          1
+workflow             0          2
 ```
 
 and `plan` prints:
@@ -101,6 +101,7 @@ logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
 opsrotaplus/00001-baseline.pgsql
 workflow/00001-baseline.pgsql
+workflow/00002-signals-after-commit.pgsql
 ```
 
 When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
@@ -293,6 +294,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/0
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -339,6 +341,32 @@ With `goldbull-db`, install the new version of the tool, run [`apply`](#deployin
 To apply a schema again, run the files numbered at or above its version: only the newest script that already ran can run
 a second time.
 
+### Workflow script 00002: signals after commit
+
+`workflow/00002-signals-after-commit.pgsql` takes the workflow schema to version 2. Run it before you deploy the
+packages that need it: a store of this version refuses to start on version 1 ([Startup check](#startup-check)).
+
+The script recreates the seven routines that signal: `fn_claim_step`, `sp_create_workflow`, `sp_checkpoint_workflow`,
+`sp_complete_step`, `sp_abandon_step`, `sp_send_messages` and `sp_resolve_approval`. Each gets one more trailing
+parameter, so the script creates it under the new signature, copies the `EXECUTE` grants of the old signature to it (with
+`WITH GRANT OPTION` where the old one had it) and drops the old signature. Callers that pass the old arguments still
+work. The script copies only what it finds on the old signatures: a routine that a later script adds is not covered, so
+[grant again](#routine-privileges) for it as after any script.
+
+A store of this version sends its notifications after the commit. The routines no longer call `pg_notify` for it:
+a write passes the new parameter, the routine sends nothing and returns what the store needs, and the store sends the
+notifications once the write has committed, from a sender that has one send in flight, combines equal signals and holds
+at most 1024 different signals that wait. Before this version the routines signalled inside their transaction.
+
+A store of an older version, running against the upgraded schema, keeps working. It calls the routines without the new
+parameter, so they signal inside the transaction as before, and its commits still queue those signals.
+
+A signal can be lost when the process ends between the commit and the send (stopping or disposing the store sends what
+waits, within a bounded time), when a send fails, or when more than 1024 different signals wait. The change feed then
+tells its watchers to read again, and a watcher that must not miss anything also reads on a timer. A lost signal that
+wakes a waiting worker costs only latency, because a waiting worker polls as well. See
+[the change feed](workflow/store-and-observability.md#5-the-iworkflowstore-spi) for what a watcher can rely on.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -354,8 +382,11 @@ The check reads `<schema>.get_version()` through the data source of the registra
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
 
 ```text
-The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 1. Run the scripts ...
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 2. Run the scripts ...
 ```
+
+A workflow schema at version 1 is refused the same way, with `is at version 1` in the message: the store needs the
+[signals script](#workflow-script-00002-signals-after-commit) first.
 
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To

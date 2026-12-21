@@ -10,9 +10,9 @@ using GoldBull.Workflow.Store.Internal;
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// This provider's <see cref="IWorkflowChangeFeed"/> surface: the routines of the workflow scripts that change an
-/// instance <c>NOTIFY</c> a channel of their own (<c>WORKFLOW.FN_CHANGE_CHANNEL</c>), and one dedicated connection per
-/// store listens on it for every watcher.
+/// This provider's <see cref="IWorkflowChangeFeed"/> surface: the store sends a notification on a channel of its own
+/// (<c>WORKFLOW.FN_CHANGE_CHANNEL</c>) for each change it writes to an instance, and one dedicated connection per store
+/// listens on it for every watcher.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,16 +22,21 @@ namespace GoldBull.Workflow.Store;
 /// listens on the channels of <c>WORKFLOW.FN_NOTIFY_CHANNEL</c> and is never woken by a change.
 /// </para>
 /// <para>
-/// <strong>What the database signals</strong>, inside the transaction of the change, so that a woken watcher can never read
-/// what is not committed: <c>SP_CREATE_WORKFLOW</c> (<c>Created</c>, a replacement included), <c>SP_CHECKPOINT_WORKFLOW</c>
+/// <strong>What is signalled, and when.</strong> The store sends each signal after the commit of the change, so that a
+/// woken watcher can never read what is not committed. The routines build the payload (<c>WORKFLOW.FN_CHANGE_PAYLOAD</c>)
+/// and return it to the store, which passes them a parameter that makes them send nothing (see
+/// <c>PostgreSqlWorkflowStore.Signals.cs</c>). A signal is lost when the process ends between the commit and the send, when
+/// a send fails or when too many wait; the watchers are then told to read again, and a watcher that must not miss a change
+/// also reads on a timer. The routines and the changes they signal: <c>SP_CREATE_WORKFLOW</c> (<c>Created</c>, a replacement included), <c>SP_CHECKPOINT_WORKFLOW</c>
 /// (<c>Checkpointed</c>, and <c>Created</c> for each instance the turn starts), <c>SP_SEND_MESSAGES</c> (<c>Created</c> for
 /// each instance it starts), <c>FN_CLAIM_STEP</c> (<c>StepClaimed</c>), <c>SP_COMPLETE_STEP</c> (<c>StepCompleted</c>),
 /// <c>SP_ABANDON_STEP</c> (<c>StepAbandoned</c>) and <c>SP_RESOLVE_APPROVAL</c> (<c>ApprovalResolved</c>, when the decision
 /// is accepted). The payload is a small JSON object with the instance, the execution and the kind.
 /// </para>
 /// <para>
-/// A host that watches needs the schema to have been upgraded first: against an older one the store runs workflows as
-/// before and its watchers are told to read once, and then nothing.
+/// A store of this version requires the workflow schema at version 2 and refuses to start on an older one, with a generic
+/// host. A store of an older version, running against the upgraded schema, calls the routines without the new parameter, so
+/// its commits still queue the signals inside the transaction.
 /// </para>
 /// </remarks>
 internal sealed partial class PostgreSqlWorkflowStore : IWorkflowChangeFeed
@@ -62,8 +67,8 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowChangeFeed
 	/// <returns>The watch of the broker.</returns>
 	/// <remarks>
 	/// What this store's earlier writes signalled is committed by then, so a watch that begins after those writes returned
-	/// does not hear of them, as it did not when the routines signalled inside their transaction. The broker's listener
-	/// starts listening only after this, when no other watch is running.
+	/// does not hear of the signal of an earlier write as its first item after the resync. The broker's listener starts
+	/// listening only after this, when no other watch is running.
 	/// </remarks>
 	private async IAsyncEnumerable<WorkflowChange> WatchAfterTheSendAsync(WorkflowChangeFilter filter, [EnumeratorCancellation] CancellationToken cancellationToken)
 	{

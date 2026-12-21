@@ -666,12 +666,12 @@ and keeps it to the commit: each instance row is written twice, once to lock it 
 already deletes everything the instance owns, so the cost grows with the number of instances in the hub and falls on
 an administrative call.
 
-**The change feed** (`IWorkflowChangeFeed`) is signalled by the routines above, inside the transaction of the change, on the
+**The change feed** (`IWorkflowChangeFeed`) is signalled after the commit of the change, on the
 channel `WORKFLOW.FN_CHANGE_CHANNEL(hub)` (`workflow_change_` and the MD5 of `<hub>:change`: not the work-available channel
 of `FN_NOTIFY_CHANNEL`, so a worker is never woken by a change and a watcher never by new work). The payload is a JSON object
 with the instance, the execution and the kind, built by `FN_CHANGE_PAYLOAD`, which cuts the ids to the 255 characters of the
 columns they come from (PostgreSQL does not enforce a parameter's length) so that the payload stays far below `PG_NOTIFY`'s
-8000 bytes: an oversized payload would raise and roll the signalling transaction back. `SP_CHECKPOINT_WORKFLOW` and
+8000 bytes: an oversized payload would make the send of its whole batch fail. `SP_CHECKPOINT_WORKFLOW` and
 `SP_SEND_MESSAGES` also signal `Created` for each instance they actually create (the bootstrap reports only the rows it
 inserted, so a message to an existing entity creates nothing). The provider opens **one** dedicated connection per store,
 when the first watch is enumerated, shared by every watcher in the process, and closes it when the store stops or is
@@ -685,9 +685,37 @@ overflows is emptied behind `ResyncRequired` and the newest signal, so a slow wa
 others anything. A notification it cannot read (not JSON, no instance, a kind of a newer schema) is treated as a
 `ResyncRequired` for everyone, because it names no instance.
 
-**What the signals cost.** Every step claim queues a notification, as a checkpoint, a step completion and a send do, and
-PostgreSQL serializes the notifying commits of a database at commit time. A deployment that claims steps at a very high
-rate should measure it.
+**When the signals are sent.** Workflow script 00002 gives the seven routines that signal (`FN_CLAIM_STEP`,
+`SP_CREATE_WORKFLOW`, `SP_CHECKPOINT_WORKFLOW`, `SP_COMPLETE_STEP`, `SP_ABANDON_STEP`, `SP_SEND_MESSAGES` and
+`SP_RESOLVE_APPROVAL`) a trailing parameter: `P_SIGNAL` for the claim, an `INOUT P_CHANGE_PAYLOADS` array for the six
+procedures. A caller that leaves it out, or passes `NULL`, gets the behaviour of script 00001, a `pg_notify` inside the
+transaction. A caller that passes `FALSE`, or an array, gets no notification at all, the work-available channels
+included, and the change payloads come back in the array. The store always passes it, and `SignalSender`
+(`Internal/SignalSender.cs`, created by `PostgreSqlWorkflowStore.Signals.cs`) sends the work-available signal of each
+target instance and the change payloads, in the order raised, once the call has returned. Nothing is queued for a call
+that threw or rolled back, and a refused approval decision or a stale abandon queues nothing.
+
+The sender sends in one statement of its own, with one send in flight; signals raised meanwhile are combined into the next
+send, so the commit cost of notifying is paid once for a batch and not once per write. It has no delay of its own. Equal
+(channel, payload) pairs that wait are sent once, at the place of the first, and at most 1024 different ones wait; a
+signal beyond that is dropped. A failed send loses its batch. Either loss is made up for on the change channel: the next
+send ends with a payload that is not JSON, which the feed treats as `ResyncRequired` for every watcher, and after a failed
+send that payload is retried by itself every second until a send succeeds. A lost work-available signal costs latency
+only, because a waiting worker polls as well. `StopAsync` sends what waits (bounded to five seconds, a timeout reported as
+a failed send and not thrown) before it stops the change feed, and `DisposeAsync` does the same and ends the sender. A
+signal is lost if the process ends between the commit and the send, so a watcher that must not miss a change also reads
+on a timer. `WatchAsync` sends what waits before it starts watching, so a watch begun after a write returned does not
+receive the late signal of that write as its first item after the resync.
+
+A store of the version before script 00002 calls the routines without the parameter, so against the upgraded schema its
+commits still queue the in-transaction signals. A store of this version requires `workflow.get_version()` of at least 2
+at host start (`SchemaVersionCheck`); it does not translate the error of a missing routine, and without a generic host
+nothing checks the version. An unreachable database or a missing `EXECUTE` grant on `get_version()` only warns.
+
+**What the signals cost.** Notifying commits are serialized by PostgreSQL at commit time, and the two kinds of
+notification take the same lock. With the signals inside the transaction, every dispatch write queued behind the
+previous one's commit. After the commit, the sender pays that cost once for each batch, which is why the signals are not
+sent inside the transaction.
 
 **A finished instance is claimable only while it is being revived.** `VISIBLE_AT` is `NULL` on a finished instance
 unless a revival is waiting or claimed. `SP_SEND_MESSAGES` and `SP_CHECKPOINT_WORKFLOW` set it only for a message
