@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.NetTiller.Protocol.RestConf.DTFx" />
 	</ItemGroup>
 </Project>
