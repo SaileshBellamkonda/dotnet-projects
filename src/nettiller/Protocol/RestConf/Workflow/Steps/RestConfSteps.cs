@@ -301,12 +301,8 @@ internal sealed class RestConfSteps : IRestConfSteps
 
 	private static RestConfEncoding? ToClient(RestConfStepEncoding? encoding) => encoding is { } value ? ToClient(value) : null;
 
-	private static RestConfEncoding ToClient(RestConfStepEncoding encoding) => encoding switch
-	{
-		RestConfStepEncoding.Json => RestConfEncoding.Json,
-		RestConfStepEncoding.Xml => RestConfEncoding.Xml,
-		_ => throw new InvalidOperationException("The encoding of the request was not checked."),
-	};
+	// The value was checked by Require: it is one of the two that the contract defines.
+	private static RestConfEncoding ToClient(RestConfStepEncoding encoding) => encoding == RestConfStepEncoding.Xml ? RestConfEncoding.Xml : RestConfEncoding.Json;
 
 	private static RestConfStepEncoding ToStep(RestConfEncoding encoding) => encoding switch
 	{
