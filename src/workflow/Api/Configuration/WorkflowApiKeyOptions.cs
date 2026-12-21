@@ -34,8 +34,12 @@ public sealed class WorkflowApiKeyOptions
 	/// every name, as before this setting existed.
 	/// </summary>
 	/// <remarks>
-	/// Read as <see cref="WorkflowNamePatterns"/> describes. An empty list, which only code can set, sees no name. A blank
-	/// entry stops the host at start-up.
+	/// Read as <see cref="WorkflowNamePatterns"/> describes. A blank entry stops the host at start-up.
+	/// <para>
+	/// <strong>Configuration cannot write an empty list.</strong> The configuration binder leaves the property <see langword="null"/>
+	/// for an empty list, for a scalar string and for a misspelled property name, and each of those is a key that sees every name.
+	/// A key that must see no name is simply not configured. Only code can set an empty list, which sees no name.
+	/// </para>
 	/// </remarks>
 	public IReadOnlyList<string>? WorkflowNames { get; set; }
 

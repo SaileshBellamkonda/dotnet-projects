@@ -79,6 +79,8 @@ internal static class WorkflowApiSecurityExtensions
 
 		ValidateApiKeyFailureThrottle(options.Authentication.ApiKeyFailureThrottle);
 
+		Dictionary<string, int> firstIndexOfKey = new(StringComparer.Ordinal);
+
 		for (int index = 0; index < options.Authentication.ApiKeys.Count; index++)
 		{
 			WorkflowApiKeyOptions apiKey = options.Authentication.ApiKeys[index];
@@ -89,6 +91,14 @@ internal static class WorkflowApiSecurityExtensions
 			{
 				throw new InvalidOperationException(
 					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:Key is blank. Set the key, or remove the entry.");
+			}
+
+			// The handler stops at the first key that matches, so a repeated key is dead configuration, and an unrestricted entry
+			// ahead of a restricted one would silently win. The message names the entries, never the key.
+			if (!firstIndexOfKey.TryAdd(apiKey.Key, index))
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:Key repeats the key of entry {firstIndexOfKey[apiKey.Key]}, so it could never be used. Give each key its own value, or remove the entry.");
 			}
 
 			if (string.IsNullOrWhiteSpace(apiKey.Scopes))
