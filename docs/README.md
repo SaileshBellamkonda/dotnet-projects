@@ -114,6 +114,23 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
 
+### SSH specification digest
+
+The numbered requirements the SSH libraries are built and tested against, each with its source and the recorded spec
+gaps.
+
+| Page | What it covers |
+|---|---|
+| [Transport](dev/ssh/spec/transport.md) | Packets, negotiation, rekeying, extensions, strict key exchange |
+| [Algorithms](dev/ssh/spec/algorithms.md) | Key exchange, signatures, ciphers, MACs, compression, what a plug-in contract must express |
+| [Authentication](dev/ssh/spec/authentication.md) | User authentication methods and GSS-API key exchange |
+| [Connection](dev/ssh/spec/connection.md) | Channels, sessions, terminals, signals |
+| [Keys](dev/ssh/spec/keys.md) | Host key verification, key files, certificates, the agent |
+| [Forwarding](dev/ssh/spec/forwarding.md) | TCP and X11 forwarding, SOCKS, HTTP CONNECT, PROXY protocol, call home |
+| [SFTP](dev/ssh/spec/sftp.md) | Protocol versions 3 to 6 and extensions |
+| [Operations](dev/ssh/spec/operations.md) | Audit, recording, policy, defences, administration, resume, carriers |
+| [Experimental drafts](dev/ssh/spec/experimental.md) | Features built from Internet-Drafts |
+
 ## AI assistant instructions
 
 AI assistants share one set of instruction files, all deferring to these docs. [The agent guide](../CLAUDE.md) is the

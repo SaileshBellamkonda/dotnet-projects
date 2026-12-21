@@ -1,0 +1,204 @@
+# SSH key requirements
+
+Requirements for host key verification through DNS, public key files, certificates, the public key subsystem, the
+agent protocol and the key files of this library. Paraphrased from RFC 4251 (architecture), RFC 5280 (certificate paths), RFC 4255, 6594 and 7479 (SSHFP), RFC 4716 (public
+key file), RFC 6187 (X.509 certificates), RFC 4819 and 7076 (public key subsystem), RFC 9987 (agent) and RFC 7468
+(PKCS#8 text form). Each requirement has an id, a strength (the source's RFC 2119 keyword) and a source. Key blob encodings and signature formats are in the algorithm requirements.
+
+Strength "Design" marks a GoldBull design choice: its source column names the section or gap that supports
+or explains it, or says "GoldBull design" when no document does. A rule the source states without a keyword is
+listed as MUST, and advice worded without a keyword as SHOULD.
+
+## Host keys in DNS (SSHFP)
+
+The SSHFP record (type 44) holds an algorithm number, a fingerprint type and the digest of the public key blob
+(RFC 4255 sections 3 to 3.2).
+
+| Algorithm | Key | Source |
+|---|---|---|
+| 1 | RSA | RFC 4255 section 3.1.1 |
+| 2 | DSS | RFC 4255 section 3.1.1 |
+| 3 | ECDSA | RFC 6594 section 3.2.1 |
+| 4 | Ed25519 | RFC 7479 section 2 |
+
+Fingerprint type 1 is SHA-1 (RFC 4255 section 3.1.2) and 2 is SHA-256 (RFC 6594 section 3.1.1).
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-1 | MAY | A client looks up SSHFP records and accepts the key on a matching algorithm and fingerprint. | RFC 4255 section 2.1 |
+| KEY-2 | MUST | Both the algorithm number and the digest of the key match. | RFC 4255 section 2.3 |
+| KEY-3 | MUST NOT | Trust no key from a record that DNSSEC did not authenticate. | RFC 4255 section 2.4 |
+| KEY-4 | MUST | A client that does not validate DNSSEC itself reaches the validating resolver over a secure transport. | RFC 4255 section 2.4 |
+| KEY-5 | SHOULD | The order of verification methods (local file, DNS) is configurable. | RFC 4255 section 2.2 |
+| KEY-6 | SHOULD | With names that are not fully qualified, check the local file first. | RFC 4255 sections 2.2 and 4 |
+| KEY-7 | SHOULD | Support SHA-256 fingerprints. | RFC 6594 section 4.1 |
+| KEY-8 | MUST | Prefer SHA-256 over SHA-1; a SHA-256 mismatch rejects the key without trying SHA-1. | RFC 6594 section 4.1 |
+
+The .NET class library has no DNSSEC-aware resolver, so the lookup is a pluggable resolver that reports whether the
+answer was validated (Design).
+
+## Public key files
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-9 | MUST | First line `---- BEGIN SSH2 PUBLIC KEY ----`, last line `---- END SSH2 PUBLIC KEY ----`. | RFC 4716 section 3.2 |
+| KEY-10 | MUST NOT | No line is longer than 72 bytes without its terminator. | RFC 4716 sections 3, 3.3 and 3.4 |
+| KEY-11 | SHOULD | Read CR, LF and CRLF line ends; write the platform's own. | RFC 4716 section 3.1 |
+| KEY-12 | MUST | Headers are `Tag: value`; tags are at most 64 bytes, case-insensitive ASCII. | RFC 4716 section 3.3 |
+| KEY-13 | MUST | Header values are UTF-8 of at most 1024 bytes; a trailing `\` continues the line. | RFC 4716 section 3.3 |
+| KEY-14 | MUST | Ignore unknown headers. `x-` tags are private. | RFC 4716 sections 3.3 and 3.3.3 |
+| KEY-15 | SHOULD | Preserve unknown headers when rewriting a file. | RFC 4716 section 3.3 |
+| KEY-16 | MUST | A `Comment` value works with or without surrounding quotes; matching quotes are removed. | RFC 4716 section 3.3.2 |
+| KEY-17 | MUST | The body is base64 of the public key blob (`string` format name, then key data). | RFC 4716 section 3.4 |
+
+The fingerprint of RFC 4716 section 4 is the MD5 of the key blob, written as 16 colon-separated hex octets. It is
+for comparison with old tools only. The default fingerprint of this library is SHA-256 (Design).
+
+## X.509 certificates
+
+The names are `x509v3-ssh-dss`, `x509v3-ssh-rsa`, `x509v3-rsa2048-sha256` and `x509v3-ecdsa-sha2-[identifier]`.
+The key blob is `string name`, `uint32` certificate count, that many DER certificates as `string`, `uint32` OCSP
+count and that many DER OCSP responses (RFC 6187 sections 2 and 2.1).
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-18 | MUST | The sender's certificate is first and matches the algorithm; each next one certifies the one before. | RFC 6187 section 2.1 |
+| KEY-19 | MUST | All intermediates are sent; the root may be left out. | RFC 6187 section 2.1 |
+| KEY-20 | MUST NOT | No more OCSP responses than certificates; their order is free. | RFC 6187 section 2.1 |
+| KEY-21 | MUST | Verify the chain per RFC 5280 against configured trust roots. | RFC 6187 section 2.1 |
+| KEY-22 | SHOULD | Do not use revoked certificates. Log the attempt with time, certificate identity and address. | RFC 6187 section 5 |
+| KEY-23 | RECOMMENDED | Reject a certificate whose issuer uses OCSP when no response can be had; log it. | RFC 6187 sections 2.1 and 5 |
+| KEY-24 | MUST | A present KeyUsage has `digitalSignature` set. | RFC 6187 section 2.2.1 |
+| KEY-25 | MUST | A present ExtendedKeyUsage is honoured: client `1.3.6.1.5.5.7.3.21`, server `.22`. | RFC 6187 section 2.2.2 |
+| KEY-26 | MUST | Hash the certificate and OCSP bytes exactly as sent. | RFC 6187 section 4 |
+| KEY-27 | RECOMMENDED | Match the server name against dNSName or iPAddress entries of the subject alternative name. | RFC 6187 section 4 |
+| KEY-28 | MUST | `x509v3-rsa2048-sha256` keys are at least 2048 bits. | RFC 6187 section 3.3 |
+
+Signatures are those of the matching plain algorithm, except that `x509v3-rsa2048-sha256` signs with SHA-256 and
+names the signature `rsa2048-sha256`. Mapping a certificate to a user name is local policy (RFC 6187 section 4).
+
+## Public key subsystem
+
+Subsystem `publickey` (version 2, RFC 4819) and `publickey@p6r.com` (version 3 with certificates and namespaces,
+RFC 7076). Every packet is `uint32 length`, `string name`, data.
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-29 | MUST | Both sides first send `version`, use the lower one and send it only once. | RFC 4819 section 3.4 |
+| KEY-30 | MUST | The client waits for the acknowledgement before the next request. | RFC 4819 section 3.2 |
+| KEY-31 | MUST | Every request ends with a `status` (code, description, language), after its data. | RFC 4819 sections 3.3 and 4.3 |
+| KEY-32 | MUST | An unknown request gets a status and does not close the subsystem. | RFC 4819 section 3.3 |
+| KEY-33 | MUST | Operations act only on the authenticated user's keys. | RFC 4819 sections 3 and 5 |
+| KEY-34 | SHOULD | Refuse the subsystem to users who may not use it, such as a restricted key. | RFC 4819 section 3.1 |
+| KEY-35 | MUST | An unimplemented critical attribute fails the add with ATTRIBUTE_NOT_SUPPORTED. | RFC 4819 section 4.1 |
+| KEY-36 | MUST | `add` without overwrite on an existing key returns KEY_ALREADY_PRESENT. | RFC 4819 section 4.1 |
+| KEY-37 | MUST | A connection from a host outside the `from` list is denied. | RFC 4819 section 4.1 |
+| KEY-38 | SHOULD | A client cannot override restrictions an administrator set by overwriting a key. | RFC 4819 section 5 |
+| KEY-39 | SHOULD | Offer to disable password authentication once the first key is added. | RFC 4819 section 1 |
+| KEY-40 | MUST | A certificate add or remove that the user may not do, and any other action against the access controls, returns ACTION_NOT_AUTHORIZED (195). | RFC 7076 sections 4.1, 4.2 and 6 |
+| KEY-67 | MUST | A user who may not create the namespace an add request names gets CANNOT_CREATE_NAMESPACE (196). | RFC 7076 sections 4.1 and 5.1 |
+| KEY-41 | MUST | `add-certificate` and `remove-certificate` carry exactly one `namespace`. | RFC 7076 sections 4.1 and 4.2 |
+
+Requests are `add`, `remove`, `list` and `listattributes` (RFC 4819 section 4), plus `add-certificate`,
+`remove-certificate`, `list-certificates` and `list-namespaces` (RFC 7076 section 4). Version 3 adds an attribute
+list to `remove` and `list` (RFC 7076 section 5). The namespace `ssh` is the default, names are UTF-8 of at most
+300 characters (RFC 7076 section 3.3).
+
+Attributes (RFC 4819 section 4.1): `comment`, `comment-language` (directly after its comment), `command-override`,
+`subsystem`, `x11`, `shell`, `exec`, `agent`, `env`, `from`, `port-forward`, `reverse-forward`. Restricting ones
+SHOULD be critical. An empty `command-override` denies `exec` and `shell`; an empty `subsystem`, `port-forward` or
+`reverse-forward` list denies all of that kind.
+
+Status codes: 0 success, 1 access denied, 2 storage exceeded, 3 version not supported, 4 key not found, 5 key not
+supported, 6 key already present, 7 general failure, 8 request not supported, 9 attribute not supported (RFC 4819
+section 3.3.1), 192 certificate not found, 193 certificate not supported, 194 certificate already present, 195
+action not authorized, 196 cannot create namespace (RFC 7076 section 3.1).
+
+## Agent protocol
+
+A message is `uint32 length`, `byte type`, contents. The client asks and the agent replies in order (RFC 9987
+sections 3 and 5).
+
+| Request | Number | Reply | Number | Source |
+|---|---|---|---|---|
+| REQUEST_IDENTITIES | 11 | IDENTITIES_ANSWER | 12 | RFC 9987 section 5.5 |
+| SIGN_REQUEST (`key`, `data`, `flags`) | 13 | SIGN_RESPONSE | 14 | RFC 9987 section 5.6 |
+| ADD_IDENTITY, ADD_ID_CONSTRAINED | 17, 25 | SUCCESS or FAILURE | 6, 5 | RFC 9987 section 5.2 |
+| REMOVE_IDENTITY, REMOVE_ALL_IDENTITIES | 18, 19 | SUCCESS or FAILURE | 6, 5 | RFC 9987 section 5.4 |
+| ADD_SMARTCARD_KEY (and constrained), REMOVE | 20, 26, 21 | SUCCESS or FAILURE | 6, 5 | RFC 9987 sections 5.2.6 and 5.4 |
+| LOCK, UNLOCK (`passphrase`) | 22, 23 | SUCCESS or FAILURE | 6, 5 | RFC 9987 section 5.7 |
+| EXTENSION (`string name`, data) | 27 | SUCCESS, EXTENSION_FAILURE, EXTENSION_RESPONSE | 6, 28, 29 | RFC 9987 section 5.8 |
+
+Numbers 0 to 4, 7 to 10, 15, 16 and 24 are reserved and 240 to 255 are private (RFC 9987 section 8.1.1).
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-42 | MUST | Unknown or unsupported requests get FAILURE. | RFC 9987 section 5.1 |
+| KEY-43 | MUST | An unknown key type in an add request gets FAILURE. | RFC 9987 section 5.2 |
+| KEY-44 | MUST | An unknown constraint aborts parsing and refuses the request. | RFC 9987 section 5.2.7 |
+| KEY-45 | SHOULD | Adding a present key replaces its constraints with the new ones. | RFC 9987 section 5.2 |
+| KEY-46 | SHOULD | Honour remove-all and token removal regardless of policy. | RFC 9987 section 5.4 |
+| KEY-47 | MUST | A sign request with unsupported flags or a refused confirmation gets FAILURE. | RFC 9987 section 5.6 |
+| KEY-48 | MUST | A locked agent does no signing until unlocked with the same passphrase. | RFC 9987 section 5.7 |
+| KEY-49 | SHOULD | After a wrong unlock passphrase, delay the next attempt, one second longer for each failure in a row. | RFC 9987 section 10 |
+| KEY-50 | SHOULD | Only the owner can reach the agent endpoint (socket permissions or pipe security). | RFC 9987 sections 6 and 10 |
+| KEY-51 | SHOULD | Load only trusted token provider libraries, and keep them away from other keys. | RFC 9987 section 10 |
+| KEY-52 | SHOULD | Clear private key buffers when a key is removed or the agent stops. Protection against dumps and debuggers is left to deployment. | RFC 9987 section 10 |
+| KEY-53 | MUST | Private extension and constraint names use `name@domain`. | RFC 9987 sections 5.2.7.3 and 5.8 |
+| KEY-66 | Design | An agent message over 256 KiB, configurable, closes the connection. | KEY-G8 |
+
+Constraints are lifetime (1, `uint32` seconds), confirm (2) and extension (255, `string name`, data). Signature
+flags are 0x02 for `rsa-sha2-256` and 0x04 for `rsa-sha2-512`, valid for `ssh-rsa` keys only (RFC 9987 sections
+5.6.1, 8.2 and 8.3). The `query` extension lists supported extensions (section 5.8.1).
+
+Key data in add requests (RFC 9987 section 5.2): DSA `p, q, g, y, x`; ECDSA `string curve`, `string Q`, `mpint d`;
+RSA `n, e, d, iqmp, p, q`; EdDSA `string ENC(A)`, `string k || ENC(A)`. The endpoint is a Unix domain socket or a
+Windows named pipe, commonly named by `SSH_AUTH_SOCK` (section 6).
+
+### Agent forwarding
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-54 | MUST | A server's support is advertised by `agent-forward` version `0` in EXT_INFO when it accepts the standard names. | RFC 9987 section 7.1 |
+| KEY-55 | SHOULD | Use `agent-req` and `agent-connect` only when advertised; else `auth-agent-req@openssh.com` and `auth-agent@openssh.com`. | RFC 9987 sections 7.2 and 7.3 |
+| KEY-56 | MUST | A client refuses agent channels it did not request or want. | RFC 9987 section 7.3 |
+| KEY-57 | SHOULD NOT | Agent forwarding is off by default. | RFC 9987 section 10 |
+| KEY-58 | SHOULD | The client accepts several concurrent agent channels. | RFC 9987 section 7.3 |
+
+The request goes on a session channel before the program starts (section 7.2).
+
+## Private keys, known hosts and authorized keys
+
+The formats below are our own choices. No RFC above defines them.
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-59 | Design | Private keys are read and written as PKCS#8 with label `PRIVATE KEY` or `ENCRYPTED PRIVATE KEY`. | RFC 7468 sections 10 and 11 |
+| KEY-60 | Design | Written private keys are encrypted unless the caller asks otherwise: PKCS#8 with PBES2, AES-256-CBC and PBKDF2 with HMAC-SHA-256, 600000 iterations by default. | GoldBull design |
+| KEY-61 | Design | A key file is created readable by its owner only. | GoldBull design |
+| KEY-62 | Design | A known-hosts store maps host name and port to trusted host keys, certificate authorities and revoked keys. | RFC 4251 section 4.1 |
+| KEY-63 | Design | An unknown host key is rejected unless the caller's policy accepts it; a changed key is always reported as a distinct failure. | RFC 4251 sections 4.1 and 9.3.4 |
+| KEY-64 | Design | An authorized-keys store maps a user to public keys with the attributes of the public key subsystem. | RFC 4819 section 4.1 |
+| KEY-65 | Design | Both stores are public contracts, so consumers can replace them; the file implementations are versioned text formats of our own, with one entry per line. | GoldBull design |
+
+The known-hosts and authorized-keys line formats of other products are not used or read.
+
+## Spec gaps
+
+| Id | Source | Readings | Choice and reason |
+|---|---|---|---|
+| KEY-G1 | RFC 4255 section 2 | Whether several records, or records of unknown types, affect the result. | Any matching record with the best supported type accepts; unknown types are skipped. |
+| KEY-G2 | RFC 4255 section 2.1 | Whether records that match no key reject the connection. | A validated record set for the algorithm with no match rejects. |
+| KEY-G3 | RFC 4716 section 3.3 | Lines over the limits when reading. | Reject, with limits on the file size. |
+| KEY-G4 | RFC 6187 section 2.1 | No limit on certificate count or size. | Caller-set limits, refuse beyond them. |
+| KEY-G5 | RFC 6187 section 2.1 | It cites the replaced RFC 2560 for OCSP and does not say how far a stapled response is trusted. | GoldBull design: use a stapled response only after its signature, the certificate it names and its time are verified, else treat it as absent and apply the configured revocation policy; unverified data never counts as proof of good standing. |
+| KEY-G6 | RFC 4819 section 3.2 | No maximum packet length. | Caller-set limit; close the channel beyond it. |
+| KEY-G7 | RFC 7076 section 5.2 | The `critical` flag on `remove` and `list` attributes has no stated effect. | An unimplemented critical attribute fails the request. |
+| KEY-G8 | RFC 9987 section 5 | No maximum message length. | 256 KiB by default; close the connection beyond it. |
+| KEY-G9 | RFC 9987 section 5.7 | What a locked agent returns to a key list request. | An empty list. |
+| KEY-G10 | RFC 9987 section 7.1 | KEY-54 ties the advertisement to the standard names only. | Advertise when the server accepts the standard names, and accept both sets. |
+
+## What an extension contract must express
+
+Ed25519 keys are not offered, since .NET has no Ed25519 type. A plugged-in key type must express: its name, public
+blob encoding and parsing, signature format, fingerprint input, and its private key form for files and the agent.
