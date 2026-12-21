@@ -75,4 +75,15 @@ internal sealed class DeviceInventory(IOptionsMonitor<SampleOptions> options, IS
 
 		return new DeviceTarget(device.Host, device.Port, device.DeviceType, device.Name);
 	}
+
+	/// <summary>Builds the NetTiller target for a RESTCONF call: the port is the HTTPS port of the <c>endpoint.restconf.port</c> attribute, and the SSH port is not used.</summary>
+	/// <param name="device">The device.</param>
+	/// <returns>The target; without the attribute the port is left to the package, which uses 443.</returns>
+	public static DeviceTarget RestConfTargetFor(InventoryDevice device)
+	{
+		ArgumentNullException.ThrowIfNull(device);
+
+		int? port = device.Attributes.TryGetValue(InventoryDevice.RESTCONF_PORT_ATTRIBUTE, out string? text) && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
+		return new DeviceTarget(device.Host, port, device.DeviceType, device.Name);
+	}
 }

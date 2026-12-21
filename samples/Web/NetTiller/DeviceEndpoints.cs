@@ -151,7 +151,7 @@ internal static class DeviceEndpoints
 			result.Parsed));
 	}
 
-	private static IResult Unresolved(string host, bool ambiguous) => ambiguous
+	internal static IResult Unresolved(string host, bool ambiguous) => ambiguous
 		? Results.Problem(
 			title: "Ambiguous host",
 			detail: $"Several devices of the Sample:Inventory have the host '{host}'. Use the device name.",
