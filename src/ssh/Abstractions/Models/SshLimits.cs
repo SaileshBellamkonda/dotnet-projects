@@ -1,0 +1,115 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Models;
+
+/// <summary>
+/// The bounds one connection puts on what its peer can use up: packet sizes, channels, attempts and time.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The libraries read the values when a connection is set up, so a later change reaches new connections only. Every
+/// count, size and time set here is above zero, and the libraries refuse other values when they are configured.
+/// Bounds that span connections, such as connection rates and lockout, are settings of the server.
+/// </para>
+/// <para>
+/// Instances are not safe for changes from several threads at once.
+/// </para>
+/// <para>
+/// Specification: RFC 4252 section 4; RFC 4253 sections 4.2, 6.1, 7 and 9; RFC 4254 sections 5 and 7.
+/// </para>
+/// </remarks>
+public sealed class SshLimits
+{
+	/// <summary>Gets or sets the largest packet to accept, from the length field through the MAC.</summary>
+	/// <value>
+	/// In bytes; 256 KiB by default and at least 35000. It bounds the decompressed payload too.
+	/// </value>
+	public int MaximumPacketLength { get; set; } = 256 * 1024;
+
+	/// <summary>Gets or sets the number of lines to accept before the identification string.</summary>
+	/// <value>1024 by default.</value>
+	public int MaximumIdentificationLines { get; set; } = 1024;
+
+	/// <summary>Gets or sets the length of each of those lines.</summary>
+	/// <value>In bytes, CR LF included; 8192 by default.</value>
+	public int MaximumIdentificationLineLength { get; set; } = 8192;
+
+	/// <summary>Gets or sets the number of ignore and debug messages to accept before authentication has succeeded.</summary>
+	/// <value>16 by default.</value>
+	public int MaximumIgnoredMessagesBeforeAuthentication { get; set; } = 16;
+
+	/// <summary>Gets or sets the memory a peer can make the connection hold before authentication has succeeded.</summary>
+	/// <value>In bytes; 1 MiB by default.</value>
+	public int MaximumHandshakeMemory { get; set; } = 1024 * 1024;
+
+	/// <summary>Gets or sets the number of channels open at once.</summary>
+	/// <value>100 by default.</value>
+	public int MaximumChannels { get; set; } = 100;
+
+	/// <summary>Gets or sets the number of channel opens from the peer that can wait for an answer.</summary>
+	/// <value>16 by default.</value>
+	public int MaximumPendingChannelOpens { get; set; } = 16;
+
+	/// <summary>Gets or sets the number of global requests from the peer that can wait for an answer.</summary>
+	/// <value>64 by default.</value>
+	public int MaximumPendingGlobalRequests { get; set; } = 64;
+
+	/// <summary>Gets or sets the data a connection holds that its application has not read, over all channels.</summary>
+	/// <value>In bytes; 16 MiB by default. Unread data and unused window together stay within it.</value>
+	public long MaximumBufferedBytes { get; set; } = 16 * 1024 * 1024;
+
+	/// <summary>Gets or sets the window to grant on a channel when its options give none.</summary>
+	/// <value>In bytes; 1 MiB by default.</value>
+	public uint DefaultWindowSize { get; set; } = 1024 * 1024;
+
+	/// <summary>Gets or sets the largest data packet to accept on a channel when its options give none.</summary>
+	/// <value>In bytes; 32 KiB by default.</value>
+	public uint DefaultMaximumChannelPacketSize { get; set; } = 32 * 1024;
+
+	/// <summary>Gets or sets the number of remote forwarding listeners a server holds for the connection.</summary>
+	/// <value>16 by default.</value>
+	public int MaximumForwardingListeners { get; set; } = 16;
+
+	/// <summary>Gets or sets the number of failed authentication attempts.</summary>
+	/// <value>20 by default.</value>
+	public int MaximumAuthenticationAttempts { get; set; } = 20;
+
+	/// <summary>Gets or sets the number of public key queries, which carry no signature.</summary>
+	/// <value>20 by default.</value>
+	public int MaximumPublicKeyQueries { get; set; } = 20;
+
+	/// <summary>Gets or sets the number of re-exchanges a peer can start back to back in any 60 seconds.</summary>
+	/// <value>10 by default. A re-exchange after less than 1 MiB of data counts as back to back.</value>
+	public int MaximumPeerReExchangesPerMinute { get; set; } = 10;
+
+	/// <summary>Gets or sets the data after which the keys are exchanged again.</summary>
+	/// <value>In bytes; 1 GiB by default. A cipher can require an exchange sooner.</value>
+	public long ReExchangeDataLimit { get; set; } = 1024L * 1024 * 1024;
+
+	/// <summary>Gets or sets the time after which the keys are exchanged again.</summary>
+	/// <value>One hour by default.</value>
+	public TimeSpan ReExchangeInterval { get; set; } = TimeSpan.FromHours(1);
+
+	/// <summary>Gets or sets the time the first key exchange may take from the start of the connection.</summary>
+	/// <value>30 seconds by default.</value>
+	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets the time a server gives a client to authenticate.</summary>
+	/// <value>10 minutes by default.</value>
+	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(10);
+
+	/// <summary>Gets or sets the time to wait for the connection to a forwarding destination.</summary>
+	/// <value>30 seconds by default.</value>
+	public TimeSpan ForwardingConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets the time without activity after which a connection ends.</summary>
+	/// <value><see langword="null"/>, the default, for no limit. Keepalives are not activity.</value>
+	public TimeSpan? ConnectionIdleTimeout { get; set; }
+
+	/// <summary>Gets or sets the time without activity after which a channel ends.</summary>
+	/// <value><see langword="null"/>, the default, for no limit.</value>
+	public TimeSpan? ChannelIdleTimeout { get; set; }
+}
