@@ -9,12 +9,15 @@ using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 
 using GoldBull.NetTiller.Protocol.RestConf.Loopback;
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -52,6 +55,8 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 
 	private readonly ConcurrentQueue<string[]> _headers = new();
 
+	private readonly ConcurrentQueue<string> _protocols = new();
+
 	private readonly X509Certificate2? _made;
 
 	private readonly RestConfKestrelApp _app;
@@ -85,6 +90,9 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 		get => _app.Respond;
 		set => _app.Respond = value;
 	}
+
+	/// <summary>The protocol that ALPN settled on for each TLS connection; empty for a client that offered none.</summary>
+	public IReadOnlyList<string> NegotiatedProtocols => [.. _protocols];
 
 	/// <summary>The names of the headers of each request that reached the service.</summary>
 	public IReadOnlyList<string[]> RequestHeaders => [.. _headers];
@@ -151,6 +159,12 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 					https.SslProtocols = options.Protocols;
 					https.ClientCertificateMode = options.RequireClientCertificate ? ClientCertificateMode.RequireCertificate : ClientCertificateMode.NoCertificate;
 					https.ClientCertificateValidation = static (_, _, _) => true;
+				});
+				_ = listen.Use(next => connection =>
+				{
+					ReadOnlyMemory<byte> protocol = connection.Features.Get<ITlsApplicationProtocolFeature>()?.ApplicationProtocol ?? default;
+					_protocols.Enqueue(Encoding.ASCII.GetString(protocol.Span));
+					return next(connection);
 				});
 			}
 		}));

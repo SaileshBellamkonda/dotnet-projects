@@ -97,6 +97,12 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 				// The verdict travels in the failure of the handshake that it ended, so that no other request, before or beside it, can take it for its own.
 				return trusted ? true : throw new DeviceHostKeyException(UNTRUSTED);
 			};
+
+			// Not with a proxy: the callback then connects to the proxy, and the handler has more to say on that stream. A test brings a way to connect of its own.
+			if (!options.AllowHttp2 && !sockets.UseProxy)
+			{
+				sockets.ConnectCallback ??= (context, token) => RestConfHttp11Connector.OpenAsync(context, sockets.SslOptions, token);
+			}
 		}
 
 		// The deadline of a request is the only time limit: it covers the body too.
@@ -203,7 +209,8 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 			return new DeviceReadTimeoutException(TIMED_OUT);
 		}
 
-		if (failure is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } && IsTrustRejection(failure))
+		// The handler names the failure of its own handshake a secure connection error, and that of ours a connection error.
+		if (failure is HttpRequestException && IsTrustRejection(failure))
 		{
 			return new DeviceHostKeyException(UNTRUSTED) { DeviceStateImpact = DeviceStateImpact.None };
 		}

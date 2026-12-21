@@ -110,7 +110,7 @@ reported at once, with the name of the option and never its value.
 | `RequestTimeout` | 30 seconds | More than zero and at most one hour. The one time limit of a request; it covers reading the body. |
 | `MaxResponseBytes` | 8 MiB (8,388,608) | 1 to 64 MiB (67,108,864). An answer over it fails the call; see [section 19.5](#195-the-requests). |
 | `PreferredEncoding` | `Json` | `Json` or `Xml`: the encoding of a request that names none (and the one that `Accept` lists first). |
-| `UseProxy` | `false` | `true` uses the proxy of the system. Only HTTPS is sent, so the proxy tunnels with CONNECT and sees the host and port, never the `Authorization` header. TLS stays end to end, so the trust checks of [section 19.3](#193-tls-trust-modes-and-pins) still apply. |
+| `UseProxy` | `false` | `true` uses the proxy of the system. Only HTTPS is sent, so the proxy tunnels with CONNECT and sees the host and port, never the `Authorization` header. TLS stays end to end, so the trust checks of [section 19.3](#193-tls-trust-modes-and-pins) still apply, but on HTTP/1.1 the client then offers no ALPN, so a server that requires it closes the connection. |
 | `AllowHttp2` | `false` | `false` speaks HTTP/1.1 only. `true` asks for HTTP/2, and a device that offers only HTTP/1.1 is still reached. |
 | `AuthenticationMode` | `Auto` | `Auto`, `Certificate`, `Bearer` or `Basic`; see [section 19.4](#194-authentication). |
 | `ReadOnlyOperations` | empty | Names of the form `module:operation` that a caller may declare read-only; see [section 19.5](#195-the-requests). |
