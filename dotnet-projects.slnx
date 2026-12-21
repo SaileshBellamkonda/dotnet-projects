@@ -191,6 +191,18 @@
     <Project Path="src/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.csproj" />
     <Project Path="src/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.csproj" />
   </Folder>
+  <Folder Name="/src/ssh/">
+    <Project Path="src/ssh/Abstractions/Ssh.Abstractions.csproj" />
+    <Project Path="src/ssh/Protocol/Ssh.Protocol.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Client/">
+    <Project Path="src/ssh/Client/Ssh.Client.csproj" />
+    <Project Path="src/ssh/Client/Abstractions/Ssh.Client.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Server/">
+    <Project Path="src/ssh/Server/Ssh.Server.csproj" />
+    <Project Path="src/ssh/Server/Abstractions/Ssh.Server.Abstractions.csproj" />
+  </Folder>
   <Folder Name="/benchmark/" />
   <Folder Name="/benchmark/nettiller/">
     <Project Path="benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj" />
