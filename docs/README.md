@@ -174,6 +174,27 @@ The numbered cases the SSH tests are written from.
 | [SFTP versions 4 to 6](dev/ssh/test-cases/sftp-v4-v6-00001.md) | What the later versions add |
 | [SFTP extensions](dev/ssh/test-cases/sftp-extensions-00001.md) | Copy, space and limit extensions |
 | [SFTP server and client](dev/ssh/test-cases/sftp-server-00001.md) | Confinement, quotas, resume and bulk transfer |
+| [Agent protocol](dev/ssh/test-cases/agent-00001.md) | Messages, constraints, lock |
+| [Agent forwarding](dev/ssh/test-cases/agent-00002.md) | Endpoint, client, forwarding |
+| [GSS-API](dev/ssh/test-cases/gssapi-00001.md) | Authentication and key exchange |
+| [X.509](dev/ssh/test-cases/x509-00001.md) | Certificate keys and chains |
+| [Public key subsystem](dev/ssh/test-cases/publickey-subsystem-00001.md) | Key management operations |
+| [Signers](dev/ssh/test-cases/signers-00001.md) | Certificate store and PKCS#11 signing |
+| [Audit](dev/ssh/test-cases/audit-00001.md) | Events, chain, syslog, telemetry |
+| [Recording](dev/ssh/test-cases/recording-00001.md) | Session recording |
+| [Policy](dev/ssh/test-cases/policy-00001.md) | Access policy and approval |
+| [Defences](dev/ssh/test-cases/defence-00001.md) | Rate limits, lockout, address lists |
+| [Administration](dev/ssh/test-cases/admin-00001.md) | List, watch, end, reload, drain |
+| [Automation](dev/ssh/test-cases/automation-00001.md) | Prompt automation and control sequences |
+| [Broker](dev/ssh/test-cases/broker-00001.md) | Shared connection between processes |
+| [Resume](dev/ssh/test-cases/resume-00001.md) | Session resume |
+| [Certificates](dev/ssh/test-cases/certificates-00001.md) | User and host certificates |
+| [Signature files](dev/ssh/test-cases/sshsig-00001.md) | SSHSIG sign and verify |
+| [Host key rotation](dev/ssh/test-cases/rotation-00001.md) | Advertisement and proof |
+| [Draft extensions](dev/ssh/test-cases/draft-extensions-00001.md) | Server preference, pre-authentication, CNSA 2.0 |
+| [Post-quantum](dev/ssh/test-cases/post-quantum-00001.md) | ML-DSA, composite, ML-KEM, KEM authentication |
+| [Testing kit](dev/ssh/test-cases/testing-kit-00001.md) | In-memory transport and fake peers |
+| [Command-line tools](dev/ssh/test-cases/cli-00001.md) | Key generation, SFTP, server host |
 
 ## AI assistant instructions
 
