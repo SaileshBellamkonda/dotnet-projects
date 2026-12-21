@@ -82,8 +82,8 @@ with the .NET `ZLibStream`. Size bounds are in [the limits cases](limits-00001.m
   1950 section 2.2; AUT-G17 (RFC 4252 section 6, RFC 4253 section 11.4)
 - Preconditions: `zlib@openssh.com` negotiated, authentication not done.
 - Input: A client that sends a compressed packet.
-- Expected: The server does not inflate it. Read as it stands, its first byte, the zlib header `78`, is message 120,
-  which is not allowed before authentication, so the server disconnects with PROTOCOL_ERROR.
+- Expected: The server does not inflate it. It reads the first byte, the zlib header `78`, as message number 120,
+  which is not allowed before authentication, and disconnects with PROTOCOL_ERROR.
 
 ## TC-COMPRESSION-012 Client waits for the reply
 
@@ -167,8 +167,9 @@ with the .NET `ZLibStream`. Size bounds are in [the limits cases](limits-00001.m
 
 ## TC-COMPRESSION-023 No rekey while waiting for the trigger
 
-- Clause: TRN-110 (RFC 8308 section 3.2.1)
+- Clause: TRN-110 (RFC 8308 section 3.2.1); TRN-G45 (RFC 8308 section 3.2.1)
 - Preconditions: The extension signalled, and rekey thresholds small.
 - Input: Traffic past the threshold before the trigger message, and the same when the extension is not agreed.
-- Expected: In the first run no re-exchange starts until the trigger message. In the second, with the extension not
-  agreed, none starts until success.
+- Expected: In the first run neither side starts a re-exchange before it has sent its trigger message,
+  USERAUTH_SUCCESS for the server and NEWCOMPRESS for the client. In the second, with the extension not agreed, none
+  starts until success.

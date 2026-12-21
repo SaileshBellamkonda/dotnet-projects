@@ -30,17 +30,18 @@ The binary packet, service, message and extension negotiation cases are in
 
 ## TC-TRANSPORT-004 String length beyond the data
 
-- Clause: TRN-3 (RFC 4251 section 5); TRN-29 (RFC 4253 section 6.1)
+- Clause: TRN-3 (RFC 4251 section 5); TRN-29 (RFC 4253 section 6.1); TRN-G43 (RFC 4251 section 5, RFC 4253 section
+  11.1)
 - Preconditions: A decoder over a payload of 8 bytes.
 - Input: A length of `0xffffffff` followed by 4 bytes, and a length of 5 followed by 4 bytes.
-- Expected: A protocol error for both. No buffer of the declared size is allocated.
+- Expected: Both are rejected with PROTOCOL_ERROR. No buffer of the declared size is allocated.
 
 ## TC-TRANSPORT-005 Names are US-ASCII, text is UTF-8
 
-- Clause: TRN-4 (RFC 4251 sections 4.5 and 5)
+- Clause: TRN-4 (RFC 4251 sections 4.5 and 5); TRN-G43 (RFC 4251 section 5, RFC 4253 section 11.1)
 - Preconditions: None.
 - Input: A description with multi-byte characters; a method name with a byte above `7f`.
-- Expected: The description reads back unchanged. The name is rejected as a protocol error.
+- Expected: The description reads back unchanged. The name is rejected with PROTOCOL_ERROR.
 
 ## TC-TRANSPORT-006 Positive mpint encoding
 
@@ -58,10 +59,11 @@ The binary packet, service, message and extension negotiation cases are in
 
 ## TC-TRANSPORT-008 Zero and redundant mpint bytes
 
-- Clause: TRN-7 (RFC 4251 section 5); TRN-G27 (RFC 4251 section 5)
+- Clause: TRN-7 (RFC 4251 section 5); TRN-G27 (RFC 4251 section 5); TRN-G43 (RFC 4251 section 5, RFC 4253 section
+  11.1)
 - Preconditions: None.
 - Input: Writing 0; reading `00 00 00 02 00 01` and `00 00 00 02 ff ff`.
-- Expected: Zero is the empty string. The two redundant encodings are rejected as malformed.
+- Expected: Zero is the empty string. The two redundant encodings are rejected with PROTOCOL_ERROR.
 
 ## TC-TRANSPORT-009 Name-list encoding
 
@@ -185,7 +187,7 @@ The binary packet, service, message and extension negotiation cases are in
 - Clause: TRN-15 (RFC 4253 section 4.2); TRN-G41 (RFC 4253 sections 5 and 11.1)
 - Preconditions: None.
 - Input: `SSH-1.5-peer`, `SSH-3.0-peer` and `SSH-2-peer`, each ending CR LF.
-- Expected: The connection ends in all three runs, with PROTOCOL_VERSION_NOT_SUPPORTED for the first two.
+- Expected: The connection ends with PROTOCOL_VERSION_NOT_SUPPORTED in all three runs.
 
 ## TC-TRANSPORT-026 Lines before the identification
 

@@ -67,11 +67,12 @@ resolver. "Refused" means the client disconnects with HOST_KEY_NOT_VERIFIABLE an
 
 ## TC-HOSTKEY-009 Verifier fails closed
 
-- Clause: TRN-83 (RFC 4251 section 4.1)
-- Preconditions: A verifier that throws, one that is cancelled and one that never returns.
+- Clause: TRN-83 (RFC 4251 section 4.1); TRN-G37 (RFC 4253 section 7)
+- Preconditions: A verifier that throws, one that is cancelled and one that never returns; a controlled clock.
 - Input: A connection each.
 - Expected: The verifier that throws and the cancelled one give a refused connection. With the one that never
-  returns the connect times out. No path accepts the key.
+  returns, the client disconnects with KEY_EXCHANGE_FAILED when the 30 second handshake timeout passes. No path
+  accepts the key.
 
 ## TC-HOSTKEY-010 Verifier is replaceable
 
@@ -110,10 +111,11 @@ resolver. "Refused" means the client disconnects with HOST_KEY_NOT_VERIFIABLE an
 
 ## TC-HOSTKEY-015 Signature name must match
 
-- Clause: ALG-29 (RFC 8332 section 3.2); ALG-30 (RFC 8332 section 3.1)
+- Clause: ALG-29 (RFC 8332 section 3.2); ALG-30 (RFC 8332 section 3.1); TRN-G31 (RFC 5656 section 4, RFC 4253
+  section 11.1)
 - Preconditions: `rsa-sha2-512` negotiated.
 - Input: A signature named `rsa-sha2-256`, then `ssh-rsa`, both otherwise valid.
-- Expected: Rejected, and the connection ends.
+- Expected: The connection ends with KEY_EXCHANGE_FAILED.
 
 ## TC-HOSTKEY-016 A different host key in a re-exchange
 
@@ -162,11 +164,12 @@ resolver. "Refused" means the client disconnects with HOST_KEY_NOT_VERIFIABLE an
 
 ## TC-HOSTKEY-022 Malformed ECDSA signatures
 
-- Clause: ALG-33 (RFC 5656 section 3.1.1); ALG-9 (RFC 5656 section 4)
+- Clause: ALG-33 (RFC 5656 section 3.1.1); ALG-9 (RFC 5656 section 4); TRN-G31 (RFC 5656 section 4, RFC 4253 section
+  11.1)
 - Preconditions: A valid key.
 - Input: r or s equal to zero, at or above the order, negative, with trailing bytes, and a blob whose curve id does
   not match its name.
-- Expected: Each is rejected; no unhandled exception.
+- Expected: Each ends the connection with KEY_EXCHANGE_FAILED; no unhandled exception.
 
 ## TC-HOSTKEY-023 RSA size bounds
 

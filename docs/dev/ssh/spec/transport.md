@@ -361,8 +361,11 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | TRN-G38 | RFC 4253 sections 8 and 11.1 | No reason code is named for a host key blob of the wrong type, or a malformed one. | KEY_EXCHANGE_FAILED. |
 | TRN-G39 | RFC 4432 section 4, RFC 4253 section 11.1 | No reason code is named for an unusable RSA transient key. | KEY_EXCHANGE_FAILED. |
 | TRN-G40 | RFC 4253 sections 7 and 11.1 | The specification names no code for a plugged-in key exchange method that aborts or throws. | The method's code when it gives one, otherwise KEY_EXCHANGE_FAILED. |
-| TRN-G41 | RFC 4253 sections 5 and 11.1 | No reason code is named for a peer that offers version 1.5 or 3.0; TRN-G3 covers 1.99. | PROTOCOL_VERSION_NOT_SUPPORTED. |
+| TRN-G41 | RFC 4253 sections 5 and 11.1 | No reason code is named for a peer that offers a version other than 2.0, such as 1.5 or 3.0; TRN-G3 covers 1.99. | PROTOCOL_VERSION_NOT_SUPPORTED. |
 | TRN-G42 | RFC 4253 section 9 | No specification limits how many completed re-exchanges a peer may start back to back. | A configurable rate limit (GoldBull design), because each exchange costs CPU: at most 10 peer-started back-to-back re-exchanges (less than 1 MiB of data since the previous one) in any 60 seconds by default; the next one disconnects with KEY_EXCHANGE_FAILED. The data condition spares a fast peer that rekeys by volume. |
+| TRN-G43 | RFC 4251 section 5, RFC 4253 section 11.1 | No reason code is named for a message whose fields cannot be decoded. | PROTOCOL_ERROR. TRN-G6 covers the packet framing, not the message fields. |
+| TRN-G44 | RFC 8308 section 3.1 | A server may ignore a `server-sig-algs` from a client, or disconnect. | Ignore it. |
+| TRN-G45 | RFC 8308 section 3.2.1 | TRN-110 does not name the trigger message of each side. | The server's is USERAUTH_SUCCESS and the client's is NEWCOMPRESS, each when it has sent it (TRN-107). |
 
 RFC 4253 marks `ssh-dss`, SHA-1 key exchange, `3des-cbc` and `hmac-sha1` as required or recommended. That conflict
 with current practice is settled in the algorithm requirements.

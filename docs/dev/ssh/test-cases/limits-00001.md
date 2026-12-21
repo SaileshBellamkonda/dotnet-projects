@@ -40,10 +40,10 @@ The line count and line length caps before the identification are in
 
 ## TC-LIMITS-004 Raised packet maximum
 
-- Clause: TRN-G5 (RFC 4253 section 6.1)
-- Preconditions: A maximum of 1 MiB.
-- Input: A packet of 512 KiB.
-- Expected: Accepted.
+- Clause: TRN-G5 (RFC 4253 section 6.1); TRN-G29 (RFC 4253 section 6.1)
+- Preconditions: A maximum of 1 MiB, before keys are on.
+- Input: Packets of 512 KiB, of 1 MiB and of 1 MiB plus 8 bytes.
+- Expected: The first two are accepted. The third gets a disconnect with PROTOCOL_ERROR.
 
 ## TC-LIMITS-005 Uncompressed payload
 
@@ -79,8 +79,9 @@ The line count and line length caps before the identification are in
 - Clause: TRN-90 (RFC 4251 section 9.3.5); OPS-42 (GoldBull design); TRN-G34 (RFC 4251 section 9.3.5)
 - Preconditions: A server with the cap of unauthenticated connections set to 3.
 - Input: Two, three and four connections that never authenticate.
-- Expected: Three are accepted. The fourth gets a disconnect with TOO_MANY_CONNECTIONS before any key exchange
-  work, and a slot frees when one of the three authenticates or ends.
+- Expected: All of two and all of three connections are accepted. Of four, three are accepted and the fourth gets a
+  disconnect with TOO_MANY_CONNECTIONS before any key exchange work; a slot frees when one of the three
+  authenticates or ends.
 
 ## TC-LIMITS-010 Authentication time limit
 
@@ -183,8 +184,8 @@ The line count and line length caps before the identification are in
 - Clause: TRN-G42 (RFC 4253 section 9); GoldBull design: the numbers and the reason code
 - Preconditions: The default of 10 peer-started re-exchanges in any 60 seconds that are back to back, meaning less
   than 1 MiB of data since the previous exchange, and a fake clock.
-- Input: 9, 10 and 11 such re-exchanges within 60 seconds; 20 spread so that no 60 seconds hold more than 10; 20 with
-  2 MiB of data before each; and our own rekeys mixed in.
-- Expected: The first 10 complete. The 11th KEXINIT gives a disconnect with KEY_EXCHANGE_FAILED. Spaced ones, ones
-  after enough data and our own are not counted against the limit, and the number, window and data threshold can be
-  configured.
+- Input: With the default, 9, 10 and 11 such re-exchanges within 60 seconds; 20 spread so that no 60 seconds hold
+  more than 10; 20 with 2 MiB of data before each; and our own rekeys mixed in. Then a limit of 3 with 3 and 4 of
+  them, and a limit of 100 with 100 and 101.
+- Expected: Up to the limit they complete and the next KEXINIT gives a disconnect with KEY_EXCHANGE_FAILED: the
+  11th, the 4th and the 101st. Spaced ones, ones after enough data and our own are not counted.

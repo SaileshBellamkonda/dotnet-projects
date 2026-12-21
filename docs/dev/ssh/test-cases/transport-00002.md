@@ -33,9 +33,8 @@ identification cases are in [the first transport page](transport-00001.md).
 
 - Clause: TRN-25 (RFC 4253 section 6); TRN-G6 (RFC 4253 section 6)
 - Preconditions: A valid length and alignment. Run before keys are on, and again under AES-CTR with `hmac-sha2-256`.
-- Input: A packet with `padding_length` 3, and one with 0.
-- Expected: Before keys are on, a disconnect with PROTOCOL_ERROR. Under encryption, where the peer's MAC or tag is
-  valid, a disconnect with MAC_ERROR.
+- Input: A packet with `padding_length` 3, and one with 0. Under encryption each packet carries a valid MAC or tag.
+- Expected: Before keys are on, a disconnect with PROTOCOL_ERROR. Under encryption, a disconnect with MAC_ERROR.
 
 ## TC-TRANSPORT-038 Misaligned packet
 
@@ -57,17 +56,16 @@ identification cases are in [the first transport page](transport-00001.md).
 
 - Clause: TRN-G6 (RFC 4253 section 6); TRN-G9 (RFC 4253 section 6.4, RFC 4251 section 9.3.3)
 - Preconditions: A valid length of 12. Run before keys are on, and again under AES-CTR with `hmac-sha2-256`.
-- Input: `padding_length` 12 and 255.
-- Expected: Before keys are on, a disconnect with PROTOCOL_ERROR. Under encryption, where the peer's MAC or tag is
-  valid, a disconnect with MAC_ERROR.
+- Input: `padding_length` 12 and 255. Under encryption each packet carries a valid MAC or tag.
+- Expected: Before keys are on, a disconnect with PROTOCOL_ERROR. Under encryption, a disconnect with MAC_ERROR.
 
 ## TC-TRANSPORT-041 Empty payload
 
 - Clause: TRN-G7 (RFC 4253 section 6); TRN-G6 (RFC 4253 section 6)
 - Preconditions: Run before keys are on, and again under AES-CTR with `hmac-sha2-256`.
-- Input: A packet whose padding fills everything after `padding_length`.
-- Expected: Before keys are on, a disconnect with PROTOCOL_ERROR. Under encryption, where the peer's MAC or tag is
-  valid, a disconnect with MAC_ERROR.
+- Input: A packet whose padding fills everything after `padding_length`. Under encryption each packet carries a
+  valid MAC or tag.
+- Expected: Before keys are on, a disconnect with PROTOCOL_ERROR. Under encryption, a disconnect with MAC_ERROR.
 
 ## TC-TRANSPORT-042 Truncated packet
 
@@ -176,10 +174,11 @@ identification cases are in [the first transport page](transport-00001.md).
 
 ## TC-TRANSPORT-056 Truncated DISCONNECT
 
-- Clause: RFC 4253 section 11.1; TRN-G6 (RFC 4253 section 6)
+- Clause: RFC 4253 section 11.1; TRN-78 (RFC 4253 section 11.1)
 - Preconditions: None.
 - Input: A DISCONNECT that stops inside its description.
-- Expected: The connection ends with a protocol error and no exception escapes.
+- Expected: The connection ends, nothing more is sent, the caller sees a disconnect with no description and no
+  exception escapes.
 
 ## TC-TRANSPORT-057 IGNORE at any time
 
@@ -305,7 +304,7 @@ identification cases are in [the first transport page](transport-00001.md).
 
 ## TC-TRANSPORT-074 A client's server-sig-algs
 
-- Clause: RFC 8308 section 3.1; GoldBull design: ignoring the extension, where the source also allows a disconnect
+- Clause: TRN-G44 (RFC 8308 section 3.1)
 - Preconditions: Our server.
 - Input: A client EXT_INFO that holds `server-sig-algs`.
 - Expected: Ignored. Our server does not disconnect.

@@ -340,3 +340,4 @@ host key it needs; and abort with a reason code.
 | ALG-G15 | RFC 5656 section 2 and 6.2 | Example names an ECDH method `ecdsa-sha2-nistp256`. | Editorial; ECDH names are `ecdh-sha2-*` (section 6.3). |
 | ALG-G16 | draft-miller-sshm-aes-gcm-01 section 2 | "Selected as the highest preference" may mean the negotiated cipher or the first entry of both lists. | The cipher negotiated for that direction, however it was ranked. |
 | ALG-G17 | RFC 9212 section 5, ALG-G1 | ALG-58 names two finite-field methods that .NET 10 cannot provide. | Under the profile the libraries offer `ecdh-sha2-nistp384` only; the two group methods are accepted when a consumer plugs them in. |
+| ALG-G18 | RFC 10042 sections 2.3 and 2.4 | ALG-17 does not name the hash of each hybrid method. | SHA-256 over a 32 byte K_CL for `mlkem768nistp256-sha256`; SHA-384 over a 48 byte K_CL for `mlkem1024nistp384-sha384`. |

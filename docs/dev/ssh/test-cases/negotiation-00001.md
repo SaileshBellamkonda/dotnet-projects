@@ -118,8 +118,9 @@ that sends a KEXINIT built by the test, and a "disconnect with X" expects SSH_MS
 
 - Clause: TRN-50, TRN-51 (RFC 4253 section 7)
 - Preconditions: Both sides prefer the same method and host key algorithm.
-- Input: The client sends the flag and its first exchange packet.
-- Expected: The server treats that packet as the first exchange message; it is not sent twice.
+- Input: The client sends KEXINIT with `first_kex_packet_follows` and then its first exchange message.
+- Expected: The server answers that message as the first of the exchange. The client sends no second copy of it; its
+  next packet is NEWKEYS.
 
 ## TC-NEG-017 Wrong guess by method
 

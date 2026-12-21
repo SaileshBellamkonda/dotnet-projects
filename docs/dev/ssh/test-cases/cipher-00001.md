@@ -236,10 +236,11 @@ are loaded from data files in the test project. The CNSA profile is RFC 9212.
 - Clause: ALG-58, ALG-66 (RFC 9212 section 5); ALG-G1 (RFC 9142 sections 3.2.2 and 4); ALG-G17 (RFC 9212 section 5);
   TRN-G30 (RFC 4253 sections 7.1 and 11.1)
 - Preconditions: The CNSA profile on.
-- Input: Our lists; a peer offering `ecdh-sha2-nistp256`, `diffie-hellman-group14-sha256` and hybrids only; and a
-  plugged-in `diffie-hellman-group16-sha512`.
-- Expected: Of the three methods the profile allows, we offer only `ecdh-sha2-nistp384`, since finite-field groups
-  are not available. That peer ends in KEY_EXCHANGE_FAILED. The plugged-in group method is accepted by the profile.
+- Input: Our lists. Run 1: a peer offering `ecdh-sha2-nistp256`, `diffie-hellman-group14-sha256` and hybrids only.
+  Run 2: a plugged-in `diffie-hellman-group16-sha512` is added on our side and the peer offers only that.
+- Expected: Of the three methods the profile allows, we offer only `ecdh-sha2-nistp384` without a plug-in, since
+  finite-field groups are not available. Run 1 ends in KEY_EXCHANGE_FAILED. In run 2 the profile keeps the
+  plugged-in method and it is negotiated.
 
 ## TC-CIPHER-031 CNSA host and user keys
 

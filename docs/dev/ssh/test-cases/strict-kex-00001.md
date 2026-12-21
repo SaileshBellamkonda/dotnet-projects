@@ -124,7 +124,8 @@ with PROTOCOL_ERROR.
 
 - Clause: TRN-119 (draft-ietf-sshm-strict-kex-03 section 3.2)
 - Preconditions: Strict mode with ECDH.
-- Input: A second KEX_ECDH_INIT, a second reply, a second NEWKEYS or a second KEXINIT, one per run.
+- Input: During one exchange, a second KEX_ECDH_INIT, a second reply, a second KEXINIT or a NEWKEYS sent twice in a
+  row, one per run.
 - Expected: End the connection.
 
 ## TC-STRICTKEX-018 Reordered or reversed messages
@@ -139,9 +140,10 @@ with PROTOCOL_ERROR.
 - Clause: TRN-G23 (draft-ietf-sshm-strict-kex-03 section 3.2, RFC 4253 section 7.1); TRN-119
   (draft-ietf-sshm-strict-kex-03 section 3.2)
 - Preconditions: Strict mode, a wrong guess.
-- Input: The discarded packet, then the correct one.
-- Expected: The exchange completes, since the discarded packet is not counted. One more copy of the correct message
-  ends the connection, because the method sends it once.
+- Input: Run 1: the discarded packet, then the correct one. Run 2: the same followed by one more copy of the correct
+  message.
+- Expected: Run 1 completes, since the discarded packet is not counted. Run 2 ends the connection, because the
+  method sends that message once.
 
 ## TC-STRICTKEX-020 Reason code
 
