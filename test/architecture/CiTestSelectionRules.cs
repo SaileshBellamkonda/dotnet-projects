@@ -58,6 +58,16 @@ internal static partial class CiTestSelectionRules
 	];
 
 	/// <summary>
+	/// The option that leaves out the cases that have a test but no implementation yet.
+	/// </summary>
+	public const string PENDING_EXCLUSION = "--filter-not-trait Category=Pending";
+
+	/// <summary>
+	/// The folder of the SSH test projects, whose test steps must hold <see cref="PENDING_EXCLUSION"/>.
+	/// </summary>
+	public const string SSH_TEST_FOLDER = "test/ssh/";
+
+	/// <summary>
 	/// The end of the <c>uses:</c> value of the test action.
 	/// </summary>
 	public const string TEST_ACTION = "actions/dotnet-test";
@@ -224,6 +234,23 @@ internal static partial class CiTestSelectionRules
 	}
 
 	/// <summary>
+	/// Judges the test steps of the SSH test projects: each must leave out the pending cases.
+	/// </summary>
+	/// <param name="workflow">The text of the workflow file.</param>
+	/// <returns>One message per step without <see cref="PENDING_EXCLUSION"/>, each starting with the name of the job; empty when every SSH step has it.</returns>
+	public static List<string> FindPendingViolations(string workflow)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+
+		return
+		[
+			.. ReadSteps(workflow)
+				.Where(static step => step.Project is { } project && project.StartsWith(SSH_TEST_FOLDER, StringComparison.Ordinal) && !ExcludesPending(step.Options))
+				.Select(static step => $"{step.Job}: {Describe(step)} of {step.Project} does not leave out the cases that are not implemented yet; add {PENDING_EXCLUSION}"),
+		];
+	}
+
+	/// <summary>
 	/// Compares <see cref="LabTestProjects"/> with the sources: every test project that has a class with the trait attribute for the category <c>ContainerLab</c> must be listed, and every listed project must have one.
 	/// The attribute is looked for in the syntax tree, so the same text in a comment or a string does not count.
 	/// </summary>
@@ -287,6 +314,14 @@ internal static partial class CiTestSelectionRules
 			&& arguments[0].Expression is LiteralExpressionSyntax { Token.ValueText: "Category" }
 			&& arguments[1].Expression is LiteralExpressionSyntax { Token.ValueText: "ContainerLab" });
 	}
+
+	/// <summary>
+	/// Reports whether the options hold the two words of <see cref="PENDING_EXCLUSION"/> next to each other.
+	/// </summary>
+	/// <param name="options">The filter options, or <see langword="null"/>.</param>
+	/// <returns><see langword="true"/> when they do; a quoted value does not count, because the test action passes the quotes to the runner.</returns>
+	private static bool ExcludesPending(string? options) =>
+		$" {string.Join(' ', (options ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))} ".Contains($" {PENDING_EXCLUSION} ", StringComparison.Ordinal);
 
 	/// <summary>
 	/// Describes a step for a message.

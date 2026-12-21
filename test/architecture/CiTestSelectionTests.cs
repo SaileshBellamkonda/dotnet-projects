@@ -13,7 +13,7 @@ namespace GoldBull.Architecture;
 /// The controls below feed filters, sample workflows and mutations of the real workflow to the same rule function, so a rule that stopped matching turns the suite red.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class CiTestSelectionTests
+public partial class CiTestSelectionTests
 {
 	private const string LAB_PROJECT = "test/lab/Lab.Tests.csproj";
 

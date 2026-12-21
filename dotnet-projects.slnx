@@ -424,6 +424,13 @@
     <Project Path="test/servicenow/Testing/ServiceNow.Testing.csproj" />
     <Project Path="test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/ssh/">
+    <Project Path="test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj" />
+    <Project Path="test/ssh/Protocol/Ssh.Protocol.Tests.csproj" />
+    <Project Path="test/ssh/Client/Ssh.Client.Tests.csproj" />
+    <Project Path="test/ssh/Server/Ssh.Server.Tests.csproj" />
+    <Project Path="test/ssh/TestKit/Ssh.TestKit.csproj" />
+  </Folder>
   <Folder Name="/test/workflow/">
     <Project Path="test/workflow/Workflow.Tests.csproj" />
     <Project Path="test/workflow/Api/Workflow.Api.Tests.csproj" />

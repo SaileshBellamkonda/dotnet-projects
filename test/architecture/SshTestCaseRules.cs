@@ -41,7 +41,13 @@ internal static partial class SshTestCaseRules
 	/// The test files whose tests need no case: full repository paths, for example of the first test of a new test
 	/// project. Remove an entry when its file is replaced by tests of cases.
 	/// </summary>
-	public static readonly ImmutableArray<string> ScaffoldTestFiles = [];
+	public static readonly ImmutableArray<string> ScaffoldTestFiles =
+	[
+		"test/ssh/Abstractions/ScaffoldTests.cs",
+		"test/ssh/Protocol/ScaffoldTests.cs",
+		"test/ssh/Client/ScaffoldTests.cs",
+		"test/ssh/Server/ScaffoldTests.cs",
+	];
 
 	/// <summary>
 	/// Finds the faults of the documents, of the tests, and of the link between them.

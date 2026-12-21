@@ -20,10 +20,11 @@ namespace GoldBull.Architecture;
 /// drivers and NetTiller on the orchestration engines have their own jobs, and so do the browser tests of the WebAssembly host.
 /// </para>
 /// <para>
-/// The job that builds the other platforms (<c>build-other-os</c>) holds two test steps at most, for tests that behave
-/// differently on Windows: <c>WinNative.Tests</c> without a filter, and the path guard classes of <c>NetTiller.Core.Tests</c>.
-/// For a project of the Linux solution filter such a step comes on top of the step in the job of the product and does not
-/// replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
+/// The job that builds the other platforms (<c>build-other-os</c>) holds only the test steps that Windows needs:
+/// <c>WinNative.Tests</c> without a filter, the path guard classes of <c>NetTiller.Core.Tests</c>, and the SSH test projects
+/// without the pending cases, because that product is supported on Windows as well as on Linux. Each SSH test project of the
+/// Linux solution filter must have such a step. For a project of the Linux solution filter a step of this job comes on top of
+/// the step in the job of the product and does not replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
 /// The rule does not read the <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
 /// </para>
 /// </remarks>
@@ -64,6 +65,7 @@ internal static class CiJobRules
 		("test/opsrotaplus/", "test-opsrotaplus"),
 		("test/logmgmt/", "test-logmgmt"),
 		("test/servicenow/", "test-servicenow"),
+		(CiTestSelectionRules.SSH_TEST_FOLDER, "test-ssh"),
 		("test/nettiller/Drivers/", "test-nettiller-drivers"),
 		("test/nettiller/Workflow/", "test-nettiller-engines"),
 		("test/nettiller/DTFx/", "test-nettiller-engines"),
@@ -108,7 +110,8 @@ internal static class CiJobRules
 
 	/// <summary>
 	/// Judges the test steps of a workflow: each runs a project of the product of its job, the job of the other platforms holds
-	/// no step but the Windows ones, and each test project has a step in a job of its product.
+	/// no step but the Windows ones, each test project has a step in a job of its product, and each SSH test project also has one
+	/// in the job of the other platforms.
 	/// </summary>
 	/// <param name="workflow">The text of the workflow file.</param>
 	/// <param name="testProjects">The test projects of the Linux solution filter, as paths from the root of the repository.</param>
@@ -140,6 +143,12 @@ internal static class CiJobRules
 			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
 		violations.AddRange(testProjects.Where(project => !run.Contains(project)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
 
+		HashSet<string> runOnOtherPlatforms = steps.Where(static step => string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
+			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
+		violations.AddRange(testProjects
+			.Where(project => project.StartsWith(CiTestSelectionRules.SSH_TEST_FOLDER, StringComparison.Ordinal) && !runOnOtherPlatforms.Contains(project))
+			.Select(static project => $"{project}: no step of {OTHER_PLATFORMS_JOB} runs it; the SSH tests run on Windows too."));
+
 		return [.. violations.Distinct(StringComparer.Ordinal)];
 	}
 
@@ -166,11 +175,16 @@ internal static class CiJobRules
 	}
 
 	private static bool IsWindowsStep(WorkflowTestStep step)
-		=> !step.Direct && _windowsSteps.Any(allowed => string.Equals(step.Project, allowed.Project, StringComparison.Ordinal)
-			&& string.Equals(step.Options ?? string.Empty, allowed.Filter, StringComparison.Ordinal));
+		=> !step.Direct && (IsSshStep(step) || _windowsSteps.Any(allowed => string.Equals(step.Project, allowed.Project, StringComparison.Ordinal)
+			&& string.Equals(step.Options ?? string.Empty, allowed.Filter, StringComparison.Ordinal)));
+
+	private static bool IsSshStep(WorkflowTestStep step)
+		=> step.Project is { } project && project.StartsWith(CiTestSelectionRules.SSH_TEST_FOLDER, StringComparison.Ordinal)
+			&& string.Equals(step.Options, CiTestSelectionRules.PENDING_EXCLUSION, StringComparison.Ordinal);
 
 	private static string DescribeWindowsSteps()
-		=> string.Join(" and ", _windowsSteps.Select(static allowed => allowed.Project + (allowed.Filter.Length == 0 ? " without a filter" : $" with the filter '{allowed.Filter}'")));
+		=> string.Join(", ", _windowsSteps.Select(static allowed => allowed.Project + (allowed.Filter.Length == 0 ? " without a filter" : $" with the filter '{allowed.Filter}'")))
+			+ $" and the projects below {CiTestSelectionRules.SSH_TEST_FOLDER} with the filter '{CiTestSelectionRules.PENDING_EXCLUSION}'";
 
 	private static string Describe(IReadOnlyList<string> jobs)
 		=> jobs.Count == 0 ? "no job (its folder is not mapped to a product)" : string.Join(" or ", jobs);

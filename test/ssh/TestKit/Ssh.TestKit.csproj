@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Support code that the SSH test projects share; not a test project. -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

@@ -6,7 +6,7 @@ name: Build and publish
 # fanned-out leg would waste GitHub Actions minutes - macOS bills at 10x Linux, Windows at 2x - see
 # docs/dev/ci.md#ci-build-scope). build-other-os runs across the other OS/arch combinations to catch
 # platform-specific breakage early; only its windows-x64 leg also tests: it builds dotnet-projects.windows-ci.slnf and runs the Windows
-# tests. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
+# tests and the SSH tests. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
 # Release, with ContinuousIntegrationBuild=true (analyzer, code-style and documentation warnings are errors, see
 # Directory.Build.props), and uploads the build output and the published Workflow hosts as artifacts. The test jobs download the artifacts they need and run
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
@@ -95,7 +95,7 @@ jobs:
         run: ./scripts/pwsh/Get-ReleaseVersion.ps1 -Tag $env:RELEASE_TAG -ReleaseName $env:RELEASE_NAME -Prerelease $env:RELEASE_PRERELEASE
 
   # The other OS/arch combinations prove that the solution builds there; the ubuntu-x64 build below also feeds the tests.
-  # The windows-x64 leg builds the Windows CI solution filter and runs the tests that behave differently on Windows.
+  # The windows-x64 leg builds the Windows CI solution filter, runs the tests that behave differently on Windows and the SSH tests.
   build-other-os:
     name: .NET build (${{ matrix.name }})
     needs: validate-format
@@ -143,6 +143,39 @@ jobs:
           project: test/nettiller/Core/NetTiller.Core.Tests.csproj
           filter: --filter-class *LocalPathGuard*
           name: nettiller-core-pathguard-windows
+
+      # The SSH libraries are supported on Windows as well as Linux. Cases that are not implemented yet are left out.
+      - name: Ssh.Abstractions.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-abstractions-windows
+
+      - name: Ssh.Protocol.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Protocol/Ssh.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-protocol-windows
+
+      - name: Ssh.Client.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Client/Ssh.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-client-windows
+
+      - name: Ssh.Server.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Ssh.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-windows
 
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
@@ -323,6 +356,12 @@ jobs:
             test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
             test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
           )
+          ssh_projects=(
+            test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
+            test/ssh/Protocol/Ssh.Protocol.Tests.csproj
+            test/ssh/Client/Ssh.Client.Tests.csproj
+            test/ssh/Server/Ssh.Server.Tests.csproj
+          )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
             test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
@@ -415,6 +454,7 @@ jobs:
             test/nettiller/TestKit/NetTiller.TestKit.csproj
             test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
+            test/ssh/TestKit/Ssh.TestKit.csproj
           )
           standalone=test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj
           nettiller_workflow=test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj
@@ -422,7 +462,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${ssh_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -442,6 +482,7 @@ jobs:
           list build-opsrotaplus "${opsrotaplus_projects[@]}" "${test_libraries[@]}"
           list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
           list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
+          list build-ssh "${ssh_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -487,6 +528,11 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-servicenow
+
+      - name: Upload build output (SSH test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-ssh
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -1347,6 +1393,67 @@ jobs:
         with:
           name: coverage-servicenow
           path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/ssh. No project has a Docker test yet, so there is no Docker step. The windows-x64 leg of build-other-os runs
+  # the same projects.
+  test-ssh:
+    name: Test (SSH)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-ssh
+
+      - name: Ssh.Abstractions.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-abstractions
+
+      - name: Ssh.Protocol.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Protocol/Ssh.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-protocol
+
+      - name: Ssh.Client.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Client/Ssh.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-client
+
+      - name: Ssh.Server.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Ssh.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-ssh
+          path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
 
@@ -2705,6 +2812,7 @@ jobs:
       - test-opsrotaplus
       - test-logmgmt
       - test-servicenow
+      - test-ssh
       - test-nettiller
       - test-nettiller-drivers
       - test-nettiller-engines
