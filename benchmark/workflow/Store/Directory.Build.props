@@ -1,0 +1,11 @@
+<!--
+	Purpose: names the root namespace of the Workflow store benchmarks after the store namespace, as src/workflow/Store does.
+	Import Logic: imports the parent Directory.Build.props first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Workflow.Store</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>
