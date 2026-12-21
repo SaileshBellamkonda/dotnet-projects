@@ -52,6 +52,7 @@ them and which ones each use needs.
 - [16. Troubleshooting](16-troubleshooting.md)
 - [17. Design guarantees](17-design-guarantees.md)
 - [18. Satellite authoring](18-satellite-authoring.md)
+- [19. RESTCONF](19-restconf.md)
 
 ## NetTiller on Durable Task
 
