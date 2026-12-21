@@ -1,8 +1,8 @@
 # SSH libraries
 
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
-libraries written from published specifications. It is under development: the six projects under `src/ssh/` are empty and
-none is packable.
+libraries written from published specifications. It is under development: `src/ssh/` holds the first contracts only,
+nothing is implemented and no project is packable.
 
 | Project | Will hold | References |
 |---|---|---|
@@ -50,7 +50,7 @@ from `BouncyCastle.Cryptography`. The full table of algorithms and their status 
 
 ## Extension model
 
-This is future work; no contract or builder exists yet.
+This is future work; no builder or verb exists yet.
 
 The intent is to extend the libraries the way NetTiller is extended. A package adds a feature with a verb, an extension
 method on the client or server builder or on one of its scopes (algorithms, authentication, governance, observability,
