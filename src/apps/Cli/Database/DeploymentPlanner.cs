@@ -45,7 +45,7 @@ internal static class DeploymentPlanner
 
 		Selection selection = new(catalog, installed);
 		SortedDictionary<string, string> closed = schemas.Count == 0 ? selection.ClosedSchemas() : [];
-		foreach (ScriptDeclaration declaration in catalog.Scripts.Values)
+		foreach (ScriptDeclaration declaration in selection.Scripts)
 		{
 			string schema = declaration.Script.Schema;
 			if (schemas.Count == 0 ? !closed.ContainsKey(schema) : schemas.Contains(schema))
@@ -89,18 +89,58 @@ internal static class DeploymentPlanner
 		$"the schema '{schema}' is at version {installed}, above the last script {last} that this tool has; a newer version of the tool has deployed it.");
 
 	// The pending scripts that the plan holds.
-	private sealed class Selection(ScriptCatalog catalog, IReadOnlyDictionary<string, int> installed)
+	private sealed class Selection
 	{
 		private readonly SortedSet<string> _taken = new(StringComparer.Ordinal);
 
 		private readonly HashSet<string> _run = new(StringComparer.Ordinal);
+
+		private readonly ScriptCatalog _catalog;
+
+		private readonly IReadOnlyDictionary<string, int> _installed;
+
+		// The full-install script that creates each schema which the ordinary scripts can no longer add.
+		private readonly Dictionary<string, DatabaseScript> _full;
+
+		// The declarations as they apply to this database.
+		private readonly SortedDictionary<string, ScriptDeclaration> _scripts = new(StringComparer.Ordinal);
+
+		internal Selection(ScriptCatalog catalog, IReadOnlyDictionary<string, int> installed)
+		{
+			_catalog = catalog;
+			_installed = installed;
+			_full = FullScripts();
+
+			foreach ((string id, ScriptDeclaration declaration) in catalog.Scripts)
+			{
+				DatabaseScript script = declaration.Script;
+				if (script.Full ? _full.GetValueOrDefault(script.Schema) != script : Replaced(id) != id)
+				{
+					continue;
+				}
+
+				// A full script breaks what the scripts that it stands for break. A schema that a full script creates is not
+				// installed, so it has nothing to repair.
+				IEnumerable<string> repairs = script.Full
+					? catalog.Scripts.Values
+						.Where(other => !other.Script.Full && other.Script.Schema == script.Schema && other.Script.Number <= script.Number)
+						.SelectMany(static other => other.Repairs)
+					: declaration.Repairs;
+				_scripts.Add(id, new ScriptDeclaration(
+					script,
+					[.. declaration.Requires.Select(Replaced).Distinct()],
+					[.. repairs.Where(repair => Replaced(repair) == repair)]));
+			}
+		}
+
+		internal IEnumerable<ScriptDeclaration> Scripts => _scripts.Values;
 
 		// Adds a pending script and everything pending that it requires.
 		internal void Take(string id)
 		{
 			if (IsPending(id) && _taken.Add(id))
 			{
-				foreach (string needed in catalog.Scripts[id].Requires)
+				foreach (string needed in _scripts[id].Requires)
 				{
 					Take(needed);
 				}
@@ -128,10 +168,10 @@ internal static class DeploymentPlanner
 		// The repairs that are planned only because of a break, in a schema that was not selected.
 		internal FrozenSet<string> ForcedRepairs(HashSet<string> selected, IReadOnlyCollection<string> schemas)
 		{
-			HashSet<string> repairs = new(catalog.Scripts.Values.SelectMany(static declaration => declaration.Repairs), StringComparer.Ordinal);
+			HashSet<string> repairs = new(_scripts.Values.SelectMany(static declaration => declaration.Repairs), StringComparer.Ordinal);
 
 			return _taken
-				.Where(id => !selected.Contains(id) && repairs.Contains(id) && !schemas.Contains(catalog.Scripts[id].Script.Schema))
+				.Where(id => !selected.Contains(id) && repairs.Contains(id) && !schemas.Contains(_scripts[id].Script.Schema))
 				.ToFrozenSet(StringComparer.Ordinal);
 		}
 
@@ -154,7 +194,7 @@ internal static class DeploymentPlanner
 				foreach (ScriptDeclaration repair in _taken.ToArray().SelectMany(id => Repairs(id)).ToArray())
 				{
 					string schema = repair.Script.Schema;
-					if (Version(schema) > 0 || _taken.Any(id => catalog.Scripts[id].Script.Schema == schema))
+					if (Version(schema) > 0 || _taken.Any(id => _scripts[id].Script.Schema == schema))
 					{
 						Take(repair.Script.Id);
 					}
@@ -170,7 +210,7 @@ internal static class DeploymentPlanner
 			{
 				string schema = repair.Script.Schema;
 				string? late = _taken.FirstOrDefault(
-					id => catalog.Scripts[id].Script.Schema == schema && catalog.Scripts[id].Script.Number < repair.Script.Number);
+					id => _scripts[id].Script.Schema == schema && _scripts[id].Script.Number < repair.Script.Number);
 				if (late is not null)
 				{
 					return $"{late} had to run before {breaker.Script.Id}, which the database already has: {breaker.Script.Id} breaks the schema "
@@ -217,7 +257,7 @@ internal static class DeploymentPlanner
 			remaining.Remove(id);
 			_run.Add(id);
 
-			return catalog.Scripts[id].Script;
+			return _scripts[id].Script;
 		}
 
 		// Adds a script that has not run and everything that it still waits for.
@@ -234,14 +274,14 @@ internal static class DeploymentPlanner
 
 		private string Next(SortedSet<string> candidates)
 		{
-			List<ScriptDeclaration> ready = [.. candidates.Where(id => !Waiting(id).Any()).Select(id => catalog.Scripts[id])];
+			List<ScriptDeclaration> ready = [.. candidates.Where(id => !Waiting(id).Any()).Select(id => _scripts[id])];
 			if (ready.Count == 0)
 			{
 				throw new InvalidDataException($"The requirements of these scripts form a cycle: {string.Join(", ", candidates)}.");
 			}
 
 			ScriptDeclaration chosen = ready.Find(
-				candidate => !ready.Exists(other => other.Script.Schema != candidate.Script.Schema && catalog.DependsOn(other.Script.Schema, candidate.Script.Schema)))
+				candidate => !ready.Exists(other => other.Script.Schema != candidate.Script.Schema && _catalog.DependsOn(other.Script.Schema, candidate.Script.Schema)))
 				?? ready[0];
 
 			return chosen.Script.Id;
@@ -250,24 +290,57 @@ internal static class DeploymentPlanner
 		// The planned scripts that must run before this one and have not. A requirement that is not planned is installed.
 		private IEnumerable<string> Waiting(string id)
 		{
-			// The scripts of a broken schema below its repair run before the breaking script.
+			// The scripts of a broken schema below its first repair run before the breaking script. A full script can have
+			// several repairs of one schema, and what lies between them runs after it.
 			IEnumerable<string> before = Repairs(id)
 				.Where(repair => _taken.Contains(repair.Script.Id))
-				.SelectMany(static repair => Enumerable.Range(1, repair.Script.Number - 1).Select(number => DatabaseScript.IdOf(repair.Script.Schema, number)));
+				.GroupBy(static repair => repair.Script.Schema, static repair => repair.Script.Number, StringComparer.Ordinal)
+				.SelectMany(schema => Enumerable.Range(1, schema.Min() - 1).Select(number => Replaced(DatabaseScript.IdOf(schema.Key, number))));
 
-			return catalog.Scripts[id].Requires.Concat(before).Where(needed => _taken.Contains(needed) && !_run.Contains(needed));
+			return _scripts[id].Requires.Concat(before).Where(needed => _taken.Contains(needed) && !_run.Contains(needed));
 		}
 
-		private IEnumerable<ScriptDeclaration> Repairs(string id) => catalog.Scripts[id].Repairs.Select(repair => catalog.Scripts[repair]);
+		private IEnumerable<ScriptDeclaration> Repairs(string id) => _scripts[id].Repairs.Select(repair => _scripts[repair]);
 
 		private IEnumerable<(ScriptDeclaration Breaker, ScriptDeclaration Repair)> AppliedBreaks() =>
-			from breaker in catalog.Scripts.Values
+			from breaker in _scripts.Values
 			where !IsPending(breaker.Script.Id)
 			from repair in Repairs(breaker.Script.Id)
 			select (breaker, repair);
 
-		private bool IsPending(string id) => catalog.Scripts[id].Script.Number > Version(catalog.Scripts[id].Script.Schema);
+		private bool IsPending(string id) => _catalog.Scripts[id].Script.Number > Version(_catalog.Scripts[id].Script.Schema);
 
-		private int Version(string schema) => installed.GetValueOrDefault(schema);
+		private int Version(string schema) => _installed.GetValueOrDefault(schema);
+
+		// The script that stands for a script: the full script of its schema when that one covers it.
+		private string Replaced(string id)
+		{
+			DatabaseScript script = _catalog.Scripts[id].Script;
+
+			return !script.Full && _full.TryGetValue(script.Schema, out DatabaseScript? full) && script.Number <= full.Number ? full.Id : id;
+		}
+
+		// A schema that is not installed, and that an applied script has broken after its first version, is created by the
+		// highest of its full scripts that covers every such break.
+		private Dictionary<string, DatabaseScript> FullScripts()
+		{
+			Dictionary<string, int> broken = new(StringComparer.Ordinal);
+			foreach (ScriptDeclaration breaker in _catalog.Scripts.Values.Where(declaration => !IsPending(declaration.Script.Id)))
+			{
+				foreach (DatabaseScript repair in breaker.Repairs.Select(id => _catalog.Scripts[id].Script))
+				{
+					if (Version(repair.Schema) == 0)
+					{
+						broken[repair.Schema] = Math.Max(repair.Number, broken.GetValueOrDefault(repair.Schema));
+					}
+				}
+			}
+
+			return _catalog.Scripts.Values
+				.Select(static declaration => declaration.Script)
+				.Where(script => script.Full && broken.TryGetValue(script.Schema, out int repair) && repair > 1 && script.Number >= repair)
+				.GroupBy(static script => script.Schema, StringComparer.Ordinal)
+				.ToDictionary(static schema => schema.Key, static schema => schema.MaxBy(static script => script.Number)!, StringComparer.Ordinal);
+		}
 	}
 }

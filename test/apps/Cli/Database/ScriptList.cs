@@ -44,11 +44,11 @@ internal sealed class ScriptList(string? schemaFile, params string[] paths) : IS
 		return new ScriptList(JsonSerializer.Serialize(entries), [.. paths]);
 	}
 
-	// "core/2" stands for "core/00002".
+	// "core/2" stands for "core/00002" and "core/full/2" for "core/full/00002".
 	internal static string Id(string shortId)
 	{
-		string[] parts = shortId.Split('/');
+		int separator = shortId.LastIndexOf('/');
 
-		return DatabaseScript.IdOf(parts[0], int.Parse(parts[1], CultureInfo.InvariantCulture));
+		return string.Create(CultureInfo.InvariantCulture, $"{shortId[..separator]}/{int.Parse(shortId[(separator + 1)..], CultureInfo.InvariantCulture):D5}");
 	}
 }

@@ -15,6 +15,7 @@
 		<!-- The tool carries the scripts and the schema file, under the folder layout that the path option reads from disk. -->
 		<EmbeddedResource Include="..\..\..\..\database\postgresql\schemas.json" LogicalName="database/schemas.json" />
 		<EmbeddedResource Include="..\..\..\..\database\postgresql\*\*.pgsql" LogicalName="database/%(RecursiveDir)%(Filename)%(Extension)" />
+		<EmbeddedResource Include="..\..\..\..\database\postgresql\*\full\*.pgsql" LogicalName="database/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

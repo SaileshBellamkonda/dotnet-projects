@@ -6,7 +6,8 @@
 namespace GoldBull.Apps.Cli.Database;
 
 /// <summary>
-/// A place that holds the schema file <c>schemas.json</c> and the schema scripts, one folder per schema.
+/// A place that holds the schema file <c>schemas.json</c> and the schema scripts, one folder per schema. The full-install scripts
+/// of a schema are in its folder <c>full</c>.
 /// </summary>
 internal interface IScriptSource
 {
@@ -19,7 +20,9 @@ internal interface IScriptSource
 	/// <summary>
 	/// Lists the scripts of all folders.
 	/// </summary>
-	/// <returns>One path of the form <c>folder/file.pgsql</c> for each script, in no particular order.</returns>
+	/// <returns>
+	/// One path of the form <c>folder/file.pgsql</c> or <c>folder/full/file.pgsql</c> for each script, in no particular order.
+	/// </returns>
 	IReadOnlyList<string> ListScripts();
 
 	/// <summary>

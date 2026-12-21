@@ -17,19 +17,29 @@ internal sealed class BreakFolder : IDisposable
 	/// Initializes a new instance of the <see cref="BreakFolder"/> class and writes its files.
 	/// </summary>
 	/// <param name="repairTail">A statement added to the end of the repair script, or an empty string.</param>
-	internal BreakFolder(string repairTail = "")
+	/// <param name="full">Whether <c>extra</c> also has a full-install script of version 2.</param>
+	/// <param name="fullGuard">The version of <c>base</c> that the full script checks for.</param>
+	internal BreakFolder(string repairTail = "", bool full = false, int fullGuard = 2)
 	{
 		File.WriteAllText(
 			System.IO.Path.Combine(Path, "schemas.json"),
-			"""
+			$$"""
 			{
 				"base/00001": {},
 				"base/00002": { "breaks": ["extra/00002"] },
 				"extra/00001": { "requires": ["base/00001"] },
-				"extra/00002": { "requires": ["base/00002"] },
+				"extra/00002": { "requires": ["base/00002"] },{{(full ? " \"extra/full/00002\": { \"requires\": [\"base/00002\"] }," : string.Empty)}}
 				"other/00001": { "requires": ["base/00002"] }
 			}
 			""");
+		if (full)
+		{
+			Write(
+				System.IO.Path.Combine("extra", "full"),
+				2,
+				string.Create(CultureInfo.InvariantCulture, $"-- IF base.get_version() < {fullGuard}\n") + First("extra") + "INSERT INTO extra.history VALUES (2);");
+		}
+
 		Write("base", 1, First("base"));
 		Write("base", 2, "CREATE TABLE base.second (id INTEGER); INSERT INTO base.history VALUES (2);");
 		Write("extra", 1, First("extra"));

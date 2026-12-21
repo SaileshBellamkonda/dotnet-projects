@@ -34,15 +34,29 @@ public sealed class ScriptCatalogTests
 	/// needs as <c>schema.get_version() &lt; n</c> and raises <c>SV002</c> (docs/dev/sql.md, "Adding a Script").
 	/// </summary>
 	[Fact]
-	public void BuiltInDeclarations_MatchTheVersionGuardsOfTheScripts()
+	public void BuiltInDeclarations_MatchTheVersionGuardsOfTheScripts() => AssertDeclarationsMatchGuards(new EmbeddedScriptSource());
+
+	// The repository has no full-install script, so a folder with one shows that the comparison reads its declaration.
+	[Theory]
+	[InlineData(2, true)]
+	[InlineData(1, false)]
+	public void VersionGuardComparison_CoversFullScripts(int guard, bool matches)
 	{
-		EmbeddedScriptSource source = new();
+		using BreakFolder folder = new(full: true, fullGuard: guard);
+
+		Exception? exception = Record.Exception(() => AssertDeclarationsMatchGuards(new ScriptSubset(folder.Source, "extra/full/00002-step.pgsql")));
+
+		Assert.Equal(matches, exception is null);
+	}
+
+	private static void AssertDeclarationsMatchGuards(IScriptSource source)
+	{
 		using JsonDocument schemaFile = JsonDocument.Parse(source.ReadSchemaFile()!);
 		Assert.NotEmpty(source.ListScripts());
 		foreach (string path in source.ListScripts())
 		{
 			string schema = path[..path.IndexOf('/', StringComparison.Ordinal)];
-			JsonElement entry = schemaFile.RootElement.GetProperty(path[..(schema.Length + 6)]);
+			JsonElement entry = schemaFile.RootElement.GetProperty(path[..(path.LastIndexOf('/') + 6)]);
 			IEnumerable<string> declared = entry.TryGetProperty("requires", out JsonElement requires)
 				? requires.EnumerateArray().Select(static item => item.GetString()!).Where(id => !id.StartsWith(schema + "/", StringComparison.Ordinal))
 				: [];

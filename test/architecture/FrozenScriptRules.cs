@@ -36,6 +36,9 @@ internal static partial class FrozenScriptRules
 	/// <summary>The repository-relative folder that holds one folder of scripts per schema.</summary>
 	public const string SCRIPT_ROOT = "database/postgresql";
 
+	/// <summary>The folder of a schema that holds its full-install scripts, which have no numbering rule of their own.</summary>
+	private const string FULL_FOLDER = "full";
+
 	/// <summary>The command that lists the scripts.</summary>
 	private const string UPDATE_COMMAND = "pwsh scripts/pwsh/Update-FrozenScripts.ps1";
 
@@ -57,7 +60,10 @@ internal static partial class FrozenScriptRules
 	/// Reads the scripts of every schema folder below <see cref="SCRIPT_ROOT"/>.
 	/// </summary>
 	/// <param name="repositoryRoot">The absolute path of the repository root.</param>
-	/// <returns>The text of each <c>*.pgsql</c> file, by <c>&lt;schema&gt;/&lt;file&gt;</c> with forward slashes.</returns>
+	/// <returns>
+	/// The text of each <c>*.pgsql</c> file, by <c>&lt;schema&gt;/&lt;file&gt;</c>, or <c>&lt;schema&gt;/full/&lt;file&gt;</c> for a full-install script,
+	/// with forward slashes.
+	/// </returns>
 	public static Dictionary<string, string> ReadScripts(string repositoryRoot)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
@@ -67,13 +73,25 @@ internal static partial class FrozenScriptRules
 
 		foreach (string folder in Directory.EnumerateDirectories(root))
 		{
-			foreach (string file in Directory.EnumerateFiles(folder, "*.pgsql", SearchOption.TopDirectoryOnly))
+			string schema = Path.GetFileName(folder);
+			AddScripts(scripts, folder, schema);
+
+			string full = Path.Combine(folder, FULL_FOLDER);
+			if (Directory.Exists(full))
 			{
-				scripts[$"{Path.GetFileName(folder)}/{Path.GetFileName(file)}"] = File.ReadAllText(file);
+				AddScripts(scripts, full, $"{schema}/{FULL_FOLDER}");
 			}
 		}
 
 		return scripts;
+	}
+
+	private static void AddScripts(Dictionary<string, string> scripts, string folder, string prefix)
+	{
+		foreach (string file in Directory.EnumerateFiles(folder, "*.pgsql", SearchOption.TopDirectoryOnly))
+		{
+			scripts[$"{prefix}/{Path.GetFileName(file)}"] = File.ReadAllText(file);
+		}
 	}
 
 	/// <summary>
@@ -149,8 +167,10 @@ internal static partial class FrozenScriptRules
 
 		foreach (string schema in schemas.Order(StringComparer.Ordinal))
 		{
+			// The full-install scripts of a schema are a group of their own: they need distinct numbers, not consecutive ones.
+			bool full = schema.EndsWith($"/{FULL_FOLDER}", StringComparison.Ordinal);
 			List<int> listedNumbers = [.. listed.Where(entry => SchemaOf(entry.Key) == schema).Select(static entry => NumberOf(entry.Key))];
-			int highestListed = listedNumbers.Count == 0 ? 0 : listedNumbers.Max();
+			int highestListed = full || listedNumbers.Count == 0 ? 0 : listedNumbers.Max();
 			List<KeyValuePair<string, int>> unlisted =
 			[
 				.. scriptNumbers.Where(entry => SchemaOf(entry.Key) == schema && !listedPaths.Contains(entry.Key)).OrderBy(static entry => entry.Key, StringComparer.Ordinal),
@@ -176,6 +196,11 @@ internal static partial class FrozenScriptRules
 			foreach (IGrouping<int, KeyValuePair<string, int>> shared in numbered.GroupBy(static entry => entry.Value).Where(static group => group.Count() > 1))
 			{
 				findings.Add($"{string.Join(" and ", shared.Select(static entry => entry.Key))} share the number {shared.Key:D5}: a schema has one script per number");
+			}
+
+			if (full)
+			{
+				continue;
 			}
 
 			HashSet<int> present = [.. listedNumbers, .. unlisted.Select(static entry => entry.Value)];
@@ -320,11 +345,12 @@ internal static partial class FrozenScriptRules
 		return match.Success;
 	}
 
-	private static string SchemaOf(string path) => path[..path.IndexOf('/', StringComparison.Ordinal)];
+	// The folder of a script, which is its schema, followed by /full for a full-install script.
+	private static string SchemaOf(string path) => path[..path.LastIndexOf('/')];
 
 	private static int NumberOf(string path) => TryParseKey(path, out _, out int number) ? number : 0;
 
-	[GeneratedRegex("^(?<schema>[a-z][a-z0-9_]*)/(?<number>[0-9]{5})-[a-z0-9][a-z0-9_-]*\\.pgsql$", RegexOptions.CultureInvariant, 2000)]
+	[GeneratedRegex("^(?<schema>[a-z][a-z0-9_]*)/(?:full/)?(?<number>[0-9]{5})-[a-z0-9][a-z0-9_-]*\\.pgsql$", RegexOptions.CultureInvariant, 2000)]
 	private static partial Regex ScriptPattern();
 
 	[GeneratedRegex("^[0-9A-F]{64}$", RegexOptions.CultureInvariant, 2000)]

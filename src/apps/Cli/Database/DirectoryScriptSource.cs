@@ -36,12 +36,24 @@ internal sealed class DirectoryScriptSource(string root) : IScriptSource
 	[
 		// One more than the catalog accepts is enough for it to refuse the folder.
 		.. Directory.EnumerateDirectories(root)
-			.SelectMany(static folder => Directory.EnumerateFiles(folder))
-			.Where(static file => file.EndsWith(".pgsql", StringComparison.OrdinalIgnoreCase))
-			.Select(static file => $"{Path.GetFileName(Path.GetDirectoryName(file))}/{Path.GetFileName(file)}")
+			.SelectMany(ListSchemaFolder)
+			.Where(static path => path.EndsWith(".pgsql", StringComparison.OrdinalIgnoreCase))
 			.Take(ScriptCatalog.MAXIMUM_SCRIPTS + 1),
 	];
 
 	/// <inheritdoc />
 	public string ReadScript(string path) => File.ReadAllText(Path.Combine(root, path));
+
+	// The files of a schema folder and of its folder of full-install scripts. That folder is matched without regard to case,
+	// so that the catalog reports a misspelled one.
+	private static IEnumerable<string> ListSchemaFolder(string folder)
+	{
+		string schema = Path.GetFileName(folder);
+
+		return Directory.EnumerateFiles(folder)
+			.Select(file => $"{schema}/{Path.GetFileName(file)}")
+			.Concat(Directory.EnumerateDirectories(folder)
+				.Where(static child => string.Equals(Path.GetFileName(child), DatabaseScript.FULL_FOLDER, StringComparison.OrdinalIgnoreCase))
+				.SelectMany(child => Directory.EnumerateFiles(child).Select(file => $"{schema}/{Path.GetFileName(child)}/{Path.GetFileName(file)}")));
+	}
 }

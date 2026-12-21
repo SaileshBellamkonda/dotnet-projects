@@ -18,6 +18,11 @@ namespace GoldBull.Apps.Cli.Database;
 /// that breaks it, and requires that script.
 /// </para>
 /// <para>
+/// A full-install script is named <c>schema/full/nnnnn</c>. It creates its schema at version <c>nnnnn</c>, from 2 to the last
+/// number of the schema, and has only <c>requires</c>, which names numbered scripts of other schemas. It must require, directly
+/// or through other scripts, every script that breaks its schema and is repaired at or below that version.
+/// </para>
+/// <para>
 /// A schema depends on another one when one of its scripts requires a script of it.
 /// </para>
 /// </remarks>
@@ -81,8 +86,9 @@ internal sealed partial class ScriptCatalog
 	/// <exception cref="InvalidDataException">
 	/// The schema file is missing or malformed; a script is not listed or an entry has no script; a script name is not of the
 	/// form <c>nnnnn-slug.pgsql</c>; the numbers of a schema do not run from 1 without a gap or repeat; a repair script does
-	/// not require the script that breaks its schema, or two repair one schema for the same script; or the requirements form
-	/// a cycle.
+	/// not require the script that breaks its schema, or two repair one schema for the same script; a full-install script
+	/// breaks a schema, is numbered outside its range, repeats a number, requires its own schema or lacks a breaking script; a
+	/// declaration names a full-install script; or the requirements form a cycle.
 	/// </exception>
 	internal static ScriptCatalog Load(IScriptSource source)
 	{
@@ -115,11 +121,25 @@ internal sealed partial class ScriptCatalog
 				throw new InvalidDataException($"{SCHEMA_FILE}: '{id}' names '{unknown}', which is not listed.");
 			}
 
-			IEnumerable<string> needed = script.Number > 1 ? requires.Append(DatabaseScript.IdOf(script.Schema, script.Number - 1)) : requires;
+			string? full = requires.Concat(breaks).FirstOrDefault(other => files[other].Full);
+			if (full is not null)
+			{
+				throw new InvalidDataException($"{SCHEMA_FILE}: '{id}' names '{full}', a full-install script; name the numbered script of that version.");
+			}
+
+			if (script.Full)
+			{
+				CheckFullEntry(script, requires, breaks, files);
+			}
+
+			IEnumerable<string> needed = !script.Full && script.Number > 1
+				? requires.Append(DatabaseScript.IdOf(script.Schema, script.Number - 1))
+				: requires;
 			scripts.Add(id, new ScriptDeclaration(script, [.. needed.Distinct().Order(StringComparer.Ordinal)], breaks));
 		}
 
 		CheckRepairs(scripts);
+		CheckFullCoverage(scripts);
 		ScriptCatalog catalog = new(scripts);
 
 		// A fresh database takes every script and every requirement, so a cycle that any deployment could meet fails here.
@@ -205,7 +225,7 @@ internal sealed partial class ScriptCatalog
 				if (!ScriptIdPattern().IsMatch(entry.Name))
 				{
 					throw new InvalidDataException(
-						$"{SCHEMA_FILE} has the entry '{entry.Name}': name a script schema/nnnnn, the schema in lower case letters, digits and '_'.");
+						$"{SCHEMA_FILE} has the entry '{entry.Name}': name a script schema/nnnnn or schema/full/nnnnn, the schema in lower case letters, digits and '_'.");
 				}
 
 				if (entries.Count == MAXIMUM_SCRIPTS)
@@ -272,22 +292,24 @@ internal sealed partial class ScriptCatalog
 		Dictionary<string, DatabaseScript> scripts = new(StringComparer.Ordinal);
 		foreach (string path in paths.Order(StringComparer.Ordinal))
 		{
-			int separator = path.IndexOf('/', StringComparison.Ordinal);
-			Match match = ScriptNamePattern().Match(path[(separator + 1)..]);
+			string[] parts = path.Split('/');
+			bool full = parts.Length == 3 && parts[1] == DatabaseScript.FULL_FOLDER;
+			Match match = ScriptNamePattern().Match(parts.Length == 2 || full ? parts[^1] : string.Empty);
 			int number = match.Success ? int.Parse(match.Groups["number"].ValueSpan, CultureInfo.InvariantCulture) : 0;
 			if (number == 0)
 			{
 				throw new InvalidDataException($"The script '{path}' is not named nnnnn-slug.pgsql with a number from 00001.");
 			}
 
-			DatabaseScript script = new(path[..separator], number, path);
+			DatabaseScript script = new(parts[0], number, path) { Full = full };
 			if (!scripts.TryAdd(script.Id, script))
 			{
-				throw new InvalidDataException($"Schema '{script.Schema}' has two scripts with the number {number:D5}.");
+				throw new InvalidDataException($"Schema '{script.Schema}' has two {(full ? "full-install " : string.Empty)}scripts with the number {number:D5}.");
 			}
 		}
 
-		foreach (IGrouping<string, DatabaseScript> schema in scripts.Values.GroupBy(static script => script.Schema, StringComparer.Ordinal))
+		Dictionary<string, int> lastNumbers = new(StringComparer.Ordinal);
+		foreach (IGrouping<string, DatabaseScript> schema in scripts.Values.Where(static script => !script.Full).GroupBy(static script => script.Schema, StringComparer.Ordinal))
 		{
 			HashSet<int> numbers = [.. schema.Select(static script => script.Number)];
 			int missing = Enumerable.Range(1, numbers.Max()).FirstOrDefault(number => !numbers.Contains(number));
@@ -295,9 +317,71 @@ internal sealed partial class ScriptCatalog
 			{
 				throw new InvalidDataException($"Schema '{schema.Key}' has no script {missing:D5}, but a later one exists.");
 			}
+
+			lastNumbers.Add(schema.Key, numbers.Max());
+		}
+
+		foreach (DatabaseScript script in scripts.Values.Where(static script => script.Full))
+		{
+			if (!lastNumbers.TryGetValue(script.Schema, out int last))
+			{
+				throw new InvalidDataException($"The full-install script '{script.Path}' is of the schema '{script.Schema}', which has no numbered script.");
+			}
+
+			if (script.Number < 2 || script.Number > last)
+			{
+				throw new InvalidDataException(string.Create(
+					CultureInfo.InvariantCulture,
+					$"The full-install script '{script.Path}' must have a number from 2 to {last}, the last numbered script of its schema."));
+			}
 		}
 
 		return scripts;
+	}
+
+	private static void CheckFullEntry(DatabaseScript script, string[] requires, string[] breaks, Dictionary<string, DatabaseScript> files)
+	{
+		if (breaks.Length > 0)
+		{
+			throw new InvalidDataException($"{SCHEMA_FILE}: '{script.Id}' has '{BREAKS}'; a full-install script declares only '{REQUIRES}'.");
+		}
+
+		string? own = requires.FirstOrDefault(other => files[other].Schema == script.Schema);
+		if (own is not null)
+		{
+			throw new InvalidDataException($"{SCHEMA_FILE}: '{script.Id}' requires '{own}' of its own schema, which the full-install script creates itself.");
+		}
+	}
+
+	// A full-install script holds the schema as its repairs leave it, so what they follow has to run before it.
+	private static void CheckFullCoverage(SortedDictionary<string, ScriptDeclaration> scripts)
+	{
+		foreach ((string id, ScriptDeclaration full) in scripts.Where(static item => item.Value.Script.Full))
+		{
+			HashSet<string> required = new(StringComparer.Ordinal);
+			Stack<string> open = new(full.Requires);
+			while (open.TryPop(out string? next))
+			{
+				if (required.Add(next))
+				{
+					foreach (string needed in scripts[next].Requires)
+					{
+						open.Push(needed);
+					}
+				}
+			}
+
+			foreach ((string breaker, ScriptDeclaration declaration) in scripts)
+			{
+				bool covered = declaration.Repairs
+					.Select(repair => scripts[repair].Script)
+					.Any(repair => repair.Schema == full.Script.Schema && repair.Number <= full.Script.Number);
+				if (covered && !required.Contains(breaker))
+				{
+					throw new InvalidDataException($"{SCHEMA_FILE}: the full-install script {id} does not require {breaker}, which breaks its schema.");
+				}
+			}
+		}
 	}
 
 	private static void CheckRepairs(SortedDictionary<string, ScriptDeclaration> scripts)
@@ -326,7 +410,7 @@ internal sealed partial class ScriptCatalog
 		}
 	}
 
-	[GeneratedRegex("^[a-z][a-z0-9_]*/[0-9]{5}\\z", RegexOptions.CultureInvariant, 2000)]
+	[GeneratedRegex("^[a-z][a-z0-9_]*(/full)?/[0-9]{5}\\z", RegexOptions.CultureInvariant, 2000)]
 	private static partial Regex ScriptIdPattern();
 
 	[GeneratedRegex("^(?<number>[0-9]{5})-[a-z0-9][a-z0-9_-]*\\.pgsql\\z", RegexOptions.CultureInvariant, 2000)]

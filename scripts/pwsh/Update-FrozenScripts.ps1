@@ -86,14 +86,22 @@ function New-OrdinalMap {
 	return [System.Collections.Generic.SortedDictionary[string, string]]::new([System.StringComparer]::Ordinal);
 }
 
-# The hash of every script of every schema folder, by <schema>/<file>.
+# The hash of every script of every schema folder, by <schema>/<file>, or <schema>/full/<file> for a full-install script.
 function Get-ScriptHashes {
 	param([Parameter(Mandatory)][string]$Root)
 
 	$hashes = New-OrdinalMap;
 	foreach ($folder in Get-ChildItem -LiteralPath $Root -Directory) {
-		foreach ($file in Get-ChildItem -LiteralPath $folder.FullName -File -Filter '*.pgsql') {
-			$hashes["$($folder.Name)/$($file.Name)"] = Get-TextHash -Text ([System.IO.File]::ReadAllText($file.FullName, $utf8));
+		$sources = @(@{ Path = $folder.FullName; Prefix = $folder.Name });
+		$full = Join-Path $folder.FullName 'full';
+		if (Test-Path -LiteralPath $full -PathType Container) {
+			$sources += @{ Path = $full; Prefix = "$($folder.Name)/full" };
+		}
+
+		foreach ($source in $sources) {
+			foreach ($file in Get-ChildItem -LiteralPath $source.Path -File -Filter '*.pgsql') {
+				$hashes["$($source.Prefix)/$($file.Name)"] = Get-TextHash -Text ([System.IO.File]::ReadAllText($file.FullName, $utf8));
+			}
 		}
 	}
 
@@ -332,6 +340,17 @@ function Invoke-SelfTest {
 
 		Remove-Item -LiteralPath (Join-Path $root 'logging/00001-baseline.pgsql');
 		& $report 'a removed script fails and writes nothing' ((& $update) -eq 1 -and [System.Linq.Enumerable]::SequenceEqual($bytes, [System.IO.File]::ReadAllBytes($manifest)));
+		[System.IO.File]::WriteAllBytes((Join-Path $root 'logging/00001-baseline.pgsql'), $utf8.GetBytes($logging));
+
+		$full = Join-Path $root 'core/full/00002-baseline.pgsql';
+		New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null;
+		[System.IO.File]::WriteAllBytes($full, $utf8.GetBytes("-- full`r`n"));
+		$code = & $update;
+		$read = Read-Manifest -Path $manifest;
+		& $report 'a plain run adds a full-install script' ($code -eq 0 -and $read.Scripts.ContainsKey('core/full/00002-baseline.pgsql') -and $read.Scripts['core/full/00002-baseline.pgsql'] -ceq (Get-TextHash -Text "-- full`n"));
+
+		[System.IO.File]::WriteAllBytes($full, $utf8.GetBytes("-- edited`r`n"));
+		& $report 'a changed full-install script fails' ((& $update) -eq 1);
 	}
 	finally {
 		Remove-Item -LiteralPath $root -Recurse -Force;
