@@ -22,7 +22,7 @@ public interface ISshSubsystemRequest
 	/// <summary>Answers the request with success and hands over the session channel. It can be called once.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>
-	/// A <see cref="ValueTask{TResult}"/> that returns the channel, whose <see cref="ISshChannel.Stream"/> carries the
+	/// A <see cref="ValueTask{TResult}"/> that returns the channel, whose <see cref="ISshDuplex.Stream"/> carries the
 	/// subsystem's protocol.
 	/// </returns>
 	/// <exception cref="InvalidOperationException">Thrown when the request was already accepted.</exception>
