@@ -35,4 +35,13 @@ public sealed record WorkflowTrendQuery
 	/// is set. A read of one instance by its id and a read of an instance's children return them regardless.
 	/// </remarks>
 	public bool IncludeHidden { get; init; }
+
+	/// <summary>Gets the name patterns the counted workflows are limited to, or <see langword="null"/> for no restriction.</summary>
+	/// <remarks>
+	/// The patterns are read as <see cref="WorkflowNamePatterns"/> describes, and an empty list selects nothing.
+	/// Only the server sets this, from what the caller may see. It is not part of the JSON form, so a request body cannot.
+	/// A store applies it only if it implements <see cref="IWorkflowNameFilteringStore"/>.
+	/// </remarks>
+	[JsonIgnore]
+	public IReadOnlyList<string>? AllowedNamePatterns { get; init; }
 }

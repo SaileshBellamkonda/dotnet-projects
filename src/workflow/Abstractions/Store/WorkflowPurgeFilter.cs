@@ -69,4 +69,14 @@ public sealed record WorkflowPurgeFilter
 	/// remainder by repeating until <see cref="WorkflowPurgeResult.DeletedInstanceCount"/> comes back below the cap.
 	/// </remarks>
 	public int? Limit { get; init; }
+
+	/// <summary>Gets the name patterns the purge is limited to, or <see langword="null"/> for no restriction.</summary>
+	/// <remarks>
+	/// The patterns are read as <see cref="WorkflowNamePatterns"/> describes, and an empty list selects nothing.
+	/// An instance is deleted only when every one of its executions is allowed.
+	/// Only the server sets this, from what the caller may see. It is not part of the JSON form, so a request body cannot.
+	/// A store applies it only if it implements <see cref="IWorkflowNameFilteringStore"/>.
+	/// </remarks>
+	[JsonIgnore]
+	public IReadOnlyList<string>? AllowedNamePatterns { get; init; }
 }
