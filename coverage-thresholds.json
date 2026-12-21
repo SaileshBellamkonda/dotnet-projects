@@ -29,6 +29,20 @@
     "GoldBull.Workflow.Ui.Tests"
   ],
   "packages": {
+    "GoldBull.Apps.Cli.Database": {
+      "root": "src/apps/Cli/Database",
+      "feeds": [
+        "apps-cli-database"
+      ],
+      "line": 93.0,
+      "branch": 93.0,
+      "folders": {
+        "(root)": {
+          "line": 93.0,
+          "branch": 93.0
+        }
+      }
+    },
     "GoldBull.Apps.Cli.TextExtract": {
       "root": "src/apps/Cli/TextExtract",
       "feeds": [
