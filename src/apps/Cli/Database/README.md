@@ -1,7 +1,8 @@
 # GoldBull.Apps.Cli.Database
 
 The `goldbull-db` command-line tool deploys the GoldBull PostgreSQL schema scripts. It runs the scripts that a database
-does not have yet, in the order the schemas depend on each other, one transaction each.
+does not have yet, in the order their requirements give. Each script has its own transaction, except that a script which
+breaks another schema shares one with its repair.
 
 ## Install
 
