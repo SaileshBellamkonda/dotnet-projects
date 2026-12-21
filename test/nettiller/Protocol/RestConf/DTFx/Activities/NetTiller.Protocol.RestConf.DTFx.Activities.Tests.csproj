@@ -11,4 +11,9 @@
 		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
 		<ProjectReference Include="..\..\..\..\TestKit\NetTiller.TestKit.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The golden JSON files of the workflow satellite, linked and not copied: the records of both layers have one golden file each, so their wire forms cannot drift apart. A Durable Task project never references a workflow project, in a test project too, so the files are shared and the types are not. -->
+		<None Include="..\..\Workflow\Steps\Goldens\*.json" Link="StepGoldens\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 </Project>
