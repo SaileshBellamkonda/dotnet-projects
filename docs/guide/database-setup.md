@@ -182,14 +182,15 @@ notice: the schema '<schema>' is at version <installed>, above the last script <
 ### Adding a schema after a break
 
 Once the database has a script that breaks a schema, a schema that was never installed cannot run its old scripts in
-order any more: they had to run before the breaking one. The same holds for an installed schema that is more than one
-script short of the repair. There are two ways on: a full-install script, or `--replay`.
+order any more: they had to run before the breaking one. There are two ways to add it: a full-install script, or
+`--replay`. An installed schema that is more than one script short of the repair cannot be brought up in order either,
+and has only `--replay`, because a full-install script is only for a schema that is missing.
 
 A full-install script, `<schema>/full/<nnnnn>-<slug>.pgsql`, creates the schema at version `nnnnn` in one step. `plan` and
 `apply` use it without an option when the schema is not installed and `nnnnn` is at or above the number of every repair
 that the database is past. It takes the place of the numbered scripts up to `nnnnn`, and the later ones run after it. If
 it breaks an installed schema, as the scripts it replaces would, the repair runs in its transaction. A database that is
-not past a break, and a schema that is already installed, never use it.
+not past a break never uses it.
 
 Without such a script and without `--replay`, a run with no `--schema` leaves the schema out and writes a notice to
 standard error:
@@ -204,6 +205,8 @@ If you select the schema, or a planned script requires it, `plan` and `apply` st
 error: <script> had to run before <breaking script>, which the database already has: <breaking script> breaks the schema '<schema>', which <repair script> repairs. The schema '<schema>' cannot be added to or brought up on this database in order. A full-install script covers that, and --replay tries to run its old scripts now.
 ```
 
+For an installed schema the message ends with `--replay tries to run its old scripts now.`
+
 `goldbull-db plan --replay` shows what a replay would run and marks each old script and repair with `(replay)`:
 
 ```text
@@ -213,19 +216,28 @@ logging/00001-example.pgsql (replay)
 
 `goldbull-db apply --replay` runs these scripts, and whatever they still need, in one transaction. Replays run before
 everything else, so when PostgreSQL rejects one, nothing from it or from the pending scripts is changed. The one
-exception: with two independent replays, the first stays committed when the second is rejected. The error ends with:
+exception: with two independent replays, the first stays committed when the second is rejected. When a replayed script
+fails on the old scripts themselves, the error ends with this sentence, without `and needs a full-install script` for a
+schema that is installed:
 
 ```text
 The replay was rejected: the schema '<schema>' cannot be replayed on this database and needs a full-install script
 ```
 
-That sentence is left out when a lock, a lost connection, a lack of resources or an operator stopped the statement, which
-says nothing about the scripts.
+The sentence is left out when the failure says nothing about whether the old scripts still fit: a missing privilege
+(`42501`), a read-only server (`25006`), a script's own guard (`SV001`, `SV002`), a lock that could not be taken
+(`55P03`), and the SQLSTATE classes `08` (connection), `40` (rollback, such as a deadlock), `53` (resources), `57`
+(operator intervention) and `58` (system error).
+
+A long replay holds every lock until it commits. If it fails with `53200` (out of shared memory), raise
+`max_locks_per_transaction` on the server and run it again.
 
 > [!WARNING]
-> An accepted replay is not proof that the schema works. PostgreSQL does not check a function body until it runs, so a
-> function written before the change can fail when it is called. Test the schema before you rely on it. `apply` says so
-> in a notice after each replay.
+> An accepted replay is not proof that the schema works. PostgreSQL checks a SQL-language function body when the
+> function is created, but not a PL/pgSQL one until it runs, so a function written before the change can fail when it is
+> called. A conditional statement, such as `CREATE TABLE IF NOT EXISTS`, can also skip its work without an error
+> because the later change already made an object of that name. Test the schema before you rely on it. `apply` reminds
+> you in a notice after each replay.
 
 A usable full-install script wins over `--replay`. `--replay` belongs to `plan` and `apply`; with `status` it is a usage
 error. None of the built-in scripts breaks another schema, so there is no full-install script today.
@@ -271,9 +283,9 @@ A schema that you add [after a break](#adding-a-schema-after-a-break) goes the s
 - With a full-install script for it, run that script instead of the numbered scripts up to its number, then the later
   ones. Choose one whose number is at or above that of every repair your database is past. `goldbull-db plan` picks it
   and shows the repairs of other schemas that have to run with it.
-- Without one, `goldbull-db plan --replay` prints the order. Run each `(replay)` line and the `+` lines below it in one `psql`
-  command with `--single-transaction`, so that a rejected replay changes nothing. The same warning applies: a function
-  can fail when it is called.
+- Without one, `goldbull-db plan --replay` prints the order. Run each line without `+` together with the `+` lines below
+  it in one `psql` command with `--single-transaction`, so that a rejected replay changes nothing. The same warning
+  applies: a function can fail when it is called.
 
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql

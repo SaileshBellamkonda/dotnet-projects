@@ -264,7 +264,9 @@ a throwaway script of the version tests, shows the shape. In this order:
 2. **Order guard**, `SV001`, before the first change: `<schema>.get_version()` exists and returns the previous number or
    the script's own.
 3. **The change**, re-runnable, without transaction control (`BEGIN`, `COMMIT`, `ROLLBACK`) and without statements that
-   cannot run in a transaction block, such as `CREATE INDEX CONCURRENTLY` or `VACUUM`. A script that creates routines repeats the ownership and
+   cannot run in a transaction block, such as `CREATE INDEX CONCURRENTLY` or `VACUUM`. A script also leaves no session
+   state (`SET`, `SET ROLE`) and no temporary object behind: a replay runs many scripts on one session, and the tool
+   resets it only between transactions. A script that creates routines repeats the ownership and
    `REVOKE` block: the baseline's block does not run again.
 4. **History row**, the last statement, so that a run that fails partway records nothing:
 
@@ -313,6 +315,8 @@ Write it like any script, with these differences:
 - It records one history row, with version `nnnnn` and its own file name, and creates the schema's `get_version()` with
   the ownership and `REVOKE` block.
 - Each `requires` entry needs its `SV002` guard, as above.
+- It leaves the schema as the history route does: the same column order, comments and grants, the same seed rows and the
+  same partition calls. CI compares no table data, so check the rows yourself.
 
 Its entry has only `requires`. For the `logging` pair above it would be:
 
@@ -328,6 +332,11 @@ The catalog refuses the folder unless:
 - the entry has no `breaks`, and `requires` names no script of its own schema;
 - it requires, directly or through other scripts, every script that breaks its schema and whose repair is numbered
   `nnnnn` or lower;
+- it requires, directly or through other scripts, everything that the numbered scripts it replaces (up to `nnnnn`)
+  require from other schemas;
+- it can run first: nothing that may have to run before it needs a script of its own schema, or breaks its schema above
+  `nnnnn`. This check is conservative: it assumes every full-install script could stand in, so it can refuse a folder
+  that no real database would have trouble with;
 - no `requires` or `breaks` of any entry names a full-install script. Name the numbered script of that version.
 
 Do not list it in `package-content.json`: the four PostgreSQL store packages pack only the numbered scripts, so someone
@@ -337,10 +346,22 @@ who runs a package's scripts with `psql` does not get it. The tool carries it.
 
 `BreakRouteCheckTests` in `Apps.Cli.Database.Tests` takes every declared `breaks`, brings a database just past it without
 the broken schema, adds the schema (by the full-install script when there is a usable one, otherwise by replay) and
-compares the catalog with that of the ordered route: schemas, tables, columns, constraints, indexes, sequences, types,
-views, triggers, routines and their bodies, owners and grants. It does not compare table data, and it does not run the
-store tests. Run the store tests of the broken schema against both routes by hand. A break whose own requirements install
-the broken schema has nothing to add late, so it is only counted.
+compares the result with that of the ordered route. A break whose own requirements install the broken schema has nothing
+to add late, so it is skipped.
+
+The comparison reads each schema's `get_version()` and, from the catalogs:
+
+- schemas, tables, views, indexes and partitions, with their options, row security, replica identity and definitions;
+- columns in their order, with type, nullability, default, identity, generation, collation, storage, compression and
+  statistics target;
+- constraints, sequences and their owning columns, types, domains, collations and inheritance;
+- routines with their bodies, triggers, rules, policies and extended statistics;
+- owners, grants, default privileges, comments and extensions.
+
+It does not read table data (seed rows included), operators and operator classes, casts, conversions, text search
+objects, foreign data wrappers and servers, event triggers, publications, roles and their memberships, or settings of the
+database and its roles. It does not test the order guard of a full-install script, and it does not run the store tests.
+Run the store tests of the broken schema against both routes by hand.
 
 No built-in script declares a break today.
 
