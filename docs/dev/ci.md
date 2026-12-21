@@ -27,7 +27,7 @@ What is left out, from which filter (in brackets), and why:
   runs it; the `windows-x64` leg only compiles them as managed code.
 
 The `windows-x64` leg also runs the `LocalPathGuard` classes of `NetTiller.Core.Tests`, whose Windows-specific cases skip
-elsewhere.
+elsewhere, and the SSH test projects (`test/ssh`), because the SSH libraries are supported on Windows and Linux.
 
 The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
 packs one, nor carries its output to another job.
@@ -60,12 +60,13 @@ file format once, builds once, tests from that build output, packs, and for a re
 ([Releases and publishing](#releases-and-publishing)):
 
 ```
-validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows tests)
+validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows and SSH tests)
                  └─► release-version ─► build   (ubuntu-x64; Release, archived)
                        ├─► test-foundation ─────────────────────────────┬─► coverage-gate ┐
                        ├─► test-nettiller, -drivers, -engines ──────────┤                 │
                        ├─► test-<product> (workflow, dtfx, opsrotaplus, │                 │
                        │                   logmgmt, servicenow) ────────┘                 │
+                       ├─► test-ssh ──────────────────────────────────────────────────────┤
                        ├─► test-architecture ─────────────────────────────────────────────┤
                        ├─► test-browser, test-browser-wasm ───────────────────────────────┤
                        ├─► test-nettiller-standalone ─────────────────────────────────────┼─► pack  (needs every other job:
@@ -83,7 +84,7 @@ pack ─► publish   (a published release only)
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
 | `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
 | `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`) and the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
-| `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests` with `dotnet-test` and uploads the reports. The other legs test and upload nothing. |
+| `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects with `dotnet-test` and uploads the reports. The other legs test and upload nothing. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
@@ -102,19 +103,20 @@ differ: the browser tests, and the integration hosts of NetTiller with their Con
 
 **A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
-fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
+fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, when an SSH test project has none in `build-other-os`, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
 |---|---|
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
-| `build-other-os` | `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests`, on the `windows-x64` leg only. |
+| `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects, on the `windows-x64` leg only. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
 | `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
 | `test-servicenow` | `test/servicenow`. Feeds the coverage gate. |
+| `test-ssh` | `test/ssh`, without the pending cases (see below the table). |
 | `test-nettiller-drivers` | `test/nettiller/Drivers`: the vendor driver packages. Feeds the coverage gate. |
 | `test-nettiller-engines` | `test/nettiller/Workflow`, `DTFx` and `Samples`: NetTiller on the two orchestration engines, and the samples that use it. Feeds the coverage gate. |
 | `test-nettiller` | The rest of `test/nettiller` except its integration hosts. `NetTiller.Core.Tests` and `NetTiller.Protocol.Ssh.Tests` run hermetic first (`--filter-not-trait Category=Docker`), then `Category=Docker`. Feeds the coverage gate. |
@@ -127,6 +129,11 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-clab-dtfx` | `NetTiller.Integration.DTFx.Tests`, the `Category=ContainerLab` tier only, one lab family per leg. |
 | `test-live` | `NetTiller.Integration.Standalone.Tests`, `Category=ContainerLab` only (the router classes of its `Live/` folder, the Gated tier excepted), one lab family per leg. |
 | `aot-smoke` | `NetTiller.Integration.AotSmoke` and `Json.AotSmoke`, which are not test projects: executables that are published native, run, and compared with their `expected-output.txt`. |
+
+An SSH test that is written before its code carries the trait `Category=Pending`. Every SSH test step, in `test-ssh`
+and in `build-other-os`, passes `--filter-not-trait Category=Pending`, and `CiTestSelectionTests` (`test/architecture`)
+fails when one does not. The runner fails a project in which no test is left to run, so each project keeps at least one
+test without the trait.
 
 The `build` job and the test jobs share three composite actions:
 
