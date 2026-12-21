@@ -2,6 +2,7 @@
   "solution": {
     "path": "dotnet-projects.slnx",
     "projects": [
+      "src/apps/Cli/Database/Apps.Cli.Database.csproj",
       "src/apps/Cli/MemoryCleaner/Apps.Cli.MemoryCleaner.csproj",
       "src/apps/Cli/TextExtract/Apps.Cli.TextExtract.csproj",
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
@@ -117,6 +118,7 @@
       "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
       "samples/Web/WorkflowDemo/Web.WorkflowDemo.csproj",
       "samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj",
+      "test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj",
       "test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj",
       "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj",
       "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.Cli.Database.Tests
+	Tests of the database deployment tool. The ProjectReference builds the program and copies its assembly and runtime
+	configuration next to the tests, so a test can start it as a process.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\apps\Cli\Database\Apps.Cli.Database.csproj" />
+	</ItemGroup>
+</Project>
