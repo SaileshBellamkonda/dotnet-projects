@@ -1401,13 +1401,11 @@ jobs:
           name: nettiller-telnet
           coverage: true
 
-      # Category=Pending marks tests of behaviour that is not implemented yet.
       - name: NetTiller.Protocol.RestConf.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
-          filter: --filter-not-trait Category=Pending
           name: nettiller-restconf
           coverage: true
 
@@ -1416,7 +1414,6 @@ jobs:
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
-          filter: --filter-not-trait Category=Pending
           name: nettiller-restconf-workflow-steps
           coverage: true
 
@@ -1425,7 +1422,6 @@ jobs:
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
-          filter: --filter-not-trait Category=Pending
           name: nettiller-restconf-dtfx-activities
           coverage: true
 
