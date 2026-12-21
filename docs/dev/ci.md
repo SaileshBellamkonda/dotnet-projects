@@ -109,7 +109,7 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 |---|---|
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
 | `build-other-os` | `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests`, on the `windows-x64` leg only. |
-| `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
+| `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
 | `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
@@ -407,7 +407,7 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
   `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
-- the converter app `GoldBull.Apps.Cli.TextExtract`.
+- the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
 These are not gated:
 
@@ -424,11 +424,13 @@ These are not gated:
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
 is mostly tested in its Docker tier and is fed by both of its legs. The `workflow-api` and `workflow-store-http` legs run
-their whole project in CI, `Docker` classes included. The other legs, the integration projects and the ContainerLab tiers
+their whole project in CI, `Docker` classes included, and so does `apps-cli-database`, whose minimums were measured
+with them and leave a few points of room. The other legs, the integration projects and the ContainerLab tiers
 do not add a Docker-backed figure to the gate.
 
 | Leg (`name` of the step) | Job | Test project | Selection |
 |---|---|---|---|
+| `apps-cli-database` | `test-foundation` | `Apps.Cli.Database.Tests` | the whole project |
 | `apps-cli-textextract` | `test-foundation` | `Apps.Cli.TextExtract.Tests` | the whole project |
 | `codetools-generator` | `test-foundation` | `CodeTools.Tests` | the whole project |
 | `compliance-abstractions` | `test-foundation` | `Compliance.Abstractions.Tests` | the whole project |
@@ -560,8 +562,9 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   the gate step or does not wait for every job that runs a leg, a job that runs a leg does not upload `artifacts/coverage`,
   `pack` does not wait for the gate, or git would ignore the thresholds file.
 - **Local run.** Build the test projects in Release, collect the way a leg does, then gate. A gate run with only some of
-  the legs reports the missing ones as errors. `workflow-api` and `workflow-store-http` run as in CI and need a Docker
-  engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those two lines.
+  the legs reports the missing ones as errors. `apps-cli-database`, `workflow-api` and `workflow-store-http` run as in
+  CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
+  lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
 
   ```bash
@@ -571,6 +574,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
     dotnet test --project "$project" -c Release --no-build "$@" \
       --coverage --coverage-output-format cobertura --coverage-output "$PWD/artifacts/coverage/$name/$name.cobertura.xml"
   }
+  leg apps-cli-database test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj
   leg apps-cli-textextract test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj
   leg codetools-generator test/foundation/CodeTools/CodeTools.Tests.csproj
   leg compliance-abstractions test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj
