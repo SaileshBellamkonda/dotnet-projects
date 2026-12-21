@@ -109,4 +109,19 @@ public static partial class LogExtensions
 	/// </remarks>
 	[LocalizedLoggerMessage(LogLevel.Error, "Workflow store partition maintenance was refused permission on {PartitionName}: the role of the maintenance connection must be a member of goldbull_owner.")]
 	public static partial void LogWorkflowStorePartitionMaintenanceRefused(this ILogger logger, string partitionName, Exception exception);
+
+	/// <summary>
+	/// Logs that the store could not send its notifications after a commit, or waited too long for the send when it ended.
+	/// </summary>
+	/// <param name="logger">The logger instance used for recording the event.</param>
+	/// <param name="exception">What stopped the send.</param>
+	/// <remarks>
+	/// <para>
+	/// Logs at <see cref="LogLevel.Warning"/>. The writes the notifications follow have committed. A worker that waits also
+	/// polls, so a lost work-available signal costs latency only, and the change feed tells its watchers to read again once a
+	/// send succeeds.
+	/// </para>
+	/// </remarks>
+	[LocalizedLoggerMessage(LogLevel.Warning, "Workflow store could not send its notifications after a commit; workers poll for work, and change feed watchers are told to read again.")]
+	public static partial void LogWorkflowStoreSignalSendFailed(this ILogger logger, Exception exception);
 }

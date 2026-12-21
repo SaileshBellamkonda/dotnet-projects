@@ -163,16 +163,19 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			return;
 		}
 
-		const string sql = "CALL WORKFLOW.SP_ABANDON_STEP(@P_HUB, @P_MESSAGE_ID, @P_LOCK_TOKEN)";
+		const string sql = "CALL WORKFLOW.SP_ABANDON_STEP(@P_HUB, @P_MESSAGE_ID, @P_LOCK_TOKEN, P_CHANGE_PAYLOADS => @P_CHANGE_PAYLOADS)";
 
 		try
 		{
-			await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteNonQueryAsync(sql, parameterConfigurator: parameters =>
+			string[]? payloads = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_MESSAGE_ID", id);
 				parameters.AddWithValue("P_LOCK_TOKEN", token);
+				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+			EnqueueSignals([], payloads ?? []);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
@@ -192,17 +195,20 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			return;
 		}
 
-		const string sql = "CALL WORKFLOW.SP_ABANDON_STEP(@P_HUB, @P_MESSAGE_ID, @P_LOCK_TOKEN, @P_RETRY_DELAY)";
+		const string sql = "CALL WORKFLOW.SP_ABANDON_STEP(@P_HUB, @P_MESSAGE_ID, @P_LOCK_TOKEN, @P_RETRY_DELAY, @P_CHANGE_PAYLOADS)";
 
 		try
 		{
-			await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteNonQueryAsync(sql, parameterConfigurator: parameters =>
+			string[]? payloads = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_MESSAGE_ID", id);
 				parameters.AddWithValue("P_LOCK_TOKEN", token);
 				parameters.AddWithValue("P_RETRY_DELAY", retryDelay);
+				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+			EnqueueSignals([], payloads ?? []);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
@@ -240,10 +246,11 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			CALL WORKFLOW.SP_SEND_MESSAGES(@P_HUB, @P_TARGET_INSTANCE_IDS, @P_PAYLOADS, @P_AVAILABLE_ATS, @P_REVIVES_TERMINAL_INSTANCE,
 				@P_BOOTSTRAP_EXECUTION_IDS, @P_BOOTSTRAP_EXECUTION_CREATED_ATS, @P_BOOTSTRAP_NAMES, @P_BOOTSTRAP_VERSIONS,
 				@P_REVIVES_FOR_RERUN, @P_BOOTSTRAP_IS_HIDDEN,
-				@P_BOOTSTRAP_PARENT_INSTANCE_IDS, @P_BOOTSTRAP_PARENT_EXECUTION_IDS, @P_BOOTSTRAP_PARENT_TASK_IDS)
+				@P_BOOTSTRAP_PARENT_INSTANCE_IDS, @P_BOOTSTRAP_PARENT_EXECUTION_IDS, @P_BOOTSTRAP_PARENT_TASK_IDS,
+				@P_CHANGE_PAYLOADS)
 			""";
 
-		await DataSource.ExecuteNonQueryAsync(sql, parameterConfigurator: parameters =>
+		string[]? payloads = await DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 		{
 			parameters.AddWithValue("P_HUB", HubName);
 			parameters.Add(TextArrayParameter("P_TARGET_INSTANCE_IDS", messages.Select(m => m.TargetInstanceId)));
@@ -259,7 +266,10 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			parameters.Add(NullableTextArrayParameter("P_BOOTSTRAP_PARENT_INSTANCE_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.Instance.InstanceId)));
 			parameters.Add(NullableTextArrayParameter("P_BOOTSTRAP_PARENT_EXECUTION_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.Instance.ExecutionId)));
 			parameters.Add(NullableIntegerArrayParameter("P_BOOTSTRAP_PARENT_TASK_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.TaskScheduleId)));
+			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 		}, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+		EnqueueSignals([.. messages.Select(static message => message.TargetInstanceId).Distinct(StringComparer.Ordinal)], payloads ?? []);
 	}
 
 	/// <summary>Parses the lock token of an operation that needs the lease it names.</summary>
@@ -310,16 +320,29 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 
 	private async Task<StepClaim?> TryClaimStepOnceAsync(CancellationToken cancellationToken)
 	{
-		const string sql = "SELECT * FROM WORKFLOW.FN_CLAIM_STEP(@P_HUB, @P_LOCKED_BY, @P_LEASE_DURATION)";
+		// The claim sends nothing (FALSE), and the payload of the change it names is built by the database beside the row, so
+		// that the text is the one every other routine writes.
+		const string sql = """
+			SELECT c.*, WORKFLOW.FN_CHANGE_PAYLOAD(c.INSTANCE_ID, c.EXECUTION_ID, 'StepClaimed') AS CHANGE_PAYLOAD
+			FROM WORKFLOW.FN_CLAIM_STEP(@P_HUB, @P_LOCKED_BY, @P_LEASE_DURATION, FALSE) AS c
+			""";
 
 		try
 		{
-			return await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_CLAIM_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadStepClaimAsync, parameterConfigurator: parameters =>
+			ClaimedStep? claimed = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_CLAIM_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadClaimedStepAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_LOCKED_BY", Options.WorkerId);
 				parameters.AddWithValue("P_LEASE_DURATION", Options.LeaseDuration);
 			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+			if (claimed is null)
+			{
+				return null;
+			}
+
+			EnqueueSignals([], [claimed.ChangePayload]);
+			return claimed.Claim;
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
@@ -429,6 +452,14 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			DequeueCount = record.GetFieldValue<int>(record.GetOrdinal("dequeue_count")),
 			Payload = record.GetFieldValue<string>(record.GetOrdinal("payload")),
 		});
+
+	private static async Task<ClaimedStep> ReadClaimedStepAsync(IPostgreSqlRecord record)
+		=> new(await ReadStepClaimAsync(record).ConfigureAwait(false), record.GetFieldValue<string>(record.GetOrdinal("change_payload")));
+
+	/// <summary>A step claim with the change payload that announces it.</summary>
+	/// <param name="Claim">The claim.</param>
+	/// <param name="ChangePayload">The payload of the <c>StepClaimed</c> change, to send once the claim is in the caller's hands.</param>
+	private sealed record ClaimedStep(StepClaim Claim, string ChangePayload);
 
 	private static NpgsqlParameter WorkflowDedupeStatusArrayParameter(string name, IReadOnlyList<WorkflowStatus> statuses) =>
 		new(name, NpgsqlDbType.Array | NpgsqlDbType.Text)

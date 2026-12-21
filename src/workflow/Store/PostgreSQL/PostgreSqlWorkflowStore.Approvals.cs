@@ -102,12 +102,12 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowApprovalStore
 
 		const string sql = """
 			CALL WORKFLOW.SP_RESOLVE_APPROVAL(@P_HUB, @P_APPROVAL_ID, @P_DECISION, @P_REASON,
-				@P_DECIDED_BY, @P_TARGET_INSTANCE_ID, @P_PAYLOAD, @P_AVAILABLE_AT, NULL)
+				@P_DECIDED_BY, @P_TARGET_INSTANCE_ID, @P_PAYLOAD, @P_AVAILABLE_AT, NULL, @P_CHANGE_PAYLOADS)
 			""";
 
 		try
 		{
-			string? result = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_RESOLVE_APPROVAL, () => DataSource.ExecuteReaderFirstAsync(sql, record => Task.FromResult(record.GetFieldValue<string>(0)), parameterConfigurator: parameters =>
+			ResolvedApproval? resolved = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_RESOLVE_APPROVAL, () => DataSource.ExecuteReaderFirstAsync(sql, record => Task.FromResult(new ResolvedApproval(record.GetFieldValue<string>(0), record.IsDBNull(1) ? [] : record.GetFieldValue<string[]>(1))), parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_APPROVAL_ID", resolution.ApprovalId);
@@ -117,15 +117,27 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowApprovalStore
 				parameters.AddWithValue("P_TARGET_INSTANCE_ID", resolution.Message.TargetInstanceId);
 				parameters.AddWithValue("P_PAYLOAD", resolution.Message.Payload);
 				parameters.AddWithValue("P_AVAILABLE_AT", (object?)AsUtc(resolution.Message.AvailableAt) ?? DBNull.Value);
+				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-			return Enum.Parse<WorkflowApprovalResolveResult>(result!);
+			// A refused decision comes back with no payload, and signals nothing.
+			if (resolved!.ChangePayloads.Length > 0)
+			{
+				EnqueueSignals([resolution.Message.TargetInstanceId], resolved.ChangePayloads);
+			}
+
+			return Enum.Parse<WorkflowApprovalResolveResult>(resolved.Result);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
 			throw TranslateToWorkflowStoreException(ex);
 		}
 	}
+
+	/// <summary>What a decision returned.</summary>
+	/// <param name="Result">The name of the <see cref="WorkflowApprovalResolveResult"/>.</param>
+	/// <param name="ChangePayloads">The change payload of an accepted decision, none otherwise.</param>
+	private sealed record ResolvedApproval(string Result, string[] ChangePayloads);
 
 	/// <inheritdoc />
 	/// <remarks>Polls: no notification covers approval notices. Cancellation ends the wait with an <see cref="OperationCanceledException"/>.</remarks>

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.Workflow.Store.Internal;
 
 namespace GoldBull.Workflow.Store;
@@ -51,7 +53,25 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowChangeFeed
 
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		return GetChangeFeed().Watch(filter, cancellationToken);
+		return WatchAfterTheSendAsync(filter, cancellationToken);
+	}
+
+	/// <summary>Sends the notifications that wait, and then watches.</summary>
+	/// <param name="filter">Which changes to be told about.</param>
+	/// <param name="cancellationToken">A token to observe while the watch runs.</param>
+	/// <returns>The watch of the broker.</returns>
+	/// <remarks>
+	/// What this store's earlier writes signalled is committed by then, so a watch that begins after those writes returned
+	/// does not hear of them, as it did not when the routines signalled inside their transaction. The broker's listener
+	/// starts listening only after this, when no other watch is running.
+	/// </remarks>
+	private async IAsyncEnumerable<WorkflowChange> WatchAfterTheSendAsync(WorkflowChangeFilter filter, [EnumeratorCancellation] CancellationToken cancellationToken)
+	{
+		await FlushSignalsAsync(cancellationToken).ConfigureAwait(false);
+		await foreach (WorkflowChange change in GetChangeFeed().Watch(filter, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+		{
+			yield return change;
+		}
 	}
 
 	/// <summary>Gets the broker the watchers share, creating it, and with it the listener, on first use.</summary>

@@ -27,12 +27,12 @@ internal sealed partial class PostgreSqlWorkflowStore
 
 		const string sql = """
 			CALL WORKFLOW.SP_COMPLETE_STEP(@P_HUB, @P_MESSAGE_ID, @P_LOCK_TOKEN,
-				@P_RESPONSE_TARGET_INSTANCE_ID, @P_RESPONSE_PAYLOAD, @P_RESPONSE_AVAILABLE_AT)
+				@P_RESPONSE_TARGET_INSTANCE_ID, @P_RESPONSE_PAYLOAD, @P_RESPONSE_AVAILABLE_AT, @P_CHANGE_PAYLOADS)
 			""";
 
 		try
 		{
-			await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_COMPLETE_STEP, () => DataSource.ExecuteNonQueryAsync(sql, parameterConfigurator: parameters =>
+			string[]? payloads = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_COMPLETE_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_MESSAGE_ID", id);
@@ -40,7 +40,10 @@ internal sealed partial class PostgreSqlWorkflowStore
 				parameters.AddWithValue("P_RESPONSE_TARGET_INSTANCE_ID", completion.Response.TargetInstanceId);
 				parameters.AddWithValue("P_RESPONSE_PAYLOAD", completion.Response.Payload);
 				parameters.AddWithValue("P_RESPONSE_AVAILABLE_AT", (object?)AsUtc(completion.Response.AvailableAt) ?? DBNull.Value);
+				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+			EnqueueSignals([completion.Response.TargetInstanceId], payloads ?? []);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
@@ -83,7 +86,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 				@P_APPROVAL_DESCRIPTIONS, @P_APPROVAL_REQUESTED_ATS, @P_APPROVAL_EXPIRES_ATS,
 				@P_APPROVAL_TIMEOUT_PAYLOADS, @P_APPROVAL_TIMEOUT_AVAILABLE_ATS,
 				@P_CLOSED_APPROVAL_IDS, @P_WORKFLOW_REVIVES_FOR_RERUN, @P_PENDING_EVENTS, @P_WORKFLOW_BOOTSTRAP_IS_HIDDEN,
-				@P_WORKFLOW_BOOTSTRAP_PARENT_INSTANCE_IDS, @P_WORKFLOW_BOOTSTRAP_PARENT_EXECUTION_IDS, @P_WORKFLOW_BOOTSTRAP_PARENT_TASK_IDS)
+				@P_WORKFLOW_BOOTSTRAP_PARENT_INSTANCE_IDS, @P_WORKFLOW_BOOTSTRAP_PARENT_EXECUTION_IDS, @P_WORKFLOW_BOOTSTRAP_PARENT_TASK_IDS,
+				@P_CHANGE_PAYLOADS)
 			""";
 
 		WorkflowSnapshot? state = checkpoint.State;
@@ -179,7 +183,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 			approvalTimeoutAvailableAts[i] = AsUtc(opening.TimeoutMessage.AvailableAt);
 		}
 
-		await DataSource.ExecuteNonQueryAsync(sql, parameterConfigurator: parameters =>
+		string[]? payloads = await DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 		{
 			parameters.AddWithValue("P_HUB", HubName);
 			parameters.AddWithValue("P_INSTANCE_ID", checkpoint.InstanceId);
@@ -245,7 +249,10 @@ internal sealed partial class PostgreSqlWorkflowStore
 			parameters.Add(NullableTextArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_INSTANCE_IDS", workflowBootstrapParentInstanceIds));
 			parameters.Add(NullableTextArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_EXECUTION_IDS", workflowBootstrapParentExecutionIds));
 			parameters.Add(NullableIntegerArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_TASK_IDS", workflowBootstrapParentTaskIds));
+			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 		}, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+		EnqueueSignals([checkpoint.InstanceId], payloads ?? []);
 	}
 
 	/// <summary>Issues <c>SP_CREATE_WORKFLOW</c> for one attempt.</summary>
@@ -254,10 +261,10 @@ internal sealed partial class PostgreSqlWorkflowStore
 		const string sql = """
 			CALL WORKFLOW.SP_CREATE_WORKFLOW(@P_HUB, @P_INSTANCE_ID, @P_EXECUTION_ID, @P_EXECUTION_CREATED_AT,
 				@P_NAME, @P_VERSION, @P_START_MESSAGE_PAYLOAD, @P_TAGS::JSONB, @P_SCHEDULED_START_TIME,
-				@P_DEDUPE_STATUSES, @P_IS_HIDDEN)
+				@P_DEDUPE_STATUSES, @P_IS_HIDDEN, @P_CHANGE_PAYLOADS)
 			""";
 
-		await DataSource.ExecuteNonQueryAsync(sql, parameterConfigurator: parameters =>
+		string[]? payloads = await DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 		{
 			parameters.AddWithValue("P_HUB", HubName);
 			parameters.AddWithValue("P_INSTANCE_ID", request.InstanceId);
@@ -273,6 +280,9 @@ internal sealed partial class PostgreSqlWorkflowStore
 			// the routine reads NULL. Elsewhere in this store an empty status list is sent as NULL, meaning no filter.
 			parameters.Add(WorkflowDedupeStatusArrayParameter("P_DEDUPE_STATUSES", request.DedupeStatuses));
 			parameters.AddWithValue("P_IS_HIDDEN", request.IsHidden);
+			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
 		}, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+		EnqueueSignals([request.InstanceId], payloads ?? []);
 	}
 }
