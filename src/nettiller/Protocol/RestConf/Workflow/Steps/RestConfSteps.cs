@@ -17,8 +17,9 @@ namespace GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps;
 /// <para>
 /// What the steps add to the client is small and is stated here. A request that the step cannot use (no path, no body, a blank or too long body, an encoding that is not defined) is refused as <c>Unsupported</c> with a fixed text before the device is contacted, and so is a
 /// request that the client refuses by raising an <see cref="ArgumentException"/>; no text of the request or of the exception is repeated. Data that comes back is scrubbed of the secrets of the domain and is returned whole or the step fails with
-/// <c>OutputLimitExceeded</c>: a document is never cut. A delete that the device refuses is a success when the request ignores a missing resource and a read of the same path finds nothing. A server error after the request of a POST or a PATCH was sent
-/// is reported as <c>UnknownAfterChange</c>, which a retry policy does not repeat. Nothing here retries, reads before a write, or sends a second request that changes the device.
+/// <c>OutputLimitExceeded</c>: a document is never cut. A delete that the device refuses is a success when the request ignores a missing resource and a read of the same path finds nothing. A failure of a POST or a PATCH after the request was sent,
+/// whatever status the client turned it into (a busy device, a protocol error, a server error), and unless it proves that the device refused the request, is reported as <c>UnknownAfterChange</c>, which a retry policy does not repeat. A PUT and a DELETE keep the code
+/// of the failure: a repeat of them leaves the same state. Nothing here retries, reads before a write, or sends a second request that changes the device.
 /// </para>
 /// </remarks>
 internal sealed class RestConfSteps : IRestConfSteps
@@ -33,7 +34,7 @@ internal sealed class RestConfSteps : IRestConfSteps
 
 	private const string CLIENT_REFUSED = "The RESTCONF client refused the request: check the path, the body, the encoding and the entity tag.";
 
-	private const string SERVER_ERROR_AFTER_WRITE = "The device answered with a server error after the request was sent, so the change may have been applied.";
+	private const string NOT_REPEATED = "The request may have reached the device and the failure does not say whether it applied the change, so the step is not repeated blindly: read the device first.";
 
 	private const string OUTPUT_TOO_LARGE = "The answer of the device is longer than the largest output that a step returns (NetTillerStepOptions.MaxOutputLength).";
 
@@ -122,7 +123,7 @@ internal sealed class RestConfSteps : IRestConfSteps
 			target,
 			async token =>
 			{
-				RestConfResponse response = await Guard(runner, step, target, () => _client.PatchAsync(target, Write(request.Path, request.Body, request.Encoding, request.Datastore, request.IfMatch, request.DryRun), token), unknownAfterServerError: true).ConfigureAwait(false);
+				RestConfResponse response = await Guard(runner, step, target, () => _client.PatchAsync(target, Write(request.Path, request.Body, request.Encoding, request.Datastore, request.IfMatch, request.DryRun), token), unknownAfterFailure: true).ConfigureAwait(false);
 				(string? body, RestConfStepEncoding? encoding) = Bounded(runner, step, target, response.Payload, deviceMayHaveChanged: true);
 				return new RestConfPatchStepResultV1(response.StatusCode, Executed(response), runner.Scrub(response.ETag), Planned(runner, response)) { Body = body, Encoding = encoding };
 			},
@@ -145,7 +146,7 @@ internal sealed class RestConfSteps : IRestConfSteps
 			target,
 			async token =>
 			{
-				RestConfResponse response = await Guard(runner, step, target, () => _client.PostAsync(target, Write(request.Path, request.Body, request.Encoding, request.Datastore, request.IfMatch, request.DryRun), token), unknownAfterServerError: true).ConfigureAwait(false);
+				RestConfResponse response = await Guard(runner, step, target, () => _client.PostAsync(target, Write(request.Path, request.Body, request.Encoding, request.Datastore, request.IfMatch, request.DryRun), token), unknownAfterFailure: true).ConfigureAwait(false);
 				(string? body, RestConfStepEncoding? encoding) = Bounded(runner, step, target, response.Payload, deviceMayHaveChanged: true);
 				return new RestConfPostStepResultV1(response.StatusCode, Executed(response), runner.Scrub(response.ETag), Planned(runner, response)) { Body = body, Encoding = encoding, Location = runner.Scrub(response.Location) };
 			},
@@ -232,7 +233,7 @@ internal sealed class RestConfSteps : IRestConfSteps
 	}
 
 	// The client validates before it connects and raises ArgumentException for what it cannot send; the exception is not one that NetTiller maps, so it would be reported as an unclassified, retriable failure.
-	private static async Task<RestConfResponse> Guard(DeviceStepRunner runner, string step, DeviceTarget target, Func<Task<RestConfResponse>> call, bool unknownAfterServerError = false)
+	private static async Task<RestConfResponse> Guard(DeviceStepRunner runner, string step, DeviceTarget target, Func<Task<RestConfResponse>> call, bool unknownAfterFailure = false)
 	{
 		try
 		{
@@ -242,12 +243,16 @@ internal sealed class RestConfSteps : IRestConfSteps
 		{
 			throw runner.CreateFailure(step, target, DeviceErrorCodes.UNSUPPORTED, CLIENT_REFUSED, deviceMayHaveChanged: false);
 		}
-		catch (NetTillerException exception) when (unknownAfterServerError && exception.GetType() == typeof(NetTillerException) && exception.DeviceStateImpact != DeviceStateImpact.None)
+		catch (NetTillerException exception) when (unknownAfterFailure && exception.DeviceStateImpact != DeviceStateImpact.None && !KeepsItsAfterChangeCode(exception))
 		{
-			// A plain failure after the request was sent is how the client reports a 5xx: the device may have applied the change, and a repeat of a POST would apply it twice.
-			throw runner.CreateFailure(step, target, DeviceErrorCodes.UNKNOWN_AFTER_CHANGE, SERVER_ERROR_AFTER_WRITE, deviceMayHaveChanged: true, exception);
+			// The client types the failure of a request that was sent by the status (a 503 is a busy device, a 3xx a protocol error, a 5xx a plain failure), and a retry policy reads only the code. Whatever the type, a failure that does not prove that
+			// the device refused the request leaves open that it applied the change, and a repeat of a POST would apply it twice, so the code is the one that is never repeated. A refusal that proves that nothing ran has the impact None and keeps its code.
+			throw runner.CreateFailure(step, target, DeviceErrorCodes.UNKNOWN_AFTER_CHANGE, NOT_REPEATED, deviceMayHaveChanged: true, exception);
 		}
 	}
+
+	// A lost connection, a timeout or a lost prompt after the request was sent already gets a code of its own that is never repeated and says more (the runner derives it from the type), so it is left to the runner.
+	private static bool KeepsItsAfterChangeCode(NetTillerException exception) => exception is { IsRetriable: false } and (DeviceConnectionException or DeviceReadTimeoutException or DevicePromptNotFoundException);
 
 	private async Task<bool> IsMissingAsync(DeviceTarget target, RestConfDeleteStepRequestV1 request, CancellationToken cancellationToken)
 	{

@@ -21,6 +21,68 @@ public sealed class RestConfStepIdempotencyTests
 
 	private const string BODY = """{"ietf-interfaces:interface":[{"name":"eth0","enabled":true}]}""";
 
+	/// <summary>Gets what a write that was answered with a failure status reaches the steps as, for every step that sends a write.</summary>
+	/// <value>The step, the status of the answer, the code that the step reports, whether a retry policy that reads the code must not repeat it, and whether the failure carries the rollback token.</value>
+	public static TheoryData<string, string, string, bool, bool> WriteFailures { get; } = new()
+	{
+		// A POST and a PATCH that the device may have applied are not repeated, whatever status said so.
+		{ "Post", "503", "UnknownAfterChange", true, true },
+		{ "Post", "500", "UnknownAfterChange", true, true },
+		{ "Post", "302", "UnknownAfterChange", true, true },
+		{ "Post", "501", "UnknownAfterChange", true, true },
+		{ "Patch", "503", "UnknownAfterChange", true, true },
+		{ "Patch", "500", "UnknownAfterChange", true, true },
+		{ "Patch", "302", "UnknownAfterChange", true, true },
+		{ "Patch", "501", "UnknownAfterChange", true, true },
+
+		// A lost connection or a read timeout after the request was sent keeps the code of its own, which already is never repeated and says more.
+		{ "Post", "lost", "ConnectionLostAfterChange", true, true },
+		{ "Patch", "lost", "ConnectionLostAfterChange", true, true },
+		{ "Put", "lost", "ConnectionLostAfterChange", true, true },
+		{ "Delete", "lost", "ConnectionLostAfterChange", true, true },
+		{ "Post", "read-timeout", "TimeoutAfterChange", true, true },
+		{ "Patch", "read-timeout", "TimeoutAfterChange", true, true },
+
+		// A refusal that proves that nothing ran (the impact is None) is the failure it always was, and a retry is safe.
+		{ "Post", "429", "DeviceBusy", false, false },
+		{ "Post", "409-in-use", "DeviceBusy", false, false },
+		{ "Patch", "429", "DeviceBusy", false, false },
+		{ "Patch", "409-in-use", "DeviceBusy", false, false },
+
+		// A PUT and a DELETE are idempotent by design: a repeat leaves the same state, so the code stays the one a retry policy repeats.
+		{ "Put", "503", "DeviceBusy", false, true },
+		{ "Put", "500", "Unknown", false, true },
+		{ "Put", "302", "ProtocolError", true, true },
+		{ "Put", "429", "DeviceBusy", false, false },
+		{ "Delete", "503", "DeviceBusy", false, true },
+		{ "Delete", "500", "Unknown", false, true },
+		{ "Delete", "302", "ProtocolError", true, true },
+		{ "Delete", "409-in-use", "DeviceBusy", false, false },
+	};
+
+	// The exceptions that the client raises for a write, as the table of the package tests (RestConfErrorMapperTests.EveryStatus_IsClassified) reads them after the operation runner marked the write as sent: the type of the mapper, never
+	// retriable by itself, and an impact that is Unknown for a status that does not say that the device refused, and None for a refusal that proves that nothing ran.
+	private static NetTillerException AfterWrite(string status) => status switch
+	{
+		"503" => new DeviceBusyException("The device answered the write with status 503.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
+		"500" => new NetTillerException("The device answered the write with status 500.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
+		"302" => new DeviceProtocolException("The device answered the write with status 302.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
+		"501" => new DeviceUnsupportedException("The device answered the write with status 501.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
+		"lost" => new DeviceConnectionException("The connection was lost after the write was sent.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
+		"read-timeout" => new DeviceReadTimeoutException("The device did not answer the write in time.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown },
+		"429" => new DeviceBusyException("The device answered the write with status 429.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.None },
+		"409-in-use" => new DeviceBusyException("The device answered the write with status 409.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.None },
+		_ => throw new ArgumentOutOfRangeException(nameof(status)),
+	};
+
+	private static Task WriteAsync(IRestConfSteps steps, string verb, CancellationToken cancellationToken) => verb switch
+	{
+		"Put" => steps.PutAsync(new RestConfPutStepRequestV1("ietf-interfaces:interfaces", "{}"), cancellationToken),
+		"Patch" => steps.PatchAsync(new RestConfPatchStepRequestV1("ietf-interfaces:interfaces", "{}"), cancellationToken),
+		"Post" => steps.PostAsync(new RestConfPostStepRequestV1("ietf-interfaces:interfaces", "{}"), cancellationToken),
+		_ => steps.DeleteAsync(new RestConfDeleteStepRequestV1("ietf-interfaces:interfaces"), cancellationToken),
+	};
+
 	private static (FakeRestConfDevice Device, FakeRestConfClient Client) Served()
 	{
 		FakeRestConfDevice device = new();
@@ -174,10 +236,14 @@ public sealed class RestConfStepIdempotencyTests
 	}
 
 	/// <summary>
-	/// Verifies that a POST whose answer was lost is not delivered again blindly: a server error after the request was sent is reported as <c>UnknownAfterChange</c>, which is not retriable, so the workflow has to look at the device (with a read) before it decides.
+	/// Verifies that a POST whose answer was lost is not delivered again blindly: a server error after the request was sent (500, or 503 which the client raises as a busy device) is reported as <c>UnknownAfterChange</c>, which is not retriable, so the workflow has
+	/// to look at the device (with a read) before it decides.
 	/// </summary>
-	[Fact(Timeout = 30_000)]
-	public async Task PostAsync_AfterAServerError_IsNotRetriableAndTheDeviceMayHoldTheChild()
+	/// <param name="status">The answer of the device, as <see cref="AfterWrite"/> shapes it.</param>
+	[Theory(Timeout = 30_000)]
+	[InlineData("500")]
+	[InlineData("503")]
+	public async Task PostAsync_AfterAServerError_IsNotRetriableAndTheDeviceMayHoldTheChild(string status)
 	{
 		// Arrange
 		(FakeRestConfDevice device, FakeRestConfClient client) = Served();
@@ -186,7 +252,7 @@ public sealed class RestConfStepIdempotencyTests
 		{
 			RestConfResponse answer = await served(call, token).ConfigureAwait(false);
 			return call.Verb == FakeRestConfClient.POST
-				? throw new NetTillerException("The device answered the request with status 500.") { DeviceStateImpact = DeviceStateImpact.Unknown }
+				? throw AfterWrite(status)
 				: answer;
 		};
 		await using ServiceProvider provider = RestConfStepHost.Build(client);
@@ -204,24 +270,55 @@ public sealed class RestConfStepIdempotencyTests
 	}
 
 	/// <summary>
+	/// Verifies, with the exceptions that the real client raises for a write that was answered with a failure status, what a retry policy that reads the code of the failure sees: a POST or a PATCH that the device may have applied is never reported with a code that
+	/// a retry policy repeats (<c>UnknownAfterChange</c>, or the non-retriable code that the failure already had), a refusal that proves that nothing ran keeps its code and is not marked, and a PUT or a DELETE, which a repeat leaves in the same state, keep the code that
+	/// a retry policy repeats.
+	/// </summary>
+	/// <param name="verb">The write step.</param>
+	/// <param name="status">The answer of the device, as <see cref="AfterWrite"/> shapes it.</param>
+	/// <param name="expectedCode">The code of the reason.</param>
+	/// <param name="notRetriable">Whether a retry policy that reads the code must not repeat the step.</param>
+	/// <param name="token">Whether the reason carries the token that says that the device may have changed.</param>
+	[Theory(Timeout = 30_000)]
+	[MemberData(nameof(WriteFailures))]
+	public async Task WriteSteps_ReportAFailureAfterTheWrite_WithACodeThatSaysWhetherARepeatIsSafe(string verb, string status, string expectedCode, bool notRetriable, bool token)
+	{
+		// Arrange
+		FakeRestConfClient client = new FakeRestConfClient().Throws(AfterWrite(status));
+		await using ServiceProvider provider = RestConfStepHost.Build(client);
+
+		// Act
+		(StepFailureException failure, string code) = await RestConfStepHost.FailureOfAsync(() => WriteAsync(RestConfStepHost.Steps(provider), verb, TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+		// Assert
+		Assert.Equal(expectedCode, code);
+		Assert.Equal(notRetriable, NetTillerFailure.IsNonRetriable(failure));
+		Assert.Equal(token ? NetTillerRollbackOutcome.Unknown : NetTillerRollbackOutcome.NotNeeded, NetTillerFailure.GetRollbackOutcome(failure));
+		Assert.Null(failure.InnerException);
+		Assert.Single(client.Calls);
+	}
+
+	/// <summary>
 	/// Verifies that no step sends more than one request that changes the device in one run, and that a write is never followed by a read except the one that <c>IgnoreMissing</c> asks for after a refusal: the steps do not retry by themselves.
 	/// </summary>
 	[Fact(Timeout = 30_000)]
 	public async Task WriteSteps_SendOneRequestEach_AndRetryNothing()
 	{
 		// Arrange
-		FakeRestConfClient client = new FakeRestConfClient().Throws(new DeviceBusyException("The device answered the request with status 503.") { DeviceStateImpact = DeviceStateImpact.None });
+		FakeRestConfClient client = new FakeRestConfClient().Throws(AfterWrite("503"));
 		await using ServiceProvider provider = RestConfStepHost.Build(client);
 		IRestConfSteps steps = RestConfStepHost.Steps(provider);
-		CancellationToken token = TestContext.Current.CancellationToken;
 
 		// Act
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => steps.PutAsync(new RestConfPutStepRequestV1("a", "{}"), token)).ConfigureAwait(true);
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => steps.PatchAsync(new RestConfPatchStepRequestV1("a", "{}"), token)).ConfigureAwait(true);
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => steps.PostAsync(new RestConfPostStepRequestV1("a", "{}"), token)).ConfigureAwait(true);
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => steps.DeleteAsync(new RestConfDeleteStepRequestV1("a"), token)).ConfigureAwait(true);
+		string[] codes = new string[4];
+		string[] verbs = ["Put", "Patch", "Post", "Delete"];
+		for (int index = 0; index < verbs.Length; index++)
+		{
+			(_, codes[index]) = await RestConfStepHost.FailureOfAsync(() => WriteAsync(steps, verbs[index], TestContext.Current.CancellationToken)).ConfigureAwait(true);
+		}
 
 		// Assert
 		Assert.Equal([FakeRestConfClient.PUT, FakeRestConfClient.PATCH, FakeRestConfClient.POST, FakeRestConfClient.DELETE], [.. client.Calls.Select(static call => call.Verb)]);
+		Assert.Equal(["DeviceBusy", "UnknownAfterChange", "UnknownAfterChange", "DeviceBusy"], codes);
 	}
 }

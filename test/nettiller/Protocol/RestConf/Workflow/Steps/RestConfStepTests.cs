@@ -31,7 +31,7 @@ public sealed class RestConfStepTests
 
 	private const string CLIENT_REFUSED = "[NT:Unsupported] The RESTCONF client refused the request: check the path, the body, the encoding and the entity tag.";
 
-	private const string SERVER_ERROR_AFTER_WRITE = "[NT:UnknownAfterChange] [NT:Rollback=Unknown] The device answered with a server error after the request was sent, so the change may have been applied.";
+	private const string NOT_REPEATED = "[NT:UnknownAfterChange] [NT:Rollback=Unknown] The request may have reached the device and the failure does not say whether it applied the change, so the step is not repeated blindly: read the device first.";
 
 	private const string OUTPUT_TOO_LARGE = "The answer of the device is longer than the largest output that a step returns (NetTillerStepOptions.MaxOutputLength).";
 
@@ -536,7 +536,7 @@ public sealed class RestConfStepTests
 	public async Task Steps_WhenTheDeviceAnswersWithAServerError_ReportTheChangeAsUnknownOnlyWhereARepeatIsNotSafe(string verb, bool changed)
 	{
 		// Arrange
-		FakeRestConfClient client = new FakeRestConfClient().Throws(new NetTillerException("The device answered the request with status 500.") { DeviceStateImpact = DeviceStateImpact.Unknown });
+		FakeRestConfClient client = new FakeRestConfClient().Throws(new NetTillerException("The device answered the request with status 500.") { IsRetriable = false, DeviceStateImpact = DeviceStateImpact.Unknown });
 		await using ServiceProvider provider = Host(client);
 
 		// Act
@@ -546,7 +546,7 @@ public sealed class RestConfStepTests
 		Assert.Equal(changed ? "UnknownAfterChange" : "Unknown", code);
 		if (changed)
 		{
-			Assert.Equal(SERVER_ERROR_AFTER_WRITE, failure.Message);
+			Assert.Equal(NOT_REPEATED, failure.Message);
 			Assert.True(NetTillerFailure.IsNonRetriable(failure));
 			Assert.Equal(NetTillerRollbackOutcome.Unknown, NetTillerFailure.GetRollbackOutcome(failure));
 		}
