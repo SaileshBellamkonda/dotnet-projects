@@ -27,6 +27,7 @@ custom function by type: 86
 ok the default engine does not know the custom function
 ok an invalid expression is rejected
 ok the container hands out one engine
+ok cache: same instance
 == pointer
 get: "y"
 uri fragment: "#/c%20d/e~1f"

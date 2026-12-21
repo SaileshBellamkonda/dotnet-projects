@@ -40,6 +40,7 @@ internal static class JmesPathSteps
 		SmokeOutput.Check("the default engine does not know the custom function", Rejects(engine, "exclaim(name)", NAME));
 		SmokeOutput.Check("an invalid expression is rejected", Rejects(byHand, "people[?", PEOPLE));
 		SmokeOutput.Check("the container hands out one engine", ReferenceEquals(byType.GetRequiredService<IJmesPathEngine>(), byType.GetRequiredService<IJmesPathEngine>()));
+		SmokeOutput.Check("cache: same instance", ReferenceEquals(byType.GetRequiredService<IJmesPathEngine>().Parse("people[0].name"), byType.GetRequiredService<IJmesPathEngine>().Parse("people[0].name")));
 	}
 
 	private static JsonNode? Evaluate(IJmesPathEngine engine, string expression, string document)
