@@ -34,9 +34,11 @@ on:
   push:
     branches:
       - main
+      - 'release/**'
   pull_request:
     branches:
       - main
+      - 'release/**'
   workflow_dispatch:
   release:
     types: [published]
@@ -202,6 +204,29 @@ jobs:
       - name: Self-test the frozen script manifest
         shell: pwsh
         run: ./scripts/pwsh/Update-FrozenScripts.ps1 -SelfTest
+
+      # The checkout of a pull request is its merge commit, whose first parent is the base branch.
+      - name: Take the frozen script manifest of the base branch
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse --verify 'HEAD^1')
+          if git cat-file -e "$base:database/postgresql/frozen-scripts.json" 2> /dev/null; then
+            mkdir -p artifacts
+            git show "$base:database/postgresql/frozen-scripts.json" > artifacts/frozen-scripts.base.json
+            echo "FROZEN_BASELINE=artifacts/frozen-scripts.base.json" >> "$GITHUB_ENV"
+          else
+            echo "::notice::The base branch has no frozen-scripts.json, so there is nothing to compare with."
+          fi
+
+      # Fails before the build when a listed database script changed or vanished, a script is not listed or, on a pull
+      # request, an entry of the base branch changed or vanished.
+      - name: Check the frozen database scripts
+        shell: pwsh
+        run: |
+          $arguments = @{ Check = $true }
+          if ($env:FROZEN_BASELINE) { $arguments.BaselinePath = $env:FROZEN_BASELINE }
+          ./scripts/pwsh/Update-FrozenScripts.ps1 @arguments
 
       - name: Restore
         run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release

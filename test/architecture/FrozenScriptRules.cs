@@ -12,7 +12,7 @@ namespace GoldBull.Architecture;
 
 /// <summary>
 /// The rule that a published database script is frozen: <c>database/postgresql/frozen-scripts.json</c> lists the published scripts with a hash, and once the manifest is
-/// marked frozen, a listed script that changed or vanished and an unlisted script that takes a published number are reported.
+/// marked frozen, a listed script that changed or vanished, a script that is not listed and two scripts that share a number are reported.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,8 +24,8 @@ namespace GoldBull.Architecture;
 /// checkout. <c>scripts/pwsh/Update-FrozenScripts.ps1</c> computes the same value.
 /// </para>
 /// <para>
-/// An unlisted script above the highest listed number of its schema is the next script in development, and the release step lists it. The rule is pure: it takes the manifest
-/// text and a map of script path to text, so its tests need no git.
+/// A script is listed in the commit that adds it, so it is frozen from that commit. The rule is pure: it takes the manifest text and a map of script path to text, so its
+/// tests need no git.
 /// </para>
 /// </remarks>
 internal static partial class FrozenScriptRules
@@ -36,7 +36,7 @@ internal static partial class FrozenScriptRules
 	/// <summary>The repository-relative folder that holds one folder of scripts per schema.</summary>
 	public const string SCRIPT_ROOT = "database/postgresql";
 
-	/// <summary>The command that lists the scripts a release publishes.</summary>
+	/// <summary>The command that lists the scripts.</summary>
 	private const string UPDATE_COMMAND = "pwsh scripts/pwsh/Update-FrozenScripts.ps1";
 
 	/// <summary>
@@ -162,7 +162,18 @@ internal static partial class FrozenScriptRules
 					$"{path} takes a number that a published script of schema {schema} has, or one below the highest published number {highestListed:D5}: give it the next number, {highestListed + 1:D5}, or above");
 			}
 
-			foreach (IGrouping<int, KeyValuePair<string, int>> shared in unlisted.Where(entry => entry.Value > highestListed).GroupBy(static entry => entry.Value).Where(static group => group.Count() > 1))
+			foreach ((string path, int _) in unlisted.Where(entry => entry.Value > highestListed))
+			{
+				findings.Add($"{path} is not listed in {MANIFEST_PATH}: run {UPDATE_COMMAND} and commit the manifest together with the script");
+			}
+
+			IEnumerable<KeyValuePair<string, int>> numbered =
+			[
+				.. listed.Where(entry => SchemaOf(entry.Key) == schema).Select(static entry => KeyValuePair.Create(entry.Key, NumberOf(entry.Key))),
+				.. unlisted.Where(entry => entry.Value > highestListed),
+			];
+
+			foreach (IGrouping<int, KeyValuePair<string, int>> shared in numbered.GroupBy(static entry => entry.Value).Where(static group => group.Count() > 1))
 			{
 				findings.Add($"{string.Join(" and ", shared.Select(static entry => entry.Key))} share the number {shared.Key:D5}: a schema has one script per number");
 			}
