@@ -33,7 +33,10 @@ internal static partial class DatabaseApplication
 		+ "Commands:\n"
 		+ "  status   Show the installed and available version of each schema.\n"
 		+ "  plan     List the scripts that apply would run. Changes nothing.\n"
-		+ "  apply    Run the pending scripts, one transaction each, and stop at the first failure.\n"
+		+ "           '+' marks a script that runs in the transaction of the line above.\n"
+		+ "           '(forced repair)' marks a repair of a schema that was not selected.\n"
+		+ "  apply    Run the pending scripts and stop at the first failure. Each script has its own\n"
+		+ "           transaction, except that a script which breaks a schema shares one with its repair.\n"
 		+ "\n"
 		+ "Options:\n"
 		+ "  --schema <name>        Work on this schema and the schemas it depends on. Repeat for more. Default: all.\n"
@@ -185,8 +188,19 @@ internal static partial class DatabaseApplication
 			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, plan.Refusal);
 		}
 
-		IReadOnlyList<DatabaseScript> pending = plan.Scripts;
-		Write(standardOutput, pending.Count == 0 ? "No pending scripts.\n" : string.Concat(pending.Select(static script => script.Path + "\n")));
+		WriteNotices(standardError, plan.Notices);
+
+		StringBuilder text = new();
+		foreach (IReadOnlyList<DatabaseScript> group in plan.Groups)
+		{
+			for (int index = 0; index < group.Count; index++)
+			{
+				text.Append(index == 0 ? string.Empty : "+ ").Append(group[index].Path)
+					.Append(plan.Forced.Contains(group[index].Id) ? " (forced repair)\n" : "\n");
+			}
+		}
+
+		Write(standardOutput, plan.Groups.Count == 0 ? "No pending scripts.\n" : text.ToString());
 		return ExitCodes.SUCCESS;
 	}
 
@@ -203,6 +217,8 @@ internal static partial class DatabaseApplication
 			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, result.Refusal);
 		}
 
+		WriteNotices(standardError, result.Notices);
+
 		StringBuilder text = new();
 		foreach (DatabaseScript script in result.Applied)
 		{
@@ -216,14 +232,30 @@ internal static partial class DatabaseApplication
 		Write(standardOutput, text.ToString());
 
 		return result.Failure is { } failure
-			? Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}")
+			? Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, Describe(failure))
 			: ExitCodes.SUCCESS;
 	}
 
+	private static string Describe(ScriptFailure failure) => failure.RolledBack.Count > 1
+		? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: "
+			+ string.Join(", ", failure.RolledBack.Select(static script => script.Path))
+		: $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}";
+
+	private static void WriteNotices(Stream standardError, IReadOnlyList<string> notices)
+	{
+		foreach (string notice in notices)
+		{
+			Write(standardError, "notice: " + OneLine(notice) + "\n");
+		}
+	}
+
 	// One line, whatever a server or a file system puts into a message.
+	private static string OneLine(string message) =>
+		string.Concat(message.ReplaceLineEndings(" ").Select(static c => char.IsControl(c) ? ' ' : c));
+
 	private static int Fail(Stream standardError, int exitCode, string message)
 	{
-		Write(standardError, "error: " + string.Concat(message.ReplaceLineEndings(" ").Select(static c => char.IsControl(c) ? ' ' : c)) + "\n");
+		Write(standardError, "error: " + OneLine(message) + "\n");
 		return exitCode;
 	}
 

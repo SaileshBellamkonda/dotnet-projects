@@ -51,7 +51,7 @@ public sealed class DeploymentPlanTests
 
 	[Theory]
 	[InlineData("core=2", "logging")]
-	[InlineData("core=2", "")]
+	[InlineData("core=2", "logging,opsrotaplus")]
 	[InlineData("core=2,opsrotaplus=1", "logging")]
 	public void Plan_SchemaThatHadToRunBeforeAnAppliedBreak_IsRefused(string installed, string selected)
 	{
@@ -64,6 +64,53 @@ public sealed class DeploymentPlanTests
 		Assert.NotNull(plan.Refusal);
 		Assert.Contains("core/00002", plan.Refusal, StringComparison.Ordinal);
 		Assert.Contains("logging/00001", plan.Refusal, StringComparison.Ordinal);
+	}
+
+	// A bare run goes on without a schema that can no longer be added.
+	[Fact]
+	public void Plan_EverySchemaWithOnePastABreak_LeavesItOutWithANotice()
+	{
+		DeploymentPlan plan = Plan(_broken, "core=2", string.Empty);
+
+		Assert.Null(plan.Refusal);
+		Assert.Equal("opsrotaplus/1", Text(plan));
+		string notice = Assert.Single(plan.Notices);
+		Assert.Contains("'logging'", notice, StringComparison.Ordinal);
+		Assert.Contains("core/00002", notice, StringComparison.Ordinal);
+		Assert.Empty(Plan(_broken, "core=2", "opsrotaplus").Notices);
+		Assert.Empty(Plan(_broken, string.Empty, string.Empty).Notices);
+	}
+
+	// A bare run refuses as well when the plan needs the schema, or the schema is installed and too far behind.
+	[Theory]
+	[InlineData("core=2", "core/1,core/2 ! logging/2,logging/1 < core/1,logging/2 < core/2,workflow/1 < logging/1")]
+	[InlineData("core=2,logging=1", "core/1,core/2 ! logging/3,logging/1 < core/1,logging/2,logging/3 < core/2")]
+	public void Plan_EverySchema_IsStillRefused(string installed, string scripts)
+	{
+		ArgumentNullException.ThrowIfNull(installed);
+		ArgumentNullException.ThrowIfNull(scripts);
+
+		DeploymentPlan plan = Plan(ScriptCatalog.Load(ScriptList.Of(scripts.Split(','))), installed, string.Empty);
+
+		Assert.NotNull(plan.Refusal);
+		Assert.Empty(plan.Groups);
+	}
+
+	[Theory]
+	[InlineData("core=1,logging=1", "opsrotaplus", "logging/2")]
+	[InlineData("core=2,logging=1", "core", "logging/2")]
+	[InlineData("core=1,logging=1", "", "")]
+	[InlineData("core=1,logging=1", "logging", "")]
+	[InlineData("", "opsrotaplus", "")]
+	public void Plan_RepairOfAnUnselectedSchema_IsMarkedAsForced(string installed, string selected, string expected)
+	{
+		ArgumentNullException.ThrowIfNull(installed);
+		ArgumentNullException.ThrowIfNull(selected);
+		ArgumentNullException.ThrowIfNull(expected);
+
+		DeploymentPlan plan = Plan(_broken, installed, selected);
+
+		Assert.Equal(expected.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(ScriptList.Id), plan.Forced.Order(StringComparer.Ordinal));
 	}
 
 	[Fact]

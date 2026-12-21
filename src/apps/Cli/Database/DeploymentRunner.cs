@@ -12,8 +12,9 @@ namespace GoldBull.Apps.Cli.Database;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A script is pending when its number is above the installed version of its schema. Each planned script is sent whole in a
-/// transaction of its own, in the order of <see cref="ScriptCatalog.Plan"/>, and the first failure stops the run. No grant is
+/// A script is pending when its number is above the installed version of its schema. Each script is sent whole, in the
+/// order of <see cref="ScriptCatalog.Plan"/>, and each group of the plan runs in one transaction: a script alone, or a breaking
+/// script with its repairs. The first failure rolls its transaction back and stops the run. No grant is
 /// issued and no role is created; that is left to the scripts and to the operator.
 /// </para>
 /// <para>
@@ -114,27 +115,36 @@ internal sealed class DeploymentRunner
 				return new DeploymentResult([], null, plan.Refusal);
 			}
 
+			// The scripts of a group count as applied only when its transaction has committed.
 			List<DatabaseScript> applied = [];
-			foreach (DatabaseScript script in plan.Scripts)
+			foreach (IReadOnlyList<DatabaseScript> group in plan.Groups)
 			{
+				DatabaseScript current = group[0];
 				try
 				{
 					NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 					await using (transaction.ConfigureAwait(false))
 					{
-						await ExecuteAsync(connection, _source.ReadScript(script.Path), cancellationToken).ConfigureAwait(false);
+						foreach (DatabaseScript script in group)
+						{
+							current = script;
+							await ExecuteAsync(connection, _source.ReadScript(script.Path), cancellationToken).ConfigureAwait(false);
+						}
+
 						await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 					}
 				}
 				catch (PostgresException exception)
 				{
-					return new DeploymentResult(applied, new ScriptFailure(script, exception.SqlState, exception.MessageText));
+					ScriptFailure failure = new(current, exception.SqlState, exception.MessageText) { RolledBack = group };
+
+					return new DeploymentResult(applied, failure) { Notices = plan.Notices };
 				}
 
-				applied.Add(script);
+				applied.AddRange(group);
 			}
 
-			return new DeploymentResult(applied, null);
+			return new DeploymentResult(applied, null) { Notices = plan.Notices };
 		}
 	}
 

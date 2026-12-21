@@ -19,4 +19,14 @@ internal sealed record DeploymentPlan(IReadOnlyList<IReadOnlyList<DatabaseScript
 	/// Gets the scripts of all groups in the order they run.
 	/// </summary>
 	internal IReadOnlyList<DatabaseScript> Scripts => [.. Groups.SelectMany(static group => group)];
+
+	/// <summary>
+	/// Gets what was left out of the plan and why, one sentence for each schema.
+	/// </summary>
+	internal IReadOnlyList<string> Notices { get; init; } = [];
+
+	/// <summary>
+	/// Gets the names of the repair scripts that the plan holds although their schema was not selected.
+	/// </summary>
+	internal IReadOnlySet<string> Forced { get; init; } = FrozenSet<string>.Empty;
 }

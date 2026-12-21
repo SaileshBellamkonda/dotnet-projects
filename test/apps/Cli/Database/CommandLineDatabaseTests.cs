@@ -78,58 +78,49 @@ public sealed class CommandLineDatabaseTests(DatabaseServerFixture server) : ICl
 	}
 
 	[Fact]
-	public async Task PlanAndApply_SchemaThatHadToRunBeforeAnAppliedBreak_AreRefusedAsync()
+	public async Task PlanAndApply_SchemaPastABreak_IsRefusedWhenNamedAndLeftOutOtherwiseAsync()
 	{
-		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-		string database = await server.CreateDatabaseAsync(cancellationToken);
-		DirectoryInfo folder = Directory.CreateTempSubdirectory("goldbull-db-tests-");
-		try
-		{
-			// base/00002 breaks extra. The database gets base first, as it would with "apply --schema base".
-			Directory.CreateDirectory(Path.Combine(folder.FullName, "base"));
-			Directory.CreateDirectory(Path.Combine(folder.FullName, "extra"));
-			await File.WriteAllTextAsync(
-				Path.Combine(folder.FullName, "schemas.json"),
-				"""
-				{
-					"base/00001": {},
-					"base/00002": { "breaks": ["extra/00002"] },
-					"extra/00001": { "requires": ["base/00001"] },
-					"extra/00002": { "requires": ["base/00002"] }
-				}
-				""",
-				cancellationToken);
-			await File.WriteAllTextAsync(
-				Path.Combine(folder.FullName, "base", "00001-first.pgsql"),
-				"""
-				CREATE SCHEMA base;
-				CREATE TABLE base.history (version INTEGER NOT NULL);
-				CREATE FUNCTION base.get_version() RETURNS INTEGER LANGUAGE sql STABLE
-					AS 'SELECT COALESCE(max(version), 0) FROM base.history';
-				INSERT INTO base.history VALUES (1);
-				""",
-				cancellationToken);
-			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "base", "00002-second.pgsql"), "INSERT INTO base.history VALUES (2);", cancellationToken);
-			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "extra", "00001-first.pgsql"), "SELECT 1;", cancellationToken);
-			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "extra", "00002-second.pgsql"), "SELECT 1;", cancellationToken);
+		string database = await server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
+		using BreakFolder folder = new();
+		await ToolProcess.RunAsync(database, "apply", "--schema", "base", "--path", folder.Path);
 
-			ToolRun first = await ToolProcess.RunAsync(database, "apply", "--schema", "base", "--path", folder.FullName);
-			ToolRun plan = await ToolProcess.RunAsync(database, "plan", "--path", folder.FullName);
-			ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--path", folder.FullName);
+		ToolRun named = await ToolProcess.RunAsync(database, "apply", "--schema", "extra", "--path", folder.Path);
+		ToolRun plan = await ToolProcess.RunAsync(database, "plan", "--path", folder.Path);
+		ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--path", folder.Path);
 
-			Assert.Equal("applied base/00001-first.pgsql\napplied base/00002-second.pgsql\n2 scripts applied.\n", first.Output);
-			Assert.All([plan, apply], static run =>
-			{
-				Assert.Equal(1, run.ExitCode);
-				Assert.Empty(run.Output);
-				Assert.StartsWith("error: ", run.Error, StringComparison.Ordinal);
-				Assert.Contains("base/00002", run.Error, StringComparison.Ordinal);
-			});
-		}
-		finally
+		Assert.Equal(1, named.ExitCode);
+		Assert.Empty(named.Output);
+		Assert.StartsWith("error: ", named.Error, StringComparison.Ordinal);
+		Assert.Contains("base/00002", named.Error, StringComparison.Ordinal);
+		Assert.Equal("other/00001-step.pgsql\n", plan.Output);
+		Assert.Equal("applied other/00001-step.pgsql\n1 script applied.\n", apply.Output);
+		Assert.All([plan, apply], static run =>
 		{
-			folder.Delete(recursive: true);
-		}
+			Assert.Equal(0, run.ExitCode);
+			Assert.StartsWith("notice: ", run.Error, StringComparison.Ordinal);
+			Assert.Contains("'extra'", run.Error, StringComparison.Ordinal);
+			Assert.Contains("base/00002", run.Error, StringComparison.Ordinal);
+		});
+	}
+
+	[Fact]
+	public async Task PlanAndApply_BreakThatFails_ShowTheTransactionAndTheForcedRepairAsync()
+	{
+		string database = await server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
+		using BreakFolder folder = new(" SELECT 1 / 0;");
+		await ToolProcess.RunAsync(database, "apply", "--schema", "extra", "--path", folder.Path);
+
+		// The repair failed with its group, so only the first scripts are installed.
+		ToolRun plan = await ToolProcess.RunAsync(database, "plan", "--schema", "other", "--path", folder.Path);
+		ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--schema", "other", "--path", folder.Path);
+
+		Assert.Equal("base/00002-step.pgsql\n+ extra/00002-step.pgsql (forced repair)\nother/00001-step.pgsql\n", plan.Output);
+		Assert.Equal(1, apply.ExitCode);
+		Assert.Equal("0 scripts applied.\n", apply.Output);
+		Assert.Equal(
+			"error: extra/00002-step.pgsql failed: 22012: division by zero. Its transaction was rolled back, so none of these ran: "
+				+ "base/00002-step.pgsql, extra/00002-step.pgsql\n",
+			apply.Error);
 	}
 
 	[Fact]

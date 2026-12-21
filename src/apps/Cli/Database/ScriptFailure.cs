@@ -14,4 +14,10 @@ namespace GoldBull.Apps.Cli.Database;
 /// old).
 /// </param>
 /// <param name="Message">The message of the server. It holds nothing of the connection string.</param>
-internal sealed record ScriptFailure(DatabaseScript Script, string SqlState, string Message);
+internal sealed record ScriptFailure(DatabaseScript Script, string SqlState, string Message)
+{
+	/// <summary>
+	/// Gets the scripts of the rolled back transaction, the failed one included, in the order of the plan.
+	/// </summary>
+	internal IReadOnlyList<DatabaseScript> RolledBack { get; init; } = [];
+}

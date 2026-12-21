@@ -19,6 +19,10 @@ namespace GoldBull.Apps.Cli.Database;
 /// the breaking script. A ready script waits when another ready script belongs to a schema that depends on its schema; the
 /// first one that does not wait runs, in ordinal order of the names, and the first ready one when all of them wait.
 /// </para>
+/// <para>
+/// A schema that is not installed cannot be added once the database has a script that breaks it. With an empty selection the
+/// plan leaves such a schema out and says so; it is refused when it is selected or when a planned script requires it.
+/// </para>
 /// </remarks>
 internal static class DeploymentPlanner
 {
@@ -29,8 +33,8 @@ internal static class DeploymentPlanner
 	/// <param name="installed">The installed version of each schema; a schema that is absent is at 0.</param>
 	/// <param name="schemas">The selected schemas; empty selects every schema.</param>
 	/// <returns>
-	/// The ordered groups, or a refusal when a planned script had to run before a breaking script that the database already
-	/// has.
+	/// The ordered groups with their notices and forced repairs, or a refusal when a planned script had to run before a
+	/// breaking script that the database already has.
 	/// </returns>
 	/// <exception cref="ArgumentException">A selected schema has no script.</exception>
 	/// <exception cref="InvalidDataException">The requirements of the pending scripts form a cycle.</exception>
@@ -40,17 +44,34 @@ internal static class DeploymentPlanner
 		catalog.RequiredSchemas(schemas);
 
 		Selection selection = new(catalog, installed);
+		SortedDictionary<string, string> closed = schemas.Count == 0 ? selection.ClosedSchemas() : [];
 		foreach (ScriptDeclaration declaration in catalog.Scripts.Values)
 		{
-			if (schemas.Count == 0 || schemas.Contains(declaration.Script.Schema))
+			string schema = declaration.Script.Schema;
+			if (schemas.Count == 0 ? !closed.ContainsKey(schema) : schemas.Contains(schema))
 			{
 				selection.Take(declaration.Script.Id);
 			}
 		}
 
+		HashSet<string> selected = selection.Taken();
 		selection.TakeRepairs();
 
-		return selection.Refusal() is { } refusal ? new DeploymentPlan([], refusal) : new DeploymentPlan(selection.Order());
+		if (selection.Refusal() is { } refusal)
+		{
+			return new DeploymentPlan([], refusal);
+		}
+
+		return new DeploymentPlan(selection.Order())
+		{
+			// A closed schema that the plan holds was refused above.
+			Notices =
+			[
+				.. closed.Select(static item =>
+					$"the schema '{item.Key}' is left out: the database already has {item.Value}, which breaks it, so the schema cannot be added."),
+			],
+			Forced = schemas.Count == 0 ? FrozenSet<string>.Empty : selection.ForcedRepairs(selected, schemas),
+		};
 	}
 
 	// The pending scripts that the plan holds.
@@ -70,6 +91,34 @@ internal static class DeploymentPlanner
 					Take(needed);
 				}
 			}
+		}
+
+		internal HashSet<string> Taken() => new(_taken, StringComparer.Ordinal);
+
+		// The schemas that are not installed and have a script that had to run before an applied breaking script, each with
+		// the first such breaking script.
+		internal SortedDictionary<string, string> ClosedSchemas()
+		{
+			SortedDictionary<string, string> closed = new(StringComparer.Ordinal);
+			foreach ((ScriptDeclaration breaker, ScriptDeclaration repair) in AppliedBreaks())
+			{
+				if (Version(repair.Script.Schema) == 0 && repair.Script.Number > 1)
+				{
+					closed.TryAdd(repair.Script.Schema, breaker.Script.Id);
+				}
+			}
+
+			return closed;
+		}
+
+		// The repairs that are planned only because of a break, in a schema that was not selected.
+		internal FrozenSet<string> ForcedRepairs(HashSet<string> selected, IReadOnlyCollection<string> schemas)
+		{
+			HashSet<string> repairs = new(catalog.Scripts.Values.SelectMany(static declaration => declaration.Repairs), StringComparer.Ordinal);
+
+			return _taken
+				.Where(id => !selected.Contains(id) && repairs.Contains(id) && !schemas.Contains(catalog.Scripts[id].Script.Schema))
+				.ToFrozenSet(StringComparer.Ordinal);
 		}
 
 		internal void TakeRepairs()
