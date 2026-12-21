@@ -54,7 +54,7 @@ internal static class RestConfCapabilityReader
 
 		// A server may forbid the monitoring state to the account (RFC 8341); that is read as an empty list.
 		(RestConfPayload? payload, bool unreadable) = await FetchAsync(
-			connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{MONITORING}:restconf-state/capabilities"), forbiddenIsAbsent: true, failures, recorder, cancellationToken).ConfigureAwait(false);
+			connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{MONITORING}:restconf-state/capabilities"), monitoring: true, failures, recorder, cancellationToken).ConfigureAwait(false);
 		truncated |= unreadable;
 		if (payload is not null)
 		{
@@ -92,7 +92,7 @@ internal static class RestConfCapabilityReader
 		RestConfConnection connection, RestConfOptions options, CancellationToken cancellationToken, Failures? failures = null, RestConfTranscriptRecorder? recorder = null)
 	{
 		(RestConfPayload? answer, bool truncated) = await FetchAsync(
-			connection, options, $"{connection.RootPath.TrimEnd('/')}/yang-library-version", forbiddenIsAbsent: false, failures, recorder, cancellationToken).ConfigureAwait(false);
+			connection, options, $"{connection.RootPath.TrimEnd('/')}/yang-library-version", monitoring: false, failures, recorder, cancellationToken).ConfigureAwait(false);
 		string? version = null;
 		if (answer is not null)
 		{
@@ -122,7 +122,7 @@ internal static class RestConfCapabilityReader
 		async Task<bool> ReadContainerAsync(string name)
 		{
 			(RestConfPayload? payload, bool unreadable) = await FetchAsync(
-				connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{LIBRARY}:{name}"), forbiddenIsAbsent: false, failures, recorder, cancellationToken).ConfigureAwait(false);
+				connection, options, RestConfResourcePath.Under(connection.RootPath, null, $"{LIBRARY}:{name}"), monitoring: false, failures, recorder, cancellationToken).ConfigureAwait(false);
 			truncated |= unreadable;
 			if (payload is null)
 			{
@@ -159,7 +159,7 @@ internal static class RestConfCapabilityReader
 
 	// Null when there is nothing to read; unreadable when the device answered with something that is no document of the encoding it names.
 	private static async Task<(RestConfPayload? Payload, bool Unreadable)> FetchAsync(
-		RestConfConnection connection, RestConfOptions options, string resource, bool forbiddenIsAbsent, Failures? failures, RestConfTranscriptRecorder? recorder, CancellationToken cancellationToken)
+		RestConfConnection connection, RestConfOptions options, string resource, bool monitoring, Failures? failures, RestConfTranscriptRecorder? recorder, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -171,7 +171,7 @@ internal static class RestConfCapabilityReader
 				cancellationToken,
 				recorder).ConfigureAwait(false);
 
-			if (answer.StatusCode is 204 or 404 || (answer.StatusCode == 403 && forbiddenIsAbsent))
+			if (answer.StatusCode is 204 or 404 || (monitoring && (answer.StatusCode == 403 || IsUnknownResource(answer))))
 			{
 				return (null, false);
 			}
@@ -202,6 +202,11 @@ internal static class RestConfCapabilityReader
 		failures.Note();
 		return (null, true);
 	}
+
+	// RFC 8040 section 7 gives these tags, with status 400, to a name that the server has no schema for. Clixon answers so, and not with 404, for a module that it does not serve.
+	private static bool IsUnknownResource(RestConfMessage answer) => answer.StatusCode == 400
+		&& RestConfErrorBody.Parse(answer, static _ => null) is { Count: > 0 } errors
+		&& errors.All(static error => error.Tag is "unknown-element" or "unknown-namespace");
 
 	private static string? Bounded(string? text, int length) => text is { Length: > 0 } && text.Length <= length ? text : null;
 

@@ -83,14 +83,18 @@ internal static class RestConfErrorBody
 	private static IReadOnlyList<RestConfError> FromJson(RestConfPayload payload, Func<string, string?> mask)
 	{
 		using JsonDocument document = RestConfPayloadCodec.ParseJson(payload);
-		if (Member(Member(document.RootElement, "ietf-restconf:errors"), "error") is not { ValueKind: JsonValueKind.Array } list)
+
+		// RFC 7951 writes a list as an array; Clixon writes its one error without it.
+		IEnumerable<JsonElement> list = Member(Member(document.RootElement, "ietf-restconf:errors"), "error") switch
 		{
-			return [];
-		}
+			{ ValueKind: JsonValueKind.Array } errors => errors.EnumerateArray(),
+			{ ValueKind: JsonValueKind.Object } error => [error],
+			_ => [],
+		};
 
 		return
 		[
-			.. list.EnumerateArray().Where(static error => error.ValueKind == JsonValueKind.Object).Take(MAX_ERRORS)
+			.. list.Where(static error => error.ValueKind == JsonValueKind.Object).Take(MAX_ERRORS)
 				.Select(error => Error(name => Member(error, name) is { ValueKind: JsonValueKind.String } text ? text.GetString() : null, mask)),
 		];
 	}

@@ -109,6 +109,13 @@ public sealed class RestConfErrorBodyTests
 		Assert.Equal("data-exists", Assert.Single(Parse(BARE + "; charset=utf-8", "  \r\n" + (xml ? ONE_XML : _one))).Tag);
 
 	/// <summary>
+	/// Verifies that an error that a server writes without its array is read; Clixon writes one error so.
+	/// </summary>
+	[Fact]
+	public void AnErrorThatIsNotInAnArray_IsRead() =>
+		Assert.Equal("unknown-element", Assert.Single(Parse(JSON, """{"ietf-restconf:errors":{"error":{"error-tag":"unknown-element"}}}""")).Tag);
+
+	/// <summary>
 	/// Verifies that anything that is no errors document gives no error and no exception.
 	/// </summary>
 	/// <param name="contentType">The content type.</param>
@@ -119,6 +126,7 @@ public sealed class RestConfErrorBodyTests
 	[InlineData(JSON, "{\"ietf-restconf:errors\":")]
 	[InlineData(JSON, """{"ietf-restconf:errors":"in-use"}""")]
 	[InlineData(JSON, """{"ietf-restconf:errors":{"error":["in-use",1,null]}}""")]
+	[InlineData(JSON, """{"ietf-restconf:errors":{"error":"in-use"}}""")]
 	[InlineData(JSON, """[1]""")]
 	[InlineData(XML, "<!DOCTYPE errors [<!ENTITY a \"b\">]><errors><error><error-tag>&a;</error-tag></error></errors>")]
 	[InlineData(XML, "<other><error><error-tag>in-use</error-tag></error></other>")]

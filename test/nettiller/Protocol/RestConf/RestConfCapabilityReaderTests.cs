@@ -33,6 +33,11 @@ public sealed class RestConfCapabilityReaderTests
 
 	private const string MONITORING = $$$$"""{"ietf-restconf-monitoring:restconf-state":{"capabilities":{"capability":["{{{{URN}}}}depth:1.0","{{{{URN}}}}yang-patch:1.0","{{{{URN}}}}defaults:1.0?basic-mode=explicit"]}}}""";
 
+	// What Clixon answers when it does not serve ietf-restconf-monitoring. It writes its one error without the array that RFC 7951 asks for.
+	private const string UNKNOWN_MODULE = """{"ietf-restconf:errors":{"error":{"error-type":"application","error-tag":"unknown-element","error-info":{"bad-element":"ietf-restconf-monitoring"},"error-severity":"error","error-message":"No such yang module prefix"}}}""";
+
+	private static bool IsMonitoring(HttpRequestMessage request) => request.RequestUri!.AbsolutePath.Contains("ietf-restconf-monitoring:", StringComparison.Ordinal);
+
 	private static RestConfContractHarness Harness(params string[] seeds)
 	{
 		RestConfContractHarness harness = new();
@@ -110,6 +115,62 @@ public sealed class RestConfCapabilityReaderTests
 	}
 
 	/// <summary>
+	/// Verifies that a server that says that it does not know the monitoring resource announces no capability, and that the answer is taken as whole.
+	/// </summary>
+	/// <param name="status">The status.</param>
+	/// <param name="body">The body.</param>
+	[Theory]
+	[InlineData(400, UNKNOWN_MODULE)]
+	[InlineData(400, """{"ietf-restconf:errors":{"error":[{"error-type":"protocol","error-tag":"unknown-element"}]}}""")]
+	[InlineData(400, """{"ietf-restconf:errors":{"error":[{"error-type":"protocol","error-tag":"unknown-namespace"}]}}""")]
+	[InlineData(404, "")]
+	public async Task AServerThatDoesNotKnowTheMonitoringResource_AnnouncesNoCapability(int status, string body)
+	{
+		await using RestConfContractHarness harness = Harness(LIBRARY, MONITORING);
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(status, body), IsMonitoring);
+
+		RestConfCapabilities capabilities = await ReadAsync(harness);
+
+		Assert.NotEmpty(capabilities.Modules);
+		Assert.Empty(capabilities.Capabilities);
+		Assert.False(capabilities.Truncated);
+	}
+
+	/// <summary>
+	/// Verifies that every other failure of the monitoring resource fails the read: another tag, a body that is no errors document and another status.
+	/// </summary>
+	/// <param name="status">The status.</param>
+	/// <param name="body">The body.</param>
+	[Theory]
+	[InlineData(400, """{"ietf-restconf:errors":{"error":[{"error-tag":"invalid-value"}]}}""")]
+	[InlineData(400, """{"ietf-restconf:errors":{"error":[{"error-tag":"unknown-element"},{"error-tag":"invalid-value"}]}}""")]
+	[InlineData(400, """{"ietf-restconf:errors":{}}""")]
+	[InlineData(400, "unknown-element")]
+	[InlineData(400, "")]
+	[InlineData(401, UNKNOWN_MODULE)]
+	[InlineData(409, UNKNOWN_MODULE)]
+	[InlineData(500, UNKNOWN_MODULE)]
+	public async Task AnotherFailureOfTheMonitoringResource_FailsTheRead(int status, string body)
+	{
+		await using RestConfContractHarness harness = Harness(LIBRARY, MONITORING);
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(status, body), IsMonitoring);
+
+		_ = await Assert.ThrowsAnyAsync<NetTillerException>(() => ReadAsync(harness));
+	}
+
+	/// <summary>
+	/// Verifies that only the monitoring resource may be unknown: the same answer to the read of the library fails.
+	/// </summary>
+	[Fact]
+	public async Task AnUnknownLibrary_WithStatus400_FailsTheRead()
+	{
+		await using RestConfContractHarness harness = Harness(LIBRARY, MONITORING);
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(400, UNKNOWN_MODULE), static request => request.RequestUri!.AbsolutePath.EndsWith(":yang-library", StringComparison.Ordinal));
+
+		_ = await Assert.ThrowsAsync<DeviceProtocolException>(() => ReadAsync(harness));
+	}
+
+	/// <summary>
 	/// Verifies that a refusal that says nothing about the library fails the read, so that a busy or forbidding server is not taken for a device without one.
 	/// </summary>
 	/// <param name="status">The status.</param>
@@ -157,6 +218,22 @@ public sealed class RestConfCapabilityReaderTests
 		Assert.Contains("urn:plain?module=plain", lease.Info.Capabilities);
 		Assert.Equal("2019-01-04", lease.Info.Attributes["yang-library-version"]);
 		Assert.False(lease.Info.Truncated);
+	}
+
+	/// <summary>
+	/// Verifies that a lease opens and holds the modules of a server that does not know the monitoring resource.
+	/// </summary>
+	[Fact]
+	public async Task ALease_OpensWithoutTheMonitoringResource()
+	{
+		await using RestConfContractHarness harness = Harness(LIBRARY, MONITORING);
+		harness.Server.Faults.Add(RestConfFault.ErrorBody(400, UNKNOWN_MODULE), IsMonitoring);
+
+		DeviceEndpointRequest request = ((RestConfClient)harness.Client).CreateEndpointRequest(harness.Target(HOST), describe: true);
+		await using DeviceEndpointLease lease = await harness.Runner.OpenEndpointAsync(request, TestContext.Current.CancellationToken);
+
+		Assert.Contains("urn:ex?module=ex&revision=2024-01-01", lease.Info.Capabilities);
+		Assert.DoesNotContain($"{URN}depth:1.0", lease.Info.Capabilities);
 	}
 
 	/// <summary>
