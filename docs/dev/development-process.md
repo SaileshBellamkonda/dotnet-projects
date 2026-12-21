@@ -287,7 +287,7 @@ the Docker-backed test projects reference, directly, through `NetTiller.TestKit`
 answers but a container or lab cannot be started, or a published port stays unreachable, they fail. The optional
 prerequisites that skip although an engine answers are images that are optional on purpose and unavailable: the VyOS and
 RouterOS images that the registry denies or does not know, and the image of a **Gated** class (`Lab=Gated`) that is
-absent from the local image store. The skip carries the reason (for a Gated class: the tag, the instructions to import
+absent from the local image store, as are the images of the RESTCONF smoke classes. The skip carries the reason (for a Gated class: the tag, the instructions to import
 or build the image, and the variable that names another tag).
 
 | Project | What its Docker-backed tests start |
@@ -297,6 +297,7 @@ or build the image, and the variable that names another tag).
 | `NetTiller.Integration.Standalone.Tests` (`test/nettiller/Integration/Standalone`) | OpenSSH and telnet containers (`Docker/` folder, the governance rows included: denied commands, the `linux` deny list, the lockout row of the authentication matrix), and in its `Live/` folder a real Linux sshd and, one lab per router class, a real FRRouting, Nokia SR Linux, VyOS or RouterOS node that ContainerLab deploys, and, in the opt-in Gated tier, an Arista cEOS or Cisco IOL node from an image the user supplies |
 | `NetTiller.Integration.Workflow.Tests` (`test/nettiller/Integration/Workflow`) | One PostgreSQL container for the whole assembly (`NetTillerPostgreSqlFixture`), OpenSSH containers (the governance denial workflows included), the containerlab lab of the kernel-backed Port/Down tier (with its deny-gate rows), and the labs of the `ContainerLab/` folder (deny-list checks on real routers included) |
 | `NetTiller.Integration.DTFx.Tests` (`test/nettiller/Integration/DTFx`) | A PostgreSQL container for `PostgresOrchestrationTests` (`PostgresFixture`, started on first use), OpenSSH containers (the governance denial orchestrations included), the containerlab lab of the kernel-backed Port/Down tier (with its deny-gate rows), and the labs of the `ContainerLab/` folder |
+| `NetTiller.Protocol.RestConf.Live.Tests` (`test/nettiller/Protocol/RestConf/Live`) | A Clixon example server (`Category=Docker`) and, in the opt-in Gated tier, an Arista cEOS node that ContainerLab deploys; neither image is pulled ([RESTCONF test tiers](nettiller/integration-tiers.md#the-restconf-test-tiers-testnettillerprotocolrestconf)) |
 | `Apps.Cli.Database.Tests` (`test/apps/Cli/Database`) | A PostgreSQL container for the classes that deploy the scripts (`DatabaseServerFixture`) |
 | `ContainerLab.Tests` (`test/foundation/ContainerLab`) | The privileged `clab` helper container and throwaway topologies |
 | `PostgreSQL.Tests` (`test/foundation/PostgreSQL`) | A PostgreSQL container without a schema script (`PostgreSqlContainerFixture`) |
@@ -332,7 +333,8 @@ container where a fixture supports it; it is a target, not a switch.
 **The Gated tier** (`Lab=Gated`: `AristaEosLiveTests` on cEOS and `CiscoIosLiveTests` on IOL) is the one tier that CI never
 runs: its images come from a vendor account and are imported or built by the user into the local image store under a tag of this
 repository's naming (`NETTILLER_IT_CEOS_IMAGE`, default `nt-it-ceos:local`; `NETTILLER_IT_IOL_IMAGE`, default `nt-it-iol:local`),
-and are never pulled. An absent tag skips the class with the instructions; a present image whose lab fails fails it. Run it by hand
+and are never pulled. An absent tag skips the class with the instructions; a present image whose lab fails fails it. The RESTCONF
+smoke class `CeosRestConfLiveTests` of `NetTiller.Protocol.RestConf.Live.Tests` belongs to the tier too. Run the router classes by hand
 with `dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj --filter-trait "Lab=Gated"`.
 The classes were written from the drivers and the vendor documentation and have not been run against a real image; how to
 prepare the images and what is unverified: [`containerlab/labs.md` section 10.10](containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol).

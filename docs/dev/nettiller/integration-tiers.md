@@ -470,7 +470,7 @@ The findings about native AOT are in [section 15.8](../../guide/nettiller/15-kno
 
 ### The RESTCONF test tiers (`test/nettiller/Protocol/RestConf`)
 
-The RESTCONF package has no integration project: its own test project, `NetTiller.Protocol.RestConf.Tests`, holds two tiers, and
+The RESTCONF package has no integration project. Its own test project, `NetTiller.Protocol.RestConf.Tests`, holds two tiers, and
 neither needs Docker, a lab or an external process. No test of the project carries a `Category` trait, so the whole project runs in
 the default `dotnet test` and in the CI leg `nettiller-restconf` ([the CI pipeline](../ci.md#ci-pipeline)).
 
@@ -486,3 +486,23 @@ The workflow and Durable Task layers of the pack have no integration tier: `NetT
 `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` run their steps and activities against a fake client and a fake device that
 keeps its data, in the process, with no socket. The native-AOT smoke host reads, replaces and misses a resource over an
 in-memory handler in its `restconf` step ([section 13.8](#138-the-native-aot-smoke-host)).
+
+**Smoke tests against a real server or device** are a project of their own, `NetTiller.Protocol.RestConf.Live.Tests`
+(`Live/`), which uses the public API over pinned TLS: probe, root and YANG library, a read, and a write that is planned as a
+dry run, sent, read and deleted, with the audit and the transcript checked for secrets. CI runs only its trait guards. No
+image is pulled; a class whose image is not in the local image store is skipped with the instructions.
+
+| Class | Target | Traits | Image (variable that replaces it) |
+|---|---|---|---|
+| `ClixonRestConfLiveTests` | The Clixon example server, one container that Testcontainers starts, with certificates made for the run | `Category=Docker`, `Lab=Clixon` | `clixon/hello`, by digest (`NETTILLER_IT_CLIXON_IMAGE`) |
+| `CeosRestConfLiveTests` | An Arista cEOS node that containerlab deploys | `Category=Docker`, `Category=ContainerLab`, `Lab=Gated` | `nt-it-ceos:local` (`NETTILLER_IT_CEOS_IMAGE`), as the [Gated router tier](../containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol) |
+
+```bash
+dotnet test --project test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj
+```
+
+The Clixon class has been run against the image; the cEOS class was written from the vendor documentation and has **not been
+run**. The Clixon server is given two options that the example leaves off. Without `CLICON_NOALPN_DEFAULT` it closes a TLS
+connection that offers no ALPN, and .NET offers none for HTTP/1.1, so a client with the default options cannot reach the
+stock server; `RestConfOptions.AllowHttp2` can. Without `CLICON_STREAM_DISCOVERY_RFC8040` it answers the read of its
+capabilities with status 400, and `GetCapabilitiesAsync` then fails. Clixon does not implement YANG Patch, so that row skips.
