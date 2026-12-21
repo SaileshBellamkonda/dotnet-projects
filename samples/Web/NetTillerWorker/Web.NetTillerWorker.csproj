@@ -13,6 +13,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\RestConf\Workflow\Steps\NetTiller.Protocol.RestConf.Workflow.Steps.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Workflow\NetTiller.Workflow.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
