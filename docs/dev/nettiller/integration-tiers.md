@@ -502,7 +502,7 @@ dotnet test --project test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.R
 ```
 
 The Clixon class has been run against the image; the cEOS class was written from the vendor documentation and has **not been
-run**. The Clixon server is given two options that the example leaves off. Without `CLICON_NOALPN_DEFAULT` it closes a TLS
-connection that offers no ALPN, and .NET offers none for HTTP/1.1, so a client with the default options cannot reach the
-stock server; `RestConfOptions.AllowHttp2` can. Without `CLICON_STREAM_DISCOVERY_RFC8040` it answers the read of its
-capabilities with status 400, and `GetCapabilitiesAsync` then fails. Clixon does not implement YANG Patch, so that row skips.
+run**. The Clixon server has only what the tests need on top of the example: a TLS socket, client-certificate authentication
+and the certificates of the run. As the example ships it, it closes a TLS connection that offers no ALPN, so the client names
+`http/1.1` there, and it answers the read of its capabilities with status 400 and the tag `unknown-element`, which the client
+takes for a server that announces none. Clixon does not implement YANG Patch, so that row skips.

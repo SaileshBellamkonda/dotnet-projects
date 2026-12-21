@@ -19,10 +19,6 @@ namespace GoldBull.NetTiller.Protocol.RestConf.Live;
 /// The Clixon example server (<c>clixon/hello</c>) in a throwaway container. The image serves clear-text RESTCONF without authentication; before it starts, its startup datastore is replaced by one with a TLS
 /// socket that authenticates the client by certificate, and the certificates of the run are copied in. They are made in memory for each run.
 /// </summary>
-/// <remarks>
-/// The server gets two options that the example leaves off. Without <c>CLICON_NOALPN_DEFAULT</c> Clixon closes a TLS connection whose client offers no ALPN, and .NET offers none for HTTP/1.1, the default of the
-/// client. Without <c>CLICON_STREAM_DISCOVERY_RFC8040</c> it does not serve <c>ietf-restconf-monitoring</c>, which RFC 8040 section 9 asks of a server, and answers the read of the capabilities with status 400.
-/// </remarks>
 public sealed class ClixonRestConfTarget : RestConfLiveTarget
 {
 	/// <summary>The image the tests were run against, by digest.</summary>
@@ -55,14 +51,6 @@ public sealed class ClixonRestConfTarget : RestConfLiveTarget
 				</socket>
 			</restconf>
 		</config>
-		""";
-
-	// A file of the extra configuration directory of the example.
-	private const string SERVER_OPTIONS = """
-		<clixon-config xmlns="http://clicon.org/config">
-			<CLICON_NOALPN_DEFAULT>http/1.1</CLICON_NOALPN_DEFAULT>
-			<CLICON_STREAM_DISCOVERY_RFC8040>true</CLICON_STREAM_DISCOVERY_RFC8040>
-		</clixon-config>
 		""";
 
 	/// <inheritdoc/>
@@ -102,7 +90,6 @@ public sealed class ClixonRestConfTarget : RestConfLiveTarget
 			.WithResourceMapping(Encoding.ASCII.GetBytes(serverKey.ExportPkcs8PrivateKeyPem()), FilePath.Of("/certs/server.key"))
 			.WithResourceMapping(Encoding.ASCII.GetBytes(authority.ExportCertificatePem()), FilePath.Of("/certs/ca.pem"))
 			.WithResourceMapping(Encoding.UTF8.GetBytes(STARTUP_DATASTORE), FilePath.Of("/usr/local/var/hello/startup_db"))
-			.WithResourceMapping(Encoding.UTF8.GetBytes(SERVER_OPTIONS), FilePath.Of("/usr/local/etc/clixon/hello/smoke.xml"))
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(HTTPS_PORT))
 			.Build();
 #pragma warning restore CA2000
