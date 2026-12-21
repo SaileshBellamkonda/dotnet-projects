@@ -6,12 +6,12 @@
 namespace GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps;
 
 /// <summary>
-/// The host of the tests: the container that a host writes for a credential domain with the RESTCONF protocol, with the steps registered through the public call of the facade of <c>NetTiller.Workflow.Steps</c> and a fake client behind them.
+/// The host of the tests: the container that a host writes for a credential domain with the RESTCONF protocol, with the steps registered by the verb of the satellite and a fake client in place of the real one.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The steps are not registered with the verb of the satellite here: the tests of this file group are about what a step does, and the registration is proven in its own tests. The registration call is the one that the verb makes, with the pack and the owner
-/// of the satellite, so the steps are created by the facade, with the runner, the options and the secrets of the credential domain, exactly as in a host.
+/// The fake client is registered after <c>UseRestConfProtocol</c>, which registers the real one only where none is registered yet, so the requirement of the verb (the protocol of the domain) is met and the steps still reach the fake. The steps are created
+/// by the facade, with the runner, the options and the secrets of the credential domain, exactly as in a host.
 /// </para>
 /// </remarks>
 internal static class RestConfStepHost
@@ -57,12 +57,9 @@ internal static class RestConfStepHost
 		}
 
 		_ = netTiller.UseRestConfProtocol();
+		_ = collection.AddKeyedSingleton<IRestConfClient>(key, client);
 		services?.Invoke(collection);
-		_ = collection.AddWorkflowWorker(worker => worker.AddContributedSteps<IRestConfSteps>(
-			RestConfStepsNames.PACK,
-			RestConfStepsNames.OWNER,
-			key,
-			context => new RestConfSteps(context, client)));
+		_ = collection.AddWorkflowWorker(worker => worker.AddNetTillerRestConfSteps(key));
 		return collection.BuildServiceProvider();
 	}
 

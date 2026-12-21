@@ -216,6 +216,27 @@ public sealed class RestConfStepTests
 		Assert.True(result.Truncated);
 	}
 
+	/// <summary>
+	/// Verifies that an answer in XML is returned as XML, and that an answer in an encoding that the contract does not know is a failure of the step and not a document that is read in the wrong encoding.
+	/// </summary>
+	[Fact(Timeout = 30_000)]
+	public async Task GetAsync_ReturnsTheEncodingOfTheAnswer_AndRefusesOneThatIsUnknown()
+	{
+		// Arrange
+		FakeRestConfClient client = new FakeRestConfClient().Returns(new RestConfResponse { StatusCode = 200, Found = true, Payload = new RestConfPayload { Encoding = RestConfEncoding.Xml, Content = "<a/>" } });
+		await using ServiceProvider provider = Host(client);
+		IRestConfSteps steps = RestConfStepHost.Steps(provider);
+
+		// Act
+		RestConfGetStepResultV1 xml = await steps.GetAsync(new RestConfGetStepRequestV1(PATH), TestContext.Current.CancellationToken).ConfigureAwait(true);
+		_ = client.Returns(new RestConfResponse { StatusCode = 200, Found = true, Payload = new RestConfPayload { Encoding = (RestConfEncoding)9, Content = "?" } });
+		(_, string code) = await RestConfStepHost.FailureOfAsync(() => steps.GetAsync(new RestConfGetStepRequestV1(PATH), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+		// Assert
+		Assert.Equal((RestConfStepEncoding.Xml, "<a/>"), (xml.Encoding, xml.Body));
+		Assert.Equal("Unknown", code);
+	}
+
 	#endregion
 
 	#region Writes

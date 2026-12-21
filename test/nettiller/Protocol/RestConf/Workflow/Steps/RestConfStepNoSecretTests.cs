@@ -90,6 +90,38 @@ public sealed class RestConfStepNoSecretTests
 	}
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "A probe for the rule: it is read by reflection and never created.")]
+	/// <summary>
+	/// Verifies that the description of a record that holds no device text reports a length of zero for each text, and that of a request with no path (as a stored request that lost the member reads) does not fail.
+	/// </summary>
+	[Fact]
+	public void ToString_OfRecordsWithNoDeviceText_ReportsLengthsOfZero()
+	{
+		// Arrange
+		object[] records =
+		[
+			new RestConfGetStepRequestV1(null!),
+			new RestConfPutStepRequestV1(null!, null!),
+			new RestConfPatchStepRequestV1(null!, null!),
+			new RestConfPostStepRequestV1(null!, null!),
+			new RestConfDeleteStepRequestV1(null!),
+			new RestConfGetStepResultV1(404, false),
+			new RestConfPutStepResultV1(0, false),
+			new RestConfPatchStepResultV1(0, false),
+			new RestConfPostStepResultV1(0, false),
+			new RestConfDeleteStepResultV1(0, false),
+			new RestConfGetCapabilitiesStepResultV1 { Capabilities = null!, Modules = null!, Datastores = null! },
+		];
+
+		// Act
+		string[] printed = [.. records.Select(static record => record.ToString()!)];
+
+		// Assert
+		Assert.All(printed.Take(5), static text => Assert.Contains("Length = 0", text, StringComparison.Ordinal));
+		Assert.All(printed.Skip(5).Take(5), static text => Assert.Contains("Length = 0", text, StringComparison.Ordinal));
+		Assert.Contains("Capabilities = 0, Modules = 0, Datastores = 0", printed[^1], StringComparison.Ordinal);
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "A probe for the rule: it is read by reflection and never created.")]
 	private sealed record ProbeInner(string PrivateKey);
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "A probe for the rule: it is read by reflection and never created.")]
