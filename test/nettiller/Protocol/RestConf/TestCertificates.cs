@@ -40,11 +40,13 @@ internal sealed class TestCertificates : IDisposable
 
 	internal X509Certificate2 SelfSigned(string host, bool expired = false) => Make(host, issuer: null, authority: false, expired, SERVER_USAGE);
 
-	internal X509Certificate2 Authority(string name, X509Certificate2? issuer = null, X509Certificate2? claiming = null) => Make(name, issuer, authority: true, expired: false, usage: null, claiming);
+	// lookup: the address that the certificate names for its issuer and for its revocation.
+	internal X509Certificate2 Authority(string name, X509Certificate2? issuer = null, X509Certificate2? claiming = null, Uri? lookup = null) =>
+		Make(name, issuer, authority: true, expired: false, usage: null, claiming, lookup);
 
-	internal X509Certificate2 Server(string host, X509Certificate2 issuer, bool expired = false, string usage = SERVER_USAGE) => Make(host, issuer, authority: false, expired, usage);
+	internal X509Certificate2 Server(string host, X509Certificate2 issuer, bool expired = false, string usage = SERVER_USAGE, Uri? lookup = null) => Make(host, issuer, authority: false, expired, usage, lookup: lookup);
 
-	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null)
+	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null, Uri? lookup = null)
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		CertificateRequest request = new($"CN={name}", key, HashAlgorithmName.SHA256);
@@ -74,6 +76,12 @@ internal sealed class TestCertificates : IDisposable
 		if (issuer is not null)
 		{
 			request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(issuer, includeKeyIdentifier: true, includeIssuerAndSerial: false));
+		}
+
+		if (lookup is not null)
+		{
+			request.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension([lookup.AbsoluteUri], [lookup.AbsoluteUri]));
+			request.CertificateExtensions.Add(CertificateRevocationListBuilder.BuildCrlDistributionPointExtension([lookup.AbsoluteUri]));
 		}
 
 		// An issuer has to cover the whole period of what it signs.

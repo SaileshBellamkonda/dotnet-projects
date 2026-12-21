@@ -133,7 +133,8 @@ internal sealed class RestConfHttpExchange : IRestConfExchange
 			CertificateChainPolicy = new X509ChainPolicy
 			{
 				DisableCertificateDownloads = true,
-				RevocationMode = options.Tls.CheckRevocation ? X509RevocationMode.Online : X509RevocationMode.NoCheck,
+				// With the pins alone the result of a check is ignored, and it would ask the addresses that a certificate names before anything vouches for it.
+				RevocationMode = options.Tls.CheckRevocation && options.Tls.TrustMode != RestConfTrustMode.PinnedOnly ? X509RevocationMode.Online : X509RevocationMode.NoCheck,
 				ApplicationPolicy = { new Oid("1.3.6.1.5.5.7.3.1") },
 			},
 		},

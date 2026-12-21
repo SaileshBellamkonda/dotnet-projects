@@ -107,17 +107,23 @@ public sealed class RestConfHttpExchangeTests
 	}
 
 	/// <summary>
-	/// Verifies that a certificate cannot make the handler fetch another one from an address of its choosing, that TLS 1.2 is the oldest version and that revocation is asked about only when the option says so.
+	/// Verifies that a certificate cannot make the handler fetch another one from an address of its choosing, that TLS 1.2 is the oldest version and that revocation is asked about only when the option says so and the platform
+	/// judges the certificate. With the pins alone, a check would ask the addresses that a certificate names before anything vouches for it, and its result would be ignored.
 	/// </summary>
+	/// <param name="trust">The trust mode.</param>
 	/// <param name="check">The option.</param>
 	/// <param name="mode">The revocation mode that is expected.</param>
 	[Theory]
-	[InlineData(false, X509RevocationMode.NoCheck)]
-	[InlineData(true, X509RevocationMode.Online)]
+	[InlineData(RestConfTrustMode.System, false, X509RevocationMode.NoCheck)]
+	[InlineData(RestConfTrustMode.System, true, X509RevocationMode.Online)]
+	[InlineData(RestConfTrustMode.SystemAndPinned, true, X509RevocationMode.Online)]
+	[InlineData(RestConfTrustMode.PinnedOnly, false, X509RevocationMode.NoCheck)]
+	[InlineData(RestConfTrustMode.PinnedOnly, true, X509RevocationMode.NoCheck)]
 	[SuppressMessage("Security", "CA5398:Avoid hardcoded SslProtocols values", Justification = "The test pins the versions that are spoken.")]
-	public void TheHandler_DownloadsNoCertificates(bool check, X509RevocationMode mode)
+	public void TheHandler_DownloadsNoCertificates(RestConfTrustMode trust, bool check, X509RevocationMode mode)
 	{
 		RestConfOptions options = new();
+		options.Tls.TrustMode = trust;
 		options.Tls.CheckRevocation = check;
 
 		using SocketsHttpHandler handler = RestConfHttpExchange.CreateHandler(options);
