@@ -467,3 +467,22 @@ diff --strip-trailing-cr test/nettiller/Integration/AotSmoke/expected-output.txt
 ```
 
 The findings about native AOT are in [section 15.8](../../guide/nettiller/15-known-limitations.md#158-native-aot-and-trimming).
+
+### The RESTCONF test tiers (`test/nettiller/Protocol/RestConf`)
+
+The RESTCONF package has no integration project: its own test project, `NetTiller.Protocol.RestConf.Tests`, holds two tiers, and
+neither needs Docker, a lab or an external process. No test of the project carries a `Category` trait, so the whole project runs in
+the default `dotnet test` and in the CI leg `nettiller-restconf` ([the CI pipeline](../ci.md#ci-pipeline)).
+
+| Tier | Where | What stands in for the device | Network |
+|---|---|---|---|
+| Handler | `Loopback/` and the `RestConf*Tests` of the project | `RestConfLoopbackServer`, behind an `HttpMessageHandler` that the exchange of the package is given | None: no socket is opened. This is also how the endpoint contract runs: `RestConfEndpointContractTests` takes `RestConfContractHarness`, which builds the real runner and the client of the package over that handler ([contract suites](testing.md#contract-suites)). |
+| Kestrel | `Kestrel/` | `RestConfKestrelFixture`, a RESTCONF service on a real Kestrel listener | Loopback sockets on a free port, with TLS (a self-signed certificate that the fixture makes, a pinned certificate, a client certificate), plain HTTP and the limits on what a service sends. The fixture has tests of its own with a plain client (`RestConfKestrelFixtureTests`), so that what a later test sees is not the fixture's doing. |
+
+The doubles are described under [RESTCONF doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles). The Kestrel tier is
+the reason the test project references the ASP.NET Core shared framework; the architecture rules still hold the closure of the
+project free of any workflow or Durable Task project and package ([the standalone guarantee](architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it)).
+The workflow and Durable Task layers of the pack have no integration tier: `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` and
+`NetTiller.Protocol.RestConf.DTFx.Activities.Tests` run their steps and activities against a fake client and a fake device that
+keeps its data, in the process, with no socket. The native-AOT smoke host reads, replaces and misses a resource over an
+in-memory handler in its `restconf` step ([section 13.8](#138-the-native-aot-smoke-host)).
