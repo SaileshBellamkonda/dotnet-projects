@@ -18,7 +18,10 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 internal delegate IRestConfExchange RestConfExchangeFactory(RestConfOptions options, TimeProvider time, RestConfAuthentication authentication);
 
 /// <summary>The client of a credential domain.</summary>
-/// <remarks>Capabilities, probing, detection and leases are not implemented yet.</remarks>
+/// <remarks>
+/// The client implements every verb of <see cref="IRestConfClient"/>: the reads and writes of data, YANG Patch, operations, the reading of capabilities, the connection probe, the detection of the device type and the endpoint
+/// lease that a caller holds for a batch of requests. The calls go through the device operation runner of the credential domain, so governance, lease slots and transcripts apply to them.
+/// </remarks>
 /// <param name="services">The services of the host.</param>
 /// <param name="domain">The name of the credential domain, or <see langword="null"/> for the default one.</param>
 internal sealed partial class RestConfClient(IServiceProvider services, string? domain) : IRestConfClient, IDisposable
