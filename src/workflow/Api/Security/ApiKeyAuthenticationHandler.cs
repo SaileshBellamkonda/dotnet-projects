@@ -114,7 +114,7 @@ internal sealed class ApiKeyAuthenticationHandler(
 					return AuthenticateResult.Fail("The presented API key does not authorize this task hub.");
 				}
 
-				return Success(configuredKey.Scopes, configuredKey.HubNames);
+				return Success(configuredKey.Scopes, configuredKey.HubNames, configuredKey.WorkflowNames ?? ["*"]);
 			}
 		}
 
@@ -122,10 +122,10 @@ internal sealed class ApiKeyAuthenticationHandler(
 		// pays for the dynamic lookup, and only when a host actually registered one and the key is long enough to be one of its.
 		if (apiKeyStore is not null && taskHub is not null && presentedKey.Length >= MINIMUM_DYNAMIC_KEY_LENGTH)
 		{
-			string? scopes = await apiKeyStore.ValidateKeyAsync(taskHub, presentedKey, Context.RequestAborted).ConfigureAwait(false);
-			if (scopes is not null)
+			ApiKeyGrant? grant = await ValidateDynamicKeyAsync(apiKeyStore, taskHub, presentedKey, Context.RequestAborted).ConfigureAwait(false);
+			if (grant is not null)
 			{
-				return Success(scopes, []);
+				return Success(grant.Scopes, [], grant.WorkflowNames);
 			}
 		}
 
@@ -147,16 +147,34 @@ internal sealed class ApiKeyAuthenticationHandler(
 		return base.HandleChallengeAsync(properties);
 	}
 
-	/// <summary>Builds a successful <see cref="AuthenticateResult"/> carrying the matched key's scopes as a <c>scope</c> claim and its hubs as hub claims.</summary>
+	/// <summary>Looks a presented key up in the key store, with its workflow names where the store keeps them.</summary>
+	/// <param name="store">The key store.</param>
+	/// <param name="taskHub">The hub the key must authorize.</param>
+	/// <param name="presentedKey">The raw key value.</param>
+	/// <param name="cancellationToken">A token to observe while validating.</param>
+	/// <returns>The grant, or <see langword="null"/> if no active key matches. A store that keeps no names grants every name.</returns>
+	private static async Task<ApiKeyGrant?> ValidateDynamicKeyAsync(IWorkflowApiKeyStore store, string taskHub, string presentedKey, CancellationToken cancellationToken)
+	{
+		if (store is IWorkflowNamedApiKeyStore named)
+		{
+			return await named.ValidateKeyGrantAsync(taskHub, presentedKey, cancellationToken).ConfigureAwait(false);
+		}
+
+		string? scopes = await store.ValidateKeyAsync(taskHub, presentedKey, cancellationToken).ConfigureAwait(false);
+		return scopes is null ? null : new ApiKeyGrant { Scopes = scopes, WorkflowNames = ["*"] };
+	}
+
+	/// <summary>Builds a successful <see cref="AuthenticateResult"/> carrying the matched key's scopes as a <c>scope</c> claim, its hubs as hub claims and its workflow names.</summary>
 	/// <param name="scopes">The space-delimited scopes the matched key grants.</param>
 	/// <param name="hubNames">The hubs the matched key is restricted to; empty for a key that reaches every hub.</param>
+	/// <param name="workflowNames">The workflow name patterns of the matched key.</param>
 	/// <returns>The authentication result.</returns>
-	private AuthenticateResult Success(string scopes, IReadOnlyList<string> hubNames)
+	private AuthenticateResult Success(string scopes, IReadOnlyList<string> hubNames, IReadOnlyList<string> workflowNames)
 	{
 		// A key restricted to some hubs carries them as the hub claim a JWT would, so every check that reads the claim (the
 		// hub requirement, the hub list's filter) treats the key like the token it stands in for, also where the route has
 		// no task hub to compare against the key's own list
-		ClaimsIdentity identity = new([new Claim("scope", scopes), .. hubNames.Select(static hub => new Claim(HubRequirement.CLAIM_TYPE, hub))], Scheme.Name);
+		ClaimsIdentity identity = new([new Claim("scope", scopes), .. hubNames.Select(static hub => new Claim(HubRequirement.CLAIM_TYPE, hub)), .. WorkflowApiKeyClaims.Create(workflowNames)], WorkflowApiKeyClaims.AUTHENTICATION_TYPE);
 		AuthenticationTicket ticket = new(new ClaimsPrincipal(identity), Scheme.Name);
 		return AuthenticateResult.Success(ticket);
 	}

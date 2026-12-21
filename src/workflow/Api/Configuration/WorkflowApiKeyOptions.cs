@@ -29,6 +29,16 @@ public sealed class WorkflowApiKeyOptions
 	/// </summary>
 	public IReadOnlyList<string> HubNames { get; set; } = [];
 
+	/// <summary>
+	/// Gets the workflow name patterns this key is limited to, or <see langword="null"/> (the default) for a key that sees
+	/// every name, as before this setting existed.
+	/// </summary>
+	/// <remarks>
+	/// Read as <see cref="WorkflowNamePatterns"/> describes. An empty list, which only code can set, sees no name. A blank
+	/// entry stops the host at start-up.
+	/// </remarks>
+	public IReadOnlyList<string>? WorkflowNames { get; set; }
+
 	/// <summary>Reports whether this key authorizes the given task hub.</summary>
 	/// <param name="taskHub">The task hub the caller is targeting.</param>
 	/// <returns><see langword="true"/> when <see cref="HubNames"/> is empty, or contains <paramref name="taskHub"/>.</returns>

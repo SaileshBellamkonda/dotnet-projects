@@ -102,6 +102,12 @@ internal static class WorkflowApiSecurityExtensions
 				throw new InvalidOperationException(
 					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:HubNames holds a blank name. Name the hubs, or leave the list empty for a key that reaches every hub.");
 			}
+
+			if (apiKey.WorkflowNames?.Any(string.IsNullOrWhiteSpace) == true)
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:WorkflowNames holds a blank name. Name the workflows, or leave the list out for a key that sees every name.");
+			}
 		}
 
 		// Always registered, unlike before ApiKeys.Count gated it -- the store plane's policy is pinned to this
