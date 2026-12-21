@@ -316,6 +316,34 @@
       "code": "DeviceBusy",
       "notRetriable": false,
       "token": false
+    },
+    {
+      "verb": "Post",
+      "status": "read-timeout-before-send",
+      "code": "Timeout",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Patch",
+      "status": "read-timeout-before-send",
+      "code": "Timeout",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Put",
+      "status": "read-timeout-before-send",
+      "code": "Timeout",
+      "notRetriable": false,
+      "token": true
+    },
+    {
+      "verb": "Delete",
+      "status": "read-timeout-before-send",
+      "code": "Timeout",
+      "notRetriable": false,
+      "token": true
     }
   ],
   "writeFailureExceptions": [
@@ -389,6 +417,13 @@
         "message": "The device answered the write with status 409.",
         "impact": "None",
         "isRetriable": false
+      }
+    },
+    {
+      "status": "read-timeout-before-send",
+      "exception": {
+        "type": "DeviceReadTimeoutException",
+        "message": "The device did not answer the request in time."
       }
     }
   ],
