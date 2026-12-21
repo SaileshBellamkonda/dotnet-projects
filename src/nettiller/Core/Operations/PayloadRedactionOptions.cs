@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <summary>
 /// The options of the redaction of typed payloads of one credential domain, bound from the <c>PayloadRedaction</c> subsection of its configuration section.
 /// </summary>
-[Experimental("GBNP0003", Message = "Payload redaction is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class PayloadRedactionOptions
 {
 	internal const string SECTION_NAME = "PayloadRedaction";

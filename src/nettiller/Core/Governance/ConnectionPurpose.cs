@@ -25,6 +25,5 @@ public enum ConnectionPurpose
 	FileChannel = 1,
 
 	/// <summary>A connection made for an endpoint of a protocol other than the command line. A guard may store the number, and it does not change.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	Endpoint = 2,
 }

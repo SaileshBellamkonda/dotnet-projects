@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the names of the experimental operation runner are pinned here
-
 namespace GoldBull.NetTiller.Core.Telemetry;
 
 /// <summary>
@@ -245,32 +243,6 @@ public sealed partial class NetTillerTelemetryNamesTests
 
 		// Act and Assert
 		Assert.Equal(tagKeys, string.Join(',', info.TagKeys.Order(StringComparer.Ordinal)));
-	}
-
-	/// <summary>
-	/// Verifies that the names added for the protocols that are not the command line are experimental, and that the span name they share with the hardening of those protocols is not.
-	/// </summary>
-	[Fact]
-	public void NamesOfTheOperationRunner_AreExperimental()
-	{
-		// Arrange
-		string[] experimental =
-		[
-			"ATTRIBUTE_OPERATION_ACCESS", "ATTRIBUTE_OPERATION_NAME", "METRIC_ENDPOINT_ACTIVE", "METRIC_OPERATION_DURATION", "METRIC_OPERATION_FAILURES", "METRIC_OPERATION_RUNS", "NETWORK_TRANSPORT_UDP",
-		];
-
-		// Act
-		List<string> marked =
-		[
-			.. typeof(NetTillerTelemetryNames)
-				.GetFields(BindingFlags.Public | BindingFlags.Static)
-				.Where(static field => field.GetCustomAttribute<ExperimentalAttribute>()?.DiagnosticId == "GBNP0003")
-				.Select(static field => field.Name)
-				.Order(StringComparer.Ordinal),
-		];
-
-		// Assert
-		Assert.Equal(experimental, marked);
 	}
 
 	/// <summary>

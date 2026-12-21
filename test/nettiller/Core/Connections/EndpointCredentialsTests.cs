@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental credential members
-
 namespace GoldBull.NetTiller.Core.Connections;
 
 /// <summary>

@@ -46,12 +46,10 @@ internal sealed class RestConfAuthentication : IDisposable
 	/// <exception cref="DeviceAuthenticationException">The credentials hold no secret of the mode, or one that cannot be sent.</exception>
 	internal static RestConfAuthentication Create(RestConfAuthenticationMode mode, DeviceCredentials credentials)
 	{
-#pragma warning disable GBNP0003 // the endpoint members of the credentials
 		// One PEM block may hold the certificate and the key, so each member stands in for the other.
 		string? certificate = NotEmpty(credentials.ClientCertificatePem) ?? NotEmpty(credentials.ClientCertificateKeyPem);
 		string? key = NotEmpty(credentials.ClientCertificateKeyPem) ?? certificate;
 		string? token = NotEmpty(credentials.Token);
-#pragma warning restore GBNP0003
 
 		if (mode == RestConfAuthenticationMode.Auto)
 		{

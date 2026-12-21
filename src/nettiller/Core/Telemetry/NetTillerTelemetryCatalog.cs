@@ -96,7 +96,9 @@ internal static class NetTillerTelemetryCatalog
 		[NetTillerTelemetryNames.TAG_OUTCOME] = NetTillerTelemetryNames.Outcomes,
 		[NetTillerTelemetryNames.ATTRIBUTE_OUTCOME] = NetTillerTelemetryNames.Outcomes,
 		[NetTillerTelemetryNames.ATTRIBUTE_ERROR_TYPE] = NetTillerTelemetryNames.ErrorTypes,
+#pragma warning disable GBNP0003 // the UDP transport value is experimental
 		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_TRANSPORT] = FrozenSet.ToFrozenSet<string>([NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP, NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP], StringComparer.Ordinal),
+#pragma warning restore GBNP0003
 		[NetTillerTelemetryNames.ATTRIBUTE_OPERATION_ACCESS] = NetTillerTagValues.AccessValues,
 	}.ToFrozenDictionary(StringComparer.Ordinal);
 

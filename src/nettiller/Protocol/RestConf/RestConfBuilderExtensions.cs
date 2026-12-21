@@ -84,7 +84,9 @@ public static class RestConfBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
 
+#pragma warning disable GBNP0003 // changing a registered protocol is experimental
 		return builder.UpdateEndpointProtocol(OWNER, RestConfOptions.PROTOCOL_KEY, _ => AddOptionsFor(builder).Configure(configure));
+#pragma warning restore GBNP0003
 	}
 
 	private static OptionsBuilder<RestConfOptions> AddOptionsFor(INetTillerBuilder builder) => builder.Services.AddOptions<RestConfOptions>(builder.Name);

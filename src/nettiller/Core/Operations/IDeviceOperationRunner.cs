@@ -24,7 +24,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// Each lease it opens has a transcript of its messages where a transcript sink records (<see cref="IOperationTranscript"/>); a transcript that cannot be kept ends the lease. A probe records nothing.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 public interface IDeviceOperationRunner
 {
 	/// <summary>Opens a lease for an endpoint: guards, retry, lease and connect, audited as one open.</summary>

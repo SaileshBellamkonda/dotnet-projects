@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental endpoint model
-
 namespace GoldBull.NetTiller.Core.Endpoints;
 
 /// <summary>Tests of <see cref="DeviceEndpointRegistry"/>, the list of the endpoint protocols of one credential domain.</summary>

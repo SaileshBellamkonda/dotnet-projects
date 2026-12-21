@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the operation runner is experimental; NetTiller.Core implements it
+#pragma warning disable GBNP0003 // the resolved endpoint is experimental; NetTiller.Core implements it
 
 using Microsoft.Extensions.Logging.Abstractions;
 

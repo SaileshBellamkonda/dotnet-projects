@@ -13,7 +13,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// The options of a credential domain are named after its service key. A domain that was added from a configuration section reads them from the <c>Endpoints</c> subsection of that section.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class EndpointPoolOptions
 {
 	internal const string SECTION_NAME = "Endpoints";

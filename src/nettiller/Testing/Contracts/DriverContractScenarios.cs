@@ -87,9 +87,7 @@ public static partial class DriverContractScenarios
 		PlatformDescriptor descriptor = harness.Descriptor;
 		IReadOnlyList<DetectionSignature> signatures = descriptor.Detection;
 
-#pragma warning disable GBNP0003 // the shell-less platform belongs to the experimental endpoint model
 		if (descriptor.HasNoShell)
-#pragma warning restore GBNP0003
 		{
 			// Detection runs on a command line, so such a platform has nothing to be recognized by.
 			ContractCheck.True(signatures.Count == 0, $"the platform '{descriptor.Name}' has no shell, but carries {signatures.Count} detection signature(s)");

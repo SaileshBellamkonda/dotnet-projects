@@ -46,7 +46,6 @@ public sealed record PlatformDescriptor
 	/// mode, rejection pattern, commit model, save or configuration command, detection probe, file transfer or further channel, each of which <see cref="Validate"/> reports. <see cref="Terminal"/> and <see cref="Prompt"/> keep their
 	/// defaults and are never used. <see cref="Extensions"/> apply as they do to every platform.
 	/// </remarks>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public bool HasNoShell { get; init; }
 
 	/// <summary>Gets the login styles a session protocol may declare to reach the platform.</summary>
@@ -311,12 +310,10 @@ public sealed record PlatformDescriptor
 
 	private void ValidateNoShell(List<PlatformViolation> violations)
 	{
-#pragma warning disable GBNP0003 // the shell-less platform belongs to the experimental endpoint model
 		if (!HasNoShell)
 		{
 			return;
 		}
-#pragma warning restore GBNP0003
 
 		(string Member, bool Stated)[] members =
 		[
@@ -344,9 +341,7 @@ public sealed record PlatformDescriptor
 
 	private void ValidateAcceptedLogins(List<PlatformViolation> violations)
 	{
-#pragma warning disable GBNP0003 // the shell-less platform belongs to the experimental endpoint model
 		if (AcceptedLogins.Count == 0 && !HasNoShell)
-#pragma warning restore GBNP0003
 		{
 			DescriptorChecks.Add(violations, nameof(AcceptedLogins), "At least one login style is required.");
 		}

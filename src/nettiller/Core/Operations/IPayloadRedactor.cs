@@ -16,7 +16,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// </para>
 /// <para>An implementation must not return the input when it cannot redact it: it returns <see cref="OperationPayload.Withheld"/>. It is called from any thread.</para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "Payload redaction is experimental: it has no protocol package yet and may change in a minor release.")]
 public interface IPayloadRedactor
 {
 	/// <summary>Determines whether this redactor serves a protocol.</summary>

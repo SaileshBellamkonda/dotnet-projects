@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Format.</b> The reader accepts versions 1 (<see cref="SCHEMA"/>) and 2 of the transcript format (the second is experimental and is for sessions of typed messages): a header line, one event line per entry, and for a
+/// <b>Format.</b> The reader accepts versions 1 (<see cref="SCHEMA"/>) and 2 of the transcript format (the second is for sessions of typed messages): a header line, one event line per entry, and for a
 /// transcript that reached its size limit the end marker as the last line. The format is closed: a field, a value or a schema it does not define is refused, because a change to the format is a new version. Both line feed and carriage return plus line feed end a line, so a transcript
 /// that a checkout converted to the line ends of the platform reads like the file that was written. A text that the writer left out reads as <see langword="null"/>; a text that the writer cut records its original length
 /// in <see cref="TranscriptEntry.OriginalLength"/>.
@@ -45,7 +45,6 @@ public static class TranscriptReader
 	/// <remarks>
 	/// <para>A <c>/1</c> header has the kind <c>cli</c> and its events have neither field. A <c>/2</c> header has the kind <c>rpc</c>, whose events can have both, or <c>cli</c>, whose events have neither. Everything else is refused.</para>
 	/// </remarks>
-	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants are UPPER_SNAKE_CASE in this repository.")]
 	public const string SCHEMA_V2 = "goldbull.nettiller.transcript/2";
 

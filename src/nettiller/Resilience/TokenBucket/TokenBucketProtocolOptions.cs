@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.Resilience.TokenBucket;
 /// the start of the host. A host sets them with <c>services.Configure&lt;TokenBucketProtocolOptions&gt;(...)</c>, from code or from a section it chooses. They are read once, when the guard is first used.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The token bucket settings of protocols are experimental and may change in a minor release.")]
 public sealed class TokenBucketProtocolOptions
 {
 	/// <summary>Gets the size and the rate of the buckets of endpoint protocols that have their own.</summary>

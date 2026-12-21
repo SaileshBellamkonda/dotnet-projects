@@ -8,7 +8,7 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <summary>
 /// The names of the lease groups that have a meaning in Core.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The lease group names are experimental and may change in a minor release.")]
 public static class EndpointLeaseGroups
 {
 	/// <summary>The pool that the command-line sessions use; an endpoint in this group counts against the session cap of the device.</summary>

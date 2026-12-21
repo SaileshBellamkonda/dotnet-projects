@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the gate judges the operations of the experimental endpoint model
+#pragma warning disable GBNP0003 // the tests use the experimental endpoint test kit
 
 using GoldBull.NetTiller.Testing;
 

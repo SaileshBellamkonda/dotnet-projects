@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // The endpoint model is experimental; NetTiller.Core implements it.
-
 namespace GoldBull.NetTiller.Core.Endpoints;
 
 /// <summary>The registry of one credential domain, built from the registrations that the container holds for the domain.</summary>

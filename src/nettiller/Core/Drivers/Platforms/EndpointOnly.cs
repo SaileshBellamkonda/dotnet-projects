@@ -16,7 +16,6 @@ namespace GoldBull.NetTiller.Core.Drivers.Platforms;
 /// </remarks>
 internal static class EndpointOnlyPlatform
 {
-#pragma warning disable GBNP0003 // the shell-less platform belongs to the experimental endpoint model
 	/// <summary>Gets the description of the platform.</summary>
 	/// <value>An immutable descriptor that validates clean.</value>
 	internal static PlatformDescriptor Descriptor { get; } = new()
@@ -25,7 +24,6 @@ internal static class EndpointOnlyPlatform
 		HasNoShell = true,
 		AcceptedLogins = [],
 	};
-#pragma warning restore GBNP0003
 }
 
 /// <summary>

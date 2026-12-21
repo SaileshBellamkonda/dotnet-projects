@@ -5,7 +5,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<!-- GBNP0003: the tests drive the experimental operation runner and its contract harness. -->
+		<!-- GBNP0003: the tests use the experimental endpoint test kit and replay, and the resolved endpoint of a lease. -->
 		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
 	</PropertyGroup>
 

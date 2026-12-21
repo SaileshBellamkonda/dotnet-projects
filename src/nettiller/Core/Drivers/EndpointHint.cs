@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Drivers;
 /// <summary>
 /// What a platform states about one of the protocols that its devices speak besides a command line, held in an <see cref="EndpointHintsExtension"/>.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record EndpointHint
 {
 	/// <summary>Gets the key of the protocol, as its package registers it.</summary>

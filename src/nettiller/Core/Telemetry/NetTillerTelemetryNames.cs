@@ -140,22 +140,18 @@ public static class NetTillerTelemetryNames
 	/// Counter of the typed operations run through the operation runner. Each is counted by <see cref="METRIC_COMMAND_RUNS"/> too. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>,
 	/// <see cref="ATTRIBUTE_OPERATION_ACCESS"/>.
 	/// </summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public const string METRIC_OPERATION_RUNS = "nettiller.operation.runs";
 
 	/// <summary>Counter of the failed typed operations. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>, <see cref="ATTRIBUTE_OPERATION_ACCESS"/>, <see cref="TAG_OUTCOME"/>.</summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public const string METRIC_OPERATION_FAILURES = "nettiller.operation.failures";
 
 	/// <summary>
 	/// Histogram, in milliseconds, of the time of a typed operation: the operation filters, the wait for a device slot and the connect when the call makes them, and the work. Tags:
 	/// <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>, <see cref="ATTRIBUTE_OPERATION_ACCESS"/>, <see cref="TAG_OUTCOME"/>.
 	/// </summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public const string METRIC_OPERATION_DURATION = "nettiller.operation.duration";
 
 	/// <summary>Up-down counter, in leases, of the endpoint leases that are lent now: to a caller of <c>OpenEndpointAsync</c>, or to a one-shot operation or a connection test while it runs. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>.</summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public const string METRIC_ENDPOINT_ACTIVE = "nettiller.endpoint.active";
 
 	// ------------------------------------------------------------------ keys of the tags of a metric
@@ -198,13 +194,11 @@ public static class NetTillerTelemetryNames
 	/// <summary>
 	/// The attribute key of the name of a typed operation, a constant of the package of the protocol in the grammar of an operation name. Spans only, never a tag of a metric.
 	/// </summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public const string ATTRIBUTE_OPERATION_NAME = "goldbull.nettiller.operation.name";
 
 	/// <summary>
 	/// The attribute key, and the tag key of the operation instruments, of the access of a typed operation: <c>read</c>, <c>write</c>, <c>control</c>, <c>subscribe</c> or <c>unspecified</c>.
 	/// </summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public const string ATTRIBUTE_OPERATION_ACCESS = "goldbull.nettiller.operation.access";
 
 	/// <summary>The name of the event a failed span carries; its only attribute is <see cref="ATTRIBUTE_EXCEPTION_TYPE"/>.</summary>
@@ -351,7 +345,7 @@ public static class NetTillerTelemetryNames
 	public const string NETWORK_TRANSPORT_TCP = "tcp";
 
 	/// <summary>The <see cref="ATTRIBUTE_NETWORK_TRANSPORT"/> value of a protocol whose endpoint runs over UDP.</summary>
-	[Experimental("GBNP0003", Message = "The telemetry of the operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+	[Experimental("GBNP0003", Message = "The UDP transport value is experimental: no protocol package uses UDP yet.")]
 	public const string NETWORK_TRANSPORT_UDP = "udp";
 
 	/// <summary>Gets the closed set of the values of <see cref="TAG_OUTCOME"/> and <see cref="ATTRIBUTE_OUTCOME"/>.</summary>

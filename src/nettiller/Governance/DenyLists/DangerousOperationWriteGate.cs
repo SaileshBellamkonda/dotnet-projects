@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the gate reads the patterns that the descriptors of the experimental endpoint model declare
-
 using System.Text.RegularExpressions;
 
 namespace GoldBull.NetTiller.Governance.DenyLists;

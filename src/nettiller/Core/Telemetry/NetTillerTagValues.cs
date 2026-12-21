@@ -159,11 +159,13 @@ internal static class NetTillerTagValues
 		_ => ACCESS_UNSPECIFIED,
 	};
 
+#pragma warning disable GBNP0003 // the UDP transport value is experimental
 	/// <summary>Maps the network transport of a protocol to its <c>network.transport</c> value.</summary>
 	/// <param name="transport">The transport.</param>
 	/// <returns><see cref="NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP"/> for UDP, otherwise <see cref="NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP"/>.</returns>
 	internal static string Transport(EndpointNetworkTransport transport) =>
 		transport == EndpointNetworkTransport.Udp ? NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP : NetTillerTelemetryNames.NETWORK_TRANSPORT_TCP;
+#pragma warning restore GBNP0003
 
 	/// <summary>Bounds the name of a typed operation.</summary>
 	/// <param name="name">The name, or <see langword="null"/>.</param>

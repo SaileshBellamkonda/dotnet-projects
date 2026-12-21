@@ -5,7 +5,6 @@
 
 namespace GoldBull.NetTiller.Core.Drivers;
 
-#pragma warning disable GBNP0003 // the hint belongs to the experimental endpoint model
 /// <summary>
 /// The hints of a platform for the protocols its devices speak besides a command line: the port and the settings that a client of such a protocol takes where a call names none.
 /// </summary>
@@ -14,7 +13,6 @@ namespace GoldBull.NetTiller.Core.Drivers;
 /// A hint is data only. The package of a protocol reads the hint of its own key from the platform of the device type of a call; a driver states it without a reference to that package.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
 [SuppressMessage("Naming", "CA1708:Identifiers should differ by more than case", Justification = "KEY is the constant of the repository's UPPER_SNAKE_CASE rule and Key is the member that IPlatformExtension requires.")]
 public sealed record EndpointHintsExtension : IPlatformExtension
@@ -87,4 +85,3 @@ public sealed record EndpointHintsExtension : IPlatformExtension
 	/// <inheritdoc/>
 	public override int GetHashCode() => Hints.Aggregate(Hints.Count, static (hash, hint) => HashCode.Combine(hash, hint));
 }
-#pragma warning restore GBNP0003

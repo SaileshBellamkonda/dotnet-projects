@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the shell-less platform belongs to the experimental endpoint model
-
 using GoldBull.NetTiller.Testing.Contracts;
 using GoldBull.NetTiller.TestKit.Adapters;
 using GoldBull.NetTiller.TestKit.Drivers;

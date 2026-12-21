@@ -3,14 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // typed messages are experimental
-
 namespace GoldBull.NetTiller.Testing;
 
 /// <summary>
 /// Decides whether a message that was sent is the message that a recording holds.
 /// </summary>
-[Experimental("GBNP0003", Message = "Typed message replay is experimental: no protocol package uses it yet and it may change in a minor release.")]
+[Experimental("GBNP0003", Message = "Typed message replay is experimental and may change in a minor release.")]
 public interface IPayloadMatcher
 {
 	/// <summary>Compares a recorded message with one that was sent.</summary>

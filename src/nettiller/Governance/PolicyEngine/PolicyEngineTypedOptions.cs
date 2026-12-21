@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Governance.PolicyEngine;
 /// <see cref="PolicyEngineBuilderExtensions.AddPolicyEngine"/> binds them and adds them after the rules of <see cref="PolicyEngineOptions.Rules"/>, in one list: they are validated and judged as those are, and a failure names a rule by its place in that list.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The rules on typed operations are experimental and may change in a minor release.")]
 public sealed class PolicyEngineTypedOptions
 {
 	/// <summary>Gets the rules on typed operations.</summary>

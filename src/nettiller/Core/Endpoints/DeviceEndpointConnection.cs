@@ -10,5 +10,4 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// </summary>
 /// <param name="Connection">The connection object of the package of the protocol. The lease disposes it.</param>
 /// <param name="Info">What was learned about the server.</param>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record DeviceEndpointConnection(IAsyncDisposable Connection, DeviceEndpointInfo Info);

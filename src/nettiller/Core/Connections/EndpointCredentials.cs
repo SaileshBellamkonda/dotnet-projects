@@ -25,7 +25,6 @@ internal static class EndpointCredentials
 		string? privilegedModeSecret = await decoders.ResolveAsync(credentials.PrivilegedModeSecret, SecretMember.PrivilegedModeSecret, cancellationToken).ConfigureAwait(false);
 		string? privateKey = await decoders.ResolveAsync(credentials.PrivateKey, SecretMember.PrivateKey, cancellationToken).ConfigureAwait(false);
 		string? privateKeyPassphrase = await decoders.ResolveAsync(credentials.PrivateKeyPassphrase, SecretMember.PrivateKeyPassphrase, cancellationToken).ConfigureAwait(false);
-#pragma warning disable GBNP0003 // the experimental members of the endpoint credentials
 		string? token = await decoders.ResolveAsync(credentials.Token, SecretMember.Token, cancellationToken).ConfigureAwait(false);
 		string? certificate = await decoders.ResolveAsync(credentials.ClientCertificatePem, SecretMember.ClientCertificatePem, cancellationToken).ConfigureAwait(false);
 		string? certificateKey = await decoders.ResolveAsync(credentials.ClientCertificateKeyPem, SecretMember.ClientCertificateKeyPem, cancellationToken).ConfigureAwait(false);
@@ -53,6 +52,5 @@ internal static class EndpointCredentials
 			ClientCertificateKeyPem = certificateKey,
 			Additional = additional,
 		};
-#pragma warning restore GBNP0003
 	}
 }

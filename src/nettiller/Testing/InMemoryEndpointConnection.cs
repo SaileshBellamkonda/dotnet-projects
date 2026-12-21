@@ -8,7 +8,7 @@ namespace GoldBull.NetTiller.Testing;
 /// <summary>
 /// A connection to an <see cref="InMemoryEndpointDevice"/>.
 /// </summary>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The endpoint test kit is experimental and may change in a minor release.")]
 public sealed class InMemoryEndpointConnection : IAsyncDisposable
 {
 	private readonly InMemoryEndpointDevice _device;

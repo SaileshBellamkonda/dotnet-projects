@@ -25,7 +25,6 @@ internal static class RestConfCredentialKey
 	internal static string Of(DeviceCredentials credentials)
 	{
 		using IncrementalHash hash = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, _key);
-#pragma warning disable GBNP0003 // the endpoint members of the credentials
 		foreach (string? member in (ReadOnlySpan<string?>)
 			[
 				credentials.Username, credentials.Password, credentials.PrivilegedModeSecret, credentials.PrivateKey, credentials.PrivateKeyPassphrase,
@@ -40,7 +39,6 @@ internal static class RestConfCredentialKey
 			Append(hash, name);
 			Append(hash, value);
 		}
-#pragma warning restore GBNP0003
 
 		return Convert.ToBase64String(hash.GetHashAndReset());
 	}

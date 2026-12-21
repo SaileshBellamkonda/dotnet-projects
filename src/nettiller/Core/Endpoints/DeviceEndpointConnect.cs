@@ -11,5 +11,4 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <param name="context">What the connection is made with.</param>
 /// <param name="cancellationToken">A token to cancel the connect.</param>
 /// <returns>The connection, which the lease then owns, and what was learned about the server.</returns>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public delegate ValueTask<DeviceEndpointConnection> DeviceEndpointConnect(DeviceEndpointConnectContext context, CancellationToken cancellationToken);

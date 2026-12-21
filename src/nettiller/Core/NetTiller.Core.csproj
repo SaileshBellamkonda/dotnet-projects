@@ -4,8 +4,6 @@
 		<Description>Network device automation: the client, session and driver contracts, configuration diff, normalization, hashing and redaction utilities, and a standalone dependency injection surface. The wire protocols are separate packages.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
 		<UseLogging>true</UseLogging>
-		<!-- Core binds the experimental EndpointPoolOptions, and the code of the configuration binding generator cannot be suppressed where it is. -->
-		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

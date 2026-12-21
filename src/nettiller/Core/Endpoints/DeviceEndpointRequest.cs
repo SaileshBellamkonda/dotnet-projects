@@ -9,7 +9,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// A call for an endpoint of one device: which device, which protocol, and how to connect.
 /// </summary>
 /// <remarks>The members are not checked when they are set. The operation that takes the request refuses one that breaks a rule before it connects.</remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record DeviceEndpointRequest
 {
 	/// <summary>Gets the device. Its host, port, device key, actor, credentials and device type apply; the device type names the platform, and a set one is not blank. The port replaces the default port of the protocol.</summary>

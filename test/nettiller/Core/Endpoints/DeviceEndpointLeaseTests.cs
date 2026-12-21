@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental endpoint lease
+#pragma warning disable GBNP0003 // the tests read the resolved endpoint, which is experimental
 
 using System.Reflection;
 
@@ -275,8 +275,6 @@ public sealed class DeviceEndpointLeaseTests
 		Assert.True(typeof(IDeviceLeaseHandle).IsAssignableFrom(typeof(DeviceSessionLease)));
 		Assert.True(typeof(IDeviceLeaseHandle).IsAssignableFrom(typeof(DeviceEndpointLease)));
 		Assert.Equal(NullabilityState.NotNull, session.ReadState);
-		Assert.Equal("GBNP0003", typeof(DeviceEndpointLease).GetCustomAttribute<ExperimentalAttribute>()?.DiagnosticId);
-		Assert.Null(typeof(IDeviceLeaseHandle).GetCustomAttribute<ExperimentalAttribute>());
 	}
 
 	/// <summary>

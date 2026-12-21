@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <summary>
 /// The format of a payload, which decides how it is redacted. New values are added at the end.
 /// </summary>
-[Experimental("GBNP0003", Message = "Payload redaction is experimental: it has no protocol package yet and may change in a minor release.")]
 public enum PayloadFormat
 {
 	/// <summary>Free text. Only the registered secret values are masked.</summary>

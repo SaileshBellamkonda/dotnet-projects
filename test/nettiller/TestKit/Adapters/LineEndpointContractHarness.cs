@@ -5,7 +5,7 @@
 
 using System.Diagnostics.Metrics;
 
-#pragma warning disable GBNP0003 // the harness drives the experimental operation runner
+#pragma warning disable GBNP0003 // the harness is part of the experimental endpoint test kit
 
 namespace GoldBull.NetTiller.TestKit.Adapters;
 

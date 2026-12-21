@@ -10,8 +10,6 @@ using GoldBull.NetTiller.Testing;
 
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental credential members
-
 /// <summary>
 /// Tests of the isolation of connections by credential: one handler serves one credential, and nothing else.
 /// </summary>

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental members of the transcript
-
 using GoldBull.NetTiller.Core.Files;
 
 namespace GoldBull.NetTiller.Core.Telemetry;

@@ -6,8 +6,6 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<!-- GBNP0003: the rows hold an endpoint lease and read the transcript of typed messages, which are still experimental. -->
-		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

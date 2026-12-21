@@ -3,8 +3,6 @@
 	<PropertyGroup>
 		<Description>RESTCONF protocol package for NetTiller: typed access to the YANG-modelled data of a network device over HTTPS, as RFC 8040 defines it.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
-		<!-- GBNP0003: the operation runner this package sends through is still experimental. -->
-		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
 	</PropertyGroup>
 
 	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->

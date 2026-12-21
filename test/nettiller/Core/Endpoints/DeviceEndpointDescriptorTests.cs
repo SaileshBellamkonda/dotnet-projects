@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental endpoint model
+#pragma warning disable GBNP0003 // the tests name the experimental lease groups
 
 using System.Reflection;
 
@@ -154,28 +154,5 @@ public sealed class DeviceEndpointDescriptorTests
 		Assert.Equal(
 			[(TransportSecretKinds.None, 0), (TransportSecretKinds.Password, 1), (TransportSecretKinds.PrivateKey, 2), (TransportSecretKinds.Token, 4), (TransportSecretKinds.ClientCertificate, 8)],
 			Enum.GetValues<TransportSecretKinds>().Select(static value => (value, (int)value)));
-	}
-
-	/// <summary>
-	/// Verifies that the new types and the appended members of the stable enumerations carry the experimental mark of the endpoint model.
-	/// </summary>
-	[Fact]
-	public void TheEndpointModel_IsMarkedExperimental()
-	{
-		// Arrange
-		MemberInfo[] marked =
-		[
-			typeof(DeviceEndpointDescriptor),
-			typeof(EndpointCarrier),
-			typeof(EndpointNetworkTransport),
-			typeof(EndpointLeaseGroups),
-			typeof(ResolvedEndpoint),
-			typeof(ConnectionPurpose).GetField(nameof(ConnectionPurpose.Endpoint))!,
-			typeof(TransportSecretKinds).GetField(nameof(TransportSecretKinds.Token))!,
-			typeof(TransportSecretKinds).GetField(nameof(TransportSecretKinds.ClientCertificate))!,
-		];
-
-		// Act and Assert
-		Assert.All(marked, member => Assert.Equal("GBNP0003", member.GetCustomAttribute<ExperimentalAttribute>()?.DiagnosticId));
 	}
 }

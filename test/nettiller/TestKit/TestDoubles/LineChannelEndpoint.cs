@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003, GBNP0005 // the endpoint of the contract uses the experimental endpoint model and channel contract
+#pragma warning disable GBNP0005 // the endpoint of the contract uses the experimental channel contract
 
 namespace GoldBull.NetTiller.TestKit.TestDoubles;
 

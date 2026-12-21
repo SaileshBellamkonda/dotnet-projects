@@ -43,7 +43,6 @@ public sealed record DeviceProbeResult
 	public string? Prompt { get; init; }
 
 	/// <summary>Gets the key of the endpoint protocol that was probed, or <see langword="null"/> for a command-line connection.</summary>
-	[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 	public string? Protocol { get; init; }
 
 	/// <summary>Gets the SSH server identification string.</summary>

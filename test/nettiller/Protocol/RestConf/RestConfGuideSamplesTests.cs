@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the endpoint model that the samples use is experimental
-
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;

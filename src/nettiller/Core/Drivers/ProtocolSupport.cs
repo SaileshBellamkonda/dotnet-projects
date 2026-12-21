@@ -52,9 +52,7 @@ internal static class ProtocolSupport
 	internal static TransportDescriptor Require(PlatformDescriptor platform, TransportDescriptor? transport)
 	{
 		ArgumentNullException.ThrowIfNull(platform);
-#pragma warning disable GBNP0003 // the shell-less platform belongs to the experimental endpoint model
 		if (platform.HasNoShell)
-#pragma warning restore GBNP0003
 		{
 			throw new DeviceUnsupportedException(NO_SHELL);
 		}

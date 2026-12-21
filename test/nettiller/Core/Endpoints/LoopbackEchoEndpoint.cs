@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the fixture plays a protocol package of the experimental endpoint model
 #pragma warning disable GBNP0005 // the neutral channel contract
 
 namespace GoldBull.NetTiller.Core.Endpoints;

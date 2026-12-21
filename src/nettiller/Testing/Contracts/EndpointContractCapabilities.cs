@@ -8,7 +8,7 @@ namespace GoldBull.NetTiller.Testing.Contracts;
 /// <summary>
 /// What an endpoint protocol and its harness can do. A scenario that needs something they cannot do is reported as not applicable.
 /// </summary>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The endpoint test kit is experimental and may change in a minor release.")]
 public sealed class EndpointContractCapabilities
 {
 	/// <summary>Gets a value indicating whether the harness can cut the leases that are open. The default is <see langword="true"/>.</summary>

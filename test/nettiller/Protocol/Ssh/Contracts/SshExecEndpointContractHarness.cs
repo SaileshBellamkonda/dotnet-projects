@@ -8,7 +8,7 @@ using System.Net.Sockets;
 using FxSsh;
 using FxSsh.Services;
 
-#pragma warning disable GBNP0003, GBNP0005 // the harness drives the experimental operation runner over the experimental channel contract
+#pragma warning disable GBNP0005 // the harness runs over the experimental channel contract
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 

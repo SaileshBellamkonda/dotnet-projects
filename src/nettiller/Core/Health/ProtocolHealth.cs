@@ -18,7 +18,6 @@ namespace GoldBull.NetTiller.Core.Health;
 /// <param name="LastFailure">
 /// When one last failed, or <see langword="null"/>. A cancellation, a busy device and an unsupported request say nothing about whether the protocol works, so they do not count here, nor in the window.
 /// </param>
-[Experimental("GBNP0003", Message = "The per-protocol health is experimental: no protocol package feeds it yet and it may change in a minor release.")]
 public sealed record ProtocolHealth(
 	string Protocol,
 	int ActiveEndpoints,

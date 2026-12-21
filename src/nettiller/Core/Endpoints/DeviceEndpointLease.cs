@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the resolved endpoint is experimental; the lease carries it
+
 using GoldBull.NetTiller.Core.Capabilities;
 using GoldBull.NetTiller.Core.Sessions;
 
@@ -15,7 +17,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// Governance differs from <see cref="DeviceSessionLease"/>. What a caller does with the session of a command-line lease is not filtered again after the lease was opened, while each operation that
 /// <see cref="Operations.IDeviceOperationRunner"/> runs on an endpoint lease is checked and passes the whole pipeline. What a caller does with <see cref="Connection{T}"/> outside the runner is not governed.
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 {
 	internal const string WRONG_CONNECTION_MESSAGE = "The connection of this endpoint lease is not of the requested type.";
@@ -80,6 +81,7 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 	}
 
 	/// <summary>Gets the endpoint that is leased.</summary>
+	[Experimental("GBNP0003", Message = "The resolved endpoint is experimental and may change in a minor release.")]
 	public ResolvedEndpoint Endpoint { get; }
 
 	/// <summary>Gets what the connect step learned about the server.</summary>

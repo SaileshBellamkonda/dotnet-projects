@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the interface carries the overloads of the experimental endpoint lease, which a fake has to implement
-
 using GoldBull.NetTiller.Core.Endpoints;
 
 namespace GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities;
