@@ -144,12 +144,26 @@ Numbers 0 to 4, 7 to 10, 15, 16 and 24 are reserved and 240 to 255 are private (
 | KEY-46 | SHOULD | Honour remove-all and token removal regardless of policy. | RFC 9987 section 5.4 |
 | KEY-47 | MUST | A sign request with unsupported flags or a refused confirmation gets FAILURE. | RFC 9987 section 5.6 |
 | KEY-48 | MUST | A locked agent does no signing until unlocked with the same passphrase. | RFC 9987 section 5.7 |
-| KEY-49 | SHOULD | After a wrong unlock passphrase, delay the next attempt, one second longer for each failure in a row. | RFC 9987 section 10 |
+| KEY-49 | SHOULD | After a wrong unlock passphrase, delay the next attempt, longer as failures follow one another. | RFC 9987 section 10 |
 | KEY-50 | SHOULD | Only the owner can reach the agent endpoint (socket permissions or pipe security). | RFC 9987 sections 6 and 10 |
 | KEY-51 | SHOULD | Load only trusted token provider libraries, and keep them away from other keys. | RFC 9987 section 10 |
-| KEY-52 | SHOULD | Clear private key buffers when a key is removed or the agent stops. Protection against dumps and debuggers is left to deployment. | RFC 9987 section 10 |
+| KEY-52 | Design | Clear private key buffers when a key is removed or the agent stops. Protection against dumps and debuggers is left to deployment. | RFC 9987 section 10 (memory exposure); GoldBull design (clearing) |
 | KEY-53 | MUST | Private extension and constraint names use `name@domain`. | RFC 9987 sections 5.2.7.3 and 5.8 |
 | KEY-66 | Design | An agent message over 256 KiB, configurable, closes the connection. | KEY-G8 |
+| KEY-69 | MUST | A key added with a lifetime constraint is removed when that time has passed. | RFC 9987 section 5.2.7.1 |
+| KEY-70 | MUST | A key added with the confirm constraint signs only after the user confirms that use; a refused confirmation gets FAILURE. | RFC 9987 sections 5.2.7.2 and 5.6 |
+| KEY-71 | Design | The agent endpoint is not opened when its access cannot be limited to its owner. | RFC 9987 section 10 |
+| KEY-72 | Design | A forwarded agent socket on a server is reachable only by the user of the session and is removed when the session ends. | RFC 9987 section 10 (access); GoldBull design (removal) |
+| KEY-81 | MUST | REQUEST_IDENTITIES is answered with IDENTITIES_ANSWER: a count and, for each key, its blob and comment. | RFC 9987 section 5.5 |
+| KEY-82 | MUST | An add request carries the key type name and then the key data of that type, in the order given below. | RFC 9987 section 5.2 |
+| KEY-83 | MUST | A sign request is answered with SIGN_RESPONSE holding a signature over exactly the data sent. | RFC 9987 section 5.6 |
+| KEY-84 | MUST | The agent answers requests in the order it receives them. | RFC 9987 sections 3 and 5 |
+| KEY-85 | MUST | Signature flag 0x02 asks for `rsa-sha2-256` and 0x04 for `rsa-sha2-512`. | RFC 9987 sections 5.6.1 and 8.3 |
+| KEY-86 | MUST | REMOVE_IDENTITY removes the key with the given blob and no other, and is answered with SUCCESS; for a key that is not held the answer is FAILURE. | RFC 9987 section 5.4 |
+| KEY-87 | SHOULD | The `query` extension is answered with EXTENSION_RESPONSE holding `query` and the supported extension names. | RFC 9987 section 5.8.1 |
+| KEY-88 | SHOULD | A supported extension that fails is answered with EXTENSION_FAILURE. | RFC 9987 section 5.8 |
+| KEY-89 | MUST | The agent forwarding request goes on a session channel before the program starts. | RFC 9987 section 7.2 |
+| KEY-90 | MUST | A LOCK of a locked agent and an UNLOCK of an agent that is not locked get FAILURE. | RFC 9987 section 5.7 |
 
 Constraints are lifetime (1, `uint32` seconds), confirm (2) and extension (255, `string name`, data). Signature
 flags are 0x02 for `rsa-sha2-256` and 0x04 for `rsa-sha2-512`, valid for `ssh-rsa` keys only (RFC 9987 sections
@@ -181,11 +195,27 @@ The formats below are our own choices. No RFC above defines them.
 | KEY-60 | Design | Written private keys are encrypted unless the caller asks otherwise: PKCS#8 with PBES2, AES-256-CBC and PBKDF2 with HMAC-SHA-256, 600000 iterations by default. | GoldBull design |
 | KEY-61 | Design | A key file is created readable by its owner only. | GoldBull design |
 | KEY-62 | Design | A known-hosts store maps host name and port to trusted host keys, certificate authorities and revoked keys. | RFC 4251 section 4.1 |
-| KEY-63 | Design | An unknown host key is rejected unless the caller's policy accepts it; a changed key is always reported as a distinct failure. | RFC 4251 sections 4.1 and 9.3.4 |
+| KEY-63 | Design | An unknown host key is rejected unless the caller's policy accepts it; a changed key is always reported as a distinct failure. A key seen through a GSS key exchange is the exception (AUT-80). | RFC 4251 sections 4.1 and 9.3.4; RFC 4462 section 2.1 |
 | KEY-64 | Design | An authorized-keys store maps a user to public keys with the attributes of the public key subsystem. | RFC 4819 section 4.1 |
 | KEY-65 | Design | Both stores are public contracts, so consumers can replace them; the file implementations are versioned text formats of our own, with one entry per line. | GoldBull design |
 
 The known-hosts and authorized-keys line formats of other products are not used or read.
+
+## Signers
+
+A signer signs with a key it holds: an agent, a certificate store, a PKCS#11 module or one a consumer writes
+([authentication requirements](authentication.md)).
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-73 | Design | A signer is asynchronous and cancellable: it gets the data and an algorithm name and returns the signature blob. No operation exports the private key. | GoldBull design |
+| KEY-74 | Design | A signer states the algorithms its key can sign; a request for any other fails without using the key. | GoldBull design |
+| KEY-75 | Design | The certificate store signer uses the keys of certificates the caller selects by thumbprint in the platform store, keys marked as not exportable included. | GoldBull design |
+| KEY-76 | Design | A PKCS#11 signer loads only the module path set in configuration, never one named by a peer or a key file. | KEY-51 |
+| KEY-77 | Design | The PKCS#11 PIN comes from a caller callback, is never logged and is cleared after use. | GoldBull design |
+| KEY-78 | Design | A missing key, a wrong PIN, a module that cannot be loaded and a removed token each fail with their own error, which names the thumbprint, label or module path concerned; a wrong PIN is not tried again unasked. | GoldBull design |
+| KEY-79 | Design | Calls on one token session are serialized. | GoldBull design |
+| KEY-80 | MUST | A PKCS#11 ECDSA signature, r followed by s, is converted to the two mpint values of the SSH form, each without unneeded leading bytes. | RFC 5656 section 3.1.2; RFC 4251 section 5; OASIS PKCS#11 Mechanisms |
 
 ## Spec gaps
 
@@ -194,15 +224,24 @@ The known-hosts and authorized-keys line formats of other products are not used 
 | KEY-G1 | RFC 4255 section 2 | Whether several records, or records of unknown types, affect the result. | Any matching record with the best supported type accepts; unknown types are skipped. |
 | KEY-G2 | RFC 4255 section 2.1 | Whether records that match no key reject the connection. | A validated record set for the algorithm with no match rejects. |
 | KEY-G3 | RFC 4716 section 3.3 | Lines over the limits when reading. | Reject, with limits on the file size. |
-| KEY-G4 | RFC 6187 section 2.1 | No limit on certificate count or size. | Caller-set limits, refuse beyond them. |
+| KEY-G4 | RFC 6187 section 2.1 | No limit on certificate count or size. | Caller-set limits, by default 10 certificates of at most 16384 bytes each; refuse beyond them. |
 | KEY-G5 | RFC 6187 section 2.1 | It cites the replaced RFC 2560 for OCSP and does not say how far a stapled response is trusted. | GoldBull design: use a stapled response only after its signature, the certificate it names and its time are verified, else treat it as absent and apply the configured revocation policy; unverified data never counts as proof of good standing. |
-| KEY-G6 | RFC 4819 section 3.2 | No maximum packet length. | Caller-set limit; close the channel beyond it. |
+| KEY-G6 | RFC 4819 section 3.2 | No maximum packet length. | Caller-set limit, 256 KiB by default; close the channel beyond it. |
 | KEY-G7 | RFC 7076 section 5.2 | The `critical` flag on `remove` and `list` attributes has no stated effect. | An unimplemented critical attribute fails the request. |
 | KEY-G8 | RFC 9987 section 5 | No maximum message length. | 256 KiB by default; close the connection beyond it. |
 | KEY-G9 | RFC 9987 section 5.7 | What a locked agent returns to a key list request. | An empty list. |
 | KEY-G10 | RFC 9987 section 7.1 | KEY-54 ties the advertisement to the standard names only. | Advertise when the server accepts the standard names, and accept both sets. |
 | KEY-G11 | RFC 7468 sections 10 and 11 | No size limit for a PKCS#8 input. | The same limit as for the other key files. |
 | KEY-G12 | RFC 7468 section 11, KEY-60 | No maximum for the PBKDF2 iteration count of an encrypted PKCS#8 file, so a hostile file costs unbounded work. | A configurable maximum, 10000000 by default, checked before any derivation. |
+| KEY-G13 | RFC 9987 section 5 | No time limit for a reply and no limit for the number of identities. | The client waits 60 seconds by default for a reply, then fails the operation and closes the agent connection. It checks the count against the bytes left and takes at most 2048 identities by default. |
+| KEY-G14 | RFC 9987 sections 7 and 10 | A forwarded channel carries the full protocol, so the remote host can add or lock keys. | Over a forwarded channel, listing, signing, the query extension and removal (KEY-46) are served; adding, locking, unlocking and token adds get FAILURE. A setting passes every request. |
+| KEY-G15 | RFC 6187 sections 3.1 and 3.2 | `x509v3-ssh-dss` and `x509v3-ssh-rsa` sign with SHA-1. | Legacy: off by default, like `ssh-dss` and `ssh-rsa`. |
+| KEY-G16 | RFC 4819 section 3.4 | Which peer versions are not supported. | A version below 2: send status SSH_PUBLICKEY_VERSION_NOT_SUPPORTED, as the section says to, then close the subsystem. |
+| KEY-G17 | RFC 6187 section 4 | Mapping a certificate to a user is left to policy. | With no mapping configured, no certificate authenticates a user; a chain that verifies is not enough. |
+| KEY-G18 | RFC 6187 section 4, KEY-27 | Matching the server name is only recommended. | The client refuses a server certificate whose names do not match; a setting turns the check off. |
+| KEY-G19 | RFC 9987 section 5.6.1, RFC 4253 section 6.6 | The two RSA flags are named, no default is given for a request with neither, and both bits can be set. | Our reading: neither flag asks for the signature of the key type, `ssh-rsa`, which uses SHA-1; it gets FAILURE unless `ssh-rsa` is enabled. Both flags at once get FAILURE. |
+| KEY-G20 | RFC 9987 section 5.7 | What a locked agent does with adds and removals. | While locked, adds get FAILURE and removal is honoured (KEY-46). |
+| KEY-G21 | RFC 9987 section 10 | Increasing delays are given as an example, with no step. | One second longer for each failure in a row; a successful unlock starts again at one second. |
 
 ## What an extension contract must express
 

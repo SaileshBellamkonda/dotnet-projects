@@ -22,6 +22,17 @@ listed as MUST, and advice worded without a keyword as SHOULD.
 | OPS-6 | Design | Audit sinks are public contracts; several may run together. | GoldBull design |
 | OPS-7 | Design | When a sink fails, a configurable policy either refuses the operation or continues and counts the loss. | NIST SP 800-92 section 5.1.3 |
 | OPS-8 | Design | Queues are bounded; dropped events are counted and reported. | NIST SP 800-92 sections 4.4 and 5.1.1 |
+| OPS-67 | Design | The chain digest is SHA-256 over a canonical encoding of the event, its sequence number and the previous digest. | GoldBull design |
+| OPS-68 | Design | A verifier names the first event that breaks the chain. Loss of the newest events shows only against a head exported earlier. | GoldBull design |
+| OPS-69 | Design | Several writers and a restart extend one chain without a fork. | GoldBull design |
+
+## Telemetry
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| OPS-70 | Design | Logs, traces and metrics cover connections, authentication, channels, forwarding and transfers, under an activity source and a meter named `GoldBull.Ssh.<area>`. | GoldBull design |
+| OPS-71 | Design | No password, passphrase, prompt answer, private key or channel data appears in a log, span or metric at any level. | GoldBull design |
+| OPS-72 | Design | No user, host, address, path, command or session identifier is a metric tag; an algorithm or channel name from a peer maps to a known value or `other`. | GoldBull design |
 
 ## Syslog export
 
@@ -53,6 +64,7 @@ The TLS 1.2 cipher suite RFC 5425 section 4.2 requires is an old one; see OPS-G2
 | OPS-24 | Design | Input is recorded only when asked for, since it can hold passwords. | NIST SP 800-92 section 5.1.3 |
 | OPS-25 | Design | A recording is chained or signed, written append-only and readable only by those allowed. | NIST SP 800-92 section 5.1.3 |
 | OPS-26 | Design | Retention, size limits, rotation and the behaviour when storage is full are configurable. | NIST SP 800-92 sections 4.2 and 5.1.2 |
+| OPS-73 | Design | A reader refuses a recording with an unknown format version or a broken chain, and says where it broke. | GoldBull design |
 
 ## Terminal control sequences
 
@@ -68,6 +80,9 @@ of Ecma-48.
 | OPS-31 | Design | In UTF-8 streams, decode characters first, then treat U+0080 to U+009F as C1. | GoldBull design |
 | OPS-32 | Design | The parser bounds a sequence to 4096 bytes and a control string to 65536 bytes by default, and recovers from malformed input. | GoldBull design |
 | OPS-33 | Design | Text from a peer shown on a terminal or written to a log has its control characters escaped (TRN-21). | RFC 5424 section 8.2 |
+| OPS-74 | Design | Automation matches text with the control sequences removed, also when a sequence is split across reads. | Ecma-48 section 5.4 |
+| OPS-75 | Design | Every wait for a prompt has a time limit, a buffer limit and a match time limit, by default 30 seconds, 64 KiB and 1 second. | GoldBull design |
+| OPS-76 | Design | An answer marked secret is sent once for its step, and the side that sends it never logs it, records it or puts it in an error. | GoldBull design |
 
 ## Access policy and provisioning
 
@@ -80,6 +95,10 @@ of Ecma-48.
 | OPS-38 | Design | Keys can carry an expiry and an owner; last use is recorded so unused keys can be reviewed. | NISTIR 7966 sections 5.1.2 and 5.2 |
 | OPS-39 | Design | Policy can hold a request until an approver accepts it, with a time limit; no answer denies. | NISTIR 7966 section 5.2 |
 | OPS-40 | Design | Idle sessions and channels end after configurable times. | NISTIR 7966 section 5.1.1 |
+| OPS-77 | Design | A deny rule wins over an allow rule, and what no rule allows is denied. | GoldBull design |
+| OPS-78 | Design | A command rule compares the exact string the handler receives; no shell parsing is assumed. | GoldBull design |
+| OPS-79 | Design | A forwarding rule is checked against the address that is then connected to, and a path rule against the normalised path that is then used. | GoldBull design |
+| OPS-80 | Design | An approval is bound to one user, action and session and used once; the requester cannot give it. | NISTIR 7966 section 5.2 |
 
 ## Defences
 
@@ -91,6 +110,8 @@ of Ecma-48.
 | OPS-44 | Design | Allow and deny lists of address ranges, checked before key exchange; deny wins. | GoldBull design |
 | OPS-45 | Design | Behind a relay, limits use the address from a trusted PROXY header. | PROXY protocol section 2 |
 | OPS-46 | Design | Bound, per connection and by default: 100 channels, 64 global requests and 16 channel opens pending, 16 MiB buffered and 1 MiB of handshake memory. | GoldBull design |
+| OPS-81 | Design | An IPv4-mapped IPv6 address counts as its IPv4 address in lists, limits and lockout. | GoldBull design |
+| OPS-82 | Design | Failures for one account never block it for every source. Over a threshold for the account, by default 100 in 10 minutes, each answer for it is delayed 2 seconds and an event is raised. | GoldBull design |
 
 ## Administration
 
@@ -101,6 +122,8 @@ of Ecma-48.
 | OPS-49 | Design | Watching a session is an audited action; policy decides who may do it and whether the user is told. | NIST SP 800-92 section 4.2 |
 | OPS-50 | Design | A reload applies to new connections; an invalid configuration leaves the old one in force. | GoldBull design |
 | OPS-51 | Design | Draining stops accepting, waits a time limit, then disconnects with reason BY_APPLICATION. | RFC 4253 section 11.1 |
+| OPS-83 | Design | Every administration action needs an authorised principal and is audited; with no authoriser configured, all are refused. | GoldBull design |
+| OPS-84 | Design | A watcher reads output only, through a bounded buffer; a slow or failed watcher never delays the watched session, and lost output is marked. | GoldBull design |
 
 ## Connection broker
 
@@ -110,6 +133,9 @@ of Ecma-48.
 | OPS-53 | Design | The endpoint is a Unix domain socket or named pipe only its owner can reach, and the peer identity is checked. | RFC 9987 section 10 |
 | OPS-54 | Design | The broker shares a connection only between requests for the same host, port, user, credentials and policy. | GoldBull design |
 | OPS-55 | Design | Credentials and keys never leave the broker; sharing is off by default and a connection idle for 10 minutes, configurable, ends. | GoldBull design |
+| OPS-85 | Design | Broker messages carry a protocol version and are at most 256 KiB; another version or a longer message closes that client. | GoldBull design |
+| OPS-86 | Design | A broker client reaches only the channels it opened and never reads keys, credentials or session secrets; losing it closes only its channels. | GoldBull design |
+| OPS-87 | Design | A broker replaces only a stale endpoint of its own user; an endpoint owned by another user is refused by broker and client. | GoldBull design |
 
 ## Session resume
 
@@ -120,6 +146,10 @@ of Ecma-48.
 | OPS-58 | Design | A session is bound to a secret of at least 256 bits known only inside the encrypted connection, usable once, and to the same user. | GoldBull design |
 | OPS-59 | Design | Both sides keep replay buffers with byte offsets, 1 MiB per channel and direction by default; what cannot be replayed fails the resume. | GoldBull design |
 | OPS-60 | Design | A held session expires after a configurable time and counts against the user's limits; admins see and can end it. | GoldBull design |
+| OPS-88 | Design | The resume secret is replaced at each resume. A used, expired or unknown secret, or another user, gets one same refusal, which counts as an attempt and leaves the held session. | GoldBull design |
+| OPS-89 | Design | A client resumes only when the server shows the host key it verified for the first connection. | GoldBull design |
+| OPS-90 | Design | Session channels are resumed; forwarding channels and listeners end when the connection is lost. | GoldBull design |
+| OPS-91 | Design | A client that asked to resume and finds no support reports it; it never starts a new session in place of the old one unasked. | GoldBull design |
 
 ## Carriers
 
@@ -127,7 +157,7 @@ A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
-| OPS-61 | Design | A carrier is any ordered, reliable, two-way byte stream, and is replaceable. | RFC 4253 section 4 |
+| OPS-61 | Design | A carrier is any ordered, reliable, two-way byte stream, and is replaceable. | RFC 4253 section 4 (byte transparent stream); GoldBull design (ordered and reliable) |
 | OPS-62 | Design | TLS carrier: SSH inside TLS, with certificate validation on by default. Host key verification still applies. | GoldBull design |
 | OPS-63 | Design | WebSocket carrier: SSH bytes in binary messages whose boundaries carry no meaning. | GoldBull design |
 | OPS-64 | Design | Proxy carriers and the PROXY protocol follow the forwarding requirements; call home likewise. | GoldBull design |
@@ -138,7 +168,7 @@ A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
 | Id | Source | Readings | Choice and reason |
 |---|---|---|---|
 | OPS-G1 | RFC 5424 section 6.3.2 | An SD-ID needs a private enterprise number, and we have none. | A required setting of the syslog exporter; only tests use the example number 32473 of the RFC. |
-| OPS-G2 | RFC 5425 section 4.2 | It requires TLS_RSA_WITH_AES_128_CBC_SHA, which current policy disables. | Not met: the libraries use the .NET and operating system defaults, which disable that suite; a deployment can enable it in the platform configuration. |
+| OPS-G2 | RFC 5425 section 4.2 | It requires TLS_RSA_WITH_AES_128_CBC_SHA, an old suite on which platform defaults differ. | The exporter sets no cipher suite policy of its own; the .NET and operating system configuration decides whether the suite is offered. |
 | OPS-G3 | RFC 5424 section 6.1 | Over-long messages may be truncated or discarded. | Shorten variable values before sending and mark the event. |
 | OPS-G4 | RFC 5424 section 8.4 and 8.7 | Syslog gives no replay or integrity protection. | OPS-5 chaining inside the event. |
 | OPS-G5 | RFC 5426 section 3.2 | Safe datagram size depends on the path. | Default 1180 octets for UDP. |
@@ -146,4 +176,11 @@ A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
 | OPS-G7 | Ecma-48 section 5.4 | Longer or endless sequences are allowed. | Cap them (OPS-32). |
 | OPS-G8 | NISTIR 7966 section 5 | It gives organisational practice, not library behaviour. | Only what a library can enforce or record is taken. |
 | OPS-G9 | NIST SP 800-92 section 4.2 | No retention periods or event list is prescribed. | Both are configuration; OPS-1 is our default list. |
-| OPS-G10 | OPS-46 | No reason code for more than 64 pending global requests, or handshake memory over 1 MiB. | PROTOCOL_ERROR for the requests; KEY_EXCHANGE_FAILED for the memory. |
+| OPS-G10 | OPS-46 | No reason code for more than 64 pending global requests, more than 16 pending channel opens or handshake memory over 1 MiB. | PROTOCOL_ERROR for the requests; OPEN_FAILURE with RESOURCE_SHORTAGE for an open; KEY_EXCHANGE_FAILED for the memory. |
+| OPS-G11 | OPS-7, OPS-8 | No default queue size or failure policy. | 10000 events per sink. By default an operation is refused when a sink fails or its queue is full; the other setting carries it out. Both count the loss. |
+| OPS-G12 | OPS-26 | No default size limit or behaviour when storage is full. | 100 MiB for one recording file, then a new part; no retention limit. When storage fails, the recorded session ends and new ones are refused, unless configured to continue unrecorded with an audit event. |
+| OPS-G13 | OPS-39, OPS-40 | No default times. | An approval times out after 5 minutes; no idle limit is set. |
+| OPS-G14 | OPS-44, OPS-43, OPS-42 | No reason code for a refused connection. | Deny list and lockout: HOST_NOT_ALLOWED_TO_CONNECT. Rate and concurrency limits: TOO_MANY_CONNECTIONS (TRN-G34). Both follow the server identification, with no KEXINIT. |
+| OPS-G15 | OPS-42, OPS-43 | What one IPv6 source is. | IPv6 sources are counted by their /64 prefix by default. |
+| OPS-G16 | OPS-50, OPS-51, OPS-84 | The drain time, what a reload does to existing sessions and the watcher buffer size. | Drain waits 30 seconds by default. Sessions set up before a reload keep their configuration. A watcher buffer holds 1 MiB by default. |
+| OPS-G17 | OPS-60 | No default lifetime for a held session. | 5 minutes. |

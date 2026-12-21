@@ -264,7 +264,8 @@ Clause ids are requirements and gaps of [the SFTP requirements](../spec/sftp.md)
 ## TC-SFTPSRV-038 Hostile names from the server
 
 - Clause: SFT-66 (GoldBull design)
-- Preconditions: A server double listing `..`, `/etc/x`, `a/b` and `.`.
+- Preconditions: A server double listing `..`, `/etc/x`, `a/b`, `a\b`, `C:x` and `.`; the client runs on linux-x64
+  and on win-x64.
 - Input: Recursive download.
 - Expected: Those entries are refused and nothing is written outside the target.
 

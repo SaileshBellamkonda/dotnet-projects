@@ -75,7 +75,7 @@ key and `string` signature (section 2.1). Public key fields are `mpint e, n` for
 | EXP-15 | MAY | A client that cannot accept a host certificate treats it as the plain host key. | cert section 3.3 |
 | EXP-16 | MUST | Signatures use the rules of the plain key type; `rsa-sha2-256-cert` and `rsa-sha2-512-cert` are negotiation names and never key types. | cert sections 2.1.5.1 and 3.2 |
 | EXP-17 | SHOULD | Refuse `ssh-dss-cert` and CA signatures made with `ssh-rsa` by default, through allow lists. | cert section 6 |
-| EXP-18 | SHOULD | Limit principals, by default 256 of at most 256 bytes each, and check key value sizes. | cert sections 2.1.1 and 3.1 |
+| EXP-18 | SHOULD | Enforce a maximum for principals and check key value sizes. | cert sections 2.1.1 and 3.1 |
 | EXP-19 | SHOULD | Offer revocation, for example a list of refused serial numbers or certificates. | cert section 6 |
 | EXP-20 | RECOMMENDED | CA trust has a scope, such as a domain set, and local limits are never widened by a certificate. | cert section 6 |
 | EXP-21 | MUST | The private form is key type, `string` certificate blob, then `mpint d` (ECDSA) or `mpint d, iqmp, p, q` (RSA). | cert section 2.5 |
@@ -94,7 +94,7 @@ Two global requests sent after user authentication (hostkey-update section 2).
 | EXP-24 | SHOULD | A client asks for proof of keys it does not know; it MAY drop keys no longer listed. | hostkey-update section 2.1 |
 | EXP-25 | MUST | `hostkeys-prove` asks for a reply and lists unique keys; the answer is failure, or one signature per key in the same order. | hostkey-update section 2.2 |
 | EXP-26 | MUST | Each signature covers `string "hostkeys-prove-0"`, `string` session identifier, `string` host key. | hostkey-update section 2.2 |
-| EXP-27 | MUST | Verify every signature before a new key is recorded; after a failure trust none of them. | hostkey-update sections 2.2 and 5.2 |
+| EXP-27 | MUST | Verify every signature before a new key is recorded; after a failure reply trust none of them. | hostkey-update sections 2.2 and 5.2 |
 | EXP-28 | MUST | Both requests are implemented together. | hostkey-update section 5.2 |
 | EXP-29 | MUST | If key exchange used an RSA algorithm, RSA proofs use the same one; `ssh-rsa` makes the request fail. With a non-RSA host key, use `rsa-sha2-256` or `rsa-sha2-512`. | hostkey-update section 2.2.1 |
 | EXP-30 | MAY | Support `hostkeys-00@openssh.com` and `hostkeys-prove-00@openssh.com`; a vendor-named proof signs that vendor name. | hostkey-update sections 2.2.2 and 2.4 |
@@ -133,7 +133,7 @@ The SSHFP algorithm numbers are still to be assigned (section 9), so no SSHFP re
 | EXP-41 | MUST | The signature value is 4627 bytes of ML-DSA, then `mpint r`, `mpint s`, inside the usual name and string form. | composite sections 4.2.2.2 and 4.2.2.3 |
 | EXP-42 | MUST | Both parts verify, or the signature is rejected. | composite section 4.2.2.4 |
 | EXP-43 | MUST NOT | Component keys are not shared with plain or other composite keys. | composite section 7 |
-| EXP-44 | SHOULD NOT | Signature bytes of this key type are not used as unique identifiers. | composite section 7 |
+| EXP-44 | SHOULD NOT | A system that relies on strong unforgeability does not use this key type. | composite section 7 |
 | EXP-45 | MUST | Certificates are `ssh-mldsa87-p384-cert`, with the composite key as one `string` after the nonce; the private form appends it as a string to the certificate blob. | composite section 5 |
 
 ## ML-KEM key exchange
@@ -176,7 +176,7 @@ The blob is `string` format name, `string` encapsulation key (section 5.2).
 | EXP-58 | SHOULD | A response with no pending challenge disconnects; it never authenticates. | kemauth section 4.3 |
 | EXP-59 | SHOULD | Support ML-KEM-768; 512 and 1024 are MAY. | kemauth section 5.1 |
 | EXP-60 | MUST NOT | A client or server that requires this method does not fall back to a method it disallows. | kemauth sections 6 and 7.3 |
-| EXP-61 | SHOULD | Bound attempts, encapsulation work and pending state, by default 6 attempts per connection and 60 seconds per challenge, and erase secrets. | kemauth sections 4.3 and 7.2 |
+| EXP-61 | SHOULD | Bound attempts, encapsulation work and pending state, and erase secrets. | kemauth sections 4.3 and 7.2 |
 
 `server-sig-algs` does not cover these names (section 6). Certificates and the agent are outside the draft. Appendix A
 gives a test vector with fixed encapsulation randomness, which `MLKem` does not let a caller set.
@@ -292,3 +292,16 @@ so the cipher contract must be able to express the following.
 | EXP-G18 | cnsa section 4.1 | Two cipher names are both to be first. | A caller orders the two; either order passes. |
 | EXP-G19 | cnsa sections 4.1 and 6 | Compression is not named, and `none` authentication is barred although clients use it to list methods. | Offer compression `none`; send no `none` request under the profile. |
 | EXP-G20 | cnsa section 5.4 | The set lists an empty MAC list, while RFC 4253 section 7.1 has each algorithm list name at least one. | Offer `AEAD_AES_256_GCM` as the MAC name; it is ignored when the other cipher is chosen. |
+| EXP-G21 | hostkey-update sections 5.3 and 5.5 | EXP-32 asks for a limit on the number of keys and gives no value. | A setting, 16 keys by default. A larger advertisement is ignored and a larger proof request fails. |
+| EXP-G22 | hostkey-update section 2.1 | A client MAY drop keys no longer listed; nothing is said of the key the connection used. | Removal is off by default and never removes the key in use. |
+| EXP-G23 | hostkey-update section 2.2.1 | With a non-RSA host key either RSA hash may sign a proof. | `rsa-sha2-512`. |
+| EXP-G24 | sshsig section 3 | Whether text after the armor footer affects the signature. | It is not part of the signature block and is not read. |
+| EXP-G25 | cert section 2.1.1 | What a receiver does with a nonce under 16 bytes. | Refuse the certificate. |
+| EXP-G26 | preauth section 3 | No minimum length for the shared secret. | At least 16 bytes; a shorter one stops the start. |
+| EXP-G27 | kemauth sections 4.1 and 4.3 | No reason code where the draft rejects a message or disconnects. | PROTOCOL_ERROR. |
+| EXP-G28 | cert section 2.1.1, EXP-18 | A receiver should enforce a maximum for principals; no number is given. | 256 principals of at most 256 bytes each by default (GoldBull design). |
+| EXP-G29 | cert sections 2.3 and 2.4 | An empty value for a flag is described per option, not as a general rule. | Refuse a certificate in which a known flag has a value. |
+| EXP-G30 | hostkey-update section 2.2, EXP-27 | Trusting none is stated for a failed request; for signatures the draft says to verify each. | One bad signature rejects every key of that proof. |
+| EXP-G31 | composite section 7, EXP-44 | It warns systems that rely on strong unforgeability and states no rule about identifiers. | Signature bytes are never used as identifiers. |
+| EXP-G32 | kemauth sections 4.3 and 7.2, EXP-61 | It asks for bounds and names no numbers. | 6 attempts per connection and 60 seconds per challenge by default (GoldBull design). |
+| EXP-G33 | RFC 4716 section 3.4, rfc4716 draft section 3.4 | RFC 4716 already allows a certificate format identifier in the body. | The stable key package reads public key blobs only, as a matter of packaging; certificate bodies come with the certificate package. |

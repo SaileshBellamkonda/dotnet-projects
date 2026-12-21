@@ -253,7 +253,7 @@ Source F13. Changes against version 5:
 | SFT-63 | Design | SFTP is off until it is enabled, on client and server. | GoldBull design |
 | SFT-64 | Design | A resumed download continues at the local length and a resumed upload at the remote size. A partial target longer than its source fails the transfer. Where `check-file` is offered the existing part is compared first and a mismatch restarts from offset 0. | GoldBull design |
 | SFT-65 | Design | A bulk transfer keeps at most 64 requests outstanding with 32768 data octets each by default, both configurable; a failed request fails the transfer, which reports the contiguous length confirmed. | GoldBull design |
-| SFT-66 | Design | A recursive download refuses a server name that holds a path separator, is `.` or `..`, or is absolute, and writes nothing outside the target directory; it does not follow symbolic links by default. | GoldBull design |
+| SFT-66 | Design | A recursive download refuses a server name that holds a path separator, a backslash or a drive prefix, on every platform, is `.` or `..`, or is absolute, and writes nothing outside the target directory; it does not follow symbolic links by default. | GoldBull design |
 | SFT-67 | Design | The server reaches files only through a replaceable filesystem backend; the built-in one is confined to a configured root. | GoldBull design |
 | SFT-68 | Design | A session holds at most 128 open handles and 64 outstanding requests by default, both configurable; an OPEN beyond the first answers FAILURE. | SFT-G4 |
 | SFT-69 | Design | Per-user byte and file quotas are configurable and unset by default. A write that would pass a quota writes nothing and answers QUOTA_EXCEEDED from version 5 and FAILURE below. | GoldBull design |
