@@ -28,6 +28,13 @@ ok the default engine does not know the custom function
 ok an invalid expression is rejected
 ok the container hands out one engine
 == pointer
+get: "y"
+uri fragment: "#/c%20d/e~1f"
+ok set appends to an array
+ok set copies a value of the document
+ok remove takes an array item away
+changed document: {"a/b":[2,3],"m~n":{"x":"y"},"copy":{"x":"y"}}
+ok a text without a leading slash is rejected
 == patch
 == typed results
 == logic extensions
