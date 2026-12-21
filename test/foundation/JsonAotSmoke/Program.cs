@@ -18,5 +18,9 @@ if (expectNative && RuntimeFeature.IsDynamicCodeSupported)
 
 JsonLogicSteps.Run();
 JmesPathSteps.Run();
+PointerSteps.Run();
+PatchSteps.Run();
+TypedResultSteps.Run();
+ExtensionSteps.Run();
 SmokeOutput.Result();
 return SmokeOutput.Failures == 0 ? 0 : 1;

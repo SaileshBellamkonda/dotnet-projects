@@ -27,5 +27,9 @@ custom function by type: 86
 ok the default engine does not know the custom function
 ok an invalid expression is rejected
 ok the container hands out one engine
+== pointer
+== patch
+== typed results
+== logic extensions
 == result
 failed checks: 0
