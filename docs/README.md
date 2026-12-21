@@ -114,6 +114,11 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
 
+### SSH libraries
+
+[SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture
+checks.
+
 ### SSH specification digest
 
 The numbered requirements the SSH libraries are built and tested against, each with its source and the recorded spec
