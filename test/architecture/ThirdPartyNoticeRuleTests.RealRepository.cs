@@ -170,8 +170,8 @@ public partial class ThirdPartyNoticeRuleTests
 		List<string> violations = ThirdPartyNoticeRules.FindOwnerViolations(targets, ThirdPartyNoticeRules.SinglePackageNotices);
 
 		// Assert
-		Assert.Equal(["DurableTask", "Oxidized", "Fonts", "Scripts"], ThirdPartyNoticeRules.SinglePackageNotices.Select(static owner => owner.Heading));
-		Assert.Equal(["DTFx.Core", "NetTiller.Drivers.Huawei", "Ui.Shell", "Ui"], ThirdPartyNoticeRules.SinglePackageNotices.Select(static owner => owner.ProjectName));
+		Assert.Equal(["DurableTask", "Oxidized", "Fonts", "Scripts", "DatabaseTool"], ThirdPartyNoticeRules.SinglePackageNotices.Select(static owner => owner.Heading));
+		Assert.Equal(["DTFx.Core", "NetTiller.Drivers.Huawei", "Ui.Shell", "Ui", "Apps.Cli.Database"], ThirdPartyNoticeRules.SinglePackageNotices.Select(static owner => owner.ProjectName));
 		Assert.All(ThirdPartyNoticeRules.SinglePackageNotices, owner => Assert.Contains(owner.Heading, headings));
 		Assert.All(ThirdPartyNoticeRules.SinglePackageNotices, owner => Assert.Contains(projects, project => string.Equals(project.Name, owner.ProjectName, StringComparison.Ordinal)));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("A notice that one package owns is shipped by another package, or by none", violations));

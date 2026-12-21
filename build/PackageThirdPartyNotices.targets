@@ -30,7 +30,7 @@
 	every package whose drivers have templates) is gated on a family property (EmbedsVendoredTemplates): the same
 	section is shipped by every member of the family, so one target serves them all, and
 	build/AfterMicrosoftNetSdkProps.props sets the property centrally for each project that embeds vendored
-	templates, never in a project file. The Oxidized, DurableTask, Fonts and Scripts targets are gated on the exact project name instead:
+	templates, never in a project file. The Oxidized, DatabaseTool, DurableTask, Fonts and Scripts targets are gated on the exact project name instead:
 	each serves a single package rather than a family, and no opt-in property exists for it — inventing one only to
 	carry a notice is what the rule below rules out.
 
@@ -104,6 +104,18 @@
 		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;Scripts&quot; -OutputPath &quot;$(_ScriptsNoticesOutputPath)&quot;" />
 		<ItemGroup>
 			<None Include="$(_ScriptsNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.Scripts.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- DatabaseTool: the database deployment tool is a .NET tool package, which holds the assemblies of Npgsql and of the .NET libraries it needs — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateDatabaseToolThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'Apps.Cli.Database' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_DatabaseToolNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.DatabaseTool.md</_DatabaseToolNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;DatabaseTool&quot; -OutputPath &quot;$(_DatabaseToolNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_DatabaseToolNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.DatabaseTool.md" Visible="false" />
 		</ItemGroup>
 	</Target>
 

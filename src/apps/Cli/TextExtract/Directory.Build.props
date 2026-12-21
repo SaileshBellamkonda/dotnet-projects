@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 	src/apps/Cli/TextExtract/Directory.Build.props
-	The converter application is the one application that ships as a package (a .NET tool). The packaging properties of the
+	The converter application ships as a package (a .NET tool). The packaging properties of the
 	solution (license file, repository URL, release-candidate version suffix, package validation) are evaluated before a
 	project file, so the project is made packable here and not in its project file.
 -->

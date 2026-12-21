@@ -86,9 +86,9 @@
 	</ItemGroup>
 
 	<!--
-		Package tags: GoldBull and the product, from the folder below src/ (the second segment in foundation/). The one packable
-		app, the TextExtract tool, takes its project folder name. A project outside src/ gets GoldBull only. A value set
-		earlier, or by a project file, is kept.
+		Package tags: GoldBull and the product, from the folder below src/ (the second segment in foundation/). A packable app
+		(a .NET tool) takes its project folder name. A project outside src/ gets GoldBull only. A value set earlier, or by
+		a project file, is kept.
 	-->
 	<PropertyGroup>
 		<_SourceRelativeDirectory>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)../src/', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_SourceRelativeDirectory>

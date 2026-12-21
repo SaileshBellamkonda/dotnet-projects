@@ -10,6 +10,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/apps/" />
   <Folder Name="/src/apps/Cli/">
+    <Project Path="src/apps/Cli/Database/Apps.Cli.Database.csproj" />
     <Project Path="src/apps/Cli/MemoryCleaner/Apps.Cli.MemoryCleaner.csproj" />
     <Project Path="src/apps/Cli/TextExtract/Apps.Cli.TextExtract.csproj" />
   </Folder>
@@ -197,6 +198,7 @@
   <Folder Name="/test/" />
   <Folder Name="/test/apps/" />
   <Folder Name="/test/apps/Cli/">
+    <Project Path="test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj" />
     <Project Path="test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj" />
   </Folder>
   <Folder Name="/test/apps/Workflow/">

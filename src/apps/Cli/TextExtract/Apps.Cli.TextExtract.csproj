@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-	<!-- The one application that ships as a package (see Directory.Build.props of this folder): it installs as the .NET tool textextract. -->
+	<!-- Ships as a package (see Directory.Build.props of this folder): it installs as the .NET tool textextract. -->
 	<PropertyGroup>
 		<PackAsTool>true</PackAsTool>
 		<ToolCommandName>textextract</ToolCommandName>

@@ -21,6 +21,8 @@ public class FrozenScriptRuleTests
 
 	private const string LOGGING_ONE = "logging/00001-baseline.pgsql";
 
+	private const string CORE_FULL_TWO = "core/full/00002-baseline.pgsql";
+
 	private const string CORE_ONE_TEXT = "-- Core\r\nCREATE SCHEMA IF NOT EXISTS core;\r\n";
 
 	private const string LOGGING_ONE_TEXT = "-- Logging\r\nCREATE SCHEMA IF NOT EXISTS logging;\r\n";
@@ -261,6 +263,87 @@ public class FrozenScriptRuleTests
 		// Assert
 		Assert.Equal(3, findings.Count);
 		Assert.Single(findings, static finding => finding.Contains("core/00002-add-index.pgsql and core/00002-other.pgsql share the number 00002", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Verifies that the scan reads the full-install scripts of a schema, which lie one folder below its numbered scripts.
+	/// </summary>
+	[Fact]
+	public void ScriptScan_ShouldFindTheFullScripts()
+	{
+		// Arrange
+		DirectoryInfo root = Directory.CreateTempSubdirectory("goldbull-frozen-");
+
+		try
+		{
+			string schema = Path.Combine(root.FullName, FrozenScriptRules.SCRIPT_ROOT, "core");
+			Directory.CreateDirectory(Path.Combine(schema, "full"));
+			File.WriteAllText(Path.Combine(schema, "00001-baseline.pgsql"), CORE_ONE_TEXT);
+			File.WriteAllText(Path.Combine(schema, "full", "00002-baseline.pgsql"), "-- full");
+
+			// Act
+			Dictionary<string, string> scripts = FrozenScriptRules.ReadScripts(root.FullName);
+
+			// Assert
+			Assert.Equal([CORE_ONE, CORE_FULL_TWO], scripts.Keys.Order(StringComparer.Ordinal));
+		}
+		finally
+		{
+			root.Delete(recursive: true);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that listed full-install scripts pass, and that the gap rule of the numbered scripts does not apply to their numbers.
+	/// </summary>
+	[Fact]
+	public void ListedFullScripts_ShouldPassWithoutANumberingRule()
+	{
+		// Arrange
+		(string, string)[] scripts = [(CORE_ONE, CORE_ONE_TEXT), (CORE_TWO, "-- two"), (CORE_FULL_TWO, "-- full two"), ("core/full/00007-baseline.pgsql", "-- full seven")];
+
+		// Act
+		List<string> findings = FrozenScriptRules.Evaluate(Manifest(frozen: true, scripts), Scripts(scripts));
+
+		// Assert
+		Assert.Empty(findings);
+	}
+
+	/// <summary>
+	/// Verifies that a changed and an unlisted full-install script are reported.
+	/// </summary>
+	[Fact]
+	public void ChangedOrUnlistedFullScript_ShouldBeReported()
+	{
+		// Arrange
+		string manifest = Manifest(frozen: true, (CORE_ONE, CORE_ONE_TEXT), (CORE_FULL_TWO, "-- full"));
+
+		// Act
+		List<string> findings = FrozenScriptRules.Evaluate(
+			manifest,
+			Scripts((CORE_ONE, CORE_ONE_TEXT), (CORE_FULL_TWO, "-- edited"), ("core/full/00003-baseline.pgsql", "-- three")));
+
+		// Assert
+		Assert.Equal(2, findings.Count);
+		Assert.Contains($"{CORE_FULL_TWO} was changed", findings[0], StringComparison.Ordinal);
+		Assert.Contains("core/full/00003-baseline.pgsql is not listed", findings[1], StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that two full-install scripts of a schema with one number are reported.
+	/// </summary>
+	[Fact]
+	public void TwoFullScriptsWithTheSameNumber_ShouldBeReported()
+	{
+		// Arrange
+		(string, string)[] scripts = [(CORE_ONE, CORE_ONE_TEXT), (CORE_FULL_TWO, "-- full"), ("core/full/00002-other.pgsql", "-- other")];
+
+		// Act
+		List<string> findings = FrozenScriptRules.Evaluate(Manifest(frozen: true, scripts), Scripts(scripts));
+
+		// Assert
+		string finding = Assert.Single(findings);
+		Assert.Contains($"{CORE_FULL_TWO} and core/full/00002-other.pgsql share the number 00002", finding, StringComparison.Ordinal);
 	}
 
 	/// <summary>
