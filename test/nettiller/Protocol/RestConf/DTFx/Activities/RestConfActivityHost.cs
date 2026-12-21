@@ -3,14 +3,20 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using DurableTask.Core.Middleware;
+
+using LLL.DurableTask.EFCore;
+
+using Microsoft.Extensions.Hosting;
+
 namespace GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities;
 
 /// <summary>
-/// The host of the tests: the container that a host writes for a credential domain with the RESTCONF protocol, with the activities registered through the facade of <c>NetTiller.DTFx.Activities</c> and a fake client in place of the real one.
+/// The host of the tests: the container that a host writes for a credential domain with the RESTCONF protocol, with the activities registered by the verb of the satellite and a fake client in place of the real one.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The fake client is registered after <c>UseRestConfProtocol</c>, which registers the real one only where none is registered yet, so the protocol of the domain is in place and the activities still reach the fake. The activities are created by the facade, with the
+/// The fake client is registered after <c>UseRestConfProtocol</c>, which registers the real one only where none is registered yet, so the requirement of the verb (the protocol of the domain) is met and the activities still reach the fake. The activities are created by the facade, with the
 /// runner, the options and the secrets of the credential domain, exactly as in a host. The activities are resolved from the container the way the worker resolves them for each run.
 /// </para>
 /// </remarks>
@@ -24,6 +30,45 @@ internal static class RestConfActivityHost
 
 	/// <summary>The password that the credential domain is configured with; a literal that no output may carry.</summary>
 	internal const string PASSWORD = "Sup3rS3cret!";
+
+	/// <summary>Creates the collection of a host with the in-process engine that the worker is built on: logging and the in-memory storage of Durable Task, and nothing of NetTiller.</summary>
+	/// <returns>The collection.</returns>
+	internal static ServiceCollection NewServices()
+	{
+		ServiceCollection services = new();
+		_ = services.AddLogging();
+		_ = services.AddDurableTaskEFCoreStorage().UseInMemoryDatabase("restconf-" + Guid.NewGuid().ToString("N"));
+		return services;
+	}
+
+	/// <summary>Resolves the hosted services, which builds the worker from the creators of the whole collection and so refuses a name and version that was registered twice.</summary>
+	/// <param name="services">The collection of the host.</param>
+	/// <returns>The hosted services; the engine behind them is not started.</returns>
+	internal static List<IHostedService> BuildWorker(IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		using ServiceProvider provider = services.BuildServiceProvider();
+		return [.. provider.GetServices<IHostedService>()];
+	}
+
+	/// <summary>Lists the activities that the collection holds creators for, with the name and version of each.</summary>
+	/// <param name="services">The collection of the host.</param>
+	/// <returns>The names and versions, sorted by ordinal comparison of the name and then of the version, as the engine compares them.</returns>
+	internal static (string Name, string Version)[] ActivityCreators(IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		return
+		[
+			.. services
+				.Where(static descriptor => descriptor.ServiceType == typeof(ObjectCreator<TaskActivity>))
+				.Select(static descriptor => (ObjectCreator<TaskActivity>)descriptor.ImplementationInstance!)
+				.Select(static creator => (creator.Name, creator.Version))
+				.OrderBy(static creator => creator.Name, StringComparer.Ordinal)
+				.ThenBy(static creator => creator.Version, StringComparer.Ordinal),
+		];
+	}
 
 	/// <summary>Builds a container.</summary>
 	/// <param name="client">The client that the activities call.</param>
@@ -59,7 +104,7 @@ internal static class RestConfActivityHost
 		_ = netTiller.UseRestConfProtocol();
 		_ = collection.AddKeyedSingleton<IRestConfClient>(key, client);
 		services?.Invoke(collection);
-		_ = collection.AddDurableTaskWorker(worker => Register(worker, key));
+		_ = collection.AddDurableTaskWorker(worker => worker.AddNetTillerRestConfActivities(key));
 		return collection.BuildServiceProvider();
 	}
 
@@ -85,11 +130,4 @@ internal static class RestConfActivityHost
 		Assert.True(NetTillerFailure.TryParseReason(failure.Message, out string? code), $"The reason has no code: {failure.Message}");
 		return (failure, code);
 	}
-
-	// The registration through the facade, as the verb of the satellite does it; the verb itself is the subject of the tests of the registration.
-	private static void Register(IDurableTaskWorkerBuilder worker, string? key)
-		=> worker.AddContributedActivities<IRestConfActivities>(RestConfActivitiesNames.PACK, RestConfActivitiesNames.OWNER, key, static context => new RestConfActivities(context, ClientOf(context)));
-
-	private static IRestConfClient ClientOf(DeviceActivityContext context)
-		=> context.ServiceKey is null ? context.Services.GetRequiredService<IRestConfClient>() : context.Services.GetRequiredKeyedService<IRestConfClient>(context.ServiceKey);
 }

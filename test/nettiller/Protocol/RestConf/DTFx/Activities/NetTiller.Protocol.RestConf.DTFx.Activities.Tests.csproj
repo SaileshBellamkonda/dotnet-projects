@@ -4,8 +4,14 @@
 	Tests of the Durable Task satellite of the RESTCONF pack, run the way a host that adds the satellite runs it: the activities through the container and the worker builder that the verb registers them with, the name policy, the shape of the
 	contracts and the project closure of the satellite.
 	The project references the satellite and the shared test library only, and neither the satellite nor the projects behind its facade grant it an InternalsVisibleTo except the one for the internal activities class: it sees what a host sees.
+	LLL.DurableTask.EFCore.InMemory is the in-process Durable Task engine that the registration tests resolve the worker on: the worker is built from the creators of the whole collection when its hosted service is resolved, which is where a name and version
+	registered twice is refused. Its version is centralized in Directory.Packages.props.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Protocol\RestConf\DTFx\Activities\NetTiller.Protocol.RestConf.DTFx.Activities.csproj" />
 		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
