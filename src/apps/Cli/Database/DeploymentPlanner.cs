@@ -67,12 +67,26 @@ internal static class DeploymentPlanner
 			// A closed schema that the plan holds was refused above.
 			Notices =
 			[
+				.. catalog.Schemas
+					.Where(schema => installed.GetValueOrDefault(schema) > catalog.LastNumber(schema))
+					.Select(schema => NewerSchemaNotice(schema, installed[schema], catalog.LastNumber(schema))),
 				.. closed.Select(static item =>
 					$"the schema '{item.Key}' is left out: the database already has {item.Value}, which breaks it, so the schema cannot be added."),
 			],
 			Forced = schemas.Count == 0 ? FrozenSet<string>.Empty : selection.ForcedRepairs(selected, schemas),
 		};
 	}
+
+	/// <summary>
+	/// Says that a database has scripts of a schema that this tool does not know.
+	/// </summary>
+	/// <param name="schema">The schema.</param>
+	/// <param name="installed">The installed version of the schema.</param>
+	/// <param name="last">The number of the last script of the schema.</param>
+	/// <returns>The notice.</returns>
+	internal static string NewerSchemaNotice(string schema, int installed, int last) => string.Create(
+		CultureInfo.InvariantCulture,
+		$"the schema '{schema}' is at version {installed}, above the last script {last} that this tool has; a newer version of the tool has deployed it.");
 
 	// The pending scripts that the plan holds.
 	private sealed class Selection(ScriptCatalog catalog, IReadOnlyDictionary<string, int> installed)

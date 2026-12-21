@@ -77,25 +77,32 @@ internal static partial class DatabaseApplication
 		{
 			return Fail(standardError, ExitCodes.CANCELLED, "cancelled");
 		}
-		catch (PostgresException exception)
+		catch (PostgresException exception) when (exception.SqlState == "3D000" || exception.SqlState.StartsWith("28", StringComparison.Ordinal))
 		{
-			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, $"{exception.SqlState}: {exception.MessageText}");
+			// The server repeats the database or user name, which holds the password when a ';' is missing before it.
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR,
+				$"{exception.SqlState}: the server refused the connection; check the database name, user name and password of the connection string");
 		}
-		catch (NpgsqlException exception)
+		catch (InvalidDataException exception)
 		{
-			string cause = exception.InnerException is SocketException or TimeoutException ? ": " + exception.InnerException.Message : string.Empty;
-
-			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, exception.Message + cause);
-		}
-		catch (SocketException exception)
-		{
-			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, "the server cannot be reached: " + exception.Message);
+			// A version function of the database that is not trusted; the message is the runner's own.
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, exception.Message);
 		}
 		catch (Exception exception)
 		{
-			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, $"unexpected failure ({exception.GetType().Name})");
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, Describe(exception));
 		}
 	}
+
+	// Only the messages that cannot hold a part of the connection string are repeated.
+	private static string Describe(Exception exception) => exception switch
+	{
+		PostgresException server => $"{server.SqlState}: {server.MessageText}",
+		NpgsqlException { InnerException: (SocketException or TimeoutException) and { } cause } network => network.Message + ": " + cause.Message,
+		NpgsqlException network => network.Message,
+		SocketException socket => "the server cannot be reached: " + socket.Message,
+		_ => $"unexpected failure ({exception.GetType().Name})",
+	};
 
 	private static async Task<int> ExecuteAsync(
 		IReadOnlyList<string> args,
@@ -143,11 +150,14 @@ internal static partial class DatabaseApplication
 
 		try
 		{
-			DeploymentRunner runner = new(source, connectionString);
+			DeploymentRunner runner = new(source, connectionString)
+			{
+				Waiting = () => WriteNotices(standardError, ["waiting for another deployment of this database to finish"]),
+			};
 
 			return arguments.Command switch
 			{
-				DeployCommand.Status => await StatusAsync(runner, arguments, standardOutput, cancellationToken).ConfigureAwait(false),
+				DeployCommand.Status => await StatusAsync(runner, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
 				DeployCommand.Plan => await PlanAsync(runner, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
 				_ => await ApplyAsync(runner, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
 			};
@@ -159,7 +169,12 @@ internal static partial class DatabaseApplication
 		}
 	}
 
-	private static async Task<int> StatusAsync(DeploymentRunner runner, DeployArguments arguments, Stream standardOutput, CancellationToken cancellationToken)
+	private static async Task<int> StatusAsync(
+		DeploymentRunner runner,
+		DeployArguments arguments,
+		Stream standardOutput,
+		Stream standardError,
+		CancellationToken cancellationToken)
 	{
 		IReadOnlyList<SchemaStatus> status = await runner.GetStatusAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
 		int width = Math.Max(13, status.Max(static schema => schema.Schema.Length) + 2);
@@ -171,6 +186,10 @@ internal static partial class DatabaseApplication
 			text.Append(CultureInfo.InvariantCulture, $"{schema.Schema.PadRight(width)}{schema.Installed,9}  {schema.Available,9}\n");
 		}
 
+		WriteNotices(
+			standardError,
+			[.. status.Where(static schema => schema.Installed > schema.Available)
+				.Select(static schema => DeploymentPlanner.NewerSchemaNotice(schema.Schema, schema.Installed, schema.Available))]);
 		Write(standardOutput, text.ToString());
 		return ExitCodes.SUCCESS;
 	}
@@ -231,24 +250,45 @@ internal static partial class DatabaseApplication
 			: string.Create(CultureInfo.InvariantCulture, $"{count} script{(count == 1 ? string.Empty : "s")} applied.\n"));
 		Write(standardOutput, text.ToString());
 
-		return result.Failure is { } failure
-			? Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, Describe(failure))
-			: ExitCodes.SUCCESS;
+		if (result.Failure is not { } failure)
+		{
+			return ExitCodes.SUCCESS;
+		}
+
+		int exitCode = failure.Interruption is OperationCanceledException ? ExitCodes.CANCELLED : ExitCodes.DEPLOYMENT_ERROR;
+
+		return Fail(standardError, exitCode, Describe(failure));
 	}
 
 	private static string Describe(ScriptFailure failure)
 	{
-		string scripts = string.Join(", ", failure.Group.Select(static script => script.Path));
+		string scripts = "Scripts of its transaction: " + string.Join(", ", failure.Group.Select(static script => script.Path));
+		string unknown = "The outcome of its transaction is unknown; check with status. " + scripts;
+		if (failure.Interruption is { } interruption)
+		{
+			string reason = interruption is OperationCanceledException ? "cancelled" : Describe(interruption);
+
+			return failure.OutcomeUnknown
+				? $"{failure.Script.Path}: the run stopped ({reason}). {unknown}"
+				: $"{failure.Script.Path}: the run stopped ({reason}) before its transaction began, so none of it ran.";
+		}
+
 		if (failure.EndedTransaction)
 		{
 			string error = failure.SqlState.Length == 0 ? string.Empty : $" and then failed ({failure.SqlState}: {failure.Message})";
 
 			return $"{failure.Script.Path} ended its own transaction{error}, so what it did may already be committed. "
-				+ "Check the database before the next run. Scripts of its transaction: " + scripts;
+				+ "Check the database before the next run. " + scripts;
+		}
+
+		if (failure.OutcomeUnknown)
+		{
+			return $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. {unknown}";
 		}
 
 		return failure.Group.Count > 1
-			? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: {scripts}"
+			? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: "
+				+ string.Join(", ", failure.Group.Select(static script => script.Path))
 			: $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}";
 	}
 

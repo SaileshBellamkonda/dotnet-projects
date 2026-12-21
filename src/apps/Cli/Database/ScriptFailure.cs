@@ -27,4 +27,15 @@ internal sealed record ScriptFailure(DatabaseScript Script, string SqlState, str
 	/// <see cref="SqlState"/> and <see cref="Message"/> are empty when the script raised no error.
 	/// </summary>
 	internal bool EndedTransaction { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether it cannot be told if the transaction of <see cref="Group"/> committed.
+	/// </summary>
+	internal bool OutcomeUnknown { get; init; }
+
+	/// <summary>
+	/// Gets what stopped the run when the server did not report an error of the script, for example a lost connection or a
+	/// cancellation; otherwise <see langword="null"/>. Its message can hold parts of the connection string.
+	/// </summary>
+	internal Exception? Interruption { get; init; }
 }

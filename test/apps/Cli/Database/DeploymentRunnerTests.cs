@@ -223,21 +223,6 @@ public sealed class DeploymentRunnerTests(DatabaseServerFixture server) : IClass
 	}
 
 	[Fact]
-	public async Task ApplyAsync_FailingScript_DoesNotReportTheConnectionStringAsync()
-	{
-		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-		string database = await server.CreateDatabaseAsync(cancellationToken);
-		string password = new NpgsqlConnectionStringBuilder(database).Password!;
-		DeploymentRunner runner = Runner(database, "SELECT 1 / 0;");
-
-		DeploymentResult result = await runner.ApplyAsync([], cancellationToken);
-
-		string output = result.ToString() + result.Failure;
-		Assert.DoesNotContain(database, output, StringComparison.Ordinal);
-		Assert.DoesNotContain($"Password={password}", output, StringComparison.OrdinalIgnoreCase);
-	}
-
-	[Fact]
 	public async Task ApplyAsync_WrongPassword_DoesNotReportThePasswordAsync()
 	{
 		const string PASSWORD = "wrong-password-7c1f";

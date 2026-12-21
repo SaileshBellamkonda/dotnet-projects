@@ -28,8 +28,24 @@ internal sealed class DeploymentRunner
 	/// </summary>
 	internal const string APPLICATION_NAME = "goldbull-db";
 
+	// Built-in names are qualified: the runner often connects as a superuser, and a function of another schema with a better
+	// matching signature would otherwise be called instead. No search_path is set, because the scripts rely on the default.
+
 	// Every run of the tool takes the same key, so two runs against one database never overlap.
-	private const string LOCK_STATEMENT = "SELECT pg_advisory_lock(hashtextextended('goldbull-db', 0))";
+	private const string LOCK_KEY = "pg_catalog.hashtextextended('goldbull-db', 0::pg_catalog.int8)";
+
+	// What a script leaves in the session. DISCARD ALL would also release the lock of the run.
+	private const string RESET_STATEMENT = "RESET ROLE; RESET ALL; DISCARD TEMP";
+
+	// The casts to oid keep the comparisons on the built-in operator.
+	private const string FUNCTION_STATEMENT =
+		"SELECT o.rolname::pg_catalog.text, o.rolsuper, o.rolname = current_user, p.prosecdef, "
+		+ "p.prorettype = 'pg_catalog.int4'::pg_catalog.regtype::pg_catalog.oid AND p.prokind = 'f' AND NOT p.proretset "
+		+ "FROM pg_catalog.pg_proc AS p JOIN pg_catalog.pg_roles AS o ON o.oid = p.proowner "
+		+ "WHERE p.oid = pg_catalog.to_regprocedure($1)::pg_catalog.oid";
+
+	// The role that the core scripts create to own the schemas.
+	private const string OWNER_ROLE = "goldbull_owner";
 
 	private readonly ScriptCatalog _catalog;
 
@@ -51,12 +67,18 @@ internal sealed class DeploymentRunner
 	}
 
 	/// <summary>
+	/// Gets what is called once when another deployment holds the lock, before the wait for it starts.
+	/// </summary>
+	internal Action? Waiting { get; init; }
+
+	/// <summary>
 	/// Reads the installed and available version of each selected schema.
 	/// </summary>
 	/// <param name="schemas">The selected schemas.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns one entry for each schema, dependencies first.</returns>
 	/// <exception cref="ArgumentException">A schema is unknown or the connection string cannot be read.</exception>
+	/// <exception cref="InvalidDataException">A <c>get_version()</c> of the database is not trusted.</exception>
 	/// <exception cref="NpgsqlException">The database cannot be reached or refuses a statement.</exception>
 	internal async Task<IReadOnlyList<SchemaStatus>> GetStatusAsync(IReadOnlyCollection<string> schemas, CancellationToken cancellationToken = default)
 	{
@@ -98,7 +120,11 @@ internal sealed class DeploymentRunner
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the scripts that were applied and the failure that stopped the run.</returns>
 	/// <exception cref="ArgumentException">A schema is unknown or the connection string cannot be read.</exception>
-	/// <exception cref="NpgsqlException">The database cannot be reached, or the connection is lost.</exception>
+	/// <exception cref="InvalidDataException">A <c>get_version()</c> of the database is not trusted.</exception>
+	/// <exception cref="NpgsqlException">
+	/// The database cannot be reached or the connection is lost before the first script. Once scripts run, whatever stops the
+	/// run is returned in the result, so that what was applied is not lost.
+	/// </exception>
 	internal async Task<DeploymentResult> ApplyAsync(IReadOnlyCollection<string> schemas, CancellationToken cancellationToken = default)
 	{
 		_catalog.RequiredSchemas(schemas);
@@ -106,8 +132,7 @@ internal sealed class DeploymentRunner
 		NpgsqlConnection connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
 		await using (connection.ConfigureAwait(false))
 		{
-			// A session lock, which closing the connection releases. The versions are read after it is granted.
-			await ExecuteAsync(connection, LOCK_STATEMENT, cancellationToken).ConfigureAwait(false);
+			await LockAsync(connection, cancellationToken).ConfigureAwait(false);
 
 			DeploymentPlan plan = await ReadPlanAsync(connection, schemas, cancellationToken).ConfigureAwait(false);
 			if (plan.Refusal is not null)
@@ -119,44 +144,7 @@ internal sealed class DeploymentRunner
 			List<DatabaseScript> applied = [];
 			foreach (IReadOnlyList<DatabaseScript> group in plan.Groups)
 			{
-				DatabaseScript current = group[0];
-				string? transactionId = null;
-				ScriptFailure? failure = null;
-				try
-				{
-					NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-					await using (transaction.ConfigureAwait(false))
-					{
-						transactionId = await ReadTextAsync(connection, "SELECT pg_current_xact_id()::text", cancellationToken).ConfigureAwait(false);
-						foreach (DatabaseScript script in group)
-						{
-							current = script;
-							await ExecuteAsync(connection, _source.ReadScript(script.Path), cancellationToken).ConfigureAwait(false);
-
-							// A script with its own COMMIT or ROLLBACK leaves no transaction, or another one.
-							string? after = await ReadTextAsync(connection, "SELECT pg_current_xact_id_if_assigned()::text", cancellationToken)
-								.ConfigureAwait(false);
-							if (after != transactionId)
-							{
-								failure = new ScriptFailure(script, string.Empty, string.Empty) { Group = group, EndedTransaction = true };
-								break;
-							}
-						}
-
-						if (failure is null)
-						{
-							await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-						}
-					}
-				}
-				catch (PostgresException exception)
-				{
-					// The script can have committed before it failed, which the server knows from the transaction id.
-					bool committed = transactionId is not null
-						&& await ReadTextAsync(connection, $"SELECT pg_xact_status('{transactionId}'::xid8)", cancellationToken).ConfigureAwait(false) == "committed";
-					failure = new ScriptFailure(current, exception.SqlState, exception.MessageText) { Group = group, EndedTransaction = committed };
-				}
-
+				ScriptFailure? failure = await ApplyGroupAsync(connection, group, applied.Count > 0, cancellationToken).ConfigureAwait(false);
 				if (failure is not null)
 				{
 					return new DeploymentResult(applied, failure) { Notices = plan.Notices };
@@ -169,12 +157,99 @@ internal sealed class DeploymentRunner
 		}
 	}
 
-	// Runs without a command timeout: a script, and the wait for the lock of another run, take as long as they take.
+	// Returns what stopped the group, or null when it committed. Nothing escapes, because the caller holds what was applied.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
+		Justification = "An escaping exception would lose the list of the scripts that are already committed.")]
+	private async Task<ScriptFailure?> ApplyGroupAsync(
+		NpgsqlConnection connection,
+		IReadOnlyList<DatabaseScript> group,
+		bool scriptsHaveRun,
+		CancellationToken cancellationToken)
+	{
+		DatabaseScript current = group[0];
+		string? transactionId = null;
+		try
+		{
+			if (scriptsHaveRun)
+			{
+				await ExecuteAsync(connection, RESET_STATEMENT, cancellationToken).ConfigureAwait(false);
+			}
+
+			NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+			await using (transaction.ConfigureAwait(false))
+			{
+				transactionId = (string?)await ReadScalarAsync(connection, "SELECT pg_catalog.pg_current_xact_id()::pg_catalog.text", cancellationToken)
+					.ConfigureAwait(false);
+				foreach (DatabaseScript script in group)
+				{
+					current = script;
+					await ExecuteAsync(connection, _source.ReadScript(script.Path), cancellationToken).ConfigureAwait(false);
+
+					// A script with its own COMMIT or ROLLBACK leaves no transaction, or another one.
+					object? after = await ReadScalarAsync(
+						connection,
+						"SELECT pg_catalog.pg_current_xact_id_if_assigned()::pg_catalog.text",
+						cancellationToken).ConfigureAwait(false);
+					if (after as string != transactionId)
+					{
+						return new ScriptFailure(script, string.Empty, string.Empty) { Group = group, EndedTransaction = true };
+					}
+				}
+
+				await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+			}
+
+			return null;
+		}
+		catch (PostgresException exception)
+		{
+			// The script can have committed before it failed, which the server knows from the transaction id.
+			string? status = transactionId is null
+				? "aborted"
+				: await TryReadTransactionStatusAsync(connection, transactionId, cancellationToken).ConfigureAwait(false);
+
+			return new ScriptFailure(current, exception.SqlState, exception.MessageText)
+			{
+				Group = group,
+				EndedTransaction = status == "committed",
+				OutcomeUnknown = status is null,
+			};
+		}
+		catch (Exception exception)
+		{
+			// Without a transaction id no statement of the group was sent.
+			return new ScriptFailure(current, string.Empty, string.Empty)
+			{
+				Group = group,
+				OutcomeUnknown = transactionId is not null,
+				Interruption = exception,
+			};
+		}
+	}
+
+	// Null when the server cannot be asked, for example after an error that ended the session.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
+		Justification = "A second error must not replace the error of the script.")]
+	private static async Task<string?> TryReadTransactionStatusAsync(NpgsqlConnection connection, string transactionId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return (string?)await ReadScalarAsync(
+				connection,
+				$"SELECT pg_catalog.pg_xact_status('{transactionId}'::pg_catalog.xid8)",
+				cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception)
+		{
+			return null;
+		}
+	}
+
 	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
 		Justification = "The text is a constant of this class or a schema script that the operator deploys.")]
 	private static async Task ExecuteAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
 	{
-		NpgsqlCommand command = new(sql, connection) { CommandTimeout = 0 };
+		NpgsqlCommand command = new(sql, connection);
 		await using (command.ConfigureAwait(false))
 		{
 			await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -182,37 +257,68 @@ internal sealed class DeploymentRunner
 	}
 
 	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-		Justification = "The text is a constant of this class, or holds a transaction id that the server returned.")]
-	private static async Task<string?> ReadTextAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
+		Justification = "The text is built from constants of this class, a checked schema name or a transaction id of the server.")]
+	private static async Task<object?> ReadScalarAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
 	{
 		NpgsqlCommand command = new(sql, connection);
 		await using (command.ConfigureAwait(false))
 		{
-			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
 		}
 	}
 
-	// A schema or a get_version() that does not exist is version 0.
-	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-		Justification = "The only variable part is a schema name, which the catalog restricts to lower case letters, digits and '_'.")]
+	// A schema or a get_version() that does not exist is version 0. A function that someone could have planted is not called.
+	// The only variable part of the call is the schema name, which the catalog restricts to lower case letters, digits and '_'.
 	private static async Task<int> ReadVersionAsync(NpgsqlConnection connection, string schema, CancellationToken cancellationToken)
 	{
 		string function = $"\"{schema}\".get_version()";
 
-		NpgsqlCommand exists = new("SELECT to_regprocedure($1) IS NOT NULL", connection) { Parameters = { new NpgsqlParameter { Value = function } } };
-		await using (exists.ConfigureAwait(false))
+		NpgsqlCommand lookup = new(FUNCTION_STATEMENT, connection) { Parameters = { new NpgsqlParameter { Value = function } } };
+		await using (lookup.ConfigureAwait(false))
 		{
-			if (!(bool)(await exists.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!)
+			NpgsqlDataReader reader = await lookup.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+			await using (reader.ConfigureAwait(false))
 			{
-				return 0;
+				if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+				{
+					return 0;
+				}
+
+				CheckTrust(schema, reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2), reader.GetBoolean(3), reader.GetBoolean(4));
 			}
 		}
 
-		NpgsqlCommand version = new($"SELECT {function}", connection);
-		await using (version.ConfigureAwait(false))
+		return (int)(await ReadScalarAsync(connection, $"SELECT {function}", cancellationToken).ConfigureAwait(false))!;
+	}
+
+	private static void CheckTrust(string schema, string owner, bool superuser, bool currentUser, bool securityDefiner, bool returnsInteger)
+	{
+		bool ownerRole = string.Equals(owner, OWNER_ROLE, StringComparison.Ordinal);
+		if (returnsInteger && (superuser || currentUser || (ownerRole && securityDefiner)))
 		{
-			return (int)(await version.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+			return;
 		}
+
+		string reason = !returnsInteger ? "it does not return one integer"
+			: ownerRole ? $"a function of {OWNER_ROLE} is trusted only when it is SECURITY DEFINER"
+			: $"its owner '{owner}' is not a superuser, the connected user or {OWNER_ROLE}";
+
+		throw new InvalidDataException($"the function {schema}.get_version() is not trusted and was not called: {reason}. No script was run.");
+	}
+
+	// The wait for another run may take longer than the timeouts of the role, which apply to the scripts again afterwards.
+	private async Task LockAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+	{
+		// A session lock, which closing the connection releases.
+		if (await ReadScalarAsync(connection, $"SELECT pg_catalog.pg_try_advisory_lock({LOCK_KEY})", cancellationToken).ConfigureAwait(false) is true)
+		{
+			return;
+		}
+
+		Waiting?.Invoke();
+		await ExecuteAsync(connection, "SET lock_timeout = 0; SET statement_timeout = 0", cancellationToken).ConfigureAwait(false);
+		await ExecuteAsync(connection, $"SELECT pg_catalog.pg_advisory_lock({LOCK_KEY})", cancellationToken).ConfigureAwait(false);
+		await ExecuteAsync(connection, "RESET lock_timeout; RESET statement_timeout", cancellationToken).ConfigureAwait(false);
 	}
 
 	private static async Task<Dictionary<string, int>> ReadVersionsAsync(
@@ -243,6 +349,9 @@ internal sealed class DeploymentRunner
 
 		// The scripts record the application name as the actor, so a name in the connection string does not replace it.
 		builder.ApplicationName = APPLICATION_NAME;
+
+		// A script, its commit and the reads take as long as they take; Ctrl+C ends them.
+		builder.CommandTimeout = 0;
 
 		// A run is short lived and holds a session lock, so its connection is closed and not kept for reuse.
 		builder.Pooling = false;

@@ -15,7 +15,7 @@ public sealed class CommandLineTests
 	private const string SECRET = "s3cret-9d2f";
 
 	// Nothing listens on port 1.
-	private const string UNREACHABLE = "Host=127.0.0.1;Port=1;Username=deployer;Password=" + SECRET;
+	private const string UNREACHABLE = "Host=127.0.0.1;Port=1;Timeout=3;Username=deployer;Password=" + SECRET;
 
 	[Theory]
 	[InlineData("--help")]
