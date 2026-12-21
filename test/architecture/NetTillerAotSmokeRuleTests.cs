@@ -32,7 +32,7 @@ public partial class NetTillerAotSmokeRuleTests
 
 	private const string SMOKE_PROJECT_NAME = "NetTiller.Integration.AotSmoke";
 
-	private static readonly ImmutableArray<string> AllowedSmokeReferences = ["NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine"];
+	private static readonly ImmutableArray<string> AllowedSmokeReferences = ["NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine"];
 
 	private static readonly ImmutableArray<string> OutsideTheHost = ["NetTiller.Templates.TextExtract", "TextExtract"];
 
@@ -91,6 +91,7 @@ public partial class NetTillerAotSmokeRuleTests
 		Assert.Contains("NetTiller.Core", reached);
 		Assert.Contains("NetTiller.Protocol.Ssh", reached);
 		Assert.Contains("NetTiller.Protocol.Telnet", reached);
+		Assert.Contains("NetTiller.Protocol.RestConf", reached);
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Workflow, Durable Task or template-parsing projects reachable from the smoke host", violations));
 	}
 
@@ -169,10 +170,10 @@ public partial class NetTillerAotSmokeRuleTests
 	public void ReferenceRule_ShouldFlagAnExtraAndAMissingReferenceAndAcceptTheAllowedSet()
 	{
 		// Arrange
-		ProjectNode extra = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Templates.TextExtract", "DTFx.Core");
-		ProjectNode missing = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine");
-		ProjectNode missingGovernance = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine");
-		ProjectNode exact = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine");
+		ProjectNode extra = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Templates.TextExtract", "DTFx.Core");
+		ProjectNode missing = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine");
+		ProjectNode missingGovernance = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine");
+		ProjectNode exact = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine");
 
 		// Act
 		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedSmokeReferences);
@@ -195,8 +196,8 @@ public partial class NetTillerAotSmokeRuleTests
 	public void ReferenceRule_ShouldFlagAVendorProjectReferencedDirectlyAndAHostWithoutTheUmbrella()
 	{
 		// Arrange
-		ProjectNode withVendor = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Drivers.Acme");
-		ProjectNode vendorsOnly = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Drivers.Acme", "NetTiller.Drivers.Cisco");
+		ProjectNode withVendor = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Drivers", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Drivers.Acme");
+		ProjectNode vendorsOnly = Node("NetTiller.Core", "NetTiller.Health", "NetTiller.Leasing.InMemory", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Resilience", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Drivers.Acme", "NetTiller.Drivers.Cisco");
 
 		// Act
 		List<string> forVendor = NetTillerStandaloneRules.FindUnexpectedReferences(withVendor, AllowedSmokeReferences);

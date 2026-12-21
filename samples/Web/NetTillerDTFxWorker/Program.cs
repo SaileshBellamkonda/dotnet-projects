@@ -78,6 +78,14 @@ internal static class Program
 		// The SSH transport of the second domain: its own options (the host key pins of its devices), bound under the name of the service key.
 		services.AddNetTiller(configure: null, serviceKey: LAB_DOMAIN).UseSshProtocol("NetTiller:Lab:Ssh", validateOptionsOnStart: true);
 
+		// RESTCONF is off unless Sample:RestConf:Enabled is set (the switch of samples/Web/NetTiller). Then the default credential domain also selects RESTCONF, with its options in
+		// "NetTiller:RestConf" (the pin of the server certificate), and the activities are added. A device that is reached over RESTCONF is named with the device type "endpoint_only" in the request.
+		bool restConf = builder.Configuration.GetValue<bool>("Sample:RestConf:Enabled");
+		if (restConf)
+		{
+			_ = services.AddNetTiller(configure: null).UseRestConfProtocol("NetTiller:RestConf", validateOptionsOnStart: true);
+		}
+
 		services.AddDurableTaskWorker(worker =>
 		{
 			worker.AddNetTillerOrchestrations();
@@ -88,6 +96,11 @@ internal static class Program
 			// default (unkeyed) activities, the instance named "lab" serves the "lab" activities.
 			worker.AddNetTillerActivities(configurationSectionName: "NetTiller", validateOptionsOnStart: true);
 			worker.AddNetTillerActivities(configurationSectionName: "NetTiller:Lab", serviceKey: LAB_DOMAIN, validateOptionsOnStart: true);
+
+			if (restConf)
+			{
+				_ = worker.AddNetTillerRestConfActivities();
+			}
 		});
 
 		// The demonstration driver: does nothing unless Sample:Run names a scenario.

@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003, GBNP0005 // the harness drives the experimental operation runner over the experimental channel contract
+#pragma warning disable GBNP0005 // the harness runs over the experimental channel contract
 
 namespace GoldBull.NetTiller.Core.Operations;
 

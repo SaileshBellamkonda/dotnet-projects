@@ -24,7 +24,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <see cref="NetTillerException"/> of fixed text, every later call of <see cref="Record"/> or <see cref="RecordError"/> throws it at once, and every later operation on the lease fails with it. A failure while the lease ends is only logged.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
 public interface IOperationTranscript
 {
 	/// <summary>Gets whether the messages are recorded, so that a package can leave out the work of producing a payload that nothing keeps.</summary>

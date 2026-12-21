@@ -54,6 +54,7 @@ internal static partial class CiTestSelectionRules
 		"test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
 		"test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj",
 		"test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+		"test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj",
 	];
 
 	/// <summary>

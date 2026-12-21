@@ -143,6 +143,68 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the RESTCONF protocol package references only <c>NetTiller.Core</c>, declares no <c>PackageReference</c>, so it sits on the framework and the core alone, and does not withdraw the AOT claim that the root build
+	/// file gives every project, so the trim and AOT analyzers run over it. It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void RestConfProtocolPackage_ShouldReferenceOnlyCoreNetTillerDeclareNoPackageAndKeepTheAotClaim()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? restConf = graph.Find(RESTCONF_PROTOCOL_NAME);
+		Assert.True(restConf is not null, $"{RESTCONF_PROTOCOL_NAME} does not exist under src/");
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(restConf, AllowedProtocolReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([restConf], NetTillerStandaloneRules.LoadManifests(graph)),
+			.. FindWithdrawnAotClaim(restConf.Name, XDocument.Load(Path.Combine(graph.RepositoryRoot, restConf.RelativePath))),
+		];
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The RESTCONF package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the RESTCONF budget: a second project, a missing core, a package and a project file that withdraws the AOT claim are each flagged, and the exact set with no package that keeps the claim is not.
+	/// </summary>
+	[Fact]
+	public void RestConfBudgetRule_ShouldFlagAnExtraAMissingReferenceAnyPackageAndAWithdrawnAotClaim()
+	{
+		// Arrange
+		ProjectNode extra = Node(RESTCONF_PROTOCOL_NAME, "NetTiller.Core", SSH_PROTOCOL_NAME);
+		ProjectNode missing = Node(RESTCONF_PROTOCOL_NAME);
+		ProjectNode exact = Node(RESTCONF_PROTOCOL_NAME, "NetTiller.Core");
+		Dictionary<string, ProjectManifest> withPackage = new() { [RESTCONF_PROTOCOL_NAME] = Packages("Microsoft.Extensions.Http") };
+		XDocument withdrawn = XDocument.Parse("<Project><PropertyGroup><IsAotCompatible>false</IsAotCompatible></PropertyGroup></Project>");
+		XDocument stated = XDocument.Parse("<Project><PropertyGroup><IsAotCompatible>true</IsAotCompatible></PropertyGroup></Project>");
+		XDocument silent = XDocument.Parse("<Project />");
+
+		// Act
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedProtocolReferences);
+		List<string> forMissing = NetTillerStandaloneRules.FindUnexpectedReferences(missing, AllowedProtocolReferences);
+		List<string> forExact = NetTillerStandaloneRules.FindUnexpectedReferences(exact, AllowedProtocolReferences);
+		List<string> forPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], withPackage);
+		List<string> forNoPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], new Dictionary<string, ProjectManifest>());
+
+		// Assert
+		Assert.Equal([$"{RESTCONF_PROTOCOL_NAME} references {SSH_PROTOCOL_NAME}"], forExtra);
+		Assert.Equal([$"{RESTCONF_PROTOCOL_NAME} does not reference NetTiller.Core"], forMissing);
+		Assert.Empty(forExact);
+		Assert.Equal([$"{RESTCONF_PROTOCOL_NAME} declares package Microsoft.Extensions.Http"], forPackage);
+		Assert.Empty(forNoPackage);
+		Assert.Equal([$"{RESTCONF_PROTOCOL_NAME} sets IsAotCompatible to 'false'"], FindWithdrawnAotClaim(RESTCONF_PROTOCOL_NAME, withdrawn));
+		Assert.Empty(FindWithdrawnAotClaim(RESTCONF_PROTOCOL_NAME, stated));
+		Assert.Empty(FindWithdrawnAotClaim(RESTCONF_PROTOCOL_NAME, silent));
+	}
+
+	private static IEnumerable<string> FindWithdrawnAotClaim(string projectName, XDocument project) =>
+		project.Descendants("IsAotCompatible")
+			.Where(static element => !string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase))
+			.Select(element => $"{projectName} sets IsAotCompatible to '{element.Value.Trim()}'");
+
+	/// <summary>
 	/// Verifies that every governance package references only <c>NetTiller.Core</c>, so none reaches another governance package, and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not
 	/// already carry. The packages are found by name and must be exactly the ones written out, so a package that is added or renamed without this rule being told is a finding, and each must reference the core, or the rule would pass on a
 	/// package that lost its only dependency.

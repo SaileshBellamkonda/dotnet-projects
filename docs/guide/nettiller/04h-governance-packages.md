@@ -111,7 +111,8 @@ because the command can do anything, so this rule refuses it; the read with the 
 **Rules on typed operations.** 🧪 `TypedOperationRule` is a `PolicyRule` with two more conditions, `Protocols` (protocol
 keys, ignoring case) and `OperationNames` (globs over the operation name: `*` stays inside one dot-separated segment and a
 trailing `.*` takes the rest). A call of the command line has neither, so it matches no rule with one of them. The two
-lists are experimental (`GBNP0003`) and no protocol package ships yet; `Access` is stable. Code adds such a rule to
+lists are experimental (`GBNP0003`); `Access` is stable. The protocol of RESTCONF is `restconf` and its operations are
+`restconf.get`, `restconf.put`, `restconf.edits` and so on ([section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see)). Code adds such a rule to
 `Rules`, configuration lists it under `TypedRules`
 (`NetTiller:Governance:PolicyEngine:TypedRules:0:OperationNames:0`).
 
@@ -199,15 +200,17 @@ configuration-mode command, raw and save writes of a session, so `ExecuteAsync`,
 product are covered; it does not judge a commit comment or an upload. In an `ExecuteAsync` batch the writes are judged one by one,
 so the commands before the refused one have already run.
 
-**Typed operations.** 🧪 A typed operation of an endpoint protocol has a name. The second gate refuses one that writes, with
+**Typed operations.** A typed operation of an endpoint protocol has a name. The second gate refuses one that writes, with
 `deny-list.dangerous-command`, when its name matches a pattern of `DangerousOperations` in the descriptor of its protocol
 (`*` inside one dot-separated segment, a trailing `.*` for the rest). The patterns come from the protocol package, not from
-this package, and no protocol package ships yet. An operation without write intents does not reach a write gate.
+this package. RESTCONF, the one protocol package that ships, declares none, so this gate never refuses a RESTCONF operation by its name;
+the rules on its intent text do ([section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see)). An operation without write intents does not reach a write gate.
 
 **The library lists.** 14 platforms have one. The lists of `linux`, `nokia_srl` and `vyos` are not marked `Unverified`: an
 integration test runs every entry against a lab device and shows that the gate refuses it, not that the device knows the command.
 The other 11 are marked `Unverified`: drafts checked against neither a device nor the documentation of the vendor, so read one
-before relying on it. `generic` and `frr` ship no list; an alias of a platform (`cisco_xe`) answers with the list of its platform.
+before relying on it. `generic`, `frr` and `endpoint_only` (which takes no command) ship no list; an alias
+of a platform (`cisco_xe`) answers with the list of its platform.
 
 | Platform | Unverified | Commands |
 |---|---|---|

@@ -144,6 +144,7 @@ Apps.*           → anything                    ✅  composition roots wire DI 
     `NetTiller.Protocol.Ssh` has one).
   - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, each `NetTiller.Governance.*`: only
     `NetTiller.Core`, no packages.
+  - `NetTiller.Protocol.RestConf`: only `NetTiller.Core`, no packages, and `IsAotCompatible` never anything but `true`.
   - `NetTiller.Health`, `NetTiller.Testing`: only `NetTiller.Core`, exactly one package.
   - `NetTiller.Drivers.<Vendor>`: only `NetTiller.Core` and `NetTiller.Profiles`; umbrella `NetTiller.Drivers`: only
     `NetTiller.Core` and vendors, referenced under `src/` by `Apps.*` only; both no packages.

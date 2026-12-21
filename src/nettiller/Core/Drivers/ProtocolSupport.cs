@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Core.Drivers;
 /// not part of the match, so a protocol that a package adds is accepted by every platform that accepts the way it logs in. The name of the transport factory is not part of it either.
 /// </para>
 /// <para>
-/// Both refusals of the match are <see cref="DeviceUnsupportedException"/> with a fixed text that quotes nothing: neither the device type nor the protocol comes back in a message.
+/// The refusals of the match, and that of a platform without a shell, are <see cref="DeviceUnsupportedException"/> with a fixed text that quotes nothing: neither the device type nor the protocol comes back in a message.
 /// </para>
 /// </remarks>
 internal static class ProtocolSupport
@@ -25,6 +25,9 @@ internal static class ProtocolSupport
 
 	/// <summary>The message for a call whose device type has a platform that does not accept the login style of the session protocol of the credential domain.</summary>
 	internal const string NOT_SUPPORTED = "The driver of this device type does not support the session protocol of this credential domain. Select a protocol that the driver supports with the matching Use...Protocol verb, or use another device type.";
+
+	/// <summary>The message for a call over a session protocol to a device type whose platform has no shell (<see cref="PlatformDescriptor.HasNoShell"/>).</summary>
+	internal const string NO_SHELL = "This device type has no shell, so it takes no session protocol. Use a client of one of its endpoint protocols, or another device type.";
 
 	/// <summary>The message for a login style that is neither of the two styles: the unset value, or a number that is not a member of <see cref="TransportLoginStyle"/>.</summary>
 	internal const string UNDEFINED_LOGIN_STYLE = "A login style must be TransportAuthenticated or InBandDialog.";
@@ -41,7 +44,7 @@ internal static class ProtocolSupport
 	/// <param name="transport">The descriptor of the session protocol, or <see langword="null"/> when the domain selected none.</param>
 	/// <returns><paramref name="transport"/>, which is not <see langword="null"/>.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="platform"/> is <see langword="null"/>.</exception>
-	/// <exception cref="DeviceUnsupportedException">The domain selected no protocol (<see cref="NO_PROTOCOL"/>), or the platform does not list the login style of the protocol (<see cref="NOT_SUPPORTED"/>); the messages are fixed.</exception>
+	/// <exception cref="DeviceUnsupportedException">The platform has no shell (<see cref="NO_SHELL"/>), which is said first because no protocol would do; the domain selected no protocol (<see cref="NO_PROTOCOL"/>); or the platform does not list the login style of the protocol (<see cref="NOT_SUPPORTED"/>); the messages are fixed.</exception>
 	/// <remarks>
 	/// The list of the platform holds only the two login styles (a description that lists another value does not validate, so no driver is built on it), so a descriptor whose style is no style is refused here as any style the platform
 	/// does not accept is, and never reaches the code that logs in. A platform with a login dialog accepts an in-band dialog (<see cref="PlatformDescriptor.AcceptedLogins"/>).
@@ -49,6 +52,10 @@ internal static class ProtocolSupport
 	internal static TransportDescriptor Require(PlatformDescriptor platform, TransportDescriptor? transport)
 	{
 		ArgumentNullException.ThrowIfNull(platform);
+		if (platform.HasNoShell)
+		{
+			throw new DeviceUnsupportedException(NO_SHELL);
+		}
 
 		TransportDescriptor selected = RequireSelected(transport);
 		foreach (TransportLoginStyle accepted in platform.AcceptedLogins)

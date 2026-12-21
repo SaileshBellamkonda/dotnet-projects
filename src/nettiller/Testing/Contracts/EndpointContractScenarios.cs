@@ -9,7 +9,7 @@ namespace GoldBull.NetTiller.Testing.Contracts;
 /// The contract of the operation runner over an endpoint protocol: leases, pools, guards, governance, audit, telemetry, failures, probes and cancellation. A test project runs the scenarios against the real runner with the client of
 /// one protocol.
 /// </summary>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The endpoint test kit is experimental and may change in a minor release.")]
 public static partial class EndpointContractScenarios
 {
 	private const string PLANNED = "planned-fake";

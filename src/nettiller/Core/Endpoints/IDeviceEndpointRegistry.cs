@@ -11,7 +11,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// The container holds one registry for each credential domain: the unkeyed service for the default domain, and a service keyed by the name of the domain for every other one. The registry is empty in a domain that added no endpoint protocol.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public interface IDeviceEndpointRegistry
 {
 	/// <summary>Gets the descriptors of the endpoint protocols of the domain.</summary>

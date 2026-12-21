@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <summary>
 /// What the work of one operation is given.
 /// </summary>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class DeviceOperationScope
 {
 	private readonly DeviceEndpointLease _lease;
@@ -34,6 +33,7 @@ public sealed class DeviceOperationScope
 	public DeviceOperationContext Context { get; }
 
 	/// <summary>Gets the endpoint of the operation.</summary>
+	[Experimental("GBNP0003", Message = "The resolved endpoint is experimental and may change in a minor release.")]
 	public ResolvedEndpoint Endpoint => _lease.Endpoint;
 
 	/// <summary>Gets a value indicating whether the operation is a dry run.</summary>

@@ -310,9 +310,11 @@ the first only.
 
 #### Endpoint leases
 
-🧪 The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
-It is experimental (`GBNP0003`), and no protocol package ships yet. `IDeviceOperationRunner` opens endpoint leases and
-runs typed operations on them.
+The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
+The one protocol package that ships is `NetTiller.Protocol.RestConf`
+([chapter 19](19-restconf.md)). `IDeviceOperationRunner` opens endpoint leases and runs typed operations on them.
+🧪 A few parts stay experimental (`GBNP0003`): `ResolvedEndpoint` and the `Endpoint` properties that return it, the lease
+group names of `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, and `RemoveEndpointProtocol`.
 
 A protocol is a `DeviceEndpointDescriptor`, registered per credential domain with `AddEndpointProtocol`
 (`UpdateEndpointProtocol`, `RemoveEndpointProtocol`) and read through `IDeviceEndpointRegistry`. A
@@ -371,7 +373,8 @@ slot ends after `SessionAcquireTimeout`, and `FailOpenOnLeaseStoreFailure` selec
 
 **Reuse.** A request with `Reuse = true` keeps its connection when the lease is disposed and hands it to the next request
 with the same identity, protocol, device type, group and credential fingerprint. A descriptor with
-`GuardEveryOperation` refuses `Reuse`.
+`GuardEveryOperation` refuses `Reuse`. RESTCONF is such a protocol: its lease group is its key `restconf`, its default
+capacity 4, and a lease it opens is never pooled ([section 19.7](19-restconf.md#197-leases-and-capacity)).
 
 - ⚠️ The pool key does not include the connect delegate. A caller can get a connection that another delegate opened.
 - ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, is no longer

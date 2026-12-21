@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0002 // The state-source seam is experimental; NetTiller.Core registers, validates and lists it itself.
-#pragma warning disable GBNP0003 // The endpoint model is experimental; NetTiller.Core registers its registry.
 
 using System.Diagnostics.Metrics;
 
@@ -151,12 +150,10 @@ public static class CoreNetTillerServiceCollectionExtensions
 
 		string? key = NormalizeKey(serviceKey);
 		OptionsBuilder<NetTillerOptions> optionsBuilder = AddOptionsFor(services, key).BindConfiguration(configurationSectionName);
-#pragma warning disable GBNP0003 // the endpoint options have their own experimental type and are read from a subsection
 		OptionsBuilder<EndpointPoolOptions> endpoints = services.AddOptions<EndpointPoolOptions>(key ?? Options.DefaultName)
 			.BindConfiguration(Microsoft.Extensions.Configuration.ConfigurationPath.Combine(configurationSectionName, EndpointPoolOptions.SECTION_NAME));
 		OptionsBuilder<PayloadRedactionOptions> redaction = services.AddOptions<PayloadRedactionOptions>(key ?? Options.DefaultName)
 			.BindConfiguration(Microsoft.Extensions.Configuration.ConfigurationPath.Combine(configurationSectionName, PayloadRedactionOptions.SECTION_NAME));
-#pragma warning restore GBNP0003
 		if (validateOptionsOnStart)
 		{
 			optionsBuilder.ValidateOnStart();
@@ -191,10 +188,8 @@ public static class CoreNetTillerServiceCollectionExtensions
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetTillerOptions>, NetTillerOptionsValidator>());
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetTillerOptions>, DriverExtensionValidator>());
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetTillerOptions>, AuditFailureModeValidator>());
-#pragma warning disable GBNP0003 // the validator of the experimental endpoint options
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EndpointPoolOptions>, EndpointPoolOptionsValidator>());
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<PayloadRedactionOptions>, PayloadRedactionOptionsValidator>());
-#pragma warning restore GBNP0003
 		services.TryAddSingleton(TimeProvider.System);
 		services.TryAddSingleton(static provider => new NetTillerTelemetry(provider.GetService<IMeterFactory>(), provider.GetRequiredService<TimeProvider>()));
 		services.TryAddSingleton(static provider => provider.GetRequiredService<NetTillerTelemetry>().Metrics);

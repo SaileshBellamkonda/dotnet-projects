@@ -1,6 +1,6 @@
 == drivers
-device types: 21
-resolved: 21
+device types: 22
+resolved: 22
 over ssh: 21
 over telnet: 12
 ok every default device type resolves to a driver
@@ -252,7 +252,7 @@ ok the generated log methods wrote entries
 ok no log entry carries a secret
 ok no log entry carries the text of the device
 == features
-effective features: 92
+effective features: 94
 seam capability-provider [Multi]: 6
   IDeviceChannelProvider.SshDeviceChannelCapabilityProvider | Container | ssh | GoldBull.NetTiller.Core
   IFileTransferProvider.ScpCapabilityProvider | Container | ssh | GoldBull.NetTiller.Core
@@ -323,8 +323,9 @@ seam health-check [Multi]: 2
   nettiller | Domain | lab | GoldBull.NetTiller.Health
 seam lease-coordinator [Exclusive]: 1
   InMemoryLeaseStore | Container | - | GoldBull.NetTiller.Leasing.InMemory
-seam management-capability [Multi]: 2
+seam management-capability [Multi]: 3
   echo | Domain | slot | GoldBull.NetTiller.Integration.AotSmoke
+  restconf | Domain | restconf | GoldBull.NetTiller.Protocol.RestConf
   smoke-facilities | Container | slot | GoldBull.NetTiller.Integration.AotSmoke
 seam platform-data [Keyed]: 16
   command-set.cisco_ios | Container | - | GoldBull.NetTiller.Core
@@ -355,9 +356,10 @@ seam state-source [Ordered]: 4
   smoke-registry | Container | slot | GoldBull.NetTiller.Integration.AotSmoke
 seam structured-parser [Ordered]: 1
   ShowVersionParser | Domain | - | GoldBull.NetTiller.Core
-seam transcript-sink [Multi]: 4
+seam transcript-sink [Multi]: 5
   file-transcript-sink | Domain | - | GoldBull.NetTiller.Core
   file-transcript-sink | Domain | lab | GoldBull.NetTiller.Core
+  file-transcript-sink | Domain | restconf | GoldBull.NetTiller.Core
   file-transcript-sink | Domain | slot | GoldBull.NetTiller.Core
   file-transcript-sink | Domain | ssh | GoldBull.NetTiller.Core
 information findings: 12
@@ -445,6 +447,23 @@ read over telnet: DeviceUnsupportedException, Unsupported, retriable: no
   message: File transfer is not supported over the session protocol of this credential domain, which has no file channel. Select a protocol that carries one with the matching Use...Protocol verb.
 ok the refusal of a read does not quote the remote path
 ok the refusals opened no connection
+== restconf
+root path: /restconf
+authentication: Basic
+trust: System
+get json: status 200, found yes, encoding Json, truncated no
+get json entity tag: "smoke-1"
+ok the JSON read holds the interface
+get xml: status 200, found yes, encoding Xml, truncated no
+ok the XML read holds the interface
+put: status 204, found yes, encoding (none), truncated no
+get missing: status 404, found no, encoding (none), truncated no
+device saw: GET /restconf/data/ietf-interfaces:interfaces/interface=eth0 - body 0 authorized yes
+device saw: GET /restconf/data/ietf-interfaces:interfaces/interface=eth0 - body 0 authorized yes
+device saw: PUT /restconf/data/ietf-interfaces:interfaces/interface=eth0 application/yang-data+json body 58 authorized yes
+device saw: GET /restconf/data/ietf-interfaces:interfaces/interface=eth9 - body 0 authorized yes
+ok every request carried credentials
+ok no log entry carries the password
 == transcripts
 ok the sessions of the default domain left transcripts
 ok every transcript starts with its header

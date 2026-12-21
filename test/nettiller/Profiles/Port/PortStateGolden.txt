@@ -1261,3 +1261,4 @@ no-profile	generic
 no-profile	generic_termserver
 no-profile	terminal_server
 no-profile	cisco_ioswlc
+no-profile	endpoint_only

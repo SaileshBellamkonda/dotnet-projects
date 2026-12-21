@@ -3,12 +3,12 @@
 	NetTiller.Integration.AotSmoke
 	The native-AOT smoke host of the NetTiller libraries: a console program that is published native (PublishAot) and then RUN. It is not a test project (its name does not end in .Tests,
 	so there is no test runner and no xunit); the exit code of the published program is the verdict, and CI diffs its standard output with expected-output.txt.
-	What it covers: the real code paths of NetTiller.Core, NetTiller.Health, NetTiller.Leasing.InMemory, NetTiller.Resilience, the four NetTiller.Governance projects (registered through their individual verbs), the drivers of the vendor projects (registered through the verbs of the umbrella package NetTiller.Drivers, the only way the host reaches them), NetTiller.Protocol.Telnet and NetTiller.Protocol.Ssh that are risky under trimming and ahead-of-time compilation (dependency injection of the
+	What it covers: the real code paths of NetTiller.Core, NetTiller.Health, NetTiller.Leasing.InMemory, NetTiller.Resilience, the four NetTiller.Governance projects (registered through their individual verbs), the drivers of the vendor projects (registered through the verbs of the umbrella package NetTiller.Drivers, the only way the host reaches them), NetTiller.Protocol.Telnet, NetTiller.Protocol.Ssh and NetTiller.Protocol.RestConf that are risky under trimming and ahead-of-time compilation (dependency injection of the
 	client and the protocol verbs, options bound by the source-generated binder and validated by the source-generated validators, the driver registry, regular expressions, the transcript sink, health checks, the
 	structured parser chain with typed values, the template source over the resources that an assembly embeds, the comparison and the snapshot of structured documents, telemetry, JSON, the verbs of a package of the host and its capability providers and state sources, the session lease, the pool probe path) against a scripted Telnet device that the host itself serves on the loopback interface (no external process, no Docker). The SSH package is exercised on its
-	non-network paths and up to the start of the handshake; the carrier against a real sshd is NOT part of the host.
+	non-network paths and up to the start of the handshake; the carrier against a real sshd is NOT part of the host. The RESTCONF package is exercised over an in-memory HTTP handler (no socket, no TLS): the package's own TLS and socket handler are analysed for native compilation like the rest, but the host does not run them.
 	Out of the host by design: the workflow engine and its step libraries, the Durable Task product and the template-parsing projects (NetTiller.Templates.TextExtract and the TextExtract engine behind it). test/architecture
-	asserts the exact set of NetTiller projects that the host references: NetTiller.Core, NetTiller.Drivers, NetTiller.Governance.Approval, NetTiller.Governance.AuditChain, NetTiller.Governance.DenyLists, NetTiller.Governance.PolicyEngine, NetTiller.Health, NetTiller.Leasing.InMemory, NetTiller.Protocol.Ssh, NetTiller.Protocol.Telnet and NetTiller.Resilience.
+	asserts the exact set of NetTiller projects that the host references: NetTiller.Core, NetTiller.Drivers, NetTiller.Governance.Approval, NetTiller.Governance.AuditChain, NetTiller.Governance.DenyLists, NetTiller.Governance.PolicyEngine, NetTiller.Health, NetTiller.Leasing.InMemory, NetTiller.Protocol.RestConf, NetTiller.Protocol.Ssh, NetTiller.Protocol.Telnet and NetTiller.Resilience.
 	Run it (from the repository root; the second command needs clang and the zlib headers):
 		dotnet publish test/nettiller/Integration/AotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/aot-smoke
 		artifacts/aot-smoke/GoldBull.NetTiller.Integration.AotSmoke expect-native > actual.txt ; diff test/nettiller/Integration/AotSmoke/expected-output.txt actual.txt
@@ -46,6 +46,7 @@
 		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\PolicyEngine\NetTiller.Governance.PolicyEngine.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Health\NetTiller.Health.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Leasing\InMemory\NetTiller.Leasing.InMemory.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Telnet\NetTiller.Protocol.Telnet.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Resilience\NetTiller.Resilience.csproj" />

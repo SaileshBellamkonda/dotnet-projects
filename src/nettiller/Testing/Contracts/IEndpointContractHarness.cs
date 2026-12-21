@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.Testing.Contracts;
 /// logger of <see cref="Sinks"/>; the approval hook is left out of <see cref="RunnerWithoutApprovalHook"/>. The session cap of a device and the capacity of the protocol are 1, and a call waits for a slot for at most one second.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The endpoint test kit is experimental and may change in a minor release.")]
 public interface IEndpointContractHarness : IAsyncDisposable
 {
 	/// <summary>Gets what the protocol and the harness can do.</summary>

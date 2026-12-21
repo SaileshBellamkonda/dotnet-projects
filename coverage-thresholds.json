@@ -725,6 +725,76 @@
         }
       }
     },
+    "GoldBull.NetTiller.Protocol.RestConf": {
+      "root": "src/nettiller/Protocol/RestConf",
+      "feeds": [
+        "nettiller-restconf"
+      ],
+      "line": 97.3,
+      "branch": 93.7,
+      "folders": {
+        "(root)": {
+          "line": 97.3,
+          "branch": 93.7
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions": {
+      "root": "src/nettiller/Protocol/RestConf/DTFx/Abstractions",
+      "feeds": [
+        "nettiller-restconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 99.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities": {
+      "root": "src/nettiller/Protocol/RestConf/DTFx/Activities",
+      "feeds": [
+        "nettiller-restconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 97.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 97.2
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions": {
+      "root": "src/nettiller/Protocol/RestConf/Workflow/Abstractions",
+      "feeds": [
+        "nettiller-restconf-workflow-steps"
+      ],
+      "line": 99.0,
+      "branch": 99.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps": {
+      "root": "src/nettiller/Protocol/RestConf/Workflow/Steps",
+      "feeds": [
+        "nettiller-restconf-workflow-steps"
+      ],
+      "line": 99.0,
+      "branch": 96.8,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 96.8
+        }
+      }
+    },
     "GoldBull.NetTiller.Protocol.Ssh": {
       "root": "src/nettiller/Protocol/Ssh",
       "feeds": [
@@ -1573,6 +1643,11 @@
         "GoldBull.NetTiller.Health",
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Profiles",
+        "GoldBull.NetTiller.Protocol.RestConf",
+        "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",
+        "GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities",
+        "GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions",
+        "GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps",
         "GoldBull.NetTiller.Protocol.Ssh",
         "GoldBull.NetTiller.Protocol.Telnet",
         "GoldBull.NetTiller.Resilience",

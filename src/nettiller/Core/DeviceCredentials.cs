@@ -32,15 +32,12 @@ public sealed record DeviceCredentials(
 	string? PrivateKeyPassphrase = null)
 {
 	/// <summary>Gets a token that an endpoint signs in with, or a secret reference.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public string? Token { get; init; }
 
 	/// <summary>Gets the PEM text of the client certificate that an endpoint presents, or a secret reference.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public string? ClientCertificatePem { get; init; }
 
 	/// <summary>Gets the PEM text of the key of <see cref="ClientCertificatePem"/>, or a secret reference.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public string? ClientCertificateKeyPem { get; init; }
 
 	/// <summary>
@@ -48,7 +45,6 @@ public sealed record DeviceCredentials(
 	/// Two credentials are equal in this member when they hold the same entries, in any order.
 	/// </summary>
 	/// <exception cref="ArgumentException">A value is <see langword="null"/>.</exception>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public IReadOnlyDictionary<string, string>? Additional
 	{
 		get;
@@ -60,7 +56,6 @@ public sealed record DeviceCredentials(
 	/// </summary>
 	/// <param name="other">The credentials to compare with.</param>
 	/// <returns><see langword="true"/> when every member is equal, compared by character, and the two sets of additional entries are equal.</returns>
-#pragma warning disable GBNP0003 // the equality of the record covers its experimental members
 	public bool Equals(DeviceCredentials? other) =>
 		ReferenceEquals(this, other)
 		|| (other is not null
@@ -97,7 +92,6 @@ public sealed record DeviceCredentials(
 		hash.Add(entries);
 		return hash.ToHashCode();
 	}
-#pragma warning restore GBNP0003
 
 	private static ReadOnlyDictionary<string, string>? Copy(IReadOnlyDictionary<string, string>? entries)
 	{

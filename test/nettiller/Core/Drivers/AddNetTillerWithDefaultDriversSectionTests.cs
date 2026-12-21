@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Core;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class AddNetTillerWithDefaultDriversSectionTests
 {
-	// The 24 base keys in ordinal order, written down here and read from no registry.
+	// The 25 base keys in ordinal order, written down here and read from no registry.
 	private static readonly string[] _baseKeys =
 	[
 		"arista_eos",
@@ -26,6 +26,7 @@ public sealed class AddNetTillerWithDefaultDriversSectionTests
 		"cisco_nxos",
 		"cisco_xe",
 		"cisco_xr",
+		"endpoint_only",
 		"fortinet",
 		"frr",
 		"generic",
@@ -55,10 +56,10 @@ public sealed class AddNetTillerWithDefaultDriversSectionTests
 			.ConfigureServices((_, services) => register(services));
 
 	/// <summary>
-	/// Verifies that a host registered from a configuration section resolves a registry that holds the 24 base keys.
+	/// Verifies that a host registered from a configuration section resolves a registry that holds the 25 base keys.
 	/// </summary>
 	[Fact]
-	public void AddNetTillerWithDefaultDrivers_WithASection_ResolvesARegistryWithTheTwentyFourBaseKeys()
+	public void AddNetTillerWithDefaultDrivers_WithASection_ResolvesARegistryWithTheTwentyFiveBaseKeys()
 	{
 		// Arrange
 		ServiceCollection services = new();

@@ -82,7 +82,7 @@ Examples of reasons that the steps raise:
 [NT:CommitOutcomeUnknown] [NT:Rollback=Unknown] The step exceeded its timeout of 00:05:00 while a commit was requested, so the commit may or may not have been applied. Verify the device configuration before retrying.
 ```
 
-Which failures carry a token follows the operation. Only the three steps that can change the device write one:
+Which failures carry a token follows the operation. Only the steps that can change the device write one: the three of NetTiller below, and the writes of a pack:
 
 - **Config/Send** decides itself for a failure that happens while its lines are being sent (the rollback state of
   [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)). Any other failure goes through the executor, which adds
@@ -93,7 +93,13 @@ Which failures carry a token follows the operation. Only the three steps that ca
   exception of the library or of the runtime, or the step timeout) carries `[NT:Rollback=Unknown]` unless the library
   says that the failure left the device untouched (`DeviceStateImpact.None`). The refusals of the step itself carry no
   token: request validation, and a commit on a platform whose candidate belongs to the session.
-- The other steps never change the device and write no token.
+- **RestConf/Put, Patch, Post and Delete** (the RESTCONF pack, [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue))
+  declare `ChangesDevice = true` and no commit, so they take the same default rule as Config/Save and Config/Commit: a
+  failure after the request was sent carries `[NT:Rollback=Unknown]` unless the library says that the failure left the
+  device untouched, as a refusal of the device does. The refusals of the step itself (request checks, a request that the
+  client refuses before it connects) carry no token. A failure of a `Post` or a `Patch` after the request was sent that does
+  not prove a refusal is reported as `UnknownAfterChange` and carries the token.
+- The other steps never change the device and write no token; so do `RestConf/Get` and `RestConf/GetCapabilities`.
 
 The answer comes from the failure data of the library exception, never from message text.
 

@@ -1,0 +1,20 @@
+{
+  "capabilities": [
+    "Capabilities"
+  ],
+  "modules": [
+    {
+      "name": "Name",
+      "revision": "Revision",
+      "namespace": "Namespace"
+    }
+  ],
+  "datastores": [
+    "Datastores"
+  ],
+  "yangLibraryVersion": "YangLibraryVersion",
+  "truncated": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

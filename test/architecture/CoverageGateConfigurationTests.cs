@@ -30,6 +30,12 @@ public partial class CoverageGateConfigurationTests
 
 	private const string ROOT_FOLDER = "(root)";
 
+	private const string RESTCONF_COVERAGE_PACKAGE = "GoldBull.NetTiller.Protocol.RestConf";
+
+	private const string RESTCONF_COVERAGE_ROOT = "src/nettiller/Protocol/RestConf";
+
+	private const string RESTCONF_COVERAGE_LEG = "nettiller-restconf";
+
 	private const string BUILD_JOB = "build";
 
 	private const string GATE_JOB = "coverage-gate";
@@ -268,6 +274,45 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
+	/// Verifies that the RESTCONF package is gated: the gate only judges the packages that the thresholds file lists, so a package without an entry is measured by nobody.
+	/// </summary>
+	[Fact]
+	public void Thresholds_ShouldGateTheRestConfPackage()
+	{
+		// Arrange
+		JsonObject thresholds = ReadThresholds(ProjectReferenceGraph.Instance.RepositoryRoot);
+
+		// Act
+		List<string> violations = FindPackageGateViolations(thresholds, RESTCONF_COVERAGE_PACKAGE, RESTCONF_COVERAGE_ROOT, RESTCONF_COVERAGE_LEG);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{THRESHOLDS_PATH} does not gate the RESTCONF package", violations));
+	}
+
+	/// <summary>
+	/// Control (positive and negative): an entry with the root and the feed of the package is accepted, and a missing entry, another root and another feed are each reported.
+	/// </summary>
+	/// <param name="json">The thresholds of the sample.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.RestConf":{"root":"src/nettiller/Protocol/RestConf","feeds":["nettiller-restconf"],"line":90,"branch":90}}}""", 0)]
+	[InlineData("""{"packages":{}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.RestConf":{"root":"src/nettiller/Protocol/Telnet","feeds":["nettiller-restconf"],"line":90,"branch":90}}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.RestConf":{"root":"src/nettiller/Protocol/RestConf","feeds":["nettiller-telnet"],"line":90,"branch":90}}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.RestConf":{"root":"src/nettiller/Protocol/RestConf","feeds":["nettiller-restconf"]}}}""", 1)]
+	public void PackageGateRule_ReportsAMissingOrWrongEntry(string json, int expected)
+	{
+		// Arrange
+		JsonObject thresholds = JsonNode.Parse(json)!.AsObject();
+
+		// Act
+		List<string> violations = FindPackageGateViolations(thresholds, RESTCONF_COVERAGE_PACKAGE, RESTCONF_COVERAGE_ROOT, RESTCONF_COVERAGE_LEG);
+
+		// Assert
+		Assert.Equal(expected, violations.Count);
+	}
+
+	/// <summary>
 	/// Verifies that the thresholds file is in the working tree and visible to git, and that no ignore rule matches it, whether it is tracked or not: a file that git ignores is never
 	/// committed, and the gate then fails on every clean checkout.
 	/// </summary>
@@ -298,6 +343,40 @@ public partial class CoverageGateConfigurationTests
 	/// <param name="repositoryRoot">The absolute path of the repository root.</param>
 	/// <returns>The text of the workflow file.</returns>
 	private static string ReadWorkflow(string repositoryRoot) => RepositoryFiles.ReadText(repositoryRoot, WORKFLOW_PATH) ?? string.Empty;
+
+	/// <summary>
+	/// Lists what keeps one package from being gated: no entry, another root, a feed that is not its leg, or a minimum that is missing.
+	/// </summary>
+	/// <param name="thresholds">The parsed thresholds file.</param>
+	/// <param name="package">The package name.</param>
+	/// <param name="root">The source folder the entry must name.</param>
+	/// <param name="leg">The leg that must feed the entry.</param>
+	/// <returns>One message per violation.</returns>
+	private static List<string> FindPackageGateViolations(JsonObject thresholds, string package, string root, string leg)
+	{
+		if (thresholds["packages"]!.AsObject()[package] is not JsonObject entry)
+		{
+			return [$"'{package}' is not listed under 'packages'"];
+		}
+
+		List<string> violations = [];
+		if (entry["root"]?.GetValue<string>() != root)
+		{
+			violations.Add($"'{package}' does not name the root '{root}'");
+		}
+
+		if (entry["feeds"]?.AsArray().Any(feed => feed!.GetValue<string>() == leg) != true)
+		{
+			violations.Add($"'{package}' is not fed by the leg '{leg}'");
+		}
+
+		if (entry["line"] is null || entry["branch"] is null)
+		{
+			violations.Add($"'{package}' lacks a line or a branch minimum");
+		}
+
+		return violations;
+	}
 
 	/// <summary>
 	/// Joins the lines of the sample workflow.

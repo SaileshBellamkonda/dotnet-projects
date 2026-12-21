@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the endpoint model is experimental
-
 namespace GoldBull.NetTiller.Core.Governance;
 
 /// <summary>

@@ -9,7 +9,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// What Core has to know about a protocol of a device to lease, guard and count its connections.
 /// </summary>
 /// <remarks>The members are not checked when they are set. The registry reports the values that break a rule when the application starts.</remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class DeviceEndpointDescriptor
 {
 	private const int MAX_PORT = 65535;
@@ -74,6 +73,7 @@ public sealed class DeviceEndpointDescriptor
 		}
 	} = [];
 
+#pragma warning disable GBNP0003 // the copy takes the options of an update, which are experimental
 	/// <summary>Copies the descriptor with the settings that a host may change.</summary>
 	/// <param name="options">The settings of the copy.</param>
 	/// <returns>The copy, which has every other member of this descriptor.</returns>
@@ -94,6 +94,7 @@ public sealed class DeviceEndpointDescriptor
 		TelemetryName = TelemetryName,
 		DangerousOperations = DangerousOperations,
 	};
+#pragma warning restore GBNP0003
 
 	/// <summary>Describes the protocol to the capability providers of an endpoint lease, as a transport that has signed in already and has no file channel.</summary>
 	/// <returns>The description.</returns>

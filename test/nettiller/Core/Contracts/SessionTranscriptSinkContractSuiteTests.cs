@@ -5,7 +5,7 @@
 
 using GoldBull.NetTiller.TestKit.Contracts;
 
-#pragma warning disable GBNP0003 // the tests exercise the typed members of the experimental transcript
+#pragma warning disable GBNP0003 // the tests set the experimental option for typed messages
 
 namespace GoldBull.NetTiller.Core.Contracts;
 

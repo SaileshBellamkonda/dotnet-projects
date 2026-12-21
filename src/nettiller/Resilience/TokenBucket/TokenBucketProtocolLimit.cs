@@ -8,7 +8,7 @@ namespace GoldBull.NetTiller.Resilience.TokenBucket;
 /// <summary>
 /// The size and the rate of the buckets of one endpoint protocol (<see cref="TokenBucketProtocolOptions.PerProtocol"/>). A setting that is not set is the one of <see cref="TokenBucketOptions"/>.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The token bucket settings of protocols are experimental and may change in a minor release.")]
 public sealed class TokenBucketProtocolLimit
 {
 	/// <summary>Gets or sets how many attempts a device may make at once over the protocol.</summary>

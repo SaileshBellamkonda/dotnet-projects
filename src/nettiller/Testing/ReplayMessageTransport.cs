@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // typed messages are experimental
-
 using System.Text;
 
 namespace GoldBull.NetTiller.Testing;
@@ -22,7 +20,7 @@ namespace GoldBull.NetTiller.Testing;
 /// there is none or more than one. The differences are in <see cref="Mismatches"/>.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "Typed message replay is experimental: no protocol package uses it yet and it may change in a minor release.")]
+[Experimental("GBNP0003", Message = "Typed message replay is experimental and may change in a minor release.")]
 public sealed class ReplayMessageTransport
 {
 	private const string UNEXPECTED_MESSAGE = "The replayed device was sent a message that the recording does not hold.";

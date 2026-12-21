@@ -278,9 +278,9 @@ host or a package registered takes part exactly like one of a vendor package, an
 platforms. `registry.GetPortStateProfile(deviceType)` finds the profile of a device type: the device type is a
 registered key (a name with a protocol suffix names no platform and has none), an alias shares the profile of its
 platform, and a device type that the profile excludes (`PortStateProfile.ExceptDeviceTypes`: `cisco_ioswlc`) has none. A
-registry with the generic driver and every vendor driver has 24 device-type keys, and 20 of them have a profile: they
+registry with the generic driver and every vendor driver has 25 device-type keys, and 20 of them have a profile: they
 name 15 platforms (a key that is an alias shares the profile of its platform), and VRPv8 takes the profile of VRP, so 14
-distinct profiles are in use. `AddNetTiller()` alone registers only the generic driver, which has none. Any other device
+distinct profiles are in use. `AddNetTiller()` alone registers only the two built-in drivers, which have none. Any other device
 type - the terminal-server family, `generic`, `cisco_ioswlc`, and a type no driver of the worker describes - has no
 profile and ends the device `Unsupported` without inspecting an interface. A profile holds the status command, the
 read-only diagnostic commands (all scoped to the interface), the shutdown and no-shutdown lines, whether a change needs

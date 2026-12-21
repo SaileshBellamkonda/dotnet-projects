@@ -7,7 +7,7 @@ namespace GoldBull.NetTiller.Integration.AotSmoke.Steps;
 
 /// <summary>
 /// The driver registry: every device type of the default registry resolves to a driver (which builds and validates the platform description, compiling its regular expressions), every
-/// platform accepts at least one of the session protocols the host registered (by the login style of the protocol), and the registry the container hands out holds the same device types, reached over the same protocols.
+/// platform with a shell accepts at least one of the session protocols the host registered (by the login style of the protocol), and the registry the container hands out holds the same device types, reached over the same protocols.
 /// </summary>
 internal static class DriverRegistryStep
 {
@@ -63,7 +63,8 @@ internal static class DriverRegistryStep
 				telnet++;
 			}
 
-			if (protocols.Count == 0)
+			// The platform of a device without a shell takes no session protocol.
+			if (protocols.Count == 0 && deviceType != "endpoint_only")
 			{
 				failed.Add(deviceType + " (no protocol)");
 			}

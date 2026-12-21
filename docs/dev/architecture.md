@@ -53,10 +53,11 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 
 `src/sap/` holds `Sap.GuiScripting`, which automates SAP GUI for Windows, and `Sap.NCo`, helpers over SAP's .NET Connector.
 
-`src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{Ssh,Telnet}`,
+`src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
 eleven vendors), `Health`, `Resilience`, `Leasing/{InMemory,PostgreSQL}`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
-`Testing`, `ContainerLab`, and the engine-facing layers under `Workflow/` and `DTFx/`. What each package does is in
+`Testing`, `ContainerLab`, and the engine-facing layers under `Workflow/` and `DTFx/`. The RESTCONF package also keeps its
+own pair of layers, in `Protocol/RestConf/Workflow/` and `Protocol/RestConf/DTFx/`. What each package does is in
 [the NetTiller guide](../guide/nettiller/index.md). The tests of the samples are in `test/nettiller/Samples`.
 
 ---
@@ -94,7 +95,7 @@ one only an `Apps.*` host consumes.
 | `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio` |
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
-| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities` |
+| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
@@ -151,8 +152,12 @@ layout. How to run them: [the benchmarks section](development-process.md#benchma
 - `GoldBull.Workflow.Ui`: the workflow product's Razor class library of Blazor screens
 - `GoldBull.NetTiller.Core`: the NetTiller engine; its sub-namespaces follow its top-level folders
   (`GoldBull.NetTiller.Core.Sessions`, `GoldBull.NetTiller.Core.Transport`, ...)
-- `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Protocol.Telnet`: each transport package has a namespace of its
-  own, equal to its project name (no override)
+- `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Protocol.Telnet`, `GoldBull.NetTiller.Protocol.RestConf`: each
+  protocol package has a namespace of its own, equal to its project name (no override)
+- `GoldBull.NetTiller.Protocol.RestConf.Workflow` (shared by `...Workflow.Abstractions` through Rule 1),
+  `GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps`, `GoldBull.NetTiller.Protocol.RestConf.DTFx` (shared by
+  `...DTFx.Abstractions`) and `GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities`: the layers of the RESTCONF pack, equal
+  to their project names with `.Abstractions` dropped (no override)
 - `GoldBull.NetTiller.Drivers`, `GoldBull.NetTiller.Drivers.<Vendor>`: the umbrella and each vendor driver project; the
   namespace is derived from the project name (no override)
 - `GoldBull.NetTiller.Testing.Contracts`, `GoldBull.NetTiller.Profiles.Port`: a sub-folder of a package adds a segment,
@@ -256,7 +261,7 @@ machinery to the engine.
 
 Inside the `nettiller` product a related rule governs protocol packages: `NetTiller.Protocol.<X>.Workflow.Steps` and
 `NetTiller.Protocol.<X>.DTFx.Activities` may reference `NetTiller.Protocol.<X>`, and no other protocol package
-(`NetTillerStandaloneRuleTests`).
+(`NetTillerStandaloneRuleTests`). Today `NetTiller.Protocol.RestConf` is the one protocol package with such layers.
 
 ### The Two Engines Stay Apart
 
@@ -280,7 +285,7 @@ choose between the engines.
 - `SrcProjects_ShouldNotDependOnSamples`: nothing under `src/` references `samples/`.
 
 The standalone NetTiller rules keep the stack out of the library: in `NetTillerStandaloneRuleTests`, the closure of
-`NetTiller.Core`, the profiles package `NetTiller.Profiles`, the template package (with the foundation `TextExtract` engine behind it) and the two protocol packages
+`NetTiller.Core`, the profiles package `NetTiller.Profiles`, the template package (with the foundation `TextExtract` engine behind it) and the three protocol packages
 holds no DTFx project and declares no package whose id names `DurableTask`, `LLL.` or `GoldBull.DTFx`, and under `src/`
 a protocol package `NetTiller.Protocol.<X>` may be referenced only by the `Apps.*` roots and by its own
 `NetTiller.Protocol.<X>.Workflow.Steps` and `NetTiller.Protocol.<X>.DTFx.Activities`.
@@ -316,8 +321,8 @@ the outer project, in `src/` and in `test/`.
 
 ### Package-Weight Budget
 
-- `Workflow.Abstractions`, `TextExtract` and `NetTiller.Protocol.Telnet` declare **zero** `PackageReference`:
-  all three must stay trivially embeddable regardless of a consumer's own package graph.
+- `Workflow.Abstractions`, `TextExtract`, `NetTiller.Protocol.Telnet` and `NetTiller.Protocol.RestConf` declare **zero**
+  `PackageReference`: all four must stay trivially embeddable regardless of a consumer's own package graph.
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules
   and shells share it, on the server and in the browser (`UiLayeringRuleTests`).
 - Each `OpsRotaPlus.Notifications.<Vendor>` reaches **at most one** distinguishing vendor SDK package (a vendor
@@ -340,6 +345,7 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Core` | no NetTiller project | exactly four: `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
 | `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; no other NetTiller project declares it |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
+| `NetTiller.Protocol.RestConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true`, so the trim and AOT analyzers run over it |
 | `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory` | `NetTiller.Core` only | none |
 | `NetTiller.Leasing.PostgreSQL` | `NetTiller.Core` and the foundation `PostgreSQL` project | none |
 | `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}` | `NetTiller.Core` only, so no other governance project | none |
@@ -375,14 +381,34 @@ the outer project, in `src/` and in `test/`.
   step and activity layers of its own pack. `NetTiller.Workflow.Steps` and `NetTiller.DTFx.Activities` reference no
   protocol package, and no step or activity layer reaches one other than its own pack's, because the host selects the
   session protocol (`NetTillerStandaloneRuleTests`, `EngineSeamRuleTests`).
+- The layers of the RESTCONF pack keep to a seam that `NetTillerStandaloneRuleTests` pins project by project:
+  `NetTiller.Protocol.RestConf.Workflow.Abstractions` references `NetTiller.Workflow.Abstractions` and may reference
+  `Workflow`, nothing else; `NetTiller.Protocol.RestConf.Workflow.Steps` references exactly its own Abstractions,
+  `NetTiller.Protocol.RestConf`, `NetTiller.Workflow.Steps`, `NetTiller.Workflow.Abstractions`, `NetTiller.Core` and
+  `Workflow`. On the Durable Task side `NetTiller.Protocol.RestConf.DTFx.Abstractions` references `DTFx.Core` and may
+  reference `NetTiller.DTFx.Abstractions`, nothing else; `NetTiller.Protocol.RestConf.DTFx.Activities` references exactly
+  its own Abstractions, `NetTiller.Protocol.RestConf`, `NetTiller.DTFx.Activities`, `NetTiller.DTFx.Abstractions`,
+  `NetTiller.Core` and `DTFx.Core`. No layer of the pack reaches a project of the other engine (a `DTFx` segment for the
+  workflow layers, a `Workflow` segment for the Durable Task layers) or another protocol package, and the two Abstractions
+  projects reach neither `NetTiller.Core` nor `NetTiller.Protocol.RestConf`. The step and activity layers of a pack record
+  their features under the owner of the pack core, which is `NetTiller.Protocol.RestConf` here (`FeatureOwnerRuleTests`).
+- A protocol package that is not a session transport (SSH and Telnet are the session transports, RESTCONF is the first
+  endpoint protocol) obeys three more rules. It exposes a public `Use...Protocol` verb that reaches
+  `AddEndpointProtocol` with the owner constant of the package (`EndpointRegistrationRuleTests`). Its log event ids lie in
+  one block of its own inside 7000 to 7399, with no id shared between two blocks; RESTCONF holds 7200 to 7299
+  (`ProtocolLogRangeRuleTests`). It names a type that can put bytes on the wire (`HttpClient`, `HttpClientHandler`,
+  `HttpMessageInvoker`, `HttpWebRequest`, `WebRequest`, `IHttpClientFactory`, `Socket`, `TcpClient`, `UdpClient`,
+  `NetworkStream`, `SslStream`, `QuicConnection`, `QuicStream`, `ClientWebSocket`) only inside a class whose name ends in
+  `Exchange`, `Connection` or `Connector`, and it names `IDeviceOperationRunner` and calls `RunAsync`, so a typed operation
+  passes the governance of the runner (`GovernedOperationRuleTests`).
 - `NetTiller.Core` declares **no** SSH.NET reference, directly or through any project it reaches: the SSH library is
   declared by `NetTiller.Protocol.Ssh` alone. `NetTiller.Protocol.Telnet` declares **no** `PackageReference` and does not
   reach the SSH package, so a Telnet-only deployment carries no SSH code (`NetTillerStandaloneRuleTests`).
-- A transport package (`NetTiller.Protocol.*`) references only `NetTiller.Core`, and no standalone NetTiller project reaches a
-  transport package other than itself: the dependency between a protocol package and the core points one way, and the protocol packages do not
+- A protocol package (`NetTiller.Protocol.*`) references only `NetTiller.Core`, and no standalone NetTiller project reaches a
+  protocol package other than itself: the dependency between a protocol package and the core points one way, and the protocol packages do not
   depend on one another (`NetTillerStandaloneRuleTests`).
 - The shared test library `NetTiller.TestKit` references only `NetTiller.Core`, `NetTiller.Drivers`, `NetTiller.Testing`, the
-  two transport packages and `ContainerLab.Testing`, and declares no test-host package (`xunit.v3.mtp-v2`,
+  SSH and Telnet packages (not the RESTCONF package) and `ContainerLab.Testing`, and declares no test-host package (`xunit.v3.mtp-v2`,
   `Microsoft.Testing.*`), so a test project that uses it, the standalone integration project included, cannot reach the
   workflow engine, the DTFx product or ASP.NET Core through it (`NetTillerStandaloneRuleTests`).
 - The SSH server library `FxSsh` is a test dependency only: it is pinned in the test dependencies of
@@ -414,23 +440,26 @@ sources, build files, test and sample projects or the CI workflow:
 | `UiLibraryRuleTests` | No package pin, project, source, style or script file names the UI component library that was removed. |
 | `UiLayeringRuleTests` | The [Blazor UI layering](#blazor-ui-layering) rules and the dependency-free `Ui.Abstractions`. |
 | `UiThemingRuleTests` | The [theming contract](../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit): `Ui`, `Workflow.Ui` and `Workflow.Ui.Approvals` take every colour and font from the theme. No file is exempt; one exempted by name must exist and need it. |
-| `NetTillerStandaloneRuleTests` | The standalone NetTiller projects, derived from the project files (every project under `src/nettiller` outside the `Workflow` and `DTFx` layers, 26 today), never reach the workflow engine, a Durable Task project or package, ASP.NET Core or a concrete host, and the foundation engine `TextExtract` declares no package. A project's folder and name agree on its engine layer; among the `NetTiller.Drivers*` projects the list holds exactly the umbrella and the eleven vendors. The package, protocol, body, sample and test-library budgets above. The standalone integration project references only `ContainerLab`, `NetTiller.Core`, the four governance projects, `NetTiller.Resilience`, `NetTiller.Templates.TextExtract` and `NetTiller.TestKit`; `NetTiller.Acme.Tests` only `NetTiller.Core` and `NetTiller.TestKit`; the test project of a protocol package only that package and `NetTiller.TestKit`. |
+| `NetTillerStandaloneRuleTests` | The standalone NetTiller projects, derived from the project files (every project under `src/nettiller` outside the `Workflow` and `DTFx` layers, 28 today), never reach the workflow engine, a Durable Task project or package, ASP.NET Core or a concrete host, and the foundation engine `TextExtract` declares no package. A project's folder and name agree on its engine layer; among the `NetTiller.Drivers*` projects the list holds exactly the umbrella and the eleven vendors. The package, protocol, body, sample and test-library budgets above, and the seam of the workflow and Durable Task layers of the RESTCONF pack. The standalone integration project references only `ContainerLab`, `NetTiller.Core`, the four governance projects, `NetTiller.Resilience`, `NetTiller.Templates.TextExtract` and `NetTiller.TestKit`; `NetTiller.Acme.Tests` only `NetTiller.Core` and `NetTiller.TestKit`; the test project of a protocol package only that package and `NetTiller.TestKit` (the RESTCONF one may also reference `NetTiller.Testing`). |
 | `VendorDriverRuleTests` | The shape of the vendor driver projects and of the umbrella described under [Package-Weight Budget](#package-weight-budget): references (also those added by build files), no packages, the one `InternalsVisibleTo` grant, the layout below `src/nettiller/Drivers`, the referrers of the umbrella, and that the drivers folder is a required root of the reflection and banned-API scans while a vendor project exists. |
 | `EngineSeamRuleTests` | The reference set of the step and activity layers of a pack (project-file references; foundation projects are not judged); no step or activity layer, the sample satellites included, reaches a protocol package other than its own pack's; the `InternalsVisibleTo` grants of `NetTiller.Workflow.Steps`, `NetTiller.DTFx.Activities` and `NetTiller.DTFx` equal a literal list of their test assemblies; and the exported surface of the two layers and of the core's contribution types is pinned, with no type of an `Internal` namespace in a public signature of the layers and no C# 14 extension block in a pinned assembly. |
 | `SatelliteBypassRuleTests` | The step and activity layers of packs, under `src/nettiller` and `samples/`, do not go around the facade of the built-in layer: they create no failure exception and no `DeviceTarget`, copy no `DeviceTarget` with `with`, pass every failure message through `runner.SafeMessage` and declare no member of that name. |
 | `ThirdPartyNoticeRuleTests` | The third-party notices stay consistent: the section headings of `THIRD-PARTY-NOTICES.md` are unique, every packaged section has exactly one target in `build/PackageThirdPartyNotices.targets` and every target extracts exactly one section, a repository-only section has no target, and no line of source, test, documentation, sample, script or build text claims to be ported, translated, derived, reimplemented, adapted, informed, inspired or based on one of five named third-party projects without a notice section for it; the notices file itself and the TextFSM template format name are exempt. A section that several packages ship is packed by one target gated on a family property: `EmbedsVendoredTemplates`, which `build/AfterMicrosoftNetSdkProps.props` sets to `true` from `Exists('$(MSBuildProjectDirectory)/templates/NTC_TEMPLATES_VERSION')` and from nothing else. The vendored template folders (nine) are listed once; each holds that version file (a tracked one elsewhere, or a listed folder without it, is a finding), gets a committed-reference exemption from the list, and is listed by the conformance test projects, which bake the list in one fixed form; every project that bakes it is named by the rule. Targets that match one package write and pack different files, and the `Oxidized` notice is shipped by `NetTiller.Drivers.Huawei` alone. |
-| `NetTillerAotSmokeRuleTests` | The native-AOT smoke host (`test/nettiller/Integration/AotSmoke`) references exactly `NetTiller.Core`, `NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`, `NetTiller.Resilience` and the four governance projects. All eleven vendor projects reach it through the umbrella alone, and its sources call no verb of a vendor project (the verbs are read from the public extension methods of the public static classes below a vendor folder). It reaches no workflow, Durable Task or template-parsing project and no workflow-engine or Durable Task package, and stays an executable (not a `.Tests` project, no xunit package) that is published native (`PublishAot`, `InvariantGlobalization`) with every trimming and AOT warning fatal (`IlcTreatWarningsAsErrors`) and listed one by one (`TrimmerSingleWarn=false`), next to its `expected-output.txt`. |
+| `NetTillerAotSmokeRuleTests` | The native-AOT smoke host (`test/nettiller/Integration/AotSmoke`) references exactly `NetTiller.Core`, `NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`, `NetTiller.Resilience` and the four governance projects. All eleven vendor projects reach it through the umbrella alone, and its sources call no verb of a vendor project (the verbs are read from the public extension methods of the public static classes below a vendor folder). It reaches no workflow, Durable Task or template-parsing project and no workflow-engine or Durable Task package, and stays an executable (not a `.Tests` project, no xunit package) that is published native (`PublishAot`, `InvariantGlobalization`) with every trimming and AOT warning fatal (`IlcTreatWarningsAsErrors`) and listed one by one (`TrimmerSingleWarn=false`), next to its `expected-output.txt`. |
 | `BannedApiScanTests` | The engine and driver folders of the core (`src/nettiller/Core/Engine`, `src/nettiller/Core/Drivers`), the driver projects (`src/nettiller/Drivers`, every vendor must have a scanned file), the four governance projects, `Profiles`, `Resilience`, `Testing` (except `Testing/Contracts`, whose scenarios time real implementations) and every `Workflow/Steps` and `DTFx/Activities` folder below `src/nettiller` never sleep and never read the system clock: no `Task.Delay`, `Thread.Sleep`, `DateTime`/`DateTimeOffset` `Now`/`UtcNow`/`Today`, `Environment.TickCount`, `Timer`, `PeriodicTimer` or `Stopwatch`. Waits go to the transport, time to the injected `TimeProvider`. |
 | `ReflectionScanTests` | `Core`, `Drivers` (every vendor must have a scanned file), the four governance projects, `Health`, `Leasing`, `Profiles`, `Protocol`, `Resilience` and `Testing` under `src/nettiller`, and `src/foundation/TextExtract`, use no reflection, so they stay trim- and native-AOT-clean: no `System.Reflection` (not even as a project-level using), `Activator.CreateInstance`, `ActivatorUtilities`, `Type.GetType`, `MakeGenericType`/`MakeGenericMethod`, `Assembly.Load*`, `AssemblyLoadContext`, `AppDomain`, `dynamic`, expression trees, `Reflection.Emit`, member lookup by name, `DynamicInvoke` or the manifest-resource calls (`GetManifestResourceStream`/`Names`/`Info`). Folders of engine-facing projects are skipped. The allow-list has one entry, `Core/Parsing/EmbeddedTemplateSource.cs`, the one reader of embedded templates; an entry needs a reason, names a scanned file that still uses the construct, and goes when the need goes. |
 | `FeatureVerbRuleTests` | The verbs of the NetTiller feature model: every public static extension method on a feature builder (`INetTillerBuilder` or a scope builder, found by derivation from `IFeatureBuilder`) starts with `Use`, `Add`, `Remove`, `Update` or `Configure`; `Configure<Area>` takes exactly one `Action` of a builder interface and returns its receiver; a verb on a scope returns the scope; `Use` records only exclusive seams and `Add`/`Remove` only keyed, multi or ordered ones; no two projects define one verb name on one receiver. Names that still break a rule are listed with the change that removes them, and a list entry no verb needs any more fails the rule. The methods of the collection builders (`IDriversBuilder`, `ITemplatesBuilder`) start with `Add`, `Remove` or `Update` and their properties are read-only. The verbs of the umbrella and vendor projects are read by the same scan. |
+| `EndpointRegistrationRuleTests` | Every endpoint protocol package (a protocol package that is not a session transport; `NetTiller.Protocol.Ssh` and `NetTiller.Protocol.Telnet` are the two session transports, listed by name) that has C# sources declares a public `Use...Protocol` extension verb that reaches `AddEndpointProtocol` with the owner constant of the package. The scan reads the sources from disk and checks that RESTCONF's verb was found, so the rule cannot pass for lack of input. |
+| `ProtocolLogRangeRuleTests` | Each endpoint protocol package keeps the event ids of its `[LoggerMessage]` and `[LocalizedLoggerMessage]` methods, and the bounds of a `LogEventRange` it declares, inside its own block of the allotment table in the test (RESTCONF: 7200 to 7299), and the blocks lie inside 7000 to 7399 and share no id. An id that cannot be read is a finding, not a skip. |
+| `GovernedOperationRuleTests` | The way to the wire of an endpoint protocol package stays behind the operation runner: the wire types are named only in classes ending in `Exchange`, `Connection` or `Connector`, and a package that names one also names `IDeviceOperationRunner` and calls `RunAsync`. The rule reads names, not calls that run; the endpoint contract suite checks that a refused operation sends nothing. |
 | `LibraryVerbRuleTests` | Every library of the nettiller product exposes at least one builder verb; `NetTiller.Core`, `NetTiller.ContainerLab` and the projects with a `Workflow` or `DTFx` name segment are exempt. |
-| `FeatureOwnerRuleTests` | Every owner constant of the nettiller product, which a verb records in the feature log, equals the name of the assembly that declares it. |
+| `FeatureOwnerRuleTests` | Every owner constant of the nettiller product, which a verb records in the feature log, equals the name of the assembly that declares it; in the step layer and the activity layer of a pack it equals the name of the core assembly of the pack (`NetTiller.Protocol.RestConf` for the RESTCONF layers), because the feature they register belongs to the pack. |
 | `TypeNamePrefixRuleTests` | No new public type of the nettiller product carries the product prefix in its name; the existing names are grandfathered as 42 (name, project folder) pairs, so the list can only shrink. |
 | `ClientConstructorRuleTests` | The constructor of `NetTillerClient` creates no service that it is given and no implementation of a contract that it takes. Seven recorded allowances (the connection guard chain, the connection resolver, the transcript-sink fallback, the operation pipeline, the session pool, its telemetry and the client's own telemetry filter) shrink as those creations move behind a seam. |
 | `DefaultGroupRuleTests` | Each default group of the core records itself in the feature catalog; the one group that registers a service and records nothing is allowed by name. |
 | `CorePortRuleTests` | `NetTiller.Core` holds no default protocol port: no literal 22 or 23 is assigned to, returned as or compared with a name ending in `Port`. |
 | `CorePurityRuleTests` | `NetTiller.Core` names no vendor and no protocol in a declared identifier or string literal. The two exceptions stay for good: the files of the built-in redaction rules (`Configuration/BuiltInRedactionRules.cs`, `Configuration/ConfigRedactor.cs`), each with a recorded number of hits. The folders of the core, its four package references and its one `InternalsVisibleTo` grant are recorded sets. Every entry may only shrink: a new hit, folder, package or grant fails, and so does an entry that no longer applies. |
-| `ReservedNameDriftTests` | Every first-party step, activity, workflow and orchestration name under `src/` starts with one of the eight first segments that the core name policy reserves, or is listed by kind and exact name among 22 grandfathered names (those under `Ssh` and `Sftp`, which the core cannot hold, and bare names that no pack leads). The test also compares the core's word table with its own copy. |
+| `ReservedNameDriftTests` | Every first-party step, activity, workflow and orchestration name under `src/` starts with one of the eight first segments that the core name policy reserves, or is listed by kind and exact name among 34 grandfathered names (those under `Ssh`, `Sftp` and `RestConf`, which the core cannot hold, and bare names that no pack leads). The test also compares the core's word table with its own copy. |
 | `ProductNameScanTests` | No third-party product or library name appears in the code, comments, strings, data or file names under `src/` and `test/` outside the recorded allow-list. |
 | `CoverageGateConfigurationTests` | `coverage-thresholds.json`, the coverage gate script and the CI workflow stay consistent with one another and with the source tree. |
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |

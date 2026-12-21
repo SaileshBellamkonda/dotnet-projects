@@ -10,16 +10,16 @@ public sealed partial class ConfigHashMatrixTests
 	#region Rows
 
 	/// <summary>
-	/// Verifies that the explicit list has exactly 40 device types, so that a name that leaves the list fails here instead of being skipped.
+	/// Verifies that the explicit list has exactly 41 device types, so that a name that leaves the list fails here instead of being skipped.
 	/// </summary>
 	[Fact]
-	public void PinnedDeviceTypes_AreForty()
+	public void PinnedDeviceTypes_AreFortyOne()
 	{
 		// Arrange & Act
 		int count = _pinnedDeviceTypes.Length;
 
 		// Assert
-		Assert.Equal(40, count);
+		Assert.Equal(41, count);
 	}
 
 	/// <summary>
@@ -39,16 +39,16 @@ public sealed partial class ConfigHashMatrixTests
 	}
 
 	/// <summary>
-	/// Verifies that the rows of the listed device types hold 520 hashes in all, so that the matrix cannot cover fewer hashes than it pins.
+	/// Verifies that the rows of the listed device types hold 533 hashes in all, so that the matrix cannot cover fewer hashes than it pins.
 	/// </summary>
 	[Fact]
-	public void PinnedRows_OfTheListedDeviceTypes_HoldFiveHundredTwentyHashes()
+	public void PinnedRows_OfTheListedDeviceTypes_HoldFiveHundredThirtyThreeHashes()
 	{
 		// Arrange & Act
 		int total = _pinnedDeviceTypes.Sum(static deviceType => ConfigHashMatrixData.Rows[deviceType].Length);
 
 		// Assert
-		Assert.Equal(520, total);
+		Assert.Equal(533, total);
 	}
 
 	/// <summary>
@@ -65,7 +65,7 @@ public sealed partial class ConfigHashMatrixTests
 	}
 
 	/// <summary>
-	/// Verifies that the corpus holds exactly 13 texts, so that a text that leaves the corpus fails here: the rows pin 13 hashes each, and a corpus of 12 would check 480 of the 520.
+	/// Verifies that the corpus holds exactly 13 texts, so that a text that leaves the corpus fails here: the rows pin 13 hashes each, and a corpus of 12 would check 492 of the 533.
 	/// </summary>
 	[Fact]
 	public void Corpus_HoldsThirteenTexts()
@@ -78,7 +78,7 @@ public sealed partial class ConfigHashMatrixTests
 	}
 
 	/// <summary>
-	/// Verifies that the two lists of device types (the built-in families and the family that applies every pattern) split the 40 device types of the matrix, and that the pinned rows say the same: the row of a device type of every
+	/// Verifies that the two lists of device types (the built-in families and the family that applies every pattern) split the 41 device types of the matrix, and that the pinned rows say the same: the row of a device type of every
 	/// family is the row of the device type null, and the row of a device type of a built-in family is not, so that a name that moves between the lists fails here.
 	/// </summary>
 	[Fact]
@@ -92,13 +92,13 @@ public sealed partial class ConfigHashMatrixTests
 		string[] sameAsNull = [.. _pinnedDeviceTypes.Where(deviceType => ConfigHashMatrixData.Rows[deviceType].SequenceEqual(nullRow, StringComparer.Ordinal)).Order(StringComparer.Ordinal)];
 
 		// Assert
-		Assert.Equal(40, listed.Length);
+		Assert.Equal(41, listed.Length);
 		Assert.Equal([.. _pinnedDeviceTypes.Order(StringComparer.Ordinal)], listed);
 		Assert.Equal([.. _everyFamilyDeviceTypes.Order(StringComparer.Ordinal)], sameAsNull);
 	}
 
 	/// <summary>
-	/// Verifies that the device types of the registry of the default drivers are the 24 fixed names, so that a driver that appears in the registry, or one that disappears from it, fails here.
+	/// Verifies that the device types of the registry of the default drivers are the 25 fixed names, so that a driver that appears in the registry, or one that disappears from it, fails here.
 	/// </summary>
 	[Fact]
 	public void RegistryDeviceTypes_OfTheDefaultDrivers_AreThePinnedNames()

@@ -36,6 +36,7 @@ client so you can watch them run. It is the workflow-engine counterpart of
 | File | Shows |
 |---|---|
 | `Program.cs` | storage, the two credential domains (one `AddNetTillerSteps` call each, options bound and validated, and one `UseSshProtocol` call each for the SSH transport), the drivers (`AddDefaultDrivers`) and template packs (`AddDefaultTemplates`), the `linux` running-configuration command, `GracefulStopTimeout` set above `StepTimeout`, the driver |
+| `RestConf` switch in `Program.cs` | `Sample:RestConf:Enabled` (off) adds `UseRestConfProtocol("NetTiller:RestConf")` and `AddNetTillerRestConfSteps()`; see the section below |
 | `appsettings.json` | placeholders only (`CHANGE_ME…`); options for both domains under `NetTiller` and `NetTiller:Lab`, their SSH options (host key pins) under `NetTiller:Ssh` and `NetTiller:Lab:Ssh`; the `WorkflowWorker` section (`BaseAddress`, `HubName`, `ApiKey`) |
 | `inventory.json` | the static inventory: names, hosts, device types, `ServiceKey`, site, role, tags (documentation addresses `192.0.2.x`) |
 | `Scenarios.cs` | the workflow inputs (O2, O3, O4, O6) for the `linux` driver |
@@ -87,6 +88,30 @@ step timed out" (`NetTillerStepExecutor` keeps its own `StepTimeout`-based deadl
 the worker's `GracefulStopTimeout` must stay above every domain's `StepTimeout`, otherwise a graceful shutdown could
 cancel a step's engine token before its own timeout ever fires. This sample sets it to three minutes against a
 two-minute `StepTimeout`.
+
+### RESTCONF steps (off by default)
+
+With `Sample:RestConf:Enabled` unset or `false` (the same key as in `samples/Web/NetTiller`), `Program.cs` registers nothing of RESTCONF.
+Set it to `true` and the default credential domain also selects RESTCONF, with its options in `NetTiller:RestConf`, and the worker
+registers the RESTCONF steps with `AddNetTillerRestConfSteps()`, which adds the `RestConf` steps pack. The `lab` domain has none.
+
+```bash
+dotnet run --project samples/Web/NetTillerWorker -- \
+  --Sample:RestConf:Enabled=true \
+  --NetTiller:RestConf:Tls:ServerCertificatePins:0=<pin>
+```
+
+- **The pin** is the SHA-256 of the subject public key info of the certificate of the device, in base64 (how to compute it is in the
+  RESTCONF chapter of the guide). `appsettings.json` holds the placeholder `CHANGE_ME_PIN`, which is not a pin: the host refuses to start with
+  RESTCONF on until it is replaced.
+- **The device type.** A device that has no command line is reached with the device type `endpoint_only`, which the request of a step names;
+  the `linux` of the domain stays the default for the SSH steps.
+- **No write is gated.** The sample registers no command policy, approval hook or session write gate for RESTCONF, so the write steps of a workflow
+  write whatever their request says once the switch is on. Add a gate (`RestConfWriteGate` of `samples/Web/NetTiller` is an example) before
+  pointing a worker at a real device.
+- **No scenario** of this sample contacts a RESTCONF device, because it has none. The registration was checked by starting the host with the
+  switch off, with it on and the placeholder (refused with an options validation error naming `Tls.ServerCertificatePins`), and with it on and a
+  valid pin (starts). The steps themselves are described in the RESTCONF chapter of the guide.
 
 ## Configuration
 

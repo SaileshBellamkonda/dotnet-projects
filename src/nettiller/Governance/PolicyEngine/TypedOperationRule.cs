@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.Governance.PolicyEngine;
 /// name, so it matches no rule that has one of these conditions. The conditions are a type of their own so that a host which binds <see cref="PolicyRule"/> from configuration does not meet the experimental diagnostic.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The rules on typed operations are experimental and may change in a minor release.")]
 public sealed class TypedOperationRule : PolicyRule
 {
 	/// <summary>Gets the endpoint protocols of which the operation must use one.</summary>

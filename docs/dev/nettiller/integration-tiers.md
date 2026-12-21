@@ -414,27 +414,30 @@ DOCKER_HOST=unix:///nonexistent.sock dotnet test --project test/nettiller/Integr
 
 `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is a console program that wires the libraries the
 way an application does and drives them against a scripted Telnet device that the host itself serves on the loopback
-interface (no external process, no Docker). It references exactly eleven NetTiller projects: `NetTiller.Core`, the umbrella
-`NetTiller.Drivers`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`,
-`NetTiller.Resilience` and the four `NetTiller.Governance` projects. It reaches the vendor driver projects only through the
+interface (no external process, no Docker). It references exactly twelve NetTiller projects: `NetTiller.Core`, the umbrella
+`NetTiller.Drivers`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
+`NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four `NetTiller.Governance` projects. It reaches the vendor driver projects only through the
 umbrella verbs (`AddDefaultDrivers`, `AddDefaultTemplates`), and the experimental Huawei package,
 which no umbrella verb adds, through its own verbs, and registers the governance projects through their
 individual verbs (`AddPolicyEngine`, `AddHashChainedAudit` with a file destination, `AddCallbackApproval`,
 `AddDangerousCommandLists`).
 
-It has 17 steps: `drivers`, `options`, `commands`, `config`, `detect`, `text`, `parsers`, `structured`, `embedded`,
-`health`, `telemetry`, `features`, `seams`, `lease`, `files`, `transcripts` and `ssh`. They cover the code paths that are
-risky under trimming and ahead-of-time compilation: dependency injection of the client and the protocol verbs, options
+It has 18 steps: `drivers`, `options`, `commands`, `config`, `detect`, `text`, `parsers`, `structured`, `embedded`,
+`health`, `telemetry`, `features`, `seams`, `lease`, `files`, `restconf`, `transcripts` and `ssh`. They cover the code paths
+that are risky under trimming and ahead-of-time compilation: dependency injection of the client and the protocol verbs, options
 bound by the source-generated binder and validated by the source-generated validators, the driver registry, regular
 expressions, the transcript sink, health checks, the structured parser chain, the comparison and snapshot of structured
 documents, telemetry, JSON, the feature catalog, a verb of the host with its capability providers and state sources, the
-session lease and the pool probe path. The `drivers` step pins 24 device types (3 generic and 21 vendor: 10 over SSH
-only and 11 over SSH and Telnet; 14 reachable over Telnet) and reads a template and its catalog from each of the 12
+session lease and the pool probe path. The `drivers` step pins 22 device types (3 generic, `endpoint_only` and 18 vendor: 9
+over SSH only and 9 over SSH and Telnet; 12 reachable over Telnet) and reads a template and its catalog from each of the 12
 template packs. The `embedded` step reads two embedded resources of the host (`Resources/alpha.txt` and
 `Resources/bravo.txt`, logical names `smoke-resources/<file>`) through the embedded template source. The SSH package is
 exercised on its non-network paths and up to the start of the handshake; the carrier against a real `sshd` is not part of
-the host, and neither are the workflow engine, the Durable Task layer and the template package with the TextExtract
-engine behind it.
+the host. The `restconf` step uses a credential domain of its own and reads a resource in JSON and in XML, replaces it and
+reads one that is not there, over an in-memory HTTP handler that the host passes to the exchange of the package (the package
+grants its internals to the host for this). The client code runs native; the TLS and socket handler is compiled and analysed
+but not run, because the host opens no socket for it. The workflow engine, the Durable Task layer and the template
+package with the TextExtract engine behind it are not part of the host either.
 
 The program prints deterministic text only (no port, path, time, duration or identifier), and the same lines in every
 build mode: the lines of `expected-output.txt`, which change only when a step is changed on purpose. The `features`
@@ -464,3 +467,42 @@ diff --strip-trailing-cr test/nettiller/Integration/AotSmoke/expected-output.txt
 ```
 
 The findings about native AOT are in [section 15.8](../../guide/nettiller/15-known-limitations.md#158-native-aot-and-trimming).
+
+### The RESTCONF test tiers (`test/nettiller/Protocol/RestConf`)
+
+The RESTCONF package has no integration project. Its own test project, `NetTiller.Protocol.RestConf.Tests`, holds two tiers, and
+neither needs Docker, a lab or an external process. No test of the project carries a `Category` trait, so the whole project runs in
+the default `dotnet test` and in the CI leg `nettiller-restconf` ([the CI pipeline](../ci.md#ci-pipeline)).
+
+| Tier | Where | What stands in for the device | Network |
+|---|---|---|---|
+| Handler | `Loopback/` and the `RestConf*Tests` of the project | `RestConfLoopbackServer`, behind an `HttpMessageHandler` that the exchange of the package is given | None: no socket is opened. This is also how the endpoint contract runs: `RestConfEndpointContractTests` takes `RestConfContractHarness`, which builds the real runner and the client of the package over that handler ([contract suites](testing.md#contract-suites)). |
+| Kestrel | `Kestrel/` | `RestConfKestrelFixture`, a RESTCONF service on a real Kestrel listener | Loopback sockets on a free port, with TLS (a self-signed certificate that the fixture makes, a pinned certificate, a client certificate), plain HTTP and the limits on what a service sends. The fixture has tests of its own with a plain client (`RestConfKestrelFixtureTests`), so that what a later test sees is not the fixture's doing. |
+
+The doubles are described under [RESTCONF doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles). The Kestrel tier is
+the reason the test project references the ASP.NET Core shared framework; the architecture rules still hold the closure of the
+project free of any workflow or Durable Task project and package ([the standalone guarantee](architecture.md#the-standalone-guarantee-and-the-rule-that-enforces-it)).
+The workflow and Durable Task layers of the pack have no integration tier: `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` and
+`NetTiller.Protocol.RestConf.DTFx.Activities.Tests` run their steps and activities against a fake client and a fake device that
+keeps its data, in the process, with no socket. The native-AOT smoke host reads, replaces and misses a resource over an
+in-memory handler in its `restconf` step ([section 13.8](#138-the-native-aot-smoke-host)).
+
+**Smoke tests against a real server or device** are a project of their own, `NetTiller.Protocol.RestConf.Live.Tests`
+(`Live/`), which uses the public API over pinned TLS: probe, root and YANG library, a read, and a write that is planned as a
+dry run, sent, read and deleted, with the audit and the transcript checked for secrets. CI runs only its trait guards. No
+image is pulled; a class whose image is not in the local image store is skipped with the instructions.
+
+| Class | Target | Traits | Image (variable that replaces it) |
+|---|---|---|---|
+| `ClixonRestConfLiveTests` | The Clixon example server, one container that Testcontainers starts, with certificates made for the run | `Category=Docker`, `Lab=Clixon` | `clixon/hello`, by digest (`NETTILLER_IT_CLIXON_IMAGE`) |
+| `CeosRestConfLiveTests` | An Arista cEOS node that containerlab deploys | `Category=Docker`, `Category=ContainerLab`, `Lab=Gated` | `nt-it-ceos:local` (`NETTILLER_IT_CEOS_IMAGE`), as the [Gated router tier](../containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol) |
+
+```bash
+dotnet test --project test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj
+```
+
+The Clixon class has been run against the image; the cEOS class was written from the vendor documentation and has **not been
+run**. The Clixon server has only what the tests need on top of the example: a TLS socket, client-certificate authentication
+and the certificates of the run. As the example ships it, it closes a TLS connection that offers no ALPN, so the client names
+`http/1.1` there, and it answers the read of its capabilities with status 400 and the tag `unknown-element`, which the client
+takes for a server that announces none. Clixon does not implement YANG Patch, so that row skips.

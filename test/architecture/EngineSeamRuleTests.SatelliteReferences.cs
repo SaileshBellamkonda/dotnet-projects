@@ -169,6 +169,35 @@ public partial class EngineSeamRuleTests
 	}
 
 	/// <summary>
+	/// Positive and negative control for the layers of the RESTCONF pack: they may reference the RESTCONF package, which is the core of the pack, and an activity or a step layer that reaches another protocol package, the SSH
+	/// package here, is still flagged.
+	/// </summary>
+	[Fact]
+	public void SatelliteRule_ShouldAllowTheRestConfLayersTheirOwnProtocolPackageOnly()
+	{
+		// Arrange
+		ProjectReferenceGraph dirty = GraphOf(
+			Layer("NetTiller.Protocol.RestConf.DTFx.Activities", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh"),
+			Layer("NetTiller.Protocol.RestConf.Workflow.Steps", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.Ssh"));
+		ProjectReferenceGraph clean = GraphOf(
+			Layer("NetTiller.Protocol.RestConf.DTFx.Activities", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.RestConf.DTFx.Abstractions", "NetTiller.DTFx.Activities", "DTFx.Core"),
+			Layer("NetTiller.Protocol.RestConf.Workflow.Steps", "NetTiller.Protocol.RestConf", "NetTiller.Protocol.RestConf.Workflow.Abstractions", "NetTiller.Workflow.Steps", "Workflow"));
+
+		// Act
+		List<string> violations = EngineSeamRules.FindSatelliteReferenceViolations(dirty);
+		List<string> accepted = EngineSeamRules.FindSatelliteReferenceViolations(clean);
+
+		// Assert
+		Assert.Equal(
+			[
+				"NetTiller.Protocol.RestConf.DTFx.Activities references NetTiller.Protocol.Ssh",
+				"NetTiller.Protocol.RestConf.Workflow.Steps references NetTiller.Protocol.Ssh",
+			],
+			violations);
+		Assert.Empty(accepted);
+	}
+
+	/// <summary>
 	/// Verifies that no layer of a pack under <c>src/nettiller</c> references more than its template allows, and that the façade projects that the rule leaves to the other rules exist and are not taken for satellites,
 	/// so that the rule does not pass because it recognizes nothing.
 	/// </summary>

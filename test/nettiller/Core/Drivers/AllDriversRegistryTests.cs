@@ -7,7 +7,7 @@ namespace GoldBull.NetTiller.Core;
 
 /// <summary>
 /// Tests the registry of every driver that the test kit hands to the tests (<see cref="AllDrivers.Registry"/>) and the registration of a test host that starts from the same drivers
-/// (<see cref="TestRegistries.AddNetTillerWithDefaultDrivers"/>): both hold the 24 base keys, which this class writes down as a literal and never reads from a registry.
+/// (<see cref="TestRegistries.AddNetTillerWithDefaultDrivers"/>): both hold the 25 base keys, which this class writes down as a literal and never reads from a registry.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class AllDriversRegistryTests
@@ -24,6 +24,7 @@ public sealed class AllDriversRegistryTests
 		("cisco_nxos", true),
 		("cisco_xe", true),
 		("cisco_xr", true),
+		("endpoint_only", false),
 		("fortinet", false),
 		("frr", false),
 		("generic", true),
@@ -42,7 +43,7 @@ public sealed class AllDriversRegistryTests
 		("vyos", false),
 	];
 
-	/// <summary>Gets the 24 base keys, one row per key.</summary>
+	/// <summary>Gets the 25 base keys, one row per key.</summary>
 	/// <value>The key, and whether the platform it names accepts a login dialog in the session, as they are written down in this class.</value>
 	public static TheoryData<string, bool> Keys
 	{
@@ -59,10 +60,10 @@ public sealed class AllDriversRegistryTests
 	}
 
 	/// <summary>
-	/// Verifies that the registry of every driver holds exactly the 24 base keys, in ordinal order.
+	/// Verifies that the registry of every driver holds exactly the 25 base keys, in ordinal order.
 	/// </summary>
 	[Fact]
-	public void AllDriversRegistry_HoldsExactlyTheTwentyFourBaseKeys()
+	public void AllDriversRegistry_HoldsExactlyTheTwentyFiveBaseKeys()
 	{
 		// Arrange
 		string[] expected = [.. _registeredKeys.Select(static entry => entry.Key).Order(StringComparer.Ordinal)];
@@ -71,16 +72,16 @@ public sealed class AllDriversRegistryTests
 		IReadOnlyList<string> keys = AllDrivers.Registry.DeviceTypes;
 
 		// Assert
-		Assert.Equal(24, keys.Count);
+		Assert.Equal(25, keys.Count);
 		Assert.Equal(expected, keys);
 	}
 
 	/// <summary>
-	/// Verifies that the registry that <see cref="TestRegistries.Build"/> returns for an empty callback holds exactly the 24 base keys, in ordinal order: the helper adds the default drivers of the umbrella itself, so a registry that a test builds from it
+	/// Verifies that the registry that <see cref="TestRegistries.Build"/> returns for an empty callback holds exactly the 25 base keys, in ordinal order: the helper adds the default drivers of the umbrella itself, so a registry that a test builds from it
 	/// holds the driver of every vendor package, and a helper that stopped adding them would hand out 23 keys.
 	/// </summary>
 	[Fact]
-	public void TestRegistriesBuild_WithAnEmptyCallback_HoldsExactlyTheTwentyFourBaseKeys()
+	public void TestRegistriesBuild_WithAnEmptyCallback_HoldsExactlyTheTwentyFiveBaseKeys()
 	{
 		// Arrange
 		string[] expected = [.. _registeredKeys.Select(static entry => entry.Key).Order(StringComparer.Ordinal)];
@@ -89,7 +90,7 @@ public sealed class AllDriversRegistryTests
 		IReadOnlyList<string> keys = TestRegistries.Build(static _ => { }).DeviceTypes;
 
 		// Assert
-		Assert.Equal(24, keys.Count);
+		Assert.Equal(25, keys.Count);
 		Assert.Equal(expected, keys);
 	}
 
@@ -111,7 +112,8 @@ public sealed class AllDriversRegistryTests
 
 		// Assert
 		Assert.True(found);
-		Assert.Contains(TransportLoginStyle.TransportAuthenticated, platform!.AcceptedLogins);
+		// The platform of a device without a shell takes no session protocol.
+		Assert.Equal(key != "endpoint_only", platform!.AcceptedLogins.Contains(TransportLoginStyle.TransportAuthenticated));
 		Assert.Equal(acceptsDialog, platform.AcceptedLogins.Contains(TransportLoginStyle.InBandDialog));
 	}
 
@@ -132,10 +134,10 @@ public sealed class AllDriversRegistryTests
 	}
 
 	/// <summary>
-	/// Verifies that a host registered with the default drivers resolves a registry that holds the 24 base keys.
+	/// Verifies that a host registered with the default drivers resolves a registry that holds the 25 base keys.
 	/// </summary>
 	[Fact]
-	public void AddNetTillerWithDefaultDrivers_ResolvesARegistryWithTheTwentyFourBaseKeys()
+	public void AddNetTillerWithDefaultDrivers_ResolvesARegistryWithTheTwentyFiveBaseKeys()
 	{
 		// Arrange
 		string[] expected = [.. _registeredKeys.Select(static entry => entry.Key).Order(StringComparer.Ordinal)];

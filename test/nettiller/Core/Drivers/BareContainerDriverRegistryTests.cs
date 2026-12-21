@@ -29,9 +29,9 @@ public sealed class BareContainerDriverRegistryTests
 
 		// Assert
 		Assert.NotSame(defaults, seeded);
-		Assert.Equal(3, seeded.DeviceTypes.Count);
+		Assert.Equal(4, seeded.DeviceTypes.Count);
 		Assert.Equal(defaults.DeviceTypes, seeded.DeviceTypes);
-		Assert.Equal(["generic", "generic_termserver", "terminal_server"], seeded.DeviceTypes);
+		Assert.Equal(["endpoint_only", "generic", "generic_termserver", "terminal_server"], seeded.DeviceTypes);
 		Assert.DoesNotContain("huawei", seeded.DeviceTypes);
 		Assert.DoesNotContain("huawei_vrp", seeded.DeviceTypes);
 		Assert.DoesNotContain("huawei_vrpv8", seeded.DeviceTypes);

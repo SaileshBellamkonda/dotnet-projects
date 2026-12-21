@@ -9,7 +9,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// What one operation of a protocol is, stated before it runs: its name, what it does to the device, what it writes and how much.
 /// </summary>
 /// <remarks>The members are not checked when they are set. The runner refuses a spec that breaks a rule before it connects.</remarks>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record DeviceOperationSpec
 {
 	private const int MAX_INTENTS = 64;

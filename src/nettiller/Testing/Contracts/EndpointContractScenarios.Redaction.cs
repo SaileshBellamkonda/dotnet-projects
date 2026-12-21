@@ -7,8 +7,6 @@ using System.Text;
 
 using GoldBull.NetTiller.Core.Operations;
 
-#pragma warning disable GBNP0003 // the scenarios drive the experimental operation runner and transcripts
-
 namespace GoldBull.NetTiller.Testing.Contracts;
 
 public static partial class EndpointContractScenarios

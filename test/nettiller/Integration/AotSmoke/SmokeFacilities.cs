@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0002 // The smoke host covers the experimental state-source seam, which a host adds by type.
-#pragma warning disable GBNP0003 // The smoke host covers the experimental endpoint protocol verbs.
 
 namespace GoldBull.NetTiller.Integration.AotSmoke;
 

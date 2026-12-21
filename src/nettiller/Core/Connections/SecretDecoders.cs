@@ -343,12 +343,10 @@ internal sealed class SecretDecoders
 		SecretMember.PrivilegedModeSecret => nameof(DeviceCredentials.PrivilegedModeSecret),
 		SecretMember.PrivateKey => nameof(DeviceCredentials.PrivateKey),
 		SecretMember.PrivateKeyPassphrase => nameof(DeviceCredentials.PrivateKeyPassphrase),
-#pragma warning disable GBNP0003 // the messages name the experimental members
 		SecretMember.Token => nameof(DeviceCredentials.Token),
 		SecretMember.ClientCertificatePem => nameof(DeviceCredentials.ClientCertificatePem),
 		SecretMember.ClientCertificateKeyPem => nameof(DeviceCredentials.ClientCertificateKeyPem),
 		_ => nameof(DeviceCredentials.Additional),
-#pragma warning restore GBNP0003
 	};
 
 	// The members that are PEM text have several lines and are longer.

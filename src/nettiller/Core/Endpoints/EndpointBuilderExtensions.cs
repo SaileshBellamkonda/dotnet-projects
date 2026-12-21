@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // The endpoint model is experimental; these are its verbs.
-
 namespace GoldBull.NetTiller.Core.Endpoints;
 
 /// <summary>The verbs that add, change and remove the endpoint protocols of a credential domain.</summary>
@@ -17,7 +15,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// A protocol package calls <see cref="AddEndpointProtocol"/> from its own <c>Use...Protocol</c> verb and registers its services itself: these verbs register nothing but the descriptor.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public static class EndpointBuilderExtensions
 {
 	// The key of a finding about a descriptor whose key breaks the grammar: the value itself is not repeated, and a finding needs a name.
@@ -65,6 +62,7 @@ public static class EndpointBuilderExtensions
 	/// <paramref name="update"/> reaches the caller and nothing is changed.
 	/// </para>
 	/// </remarks>
+	[Experimental("GBNP0003", Message = "Changing a registered endpoint protocol is experimental and may change in a minor release.")]
 	public static INetTillerBuilder UpdateEndpointProtocol(this INetTillerBuilder builder, string owner, string key, Action<EndpointProtocolOptions> update)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
@@ -103,6 +101,7 @@ public static class EndpointBuilderExtensions
 	/// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="key"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException"><paramref name="key"/> is not the key of a protocol; the message never repeats the value.</exception>
 	/// <remarks>The removal of a protocol that the domain does not have is information and changes nothing. The other domains keep their protocols.</remarks>
+	[Experimental("GBNP0003", Message = "Removing a registered endpoint protocol is experimental and may change in a minor release.")]
 	public static INetTillerBuilder RemoveEndpointProtocol(this INetTillerBuilder builder, string key)
 	{
 		ArgumentNullException.ThrowIfNull(builder);

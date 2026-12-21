@@ -1,0 +1,17 @@
+{
+  "path": "Path",
+  "body": "Body",
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "encoding": "Xml",
+  "datastore": "Datastore",
+  "ifMatch": "IfMatch",
+  "dryRun": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

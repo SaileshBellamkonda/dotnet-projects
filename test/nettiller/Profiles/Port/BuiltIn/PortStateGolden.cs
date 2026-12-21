@@ -45,7 +45,7 @@ internal static class PortStateGolden
 
 	/// <summary>Gets the device type keys that must have no profile: the generic platform and its terminal-server aliases, and the wireless controller that shares the descriptor of Cisco IOS.</summary>
 	/// <value>The keys.</value>
-	internal static IReadOnlyList<string> KeysWithoutProfile { get; } = ["generic", "generic_termserver", "terminal_server", "cisco_ioswlc"];
+	internal static IReadOnlyList<string> KeysWithoutProfile { get; } = ["generic", "generic_termserver", "terminal_server", "cisco_ioswlc", "endpoint_only"];
 
 	/// <summary>Gets the blocks of the file, each under its first line (<c>profile</c> or <c>no-profile</c>, a tab and the key).</summary>
 	/// <value>The lines of each block, the first line included, without comments and blank lines.</value>

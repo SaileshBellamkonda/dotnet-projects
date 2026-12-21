@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>RESTCONF protocol package for NetTiller: typed access to the YANG-modelled data of a network device over HTTPS, as RFC 8040 defines it.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.Tests$(AssemblyNameSuffix)" />
+		<!-- The native-AOT smoke host replaces the HTTP handler of the exchange with an in-memory one, so that no socket is needed. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.AotSmoke$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Protocol.RestConf" />
+	</ItemGroup>
+</Project>

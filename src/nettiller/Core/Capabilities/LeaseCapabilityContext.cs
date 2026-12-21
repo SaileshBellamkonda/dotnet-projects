@@ -27,7 +27,7 @@ internal sealed class LeaseCapabilityContext(LeaseCapabilities owner, Type[] cha
 	/// <inheritdoc/>
 	public override IDeviceTransport DeviceTransport => owner.Transport;
 
-#pragma warning disable GBNP0003 // the experimental members of the context
+#pragma warning disable GBNP0003 // the resolved endpoint of the context is experimental
 	public override ResolvedEndpoint? Endpoint => owner.Endpoint;
 
 	public override ILogger Logger => owner.Logger;

@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental endpoint model
+#pragma warning disable GBNP0003 // the tests change a registered protocol and name the lease groups, both experimental
 
 using System.Reflection;
 
@@ -288,18 +288,5 @@ public sealed class EndpointRegistrationTests
 
 		Assert.Equal(plain.GetRequiredService<FeatureCatalog>().Effective.Count + 1, provider.GetRequiredService<FeatureCatalog>().Effective.Count);
 		Assert.True(provider.GetRequiredService<FeatureCatalog>().Has(FeatureSeams.MANAGEMENT_CAPABILITY, "echo"));
-	}
-
-	/// <summary>Verifies that the public types of the registration carry the experimental mark of the endpoint model.</summary>
-	/// <param name="type">The type.</param>
-	[Theory]
-	[InlineData(typeof(EndpointBuilderExtensions))]
-	[InlineData(typeof(IDeviceEndpointRegistry))]
-	[InlineData(typeof(EndpointProtocolOptions))]
-	public void Types_AreMarkedExperimental(Type type)
-	{
-		ArgumentNullException.ThrowIfNull(type);
-
-		Assert.Equal("GBNP0003", type.GetCustomAttribute<ExperimentalAttribute>()?.DiagnosticId);
 	}
 }

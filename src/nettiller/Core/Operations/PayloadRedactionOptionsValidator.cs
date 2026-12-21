@@ -5,7 +5,6 @@
 
 namespace GoldBull.NetTiller.Core.Operations;
 
-#pragma warning disable GBNP0003 // the validator of the experimental redaction options
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by the dependency injection container as an IValidateOptions<PayloadRedactionOptions>.")]
 internal sealed class PayloadRedactionOptionsValidator : IValidateOptions<PayloadRedactionOptions>
 {
@@ -36,4 +35,3 @@ internal sealed class PayloadRedactionOptionsValidator : IValidateOptions<Payloa
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 }
-#pragma warning restore GBNP0003

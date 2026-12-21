@@ -64,5 +64,7 @@
   href: 17-design-guarantees.md
 - name: 18. Satellite authoring
   href: 18-satellite-authoring.md
+- name: 19. RESTCONF
+  href: 19-restconf.md
 - name: Durable Task
   href: durable-task/toc.yml

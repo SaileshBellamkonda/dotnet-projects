@@ -32,7 +32,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// No entity is expanded and nothing outside the payload is read. The first withheld payload of each protocol in the process is logged as a warning.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "Payload redaction is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed partial class NameBasedPayloadRedactor : IPayloadRedactor
 {
 	private const int MAX_INPUT_CHARS = 1024 * 1024;

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the endpoint model is experimental
-
 namespace GoldBull.NetTiller.TestKit.Contracts;
 
 /// <content>The scenarios about what the guard is asked and how it answers: the first attempt for a device, and the attempts of the connect retry.</content>

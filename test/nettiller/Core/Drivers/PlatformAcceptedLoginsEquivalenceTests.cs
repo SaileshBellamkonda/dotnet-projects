@@ -29,6 +29,7 @@ public sealed class PlatformAcceptedLoginsEquivalenceTests
 		["cisco_nxos"] = _authenticatedAndDialog,
 		["cisco_xe"] = _authenticatedAndDialog,
 		["cisco_xr"] = _authenticatedAndDialog,
+		["endpoint_only"] = [],
 		["fortinet"] = _authenticatedOnly,
 		["frr"] = _authenticatedOnly,
 		["generic"] = _authenticatedAndDialog,
@@ -63,7 +64,7 @@ public sealed class PlatformAcceptedLoginsEquivalenceTests
 		string[] tabled = [.. _expected.Keys.Order(StringComparer.Ordinal)];
 
 		// Assert
-		Assert.Equal(24, registered.Length);
+		Assert.Equal(25, registered.Length);
 		Assert.Equal(registered, tabled);
 	}
 
@@ -86,7 +87,7 @@ public sealed class PlatformAcceptedLoginsEquivalenceTests
 	}
 
 	/// <summary>
-	/// Verifies the size of the matrix in login styles: all 24 device types accept the style of a transport that authenticates while it connects, and 14 accept the dialog in the session as well.
+	/// Verifies the size of the matrix in login styles: 24 of the 25 device types, all but the one without a shell, accept the style of a transport that authenticates while it connects, and 14 accept the dialog in the session as well.
 	/// </summary>
 	[Fact]
 	public void Registry_AcceptsTheAuthenticatedStyleOnTwentyFourDeviceTypes_AndTheDialogOnFourteen()
@@ -100,7 +101,7 @@ public sealed class PlatformAcceptedLoginsEquivalenceTests
 		int dialog = platforms.Count(static platform => platform.AcceptedLogins.Contains(TransportLoginStyle.InBandDialog));
 
 		// Assert
-		Assert.Equal(24, platforms.Length);
+		Assert.Equal(25, platforms.Length);
 		Assert.Equal(24, authenticated);
 		Assert.Equal(14, dialog);
 	}

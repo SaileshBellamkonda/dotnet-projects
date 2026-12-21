@@ -54,7 +54,6 @@ internal static class CredentialFingerprints
 		using IncrementalHash hash = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, _key);
 		PoolKey.AppendCommandLine(hash, credentials.Username?.Trim(), credentials.Password, credentials.PrivilegedModeSecret, credentials.PrivateKey, privateKeyPath, credentials.PrivateKeyPassphrase);
 
-#pragma warning disable GBNP0003 // the experimental members of the endpoint credentials
 		if (credentials.Token is not null || credentials.ClientCertificatePem is not null || credentials.ClientCertificateKeyPem is not null || credentials.Additional is not null)
 		{
 			PoolKey.Append(hash, ENDPOINT_SECTION);
@@ -67,7 +66,6 @@ internal static class CredentialFingerprints
 				PoolKey.Append(hash, entry.Value);
 			}
 		}
-#pragma warning restore GBNP0003
 
 		return Convert.ToBase64String(hash.GetHashAndReset());
 	}

@@ -16,6 +16,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\nettiller\Drivers\NetTiller.Drivers.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\RestConf\DTFx\Activities\NetTiller.Protocol.RestConf.DTFx.Activities.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\DTFx\NetTiller.DTFx.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />

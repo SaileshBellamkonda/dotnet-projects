@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0002 // The tests cover the experimental state-source seam.
-#pragma warning disable GBNP0003 // The tests cover the experimental endpoint protocol verbs.
 
 using System.Reflection;
 using static GoldBull.NetTiller.Acme.AcmeSeamParts;

@@ -1,0 +1,10 @@
+{
+  "statusCode": 11,
+  "found": true,
+  "body": "Body",
+  "encoding": "Xml",
+  "eTag": "ETag",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

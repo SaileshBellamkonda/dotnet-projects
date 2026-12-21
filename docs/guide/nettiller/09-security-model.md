@@ -96,27 +96,36 @@
   is never masked and one of three to seven characters inside a longer word is not recognised there, so the refusal to
   write a text in which a secret survives fires only for a secret it recognises.
 
-- **Credentials of endpoints.** 🧪 The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
-  `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials` (experimental,
-  `GBNP0003`). `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
+- **RESTCONF is HTTPS only.** `NetTiller.Protocol.RestConf` has no clear-text mode and speaks TLS 1.2 and 1.3 only. Trust
+  is `System` by default, so a server that no trusted root vouches for, a self-signed one included, fails closed with
+  `DeviceHostKeyException`; `PinnedOnly` and `SystemAndPinned` pin the SHA-256 of the subject public key info.
+  `AllowUntrustedServerCertificate` is for labs, is refused with the pinned modes, and logs warning 7202 on every
+  connection. The client follows no redirect (a credential never reaches another address; warning 7208), uses no
+  proxy unless `UseProxy` is set, and keeps no cookie. The credential is a client certificate, a bearer token or a
+  user name with a password; one that is missing or cannot be sent fails before the device is connected, with a fixed
+  message. The key of a client certificate stays in memory. Details: [section 19.3](19-restconf.md#193-tls-trust-modes-and-pins)
+  and [section 19.4](19-restconf.md#194-authentication).
+- **Credentials of endpoints.** The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
+  `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials`. `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
   [secret reference](01-standalone-use.md#secret-references). Every member, `Additional` included, is part of the
   credential fingerprint, so a pooled connection is never handed to a caller with other credentials. `ToString` shows
   none of them. The secrets of the domain and of the call are masked in the failure text and the recorded payloads of
   typed operations. A token that a connect delegate obtains by itself, for example from a login request, is not known to
   Core and is not masked. A request whose credentials hold a kind of secret that the descriptor does not list in
   `AcceptedSecrets` is refused.
-- **Lockout across protocols.** 🧪 The lockout guard counts the refusals of a credential by a device together for the
+- **Lockout across protocols.** The lockout guard counts the refusals of a credential by a device together for the
   command line and every endpoint protocol, so a second protocol gives a wrong password no extra tries. A refused
   authorization (`DeviceAuthorizationException`, kind `AuthorizationDenied`) never counts toward a lockout: the device
   accepted the login ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)).
-- **Payload redaction of typed operations.** 🧪 A transcript records the body of a message only when the descriptor of
+- **Payload redaction of typed operations.** A transcript records the body of a message only when the descriptor of
   the protocol sets `PayloadRedaction`; otherwise it records the envelope and the length of the body. The body passes a
   redactor before it is written: the first registered `IPayloadRedactor` that handles the protocol, else
   `NameBasedPayloadRedactor`, which masks the values under the names in
   [`RedactedNames`](03-options.md#payload-redaction) and the registered secrets. Redaction by name is best effort. It does
   not find a secret in a field whose name is not listed, or inside free text, unless that secret is registered. While
   `RedactCommandOutput` is on, the runner refuses a protocol that does not set `PayloadRedaction`
-  (`DeviceUnsupportedException`). No protocol package ships yet.
+  (`DeviceUnsupportedException`). RESTCONF sets it and masks the values of the secret list keys of its payloads as well
+  ([section 19.11](19-restconf.md#1911-transcripts-redaction-and-replay)).
 - **Config secrets and command output.** A running configuration contains secrets. The client returns redacted text
   (`RedactConfigSecrets`, on by default) plus the hash of the normalized unredacted text; the `Config/Get` step returns
   the same (normalize, hash, redact, scrub, cap). Command output is **not** redacted by default:

@@ -297,7 +297,9 @@ such as half-closing a forwarded connection. A scenario that cannot run throws `
 
 🧪 A protocol package for the [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) proves that
 its operations are governed like command-line calls with `EndpointContractScenarios.All`
-(`GoldBull.NetTiller.Testing.Contracts`). No protocol package ships yet, and the harness is experimental (`GBNP0003`).
+(`GoldBull.NetTiller.Testing.Contracts`). The harness is experimental (`GBNP0003`). `NetTiller.Protocol.RestConf` runs
+the set in its own tests, with a harness that is written for its internal descriptor: the scenarios that cannot apply to it
+are skipped with their reason, and a test pins which they are.
 
 Run each scenario with your test framework and give it a fresh `IEndpointContractHarness`. The harness supplies the
 runners (the normal one, one that fails closed, one without an approval hook and one that redacts command output), the specs and work of a read, a write
@@ -320,7 +322,10 @@ dangerous).
 ### 13.18 Replaying typed messages
 
 🧪 `ReplayMessageTransport` answers the typed messages of an endpoint protocol from a transcript. It is experimental
-(`GBNP0003`), and no protocol package uses it yet.
+(`GBNP0003`). `NetTiller.Protocol.RestConf` records transcripts that it reads, and its own tests replay them to the same
+statuses, entity tags and bodies. That replay is a technique of the package's tests: its exchange is internal, so a host
+cannot serve a RESTCONF client from a recording, and a test of yours uses a stand-in HTTPS server behind the client
+([section 19.11](19-restconf.md#1911-transcripts-redaction-and-replay)).
 
 `RecordingMessageExchange` wraps the delegate that exchanges one message with the device and records each request and reply
 in the transcript of the operation; the protocol needs payload redaction, or the bodies are withheld and cannot be

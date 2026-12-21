@@ -8,7 +8,7 @@ namespace GoldBull.NetTiller.Testing;
 /// <summary>
 /// A scripted message device in memory, for a package or a test that wants an endpoint without a protocol server. A request is answered by the first rule that matches it.
 /// </summary>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "The endpoint test kit is experimental and may change in a minor release.")]
 public sealed class InMemoryEndpointDevice : LoopbackDeviceBase
 {
 	private readonly Lock _script = new();

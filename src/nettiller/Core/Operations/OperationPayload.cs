@@ -17,7 +17,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// </remarks>
 /// <param name="Format">The format of <paramref name="Content"/>.</param>
 /// <param name="Content">The text of the payload.</param>
-[Experimental("GBNP0003", Message = "Payload redaction is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record OperationPayload(PayloadFormat Format, string Content)
 {
 	/// <summary>

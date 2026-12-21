@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental endpoint model
+#pragma warning disable GBNP0003 // the tests name the experimental lease groups
 
 using System.Buffers.Text;
 using System.Security.Cryptography;

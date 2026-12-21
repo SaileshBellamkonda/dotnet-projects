@@ -10,7 +10,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <summary>
 /// What the connect step of a protocol learned about a server. Everything is bounded: a longer text is cut and further entries are dropped, and <see cref="Truncated"/> says so. It must hold no secret.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class DeviceEndpointInfo
 {
 	private const int MAX_TEXT_LENGTH = 512;

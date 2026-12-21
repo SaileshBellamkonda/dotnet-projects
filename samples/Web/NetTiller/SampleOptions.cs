@@ -28,6 +28,9 @@ internal sealed class SampleOptions
 
 	/// <summary>Gets the nightly backup loop settings.</summary>
 	public BackupOptions Backup { get; } = new();
+
+	/// <summary>Gets the RESTCONF settings; the protocol is not registered at all unless <see cref="RestConfSampleOptions.Enabled"/> is set.</summary>
+	public RestConfSampleOptions RestConf { get; } = new();
 }
 
 /// <summary>
@@ -58,6 +61,12 @@ internal sealed class InventoryDevice
 
 	/// <summary>Gets or sets whether the nightly backup loop includes this device.</summary>
 	public bool Backup { get; set; }
+
+	/// <summary>The attribute that holds the HTTPS port of the RESTCONF service of a device.</summary>
+	public const string RESTCONF_PORT_ATTRIBUTE = "endpoint.restconf.port";
+
+	/// <summary>Gets the free attributes of the device, such as <see cref="RESTCONF_PORT_ATTRIBUTE"/>.</summary>
+	public IDictionary<string, string> Attributes { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -76,4 +85,19 @@ internal sealed class BackupOptions
 
 	/// <summary>Gets or sets the folder that receives the redacted, normalized configurations.</summary>
 	public string Directory { get; set; } = "backups";
+}
+
+/// <summary>
+/// Settings of the RESTCONF endpoints. The trust, pins and authentication of the protocol itself are in <c>NetTiller:RestConf</c>.
+/// </summary>
+internal sealed class RestConfSampleOptions
+{
+	/// <summary>Gets or sets whether RESTCONF is registered and its endpoints are mapped. Off by default, so a fresh checkout registers nothing of it.</summary>
+	public bool Enabled { get; set; }
+
+	/// <summary>
+	/// Gets the beginnings of the write intents that the sample allows, each starting with <c>restconf </c> followed by the verb and the target,
+	/// for example <c>restconf put /data/example-module:settings/</c>. A write that matches none of them is refused, and so is every delete.
+	/// </summary>
+	public Collection<string> AllowedWritePrefixes { get; } = [];
 }

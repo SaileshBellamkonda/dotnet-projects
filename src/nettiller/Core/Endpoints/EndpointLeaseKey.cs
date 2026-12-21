@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0003 // the lease group names are experimental; NetTiller.Core composes keys with them
+
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;

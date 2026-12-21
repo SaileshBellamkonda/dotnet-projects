@@ -8,9 +8,9 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <summary>
 /// What a connect step is given. This is the only place where the credentials of an endpoint reach the package of its protocol; a capability provider never sees them.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed class DeviceEndpointConnectContext
 {
+#pragma warning disable GBNP0003, GBNP0005 // the constructor fills the parts that are still experimental
 	internal DeviceEndpointConnectContext(ResolvedEndpoint endpoint, DeviceCredentials credentials, IDeviceChannelProvider? channels, TimeSpan connectionTimeout, TimeProvider timeProvider, ILogger logger)
 	{
 		ArgumentNullException.ThrowIfNull(endpoint);
@@ -20,15 +20,15 @@ public sealed class DeviceEndpointConnectContext
 
 		Endpoint = endpoint;
 		Credentials = credentials;
-#pragma warning disable GBNP0005 // the neutral channel contract
 		Channels = channels;
-#pragma warning restore GBNP0005
 		ConnectionTimeout = connectionTimeout;
 		TimeProvider = timeProvider;
 		Logger = logger;
 	}
+#pragma warning restore GBNP0003, GBNP0005
 
 	/// <summary>Gets the endpoint to connect to.</summary>
+	[Experimental("GBNP0003", Message = "The resolved endpoint is experimental and may change in a minor release.")]
 	public ResolvedEndpoint Endpoint { get; }
 
 	/// <summary>Gets the credentials, with every secret reference decoded. They are known to the masker.</summary>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.RestConf.Tests
+	Tests of the RESTCONF protocol package. The default tier needs no container and no external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- GBNP0003: the tests use the experimental endpoint test kit and replay, and the resolved endpoint of a lease. -->
+		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
+	</PropertyGroup>
+
+	<!-- Workflow\, DTFx\ and Live\ hold test projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the TLS fixture hosts a RESTCONF service on Kestrel; it also brings the configuration, injection and hosting libraries of the other tests. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+	</ItemGroup>
+</Project>

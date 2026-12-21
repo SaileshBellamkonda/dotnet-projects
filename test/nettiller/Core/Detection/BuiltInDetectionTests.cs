@@ -19,7 +19,9 @@ public sealed class BuiltInDetectionTests
 	private static IEnumerable<PlatformDescriptor> Platforms() =>
 		AllDrivers.Registry.DeviceTypes
 			.Select(static key => AllDrivers.Registry.TryGetPlatform(key, out PlatformDescriptor? platform) ? platform : throw new InvalidOperationException($"The driver registry holds no platform under '{key}'."))
-			.DistinctBy(static platform => platform.Name);
+			.DistinctBy(static platform => platform.Name)
+			// A device without a shell is told apart by no command line.
+			.Where(static platform => platform.AcceptedLogins.Count > 0);
 
 	#region The platforms
 

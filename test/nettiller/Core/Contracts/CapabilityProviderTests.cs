@@ -209,7 +209,7 @@ public sealed class CapabilityProviderTests
 
 		// Assert
 		Assert.Null(capability);
-#pragma warning disable GBNP0003 // a context that overrides only the abstract members keeps the defaults of the experimental ones
+#pragma warning disable GBNP0003 // a context that overrides only the abstract members keeps the default of the experimental one
 		DeviceCapabilityContext defaults = context;
 		Assert.Null(defaults.Endpoint);
 		Assert.Same(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, defaults.Logger);

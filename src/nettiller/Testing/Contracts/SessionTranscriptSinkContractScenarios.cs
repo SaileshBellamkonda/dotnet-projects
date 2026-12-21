@@ -5,7 +5,7 @@
 
 using System.Globalization;
 
-#pragma warning disable GBNP0003 // the typed members of the experimental transcript
+#pragma warning disable GBNP0003 // the option for typed messages is experimental
 
 namespace GoldBull.NetTiller.Testing.Contracts;
 

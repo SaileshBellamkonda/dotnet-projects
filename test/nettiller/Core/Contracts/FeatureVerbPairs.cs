@@ -4,7 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0002 // The tests cover the experimental state-source seam.
-#pragma warning disable GBNP0003 // The tests cover the experimental endpoint protocol verbs.
+#pragma warning disable GBNP0003 // the pair of verbs includes the experimental change and removal of a protocol
 
 using GoldBull.NetTiller.Core.Capabilities;
 using GoldBull.NetTiller.Core.Parsing;

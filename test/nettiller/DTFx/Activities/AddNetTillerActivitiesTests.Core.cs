@@ -16,7 +16,7 @@ namespace GoldBull.NetTiller.DTFx.Activities;
 /// </summary>
 public sealed partial class AddNetTillerActivitiesTests
 {
-	// The 24 device-type keys of the built-in drivers (the aliases included) and the alias the host added, in the order the registry lists them.
+	// The 25 device-type keys of the built-in drivers (the aliases included) and the alias the host added, in the order the registry lists them.
 	private static readonly string[] _hostDeviceTypes =
 	[
 		"arista_eos",
@@ -28,6 +28,7 @@ public sealed partial class AddNetTillerActivitiesTests
 		"cisco_xe",
 		"cisco_xr",
 		"custom_commit_box",
+		"endpoint_only",
 		"fortinet",
 		"frr",
 		"generic",

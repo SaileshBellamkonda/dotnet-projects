@@ -249,5 +249,87 @@ public class FeatureOwnerRuleTests
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Owner constants that do not equal the assembly name of their project", violations));
 	}
 
+	/// <summary>
+	/// Verifies the owner that the RESTCONF package must record, the assembly name of the package: that constant passes and the name of another protocol package is reported.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheOwnerOfTheRestConfPackage_AcceptsItsAssemblyNameOnly()
+	{
+		// Arrange
+		CSharpSourceFile own = Source("src/nettiller/Protocol/RestConf/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.RestConf\"; }");
+		CSharpSourceFile other = Source("src/nettiller/Protocol/RestConf/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.Ssh\"; }");
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = FeatureOwnerRules.Check("NetTiller.Protocol.RestConf", [own]);
+		IReadOnlyList<SourceViolation> reported = FeatureOwnerRules.Check("NetTiller.Protocol.RestConf", [other]);
+
+		// Assert
+		Assert.Equal("GoldBull.NetTiller.Protocol.RestConf", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.RestConf"));
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+	}
+
+	/// <summary>
+	/// Verifies, with literals, the owner of a layer of a pack: the step layer and the activity layer record their features under the assembly of the core of their pack, because the feature they register is the pack's, and every other
+	/// project, the contracts and bodies of a pack and the built-in engine layers included, under its own.
+	/// </summary>
+	[Fact]
+	public void ExpectedOwner_OnTheLayersOfAPack_NamesTheCoreOfThePack()
+	{
+		// Arrange
+		string[] layers = ["NetTiller.Protocol.RestConf.Workflow.Steps", "NetTiller.Protocol.RestConf.DTFx.Activities", "NetTiller.Governance.Workflow.Steps", "NetTiller.Management.State.DTFx.Activities"];
+		string[] own = ["NetTiller.Workflow.Steps", "NetTiller.DTFx.Activities", "NetTiller.Protocol.RestConf.Workflow.Abstractions", "NetTiller.Protocol.RestConf.Workflow", "NetTiller.Governance.Workflow", "NetTiller.Protocol.RestConf"];
+
+		// Act
+		string[] forLayers = [.. layers.Select(static name => FeatureOwnerRules.ExpectedOwner(name))];
+		string[] forOthers = [.. own.Select(static name => FeatureOwnerRules.ExpectedOwner(name))];
+
+		// Assert
+		Assert.Equal(["GoldBull.NetTiller.Protocol.RestConf", "GoldBull.NetTiller.Protocol.RestConf", "GoldBull.NetTiller.Governance", "GoldBull.NetTiller.Management.State"], forLayers);
+		Assert.Equal([.. own.Select(static name => "GoldBull." + name)], forOthers);
+	}
+
+	/// <summary>
+	/// Verifies that the owner constant of a layer of a pack is judged against the core of the pack: the name of the core passes, and the name of the layer itself and the name of another pack are reported with the expected name.
+	/// </summary>
+	/// <param name="value">The value of the constant.</param>
+	/// <param name="accepted">Whether the value is the owner of the layer.</param>
+	[Theory]
+	[InlineData("GoldBull.NetTiller.Protocol.RestConf", true)]
+	[InlineData("GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps", false)]
+	[InlineData("GoldBull.NetTiller.Protocol.Ssh", false)]
+	public void Check_OnTheOwnerOfAStepLayer_AcceptsTheCoreOfThePackOnly(string value, bool accepted)
+	{
+		// Arrange
+		CSharpSourceFile file = Source("src/nettiller/Protocol/RestConf/Workflow/Steps/Names.cs", $"namespace Probe; internal static class Names {{ internal const string OWNER = \"{value}\"; }}");
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = FeatureOwnerRules.Check("NetTiller.Protocol.RestConf.Workflow.Steps", [file]);
+
+		// Assert
+		Assert.Equal(accepted ? 0 : 1, violations.Count);
+		Assert.All(violations, static violation => Assert.Contains("\"GoldBull.NetTiller.Protocol.RestConf\"", violation.Detail, StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the RESTCONF package records its features under its own assembly name, through the owner constant of its verbs. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void OwnerConstants_OfTheRestConfPackageOnTheTree_ShouldHoldItsAssemblyName()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.RestConf");
+		Assert.True(package is not null, "NetTiller.Protocol.RestConf does not exist under src/");
+
+		// Act
+		IReadOnlyList<CSharpSourceFile> files = EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath);
+		IReadOnlyList<OwnerConstant> constants = FeatureOwnerRules.ReadOwnerConstants(files);
+
+		// Assert
+		Assert.Contains(constants, static constant => constant is { Type: "RestConfBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.RestConf" });
+		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 }

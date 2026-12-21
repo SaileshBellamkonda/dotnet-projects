@@ -5,8 +5,8 @@
 A platform is data. Adding one means writing a `PlatformDescriptor`, a `DeviceDriver` subclass that passes it to the
 base class, and a verb that registers the two. The driver overrides something only for the behaviour that data cannot
 express. Everything else (session setup, modes, rejection detection, commit, save, configuration retrieval, detection,
-the login dialog) is run by the engine from the descriptor. `NetTiller.Core` ships the generic platform only; every other
-platform that NetTiller ships comes from a vendor package ([Vendor packages](07a-driver-catalogue.md#vendor-packages)).
+the login dialog) is run by the engine from the descriptor. `NetTiller.Core` ships the generic platform and [`endpoint_only`](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks) only;
+every other platform that NetTiller ships comes from a vendor package ([Vendor packages](07a-driver-catalogue.md#vendor-packages)).
 
 ### 14.1 What a descriptor expresses and what needs a hook
 
@@ -210,7 +210,7 @@ constructor call (the minimal descriptor that the driver of `NetTillerParsePlatf
   driver in place for every credential domain, and `Remove` removes one with everything attached to its key. A
   `DeviceDriverRegistry` the host registers itself before `AddNetTiller` wins and the operations are not applied to it
   (the validation of the options reports them), command sets included. The builder of the registry is internal, so such
-  a registry is in practice `DeviceDriverRegistry.Default`, which holds the generic platform only.
+  a registry is in practice `DeviceDriverRegistry.Default`, which holds the generic platform and `endpoint_only` only.
 - **Workers.** `AddNetTillerSteps` and `AddNetTillerActivities` do not return the NetTiller builder, so a worker host also
   calls `AddNetTiller(...).ConfigureDrivers(...)` ([section 11](11a-registration-and-step-catalogue.md#11-workflow-steps)). Both make the host fail at start
   when only the generic drivers are registered; a platform of the host counts as a driver beyond them.

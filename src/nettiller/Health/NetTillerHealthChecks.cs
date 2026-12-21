@@ -58,7 +58,7 @@ public static class NetTillerHealthChecks
 	public const string DOMAIN_NAME = "nettiller-domain";
 
 	/// <summary>The start of the name of the check of an endpoint protocol; the key of the protocol follows after a hyphen.</summary>
-	[Experimental("GBNP0003", Message = "The per-protocol health is experimental: no protocol package feeds it yet and it may change in a minor release.")]
+	[Experimental("GBNP0003", Message = "The per-protocol health checks are experimental and may change in a minor release.")]
 	public const string PROTOCOL_NAME = "nettiller-protocol";
 
 	/// <summary>Creates the registrations of the NetTiller health checks: the four checks of the process and one check for each credential domain.</summary>
@@ -122,7 +122,7 @@ public static class NetTillerHealthChecks
 	/// The services behind them are those of <see cref="NetTillerHealthChecksBuilderExtensions.AddHealthChecks"/>; without them a check reports the failure status and says what to add.
 	/// </para>
 	/// </remarks>
-	[Experimental("GBNP0003", Message = "The per-protocol health is experimental: no protocol package feeds it yet and it may change in a minor release.")]
+	[Experimental("GBNP0003", Message = "The per-protocol health checks are experimental and may change in a minor release.")]
 	public static IReadOnlyList<HealthCheckRegistration> CreateProtocolRegistrations(IEnumerable<IDeviceEndpointRegistry> registries, HealthStatus? failureStatus = null)
 	{
 		ArgumentNullException.ThrowIfNull(registries);

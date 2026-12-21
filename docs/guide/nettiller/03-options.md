@@ -184,7 +184,7 @@ The public constants are `TelnetOptions.PROTOCOL_KEY` (`"telnet"`) and `TelnetOp
 
 ### Endpoint pools
 
-`EndpointPoolOptions` is experimental (`GBNP0003`). It holds the settings of the pools of the endpoint protocols of a
+`EndpointPoolOptions` holds the settings of the pools of the endpoint protocols of a
 credential domain. The options are named after the service key of the domain. A domain added with
 `AddNetTiller("NetTiller")` reads them from the `Endpoints` subsection of its section, for example
 `NetTiller:Endpoints:Capacity:echo`.
@@ -203,7 +203,7 @@ range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hour
 
 ### Payload redaction
 
-`PayloadRedactionOptions` is experimental (`GBNP0003`), and no protocol package uses it yet. It holds the names that
+`PayloadRedactionOptions`, which the RESTCONF protocol package uses, holds the names that
 `NameBasedPayloadRedactor` masks in the XML and JSON payloads of typed operations. A domain added with
 `AddNetTiller("NetTiller")` reads it from the `PayloadRedaction` subsection of its section, for example
 `NetTiller:PayloadRedaction:RedactedNames:0`. `AddNetTiller` registers a redactor with these options for each domain,

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental operation vocabulary
-
 using System.Reflection;
 
 namespace GoldBull.NetTiller.Core.Operations;
@@ -121,25 +119,11 @@ public sealed class DeviceOperationSpecTests
 	}
 
 	/// <summary>
-	/// Verifies that the vocabulary carries the experimental mark, and the new member of the probe result too.
+	/// Verifies that an outcome holds what it was given.
 	/// </summary>
 	[Fact]
-	public void TheVocabulary_IsMarkedExperimental()
+	public void AnOutcome_HoldsWhatItWasGiven()
 	{
-		// Arrange
-		MemberInfo[] marked =
-		[
-			typeof(IDeviceOperationRunner),
-			typeof(DeviceOperationSpec),
-			typeof(DeviceWriteIntent),
-			typeof(DeviceOperationOutcome<>),
-			typeof(DeviceOperationScope),
-			typeof(DeviceIntentText),
-			typeof(DeviceProbeResult).GetProperty(nameof(DeviceProbeResult.Protocol))!,
-		];
-
-		// Act and Assert
-		Assert.All(marked, static member => Assert.Equal("GBNP0003", member.GetCustomAttribute<ExperimentalAttribute>()?.DiagnosticId));
 		DeviceOperationOutcome<int> outcome = new(true, 3, null);
 		Assert.Equal((true, 3, null), (outcome.Executed, outcome.Value, outcome.PlannedText));
 	}

@@ -30,7 +30,7 @@ public static partial class DriverContractScenarios
 	[
 		new("Descriptor_Validated_ReportsNoViolation", "PlatformDescriptor.Validate: a descriptor that a driver is built on has no violation, so the registry can create the driver.", DescriptorValidatesAsync),
 		new("Keys_OfThePlatform_AreRegisteredAsTheNameAndTheAliases", "The registry holds the name and every alias of the platform as a key, and no other key stands for the platform: a key names a platform and no protocol.", KeysAsync),
-		new("Detection_OfThePlatform_HasCompilingSignaturesUnlessItIsGeneric", "A platform that can be recognized carries at least one detection signature, the generic platform carries none, and every pattern compiles with a priority in range.", DetectionAsync),
+		new("Detection_OfThePlatform_HasCompilingSignaturesUnlessItIsGeneric", "A platform that can be recognized carries at least one detection signature, the generic platform and a platform without a shell carry none, and every pattern compiles with a priority in range.", DetectionAsync),
 		new("Extensions_OfThePlatform_AreValidAndDeclared", "The platform extensions of the descriptor, and those attached to the platform in the registry, pass their own checks and are exactly the keys the harness declares.", ExtensionsAsync),
 		new("FileTransfer_OfThePlatform_NamesACommandSetOfTheRegistryOrNone", "The file-transfer command set that the descriptor names is held by the registry, or the platform declares that it cannot transfer files and names none.", FileTransferAsync),
 		new("Templates_OfThePlatform_ResolveOrAreDeclaredAbsent", "The template platforms of each device type start with the template platform of the driver, are free of duplicates, and reach templates unless the platform declares none.", TemplatesAsync),
@@ -87,7 +87,12 @@ public static partial class DriverContractScenarios
 		PlatformDescriptor descriptor = harness.Descriptor;
 		IReadOnlyList<DetectionSignature> signatures = descriptor.Detection;
 
-		if (harness.Capabilities.IsGeneric)
+		if (descriptor.HasNoShell)
+		{
+			// Detection runs on a command line, so such a platform has nothing to be recognized by.
+			ContractCheck.True(signatures.Count == 0, $"the platform '{descriptor.Name}' has no shell, but carries {signatures.Count} detection signature(s)");
+		}
+		else if (harness.Capabilities.IsGeneric)
 		{
 			ContractCheck.True(signatures.Count == 0, $"the platform '{descriptor.Name}' is declared generic, but carries {signatures.Count} detection signature(s); the generic platform is what a device is when nothing else is known");
 		}

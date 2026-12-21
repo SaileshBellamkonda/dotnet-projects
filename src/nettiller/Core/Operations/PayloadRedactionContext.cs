@@ -11,5 +11,4 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <param name="Protocol">The key of the protocol of the endpoint.</param>
 /// <param name="OperationName">The name of the operation.</param>
 /// <param name="IsRequest"><see langword="true"/> for what is sent to the device, <see langword="false"/> for what it answered.</param>
-[Experimental("GBNP0003", Message = "Payload redaction is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record PayloadRedactionContext(string Protocol, string OperationName, bool IsRequest);

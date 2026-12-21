@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.RestConf.Workflow.Abstractions
+	The contract layer of the workflow satellite of the RESTCONF pack: the step interface, the name constants and the request and result of each of its steps. It references the workflow contracts of NetTiller (which bring the workflow
+	engine) and nothing else: no NetTiller.Core, no RESTCONF package, no step implementation, so a client can start a workflow that calls a step without the implementation.
+	The names of its types differ from those of the Durable Task satellite of the pack, so a host that references both layers imports the namespaces of both without a clash.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the workflow satellite of the NetTiller RESTCONF pack: the RestConf step interface, its name constants, and the request and result of each step.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

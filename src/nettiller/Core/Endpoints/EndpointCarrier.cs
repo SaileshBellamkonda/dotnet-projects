@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <summary>
 /// Says who opens the connection of an endpoint.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 public enum EndpointCarrier
 {
 	/// <summary>The package of the protocol opens its own connection (TLS, UDP, HTTP and so on); Core guards and counts it.</summary>

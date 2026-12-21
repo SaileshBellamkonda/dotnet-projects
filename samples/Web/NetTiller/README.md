@@ -7,9 +7,9 @@ A minimal API that drives network devices over SSH with `NetTiller.Core`, using 
 
 The standalone guarantee: `NetTiller*` works in any DI / Generic Host / ASP.NET application and **never needs the workflow engine**.
 
-- The project declares exactly five NetTiller project references: `NetTiller.Core`, `NetTiller.Drivers` (every vendor
-  driver and template pack), `NetTiller.Health` (the health checks), `NetTiller.Protocol.Ssh` (the SSH transport package)
-  and `NetTiller.Templates.TextExtract` (the template engine). No `Workflow`, `Workflow.Abstractions` or any other
+- The project declares exactly six NetTiller project references: `NetTiller.Core`, `NetTiller.Drivers` (every vendor
+  driver and template pack), `NetTiller.Health` (the health checks), `NetTiller.Protocol.Ssh` (the SSH transport package),
+  `NetTiller.Protocol.RestConf` (RESTCONF, used only when switched on) and `NetTiller.Templates.TextExtract` (the template engine). No `Workflow`, `Workflow.Abstractions` or any other
   `GoldBull.Workflow*` assembly is reachable from it.
 - No architecture rule checks this sample's references: nothing under `src/` or `test/` may depend on it, so removing it
   means dropping it from `dotnet-projects.slnx` and the solution filters and nothing else. The guarantee itself is
@@ -32,6 +32,7 @@ The standalone guarantee: `NetTiller*` works in any DI / Generic Host / ASP.NET 
 | `[FromKeyedServices("lab")] INetTillerClient` | injecting the keyed client into a minimal API handler |
 | `DeviceEndpoints` | every handler passes `HttpContext.RequestAborted` to NetTiller, so a client that hangs up cancels the SSH operation |
 | `NetTillerProblems` | one endpoint filter that maps `NetTillerException` subclasses to problem responses |
+| `UseRestConfProtocol("NetTiller:RestConf", ...)`, `RestConfEndpoints`, `RestConfWriteGate` | RESTCONF beside SSH in the default credential domain, **only when `Sample:RestConf:Enabled` is `true`**: a read and a write of a data resource of an inventory device, pinned TLS, and a session write gate that reads the intent text of the write |
 | `NightlyBackupService` | a plain `BackgroundService` on a `PeriodicTimer`, interval from options |
 | `ConfigSnapshotService` | `INetTillerClient.GetConfigAsync` (a `ConfigSnapshot`: redacted text plus the hash of the normalized original, with `ConfigRetrievalOptions.Command` for platforms without a config command), the `ConfigNormalizer` of the container (which `AddNetTiller` registers), and the static `ConfigRedactor` for command output |
 
@@ -54,6 +55,8 @@ The standalone guarantee: `NetTiller*` works in any DI / Generic Host / ASP.NET 
 | `GET /devices/{host}/config?source=running` | redacted, normalized configuration as `text/plain`; the `ETag` is the hash of the normalized original, and a request whose `If-None-Match` names it (or is `*`) gets `304` without the text (the device is still read) |
 | `POST /devices/{host}/probe` | connect, find the prompt, disconnect; a failed connect is reported in the body (`connected: false`, `errorKind`, and for a rejected host key the fingerprint the device presented) |
 | `GET /lab/{host}/version` | the same API on the `lab` credential domain |
+| `GET /devices/{host}/restconf?path=<path>` | **only with `Sample:RestConf:Enabled`**: reads `/data/<path>` of the device over RESTCONF and returns the payload with secret leaves masked |
+| `PUT /devices/{host}/restconf?path=<path>` | **only with `Sample:RestConf:Enabled`**: replaces `/data/<path>` with the JSON body, if the write gate allows it |
 
 `{host}` is an inventory **name or host**; anything else is answered with 404 (see Security below). A name wins over a host.
 A host that several devices of the endpoint's credential domain share is answered with 409: use the device name.
@@ -88,8 +91,8 @@ endpoint entry is authoritative (if it does not match, the `host` entry is not c
 endpoint pins as `host@port` (for example `192.0.2.10@2222`): a key containing `:` cannot be bound, because the
 configuration system treats `:` as its path separator. Each credential domain has its own dictionary.
 
-The sample's own settings live in the `Sample` section: `Inventory`, `AllowedCommandPrefixes` and `Backup`
-(`Enabled` is `false` by default, so a fresh checkout never connects anywhere).
+The sample's own settings live in the `Sample` section: `Inventory`, `AllowedCommandPrefixes`, `Backup` and `RestConf`
+(`Enabled` is `false` by default for both, so a fresh checkout never connects anywhere).
 
 ## Run it against a local OpenSSH container
 
@@ -145,6 +148,49 @@ operator, never taken from a request) and `/config` and the backup loop use it:
 # 5. Clean up
 docker rm -f nt-sample-ssh
 ```
+
+### RESTCONF (off by default)
+
+With `Sample:RestConf:Enabled` unset or `false`, `UseRestConfProtocol` is not called, `RestConfWriteGate` is not registered and the two
+`/restconf` endpoints are not mapped (a request gets 404). Switch it on with the settings below; a device then needs the
+device type `endpoint_only` (a device that has no command line) and, if its HTTPS port is not 443, the attribute
+`endpoint.restconf.port`:
+
+```bash
+dotnet run --project samples/Web/NetTiller -- \
+  --Sample:RestConf:Enabled=true \
+  --Sample:RestConf:AllowedWritePrefixes:0='restconf put /data/<module>:<container>/' \
+  --NetTiller:RestConf:Tls:ServerCertificatePins:0=<pin> \
+  --NetTiller:Username=<user> --NetTiller:Password=<password> \
+  --Sample:Inventory:2:Name=edge-1 --Sample:Inventory:2:Host=<host> --Sample:Inventory:2:DeviceType=endpoint_only \
+  --Sample:Inventory:2:Attributes:endpoint.restconf.port=<port>
+```
+
+- **The pin** is the SHA-256 of the subject public key info of the certificate of the device (or of an intermediate that it
+  sends), in base64, and comes from configuration only. `NetTiller:RestConf:Tls` is `PinnedOnly`. The placeholder in
+  `appsettings.json` is not a pin, so the host refuses to start with RESTCONF on until it is replaced. How to compute a pin is
+  in the RESTCONF chapter of the guide.
+- **The credentials** are those of the `NetTiller` section; the default `Auto` mode sends them as HTTP Basic.
+- **What is returned.** The sample has **no authentication**: whoever reaches the endpoint reads device data, so do not expose it.
+  Before a payload is returned, the leaves whose names are in `PayloadRedaction:RedactedNames` (password, secret, key, community and
+  the like, compared by local name) are replaced by `********` with the redactor of the package. A secret under any other name is returned
+  as the device sent it, and a payload that cannot be parsed or is too large for the redactor is withheld.
+- **The write gate** (`RestConfWriteGate`) reads the intent text of each write, `restconf <verb> <target>` (here
+  `restconf put /data/<path>`), before any connection is opened. A delete is always refused, and a write is refused unless
+  its intent matches one of `Sample:RestConf:AllowedWritePrefixes`: the intent is the entry itself, or the entry followed by
+  `/` and more. So `restconf put /data/ex:interfaces/interface=eth0` allows that interface and what is below it, and not
+  `interface=eth0-backup`. An entry that ends with `/` allows everything below the path (and not the path itself), and one that
+  ends with `=` allows every key of a list (`.../interface=`); the list name alone (`.../interface`) does not allow its entries. The sample has no approval hook; a host that wants
+  one adds it next to the gate. A refusal is a problem response with status 403, and a `path` that is not a valid resource path is answered with 400:
+
+  ```text
+  PUT /devices/edge-1/restconf?path=ex:interfaces/interface=eth0      (allowed prefix: restconf put /data/ex:settings/)
+  403  "The write was refused by the session write gate (reason code: sample.restconf.write-refused). None of its text was written to the device."
+  ```
+- **How this was checked.** The sample has no test project, so this was run by hand: with the section off, `GET` and `PUT` on
+  `/devices/<name>/restconf` answer 404. With it on, against a stand-in HTTPS server with a pinned throwaway certificate (not a
+  RESTCONF device), a read came back with the `password` and `community` leaves masked, a write of the allowed resource and of its child
+  answered 204, a write of `interface=eth0-backup` answered 403 and a `path` of `a//b` answered 400. No real device was used.
 
 ### Nightly backup loop
 

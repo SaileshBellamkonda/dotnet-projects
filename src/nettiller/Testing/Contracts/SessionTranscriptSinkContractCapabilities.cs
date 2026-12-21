@@ -31,6 +31,6 @@ public sealed class SessionTranscriptSinkContractCapabilities
 	/// <summary>
 	/// Gets a value indicating whether the sink takes a session of typed messages (<c>TranscriptKind.Rpc</c>) and keeps the correlation and the operation name of its entries.
 	/// </summary>
-	[Experimental("GBNP0003", Message = "Typed message transcripts are experimental: no protocol package writes them yet and the format may change in a minor release.")]
+	[Experimental("GBNP0003", Message = "The option for typed messages is experimental and may change in a minor release.")]
 	public bool SupportsTypedMessages { get; init; } = true;
 }

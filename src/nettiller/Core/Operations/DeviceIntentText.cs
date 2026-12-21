@@ -15,7 +15,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// A target is a path, an identifier or a URL without a query string, a fragment or user information. A parameter is a small value that is no secret: the helper does not redact, so a package redacts a value before it passes it.
 /// </para>
 /// </remarks>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 public static class DeviceIntentText
 {
 	private const string SCHEME_SEPARATOR = "://";

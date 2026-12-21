@@ -42,15 +42,13 @@ public abstract class DeviceCapabilityContext
 	public abstract IDeviceTransport DeviceTransport { get; }
 
 	/// <summary>Gets the endpoint of the lease, or <see langword="null"/> for a command-line lease. It holds no secret.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+	[Experimental("GBNP0003", Message = "The resolved endpoint is experimental and may change in a minor release.")]
 	public virtual ResolvedEndpoint? Endpoint => null;
 
 	/// <summary>Gets the logger of the lease. The default logs nothing.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public virtual ILogger Logger => NullLogger.Instance;
 
 	/// <summary>Gets the clock of the lease. The default is <see cref="TimeProvider.System"/>.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public virtual TimeProvider TimeProvider => TimeProvider.System;
 
 	/// <summary>Asks the lease for another facility.</summary>

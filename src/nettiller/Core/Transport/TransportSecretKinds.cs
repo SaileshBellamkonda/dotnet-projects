@@ -27,10 +27,8 @@ public enum TransportSecretKinds
 	PrivateKey = 2,
 
 	/// <summary>A token. A descriptor may store the number, and it does not change.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	Token = 4,
 
 	/// <summary>A client certificate with its key. A descriptor may store the number, and it does not change.</summary>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	ClientCertificate = 8,
 }

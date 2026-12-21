@@ -28,11 +28,14 @@ public sealed class ProtocolMatrixTests
 	/// <summary>Gets every device type of the built-in registry.</summary>
 	public static TheoryData<string> Keys => [.. AllDrivers.Registry.DeviceTypes];
 
+	/// <summary>Gets every device type of the built-in registry whose platform has a shell.</summary>
+	public static TheoryData<string> ShellKeys => [.. AllDrivers.Registry.DeviceTypes.Where(static key => key != "endpoint_only")];
+
 	/// <summary>
-	/// Verifies the size of the matrix: 24 device types, all 24 accepting a protocol that authenticates in the transport, and 14 accepting a protocol whose login is a dialog in the session.
+	/// Verifies the size of the matrix: 25 device types, 24 (all but the one without a shell) accepting a protocol that authenticates in the transport, and 14 accepting a protocol whose login is a dialog in the session.
 	/// </summary>
 	[Fact]
-	public void Registry_HoldsTwentyFourDeviceTypes_AllAcceptTheTransportLogin_AndFourteenAcceptTheDialogLogin()
+	public void Registry_HoldsTwentyFiveDeviceTypes_TwentyFourAcceptTheTransportLogin_AndFourteenAcceptTheDialogLogin()
 	{
 		// Arrange
 		DeviceDriverRegistry registry = AllDrivers.Registry;
@@ -43,17 +46,17 @@ public sealed class ProtocolMatrixTests
 		int dialogLogin = deviceTypes.Count(key => Accepts(registry, key, TransportDescriptor.ForTelnetLike()));
 
 		// Assert
-		Assert.Equal(24, deviceTypes.Count);
+		Assert.Equal(25, deviceTypes.Count);
 		Assert.Equal(24, transportLogin);
 		Assert.Equal(14, dialogLogin);
 	}
 
 	/// <summary>
-	/// Verifies that every device type accepts a protocol that authenticates in the transport, both when the registry is asked and as the description of its platform lists the login style.
+	/// Verifies that every device type of a platform with a shell accepts a protocol that authenticates in the transport, both when the registry is asked and as the description of its platform lists the login style.
 	/// </summary>
 	/// <param name="deviceType">The device type.</param>
 	[Theory]
-	[MemberData(nameof(Keys))]
+	[MemberData(nameof(ShellKeys))]
 	public void DeviceType_AcceptsAProtocolThatAuthenticatesInTheTransport(string deviceType)
 	{
 		// Arrange

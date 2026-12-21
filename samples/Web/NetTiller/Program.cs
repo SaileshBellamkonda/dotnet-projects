@@ -20,7 +20,7 @@ internal sealed class Program
 		IServiceCollection services = builder.Services;
 
 		// The default credential domain, bound to the "NetTiller" section, with the SSH transport (host key pins live in "NetTiller:Ssh"), the bundled template collection for parsing, and the NetTiller health checks.
-		services.AddNetTiller("NetTiller", validateOptionsOnStart: true).ConfigureDrivers(static drivers => drivers.AddDefaultDrivers()).UseSshProtocol("NetTiller:Ssh", validateOptionsOnStart: true).UseTextExtractTemplates(static templates => templates.AddDefaultTemplates()).ConfigureObservability(static observability => observability.AddHealthChecks());
+		INetTillerBuilder defaultDomain = services.AddNetTiller("NetTiller", validateOptionsOnStart: true).ConfigureDrivers(static drivers => drivers.AddDefaultDrivers()).UseSshProtocol("NetTiller:Ssh", validateOptionsOnStart: true).UseTextExtractTemplates(static templates => templates.AddDefaultTemplates()).ConfigureObservability(static observability => observability.AddHealthChecks());
 
 		// A second credential domain: options name == service key == "lab", resolved with [FromKeyedServices("lab")]. It has its own SSH options, so its own pins,
 		// and its own health check.
@@ -41,6 +41,14 @@ internal sealed class Program
 			checks.Add(registration);
 		}
 
+		// RESTCONF is off unless Sample:RestConf:Enabled is set: then it joins the default credential domain, with its options in "NetTiller:RestConf" (pins and trust),
+		// and the write gate of the sample. Nothing of it is registered otherwise.
+		bool restConf = builder.Configuration.GetValue<bool>($"{SampleOptions.SECTION_NAME}:RestConf:Enabled");
+		if (restConf)
+		{
+			_ = defaultDomain.UseRestConfProtocol("NetTiller:RestConf", validateOptionsOnStart: true).ConfigureGovernance(static governance => governance.AddSessionWriteGate<RestConfWriteGate>());
+		}
+
 		WebApplication app = builder.Build();
 
 		// /health runs every registered check. Liveness runs the tagged engine check only (is the engine able to run an operation), readiness runs the rest.
@@ -48,6 +56,10 @@ internal sealed class Program
 		app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = registration => registration.Tags.Contains(NetTillerHealthChecks.LIVE_TAG) });
 		app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = registration => registration.Tags.Contains(NetTillerHealthChecks.READY_TAG) });
 		app.MapDeviceEndpoints();
+		if (restConf)
+		{
+			_ = app.MapRestConfEndpoints();
+		}
 
 		await app.RunAsync().ConfigureAwait(false);
 	}

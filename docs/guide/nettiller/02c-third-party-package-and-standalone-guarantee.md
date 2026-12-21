@@ -240,8 +240,8 @@ The first use case is `Port`, the data the Port/Down flow needs about a platform
   entry of the description).
 - **The profiles of the vendor platforms.** Every vendor platform carries its own profile on its descriptor, in its vendor
   package; `huawei_vrpv8` derives its descriptor from `huawei` and so has the same one. The profiles package holds no
-  table of them, and `generic` has none by design. With all vendor drivers, the experimental ones included, 20 of the 24 keys have a profile (the three
-  of `generic` and `cisco_ioswlc` do not).
+  table of them, and `generic` has none by design. With all vendor drivers, the experimental ones included, 20 of the 25 keys have a profile (the three
+  of `generic`, `endpoint_only` and `cisco_ioswlc` do not).
 - **Reading it.** `registry.GetPortStateProfile(deviceType)` returns a `ResolvedPortStateProfile(Profile, CommitAfter,
   SharedCandidate)` or `null`. It finds the platform with `TryGetPlatform` (so an attachment counts) and takes the entry
   under `port-state`. The answer is `null` for a blank or unknown device type, a platform without the entry, an entry of
@@ -279,7 +279,7 @@ References point towards `NetTiller.Core`, which references no NetTiller project
 
 ```text
 NetTiller.Core
-  <- Profiles, Protocol.Ssh, Protocol.Telnet, Health, Resilience, Leasing.InMemory,
+  <- Profiles, Protocol.Ssh, Protocol.Telnet, Protocol.RestConf, Health, Resilience, Leasing.InMemory,
      the four Governance.* packages, Testing
   <- Templates.TextExtract   (also references the foundation TextExtract)
   <- ContainerLab            (also references the foundation ContainerLab)
@@ -292,6 +292,9 @@ NetTiller.Core + Drivers.<Vendor>
 NetTiller.Core + Profiles + Templates.TextExtract
   <- Workflow.Steps          (also NetTiller.Workflow.Abstractions and the workflow engine)
   <- DTFx.Activities         (also NetTiller.DTFx.Abstractions and the DTFx.Core project of the repository)
+NetTiller.Core + Protocol.RestConf
+  <- Protocol.RestConf.Workflow.Steps  (also Workflow.Steps, Workflow.Abstractions, its own Workflow.Abstractions and the workflow engine)
+  <- Protocol.RestConf.DTFx.Activities (also DTFx.Activities, DTFx.Abstractions, its own DTFx.Abstractions and the DTFx.Core project of the repository)
 NetTiller.Workflow.Abstractions <- NetTiller.Workflow     (no NetTiller.Core)
 NetTiller.DTFx.Abstractions     <- NetTiller.DTFx         (no NetTiller.Core)
 ```
@@ -310,6 +313,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | `NetTiller.Core` | no NetTiller project | `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
 | `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; it is the only NetTiller project that declares it |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
+| `NetTiller.Protocol.RestConf` | `NetTiller.Core` | none; HTTPS is carried by `System.Net.Http`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |
 | `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, the four `NetTiller.Governance.*` | `NetTiller.Core` only | none |
 | `NetTiller.Leasing.PostgreSQL` | `NetTiller.Core` and the foundation `PostgreSQL` project | none of its own |
 | `NetTiller.Health` | `NetTiller.Core` only | exactly `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |

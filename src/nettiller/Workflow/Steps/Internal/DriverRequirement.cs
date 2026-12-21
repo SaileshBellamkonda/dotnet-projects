@@ -6,12 +6,12 @@
 namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 
 /// <summary>
-/// The start-up check that the workflow steps of a host have a driver to work with: a driver of some platform beyond the generic one, which the library holds on its own.
+/// The start-up check that the workflow steps of a host have a driver to work with: a driver of some platform with a shell beyond the generic one, which the library holds on its own.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The library alone knows the generic platform and nothing else, so a host that registered no other driver can reach no device that has a CLI of its own. The check asks the driver registry that the container serves (the one that is built from the drivers
-/// of the host, or the one the application registered) and passes when some key of it names a platform other than the generic one; an alias of the generic platform is no driver beyond it, because the check judges the platform a key names and not the key. A registry that
+/// The library alone knows the generic platform and the platform of a device without a shell, which no session protocol reaches, so a host that registered no other driver can reach no device that has a CLI of its own. The check asks the driver registry that the container serves (the one that is built from the drivers
+/// of the host, or the one the application registered) and passes when some key of it names a platform that has a shell and is not the generic one; an alias of the generic platform is no driver beyond it, because the check judges the platform a key names and not the key. A registry that
 /// cannot be resolved holds no driver. The registration of the steps adds no driver itself, and forces neither the default drivers nor a driver of any package: the host chooses which drivers it needs with the verbs of the drivers scope.
 /// </para>
 /// <para>
@@ -45,7 +45,7 @@ internal sealed class DriverRequirement(IServiceProvider services) : IValidateOp
 	public ValidateOptionsResult Validate(string? name, DriverRequirementOptions options) =>
 		services.GetService<DeviceDriverRegistry>() is { } registry && HoldsDriverBeyondGeneric(registry) ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(MISSING_MESSAGE);
 
-	// A key counts when the platform it names is not the generic one, so the alias of a host for the generic platform adds nothing. The keys are asked in order until one counts, and each lookup creates the driver of its registration once.
+	// A key counts when the platform it names has a shell (accepts a login) and is not the generic one, so the alias of a host for the generic platform adds nothing. The keys are asked in order until one counts, and each lookup creates the driver of its registration once.
 	private static bool HoldsDriverBeyondGeneric(DeviceDriverRegistry registry) =>
-		registry.DeviceTypes.Any(deviceType => registry.TryGetPlatform(deviceType, out PlatformDescriptor? platform) && !string.Equals(platform.Name, GENERIC_PLATFORM, StringComparison.Ordinal));
+		registry.DeviceTypes.Any(deviceType => registry.TryGetPlatform(deviceType, out PlatformDescriptor? platform) && platform.AcceptedLogins.Count > 0 && !string.Equals(platform.Name, GENERIC_PLATFORM, StringComparison.Ordinal));
 }

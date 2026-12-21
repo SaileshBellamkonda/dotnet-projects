@@ -56,7 +56,6 @@ public sealed class ConnectionAttempt
 	/// <summary>Gets the key of the endpoint protocol that the attempt connects.</summary>
 	/// <value>The key of the <see cref="PolicyContext.Protocol"/> of the call, or <see langword="null"/> for a command-line session and for a file transfer.</value>
 	/// <remarks>A guard that judges a device by protocol leaves a <see langword="null"/> value out of its key, so a command-line attempt is judged by the same key as before the endpoints existed.</remarks>
-	[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
 	public string? Protocol { get; init; }
 
 	/// <inheritdoc/>

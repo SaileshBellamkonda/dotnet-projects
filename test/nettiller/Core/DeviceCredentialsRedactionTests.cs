@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests exercise the experimental credential members
+using System.Text;
 
 using GoldBull.NetTiller.Core.Telemetry;
 
@@ -80,5 +80,56 @@ public sealed class DeviceCredentialsRedactionTests
 
 		// Assert
 		Assert.DoesNotContain("fake", masked, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that the masker removes the form in which a user name and a password travel in basic authentication (RFC 7617 section 2), for the credentials alone and for a call of a domain.
+	/// </summary>
+	/// <param name="password">The password, also one beyond ASCII, which is encoded as UTF-8.</param>
+	[Theory]
+	[InlineData("password-fake-0001")]
+	[InlineData("p\u00e4ssword-fake")]
+	public void Masker_OfAUserNameAndPassword_RemovesTheirBasicForm(string password)
+	{
+		// Arrange
+		string basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"netops:{password}"));
+		DeviceCredentials credentials = new("netops", password);
+
+		// Act
+		string[] masked =
+		[
+			SecretMasker.ForCredentials(credentials).Mask($"Authorization: Basic {basic}"),
+			SecretMasker.ForCall(new NetTillerOptions(), [], credentials).Mask($"Authorization: Basic {basic}"),
+		];
+
+		// Assert
+		Assert.All(masked, text =>
+		{
+			Assert.DoesNotContain(basic, text, StringComparison.Ordinal);
+			Assert.StartsWith("Authorization: Basic ", text, StringComparison.Ordinal);
+		});
+	}
+
+	/// <summary>
+	/// Verifies that no basic form is made up where there is no pair: without a user name or without a password, the text of one half stays.
+	/// </summary>
+	/// <param name="username">The user name.</param>
+	/// <param name="password">The password.</param>
+	/// <param name="pair">The pair that the missing half would form as an empty text.</param>
+	[Theory]
+	[InlineData("netops-fake", null, "netops-fake:")]
+	[InlineData("netops-fake", "", "netops-fake:")]
+	[InlineData(null, "password-fake-0001", ":password-fake-0001")]
+	[InlineData("", "password-fake-0001", ":password-fake-0001")]
+	public void Masker_WithoutAPair_AddsNoBasicForm(string? username, string? password, string pair)
+	{
+		// Arrange
+		string basic = Convert.ToBase64String(Encoding.UTF8.GetBytes(pair));
+
+		// Act
+		string masked = SecretMasker.ForCredentials(new(username, password)).Mask(basic);
+
+		// Assert
+		Assert.Equal(basic, masked);
 	}
 }

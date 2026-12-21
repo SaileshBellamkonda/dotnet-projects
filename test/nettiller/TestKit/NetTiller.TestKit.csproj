@@ -44,6 +44,7 @@
 	<!-- The test assemblies that use internal doubles and fixtures. A new consumer of an internal type is added here and nowhere else. -->
 	<ItemGroup Label="Consuming test assemblies">
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Ssh.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Core.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Workflow.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Workflow.Steps.Tests$(AssemblyNameSuffix)" />

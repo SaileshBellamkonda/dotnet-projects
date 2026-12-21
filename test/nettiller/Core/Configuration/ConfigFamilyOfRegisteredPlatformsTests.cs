@@ -34,7 +34,7 @@ public sealed class ConfigFamilyOfRegisteredPlatformsTests
 	}
 
 	/// <summary>
-	/// Verifies that the one platform of the built-in set, the generic platform, declares <see cref="ConfigFamilyId.All"/>: it has no patterns of its own.
+	/// Verifies that the two platforms of the built-in set, the generic one and that of a device without a shell, declare <see cref="ConfigFamilyId.All"/>: they have no patterns of their own.
 	/// </summary>
 	[Fact]
 	public void BuiltInPlatforms_DeclareTheFamilyOfTheirPatterns()
@@ -42,12 +42,9 @@ public sealed class ConfigFamilyOfRegisteredPlatformsTests
 		// Arrange
 		IReadOnlyList<PlatformDescriptor> platforms = DefaultDrivers.Platforms;
 
-		// Act
-		PlatformDescriptor generic = Assert.Single(platforms);
-
 		// Assert
-		Assert.Equal("generic", generic.Name);
-		Assert.Equal(ConfigFamilyId.All, generic.ConfigFamily);
+		Assert.Equal(["generic", "endpoint_only"], platforms.Select(static platform => platform.Name));
+		Assert.All(platforms, static platform => Assert.Equal(ConfigFamilyId.All, platform.ConfigFamily));
 	}
 
 	/// <summary>

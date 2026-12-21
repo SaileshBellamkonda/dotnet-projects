@@ -33,6 +33,7 @@ and activities instead of workflows and steps, and a Durable Task server (gRPC) 
 | File | Shows |
 |---|---|
 | `Program.cs` | storage and the `TaskHubClient`, the two credential domains (one `AddNetTillerActivities` call and one `UseSshProtocol` call each, options bound and validated), the drivers (`AddDefaultDrivers`) and template packs (`AddDefaultTemplates`), the `linux` running-configuration command, the driver |
+| `RestConf` switch in `Program.cs` | `Sample:RestConf:Enabled` (off) adds `UseRestConfProtocol("NetTiller:RestConf")` and `AddNetTillerRestConfActivities()`; see the section below |
 | `appsettings.json` | placeholders only (`CHANGE_ME…`); options for both domains under `NetTiller` and `NetTiller:Lab`, their activity options under `NetTiller:Activities` and `NetTiller:Lab:Activities`, their SSH options (host key pins) under `NetTiller:Ssh` and `NetTiller:Lab:Ssh`; the `Sample` section |
 | `inventory.json` | the static inventory: names, hosts, device types, `ServiceKey`, site, role, tags (documentation addresses `192.0.2.x`) |
 | `Scenarios.cs` | the orchestration inputs (O2, O3, O4, O6) for the `linux` driver, built from the `*V2` contracts of `NetTiller.DTFx.Abstractions` |
@@ -88,6 +89,30 @@ services.TryAddSingleton(serviceProvider => new TaskHubClient(
 `TypelessJsonDataConverter` is the wire format of the orchestration inputs and results; the driver deserializes the
 orchestration output with the same converter. When the backend URL is loopback, the sample accepts the development
 certificate of the backend; it never disables certificate validation for another address.
+
+### RESTCONF activities (off by default)
+
+With `Sample:RestConf:Enabled` unset or `false` (the same key as in `samples/Web/NetTiller`), `Program.cs` registers nothing of RESTCONF.
+Set it to `true` and the default credential domain also selects RESTCONF, with its options in `NetTiller:RestConf`, and the worker
+registers the RESTCONF activities with `AddNetTillerRestConfActivities()`, which adds the `RestConf` activities pack. The `lab` domain has none.
+
+```bash
+dotnet run --project samples/Web/NetTillerDTFxWorker -- \
+  --Sample:RestConf:Enabled=true \
+  --NetTiller:RestConf:Tls:ServerCertificatePins:0=<pin>
+```
+
+- **The pin** is the SHA-256 of the subject public key info of the certificate of the device, in base64 (how to compute it is in the
+  RESTCONF chapter of the guide). `appsettings.json` holds the placeholder `CHANGE_ME_PIN`, which is not a pin: the host refuses to start with
+  RESTCONF on until it is replaced.
+- **The device type.** A device that has no command line is reached with the device type `endpoint_only`, which the request of an activity names;
+  the `linux` of the domain stays the default for the SSH activities.
+- **No write is gated.** The sample registers no command policy, approval hook or session write gate for RESTCONF, so the write activities of an orchestration
+  write whatever their request says once the switch is on. Add a gate (`RestConfWriteGate` of `samples/Web/NetTiller` is an example) before
+  pointing a worker at a real device.
+- **No scenario** of this sample contacts a RESTCONF device, because it has none. The registration was checked by starting the host with the
+  switch off, with it on and the placeholder (refused with an options validation error naming `Tls.ServerCertificatePins`), and with it on and a
+  valid pin (starts). The activities themselves are described in the RESTCONF chapter of the guide.
 
 ## Configuration
 

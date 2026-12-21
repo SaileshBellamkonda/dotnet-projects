@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	src/nettiller/Protocol/RestConf/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the workflow satellites of the RESTCONF pack (its Abstractions and Steps children).
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Withdraws the AOT claim for both projects: they build on the workflow engine, whose step clients are DispatchProxy types and whose step scanning reflects. The trim and AOT analyzers stay on for their own code.
+	- Sets no namespace override: the project names already derive the intended root namespaces (the .Abstractions suffix is dropped by the shared build files).
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain; no intermediate file exists between this folder and src/Directory.Build.props.
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+</Project>

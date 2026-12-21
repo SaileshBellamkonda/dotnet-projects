@@ -341,10 +341,11 @@ in its project file until its first release, then remove it. The rest of its pac
 `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is a console program, not a test project: the exit
 code of the published program is the verdict. It references `NetTiller.Core`, the umbrella driver package
 `NetTiller.Drivers` (which brings every vendor driver package), the transport packages `NetTiller.Protocol.Ssh` and
-`NetTiller.Protocol.Telnet`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four
-`NetTiller.Governance.*` packages, wires them the way an application does, and drives them against a scripted Telnet device
-that it serves on the loopback interface (no Docker, no external process). What it proves is that the code paths that are
-risky under trimming and ahead-of-time compilation (dependency injection of the client and the verbs, options bound and
+`NetTiller.Protocol.Telnet`, the endpoint protocol package `NetTiller.Protocol.RestConf`, `NetTiller.Health`,
+`NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four `NetTiller.Governance.*` packages, wires them the way an
+application does, and drives them against a scripted Telnet device that it serves on the loopback interface (no Docker, no
+external process). The RESTCONF client runs over an in-memory HTTP handler instead of a socket. What it proves is that the
+code paths that are risky under trimming and ahead-of-time compilation (dependency injection of the client and the verbs, options bound and
 validated by source generators, the driver registry, regular expressions, health checks, the parser chain, telemetry,
 JSON, the feature catalog, leases) behave in a native binary exactly as they do in managed code. The steps are listed in
 [the NetTiller native-AOT smoke host](nettiller/integration-tiers.md#138-the-native-aot-smoke-host); the workflow engine, the Durable Task layer and the
@@ -459,6 +460,9 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
+| `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
+| `nettiller-restconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
+| `nettiller-restconf-dtfx-activities` | `test-nettiller` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
 | `nettiller-resilience` | `test-nettiller` | `NetTiller.Resilience.Tests` | the whole project |
 | `nettiller-templates-textextract` | `test-nettiller` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
 | `nettiller-testing` | `test-nettiller` | `NetTiller.Testing.Tests` | the whole project |
@@ -603,6 +607,9 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
+  leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
+  leg nettiller-restconf-workflow-steps test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
+  leg nettiller-restconf-dtfx-activities test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
   leg nettiller-resilience test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj
   leg nettiller-templates-textextract test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj
   leg nettiller-testing test/nettiller/Testing/NetTiller.Testing.Tests.csproj

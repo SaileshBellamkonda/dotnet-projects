@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <summary>
 /// Validates <see cref="EndpointPoolOptions"/>. It reports all failures together and repeats no value.
 /// </summary>
-#pragma warning disable GBNP0003 // the validator of the experimental endpoint options
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by the dependency injection container as an IValidateOptions<EndpointPoolOptions>.")]
 internal sealed class EndpointPoolOptionsValidator : IValidateOptions<EndpointPoolOptions>
 {
@@ -39,4 +38,3 @@ internal sealed class EndpointPoolOptionsValidator : IValidateOptions<EndpointPo
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 }
-#pragma warning restore GBNP0003

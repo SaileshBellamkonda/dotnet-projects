@@ -39,9 +39,18 @@ public sealed record PlatformDescriptor
 	/// <value>A list of names under the same rules as <see cref="Name"/>; empty by default. The list is copied when it is assigned.</value>
 	public IReadOnlyList<string> Aliases { get; init => field = [.. DescriptorChecks.Copy(value).Select(static alias => alias?.Trim() ?? string.Empty)]; } = [];
 
+	/// <summary>Gets a value indicating whether the device has no shell, so that only protocols with a connection of their own reach it.</summary>
+	/// <value><see langword="false"/> by default.</value>
+	/// <remarks>
+	/// Such a platform describes no command line: it accepts no login style (<see cref="AcceptedLogins"/> is empty), so a call over a session protocol is refused, and it has no login dialog, setup step, privileged or configuration
+	/// mode, rejection pattern, commit model, save or configuration command, detection probe, file transfer or further channel, each of which <see cref="Validate"/> reports. <see cref="Terminal"/> and <see cref="Prompt"/> keep their
+	/// defaults and are never used. <see cref="Extensions"/> apply as they do to every platform.
+	/// </remarks>
+	public bool HasNoShell { get; init; }
+
 	/// <summary>Gets the login styles a session protocol may declare to reach the platform.</summary>
 	/// <value>
-	/// A non-empty list of distinct <see cref="TransportLoginStyle"/> values; <see cref="TransportLoginStyle.TransportAuthenticated"/> only by default. <see cref="TransportLoginStyle.Unspecified"/> and any number that is not a member of the
+	/// A list of distinct <see cref="TransportLoginStyle"/> values, non-empty unless the platform has no shell (<see cref="HasNoShell"/>); <see cref="TransportLoginStyle.TransportAuthenticated"/> only by default. <see cref="TransportLoginStyle.Unspecified"/> and any number that is not a member of the
 	/// enumeration are not login styles and are reported by <see cref="Validate"/>. The list is copied when it is assigned.
 	/// </value>
 	/// <remarks>
@@ -227,6 +236,7 @@ public sealed record PlatformDescriptor
 		ValidateExtensions(violations);
 
 		ValidateAgreement(violations);
+		ValidateNoShell(violations);
 		return violations;
 	}
 
@@ -298,9 +308,40 @@ public sealed record PlatformDescriptor
 		}
 	}
 
+	private void ValidateNoShell(List<PlatformViolation> violations)
+	{
+		if (!HasNoShell)
+		{
+			return;
+		}
+
+		(string Member, bool Stated)[] members =
+		[
+			(nameof(AcceptedLogins), AcceptedLogins.Count > 0),
+			(nameof(DialogLogin), DialogLogin is not null),
+			(nameof(FileTransferPlatform), FileTransferPlatform is not null),
+			(nameof(SupportsMultipleChannels), SupportsMultipleChannels),
+			(nameof(Setup), Setup.Count > 0),
+			(nameof(Enable), Enable is not null),
+			(nameof(Config), Config is not null),
+			(nameof(ErrorPatterns), ErrorPatterns.Count > 0),
+			(nameof(Commit), Commit.Model != CommitModel.None),
+			(nameof(Save), Save is not null),
+			(nameof(Retrieval), Retrieval.RunningCommand is not null || Retrieval.StartupCommand is not null),
+			(nameof(Detection), Detection.Count > 0),
+		];
+		foreach ((string member, bool stated) in members)
+		{
+			if (stated)
+			{
+				DescriptorChecks.Add(violations, member, "A platform without a shell has none of this.");
+			}
+		}
+	}
+
 	private void ValidateAcceptedLogins(List<PlatformViolation> violations)
 	{
-		if (AcceptedLogins.Count == 0)
+		if (AcceptedLogins.Count == 0 && !HasNoShell)
 		{
 			DescriptorChecks.Add(violations, nameof(AcceptedLogins), "At least one login style is required.");
 		}

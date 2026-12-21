@@ -131,7 +131,7 @@ section](../12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagn
   exactly like one of a vendor package. `registry.GetPortStateProfile(deviceType)` finds the profile of a device type:
   the device type is a registered key (a name with a protocol suffix names no platform and has none), an alias shares the
   profile of its platform, and a device type that the profile excludes (`PortStateProfile.ExceptDeviceTypes`:
-  `cisco_ioswlc`) has none. A registry with the generic driver and every vendor driver has 24 device-type keys, and 20
+  `cisco_ioswlc`) has none. A registry with the generic driver and every vendor driver has 25 device-type keys, and 20
   of them have a profile, of 15 platforms; VRPv8 takes the profile of VRP, so 14 distinct profiles are in use:
   `cisco_ios`/`cisco_xe`, `cisco_nxos`, `cisco_xr`, `cisco_asa`, `arista_eos`, `juniper`/`juniper_junos`,
   `huawei`/`huawei_vrp`/`huawei_vrpv8`, `vyos`/`vyatta_vyos`/`brocade_vyos`, `linux`, `frr`, `nokia_srl`,

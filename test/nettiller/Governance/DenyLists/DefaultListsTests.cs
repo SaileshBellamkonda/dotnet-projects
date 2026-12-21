@@ -84,16 +84,16 @@ public sealed class DefaultListsTests
 	}
 
 	/// <summary>
-	/// Verifies that the platforms of the registry that have no list are the generic one, which stands for a device whose platform is not known, and FRR, whose driver talks to the routing shell and not to a shell of the host, and that the lists of the library are the lists of every other platform.
+	/// Verifies that the platforms of the registry that have no list are the one without a shell, which takes no command, the generic one, which stands for a device whose platform is not known, and FRR, whose driver talks to the routing shell and not to a shell of the host, and that the lists of the library are the lists of every other platform.
 	/// </summary>
 	[Fact]
-	public void All_ThePlatformsWithoutAList_AreTheGenericAndTheFrrPlatform()
+	public void All_ThePlatformsWithoutAList_AreTheGenericTheFrrAndTheShellLessPlatform()
 	{
 		// Act
 		string[] without = [.. PlatformNamesOfTheRegistry().Except(DefaultLists.All.Select(static entry => entry.Key), StringComparer.Ordinal)];
 
 		// Assert
-		Assert.Equal(["frr", "generic"], without);
+		Assert.Equal(["endpoint_only", "frr", "generic"], without);
 	}
 
 	/// <summary>

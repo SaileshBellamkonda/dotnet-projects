@@ -82,8 +82,7 @@ The Core package creates the twenty instruments below on the meter `GoldBull.Net
 describe a call (the connection family `nettiller.session.connect.*` and the command family `nettiller.command.*`);
 the next nine describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
 ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) and capability providers.
-The last four belong to the operation runner for protocols that are not the command line. That runner is experimental
-(`GBNP0003`), and so are the names of its instruments.
+The last four belong to the operation runner for protocols that are not the command line.
 
 | Instrument | Type | Unit | Tags | Description |
 |---|---|---|---|---|
@@ -338,7 +337,7 @@ The tags take these values:
 ### 10.3 Logging
 
 **Mechanism.** NetTiller logs through source-generated `[LoggerMessage]` methods on an optional `ILogger`. Without
-logging services in the container nothing is logged. Every message of `NetTiller.Core`, of the SSH and Telnet packages,
+logging services in the container nothing is logged. Every message of `NetTiller.Core`, of the SSH, Telnet and RESTCONF packages,
 of `NetTiller.Resilience` and of the Cisco and Fortinet driver packages has an explicit event id and an event name, so a
 filter or an alert rule can use either. An id is never reused for another message, and an event name belongs to one
 message, except `IgnoredFailure`, which `NetTiller.Core` (2005) and the two driver packages (14100, 14200) use for the
@@ -370,7 +369,9 @@ reserves the block it logs in.
 | 4000-4999 | Files | NetTiller.Core | 4000, 4001, 4002 |
 | 5000-5999 | Detection and parsing | NetTiller.Core | none |
 | 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103, 6104, 6105 |
-| 7000-7999 | Reserved for packages | - | none |
+| 7000-7199 | Reserved for packages | - | none |
+| 7200-7299 | Protocol (RESTCONF), in a row reserved for packages | NetTiller.Protocol.RestConf | 7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209 |
+| 7300-7999 | Reserved for packages | - | none |
 | 8000-8999 | Getters, state and candidates | NetTiller.Core | none |
 | 9000-9099 | Telemetry: operation lifecycle | NetTiller.Core | 9000, 9001, 9002 |
 | 9100-9199 | Telemetry: session transcript | NetTiller.Core | 9100, 9101, 9102 |
@@ -449,6 +450,16 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 6103 | `LeaseReleaseFailed` | Warning | `ExceptionType` | `The release of a device lease failed, so its slots lapse by their time-to-live. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 6104 | `EndpointChannelUnavailable` | Warning | `Protocol`, `DeviceType` | `An endpoint protocol is carried on a channel, and the session protocol of its credential domain offers none, so its connect step got no channel. Protocol={Protocol}, DeviceType={DeviceType}.` | NetTiller.Core |
 | 6105 | `DeviceUnderTwoIdentities` | Warning | `Host` | `A host is leased under more than one identity, so its slots, circuit breaker and lockout count it as separate devices. Set DeviceTarget.DeviceKey for a device that is reached by more than one protocol. Host={Host}.` | NetTiller.Core |
+| 7200 | `RestConfNoCapabilities` | Information | none | `The device offers no YANG library and no capability list; the module set is empty.` | NetTiller.Protocol.RestConf |
+| 7201 | `RestConfDeviceTypeUnknown` | Warning | none | `The YANG library of the device could not be read, so the device type is unknown.` | NetTiller.Protocol.RestConf |
+| 7202 | `RestConfUntrustedCertificateAccepted` | Warning | `Endpoint` | `Any certificate of the RESTCONF server of {Endpoint} is accepted, because Tls.AllowUntrustedServerCertificate is set.` | NetTiller.Protocol.RestConf |
+| 7203 | `RestConfConnectionOpening` | Debug | `Host`, `Port`, `Authentication` | `Opening a RESTCONF connection to {Host}:{Port}. Authentication={Authentication}.` | NetTiller.Protocol.RestConf |
+| 7204 | `RestConfConnectionOpened` | Debug | `Host`, `Port` | `RESTCONF connection to {Host}:{Port} established.` | NetTiller.Protocol.RestConf |
+| 7205 | `RestConfConnectFailed` | Debug | `Host`, `Port`, `Outcome` | `Connecting to {Host}:{Port} over RESTCONF failed. Outcome={Outcome}.` | NetTiller.Protocol.RestConf |
+| 7206 | `RestConfRequestFailed` | Debug | `Endpoint`, `Outcome` | `A RESTCONF request to {Endpoint} failed. Outcome={Outcome}.` | NetTiller.Protocol.RestConf |
+| 7207 | `RestConfRequestRefused` | Debug | `Endpoint`, `Method`, `Status` | `The RESTCONF server {Endpoint} answered a {Method} request with status {Status}.` | NetTiller.Protocol.RestConf |
+| 7208 | `RestConfRedirectNotFollowed` | Warning | `Endpoint`, `Method`, `Status` | `The RESTCONF server {Endpoint} answered a {Method} request with the redirect status {Status}, which is not followed; check RestConfOptions.RootPath.` | NetTiller.Protocol.RestConf |
+| 7209 | `RestConfResponseLimitExceeded` | Warning | `Endpoint` | `The RESTCONF server {Endpoint} sent an answer over RestConfOptions.MaxResponseBytes; the rest of it was dropped.` | NetTiller.Protocol.RestConf |
 | 9000 | `OperationStarted` | Debug | `Operation`, `Host`, `Port`, `DeviceType` | `Operation {Operation} on {Host}:{Port} started. DeviceType={DeviceType}.` | NetTiller.Core |
 | 9001 | `OperationCompleted` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `ElapsedMs` | `Operation {Operation} on {Host}:{Port} completed. DeviceType={DeviceType}, ElapsedMs={ElapsedMs}.` | NetTiller.Core |
 | 9002 | `OperationFailed` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `Outcome`, `FailureKind`, `Retriable`, `StateImpact`, `ExceptionType`, `ElapsedMs`, `Reason` | `Operation {Operation} on {Host}:{Port} failed. DeviceType={DeviceType}, Outcome={Outcome}, FailureKind={FailureKind}, Retriable={Retriable}, StateImpact={StateImpact}, ExceptionType={ExceptionType}, ElapsedMs={ElapsedMs}. {Reason}` | NetTiller.Core |
@@ -480,6 +491,7 @@ Enumeration-typed parameters print the member name:
 | 4000 | `FilePermissionsNotCopied` | `Outcome` | `Unknown`, `Default`, `Copied`, `Restricted`, `Failed` |
 | 6000 | `PooledSessionEvicted` | `Reason` | `IdleTimeout`, `Lifetime`, `Closed`, `Capacity`, `DeviceSlot`, `Disposed`, `HealthCheck`, `LeaseLost` |
 | 6101, 6102 | `LeaseStoreUnavailable`, `LeaseRenewalFailed` | `Policy` | `FailClosed`, `FailOpen` |
+| 7203 | `RestConfConnectionOpening` | `Authentication` | `Auto`, `Certificate`, `Bearer`, `Basic` |
 | 9002 | `OperationFailed` | `FailureKind` | `Unknown`, `ConnectFailed`, `ConnectTimeout`, `AuthenticationFailed`, `HostKeyRejected`, `ReadFailed`, `ReadTimeout`, `OutputLimitExceeded`, `PromptNotFound`, `ModeChangeFailed`, `ConfigRejected`, `CommitOutcomeUnknown`, `DeviceBusy`, `Unsupported`, `FileTransferFailed`, `LeaseStoreUnavailable`, `LockoutGuard` |
 | 9002 | `OperationFailed` | `StateImpact` | `None`, `Unknown`, `Changed` |
 | 9100 | `TranscriptUnavailable` | `Cause` | `Directory`, `Open`, `Write`, `Close` |
@@ -507,16 +519,16 @@ other failed attempt.
 | Level | Events |
 |---|---|
 | Error | `UnclassifiedFailure` (no id) |
-| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
-| Information | 1001, 9101, 10002, 14003 |
-| Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
+| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 7201, 7202, 7208, 7209, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
+| Information | 1001, 7200, 9101, 10002, 14003 |
+| Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 7203, 7204, 7205, 7206, 7207, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
 
 - **A failure that is thrown to the caller is logged once, at Debug** (event 9002, with the outcome, the failure kind,
   whether repeating can succeed, the state impact, the sanitized type name and the fixed message of a NetTiller
   failure). The caller owns reporting it, so a **standalone consumer sees nothing above Debug for a failed operation**
   unless it logs the exception it catches. In a workflow worker the step layer adds the single Warning (or Error) line
   above.
-- **Information** is the result of a connection probe (1001), the size limit of a transcript (9101), the features in
+- **Information** is the result of a connection probe (1001), a RESTCONF device that offers no capability list (7200), the size limit of a transcript (9101), the features in
   force at start-up (10002) and a circuit that closed (14003).
 - **Warning** is a condition an operator acts on:
   - an abandoned close (1000), a host key accepted without verification (1103, `HostKeyVerification = AcceptAny`) and
@@ -529,6 +541,8 @@ other failed attempt.
     renewal or release failed (6101, 6102, 6103);
   - an endpoint protocol carried on a channel in a credential domain that offers none (6104);
   - a host leased under two identities without a device key, once per process and host (6105);
+  - a RESTCONF device whose type could not be read (7201), a server certificate that is accepted without trust
+    (7202), a redirect that the client does not follow (7208) and an answer cut at its size limit (7209);
   - a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001) and an
     audit sink that failed (11000);
   - a connection guard that failed to learn how an attempt ended (11010) and a gate or guard that did not answer in time
@@ -550,8 +564,8 @@ logs through the `ILogger` extension methods.
 exceptions, both Warnings: an abandoned close (1000), which names the endpoint because an operator has no other way
 to find the device whose close hung, and a host leased under two identities (6105), which names the host that needs a
 device key. Both values are configuration, not device text. **This rule covers the
-`NetTiller.Core` assembly only.** The SSH and Telnet packages name the endpoint in their Warnings (1107, 1108, 1110,
-1200, 1203, 1204, 1205; 1103 names the host and the SHA-256 fingerprint of the key it accepted), the workflow step
+`NetTiller.Core` assembly only.** The SSH, Telnet and RESTCONF packages name the endpoint in their Warnings (1107, 1108, 1110,
+1200, 1203, 1204, 1205, 7202, 7208, 7209; 1103 names the host and the SHA-256 fingerprint of the key it accepted), the workflow step
 layer names `host:port` in its Warning, and at Debug the lifecycle lines (9000 to 9002) and event 4001 carry host and
 port. The messages of `NetTiller.Resilience` and of the driver packages carry no host. Treat the log as carrying
 endpoints, and never device text or credentials.

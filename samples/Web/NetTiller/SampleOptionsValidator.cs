@@ -42,6 +42,16 @@ internal sealed partial class SampleOptionsValidator : IValidateOptions<SampleOp
 			{
 				failures.Add($"Inventory device '{device.Name}' has an unknown Domain '{device.Domain}' (use 'default' or 'lab').");
 			}
+
+			if (device.Attributes.TryGetValue(InventoryDevice.RESTCONF_PORT_ATTRIBUTE, out string? port) && !(int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number is >= 1 and <= 65535))
+			{
+				failures.Add($"Inventory device '{device.Name}' has an {InventoryDevice.RESTCONF_PORT_ATTRIBUTE} that is not a port.");
+			}
+		}
+
+		if (options.RestConf.Enabled && (options.RestConf.AllowedWritePrefixes.Count == 0 || options.RestConf.AllowedWritePrefixes.Any(static prefix => !prefix.StartsWith(RestConfWriteGate.INTENT_PREFIX, StringComparison.Ordinal))))
+		{
+			failures.Add($"RestConf.AllowedWritePrefixes needs at least one entry, and each starts with '{RestConfWriteGate.INTENT_PREFIX}'.");
 		}
 
 		if (options.Backup.Interval <= TimeSpan.Zero)

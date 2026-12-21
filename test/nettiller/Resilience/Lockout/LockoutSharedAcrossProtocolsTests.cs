@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // the tests set the experimental protocol of an attempt
-
 using GoldBull.NetTiller.Resilience.Lockout;
 
 namespace GoldBull.NetTiller.Resilience;

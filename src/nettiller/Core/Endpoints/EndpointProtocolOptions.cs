@@ -9,7 +9,7 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// The settings of an endpoint protocol that a host may change with <see cref="EndpointBuilderExtensions.UpdateEndpointProtocol"/>. The change starts from the values of the protocol; the other members of its
 /// <see cref="DeviceEndpointDescriptor"/> belong to the package that added it.
 /// </summary>
-[Experimental("GBNP0003", Message = "The endpoint model is experimental: it has no protocol package yet and may change in a minor release.")]
+[Experimental("GBNP0003", Message = "Changing a registered endpoint protocol is experimental and may change in a minor release.")]
 public sealed class EndpointProtocolOptions
 {
 	/// <summary>Gets or sets the number of slots of the protocol's own pool, see <see cref="DeviceEndpointDescriptor.DefaultCapacity"/>.</summary>

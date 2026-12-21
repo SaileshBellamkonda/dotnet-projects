@@ -62,7 +62,8 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 | Session pool, connect retry, leases | Fakes and scripted transports, fake clocks; the OpenSSH container for a transcript row and for leases | A pooled session on a real network device; a VTY idle timeout against `SessionPoolIdleTimeout`; the PostgreSQL lease store against a server that fails over or sits behind a network that drops packets (the store is tested against one PostgreSQL container, and the coordinator over a store against fake and real clocks); a container disposed while a lease is held (documented, not tested) |
 | Governance packages and the guards of `NetTiller.Resilience` | Scripted devices, fake clocks and contract suites. Live: every entry of the `linux` deny list is refused against the OpenSSH container, every entry of the `vyos` and `nokia_srl` lists in ContainerLab rows, and the lockout refusal has a row in the authentication matrix of the Docker tier | The other 11 library deny lists are marked `Unverified` (`mikrotik_routeros` among them: a RouterOS lab exists, but no test checks its list there) ([section 4.17](04h-governance-packages.md#417-dangerous-command-lists)). The lockout guard, the circuit breaker and the token bucket keep their state in memory, per process, and run on fake clocks ([section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)) |
 | Telemetry, logging, transcripts, health (`NetTiller.Health`) | Fakes: in-process listeners, a recording logger, fake clocks | The owner-only file mode of a transcript is set and checked on Linux; on Windows the directory ACL applies and is not tested. The OpenTelemetry samples of [section 10](10a-instruments-and-logging.md#10-telemetry-and-logging) are not compiled |
-| Native AOT | The smoke host (17 steps, device sessions over scripted Telnet devices on loopback), published native by the CI job `aot-smoke` | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
+| RESTCONF (`NetTiller.Protocol.RestConf`) | Fakes: a stand-in HTTPS server on the loopback address that serves the paths of the tests, in-memory exchanges, scripted failures and replayed recordings, with the TLS, trust, pin, authentication and redirect rules run against real handshakes | A real device: no YANG library of one was available, so the table of device types is empty. The certificate mode on Windows, other servers' error bodies and statuses, and event streams ([section 19.12](19-restconf.md#1912-limits)) |
+| Native AOT | The smoke host (18 steps, device sessions over scripted Telnet devices on loopback and a RESTCONF client over an in-memory device), published native by the CI job `aot-smoke` | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
 | Workflow layer | Hermetic: replay harnesses with fakes and scripted devices. Live: `NetTiller.Integration.Workflow.Tests` runs the workflows over the workflow engine and its PostgreSQL store against OpenSSH containers (Docker tier) and containerlab nodes (ContainerLab tier: Linux, FRRouting, SR Linux, VyOS, RouterOS and the mixed lab) | A real device of any other vendor through the steps |
 
 The Durable Task layer has its own tiers; they are listed in [the DTFx guide](../dtfx/index.md).
@@ -209,8 +210,8 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   password change is not answered (the open fails as for an expired password). The context switch of `/system identity set` is recognized in its absolute form
   only. A caller that names `ReplyEndPattern` is not protected from either stop
   ([section 4.2](04a-client-and-sessions.md#42-command-options-and-results)).
-- **Platforms that have no driver.** `NetTiller.Core` holds the generic platform only, and the vendor packages add 15
-  more ([section 7](07a-driver-catalogue.md#7-driver-catalogue)); a host that calls `AddNetTiller()` and no driver verb reaches no vendor
+- **Platforms that have no driver.** `NetTiller.Core` holds the generic platform and `endpoint_only` only, and the vendor
+  packages add 15 more ([section 7](07a-driver-catalogue.md#7-driver-catalogue)); a host that calls `AddNetTiller()` and no driver verb reaches no vendor
   platform. AireOS, SmartAX, ScreenOS, the `hp_procurve` and `dell_force10` families and every other platform need a
   descriptor and a driver of their own ([section 14](14-adding-a-platform.md#14-adding-a-driver)).
 - **A refused add verb is not undone as a whole.** The add verb of a vendor package puts its command set and
@@ -319,7 +320,7 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   4 MiB per session). The DI client does not record the writes of its commands.
   NetTiller never cleans the directory ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
 - **A host name reaches some logs.** `NetTiller.Core` keeps hosts out of Information and above (except event 1000), but
-  the SSH and Telnet packages and the workflow step layer name the endpoint in their Warnings. A standalone consumer
+  the SSH, Telnet and RESTCONF packages and the workflow step layer name the endpoint in their Warnings. A standalone consumer
   sees nothing above Debug for a failed operation unless it logs the exception it catches
   ([section 10.3](10a-instruments-and-logging.md#103-logging)).
 - **The health checks are a package, and the host registers them.** The checks are in `NetTiller.Health`, which
@@ -376,10 +377,14 @@ the features that do not exist.
 - **No NETCONF.** The SSH package opens exec and direct-TCP channels. NETCONF over SSH needs a service channel (a named
   service on an authenticated connection), which the SSH library behind the package does not offer as a raw byte stream.
   It will arrive in a later release as a protocol-neutral channel contract, together with an SSH library that has one; the
-  first NETCONF support is over TLS. The transcript format has an experimental revision for sessions of typed messages
+  first NETCONF support is over TLS. The transcript format has a second revision for sessions of typed messages
   (schema `/2`, kind `rpc`), which the device operation runner records and
-  [the testing package replays](13-testing-your-app.md#1318-replaying-typed-messages), but no protocol package uses it yet
-  ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)).
+  [the testing package replays](13-testing-your-app.md#1318-replaying-typed-messages). RESTCONF writes it
+  ([section 10.5](10b-tracing-and-transcripts.md#105-session-transcripts)), but the exchange of its client is internal, so a
+  host cannot replay a RESTCONF session.
+- **RESTCONF has no lock, commit or event stream, and reads no schema.** It is the one endpoint protocol that ships, over
+  HTTPS only, with the limits that [section 19.12](19-restconf.md#1912-limits) lists. A domain that uses it still needs a
+  device type: set `endpoint_only` for a device that has no command-line platform.
 - **State sources carry a name only, and the seam is experimental.** `IStateSource` has `Name` and nothing else and no
   state records (facts, interfaces, neighbors) exist. `StateSourceRegistry` tells a host which sources a platform
   prefers and in which order, but nothing in the library calls a source, so a preference has an effect only where a host
@@ -435,7 +440,7 @@ the features that do not exist.
   [section 4.20](04h-governance-packages.md#420-the-connection-guards-of-nettillerresilience)). Still absent: a time-based rule (a change window;
   a policy rule has no time condition), an approval that waits for a workflow event or a ticket system (the callback
   approval calls a delegate; nothing waits or persists), a guard state shared between processes, and deny lists for
-  `generic` and `frr`.
+  `generic` and `frr` (`endpoint_only` takes no command and needs none).
 - **A lost lease needs a coordinator over a store.** The in-process coordinator cannot lose a lease, so `LostToken`, the
   `nettiller.lease.lost` counter and the lost-lease path of `DeviceSessionLease` run only with a coordinator over a lease
   store (`UseLeaseStore`, `UseInMemoryLeaseStore` or `UsePostgreSqlLeaseStore`) or one you supply
@@ -450,12 +455,12 @@ the features that do not exist.
 ### 15.8 Native AOT and trimming
 
 `NetTiller.Core`, the protocol, driver, profile, template, health, lease, resilience, governance and testing packages are
-marked AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, and the three packages of the workflow
-layer, whose engine creates step clients at run time and serialises by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
+marked AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
+layer and the four step and activity packages of RESTCONF, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the
 protocol verbs, binds and validates options, resolves every device type, runs commands, configuration and detection
-against scripted Telnet devices, reads the embedded template packs, and exercises the parsers, health checks, telemetry,
+against scripted Telnet devices, reads and replaces data over RESTCONF against an in-memory device, reads the embedded template packs, and exercises the parsers, health checks, telemetry,
 seams, leases and transcripts. It prints deterministic text, and the CI job `aot-smoke` publishes it native and compares
 the output with the managed build (section 13.8 of `docs/dev/nettiller/integration-tiers.md`,
 ci.md (`docs/dev/ci.md`)).

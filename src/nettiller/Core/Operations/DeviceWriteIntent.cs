@@ -8,7 +8,6 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// <summary>
 /// One write that an operation is going to make, stated before anything is sent, so that policies, approval hooks and write gates can judge it.
 /// </summary>
-[Experimental("GBNP0003", Message = "The operation runner is experimental: it has no protocol package yet and may change in a minor release.")]
 public sealed record DeviceWriteIntent
 {
 	/// <summary>Gets the kind of the write.</summary>

@@ -25,7 +25,7 @@ public sealed class DeviceDriverCommitSafetyTests
 		/// <summary>No commit model and a save command: nothing is guarded.</summary>
 		None,
 
-		/// <summary>No commit model and no save command (<c>linux</c>, <c>fortinet</c>, <c>generic</c>, <c>mikrotik_routeros</c>): only a save is refused, because it could only fail after the change is applied.</summary>
+		/// <summary>No commit model and no save command (<c>linux</c>, <c>endpoint_only</c>, <c>fortinet</c>, <c>generic</c>, <c>mikrotik_routeros</c>): only a save is refused, because it could only fail after the change is applied.</summary>
 		NoCommitNoSave,
 
 		/// <summary>IOS-XR: session-scoped candidate, no save command.</summary>
@@ -320,7 +320,7 @@ public sealed class DeviceDriverCommitSafetyTests
 	}
 
 	/// <summary>
-	/// Verifies that a save on a platform without a commit model and without a save command (<c>linux</c>, <c>fortinet</c>, <c>generic</c>) is refused as
+	/// Verifies that a save on a platform without a commit model and without a save command (<c>linux</c>, <c>endpoint_only</c>, <c>fortinet</c>, <c>generic</c>) is refused as
 	/// unsupported too, with guidance that does not mention a commit, for a save-only call and for a push alike.
 	/// </summary>
 	/// <param name="deviceType">The device type without a save command.</param>
@@ -398,7 +398,7 @@ public sealed class DeviceDriverCommitSafetyTests
 		_ when driver.Platform.Name == "vyos" => Family.Vyos,
 		_ when driver.Platform.Name == "huawei_vrpv8" => Family.HuaweiVrpv8,
 		_ when driver.Platform.Name == "fortinet" => Family.NoCommitNoSave,
-		_ when driver is GenericDriver || driver.Platform.Name == "linux" => Family.NoCommitNoSave,
+		_ when driver is GenericDriver || driver.Platform.Name is "linux" or "endpoint_only" => Family.NoCommitNoSave,
 		_ when driver.Platform.Name == "nokia_srl" => Family.NokiaSrl,
 		_ when driver.Platform.Name == "mikrotik_routeros" => Family.NoCommitNoSave,
 		_ => Family.None,

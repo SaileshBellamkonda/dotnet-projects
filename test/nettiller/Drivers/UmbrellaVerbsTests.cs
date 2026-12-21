@@ -227,7 +227,7 @@ public sealed partial class UmbrellaVerbsTests
 		Assert.DoesNotContain(HUAWEI_VRPV8_KEY, plain.DeviceTypes);
 		Assert.DoesNotContain(ARISTA_KEY, plain.DeviceTypes);
 		Assert.All(_ciscoKeys, key => Assert.DoesNotContain(key, plain.DeviceTypes));
-		Assert.Equal(3, plain.DeviceTypes.Count);
+		Assert.Equal(4, plain.DeviceTypes.Count);
 		Assert.NotEmpty(plain.History);
 	}
 
@@ -246,8 +246,8 @@ public sealed partial class UmbrellaVerbsTests
 
 		// Assert
 		Assert.Equal([.. plain.DeviceTypes.Concat([MIKROTIK_KEY, NOKIA_KEY, PALOALTO_KEY, JUNIPER_KEY, JUNIPER_ALIAS, FORTINET_KEY, LINUX_KEY, FRR_KEY, VYOS_KEY, VYATTA_VYOS_ALIAS, BROCADE_VYOS_ALIAS, ARISTA_KEY, .. _ciscoKeys]).Order(StringComparer.Ordinal)], withDefaults.DeviceTypes);
-		Assert.Equal(3, plain.DeviceTypes.Count);
-		Assert.Equal(21, withDefaults.DeviceTypes.Count);
+		Assert.Equal(4, plain.DeviceTypes.Count);
+		Assert.Equal(22, withDefaults.DeviceTypes.Count);
 		foreach (string key in plain.DeviceTypes)
 		{
 			Assert.Equal(plain.DriverTypes[plain.DeviceTypes.ToList().IndexOf(key)], withDefaults.DriverTypes[withDefaults.DeviceTypes.ToList().IndexOf(key)]);

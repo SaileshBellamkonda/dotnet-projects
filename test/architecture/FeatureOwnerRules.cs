@@ -25,7 +25,7 @@ internal sealed record OwnerConstant(string Type, string Name, string? Value, st
 /// <remarks>
 /// <para>
 /// An owner is a constant and is never read from the assembly at run time, so that the package stays trimmable and native-AOT compatible; this rule is the cross-package check that the constants say what the build calls the assemblies.
-/// The assembly name of a project is the prefix of the product followed by the project name, which is how the shared build files compose it (no project of the product overrides it). The owner constants are the constants named
+/// The assembly name of a project is the prefix of the product followed by the project name, which is how the shared build files compose it (no project of the product overrides it). The step layer and the activity layer of a pack are the exception: the feature they register is the pack's, so their owner is the assembly of the pack core. The owner constants are the constants named
 /// <c>OWNER</c> and every constant of a type named <c>FeatureOwners</c>; a constant may name another owner constant (<c>Type.OWNER</c>), which is resolved by type and name within the project. A field named <c>OWNER</c> that is not a
 /// constant is a finding, and so is a constant that the sources do not resolve to a string.
 /// </para>
@@ -48,15 +48,15 @@ internal static class FeatureOwnerRules
 	private const string OWNERS_TYPE = "FeatureOwners";
 
 	/// <summary>
-	/// Gets the assembly name that the build gives a project of the product.
+	/// Gets the owner that a project of the product records its features under: its own assembly name, and for the step layer and the activity layer of a pack the assembly name of the core of the pack.
 	/// </summary>
 	/// <param name="projectName">The project name without its extension.</param>
-	/// <returns>The prefix of the product followed by the project name.</returns>
+	/// <returns>The prefix of the product followed by the project name, or by the name of the pack core when the project is a layer of a pack (<see cref="EngineSeamRules.IsSatelliteLayer"/>).</returns>
 	public static string ExpectedOwner(string projectName)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(projectName);
 
-		return ASSEMBLY_PREFIX + projectName;
+		return ASSEMBLY_PREFIX + (EngineSeamRules.IsSatelliteLayer(projectName) ? EngineSeamRules.AllowedReferencesOf(projectName)[0] : projectName);
 	}
 
 	/// <summary>
@@ -115,7 +115,7 @@ internal static class FeatureOwnerRules
 			}
 			else if (!string.Equals(constant.Value, expected, StringComparison.Ordinal))
 			{
-				violations.Add(new SourceViolation(constant.File, constant.Line, RULE, $"{constant.Type}.{constant.Name} is \"{constant.Value}\" but the assembly of this project is \"{expected}\": the owner of a verb is the name of the assembly that defines it."));
+				violations.Add(new SourceViolation(constant.File, constant.Line, RULE, $"{constant.Type}.{constant.Name} is \"{constant.Value}\" but the owner of this project is \"{expected}\": the owner of a verb is the name of the assembly that defines it, and for the layer of a pack the name of the pack core."));
 			}
 		}
 

@@ -8,17 +8,17 @@ namespace GoldBull.NetTiller.Drivers.Cisco;
 public sealed partial class CiscoVerbTests
 {
 	/// <summary>
-	/// Verifies that a host that calls no driver verb holds no Cisco platform under any of the six keys, holds no command set of the IOS file transfer, and holds exactly the three keys of the one built-in platform of NetTiller.Core (the generic one): the Cisco platforms come with the
+	/// Verifies that a host that calls no driver verb holds no Cisco platform under any of the six keys, holds no command set of the IOS file transfer, and holds exactly the keys of the built-in platforms of NetTiller.Core (the generic one and the one without a shell): the Cisco platforms come with the
 	/// package of the drivers and with nothing else.
 	/// </summary>
 	[Fact]
-	public void AddNetTiller_WithoutAnyDriverVerb_HoldsNoCiscoPlatformAndTheThreeBuiltInKeys()
+	public void AddNetTiller_WithoutAnyDriverVerb_HoldsNoCiscoPlatformAndOnlyTheBuiltInKeys()
 	{
 		// Act
 		HostView plain = Build(null);
 
 		// Assert
-		Assert.Equal(["generic", "generic_termserver", "terminal_server"], plain.DeviceTypes);
+		Assert.Equal(["endpoint_only", "generic", "generic_termserver", "terminal_server"], plain.DeviceTypes);
 		Assert.All(_allKeys, key => Assert.Equal(new KeyView(false, null, null, null), plain.Key(key)));
 		Assert.All(_allKeys, key => Assert.False(plain.HasPortStateProfile(key)));
 		Assert.False(plain.HasCommandSet);

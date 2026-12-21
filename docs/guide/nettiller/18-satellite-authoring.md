@@ -244,9 +244,26 @@ with `/` is an `ArgumentException`, and `ActivityTimeout` is at most 24 hours.
   exceptions, the scrubbing and the deadline are internal to the facade projects.
 - `Ssh` and `Sftp` are not reserved pack names, although step names such as `Ssh/ExecuteCommand` and `Sftp/Upload`
   exist. The name policy accepts such a pack, and a clash of names is found as the table of
-  [section 18.7](#187-refusals-and-clashes) describes.
+  [section 18.7](#187-refusals-and-clashes) describes. The names of the RESTCONF pack (`RestConf/Get` and the other
+  five, as steps and as activities) are in the same position: `RestConf` is not a reserved pack name, and the test that
+  guards the reserved names accepts these six names by their exact names.
 
 ### 18.9 Worked example
+
+The first-party satellites of a protocol package follow the same layout. The RESTCONF pack is the one that ships:
+
+| Pack | Core | Satellite projects | Verb |
+|---|---|---|---|
+| `RestConf` | `NetTiller.Protocol.RestConf` | `NetTiller.Protocol.RestConf.Workflow.Abstractions`, `NetTiller.Protocol.RestConf.Workflow.Steps` | `AddNetTillerRestConfSteps` ([steps](11a-registration-and-step-catalogue.md#112-step-catalogue)) |
+| `RestConf` | `NetTiller.Protocol.RestConf` | `NetTiller.Protocol.RestConf.DTFx.Abstractions`, `NetTiller.Protocol.RestConf.DTFx.Activities` | `AddNetTillerRestConfActivities` ([activities](durable-task/activities.md#activity-catalogue)) |
+
+Two things differ from the rules of [section 18.1](#181-projects-and-references). The pack name is `RestConf`, not the
+`ProtocolRestConf` that joining the segments of `NetTiller.Protocol.RestConf` would give, and its owner is the pack core assembly `GoldBull.NetTiller.Protocol.RestConf`, as the owner rule of
+[section 18.4](#184-names-versions-and-the-owner) says. The satellite layers live in `src/nettiller/Protocol/RestConf/Workflow` and `src/nettiller/Protocol/RestConf/DTFx`,
+below the folder of their core, and the step layer is the one that references the protocol package, which the exception
+of section 18.1 allows.
+
+Samples:
 
 | Sample | Shows |
 |---|---|

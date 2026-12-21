@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable GBNP0003 // typed messages are experimental
-
 namespace GoldBull.NetTiller.Testing;
 
 /// <summary>
@@ -12,7 +10,7 @@ namespace GoldBull.NetTiller.Testing;
 /// </summary>
 /// <param name="transcript">The transcript of the operation, which redacts what it records.</param>
 /// <param name="exchange">The function that sends a request of an operation, with its correlation, and returns the reply.</param>
-[Experimental("GBNP0003", Message = "Typed message replay is experimental: no protocol package uses it yet and it may change in a minor release.")]
+[Experimental("GBNP0003", Message = "Typed message replay is experimental and may change in a minor release.")]
 public sealed class RecordingMessageExchange(IOperationTranscript transcript, Func<string, string?, OperationPayload, CancellationToken, ValueTask<OperationPayload>> exchange)
 {
 	private readonly IOperationTranscript _transcript = transcript ?? throw new ArgumentNullException(nameof(transcript));
