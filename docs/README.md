@@ -136,6 +136,35 @@ gaps.
 | [Operations](dev/ssh/spec/operations.md) | Audit, recording, policy, defences, administration, resume, carriers |
 | [Experimental drafts](dev/ssh/spec/experimental.md) | Features built from Internet-Drafts |
 
+### SSH test cases
+
+The numbered cases the SSH tests are written from.
+
+| Page | What it covers |
+|---|---|
+| [Transport 1](dev/ssh/test-cases/transport-00001.md) | Data types and identification |
+| [Transport 2](dev/ssh/test-cases/transport-00002.md) | Packets, messages, extension negotiation |
+| [Negotiation](dev/ssh/test-cases/negotiation-00001.md) | KEXINIT and algorithm choice |
+| [Rekeying](dev/ssh/test-cases/rekey-00001.md) | Triggers and messages during an exchange |
+| [Limits](dev/ssh/test-cases/limits-00001.md) | Packet, channel, attempt and time limits |
+| [Strict key exchange](dev/ssh/test-cases/strict-kex-00001.md) | Markers, allowed messages, sequence reset |
+| [Key exchange](dev/ssh/test-cases/kex-00001.md) | ECDH, ML-KEM hybrids, RSA, plugged-in methods |
+| [Host keys](dev/ssh/test-cases/hostkey-00001.md) | Verification, signatures, SSHFP |
+| [Ciphers](dev/ssh/test-cases/cipher-00001.md) | AES-CTR, AES-GCM, legacy, CNSA profile |
+| [MAC](dev/ssh/test-cases/mac-00001.md) | HMAC and tag failures |
+| [Compression](dev/ssh/test-cases/compression-00001.md) | zlib and delayed compression |
+| [Keys](dev/ssh/test-cases/keys-00001.md) | Public and private key files, key stores |
+| [Public key authentication](dev/ssh/test-cases/auth-publickey-00001.md) | Shared authentication rules, queries, signatures |
+| [Password authentication](dev/ssh/test-cases/auth-password-00001.md) | Password and password change |
+| [Keyboard-interactive authentication](dev/ssh/test-cases/auth-interactive-00001.md) | Prompts and responses |
+| [Host-based authentication](dev/ssh/test-cases/auth-hostbased-00001.md) | Host key and host name checks |
+| [Connection](dev/ssh/test-cases/connection-00001.md) | Channels, windows, global requests |
+| [Sessions](dev/ssh/test-cases/session-00001.md) | Shell, exec, subsystem, terminal, signals, exit status |
+| [Client](dev/ssh/test-cases/client-00001.md) | Connect, pool, keepalive, reconnect |
+| [Server](dev/ssh/test-cases/server-00001.md) | Listening, authentication, authorization, handlers |
+| [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
+| [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
+
 ## AI assistant instructions
 
 AI assistants share one set of instruction files, all deferring to these docs. [The agent guide](../CLAUDE.md) is the

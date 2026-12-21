@@ -121,8 +121,8 @@ Our own designs and plain plumbing say `Specification: none (GoldBull design)`.
 ## Test cases
 
 Behaviour is built in three steps: test-case documents, then the public API with failing tests, then the implementation.
-The case documents go in `docs/dev/ssh/test-cases/`, which does not exist yet. A test written before its code carries
-`Category=Pending`, which [CI](../ci.md#which-job-runs-which-project) filters out.
+The case documents are in `test-cases/`, listed in the [docs index](../../README.md#ssh-test-cases). A test written
+before its code carries `Category=Pending`, which [CI](../ci.md#which-job-runs-which-project) filters out.
 
 ## Architecture checks
 

@@ -1,0 +1,213 @@
+# Test cases: client
+
+Clause ids are requirements and gaps of the specification digest, indexed from [the SSH developer read-me](../README.md); "GoldBull design" marks behaviour of our own. Tests use a controlled time provider and in-memory or loopback carriers.
+
+## TC-CLIENT-001 Connect and authenticate
+
+- Clause: TRN-75 (RFC 4253 section 10)
+- Preconditions: A client and a test server.
+- Input: Connect with a known host key and a valid credential.
+- Expected: A usable session handle; the service is requested once.
+
+## TC-CLIENT-002 Unknown host key
+
+- Clause: TRN-83 (RFC 4251 section 4.1); KEY-63 (RFC 4251 sections 4.1 and 9.3.4); GoldBull design
+- Preconditions: No stored key for the server.
+- Input: Connect with the default verifier.
+- Expected: Refused before any credential is sent.
+
+## TC-CLIENT-003 Changed host key
+
+- Clause: TRN-85 (RFC 4251 section 9.3.4); KEY-63 (RFC 4251 sections 4.1 and 9.3.4)
+- Preconditions: A stored key that differs from the presented one.
+- Input: Connect.
+- Expected: A distinct changed-key failure; no credential is sent.
+
+## TC-CLIENT-004 Unreachable server
+
+- Clause: GoldBull design
+- Preconditions: No listener.
+- Input: Connect with a timeout of 5 seconds.
+- Expected: A connect error within 5 seconds; no background retry.
+
+## TC-CLIENT-005 Cancel while connecting
+
+- Clause: GoldBull design
+- Preconditions: A server that stops after each phase: TCP, identification, key exchange, authentication.
+- Input: Cancel the connect in each phase.
+- Expected: The call ends with cancellation and the carrier is closed.
+
+## TC-CLIENT-006 Silent server
+
+- Clause: TRN-G37 (RFC 4253 section 7); GoldBull design
+- Preconditions: A server that accepts and never speaks; a controlled clock and the default handshake timeout.
+- Input: Connect.
+- Expected: The connect fails once 30 seconds have passed.
+
+## TC-CLIENT-007 Several channels share a connection
+
+- Clause: CON-4 (RFC 4254 section 5); GoldBull design
+- Preconditions: A client and a test server.
+- Input: Ten concurrent commands on one session.
+- Expected: One TCP connection and ten channels; results are not mixed.
+
+## TC-CLIENT-008 Server refuses another channel
+
+- Clause: CON-50 (CON-G5); GoldBull design
+- Preconditions: A server limit of 2 channels and a pool set to open further connections.
+- Input: Three concurrent commands under a pool that allows more connections.
+- Expected: The third command runs on a second connection and no failure is reported for it.
+
+## TC-CLIENT-009 Pool reuses a connection
+
+- Clause: GoldBull design
+- Preconditions: A pool with idle time set.
+- Input: Two commands to the same host one after the other.
+- Expected: One handshake.
+
+## TC-CLIENT-010 Pool key separates credentials
+
+- Clause: GoldBull design; OPS-54 (GoldBull design)
+- Preconditions: A pool.
+- Input: The same host and user with different keys or passwords.
+- Expected: Two connections; never shared.
+
+## TC-CLIENT-011 Pool key separates host key policy and algorithms
+
+- Clause: GoldBull design
+- Preconditions: A pool.
+- Input: The same target with another verifier, algorithm set or profile.
+- Expected: Separate connections.
+
+## TC-CLIENT-012 Pool key separates user, port and host name
+
+- Clause: GoldBull design
+- Preconditions: A pool.
+- Input: Targets that differ in one of these.
+- Expected: Separate connections; names that only resolve to one address are not merged.
+
+## TC-CLIENT-013 Pool exhaustion
+
+- Clause: GoldBull design
+- Preconditions: A maximum of 2 connections, both busy.
+- Input: A third request with a timeout.
+- Expected: It waits and then fails with a pool-exhausted error; waiters are served in order.
+
+## TC-CLIENT-014 Cancel a waiting request
+
+- Clause: GoldBull design
+- Preconditions: A pool with a maximum of 2 connections, both busy, and a third request waiting.
+- Input: Cancel the waiter.
+- Expected: It leaves the queue without consuming a slot.
+
+## TC-CLIENT-015 Idle connection is closed
+
+- Clause: GoldBull design
+- Preconditions: An idle limit.
+- Input: Time advances past it.
+- Expected: The connection is disconnected with BY_APPLICATION and removed.
+
+## TC-CLIENT-016 Broken pooled connection
+
+- Clause: GoldBull design
+- Preconditions: A pooled connection whose peer has gone.
+- Input: The next request.
+- Expected: The dead connection is discarded and a new one made; a command that may have run is not silently repeated.
+
+## TC-CLIENT-017 Dispose the client
+
+- Clause: GoldBull design
+- Preconditions: Active sessions and a pool.
+- Input: Dispose.
+- Expected: Channels and connections close within a bound; later calls fail; no task is left.
+
+## TC-CLIENT-018 Keepalive sent when idle
+
+- Clause: FWD-49 (RFC 8071 section 4.1 (S7)); CON-2 (RFC 4254 section 4); GoldBull design
+- Preconditions: A keepalive interval.
+- Input: Time advances with no traffic.
+- Expected: An unknown global request with a reply wanted is sent; a REQUEST_FAILURE counts as alive.
+
+## TC-CLIENT-019 Traffic postpones keepalive
+
+- Clause: GoldBull design
+- Preconditions: A keepalive interval.
+- Input: Data every half interval.
+- Expected: No keepalive is sent.
+
+## TC-CLIENT-020 Dead peer detected
+
+- Clause: GoldBull design
+- Preconditions: A peer that stops answering without closing; the missed reply limit is set to 3.
+- Input: Time advances past three keepalive intervals.
+- Expected: The connection is failed and every pending call ends with a connection-lost error.
+
+## TC-CLIENT-021 Keepalive off
+
+- Clause: GoldBull design
+- Preconditions: No interval set.
+- Input: A long idle period.
+- Expected: Nothing is sent.
+
+## TC-CLIENT-022 Reconnect with backoff
+
+- Clause: GoldBull design
+- Preconditions: Reconnect enabled with a first delay of 1 second, a cap of 30 seconds and the jitter source fixed to zero.
+- Input: The server drops the connection and refuses for a while.
+- Expected: Delays of 1, 2, 4, 8, 16, 30 and 30 seconds; a success resets the delay to 1 second.
+
+## TC-CLIENT-023 Reconnect stops on authentication failure
+
+- Clause: GoldBull design
+- Preconditions: Reconnect enabled.
+- Input: The credential is revoked before the reconnect.
+- Expected: One attempt, then the failure is reported; no loop.
+
+## TC-CLIENT-024 Reconnect stops on host key change
+
+- Clause: GoldBull design; KEY-63 (RFC 4251 sections 4.1 and 9.3.4)
+- Preconditions: Reconnect enabled.
+- Input: The server comes back with another key.
+- Expected: Stops and reports the changed key.
+
+## TC-CLIENT-025 Reconnect storm
+
+- Clause: GoldBull design
+- Preconditions: A thousand pooled targets on one server that restarts; the reconnect concurrency limit is set to 16.
+- Input: All connections drop together.
+- Expected: No more than 16 attempts run at once, and jitter spreads their start times.
+
+## TC-CLIENT-026 Reconnect does not replay work
+
+- Clause: GoldBull design
+- Preconditions: A running command.
+- Input: The connection drops and is re-established.
+- Expected: The command is reported as interrupted and is not run again.
+
+## TC-CLIENT-027 Attempt limit
+
+- Clause: GoldBull design
+- Preconditions: A maximum attempt count of 5.
+- Input: A server that stays away.
+- Expected: Gives up after 5 attempts with the last error.
+
+## TC-CLIENT-028 Replaceable pool and reconnect policy
+
+- Clause: GoldBull design
+- Preconditions: A consumer policy double.
+- Input: Normal use and a drop.
+- Expected: The double decides reuse and delay; the built-in one is not consulted.
+
+## TC-CLIENT-029 Subsystem as a stream
+
+- Clause: the extension contract section of the connection requirements; CON-14 (RFC 4254 section 5.3); GoldBull design
+- Preconditions: A server subsystem that echoes.
+- Input: The client opens it and reads and writes a stream.
+- Expected: Bytes round-trip; completing the writer sends EOF.
+
+## TC-CLIENT-030 Forwarding request refused
+
+- Clause: FWD-10 (GoldBull design); GoldBull design
+- Preconditions: A server that denies forwarding.
+- Input: The client asks for a forwarding.
+- Expected: The call fails with a clear error; the session stays usable.
