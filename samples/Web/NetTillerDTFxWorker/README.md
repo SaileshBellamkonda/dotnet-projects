@@ -105,8 +105,11 @@ dotnet run --project samples/Web/NetTillerDTFxWorker -- \
 - **The pin** is the SHA-256 of the subject public key info of the certificate of the device, in base64 (how to compute it is in the
   RESTCONF chapter of the guide). `appsettings.json` holds the placeholder `CHANGE_ME_PIN`, which is not a pin: the host refuses to start with
   RESTCONF on until it is replaced.
-- **The device type.** A device that has no command line is reached with the device type `endpoint_only`, which the request of a activitie names;
+- **The device type.** A device that has no command line is reached with the device type `endpoint_only`, which the request of an activity names;
   the `linux` of the domain stays the default for the SSH activities.
+- **No write is gated.** The sample registers no command policy, approval hook or session write gate for RESTCONF, so the write activities of an orchestration
+  write whatever their request says once the switch is on. Add a gate (`RestConfWriteGate` of `samples/Web/NetTiller` is an example) before
+  pointing a worker at a real device.
 - **No scenario** of this sample contacts a RESTCONF device, because it has none. The registration was checked by starting the host with the
   switch off, with it on and the placeholder (refused with an options validation error naming `Tls.ServerCertificatePins`), and with it on and a
   valid pin (starts). The activities themselves are described in the RESTCONF chapter of the guide.

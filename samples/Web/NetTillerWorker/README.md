@@ -106,6 +106,9 @@ dotnet run --project samples/Web/NetTillerWorker -- \
   RESTCONF on until it is replaced.
 - **The device type.** A device that has no command line is reached with the device type `endpoint_only`, which the request of a step names;
   the `linux` of the domain stays the default for the SSH steps.
+- **No write is gated.** The sample registers no command policy, approval hook or session write gate for RESTCONF, so the write steps of a workflow
+  write whatever their request says once the switch is on. Add a gate (`RestConfWriteGate` of `samples/Web/NetTiller` is an example) before
+  pointing a worker at a real device.
 - **No scenario** of this sample contacts a RESTCONF device, because it has none. The registration was checked by starting the host with the
   switch off, with it on and the placeholder (refused with an options validation error naming `Tls.ServerCertificatePins`), and with it on and a
   valid pin (starts). The steps themselves are described in the RESTCONF chapter of the guide.
