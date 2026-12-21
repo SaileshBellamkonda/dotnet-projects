@@ -92,6 +92,7 @@ the limits with `JmesPathOptions`; a value below one is rejected when the engine
 | `MaxDepth` | 64 | nesting of the expression, when parsed and when run |
 | `MaxDocumentDepth` | 64 | nesting of the document |
 | `MaxWork` | 1,000,000 | work of one evaluation: each node run, item read and value written counts one unit, a lookup by index or name in a document also counts the items or properties it passes (one unit for eight), and a shared structure is counted as often as it is used |
+| `MaxCachedExpressions` | 256 | parsed expressions the engine keeps (section 1.8); at this limit the least recently used one is dropped and nothing fails |
 
 ### 1.6 Your own functions
 
@@ -134,6 +135,21 @@ attached. The limits apply to custom functions as to any other part of the expre
 | Community extensions | Arithmetic, `$`, `let`, string slices, string ordering and 15 functions (section 1.3) |
 | Limits | Expression length, depth, document depth and work (section 1.5); the specification has none |
 | Errors | One `JmesPathException` with a typed `ErrorType` for every failure |
+
+### 1.8 Parsed-expression cache
+
+`Parse` and `TryParse` keep what they have parsed. Asking an engine for the same text again returns the same
+`JmesPathExpression` without parsing it, so a host does not need a cache of its own. The HTTP workflow steps and the Durable
+Task HTTP activities, which parse the `PathExpression` of every request, benefit without any change.
+
+- Every engine has its own cache, so engines with different custom functions never share an expression. The cache lives as
+  long as the engine: a host that builds a new engine for each request gets nothing from it.
+- The key is the text as written. `a.b` and `a . b` are two entries.
+- The cache holds `MaxCachedExpressions` expressions, 256 by default. When it is full, the one that was asked for longest ago
+  is dropped.
+- A text that fails to parse is not kept.
+- The limit counts entries, not memory. With the default limits the cache can hold 256 texts of 8,192 characters each, plus
+  their syntax trees. Lower either limit when expressions come from a source you do not trust and memory is tight.
 
 ## 2. JSON Logic
 
