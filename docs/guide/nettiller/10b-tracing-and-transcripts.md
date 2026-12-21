@@ -15,7 +15,7 @@ call (otherwise the span of the caller, or none). NetTiller sends no trace conte
 | `nettiller.config.get` | client | `GetConfigAsync` | `nettiller.command.*` | Retrieving a configuration. |
 | `nettiller.file.transfer` | client | `TransferFileAsync` | `nettiller.command.*` | Transferring a file to or from a device. |
 | `nettiller.detect` | client | `DetectDeviceTypeAsync` | `nettiller.command.*` | Detecting the device type of a device. |
-| `nettiller.operation` | client | `RunAsync` of `IDeviceOperationRunner` (experimental, `GBNP0003`) | `nettiller.command.*`, `nettiller.operation.*` | Running a typed operation of a management protocol. |
+| `nettiller.operation` | client | `RunAsync` of `IDeviceOperationRunner` | `nettiller.command.*`, `nettiller.operation.*` | Running a typed operation of a management protocol. |
 
 A commit has no span of its own: a commit that `SendConfigAsync` requests (`CommitAfter`) runs inside the
 `nettiller.config.send` span, and one that a caller sends on a session inside `ExecuteAsync` runs inside the
@@ -47,8 +47,8 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
 | `goldbull.nettiller.device_type` | span start | bounded device type | Device type, with the same values as `device.type`. |
 | `goldbull.nettiller.session.id` | when the session or endpoint lease is known | unbounded (never a tag) | Identifier of the session (a version 7 GUID in the `N` format). For the command line it is set on the connect span of a session that keeps a transcript and names the transcript; for the operation runner it identifies the endpoint lease. Spans only, never a tag of a metric. |
 | `goldbull.nettiller.outcome` | span end (success and failure) | the 16 `outcome` values | Outcome, with the same values as `outcome`. |
-| `goldbull.nettiller.operation.name` | span start of `nettiller.operation` | unbounded (never a tag) | Name of the typed operation, a constant of the protocol package in the grammar of an operation name. Experimental (`GBNP0003`). |
-| `goldbull.nettiller.operation.access` | span start of `nettiller.operation` | `read`, `write`, `control`, `subscribe`, `unspecified` | Access of the typed operation, with the same values as the tag of `nettiller.operation.*`. Experimental (`GBNP0003`). |
+| `goldbull.nettiller.operation.name` | span start of `nettiller.operation` | unbounded (never a tag) | Name of the typed operation, a constant of the protocol package in the grammar of an operation name. |
+| `goldbull.nettiller.operation.access` | span start of `nettiller.operation` | `read`, `write`, `control`, `subscribe`, `unspecified` | Access of the typed operation, with the same values as the tag of `nettiller.operation.*`. |
 | `error.type` | span end, on failure only | the 21 `error.type` values | Category of a failure: one of the `error.type` values (a stable OpenTelemetry convention). Present only on a failed span. |
 
 - `server.address`, `server.port`, `goldbull.nettiller.session.id` and `goldbull.nettiller.operation.name` are
@@ -259,7 +259,7 @@ host, device name or user is part of a name or of the header.
 
 #### Schema 2: sessions of typed messages
 
-The kind `rpc` and the two fields below are experimental (`GBNP0003`), and the format may change in a minor release. RESTCONF is the
+A session of typed messages is written in schema `/2`, with the kind `rpc` and the two fields below. RESTCONF is the
 protocol package that writes it ([section 19.11](19-restconf.md#1911-transcripts-redaction-and-replay)): one `/2` transcript of the kind `rpc` per lease,
 operations named `restconf.get`, `restconf.put` and so on, and one correlation per request and answer. Command-line sessions are still written in schema 1, unchanged.
 
@@ -419,7 +419,7 @@ foreach (TranscriptEntry entry in recording.Entries.Where(static entry => entry.
 ```
 
 - **The format is closed.** The reader accepts the schemas `goldbull.nettiller.transcript/1` (`TranscriptReader.SCHEMA`)
-  and `goldbull.nettiller.transcript/2` (`TranscriptReader.SCHEMA_V2`, experimental): a header line, one event line per
+  and `goldbull.nettiller.transcript/2` (`TranscriptReader.SCHEMA_V2`): a header line, one event line per
   entry and, for a transcript that reached its size limit, the end marker as the last line. A field, a value or a schema
   that the format does not define is refused. A new event field needs a new schema id; a new value of a field, such as
   `kind`, does not by itself. Both a line feed and a

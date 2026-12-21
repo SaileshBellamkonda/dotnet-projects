@@ -7,9 +7,8 @@ RESTCONF (RFC 8040) reads and changes the YANG-modelled data of a network device
 that has no command line. This chapter takes you from the registration to a governed write, and ends with what the package
 does not do.
 
-🧪 RESTCONF uses the endpoint model of `NetTiller.Core`, whose types are experimental (`GBNP0003`). The samples below touch
-the token and certificate members of `DeviceCredentials`, `DeviceEndpointLease`, `EndpointPoolOptions`,
-`EndpointHintsExtension` and `PayloadRedactionOptions`; a project that uses them disables that warning where it does.
+RESTCONF uses the endpoint model of `NetTiller.Core`. The samples below need no opt-in; the few parts of the model that
+stay experimental are listed in [section 4.6](04e-sessions-leases-and-filters.md#endpoint-leases).
 Every C# sample of this chapter is a test (`RestConfGuideSamplesTests`, run against a stand-in server on the loopback address
 or a real TLS listener) and is the text of that test unchanged, which `RestConfGuideChapterTests` checks block by block. The
 JSON options block and the `openssl` commands are not samples: no test reads or runs them. The samples assume
@@ -98,7 +97,8 @@ private static ServiceProvider RegisterFromConfiguration(IConfiguration configur
 ```
 
 `UpdateRestConfProtocol(configure)` changes the options of a domain that already has the protocol, and fails the start of the
-host when it has not. The capacity and the lease group are changed with `UpdateEndpointProtocol` of the core
+host when it has not. The capacity and the lease group are changed with `UpdateEndpointProtocol` of the core,
+which is experimental (`GBNP0003`)
 ([section 19.7](#197-leases-and-capacity)).
 
 Options are validated when they are first read, or when the host starts if `validateOptionsOnStart` is `true`. Every problem is

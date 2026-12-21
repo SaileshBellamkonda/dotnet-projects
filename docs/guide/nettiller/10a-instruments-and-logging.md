@@ -82,8 +82,7 @@ The Core package creates the twenty instruments below on the meter `GoldBull.Net
 describe a call (the connection family `nettiller.session.connect.*` and the command family `nettiller.command.*`);
 the next nine describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
 ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) and capability providers.
-The last four belong to the operation runner for protocols that are not the command line. That runner is experimental
-(`GBNP0003`), and so are the names of its instruments.
+The last four belong to the operation runner for protocols that are not the command line.
 
 | Instrument | Type | Unit | Tags | Description |
 |---|---|---|---|---|

@@ -262,7 +262,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Capability provider | `capability-provider` | multi | `AddCapabilityProvider<TCapability, TProvider>` | the whole container |
 | Health check | `health-check` | multi | `AddHealthChecks`, `RemoveHealthChecks` (the checks of the engine) and `AddFeatureHealthCheck<T>` (the catalog check), all of `NetTiller.Health` | the credential domain for the engine checks, the whole container for the catalog check |
 | Transport decorator | `transport-decorator` | ordered | `AddRecording`, `AddFaultInjection` (`NetTiller.Testing`) | the credential domain |
-| Management capability | `management-capability` | multi | `AddEndpointProtocol`, `UpdateEndpointProtocol`, `RemoveEndpointProtocol` (experimental, `GBNP0003`); `NetTiller.Protocol.RestConf` ships the one endpoint protocol (`UseRestConfProtocol` adds it) | the credential domain of the builder |
+| Management capability | `management-capability` | multi | `AddEndpointProtocol`, `UpdateEndpointProtocol`, `RemoveEndpointProtocol` (the last two experimental, `GBNP0003`); `NetTiller.Protocol.RestConf` ships the one endpoint protocol (`UseRestConfProtocol` adds it) | the credential domain of the builder |
 
 The seams of the lease store, the session write gate and the connection guard are open to packages; the only lease store
 that ships is the in-memory one, and the one management protocol that ships is RESTCONF.

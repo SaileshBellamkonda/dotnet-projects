@@ -19,7 +19,7 @@ from a real node or container, and everything not marked comes from scripted tra
   `DeviceUnsupportedException` before anything connects, while the client of a protocol with a connection of its own
   opens its endpoint as on any other type. A host can remove it, and it does not count as the driver beyond `generic`
   that the workflow steps and Durable Task activities ask for. A package that knows such a device registers a platform
-  of its own with `PlatformDescriptor.HasNoShell` set and `AcceptedLogins` empty (both experimental, `GBNP0003`);
+  of its own with `PlatformDescriptor.HasNoShell` set and `AcceptedLogins` empty;
   `Validate()` reports every member that only a command line has. The driver contract suite of `NetTiller.Testing` is
   about command lines and does not apply to such a platform, and a protocol that borrows its channel from a session
   protocol needs a platform with a shell.
@@ -474,7 +474,7 @@ shares, the workflow steps included.
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
-| `GoldBull.NetTiller.Core`: the endpoint model, the device operation runner, the health of each protocol, `PlatformDescriptor.HasNoShell` and `EndpointHintsExtension`; `GoldBull.NetTiller.Testing`: the endpoint contract suite and in-memory endpoint device | `GBNP0003` |
+| Parts of the endpoint protocols: in `GoldBull.NetTiller.Core`, `ResolvedEndpoint` and the `Endpoint` properties that return it, `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, `RemoveEndpointProtocol`, and the UDP transport value; in `GoldBull.NetTiller.Testing`, the endpoint contract suite, the in-memory endpoint device and the replay of typed messages; the health checks of each protocol, the token bucket settings of protocols and the policy rules on typed operations | `GBNP0003` |
 | Reserved: streams | `GBNP0004` |
 | `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
 

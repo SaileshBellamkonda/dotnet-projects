@@ -235,10 +235,10 @@ them carries a command, a pattern, a host value or the text of a hook. The excep
 
 #### Typed operations
 
-🧪 The [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) governs a typed operation of a
+The [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) governs a typed operation of a
 management protocol with the same seams as a command-line call. The context has the kind `Management`, the
-`OperationName`, the `Access`, the `Protocol` and `IsDryRun`, and `CommandCount` is the `ItemCount` of the spec. The
-surface is experimental (`GBNP0003`). RESTCONF is the one protocol package that ships, and
+`OperationName`, the `Access`, the `Protocol` and `IsDryRun`, and `CommandCount` is the `ItemCount` of the spec.
+RESTCONF is the one protocol package that ships, and
 [section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see) lists the name, the access and the intent text of each of its operations.
 
 | Feature | What it does with a typed operation |

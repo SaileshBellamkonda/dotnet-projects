@@ -187,7 +187,7 @@ below zero for a moment.
 | `AbandonedClosesWithin` | `long` | Session closes abandoned within the window. |
 | `PoolHitsWithin` | `long` | Reuses of pooled sessions that answered the health check, within the window. |
 | `PoolFailuresWithin` | `long` | Pooled sessions that did not answer the health check of a reuse, within the window. |
-| `ByProtocol` | `IReadOnlyDictionary<string, ProtocolHealth>` | Experimental (`GBNP0003`). One entry for each endpoint protocol that the device operation runner has used, keyed by the protocol key; empty in a host that only runs command-line calls. |
+| `ByProtocol` | `IReadOnlyDictionary<string, ProtocolHealth>` | One entry for each endpoint protocol that the device operation runner has used, keyed by the protocol key; empty in a host that only runs command-line calls. |
 
 A `ProtocolHealth` holds `Protocol`, `ActiveEndpoints` (endpoint leases that callers hold), `ActiveStreams`
 (zero: nothing opens a stream yet), `Operations` (typed operations, dry runs included and refusals by a command policy
@@ -246,7 +246,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | `Actor` | `string?` | The `OperationActor.Id` of the call, `null` for an anonymous caller; asserted by the caller and not verified, and the roles are not recorded ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)) |
 | `ReasonCode` | `string?` | Set only on a `Denied` event: the reason code of the first refusal of the call (`policy.denied`, `approval.timeout`, `gate.failed`, ...); `null` on every other event |
 | `Duration` | `TimeSpan` | From `Timestamp` to the end of the operation; zero on a `Started` event |
-| `Protocol`, `OperationName` | `string?` | The protocol key and the operation name of a typed operation of the device operation runner (experimental, `GBNP0003`); `null` for a command-line call |
+| `Protocol`, `OperationName` | `string?` | The protocol key and the operation name of a typed operation of the device operation runner; `null` for a command-line call |
 | `Access` | `DeviceOperationAccess?` | The access that a typed operation declared; `Write` for a configuration read with a command that the caller chose (`ConfigRetrievalOptions.Command`); `null` for every other command-line call |
 
 - **No free text, by construction.** The event has no member that can hold a command, an output, a configuration line, the

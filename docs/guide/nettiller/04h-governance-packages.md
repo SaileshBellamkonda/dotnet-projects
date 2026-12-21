@@ -200,7 +200,7 @@ configuration-mode command, raw and save writes of a session, so `ExecuteAsync`,
 product are covered; it does not judge a commit comment or an upload. In an `ExecuteAsync` batch the writes are judged one by one,
 so the commands before the refused one have already run.
 
-**Typed operations.** 🧪 A typed operation of an endpoint protocol has a name. The second gate refuses one that writes, with
+**Typed operations.** A typed operation of an endpoint protocol has a name. The second gate refuses one that writes, with
 `deny-list.dangerous-command`, when its name matches a pattern of `DangerousOperations` in the descriptor of its protocol
 (`*` inside one dot-separated segment, a trailing `.*` for the rest). The patterns come from the protocol package, not from
 this package. RESTCONF, the one protocol package that ships, declares none, so this gate never refuses a RESTCONF operation by its name;

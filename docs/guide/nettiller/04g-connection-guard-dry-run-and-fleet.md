@@ -17,7 +17,7 @@ the session factory, so it also guards a factory that the application replaced a
 builds by hand is not a connect of the client and is not guarded, and a session that the pool hands out again is not a connect
 either.
 
-🧪 The [endpoint leases](04e-sessions-leases-and-filters.md#endpoint-leases) of the device operation runner ask the same
+The [endpoint leases](04e-sessions-leases-and-filters.md#endpoint-leases) of the device operation runner ask the same
 guards at each connect. A protocol whose descriptor sets `GuardEveryOperation` keeps no connection state that a guard could
 limit, so the guards are also asked before each of its operations, as attempt 1 of 1, after the policies and the write gate
 and before the work. They are told how the work ended, and a refusal sends nothing and leaves the connection usable. A
@@ -29,7 +29,7 @@ connect and a connection test are reported as they are.
 | Member | Meaning |
 |---|---|
 | `Operation` | The `PolicyContext` of the call: the device (`Identity`, `DeviceKey`, `Host`, `Port`), the `DeviceType`, the `CredentialDomain`, the kind of call (probes and detections included) and the `Actor` |
-| `Protocol` | 🧪 The key of the endpoint protocol; `null` for the command line |
+| `Protocol` | The key of the endpoint protocol; `null` for the command line |
 | `Number`, `MaxAttempts` | The number of the attempt from 1, and the most the connect retry allows (1 when the connect is not repeated) |
 | `Purpose` | `ConnectionPurpose.Session` (a session with a shell: the commands of a call, a probe, a detection, a lease a caller holds, the shell of a transfer) or `FileChannel` (the connection that carries the bytes of a transfer; a guard that counts connections tells the two apart); 🧪 `Endpoint` for an endpoint lease and for a guarded operation |
 | `CredentialFingerprint` | An opaque text that lets a guard tell credentials apart without seeing them |
@@ -172,7 +172,7 @@ whole call. The approval hooks and the operation filters are asked as for a real
 run from a change. The `DryRun` input of the Port/Down workflow
 ([section 12.7](12b-commit-model-fleet-port-down-and-planners.md#127-port-down-diagnosis-and-remediation-portdown)) is that workflow's own: it plans the bounce and does not set these options.
 
-**A dry run of a typed operation is plan only** (experimental, `GBNP0003`). With `DeviceOperationSpec.DryRun`, the
+**A dry run of a typed operation is plan only.** With `DeviceOperationSpec.DryRun`, the
 command policies, the approval hooks, the operation filters and the write gate are asked as for a real run. Then the
 runner returns `Executed = false` with the `PlannedText` of the spec. It opens no connection and does not call `work`,
 so nothing checks the change on the device. A check by the device is a separate operation, governed like any other

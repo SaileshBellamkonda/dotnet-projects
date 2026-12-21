@@ -3,8 +3,8 @@
 The RESTCONF protocol package of NetTiller (RFC 8040), for reading and changing the YANG-modelled data of a network
 device over HTTPS. It is an endpoint protocol: it is offered beside the session protocol of a credential domain and
 selects none, so a device that has no command line can be reached over RESTCONF alone. The calls pass the same
-governance (approval, command policy, write gate, audit) as a command, and the endpoint model it sends through is
-experimental (`GBNP0003`).
+governance (approval, command policy, write gate, audit) as a command, and go through the endpoint model and the
+operation runner of `NetTiller.Core`.
 
 ## Install
 

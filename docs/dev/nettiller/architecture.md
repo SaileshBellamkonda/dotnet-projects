@@ -145,8 +145,10 @@ package (`EndpointRegistrationRuleTests`); its log event ids lie in a block of i
 name ends in `Exchange`, `Connection` or `Connector`, in a package that names `IDeviceOperationRunner` and calls `RunAsync`
 (`GovernedOperationRuleTests`).
 
-The `Endpoints` folder holds two experimental surfaces. The neutral channel contract (`IDeviceChannelProvider`,
-`IDeviceChannel` and their request, exit and capability types) is `GBNP0005`. The endpoint model is `GBNP0003`:
+The `Endpoints` folder holds the neutral channel contract (`IDeviceChannelProvider`, `IDeviceChannel` and their request,
+exit and capability types), which is experimental (`GBNP0005`), and the endpoint model. Of the model, `ResolvedEndpoint`,
+`EndpointProtocolOptions` and `EndpointLeaseGroups` stay experimental (`GBNP0003`), and so do `RemoveEndpointProtocol`
+and the members that return or take one of the first two (the `Endpoint` properties and `UpdateEndpointProtocol`):
 
 - public: `DeviceEndpointDescriptor`, `DeviceEndpointRequest`, `DeviceEndpointConnect` and its context and connection,
   `DeviceEndpointInfo`, `DeviceEndpointLease`, `IDeviceLeaseHandle`, `IDeviceEndpointRegistry`, `ResolvedEndpoint`,
@@ -154,7 +156,7 @@ The `Endpoints` folder holds two experimental surfaces. The neutral channel cont
 - internal: `EndpointLeaseOpener`, `EndpointPool`, `EndpointSession`, `EndpointLeaseKey`, `EndpointPoolKey`,
   `EndpointIdentityTracker`, `DeviceEndpointRegistry`, `InertDeviceTransport` and the options validator.
 
-The `Operations` folder is the device operation runner, also `GBNP0003`: the public `IDeviceOperationRunner`,
+The `Operations` folder is the device operation runner: the public `IDeviceOperationRunner`,
 `DeviceOperationSpec`, `DeviceWriteIntent`, `DeviceOperationOutcome<T>`, `DeviceOperationScope` and `DeviceIntentText`,
 and the internal `DeviceOperationRunner`. The runner owns one `EndpointLeaseOpener` per credential domain, so the
 container disposes the pooled connections with it. It validates the spec, asks the command policies before the pipeline
