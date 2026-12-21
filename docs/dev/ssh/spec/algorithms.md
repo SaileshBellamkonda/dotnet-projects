@@ -157,6 +157,10 @@ Encodings:
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
+| ALG-76 | MUST | Public key blobs and signatures of these names are encoded as the table above shows. | RFC 4253 section 6.6, RFC 5656 section 3.1 |
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
 | ALG-27 | MUST | `rsa-sha2-256` and `-512` sign with RSASSA-PKCS1-v1_5 and SHA-256 or SHA-512. | RFC 8332 section 3 |
 | ALG-28 | MUST | S is as long as the RSA modulus. A verifier may accept a shorter S with leading zeros dropped. | RFC 8332 section 3 |
 | ALG-29 | MUST | The signature name matches the algorithm name in the authentication request. | RFC 8332 section 3.2 |
@@ -311,9 +315,9 @@ host key it needs; and abort with a reason code.
   (section 7).
 - It depends on a Terrapin mitigation such as strict key exchange (section 10).
 
-A cipher contract therefore declares key and IV lengths, block size for padding, whether the length field counts
-toward that alignment, how the length is read (encrypted with the stream, clear, or separately encrypted), the tag
-length, whether it replaces the MAC, and gets the sequence number per packet.
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| ALG-75 | Design | A cipher contract declares key and IV lengths, block size for padding, whether the length field counts toward that alignment, how the length is read (encrypted with the stream, clear, or separately encrypted), the tag length and whether it replaces the MAC, and it gets the sequence number per packet. | ALG-G14 |
 
 ## Spec gaps
 
@@ -335,3 +339,4 @@ length, whether it replaces the MAC, and gets the sequence number per packet.
 | ALG-G14 | draft-ietf-sshm-chacha20-poly1305-04 sections 6 and 7 | Padding alignment is not stated; the example aligns without the length field. | A contract declares both (above). |
 | ALG-G15 | RFC 5656 section 2 and 6.2 | Example names an ECDH method `ecdsa-sha2-nistp256`. | Editorial; ECDH names are `ecdh-sha2-*` (section 6.3). |
 | ALG-G16 | draft-miller-sshm-aes-gcm-01 section 2 | "Selected as the highest preference" may mean the negotiated cipher or the first entry of both lists. | The cipher negotiated for that direction, however it was ranked. |
+| ALG-G17 | RFC 9212 section 5, ALG-G1 | ALG-58 names two finite-field methods that .NET 10 cannot provide. | Under the profile the libraries offer `ecdh-sha2-nistp384` only; the two group methods are accepted when a consumer plugs them in. |

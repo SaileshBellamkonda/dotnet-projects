@@ -111,6 +111,7 @@ A session is a shell, a command or a subsystem, opened as channel type `session`
 | CON-32 | MAY | A client may ignore `xon-xoff`. Flow control starts at the server. | RFC 4254 section 6.8 |
 | CON-33 | SHOULD | A system without signals ignores `signal`. | RFC 4254 section 6.9 |
 | CON-34 | RECOMMENDED | Return `exit-status`; no reply follows, and the channel is then closed. | RFC 4254 section 6.10 |
+| CON-51 | Design | A `signal` request delivers the named signal to the program of its channel. | RFC 4254 section 6.9 |
 
 Signal names are ABRT, ALRM, FPE, HUP, ILL, INT, KILL, PIPE, QUIT, SEGV, TERM, USR1, USR2, or a private
 `name@xyz` form (RFC 4254 section 6.10).
@@ -151,8 +152,8 @@ A control character of 255 means none (RFC 4254 section 8).
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
-| CON-43 | SHOULD | A server supporting `elevation` sends global request `elevation` after authentication. | RFC 8308 section 3.4 |
-| CON-44 | SHOULD | Without the client's `elevation` extension the server behaves as for `d`. | RFC 8308 section 3.4 |
+| CON-43 | SHOULD | When the client sent the `elevation` extension, a supporting server sends global request `elevation`, `want reply` false, after authentication. | RFC 8308 section 3.4 |
+| CON-44 | SHOULD | Without the client's `elevation` extension the server behaves as for the value `d`, which asks for its default behaviour. | RFC 8308 section 3.4 |
 | CON-45 | MUST | With `no-flow-control` in effect, ignore window sizes and WINDOW_ADJUST. | RFC 8308 section 3.3 |
 | CON-46 | MUST | With `no-flow-control` in effect, refuse a second simultaneous channel. | RFC 8308 section 3.3 |
 | CON-47 | SHOULD | A server still allows one channel after another. | RFC 8308 section 3.3 |
@@ -178,6 +179,8 @@ The `elevation` global request is `string "elevation"`, `boolean false` (want re
 | CON-G12 | RFC 4254 section 8 | What an unknown opcode below 160 means. | It has one `uint32`; skip it. |
 | CON-G13 | RFC 4335 section 3 | `break` before any program or terminal. | Answer CHANNEL_FAILURE. |
 | CON-G14 | RFC 8308 section 3.3 | Whether a WINDOW_ADJUST received is an error. | Ignore it, as the section says. |
+| CON-G15 | RFC 4254 sections 5.3 and 5.4 | A request that wants a reply arrives after we sent CLOSE and before the peer's CLOSE: it asks for a response, and the peer may already have freed the channel. | Send nothing on a channel after CLOSE; a requester ends its pending requests when CLOSE arrives. |
+| CON-G16 | RFC 4254 sections 6.9 and 6.10 | A signal name that is neither listed nor `name@domain` has no stated handling. | Ignore it; answer CHANNEL_FAILURE if a reply was wanted. |
 
 ## What an extension contract must express
 

@@ -146,3 +146,4 @@ A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
 | OPS-G7 | Ecma-48 section 5.4 | Longer or endless sequences are allowed. | Cap them (OPS-32). |
 | OPS-G8 | NISTIR 7966 section 5 | It gives organisational practice, not library behaviour. | Only what a library can enforce or record is taken. |
 | OPS-G9 | NIST SP 800-92 section 4.2 | No retention periods or event list is prescribed. | Both are configuration; OPS-1 is our default list. |
+| OPS-G10 | OPS-46 | No reason code for more than 64 pending global requests, or handshake memory over 1 MiB. | PROTOCOL_ERROR for the requests; KEY_EXCHANGE_FAILED for the memory. |

@@ -44,7 +44,7 @@ Every request is SSH_MSG_USERAUTH_REQUEST (50): `string user name` (UTF-8), `str
 | AUT-15 | MUST | Send SUCCESS once, when authentication is complete, not after each step. | RFC 4252 section 5.1 |
 | AUT-16 | SHOULD | Silently ignore authentication requests after SUCCESS. | RFC 4252 sections 5.1 and 5.3 |
 | AUT-17 | MUST | Pass the client's later non-authentication messages to the started service. | RFC 4252 section 5.1 |
-| AUT-18 | MUST | A message numbered 80 or higher before success is an error: disconnect. | RFC 4252 section 6 |
+| AUT-18 | MUST | A message numbered 80 or higher before success, recognized or not, is an error: disconnect (AUT-G17). | RFC 4252 section 6 |
 | AUT-19 | MUST | Where the server has a local policy, apply it to every granted access. | RFC 4251 section 9.4.3 |
 | AUT-20 | SHOULD | Disable secret-based methods without confidentiality, and password change without integrity. | RFC 4251 section 9.4.1, RFC 4252 section 8 |
 
@@ -66,6 +66,7 @@ Every request is SSH_MSG_USERAUTH_REQUEST (50): `string user name` (UTF-8), `str
 | AUT-27 | MUST | Answer a query with FAILURE or PK_OK (60) carrying the same name and blob. | RFC 4252 section 7 |
 | AUT-28 | MUST | A signed request is `boolean TRUE`, algorithm name, key blob, signature. It may be sent directly. | RFC 4252 section 7 |
 | AUT-29 | MUST | The algorithm need not be the one negotiated for the host key; reject unsupported ones. | RFC 4252 section 7 |
+| AUT-83 | MUST | A `publickey` or `hostbased` signature covers the session identifier and every request field, in the layouts of this page; one made over another session or before a field was changed is refused. | RFC 4252 sections 7 and 9 |
 
 The signed data is `string session identifier`, `byte 50`, `string user`, `string service`, `string "publickey"`,
 `boolean TRUE`, `string algorithm name`, `string public key` (RFC 4252 section 7).
@@ -204,10 +205,10 @@ adds GROUPREQ 40 and GROUP 41 (RFC 4462 section 6, RFC 8732 section 5.1).
 
 | Id | Source | Readings | Choice and reason |
 |---|---|---|---|
-| AUT-G1 | RFC 4252 section 6, RFC 4256 section 5 | Number 60 means PK_OK, PASSWD_CHANGEREQ, INFO_REQUEST or GSSAPI_RESPONSE. | Read 60 to 79 by the method of the outstanding request. A method declares its messages. |
-| AUT-G2 | RFC 4252 section 6, RFC 4256 section 3.4, RFC 4462 section 3.4 | "Only the server sends method messages" against INFO_RESPONSE and GSSAPI_TOKEN. | Later methods define client messages; accept them when the method is running. |
+| AUT-G1 | RFC 4252 section 6, RFC 4256 section 5 | Number 60 means PK_OK, PASSWD_CHANGEREQ, INFO_REQUEST or GSSAPI_RESPONSE. | Read 60 to 79 by the method of the outstanding request. A method declares its messages. A number from 60 to 79 that the outstanding method does not define, or any of them with no method running, is a protocol error: disconnect. |
+| AUT-G2 | RFC 4252 section 6, RFC 4256 section 3.4, RFC 4462 section 3.4 | "Only the server sends method messages" against INFO_RESPONSE and GSSAPI_TOKEN. | Later methods define client messages; accept them when the method is running. Otherwise AUT-G1 applies. |
 | AUT-G3 | RFC 4252 section 8 | The last answer is named `SSH_MSG_USERAUTH_CHANGEREQ`. | A typing error for PASSWD_CHANGEREQ. |
-| AUT-G4 | RFC 4252 section 4 | Which failures count toward the limit, public key queries included. | Count every FAILURE; limit queries separately so agents with many keys can probe. |
+| AUT-G4 | RFC 4252 section 4 | Which failures count toward the limit, public key queries included. | Count every FAILURE. An answered query (PK_OK) is not one and has its own limit (AUT-81), so agents with many keys can probe. |
 | AUT-G5 | RFC 4252 section 5 | What "flush state" covers. | Drop all partial successes when user or service changes. |
 | AUT-G6 | RFC 4252 sections 5.4 and 8 | No size limits on banners, names, passwords, prompts or tokens. | Cap each string by the packet limit, cap banner count and prompt count, fail early. |
 | AUT-G7 | RFC 4256 sections 3.2 and 3.4 | The count types are written `int`. | Read them as uint32, and check them against the bytes left before allocating. |
@@ -219,6 +220,8 @@ adds GROUPREQ 40 and GROUP 41 (RFC 4462 section 6, RFC 8732 section 5.1).
 | AUT-G13 | RFC 8732 section 5.2 | The table writes `X22519`. | A typing error for X25519; the method is not offered. |
 | AUT-G14 | RFC 4252 section 5 | Whether a disconnect or a bogus method list is right for unknown users. | Send the bogus list and fail; it hides which accounts exist. |
 | AUT-G15 | RFC 4252 section 5.1 | A client MAY send several requests without waiting, and MUST NOT send another before the server answered the previous one. | Our client waits for the answer, which satisfies both; our server still processes pipelined requests in order (AUT-11). |
+| AUT-G16 | RFC 4252 section 4 | No disconnect reason is named for the authentication timeout or for the attempt and query limits. | BY_APPLICATION for the timeout; NO_MORE_AUTH_METHODS_AVAILABLE for the limits. |
+| AUT-G17 | RFC 4252 section 6, RFC 4253 section 11.4 | An unknown number of 80 or more before success is both an early message and an unrecognized one; no reason code is named. | AUT-18 applies: disconnect with PROTOCOL_ERROR. TRN-81 covers unknown numbers below 80, and any after success. |
 
 ## What an extension contract must express
 

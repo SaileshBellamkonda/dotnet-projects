@@ -52,7 +52,11 @@ answer was validated (Design).
 | KEY-17 | MUST | The body is base64 of the public key blob (`string` format name, then key data). | RFC 4716 section 3.4 |
 
 The fingerprint of RFC 4716 section 4 is the MD5 of the key blob, written as 16 colon-separated hex octets. It is
-for comparison with old tools only. The default fingerprint of this library is SHA-256 (Design).
+for comparison with old tools only.
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| KEY-68 | Design | The default fingerprint of this library is SHA-256. | RFC 6594 section 4.1 |
 
 ## X.509 certificates
 
@@ -197,6 +201,8 @@ The known-hosts and authorized-keys line formats of other products are not used 
 | KEY-G8 | RFC 9987 section 5 | No maximum message length. | 256 KiB by default; close the connection beyond it. |
 | KEY-G9 | RFC 9987 section 5.7 | What a locked agent returns to a key list request. | An empty list. |
 | KEY-G10 | RFC 9987 section 7.1 | KEY-54 ties the advertisement to the standard names only. | Advertise when the server accepts the standard names, and accept both sets. |
+| KEY-G11 | RFC 7468 sections 10 and 11 | No size limit for a PKCS#8 input. | The same limit as for the other key files. |
+| KEY-G12 | RFC 7468 section 11, KEY-60 | No maximum for the PBKDF2 iteration count of an encrypted PKCS#8 file, so a hostile file costs unbounded work. | A configurable maximum, 10000000 by default, checked before any derivation. |
 
 ## What an extension contract must express
 

@@ -77,6 +77,10 @@ mpint examples, worked out from TRN-5 to TRN-7:
 | 20 | SSH_MSG_KEXINIT | RFC 4253 section 12 |
 | 21 | SSH_MSG_NEWKEYS | RFC 4253 section 12 |
 
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| TRN-123 | MUST | Messages use the numbers and ranges of the two tables above. | RFC 4251 section 7, RFC 4253 section 12 |
+
 ## Connection setup and identification
 
 | Id | Strength | Requirement | Source |
@@ -135,7 +139,7 @@ both directions, languages in both directions, then `boolean first_kex_packet_fo
 | TRN-43 | MUST | The host key algorithm is the first client entry the server lists that meets the method's needs. | RFC 4253 section 7.1 |
 | TRN-44 | MUST | Cipher, MAC and compression are the first client entry that the server also lists. | RFC 4253 section 7.1 |
 | TRN-45 | MUST | If any choice fails, both sides disconnect. | RFC 4253 section 7.1 |
-| TRN-46 | MUST | `none` is chosen only if a side lists it. | RFC 4253 section 7.1 |
+| TRN-46 | MUST | `none` is chosen only if both sides list it. | RFC 4253 section 7.1 |
 | TRN-47 | MUST | Whether a host key algorithm can sign, encrypt or both is fixed by its definition, and the algorithm declares it. | RFC 4253 section 7.1 |
 | TRN-48 | MAY | Ignore the language lists. | RFC 4253 section 7.1 |
 | TRN-49 | MUST | `first_kex_packet_follows` is true exactly when a guessed packet is sent. | RFC 4253 section 7.1 |
@@ -231,13 +235,17 @@ Disconnect reason codes (RFC 4253 section 11.1), each named `SSH_DISCONNECT_` pl
 | 7 | SERVICE_NOT_AVAILABLE | 15 | ILLEGAL_USER_NAME |
 | 8 | PROTOCOL_VERSION_NOT_SUPPORTED | 0xFE000000 up | private use |
 
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| TRN-124 | MUST | A DISCONNECT uses the reason codes of the table above; 4 is reserved and never sent. | RFC 4253 section 11.1 |
+
 ## Host keys, policy and security
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
 | TRN-83 | SHOULD NOT | A client does not accept an unverified host key by default. | RFC 4251 section 4.1 |
 | TRN-84 | SHOULD | A client can be set to refuse any host key it cannot verify. | RFC 4251 section 4.1 |
-| TRN-85 | SHOULD | A changed host key produces a warning with enough detail to decide. | RFC 4251 section 9.3.4 |
+| TRN-85 | SHOULD | A changed host key produces a warning with enough detail to decide; our client reports it as a distinct failure (KEY-63). | RFC 4251 section 9.3.4 |
 | TRN-86 | SHOULD | Encryption, MAC and compression are configurable per direction, with a stated preference. | RFC 4251 section 4.3 |
 | TRN-87 | SHOULD NOT | The `none` cipher and `none` MAC are for debugging only; warn when a MAC of `none` is on. | RFC 4251 sections 9.3.1 and 9.3.2 |
 | TRN-88 | SHOULD | With a CBC cipher, send an IGNORE packet before data when the next IV may already be visible. | RFC 4251 section 9.3.1 |
@@ -318,14 +326,14 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | TRN-G3 | RFC 4253 sections 5 and 5.1 | `1.99` must be read as 2.0, or section 5 applies only to implementations with 1.x support. | Treat `1.99` as unsupported (reason 8). SSH-1 compatibility is out of scope. |
 | TRN-G4 | RFC 4253 section 4.2 | What a receiver does with `-` in `softwareversion` or other rule breaks. | Accept printable US-ASCII, reject null and control bytes and overlong lines. The character rule binds the sender. |
 | TRN-G5 | RFC 4253 section 6.1 | "Reasonable" length is not defined. | Default maximum 256 KiB, configurable, never below 35000; check before allocating. |
-| TRN-G6 | RFC 4253 section 6 | No behaviour for bad padding, bad alignment or a length below the minimum. | Disconnect with PROTOCOL_ERROR; after keys are on, do not reveal which check failed. |
+| TRN-G6 | RFC 4253 section 6 | No behaviour for bad padding, bad alignment or a length below the minimum. | Before keys are on, and for a length that can be checked without decrypting, PROTOCOL_ERROR. Every failure found after decrypting (tag, MAC, padding, the packet's inner lengths, an encrypted packet length) ends the connection with one indistinct MAC_ERROR. Not revealing which check failed is GoldBull design; the source does not ask for it. |
 | TRN-G7 | RFC 4253 section 6 | An empty payload is not forbidden. | Protocol error: a packet without a message number has no meaning. |
 | TRN-G8 | RFC 4253 section 6.2 | No limit on the decompressed size. | Apply the TRN-G5 limit to decompressed output and stop inflating at it (COMPRESSION_ERROR). |
 | TRN-G9 | RFC 4253 section 6.4, RFC 4251 section 9.3.3 | A bad MAC discards the packet, or ends the connection. | Disconnect with MAC_ERROR; the stream cannot be resynchronised. |
 | TRN-G10 | RFC 4344 section 3, RFC 4251 section 9.3.3 | SHOULD limit of 2^32 packets against MUST rekey before wrap. | Rekey at 2^31 packets; disconnect if a key reaches 2^32. |
 | TRN-G11 | RFC 4251 section 9.3.2 | Says rekeying should happen after 2^28 packets at most, derived from 1 GB of 16-byte packets; that derivation gives 2^26. | No separate packet limit at 2^28: the byte limit of TRN-69 is reached first, after 2^26 packets of 16 bytes. |
 | TRN-G12 | RFC 4253 section 9 | Whether the gigabyte and block counts are per direction or in total, and the size of a gigabyte. | Count each direction, in units of 2^30 bytes; either count can start a rekey. |
-| TRN-G13 | RFC 4253 sections 7.1 and 9 | No limit on waiting for a peer that does not finish a re-exchange. | Time out, and bound the data queued meanwhile. |
+| TRN-G13 | RFC 4253 sections 7.1 and 9 | No limit on waiting for a peer that does not finish a re-exchange. | Time out, and bound the data queued meanwhile. The first exchange is TRN-G37. |
 | TRN-G14 | RFC 4253 section 7.1 | "At least one name" covers all lists, or only algorithm lists. | Language lists may be empty, as the same section later says. |
 | TRN-G15 | RFC 4251 section 5, RFC 4253 section 7.1 | Handling of empty names, bad characters, long or repeated names in a list. | Malformed list is a protocol error; unknown names, long ones included, are skipped; repeats are ignored. |
 | TRN-G16 | RFC 4253 section 7.1 | A non-zero reserved field or trailing bytes in KEXINIT. | Ignore the reserved value; reject trailing bytes. The payload is hashed as received. |
@@ -339,6 +347,22 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | TRN-G24 | draft-ietf-sshm-strict-kex-03 section 3.2 | No reason code for a strict violation. | PROTOCOL_ERROR. |
 | TRN-G25 | draft-ietf-sshm-strict-kex-03 section 3.2 | Methods the draft does not list. | Permit exactly the messages the method declares. |
 | TRN-G26 | RFC 8308 section 3.2 | "A reasonable number" of messages has no bound, and the message need not come first. | Our client sends it as its next packet, which is stricter than the source; our server accepts it later. |
+| TRN-G27 | RFC 4251 section 5 | TRN-7 forbids unneeded mpint bytes and says nothing to a reader that meets them. | Reject them. |
+| TRN-G28 | RFC 4253 section 4.2 | Whether the line cap of TRN-G1 counts CR LF. | It does. |
+| TRN-G29 | RFC 4253 section 6.1 | What the maximum of TRN-G5 counts, and the reason code over it. | The whole packet with its MAC or tag; PROTOCOL_ERROR, or MAC_ERROR when the length is known only after decrypting (TRN-G6). |
+| TRN-G30 | RFC 4253 sections 7.1 and 11.1 | No reason code is named for no common algorithm, an indicator name chosen as the method, or mismatched AEAD_AES choices. | KEY_EXCHANGE_FAILED. |
+| TRN-G31 | RFC 5656 section 4, RFC 4253 section 11.1 | No reason code is named for an invalid ECDH point or a bad host signature. | KEY_EXCHANGE_FAILED. |
+| TRN-G32 | RFC 4253 section 9 | No reason code for the re-exchange timeout of TRN-G13. | KEY_EXCHANGE_FAILED. |
+| TRN-G33 | RFC 4253 sections 11.2 and 11.3 | The number and reason code of the limit in TRN-G19. | 16 messages before authentication; PROTOCOL_ERROR. |
+| TRN-G34 | RFC 4251 section 9.3.5 | No reason code for the unauthenticated connection cap of TRN-90. | TOO_MANY_CONNECTIONS. |
+| TRN-G35 | RFC 8308 section 3.2 | No reason code is named for no common `delay-compression` entry, or for a delayed-start name in its lists. | COMPRESSION_ERROR. |
+| TRN-G36 | RFC 4251 section 9.3.8, RFC 10042 | TRN-53 puts stronger methods first; ALG-G13 puts hybrids before plain ECDH. | Hybrids first, and strength order within each group. |
+| TRN-G37 | RFC 4253 section 7 | No limit on waiting for a peer that does not finish the first handshake. | A configurable handshake timeout, 30 seconds by default. When it passes, disconnect with KEY_EXCHANGE_FAILED; before the identification exchange is complete, only close. |
+| TRN-G38 | RFC 4253 sections 8 and 11.1 | No reason code is named for a host key blob of the wrong type, or a malformed one. | KEY_EXCHANGE_FAILED. |
+| TRN-G39 | RFC 4432 section 4, RFC 4253 section 11.1 | No reason code is named for an unusable RSA transient key. | KEY_EXCHANGE_FAILED. |
+| TRN-G40 | RFC 4253 sections 7 and 11.1 | The specification names no code for a plugged-in key exchange method that aborts or throws. | The method's code when it gives one, otherwise KEY_EXCHANGE_FAILED. |
+| TRN-G41 | RFC 4253 sections 5 and 11.1 | No reason code is named for a peer that offers version 1.5 or 3.0; TRN-G3 covers 1.99. | PROTOCOL_VERSION_NOT_SUPPORTED. |
+| TRN-G42 | RFC 4253 section 9 | No specification limits how many completed re-exchanges a peer may start back to back. | A configurable rate limit (GoldBull design), because each exchange costs CPU: at most 10 peer-started back-to-back re-exchanges (less than 1 MiB of data since the previous one) in any 60 seconds by default; the next one disconnects with KEY_EXCHANGE_FAILED. The data condition spares a fast peer that rekeys by volume. |
 
 RFC 4253 marks `ssh-dss`, SHA-1 key exchange, `3des-cbc` and `hmac-sha1` as required or recommended. That conflict
 with current practice is settled in the algorithm requirements.
