@@ -67,6 +67,29 @@ public sealed class WorkflowNamePatternsTests
 		Assert.False(WorkflowNamePatterns.IsAllowed([pattern], new string('a', 2000)));
 	}
 
+	// A null entry matches nothing and is skipped, wherever it stands, so the answer cannot depend on the order of the list.
+	[Theory]
+	[InlineData("Orders/x", true)]
+	[InlineData("Ledger/1", false)]
+	public void IsAllowed_ListWithANullEntry_SkipsTheEntryAtAnyPosition(string name, bool expected)
+	{
+		Assert.Equal(expected, WorkflowNamePatterns.IsAllowed(["Orders/*", null!], name));
+		Assert.Equal(expected, WorkflowNamePatterns.IsAllowed([null!, "Orders/*"], name));
+		Assert.Equal(expected, WorkflowNamePatterns.IsExecutionAllowed([null!, "Orders/*"], name, "instance-1"));
+	}
+
+	[Fact]
+	public void IsAllowed_ListWithOnlyANullEntry_AllowsNothing()
+		=> Assert.False(WorkflowNamePatterns.IsAllowed([null!], "Orders"));
+
+	[Fact]
+	public void IsUnrestricted_NullEntries_AreIgnored()
+	{
+		Assert.False(WorkflowNamePatterns.IsUnrestricted([null!]));
+		Assert.True(WorkflowNamePatterns.IsUnrestricted([null!, "*"]));
+		Assert.True(WorkflowNamePatterns.IsAllowed([null!, "*"], "Orders"));
+	}
+
 	// The reserved name is repeated in the contract assembly, which cannot reference the engine.
 	[Fact]
 	public void EntityCallWorkflowName_EqualsTheEngineConstant()

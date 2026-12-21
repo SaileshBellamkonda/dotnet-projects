@@ -18,6 +18,10 @@ namespace GoldBull.Workflow;
 /// restricted list never allows <see cref="ENTITY_CALL_WORKFLOW_NAME"/>, whatever its patterns say, because that name
 /// does not tell which entity an instance serves.
 /// </para>
+/// <para>
+/// A <see langword="null"/> entry in a list is not a pattern: it matches nothing and is skipped wherever it stands, so the
+/// answer never depends on the order of the list.
+/// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "UPPER_SNAKE_CASE is this repository's mandated constant-field style (docs/dev/code-standards.md).")]
 public static class WorkflowNamePatterns
@@ -27,7 +31,7 @@ public static class WorkflowNamePatterns
 
 	/// <summary>Reports whether a list of patterns places no restriction on names.</summary>
 	/// <param name="patterns">The name patterns.</param>
-	/// <returns><see langword="true"/> if <paramref name="patterns"/> holds the pattern <c>*</c>; otherwise <see langword="false"/>.</returns>
+	/// <returns><see langword="true"/> if <paramref name="patterns"/> holds the pattern <c>*</c>; otherwise <see langword="false"/>. A <see langword="null"/> entry is ignored.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="patterns"/> is <see langword="null"/>.</exception>
 	public static bool IsUnrestricted(IReadOnlyList<string> patterns)
 	{
@@ -47,7 +51,7 @@ public static class WorkflowNamePatterns
 	/// <summary>Reports whether a list of patterns allows a name.</summary>
 	/// <param name="patterns">The name patterns.</param>
 	/// <param name="name">The workflow or entity name.</param>
-	/// <returns><see langword="true"/> if the name is allowed; otherwise <see langword="false"/>.</returns>
+	/// <returns><see langword="true"/> if the name is allowed; otherwise <see langword="false"/>. A <see langword="null"/> entry in <paramref name="patterns"/> matches nothing and is skipped.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="patterns"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
 	public static bool IsAllowed(IReadOnlyList<string> patterns, string name)
 	{
@@ -66,7 +70,7 @@ public static class WorkflowNamePatterns
 
 		for (int index = 0; index < patterns.Count; index++)
 		{
-			if (Matches(patterns[index], name))
+			if (patterns[index] is { } pattern && Matches(pattern, name))
 			{
 				return true;
 			}
