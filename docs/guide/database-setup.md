@@ -4,6 +4,134 @@ The schema scripts are under `database/postgresql/` in the repository, and each 
 it needs in a `database/postgresql/` folder of its own ([Scripts in the packages](#scripts-in-the-packages)). They need PostgreSQL 16 or later; the reasons and the rules for the
 partitioned tables are under Partitioned Tables (`docs/dev/sql.md`).
 
+There are two ways to run them: the [`goldbull-db` tool](#deploying-with-goldbull-db), or
+[`psql`](#script-execution-order).
+
+## Deploying with goldbull-db
+
+`goldbull-db` reads the version of each schema, works out which scripts are missing and runs them in order. Install it as
+a .NET tool:
+
+```bash
+dotnet tool install --global GoldBull.Apps.Cli.Database
+```
+
+The scripts are built into the tool, so use the version that matches the packages you run.
+
+Set the connection string, an Npgsql one, in `GOLDBULL_DB_CONNECTION`:
+
+```bash
+export GOLDBULL_DB_CONNECTION='Host=localhost;Database=goldbull;Username=deployer;Password=...'
+
+goldbull-db status
+goldbull-db plan
+goldbull-db apply
+```
+
+| Command | What it does |
+|---|---|
+| `status` | Shows the installed and available version of each schema |
+| `plan` | Lists the scripts that `apply` would run, and changes nothing |
+| `apply` | Runs the pending scripts and stops at the first failure |
+
+| Option | What it does |
+|---|---|
+| `--schema <name>` | Works on this schema and the schemas it depends on. Repeat it for more. Default: all |
+| `--path <folder>` | Reads `schemas.json` and the scripts from a folder instead of the built-in ones |
+| `--connection <string>` | The connection string. It wins over `GOLDBULL_DB_CONNECTION` |
+| `-h`, `--help` | Prints the help |
+
+Prefer the variable to `--connection`: the arguments of a program, password included, show on the process list to other
+users of the machine.
+
+A `--path` folder has the shape of `database/postgresql/` in the repository: `schemas.json` beside one folder for each
+schema. The script folders in the store packages have no `schemas.json`, so `--path` cannot read them.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done. For `apply`, every pending script ran or none was pending |
+| 1 | A script or the database failed, or the schema was refused |
+| 2 | Usage error: the command line, the connection string, the schema name or the script folder |
+| 130 | Cancelled |
+
+### The role and the grants
+
+The role in the connection string needs the same rights as a role that runs the scripts with `psql`: a superuser, or a
+role that was already granted `goldbull_owner` and may create schemas in the database and extensions
+([how to prepare it](#script-execution-order)). The tool creates no role and grants nothing to your application. After
+`apply`, issue the grants of [Routine privileges](#routine-privileges), and issue them again after every later run that
+adds routines.
+
+### Status and plan
+
+On an empty database `status` prints:
+
+```text
+schema       installed  available
+core                 0          1
+logging              0          1
+nettiller            0          1
+opsrotaplus          0          1
+workflow             0          1
+```
+
+and `plan` prints:
+
+```text
+core/00001-baseline.pgsql
+logging/00001-baseline.pgsql
+nettiller/00001-baseline.pgsql
+opsrotaplus/00001-baseline.pgsql
+workflow/00001-baseline.pgsql
+```
+
+When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
+line for each script and the number applied.
+
+### Transactions
+
+`apply` runs each script in its own transaction, like `psql --single-transaction`. A script that fails is rolled back,
+the ones before it stay applied, and the run stops:
+
+```text
+error: <script> failed and was rolled back: <SQLSTATE>: <message>
+```
+
+A script can break another schema: that schema does not work again until a repair script of its own has run. Such a
+script and its repair, with anything the repair still needs, share one transaction, so neither is committed without the
+other. `plan` puts `+ ` before each script that runs in the transaction of the line above, and `(forced repair)` after a
+repair of a schema that you did not select with `--schema`. A repair runs when its schema is installed or in the plan,
+selected or not. In this made-up plan of
+`goldbull-db plan --schema core`, `core/00002` breaks `logging`:
+
+```text
+core/00002-example.pgsql
++ logging/00002-repair.pgsql (forced repair)
+```
+
+None of the built-in scripts breaks another schema today.
+
+A script that contains its own `COMMIT` or `ROLLBACK` ends the transaction that the tool opened. The tool stops after it
+and reports that what the script did may already be committed. Check the database before the next run.
+
+Only one `apply` works on a database at a time; a second one waits for it.
+
+### A schema that can no longer be added
+
+Once the database has a script that breaks a schema, a schema that was never installed can no longer be added: its
+earlier scripts had to run before the breaking one. Without `--schema`, the tool leaves such a schema out and writes a
+notice to standard error:
+
+```text
+notice: the schema '<schema>' is left out: the database already has <script>, which breaks it, so the schema cannot be added.
+```
+
+If you select the schema, or a planned script requires it, `plan` and `apply` stop with exit code 1 and change nothing:
+
+```text
+error: <script> had to run before <breaking script>, which the database already has: <breaking script> breaks the schema '<schema>', which <repair script> repairs. The schema '<schema>' cannot be added to or brought up on this database.
+```
+
 ## Script Execution Order
 
 Each schema has a folder of numbered scripts. Run every script of a folder in number order, and the folders in this
@@ -33,6 +161,11 @@ GRANT goldbull_owner TO deployer;
 
 Run every script with `psql`, in that order, with `-v ON_ERROR_STOP=1 --single-transaction`: it then applies whole or
 not at all, and a failed run records no version. The scripts contain no `BEGIN` or `COMMIT` of their own.
+
+The folder order above holds while no script breaks another schema. When a later script does, run the scripts one at a
+time in the order that [`goldbull-db plan`](#deploying-with-goldbull-db) prints for your database. Run a line and the
+`+` lines below it in one `psql` command, with one `-f` for each script and `--single-transaction`, so that a break and
+its repair commit together.
 
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
@@ -75,10 +208,12 @@ with one of these SQLSTATEs:
 A published script never changes. A change comes as a new numbered script, so the steps below (read the version, run the
 files numbered above it) are the whole upgrade.
 
-To upgrade, take the scripts of the new package version and, for `core` first and then each schema that you use:
+With `goldbull-db`, install the new version of the tool, run [`apply`](#deploying-with-goldbull-db) and
+[grant again](#routine-privileges). By hand, take the scripts of the new package version and, for `core` first and then each schema that you use:
 
 1. Read `<schema>.get_version()`. A schema or function that does not exist means 0.
-2. Run every file of the folder numbered above that value, in ascending order, with the `psql` options above.
+2. Run every file of the folder numbered above that value, in ascending order, with the `psql` options above. If a
+   script breaks another schema, follow the order under [Script Execution Order](#script-execution-order) instead.
 3. [Grant again](#routine-privileges): a new routine is not covered by an earlier grant.
 
 To apply a schema again, run the files numbered at or above its version: only the newest script that already ran can run

@@ -273,6 +273,27 @@ a throwaway script of the version tests, shows the shape. In this order:
 `<schema>.get_version()` reads the history, so a new script does not redefine it. List the new file in
 `package-content.json`, under each package that carries the schema; the store projects pick it up by `*.pgsql`.
 
+Also give the script an entry in [`schemas.json`](../../database/postgresql/schemas.json), from which the `goldbull-db`
+tool orders the scripts. The tool refuses a script without an entry and an entry without a script. The key is
+`<schema>/<nnnnn>`:
+
+```json
+"logging/00002": { "requires": ["core/00002"] }
+```
+
+- `requires` lists the scripts that must have run first. The previous script of the same schema is implied. The
+  entries of other schemas have to match the `SV002` guard: a guard `core.get_version() < 2` means `core/00002`, and
+  `ScriptCatalogTests` compares the two.
+- `breaks` lists the repair scripts, one at most for each other schema that this script breaks. Each repair script
+  has to list this script in its `requires`. The tool runs both in one transaction:
+
+  ```json
+  "core/00002": { "breaks": ["logging/00002"] },
+  "logging/00002": { "requires": ["core/00002"] }
+  ```
+
+No built-in script declares a break today.
+
 ## Security
 
 - A script grants `EXECUTE` to no one; the deployer grants it to the application role
