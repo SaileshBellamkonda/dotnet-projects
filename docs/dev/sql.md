@@ -248,6 +248,9 @@ commit the manifest with the script. `FrozenScriptRuleTests` fails for:
 - a script that the manifest does not list;
 - two scripts of a schema with the same number, or a schema whose numbers have a gap.
 
+The full-install scripts in `<schema>/full/` are frozen and listed the same way. Their numbers must differ from each
+other but need not be consecutive.
+
 Editing a script and its entry together passes these. A pull request therefore fails in CI when an entry of the base
 branch's manifest changed or vanished (`Update-FrozenScripts.ps1 -Check -BaselinePath <manifest>`).
 
@@ -276,7 +279,7 @@ a throwaway script of the version tests, shows the shape. In this order:
 
 Also give the script an entry in [`schemas.json`](../../database/postgresql/schemas.json), from which the `goldbull-db`
 tool orders the scripts. The tool refuses a script without an entry and an entry without a script. The key is
-`<schema>/<nnnnn>`:
+`<schema>/<nnnnn>`, or `<schema>/full/<nnnnn>` for a [full-install script](#full-install-scripts):
 
 ```json
 "logging/00002": { "requires": ["core/00002"] }
@@ -296,6 +299,48 @@ tool orders the scripts. The tool refuses a script without an entry and an entry
 Because a break and its repair run in one transaction, the repair cannot use an enum value that the break added, or
 alter a table that has pending deferred trigger events. A committed script is frozen, so deploy such a pair against a
 real database before you commit it.
+
+### Full-install scripts
+
+A break closes the normal route for a database that does not have the broken schema yet. The author of a breaking script
+therefore also writes `database/postgresql/<schema>/full/<nnnnn>-<slug>.pgsql`, which creates the schema as it is at
+version `nnnnn`, repair included. Without one, the user has only `--replay`
+([what the user sees](../guide/database-setup.md#adding-a-schema-after-a-break)).
+
+Write it like any script, with these differences:
+
+- The order guard raises `SV001` when the schema already exists at a version other than `nnnnn`.
+- It records one history row, with version `nnnnn` and its own file name, and creates the schema's `get_version()` with
+  the ownership and `REVOKE` block.
+- Each `requires` entry needs its `SV002` guard, as above.
+
+Its entry has only `requires`. For the `logging` pair above it would be:
+
+```json
+"logging/full/00002": { "requires": ["core/00002"] }
+```
+
+The catalog refuses the folder unless:
+
+- the file is listed, and the entry has a file;
+- the schema has numbered scripts, `nnnnn` is from 2 to the last of them, and no other full-install script of the schema
+  has that number;
+- the entry has no `breaks`, and `requires` names no script of its own schema;
+- it requires, directly or through other scripts, every script that breaks its schema and whose repair is numbered
+  `nnnnn` or lower;
+- no `requires` or `breaks` of any entry names a full-install script. Name the numbered script of that version.
+
+Do not list it in `package-content.json`: the four PostgreSQL store packages pack only the numbered scripts, so someone
+who runs a package's scripts with `psql` does not get it. The tool carries it.
+
+### What CI checks for a break
+
+`BreakRouteCheckTests` in `Apps.Cli.Database.Tests` takes every declared `breaks`, brings a database just past it without
+the broken schema, adds the schema (by the full-install script when there is a usable one, otherwise by replay) and
+compares the catalog with that of the ordered route: schemas, tables, columns, constraints, indexes, sequences, types,
+views, triggers, routines and their bodies, owners and grants. It does not compare table data, and it does not run the
+store tests. Run the store tests of the broken schema against both routes by hand. A break whose own requirements install
+the broken schema has nothing to add late, so it is only counted.
 
 No built-in script declares a break today.
 

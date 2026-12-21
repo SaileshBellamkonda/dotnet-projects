@@ -55,13 +55,14 @@ to end.
 | `--schema <name>` | Works on this schema and the schemas it depends on. Repeat it for more. Default: all |
 | `--path <folder>` | Reads `schemas.json` and the scripts from a folder instead of the built-in ones |
 | `--connection <string>` | The connection string. It wins over `GOLDBULL_DB_CONNECTION` |
+| `--replay` | For `plan` and `apply`: [runs old scripts](#adding-a-schema-after-a-break) that a break keeps from running in order |
 | `-h`, `--help` | Prints the help |
 
 Prefer the variable to `--connection`: the arguments of a program, password included, show on the process list to other
 users of the machine.
 
 A `--path` folder has the shape of `database/postgresql/` in the repository: `schemas.json` beside one folder for each
-schema. It may hold at most 1000 scripts, and `schemas.json` must list at least one and be no larger than 1 MiB. The script folders in the store packages have no `schemas.json`, so `--path` cannot read them.
+schema, with any full-install scripts in `<schema>/full/`. It may hold at most 1000 scripts, and `schemas.json` must list at least one and be no larger than 1 MiB. The script folders in the store packages have no `schemas.json`, so `--path` cannot read them.
 
 | Exit code | Meaning |
 |---|---|
@@ -178,21 +179,56 @@ write a notice to standard error:
 notice: the schema '<schema>' is at version <installed>, above the last script <last> that this tool has; a newer version of the tool has deployed it.
 ```
 
-### A schema that can no longer be added
+### Adding a schema after a break
 
-Once the database has a script that breaks a schema, a schema that was never installed can no longer be added: its
-earlier scripts had to run before the breaking one. Without `--schema`, the tool leaves such a schema out and writes a
-notice to standard error:
+Once the database has a script that breaks a schema, a schema that was never installed cannot run its old scripts in
+order any more: they had to run before the breaking one. The same holds for an installed schema that is more than one
+script short of the repair. There are two ways on: a full-install script, or `--replay`.
+
+A full-install script, `<schema>/full/<nnnnn>-<slug>.pgsql`, creates the schema at version `nnnnn` in one step. `plan` and
+`apply` use it without an option when the schema is not installed and `nnnnn` is at or above the number of every repair
+that the database is past. It takes the place of the numbered scripts up to `nnnnn`, and the later ones run after it. If
+it breaks an installed schema, as the scripts it replaces would, the repair runs in its transaction. A database that is
+not past a break, and a schema that is already installed, never use it.
+
+Without such a script and without `--replay`, a run with no `--schema` leaves the schema out and writes a notice to
+standard error:
 
 ```text
-notice: the schema '<schema>' is left out: the database already has <script>, which breaks it, so the schema cannot be added.
+notice: the schema '<schema>' is left out: the database already has <script>, which breaks it, so the schema cannot be added. --replay tries to run its old scripts now.
 ```
 
 If you select the schema, or a planned script requires it, `plan` and `apply` stop with exit code 1 and change nothing:
 
 ```text
-error: <script> had to run before <breaking script>, which the database already has: <breaking script> breaks the schema '<schema>', which <repair script> repairs. The schema '<schema>' cannot be added to or brought up on this database.
+error: <script> had to run before <breaking script>, which the database already has: <breaking script> breaks the schema '<schema>', which <repair script> repairs. The schema '<schema>' cannot be added to or brought up on this database in order. A full-install script covers that, and --replay tries to run its old scripts now.
 ```
+
+`goldbull-db plan --replay` shows what a replay would run and marks each old script and repair with `(replay)`:
+
+```text
+logging/00001-example.pgsql (replay)
++ logging/00002-repair.pgsql (replay)
+```
+
+`goldbull-db apply --replay` runs these scripts, and whatever they still need, in one transaction. Replays run before
+everything else, so when PostgreSQL rejects one, nothing from it or from the pending scripts is changed. The one
+exception: with two independent replays, the first stays committed when the second is rejected. The error ends with:
+
+```text
+The replay was rejected: the schema '<schema>' cannot be replayed on this database and needs a full-install script
+```
+
+That sentence is left out when a lock, a lost connection, a lack of resources or an operator stopped the statement, which
+says nothing about the scripts.
+
+> [!WARNING]
+> An accepted replay is not proof that the schema works. PostgreSQL does not check a function body until it runs, so a
+> function written before the change can fail when it is called. Test the schema before you rely on it. `apply` says so
+> in a notice after each replay.
+
+A usable full-install script wins over `--replay`. `--replay` belongs to `plan` and `apply`; with `status` it is a usage
+error. None of the built-in scripts breaks another schema, so there is no full-install script today.
 
 ## Script Execution Order
 
@@ -229,6 +265,15 @@ The folder order above holds while no script breaks another schema. When a later
 time in the order that [`goldbull-db plan`](#deploying-with-goldbull-db) prints for your database. Run a line and the
 `+` lines below it in one `psql` command, with one `-f` for each script and `--single-transaction`, so that a break and
 its repair commit together.
+
+A schema that you add [after a break](#adding-a-schema-after-a-break) goes the same way:
+
+- With a full-install script for it, run that script instead of the numbered scripts up to its number, then the later
+  ones. Choose one whose number is at or above that of every repair your database is past. `goldbull-db plan` picks it
+  and shows the repairs of other schemas that have to run with it.
+- Without one, `goldbull-db plan --replay` prints the order. Run each `(replay)` line and the `+` lines below it in one `psql`
+  command with `--single-transaction`, so that a rejected replay changes nothing. The same warning applies: a function
+  can fail when it is called.
 
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
@@ -366,6 +411,9 @@ When the database cannot be asked, the result has no `version`.
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
+
+The packages carry the numbered scripts only, not the full-install scripts in `<schema>/full/`
+([Adding a schema after a break](#adding-a-schema-after-a-break)). Take one from the repository or use `goldbull-db`.
 
 Installing a package adds nothing to your project or your build output. After a restore the files are in the global
 packages folder (`dotnet nuget locals global-packages --list` names it):
