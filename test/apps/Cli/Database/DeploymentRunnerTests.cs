@@ -47,7 +47,7 @@ public sealed class DeploymentRunnerTests(DatabaseServerFixture server) : IClass
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 		string database = await server.CreateDatabaseAsync(cancellationToken);
 		EmbeddedScriptSource source = new();
-		IReadOnlyList<DatabaseScript> scripts = ScriptCatalog.Load(source).Order([]);
+		IReadOnlyList<DatabaseScript> scripts = ScriptCatalog.Load(source).Plan(new Dictionary<string, int>(), []).Scripts;
 		DeploymentRunner runner = new(source, database);
 
 		DeploymentResult result = await runner.ApplyAsync([], cancellationToken);
@@ -201,7 +201,7 @@ public sealed class DeploymentRunnerTests(DatabaseServerFixture server) : IClass
 		string database = await server.CreateDatabaseAsync(cancellationToken);
 		DeploymentRunner runner = Runner(database, FIRST_SCRIPT, SECOND_SCRIPT);
 
-		IReadOnlyList<DatabaseScript> pending = await runner.PlanAsync([], cancellationToken);
+		IReadOnlyList<DatabaseScript> pending = (await runner.PlanAsync([], cancellationToken)).Scripts;
 
 		Assert.Equal(["demo/00001-step.pgsql", "demo/00002-step.pgsql"], pending.Select(static script => script.Path));
 		Assert.True(await ScalarAsync<bool>(database, "SELECT to_regnamespace('demo') IS NULL", cancellationToken));
@@ -269,7 +269,9 @@ public sealed class DeploymentRunnerTests(DatabaseServerFixture server) : IClass
 	private DeploymentRunner Runner(string database, params string[] scripts)
 	{
 		Directory.CreateDirectory(Path.Combine(_folder.FullName, "demo"));
-		File.WriteAllText(Path.Combine(_folder.FullName, "schemas.json"), """{ "demo": [] }""");
+		File.WriteAllText(
+			Path.Combine(_folder.FullName, "schemas.json"),
+			"{" + string.Join(',', Enumerable.Range(1, scripts.Length).Select(static number => $"\"{DatabaseScript.IdOf("demo", number)}\":{{}}")) + "}");
 		foreach (string file in Directory.GetFiles(Path.Combine(_folder.FullName, "demo")))
 		{
 			File.Delete(file);

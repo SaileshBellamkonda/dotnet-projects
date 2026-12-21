@@ -8,28 +8,49 @@ using System.Text.RegularExpressions;
 namespace GoldBull.Apps.Cli.Database;
 
 /// <summary>
-/// The schemas, their dependencies and their scripts, checked and ready to be ordered.
+/// The scripts and what the schema file declares about them.
 /// </summary>
 /// <remarks>
-/// The order is topological: a schema runs after every schema it depends on, and each schema runs all its scripts in number
-/// order before the next one starts. Schemas that the dependencies do not order run in ordinal name order.
+/// <para>
+/// The schema file is an object with one entry for each script, named <c>schema/nnnnn</c>. An entry may have <c>requires</c>,
+/// the scripts that must have run before it, and <c>breaks</c>, the repair scripts of the schemas that it breaks. A script
+/// requires the previous one of its schema without saying so. A repair script belongs to another schema than the script
+/// that breaks it, and requires that script.
+/// </para>
+/// <para>
+/// A schema depends on another one when one of its scripts requires a script of it.
+/// </para>
 /// </remarks>
 internal sealed partial class ScriptCatalog
 {
 	/// <summary>
-	/// The name of the file that lists the schemas and their dependencies.
+	/// The name of the file that declares the scripts.
 	/// </summary>
 	internal const string SCHEMA_FILE = "schemas.json";
 
-	// Each schema name with the names it depends on. Both are sorted, which makes the order independent of the source.
-	private readonly SortedDictionary<string, string[]> _dependencies;
+	private const string REQUIRES = "requires";
+	private const string BREAKS = "breaks";
 
-	private readonly ILookup<string, DatabaseScript> _scripts;
+	// Every schema with the schemas it depends on. Both are sorted, which makes every order independent of the source.
+	private readonly SortedDictionary<string, SortedSet<string>> _dependencies = new(StringComparer.Ordinal);
 
-	private ScriptCatalog(SortedDictionary<string, string[]> dependencies, IEnumerable<DatabaseScript> scripts)
+	private readonly Dictionary<string, int> _lastNumbers = new(StringComparer.Ordinal);
+
+	private ScriptCatalog(SortedDictionary<string, ScriptDeclaration> scripts)
 	{
-		_dependencies = dependencies;
-		_scripts = scripts.OrderBy(static script => script.Number).ToLookup(static script => script.Schema, StringComparer.Ordinal);
+		Scripts = scripts;
+		foreach (ScriptDeclaration declaration in scripts.Values)
+		{
+			string schema = declaration.Script.Schema;
+			if (!_dependencies.TryGetValue(schema, out SortedSet<string>? needed))
+			{
+				needed = new SortedSet<string>(StringComparer.Ordinal);
+				_dependencies.Add(schema, needed);
+			}
+
+			needed.UnionWith(declaration.Requires.Select(id => scripts[id].Script.Schema).Where(other => other != schema));
+			_lastNumbers[schema] = Math.Max(declaration.Script.Number, _lastNumbers.GetValueOrDefault(schema));
+		}
 	}
 
 	/// <summary>
@@ -38,88 +59,138 @@ internal sealed partial class ScriptCatalog
 	internal IReadOnlyCollection<string> Schemas => _dependencies.Keys;
 
 	/// <summary>
+	/// Gets the declaration of every script by its name, in ordinal order of the names.
+	/// </summary>
+	internal IReadOnlyDictionary<string, ScriptDeclaration> Scripts { get; }
+
+	/// <summary>
 	/// Reads and checks the schema file and the script names of a source.
 	/// </summary>
 	/// <param name="source">The source to read.</param>
 	/// <returns>The catalog of the source.</returns>
 	/// <exception cref="InvalidDataException">
-	/// The schema file is missing or malformed, the dependencies name an unlisted schema or form a cycle, a script folder is
-	/// not listed, a listed schema has no script, a script name is not of the form <c>nnnnn-slug.pgsql</c>, or the numbers of
-	/// a schema do not run from 1 without a gap or repeat.
+	/// The schema file is missing or malformed; a script is not listed or an entry has no script; a script name is not of the
+	/// form <c>nnnnn-slug.pgsql</c>; the numbers of a schema do not run from 1 without a gap or repeat; a repair script does
+	/// not require the script that breaks its schema, or two repair one schema for the same script; or the requirements form
+	/// a cycle.
 	/// </exception>
 	internal static ScriptCatalog Load(IScriptSource source)
 	{
 		IReadOnlyList<string> paths = source.ListScripts();
-		SortedDictionary<string, string[]> dependencies = ReadDependencies(source);
-		ScriptCatalog catalog = new(dependencies, paths.Order(StringComparer.Ordinal).Select(path => Parse(path, dependencies)));
+		SortedDictionary<string, (string[] Requires, string[] Breaks)> entries = ReadEntries(source);
+		Dictionary<string, DatabaseScript> files = ReadScriptNames(paths);
 
-		foreach (string schema in dependencies.Keys)
+		string? unlisted = files.Keys.Order(StringComparer.Ordinal).FirstOrDefault(id => !entries.ContainsKey(id));
+		if (unlisted is not null)
 		{
-			CheckNumbers(schema, catalog._scripts[schema]);
+			throw new InvalidDataException($"The script '{files[unlisted].Path}' is not listed in {SCHEMA_FILE} as '{unlisted}'.");
 		}
 
-		// Walks every schema, so a cycle fails here even when no selection reaches it.
-		catalog.Order([]);
+		SortedDictionary<string, ScriptDeclaration> scripts = new(StringComparer.Ordinal);
+		foreach ((string id, (string[] requires, string[] breaks)) in entries)
+		{
+			if (!files.TryGetValue(id, out DatabaseScript? script))
+			{
+				throw new InvalidDataException($"{SCHEMA_FILE} lists '{id}', which has no script.");
+			}
+
+			string? unknown = requires.Concat(breaks).FirstOrDefault(other => !entries.ContainsKey(other));
+			if (unknown is not null)
+			{
+				throw new InvalidDataException($"{SCHEMA_FILE}: '{id}' names '{unknown}', which is not listed.");
+			}
+
+			IEnumerable<string> needed = script.Number > 1 ? requires.Append(DatabaseScript.IdOf(script.Schema, script.Number - 1)) : requires;
+			scripts.Add(id, new ScriptDeclaration(script, [.. needed.Distinct().Order(StringComparer.Ordinal)], breaks));
+		}
+
+		CheckRepairs(scripts);
+		ScriptCatalog catalog = new(scripts);
+
+		// A fresh database takes every script and every requirement, so a cycle that any deployment could meet fails here.
+		catalog.Plan(new Dictionary<string, int>(), []);
 
 		return catalog;
 	}
 
 	/// <summary>
-	/// Lists the scripts of a selection of schemas and of the schemas they depend on, in the order they run.
+	/// Gets the number of the last script of a schema.
+	/// </summary>
+	/// <param name="schema">A schema of <see cref="Schemas"/>.</param>
+	/// <returns>The number.</returns>
+	internal int LastNumber(string schema) => _lastNumbers[schema];
+
+	/// <summary>
+	/// Says whether a script of one schema requires a script of another one.
+	/// </summary>
+	/// <param name="schema">A schema of <see cref="Schemas"/>.</param>
+	/// <param name="other">The schema that may be depended on.</param>
+	/// <returns><see langword="true"/> when <paramref name="schema"/> depends on <paramref name="other"/>.</returns>
+	internal bool DependsOn(string schema, string other) => _dependencies[schema].Contains(other);
+
+	/// <summary>
+	/// Lists a selection of schemas and the schemas they depend on.
 	/// </summary>
 	/// <param name="schemas">The selected schemas; empty selects every schema.</param>
-	/// <returns>The scripts, dependencies first and each schema in number order.</returns>
-	/// <exception cref="ArgumentException">A selected schema is not listed in the schema file.</exception>
-	internal IReadOnlyList<DatabaseScript> Order(IReadOnlyCollection<string> schemas)
+	/// <returns>The names, dependencies first and otherwise in ordinal order.</returns>
+	/// <exception cref="ArgumentException">A selected schema has no script.</exception>
+	internal IReadOnlyList<string> RequiredSchemas(IReadOnlyCollection<string> schemas)
 	{
 		foreach (string schema in schemas)
 		{
 			if (!_dependencies.ContainsKey(schema))
 			{
-				throw new ArgumentException($"There is no schema '{schema}'. The schemas are: {string.Join(", ", _dependencies.Keys)}.", nameof(schemas));
+				throw new ArgumentException($"There is no schema '{schema}'. The schemas are: {string.Join(", ", Schemas)}.", nameof(schemas));
 			}
 		}
 
-		IEnumerable<string> selected = schemas.Count == 0 ? _dependencies.Keys : schemas.Order(StringComparer.Ordinal);
+		// Two schemas may depend on each other through different scripts, so a schema is visited once.
+		HashSet<string> visited = new(StringComparer.Ordinal);
 		List<string> order = [];
+		IEnumerable<string> selected = schemas.Count == 0 ? _dependencies.Keys : schemas.Order(StringComparer.Ordinal);
 		foreach (string schema in selected)
 		{
-			Visit(schema, [], order);
+			Visit(schema, visited, order);
 		}
 
-		return [.. order.SelectMany(schema => _scripts[schema])];
+		return order;
 	}
 
-	private static SortedDictionary<string, string[]> ReadDependencies(IScriptSource source)
+	/// <summary>
+	/// Plans a deployment; see <see cref="DeploymentPlanner.Plan"/>.
+	/// </summary>
+	/// <param name="installed">The installed version of each schema; a schema that is absent is at 0.</param>
+	/// <param name="schemas">The selected schemas; empty selects every schema.</param>
+	/// <returns>The plan.</returns>
+	/// <exception cref="ArgumentException">A selected schema has no script.</exception>
+	internal DeploymentPlan Plan(IReadOnlyDictionary<string, int> installed, IReadOnlyCollection<string> schemas) =>
+		DeploymentPlanner.Plan(this, installed, schemas);
+
+	private static SortedDictionary<string, (string[] Requires, string[] Breaks)> ReadEntries(IScriptSource source)
 	{
 		string text = source.ReadSchemaFile() ?? throw new InvalidDataException($"There is no {SCHEMA_FILE} beside the schema folders.");
-		SortedDictionary<string, string[]> dependencies = new(StringComparer.Ordinal);
+		SortedDictionary<string, (string[] Requires, string[] Breaks)> entries = new(StringComparer.Ordinal);
 
 		try
 		{
 			using JsonDocument document = JsonDocument.Parse(text);
 			if (document.RootElement.ValueKind != JsonValueKind.Object)
 			{
-				throw new InvalidDataException($"{SCHEMA_FILE} must be an object that maps each schema to the array of the schemas it depends on.");
+				throw new InvalidDataException($"{SCHEMA_FILE} must be an object with one entry for each script.");
 			}
 
-			foreach (JsonProperty schema in document.RootElement.EnumerateObject())
+			foreach (JsonProperty entry in document.RootElement.EnumerateObject())
 			{
-				// The name goes into SQL as an identifier, so only plain lower case names are accepted.
-				if (!SchemaNamePattern().IsMatch(schema.Name))
+				// The schema part goes into SQL as an identifier, so only plain lower case names are accepted.
+				if (!ScriptIdPattern().IsMatch(entry.Name))
 				{
-					throw new InvalidDataException($"{SCHEMA_FILE} has the schema name '{schema.Name}': use lower case letters, digits and '_', starting with a letter.");
+					throw new InvalidDataException(
+						$"{SCHEMA_FILE} has the entry '{entry.Name}': name a script schema/nnnnn, the schema in lower case letters, digits and '_'.");
 				}
 
-				if (schema.Value.ValueKind != JsonValueKind.Array || schema.Value.EnumerateArray().Any(static item => item.ValueKind != JsonValueKind.String))
+				if (!entries.TryAdd(entry.Name, ReadEntry(entry)))
 				{
-					throw new InvalidDataException($"{SCHEMA_FILE} must give schema '{schema.Name}' an array of schema names.");
-				}
-
-				string[] needed = [.. schema.Value.EnumerateArray().Select(static item => item.GetString()!).Order(StringComparer.Ordinal)];
-				if (!dependencies.TryAdd(schema.Name, needed))
-				{
-					throw new InvalidDataException($"{SCHEMA_FILE} lists schema '{schema.Name}' twice.");
+					throw new InvalidDataException($"{SCHEMA_FILE} lists '{entry.Name}' twice.");
 				}
 			}
 		}
@@ -128,86 +199,116 @@ internal sealed partial class ScriptCatalog
 			throw new InvalidDataException($"{SCHEMA_FILE} is not valid JSON: {exception.Message}", exception);
 		}
 
-		foreach ((string schema, string[] needed) in dependencies)
-		{
-			string? unknown = Array.Find(needed, name => !dependencies.ContainsKey(name));
-			if (unknown is not null)
-			{
-				throw new InvalidDataException($"{SCHEMA_FILE}: schema '{schema}' depends on '{unknown}', which is not listed.");
-			}
-		}
-
-		return dependencies;
+		return entries;
 	}
 
-	private static DatabaseScript Parse(string path, SortedDictionary<string, string[]> dependencies)
+	private static (string[] Requires, string[] Breaks) ReadEntry(JsonProperty entry)
 	{
-		string schema = path[..path.IndexOf('/', StringComparison.Ordinal)];
-		if (!dependencies.ContainsKey(schema))
+		if (entry.Value.ValueKind != JsonValueKind.Object)
 		{
-			throw new InvalidDataException($"The folder '{schema}' holds scripts but {SCHEMA_FILE} does not list it.");
+			throw new InvalidDataException($"{SCHEMA_FILE} must give '{entry.Name}' an object.");
 		}
 
-		Match match = ScriptNamePattern().Match(path[(schema.Length + 1)..]);
-		int number = match.Success ? int.Parse(match.Groups["number"].ValueSpan, CultureInfo.InvariantCulture) : 0;
+		Dictionary<string, string[]> lists = new(StringComparer.Ordinal);
+		foreach (JsonProperty list in entry.Value.EnumerateObject())
+		{
+			// A misspelled property would otherwise drop a requirement without a word.
+			if (list.Name is not (REQUIRES or BREAKS))
+			{
+				throw new InvalidDataException($"{SCHEMA_FILE}: '{entry.Name}' has '{list.Name}'; only '{REQUIRES}' and '{BREAKS}' are known.");
+			}
 
-		return number > 0
-			? new DatabaseScript(schema, number, path)
-			: throw new InvalidDataException($"The script '{path}' is not named nnnnn-slug.pgsql with a number from 00001.");
+			if (list.Value.ValueKind != JsonValueKind.Array || list.Value.EnumerateArray().Any(static item => item.ValueKind != JsonValueKind.String))
+			{
+				throw new InvalidDataException($"{SCHEMA_FILE} must give '{list.Name}' of '{entry.Name}' an array of script names.");
+			}
+
+			if (!lists.TryAdd(list.Name, [.. list.Value.EnumerateArray().Select(static item => item.GetString()!).Distinct().Order(StringComparer.Ordinal)]))
+			{
+				throw new InvalidDataException($"{SCHEMA_FILE}: '{entry.Name}' has '{list.Name}' twice.");
+			}
+		}
+
+		return (lists.GetValueOrDefault(REQUIRES, []), lists.GetValueOrDefault(BREAKS, []));
 	}
 
-	private static void CheckNumbers(string schema, IEnumerable<DatabaseScript> scripts)
+	private static Dictionary<string, DatabaseScript> ReadScriptNames(IReadOnlyList<string> paths)
 	{
-		int expected = 1;
-		foreach (DatabaseScript script in scripts)
+		Dictionary<string, DatabaseScript> scripts = new(StringComparer.Ordinal);
+		foreach (string path in paths.Order(StringComparer.Ordinal))
 		{
-			if (script.Number < expected)
+			int separator = path.IndexOf('/', StringComparison.Ordinal);
+			Match match = ScriptNamePattern().Match(path[(separator + 1)..]);
+			int number = match.Success ? int.Parse(match.Groups["number"].ValueSpan, CultureInfo.InvariantCulture) : 0;
+			if (number == 0)
 			{
-				throw new InvalidDataException($"Schema '{schema}' has two scripts with the number {script.Number:D5}.");
+				throw new InvalidDataException($"The script '{path}' is not named nnnnn-slug.pgsql with a number from 00001.");
 			}
 
-			if (script.Number > expected)
+			DatabaseScript script = new(path[..separator], number, path);
+			if (!scripts.TryAdd(script.Id, script))
 			{
-				throw new InvalidDataException($"Schema '{schema}' has no script {expected:D5}, but a later one exists.");
+				throw new InvalidDataException($"Schema '{script.Schema}' has two scripts with the number {number:D5}.");
 			}
-
-			expected++;
 		}
 
-		if (expected == 1)
+		foreach (IGrouping<string, DatabaseScript> schema in scripts.Values.GroupBy(static script => script.Schema, StringComparer.Ordinal))
 		{
-			throw new InvalidDataException($"{SCHEMA_FILE} lists schema '{schema}', which has no script.");
+			HashSet<int> numbers = [.. schema.Select(static script => script.Number)];
+			int missing = Enumerable.Range(1, numbers.Max()).FirstOrDefault(number => !numbers.Contains(number));
+			if (missing != 0)
+			{
+				throw new InvalidDataException($"Schema '{schema.Key}' has no script {missing:D5}, but a later one exists.");
+			}
+		}
+
+		return scripts;
+	}
+
+	private static void CheckRepairs(SortedDictionary<string, ScriptDeclaration> scripts)
+	{
+		foreach ((string id, ScriptDeclaration declaration) in scripts)
+		{
+			HashSet<string> broken = new(StringComparer.Ordinal);
+			foreach (string repairId in declaration.Repairs)
+			{
+				ScriptDeclaration repair = scripts[repairId];
+				if (repair.Script.Schema == declaration.Script.Schema)
+				{
+					throw new InvalidDataException($"{SCHEMA_FILE}: '{id}' breaks '{repairId}' of its own schema; 'breaks' names scripts of other schemas.");
+				}
+
+				if (!repair.Requires.Contains(id, StringComparer.Ordinal))
+				{
+					throw new InvalidDataException($"{SCHEMA_FILE}: the repair script {repairId} does not require {id}, which breaks its schema.");
+				}
+
+				if (!broken.Add(repair.Script.Schema))
+				{
+					throw new InvalidDataException($"{SCHEMA_FILE}: '{id}' has two repair scripts of the schema '{repair.Script.Schema}'.");
+				}
+			}
 		}
 	}
 
-	[GeneratedRegex("^[a-z][a-z0-9_]*\\z", RegexOptions.CultureInvariant, 2000)]
-	private static partial Regex SchemaNamePattern();
+	[GeneratedRegex("^[a-z][a-z0-9_]*/[0-9]{5}\\z", RegexOptions.CultureInvariant, 2000)]
+	private static partial Regex ScriptIdPattern();
 
 	[GeneratedRegex("^(?<number>[0-9]{5})-[a-z0-9][a-z0-9_-]*\\.pgsql\\z", RegexOptions.CultureInvariant, 2000)]
 	private static partial Regex ScriptNamePattern();
 
-	// Depth first: a schema is added after its dependencies. The path holds the schemas being visited, to report a cycle.
-	private void Visit(string schema, List<string> path, List<string> order)
+	private void Visit(string schema, HashSet<string> visited, List<string> order)
 	{
-		if (order.Contains(schema, StringComparer.Ordinal))
+		if (!visited.Add(schema))
 		{
 			return;
 		}
 
-		if (path.Contains(schema, StringComparer.Ordinal))
-		{
-			string cycle = string.Join(" -> ", path.SkipWhile(name => !string.Equals(name, schema, StringComparison.Ordinal)).Append(schema));
-
-			throw new InvalidDataException($"The schema dependencies form a cycle: {cycle}.");
-		}
-
-		path.Add(schema);
 		foreach (string needed in _dependencies[schema])
 		{
-			Visit(needed, path, order);
+			Visit(needed, visited, order);
 		}
 
-		path.RemoveAt(path.Count - 1);
 		order.Add(schema);
 	}
 }

@@ -1,7 +1,7 @@
 {
-	"core": [],
-	"logging": ["core"],
-	"nettiller": ["core"],
-	"opsrotaplus": ["core"],
-	"workflow": ["core"]
+	"core/00001": {},
+	"logging/00001": { "requires": ["core/00001"] },
+	"nettiller/00001": { "requires": ["core/00001"] },
+	"opsrotaplus/00001": { "requires": ["core/00001"] },
+	"workflow/00001": { "requires": ["core/00001"] }
 }

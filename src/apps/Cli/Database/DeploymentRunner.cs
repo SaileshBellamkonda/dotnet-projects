@@ -12,12 +12,12 @@ namespace GoldBull.Apps.Cli.Database;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A script is pending when its number is above the installed version of its schema. Each pending script is sent whole in a
-/// transaction of its own, in the order of <see cref="ScriptCatalog.Order"/>, and the first failure stops the run. No grant is
+/// A script is pending when its number is above the installed version of its schema. Each planned script is sent whole in a
+/// transaction of its own, in the order of <see cref="ScriptCatalog.Plan"/>, and the first failure stops the run. No grant is
 /// issued and no role is created; that is left to the scripts and to the operator.
 /// </para>
 /// <para>
-/// A selection of schemas includes the schemas they depend on, and an empty selection means every schema.
+/// A selection of schemas includes what their pending scripts require, and an empty selection means every schema.
 /// </para>
 /// </remarks>
 internal sealed class DeploymentRunner
@@ -59,14 +59,14 @@ internal sealed class DeploymentRunner
 	/// <exception cref="NpgsqlException">The database cannot be reached or refuses a statement.</exception>
 	internal async Task<IReadOnlyList<SchemaStatus>> GetStatusAsync(IReadOnlyCollection<string> schemas, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<DatabaseScript> scripts = _catalog.Order(schemas);
+		IReadOnlyList<string> required = _catalog.RequiredSchemas(schemas);
 
 		NpgsqlConnection connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
 		await using (connection.ConfigureAwait(false))
 		{
-			Dictionary<string, int> installed = await ReadVersionsAsync(connection, scripts, cancellationToken).ConfigureAwait(false);
+			Dictionary<string, int> installed = await ReadVersionsAsync(connection, required, cancellationToken).ConfigureAwait(false);
 
-			return [.. scripts.GroupBy(static script => script.Schema).Select(schema => new SchemaStatus(schema.Key, installed[schema.Key], schema.Last().Number))];
+			return [.. required.Select(schema => new SchemaStatus(schema, installed[schema], _catalog.LastNumber(schema)))];
 		}
 	}
 
@@ -75,17 +75,18 @@ internal sealed class DeploymentRunner
 	/// </summary>
 	/// <param name="schemas">The selected schemas.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns the scripts that <see cref="ApplyAsync"/> would run, in order.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns what <see cref="ApplyAsync"/> would run, or why it would refuse.</returns>
 	/// <exception cref="ArgumentException">A schema is unknown or the connection string cannot be read.</exception>
 	/// <exception cref="NpgsqlException">The database cannot be reached or refuses a statement.</exception>
-	internal async Task<IReadOnlyList<DatabaseScript>> PlanAsync(IReadOnlyCollection<string> schemas, CancellationToken cancellationToken = default)
+	internal async Task<DeploymentPlan> PlanAsync(IReadOnlyCollection<string> schemas, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<DatabaseScript> scripts = _catalog.Order(schemas);
+		// Fails for an unknown schema before a connection is opened.
+		_catalog.RequiredSchemas(schemas);
 
 		NpgsqlConnection connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
 		await using (connection.ConfigureAwait(false))
 		{
-			return await ReadPendingAsync(connection, scripts, cancellationToken).ConfigureAwait(false);
+			return await ReadPlanAsync(connection, schemas, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -99,7 +100,7 @@ internal sealed class DeploymentRunner
 	/// <exception cref="NpgsqlException">The database cannot be reached, or the connection is lost.</exception>
 	internal async Task<DeploymentResult> ApplyAsync(IReadOnlyCollection<string> schemas, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<DatabaseScript> scripts = _catalog.Order(schemas);
+		_catalog.RequiredSchemas(schemas);
 
 		NpgsqlConnection connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
 		await using (connection.ConfigureAwait(false))
@@ -107,8 +108,14 @@ internal sealed class DeploymentRunner
 			// A session lock, which closing the connection releases. The versions are read after it is granted.
 			await ExecuteAsync(connection, LOCK_STATEMENT, cancellationToken).ConfigureAwait(false);
 
+			DeploymentPlan plan = await ReadPlanAsync(connection, schemas, cancellationToken).ConfigureAwait(false);
+			if (plan.Refusal is not null)
+			{
+				return new DeploymentResult([], null, plan.Refusal);
+			}
+
 			List<DatabaseScript> applied = [];
-			foreach (DatabaseScript script in await ReadPendingAsync(connection, scripts, cancellationToken).ConfigureAwait(false))
+			foreach (DatabaseScript script in plan.Scripts)
 			{
 				try
 				{
@@ -168,11 +175,11 @@ internal sealed class DeploymentRunner
 
 	private static async Task<Dictionary<string, int>> ReadVersionsAsync(
 		NpgsqlConnection connection,
-		IReadOnlyList<DatabaseScript> scripts,
+		IReadOnlyCollection<string> schemas,
 		CancellationToken cancellationToken)
 	{
 		Dictionary<string, int> versions = new(StringComparer.Ordinal);
-		foreach (string schema in scripts.Select(static script => script.Schema).Distinct())
+		foreach (string schema in schemas)
 		{
 			versions.Add(schema, await ReadVersionAsync(connection, schema, cancellationToken).ConfigureAwait(false));
 		}
@@ -180,14 +187,12 @@ internal sealed class DeploymentRunner
 		return versions;
 	}
 
-	private static async Task<IReadOnlyList<DatabaseScript>> ReadPendingAsync(
-		NpgsqlConnection connection,
-		IReadOnlyList<DatabaseScript> scripts,
-		CancellationToken cancellationToken)
+	// Every schema is read, because a script of one schema can break another one.
+	private async Task<DeploymentPlan> ReadPlanAsync(NpgsqlConnection connection, IReadOnlyCollection<string> schemas, CancellationToken cancellationToken)
 	{
-		Dictionary<string, int> installed = await ReadVersionsAsync(connection, scripts, cancellationToken).ConfigureAwait(false);
+		Dictionary<string, int> installed = await ReadVersionsAsync(connection, _catalog.Schemas, cancellationToken).ConfigureAwait(false);
 
-		return [.. scripts.Where(script => script.Number > installed[script.Schema])];
+		return _catalog.Plan(installed, schemas);
 	}
 
 	private async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)

@@ -58,7 +58,7 @@ public sealed class CommandLineDatabaseTests(DatabaseServerFixture server) : ICl
 		{
 			// The raised message holds a line break: the report stays one line.
 			Directory.CreateDirectory(Path.Combine(folder.FullName, "demo"));
-			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "schemas.json"), """{ "demo": [] }""", TestContext.Current.CancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "schemas.json"), """{ "demo/00001": {}, "demo/00002": {} }""", TestContext.Current.CancellationToken);
 			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "demo", "00001-first.pgsql"), "SELECT 1;", TestContext.Current.CancellationToken);
 			await File.WriteAllTextAsync(
 				Path.Combine(folder.FullName, "demo", "00002-second.pgsql"),
@@ -70,6 +70,61 @@ public sealed class CommandLineDatabaseTests(DatabaseServerFixture server) : ICl
 			Assert.Equal(1, run.ExitCode);
 			Assert.Equal("applied demo/00001-first.pgsql\n1 script applied.\n", run.Output);
 			Assert.Equal("error: demo/00002-second.pgsql failed and was rolled back: SV001: guard text\n", run.Error);
+		}
+		finally
+		{
+			folder.Delete(recursive: true);
+		}
+	}
+
+	[Fact]
+	public async Task PlanAndApply_SchemaThatHadToRunBeforeAnAppliedBreak_AreRefusedAsync()
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		string database = await server.CreateDatabaseAsync(cancellationToken);
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("goldbull-db-tests-");
+		try
+		{
+			// base/00002 breaks extra. The database gets base first, as it would with "apply --schema base".
+			Directory.CreateDirectory(Path.Combine(folder.FullName, "base"));
+			Directory.CreateDirectory(Path.Combine(folder.FullName, "extra"));
+			await File.WriteAllTextAsync(
+				Path.Combine(folder.FullName, "schemas.json"),
+				"""
+				{
+					"base/00001": {},
+					"base/00002": { "breaks": ["extra/00002"] },
+					"extra/00001": { "requires": ["base/00001"] },
+					"extra/00002": { "requires": ["base/00002"] }
+				}
+				""",
+				cancellationToken);
+			await File.WriteAllTextAsync(
+				Path.Combine(folder.FullName, "base", "00001-first.pgsql"),
+				"""
+				CREATE SCHEMA base;
+				CREATE TABLE base.history (version INTEGER NOT NULL);
+				CREATE FUNCTION base.get_version() RETURNS INTEGER LANGUAGE sql STABLE
+					AS 'SELECT COALESCE(max(version), 0) FROM base.history';
+				INSERT INTO base.history VALUES (1);
+				""",
+				cancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "base", "00002-second.pgsql"), "INSERT INTO base.history VALUES (2);", cancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "extra", "00001-first.pgsql"), "SELECT 1;", cancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(folder.FullName, "extra", "00002-second.pgsql"), "SELECT 1;", cancellationToken);
+
+			ToolRun first = await ToolProcess.RunAsync(database, "apply", "--schema", "base", "--path", folder.FullName);
+			ToolRun plan = await ToolProcess.RunAsync(database, "plan", "--path", folder.FullName);
+			ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--path", folder.FullName);
+
+			Assert.Equal("applied base/00001-first.pgsql\napplied base/00002-second.pgsql\n2 scripts applied.\n", first.Output);
+			Assert.All([plan, apply], static run =>
+			{
+				Assert.Equal(1, run.ExitCode);
+				Assert.Empty(run.Output);
+				Assert.StartsWith("error: ", run.Error, StringComparison.Ordinal);
+				Assert.Contains("base/00002", run.Error, StringComparison.Ordinal);
+			});
 		}
 		finally
 		{

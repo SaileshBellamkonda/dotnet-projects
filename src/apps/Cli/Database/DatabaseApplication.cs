@@ -145,7 +145,7 @@ internal static partial class DatabaseApplication
 			return arguments.Command switch
 			{
 				DeployCommand.Status => await StatusAsync(runner, arguments, standardOutput, cancellationToken).ConfigureAwait(false),
-				DeployCommand.Plan => await PlanAsync(runner, arguments, standardOutput, cancellationToken).ConfigureAwait(false),
+				DeployCommand.Plan => await PlanAsync(runner, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
 				_ => await ApplyAsync(runner, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
 			};
 		}
@@ -172,10 +172,20 @@ internal static partial class DatabaseApplication
 		return ExitCodes.SUCCESS;
 	}
 
-	private static async Task<int> PlanAsync(DeploymentRunner runner, DeployArguments arguments, Stream standardOutput, CancellationToken cancellationToken)
+	private static async Task<int> PlanAsync(
+		DeploymentRunner runner,
+		DeployArguments arguments,
+		Stream standardOutput,
+		Stream standardError,
+		CancellationToken cancellationToken)
 	{
-		IReadOnlyList<DatabaseScript> pending = await runner.PlanAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
+		DeploymentPlan plan = await runner.PlanAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
+		if (plan.Refusal is not null)
+		{
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, plan.Refusal);
+		}
 
+		IReadOnlyList<DatabaseScript> pending = plan.Scripts;
 		Write(standardOutput, pending.Count == 0 ? "No pending scripts.\n" : string.Concat(pending.Select(static script => script.Path + "\n")));
 		return ExitCodes.SUCCESS;
 	}
@@ -188,6 +198,10 @@ internal static partial class DatabaseApplication
 		CancellationToken cancellationToken)
 	{
 		DeploymentResult result = await runner.ApplyAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
+		if (result.Refusal is not null)
+		{
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, result.Refusal);
+		}
 
 		StringBuilder text = new();
 		foreach (DatabaseScript script in result.Applied)

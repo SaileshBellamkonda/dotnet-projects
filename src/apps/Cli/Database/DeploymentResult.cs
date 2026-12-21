@@ -10,4 +10,5 @@ namespace GoldBull.Apps.Cli.Database;
 /// </summary>
 /// <param name="Applied">The scripts that ran and were committed, in the order they ran.</param>
 /// <param name="Failure">The script that stopped the deployment, or <see langword="null"/> when every pending script ran.</param>
-internal sealed record DeploymentResult(IReadOnlyList<DatabaseScript> Applied, ScriptFailure? Failure);
+/// <param name="Refusal">Why nothing was run, or <see langword="null"/> when the plan was not refused.</param>
+internal sealed record DeploymentResult(IReadOnlyList<DatabaseScript> Applied, ScriptFailure? Failure, string? Refusal = null);
