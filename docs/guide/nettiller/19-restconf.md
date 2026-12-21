@@ -10,8 +10,9 @@ does not do.
 🧪 RESTCONF uses the endpoint model of `NetTiller.Core`, whose types are experimental (`GBNP0003`). The samples below touch
 the token and certificate members of `DeviceCredentials`, `DeviceEndpointLease`, `EndpointPoolOptions`,
 `EndpointHintsExtension` and `PayloadRedactionOptions`; a project that uses them disables that warning where it does.
-Every sample of this chapter is a test (`RestConfGuideSamplesTests`, run against a stand-in server on the loopback address
-or a real TLS listener), and a sample that needs no other setup is the text of the test unchanged. The samples assume
+Every C# sample of this chapter is a test (`RestConfGuideSamplesTests`, run against a stand-in server on the loopback address
+or a real TLS listener) and is the text of that test unchanged, which `RestConfGuideChapterTests` checks block by block. The
+JSON options block and the `openssl` commands are not samples: no test reads or runs them. The samples assume
 the namespace `GoldBull.NetTiller.Protocol.RestConf`, the namespaces of `NetTiller.Core` that the types come from
 (`GoldBull.NetTiller.Core` and its `Endpoints`, `Governance`, `Drivers`, `Operations` and `Exceptions` namespaces) and the
 namespaces of the Microsoft extension packages.
@@ -38,6 +39,7 @@ namespaces of the Microsoft extension packages.
 protocol of the domain and selects none. It records itself on the management-capability seam with the key `restconf`, and
 registers one `IRestConfClient` for the domain, keyed like the other clients of the domain.
 
+<!-- sample:register-code -->
 ```csharp
 private static ServiceProvider RegisterWithCode()
 {
@@ -70,6 +72,7 @@ private static ServiceProvider RegisterWithCode()
 - **Configuration.** The options also bind from a section. The options of a domain are named after its service key and are
   read each time they are used, so a change of the configuration applies without a restart.
 
+<!-- sample:register-configuration -->
 ```csharp
 private static ServiceProvider RegisterFromConfiguration(IConfiguration configuration)
 {
@@ -170,9 +173,10 @@ openssl s_client -connect device.example:443 -servername device.example </dev/nu
   | openssl base64 -A
 ```
 
-Both commands print one line such as `B8a5nKOzCNSvjketXW/P50thx296wSpBRupy/33PqrU=` (the value of that test certificate);
-they were run against a throwaway certificate and give the value that the code below computes. In code:
+Both commands print one line of the form `B8a5nKOzCNSvjketXW/P50thx296wSpBRupy/33PqrU=` (an example value; the certificate
+of your server gives its own), which is the value that the code below computes for the same certificate. In code:
 
+<!-- sample:pin-code -->
 ```csharp
 private static string PinOf(X509Certificate2 certificate) =>
     Convert.ToBase64String(SHA256.HashData(certificate.PublicKey.ExportSubjectPublicKeyInfo()));
@@ -180,6 +184,7 @@ private static string PinOf(X509Certificate2 certificate) =>
 
 and in the options:
 
+<!-- sample:pin-options -->
 ```csharp
 private static void TrustOnlyThisKey(RestConfOptions options, string pin)
 {
@@ -205,6 +210,7 @@ a client certificate come from the target or a credential provider.
 | `Bearer` | `Token`, printable ASCII without a space or a line break | `Authorization: Bearer <token>` (RFC 6750) |
 | `Basic` | `Username` and `Password`, without a control character and the user name without a colon | `Authorization: Basic <base64 of user:password>` (RFC 7617) |
 
+<!-- sample:authentication -->
 ```csharp
 private static (DeviceTarget Basic, DeviceTarget Bearer, DeviceTarget Certificate) Targets(string host, string certificatePem, string keyPem) =>
 (
@@ -235,6 +241,7 @@ Every call is an `IRestConfClient` method that takes a `DeviceTarget` (or, for a
   `RestConfResourcePath`, which names a module only where it differs from the parent, encodes each key value once, and
   allows at most 256 characters in a segment and 2,048 in a path.
 
+<!-- sample:path -->
 ```csharp
 private static string InterfacePath(string name) =>
     RestConfResourcePath.Root.Child("ex:interfaces").Entry("interface", name).Value;
@@ -245,6 +252,7 @@ private static string InterfacePath(string name) =>
   has to equal the one of the request when both are given. `Accept` lists both encodings with the one of the request first;
   the answer is judged by its `Content-Type`.
 
+<!-- sample:xml -->
 ```csharp
 private static async Task<string> ReadAsXml(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -261,6 +269,7 @@ private static async Task<string> ReadAsXml(IRestConfClient client, DeviceTarget
   `data`. The device has to list the datastore in its YANG library; if it does not, the call fails with
   `DeviceUnsupportedException` before the data is requested.
 
+<!-- sample:datastore -->
 ```csharp
 private static async Task<RestConfResponse> ReadOperationalState(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken) =>
     await client.GetAsync(
@@ -284,6 +293,7 @@ A `GET` returns the document, the entity tag and the time of the last change. A 
 cut, so `Truncated` of the response is always false, and an answer over `MaxResponseBytes` fails with
 `DeviceOutputLimitExceededException`.
 
+<!-- sample:get -->
 ```csharp
 private static async Task<RestConfResponse> ReadInterfaces(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -302,6 +312,7 @@ private static async Task<RestConfResponse> ReadInterfaces(IRestConfClient clien
 }
 ```
 
+<!-- sample:get-missing -->
 ```csharp
 private static async Task<bool> InterfaceExists(IRestConfClient client, DeviceTarget target, string name, CancellationToken cancellationToken)
 {
@@ -325,6 +336,7 @@ cannot be read is left out, because the change is made.
 | `PatchEditsAsync` | `PATCH` | A YANG Patch, below. | 2xx with a status |
 | `InvokeOperationAsync` | `POST` | An operation, below. | 200 with output, or 204 |
 
+<!-- sample:put -->
 ```csharp
 private static async Task<RestConfResponse> ReplaceInterface(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -348,6 +360,7 @@ private static async Task<RestConfResponse> ReplaceInterface(IRestConfClient cli
 }
 ```
 
+<!-- sample:patch -->
 ```csharp
 private static Task<RestConfResponse> SetMtu(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken) =>
     client.PatchAsync(
@@ -360,6 +373,7 @@ private static Task<RestConfResponse> SetMtu(IRestConfClient client, DeviceTarge
         cancellationToken);
 ```
 
+<!-- sample:post -->
 ```csharp
 private static async Task<string?> CreateInterface(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -376,6 +390,7 @@ private static async Task<string?> CreateInterface(IRestConfClient client, Devic
 }
 ```
 
+<!-- sample:delete -->
 ```csharp
 private static Task<RestConfResponse> RemoveInterface(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken) =>
     client.DeleteAsync(target, new RestConfRequest { Path = InterfacePath("eth1") }, cancellationToken);
@@ -389,6 +404,7 @@ in order. Each edit has an `EditId`, an operation (`Create`, `Delete`, `Insert`,
 `Replace`. `Insert` and `Move` take `Where` (`First`, `Last`, `Before`, `After`) and, for the last two, a `Point`. The patch
 identifier defaults to `patch`; `PatchId` and `Comment` set your own.
 
+<!-- sample:yang-patch -->
 ```csharp
 private static Task<RestConfResponse> ApplyPatch(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken) =>
     client.PatchEditsAsync(
@@ -418,6 +434,7 @@ The specification says that a server applies a patch **all or none**, and the cl
 device is untouched. There is no partial state to read back. A status that says more than a refused patch (a busy device, a
 `5xx`) fails as that failure instead. A `2xx` answer whose status cannot be read counts as applied, and `EditStatuses` is empty.
 
+<!-- sample:yang-patch-refused -->
 ```csharp
 private static async Task<IReadOnlyList<RestConfEditStatus>> TryPatch(IRestConfClient client, DeviceTarget target, RestConfRequest request, CancellationToken cancellationToken)
 {
@@ -447,6 +464,7 @@ operation changes nothing. A host that knows an operation only reads can say so 
 `RestConfOptions.ReadOnlyOperations`, and the caller sets `AccessHint = DeviceOperationAccess.Read`. The call is then judged
 as a read. Either alone leaves it a write.
 
+<!-- sample:operation -->
 ```csharp
 private static async Task<RestConfResponse> RunOperations(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -471,6 +489,7 @@ the datastore, the encoding, the `insert` and `point` parameters, the edits, and
 4,096 characters with a line `(truncated)`. The policy, the approval hook and the write gate are still asked about the
 intent of the call, and the audit records the call as a dry run.
 
+<!-- sample:dry-run -->
 ```csharp
 private static async Task<string?> Plan(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -519,6 +538,7 @@ Anything that decides on access treats `Unspecified`, and a value it does not kn
 For example `restconf put /data/ex:interfaces/interface=eth0`, `restconf get /ds/ietf-datastores:operational/ex:interfaces` and
 `restconf post /operations/example-ops:reboot`.
 
+<!-- sample:governance -->
 ```csharp
 private sealed class Audit : ISessionWriteGate
 {
@@ -551,6 +571,7 @@ hidden by its text in the bodies of a dry run and of a recording, as it is writt
 fewer than three characters is not hidden by its text, and a device that writes a value in another form than these two
 brings it back.
 
+<!-- sample:secret-lists -->
 ```csharp
 private static void HideTheKeysOfTheseLists(ServiceCollection services) =>
     services.Configure<PayloadRedactionOptions>(options => options.RedactedNames.Add("snmp-user"));
@@ -563,6 +584,7 @@ A call that takes a target claims a slot, connects, runs the one request and giv
 a lease); it reads the capabilities and the modules of the device into `lease.Info` and puts the path of the root in
 `Info.Attributes["restconf-root"]`. A lease of another client or credential domain is refused with `ArgumentException`.
 
+<!-- sample:lease -->
 ```csharp
 private static async Task<int> ReadOverOneLease(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -586,6 +608,7 @@ private static async Task<int> ReadOverOneLease(IRestConfClient client, DeviceTa
 - **One identity per device.** The identity is `DeviceTarget.DeviceKey`, or `host:port`. Give the RESTCONF and the SSH target
   of one device the same `DeviceKey`, or they count as two devices for slots, circuit breaker and lockout.
 
+<!-- sample:capacity -->
 ```csharp
 private static void TwoSlotsForRestConf(ServiceCollection services) =>
     services.Configure<EndpointPoolOptions>(pools => pools.Capacity[RestConfOptions.PROTOCOL_KEY] = 2);
@@ -609,6 +632,7 @@ private static void TwoSlotsForRestConf(ServiceCollection services) =>
   name 256, a revision 32 and a namespace 512. Everything that is kept is bounded, and a device cannot make the client hold
   more.
 
+<!-- sample:capabilities -->
 ```csharp
 private static async Task<bool> OffersYangPatch(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -628,6 +652,7 @@ package knows one setting, `encoding` (`json` or `xml`). A call takes the port o
 the encoding where its request has none, neither by name nor through a body or the values of its edits; what the call names
 wins.
 
+<!-- sample:hint -->
 ```csharp
 private static void StateTheEndpoint(IDriversBuilder drivers) =>
     drivers.AddPlatformExtension(
@@ -655,11 +680,13 @@ governance, a refused authentication and a server certificate that is not truste
 **The table is empty.** The package ships **no row**, because a row needs the YANG library of a real device as its evidence,
 and none has been run against the package. To add one, name a module that only that vendor implements:
 
+<!-- sample:detection-row -->
 ```csharp
 private static void DetectVendor(RestConfOptions options) =>
     options.DetectionModules["ex-vendor-system"] = "vendor_os";
 ```
 
+<!-- sample:detect -->
 ```csharp
 private static async Task<string?> DetectDeviceType(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -703,6 +730,7 @@ decides; the `error-tag` only tells apart what one status stands for, and the te
   `IfMatch`, a query parameter the method does not take, a lease of another client, or a YANG Patch with no edit, more than 64,
   or edits that share an identifier.
 
+<!-- sample:errors -->
 ```csharp
 private static async Task<string> CreateTwice(IRestConfClient client, DeviceTarget target, CancellationToken cancellationToken)
 {
@@ -745,6 +773,7 @@ When a transcript sink is registered, or `SessionLogDirectory` is set, the runne
 operation as one text entry with the operation name (`restconf.get`, `restconf.put`, ...) and a correlation that ties the pair
 ([section 10.5](10b-tracing-and-transcripts.md#schema-2-sessions-of-typed-messages)).
 
+<!-- sample:transcript -->
 ```csharp
 private static ServiceProvider RecordTranscripts(RestConfLoopbackServer server, DirectoryInfo directory) =>
     Host(server, core: options => options.SessionLogDirectory = directory.FullName);

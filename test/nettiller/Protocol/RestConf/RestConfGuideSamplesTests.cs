@@ -21,7 +21,7 @@ namespace GoldBull.NetTiller.Protocol.RestConf;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each sample is the text between a <c>// sample:&lt;name&gt;</c> line and the matching <c>// end:&lt;name&gt;</c> line of this file, and the chapter holds that text unchanged, so a change here is a change of the chapter. A sample has no assertion of its own: the test that
+/// Each sample is the text between a <c>// sample:&lt;name&gt;</c> line and the matching <c>// end:&lt;name&gt;</c> line of this file, and the chapter holds that text unchanged under a <c>&lt;!-- sample:&lt;name&gt; --&gt;</c> line, which <see cref="RestConfGuideChapterTests"/> checks. A sample has no assertion of its own: the test that
 /// runs it says what the guide promises about it, with the specification (RFC 8040, RFC 8072, RFC 8527) or the behaviour of the package as the source of the expectation. The server is a
 /// stand-in for a device that serves the paths below; it has no YANG schema, so a test declares its lists.
 /// </para>
