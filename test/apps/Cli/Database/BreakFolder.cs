@@ -19,7 +19,9 @@ internal sealed class BreakFolder : IDisposable
 	/// <param name="repairTail">A statement added to the end of the repair script, or an empty string.</param>
 	/// <param name="full">Whether <c>extra</c> also has a full-install script of version 2.</param>
 	/// <param name="fullGuard">The version of <c>base</c> that the full script checks for.</param>
-	internal BreakFolder(string repairTail = "", bool full = false, int fullGuard = 2)
+	/// <param name="firstTail">A statement added to the end of the first script of <c>extra</c>, or an empty string.</param>
+	/// <param name="fullTail">A statement added to the end of the full script, or an empty string.</param>
+	internal BreakFolder(string repairTail = "", bool full = false, int fullGuard = 2, string firstTail = "", string fullTail = "")
 	{
 		File.WriteAllText(
 			System.IO.Path.Combine(Path, "schemas.json"),
@@ -37,12 +39,12 @@ internal sealed class BreakFolder : IDisposable
 			Write(
 				System.IO.Path.Combine("extra", "full"),
 				2,
-				string.Create(CultureInfo.InvariantCulture, $"-- IF base.get_version() < {fullGuard}\n") + First("extra") + "INSERT INTO extra.history VALUES (2);");
+				string.Create(CultureInfo.InvariantCulture, $"-- IF base.get_version() < {fullGuard}\n") + First("extra") + "INSERT INTO extra.history VALUES (2);" + fullTail);
 		}
 
 		Write("base", 1, First("base"));
 		Write("base", 2, "CREATE TABLE base.second (id INTEGER); INSERT INTO base.history VALUES (2);");
-		Write("extra", 1, First("extra"));
+		Write("extra", 1, First("extra") + firstTail);
 		Write("extra", 2, "INSERT INTO extra.history VALUES (2);" + repairTail);
 		Write("other", 1, First("other"));
 	}
