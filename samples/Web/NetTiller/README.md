@@ -55,7 +55,7 @@ The standalone guarantee: `NetTiller*` works in any DI / Generic Host / ASP.NET 
 | `GET /devices/{host}/config?source=running` | redacted, normalized configuration as `text/plain`; the `ETag` is the hash of the normalized original, and a request whose `If-None-Match` names it (or is `*`) gets `304` without the text (the device is still read) |
 | `POST /devices/{host}/probe` | connect, find the prompt, disconnect; a failed connect is reported in the body (`connected: false`, `errorKind`, and for a rejected host key the fingerprint the device presented) |
 | `GET /lab/{host}/version` | the same API on the `lab` credential domain |
-| `GET /devices/{host}/restconf?path=<path>` | **only with `Sample:RestConf:Enabled`**: reads `/data/<path>` of the device over RESTCONF and returns the payload as the device sent it |
+| `GET /devices/{host}/restconf?path=<path>` | **only with `Sample:RestConf:Enabled`**: reads `/data/<path>` of the device over RESTCONF and returns the payload with secret leaves masked |
 | `PUT /devices/{host}/restconf?path=<path>` | **only with `Sample:RestConf:Enabled`**: replaces `/data/<path>` with the JSON body, if the write gate allows it |
 
 `{host}` is an inventory **name or host**; anything else is answered with 404 (see Security below). A name wins over a host.
@@ -171,20 +171,26 @@ dotnet run --project samples/Web/NetTiller -- \
   `appsettings.json` is not a pin, so the host refuses to start with RESTCONF on until it is replaced. How to compute a pin is
   in the RESTCONF chapter of the guide.
 - **The credentials** are those of the `NetTiller` section; the default `Auto` mode sends them as HTTP Basic.
+- **What is returned.** The sample has **no authentication**: whoever reaches the endpoint reads device data, so do not expose it.
+  Before a payload is returned, the leaves whose names are in `PayloadRedaction:RedactedNames` (password, secret, key, community and
+  the like, compared by local name) are replaced by `********` with the redactor of the package. A secret under any other name is returned
+  as the device sent it, and a payload that cannot be parsed or is too large for the redactor is withheld.
 - **The write gate** (`RestConfWriteGate`) reads the intent text of each write, `restconf <verb> <target>` (here
   `restconf put /data/<path>`), before any connection is opened. A delete is always refused, and a write is refused unless
-  its intent starts with one of `Sample:RestConf:AllowedWritePrefixes`. The sample has no approval hook; a host that wants
-  one adds it next to the gate. A refusal is a problem response with status 501:
+  its intent matches one of `Sample:RestConf:AllowedWritePrefixes`: the intent is the entry itself, or the entry followed by
+  `/` and more. So `restconf put /data/ex:interfaces/interface=eth0` allows that interface and what is below it, and not
+  `interface=eth0-backup`. An entry that ends with `/` allows everything below the path (and not the path itself), and one that
+  ends with `=` allows every key of a list (`.../interface=`); the list name alone (`.../interface`) does not allow its entries. The sample has no approval hook; a host that wants
+  one adds it next to the gate. A refusal is a problem response with status 403, and a `path` that is not a valid resource path is answered with 400:
 
   ```text
   PUT /devices/edge-1/restconf?path=ex:interfaces/interface=eth0      (allowed prefix: restconf put /data/ex:settings/)
-  501  "The write was refused by the session write gate (reason code: sample.restconf.write-refused). None of its text was written to the device."
+  403  "The write was refused by the session write gate (reason code: sample.restconf.write-refused). None of its text was written to the device."
   ```
 - **How this was checked.** The sample has no test project, so this was run by hand: with the section off, `GET` and `PUT` on
-  `/devices/<name>/restconf` answer 404; with it on and a valid pin, a write outside the allowed prefixes answers the 501 above
-  and one inside it passes the gate and tries to connect. A read and an allowed write against a real RESTCONF device were
-  **not** run. To repeat the check, start the sample as above against an address that nothing answers and call the two
-  endpoints.
+  `/devices/<name>/restconf` answer 404. With it on, against a stand-in HTTPS server with a pinned throwaway certificate (not a
+  RESTCONF device), a read came back with the `password` and `community` leaves masked, a write of the allowed resource and of its child
+  answered 204, a write of `interface=eth0-backup` answered 403 and a `path` of `a//b` answered 400. No real device was used.
 
 ### Nightly backup loop
 
