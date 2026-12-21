@@ -2,7 +2,7 @@
 
 The contracts of the workflow steps of the NetTiller RESTCONF pack: the step interface, the names and versions of the
 steps, and their requests and results. Reference it from an application that starts a workflow that uses these steps,
-without referencing their implementation. The package is under development.
+without referencing their implementation.
 
 ## Contents
 

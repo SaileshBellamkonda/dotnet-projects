@@ -2,7 +2,7 @@
 
 The contracts of the Durable Task activities of the NetTiller RESTCONF pack: the activity interface, the names and
 versions of the activities, and their requests and results. Reference it from an application that starts an
-orchestration that uses these activities, without referencing their implementation. The package is under development.
+orchestration that uses these activities, without referencing their implementation.
 
 ## Contents
 
