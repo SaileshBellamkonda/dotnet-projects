@@ -8,5 +8,6 @@
 		<Using Include="GoldBull.Json" />
 		<Using Include="GoldBull.Json.JmesPath" />
 		<Using Include="GoldBull.Json.Logic" />
+		<Using Include="GoldBull.Json.Pointer" />
 	</ItemGroup>
 </Project>
