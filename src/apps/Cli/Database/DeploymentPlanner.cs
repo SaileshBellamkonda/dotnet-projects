@@ -87,6 +87,7 @@ internal static class DeploymentPlanner
 			],
 			Forced = schemas.Count == 0 ? FrozenSet<string>.Empty : selection.ForcedRepairs(selected, schemas),
 			Replayed = selection.Replayed(),
+			Installed = installed,
 		};
 	}
 
@@ -264,7 +265,10 @@ internal static class DeploymentPlanner
 				{
 					return $"{late} had to run before {breaker.Script.Id}, which the database already has: {breaker.Script.Id} breaks the schema "
 						+ $"'{schema}', which {repair.Script.Id} repairs. The schema '{schema}' cannot be added to or brought up on this database "
-						+ "in order. A full-install script covers that, and --replay tries to run its old scripts now.";
+						+ "in order. "
+						+ (Version(schema) == 0
+							? "A full-install script covers that, and --replay tries to run its old scripts now."
+							: "--replay tries to run its old scripts now.");
 				}
 			}
 

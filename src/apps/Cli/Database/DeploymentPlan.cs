@@ -35,4 +35,10 @@ internal sealed record DeploymentPlan(IReadOnlyList<IReadOnlyList<DatabaseScript
 	/// </summary>
 	/// <value>Empty unless the plan was asked to replay.</value>
 	internal IReadOnlySet<string> Replayed { get; init; } = FrozenSet<string>.Empty;
+
+	/// <summary>
+	/// Gets the installed versions that the plan was made for.
+	/// </summary>
+	/// <value>The version of each schema; a schema that is absent is at 0.</value>
+	internal IReadOnlyDictionary<string, int> Installed { get; init; } = FrozenDictionary<string, int>.Empty;
 }

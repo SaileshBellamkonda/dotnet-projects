@@ -41,7 +41,7 @@ public sealed class ReplayPlanTests
 
 	[Theory]
 	[InlineData("logging/full/3 < core/2", "logging/full/3 opsrotaplus/1 logging/4")]
-	[InlineData("logging/full/2", "logging/1*+logging/2*+logging/3* opsrotaplus/1 logging/4")]
+	[InlineData("logging/full/2 < core/1", "logging/1*+logging/2*+logging/3* opsrotaplus/1 logging/4")]
 	public void Plan_Replay_PrefersAUsableFullScript(string full, string expected)
 	{
 		ArgumentNullException.ThrowIfNull(full);
@@ -105,6 +105,22 @@ public sealed class ReplayPlanTests
 		Assert.NotNull(named.Refusal);
 		Assert.Contains("--replay", named.Refusal, StringComparison.Ordinal);
 		Assert.Empty(bare.Replayed);
+	}
+
+	[Theory]
+	[InlineData("core=2", true)]
+	[InlineData("core=2,logging=1", false)]
+	public void Plan_Refusal_MentionsAFullScriptOnlyForASchemaThatIsNotInstalled(string installed, bool mentioned)
+	{
+		ArgumentNullException.ThrowIfNull(installed);
+
+		DeploymentPlan plan = Load(_broken).Plan(
+			installed.Split(',').Select(static item => item.Split('=')).ToDictionary(static item => item[0], static item => int.Parse(item[1], CultureInfo.InvariantCulture)),
+			["logging"]);
+
+		Assert.NotNull(plan.Refusal);
+		Assert.Contains("--replay", plan.Refusal, StringComparison.Ordinal);
+		Assert.Equal(mentioned, plan.Refusal.Contains("full-install", StringComparison.Ordinal));
 	}
 
 	private static void AssertPlan(ScriptCatalog catalog, string installed, string selected, string expected)

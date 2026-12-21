@@ -161,7 +161,12 @@ internal sealed class DeploymentRunner
 				ScriptFailure? failure = await ApplyGroupAsync(connection, group, applied.Count > 0, cancellationToken).ConfigureAwait(false);
 				if (failure is not null)
 				{
-					return new DeploymentResult(applied, failure with { ReplayedSchemas = replayed }) { Notices = notices };
+					if (plan.Replayed.Contains(failure.Script.Id))
+					{
+						failure = failure with { ReplayedFromVersion = plan.Installed.GetValueOrDefault(failure.Script.Schema) };
+					}
+
+					return new DeploymentResult(applied, failure) { Notices = notices };
 				}
 
 				applied.AddRange(group);
@@ -187,6 +192,15 @@ internal sealed class DeploymentRunner
 		string? transactionId = null;
 		try
 		{
+			// Read before anything is sent, so that a file that cannot be read leaves no doubt about the database.
+			List<string> texts = [];
+			foreach (DatabaseScript script in group)
+			{
+				current = script;
+				texts.Add(_source.ReadScript(script.Path));
+			}
+
+			current = group[0];
 			if (scriptsHaveRun)
 			{
 				await ExecuteAsync(connection, RESET_STATEMENT, cancellationToken).ConfigureAwait(false);
@@ -197,10 +211,10 @@ internal sealed class DeploymentRunner
 			{
 				transactionId = (string?)await ReadScalarAsync(connection, "SELECT pg_catalog.pg_current_xact_id()::pg_catalog.text", cancellationToken)
 					.ConfigureAwait(false);
-				foreach (DatabaseScript script in group)
+				foreach ((DatabaseScript script, string text) in group.Zip(texts))
 				{
 					current = script;
-					await ExecuteAsync(connection, _source.ReadScript(script.Path), cancellationToken).ConfigureAwait(false);
+					await ExecuteAsync(connection, text, cancellationToken).ConfigureAwait(false);
 
 					// A script with its own COMMIT or ROLLBACK leaves no transaction, or another one.
 					object? after = await ReadScalarAsync(

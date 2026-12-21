@@ -43,6 +43,33 @@ public sealed class FullScriptCatalogTests
 		AssertInvalid(ScriptList.Of(scripts.Split(',')), expected);
 	}
 
+	// What the replaced scripts need from other schemas, the full script has to need too.
+	[Theory]
+	[InlineData("t/1,u/1 ! s/2,s/1 < t/1,s/2 < u/1,s/full/2 < u/1", "s/full/00002 does not require t/00001")]
+	[InlineData("t/1,t/2,s/1 < t/2,s/2,s/full/2 < t/1", "s/full/00002 does not require t/00002")]
+	// What the full script needs must not need the schema that it creates.
+	[InlineData("t/1 < s/1,s/1,s/2,s/full/2 < t/1", "of its own schema")]
+	[InlineData("t/1 < s/2,s/1,s/2,s/3,s/full/2 < t/1", "of its own schema")]
+	[InlineData("u/1 ! s/2,s/1,s/2 < u/1,s/3 < v/1,v/1 ! s/3,s/full/2 < u/1 < v/1", "breaks its schema above")]
+	[InlineData("t/1 < a/1,s/1,s/2,a/1,a/2,a/full/2 < s/2,s/full/2 < t/1", "of its own schema")]
+	// A schema that the replaced scripts break has its scripts below the repair run before the full script.
+	[InlineData("c/1,c/2 ! s/2,s/1,s/2 < c/2,s/3 ! w/2,w/1 < s/1,w/2 < s/3,s/full/3 < c/2", "of its own schema")]
+	public void Load_FullScriptThatCannotStandInItsPlace_Fails(string scripts, string expected)
+	{
+		ArgumentNullException.ThrowIfNull(scripts);
+		ArgumentNullException.ThrowIfNull(expected);
+
+		AssertInvalid(ScriptList.Of(scripts.Split(',')), expected);
+	}
+
+	[Fact]
+	public void Load_EntryThatNamesAScriptWithoutAFile_SaysSo()
+	{
+		ScriptList source = new("""{ "a/00001": { "requires": ["b/00001"] }, "b/00001": {} }""", "a/00001-a.pgsql");
+
+		AssertInvalid(source, "'b/00001', which has no script");
+	}
+
 	[Theory]
 	[InlineData("core/full/00002-a.pgsql", "core/full/00002-b.pgsql", "two full-install scripts with the number 00002")]
 	[InlineData("core/Full/00002-a.pgsql", null, "core/Full/00002-a.pgsql")]

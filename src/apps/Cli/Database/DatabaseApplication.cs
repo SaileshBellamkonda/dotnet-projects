@@ -292,10 +292,12 @@ internal static partial class DatabaseApplication
 			return $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. {unknown}";
 		}
 
-		string replay = failure.ReplayedSchemas.Count > 0 && !IsPassing(failure.SqlState)
-			? string.Join(string.Empty, failure.ReplayedSchemas.Select(static schema =>
-				$". The replay was rejected: the schema '{schema}' cannot be replayed on this database and needs a full-install script"))
-			: string.Empty;
+		string replay = string.Empty;
+		if (failure.ReplayedFromVersion is { } version && IsRejection(failure.SqlState))
+		{
+			replay = $". The replay was rejected: the schema '{failure.Script.Schema}' cannot be replayed on this database"
+				+ (version == 0 ? " and needs a full-install script" : string.Empty);
+		}
 
 		return failure.Group.Count > 1
 			? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: "
@@ -303,9 +305,11 @@ internal static partial class DatabaseApplication
 			: $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}";
 	}
 
-	// A lock, a resource or an operator stopped the statement, which says nothing about the scripts.
-	private static bool IsPassing(string sqlState) =>
-		sqlState == "55P03" || sqlState.Length >= 2 && sqlState[..2] is "08" or "40" or "53" or "57" or "58";
+	// A lock, a resource, an operator, a missing right, a read-only server or a guard of a script stopped the statement, which
+	// says nothing about whether the old scripts still fit.
+	private static bool IsRejection(string sqlState) =>
+		sqlState is not ("55P03" or "42501" or "25006")
+		&& !(sqlState.Length >= 2 && sqlState[..2] is "08" or "40" or "53" or "57" or "58" or "SV");
 
 	private static void WriteNotices(Stream standardError, IReadOnlyList<string> notices)
 	{

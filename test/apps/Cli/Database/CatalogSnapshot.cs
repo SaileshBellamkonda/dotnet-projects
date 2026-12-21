@@ -12,6 +12,7 @@ namespace GoldBull.Apps.Cli.Database;
 internal static class CatalogSnapshot
 {
 	// Access lists are sorted, and an absent one is written as the default that it stands for.
+	// Column options whose names start with pg_ are the server's own bookkeeping, which differs from one database to the next.
 	private const string SQL = """
 		WITH s AS (
 			SELECT oid, nspname, nspowner, nspacl FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
@@ -26,7 +27,9 @@ internal static class CatalogSnapshot
 		SELECT concat_ws(' | ', 'relation', name, relkind::text, pg_get_userbyid(relowner),
 			(SELECT string_agg(a::text, ',' ORDER BY a::text)
 				FROM unnest(COALESCE(relacl, acldefault(CASE relkind WHEN 'S' THEN 's'::"char" ELSE 'r'::"char" END, relowner))) a),
-			relpersistence::text, relrowsecurity::text, relforcerowsecurity::text, reloptions::text,
+			relpersistence::text, relrowsecurity::text, relforcerowsecurity::text, reloptions::text, 'replica=' || relreplident::text,
+			(SELECT concat_ws(' ', 'valid=' || indisvalid, 'ready=' || indisready, 'identity=' || indisreplident, 'clustered=' || indisclustered)
+				FROM pg_index WHERE indexrelid = c.oid),
 			CASE WHEN relkind IN ('v', 'm') THEN pg_get_viewdef(c.oid) END,
 			CASE WHEN relkind IN ('i', 'I') THEN pg_get_indexdef(c.oid) END,
 			CASE WHEN relkind = 'p' THEN pg_get_partkeydef(c.oid) END,
@@ -37,7 +40,8 @@ internal static class CatalogSnapshot
 			(row_number() OVER (PARTITION BY c.oid ORDER BY a.attnum))::text, a.attname, format_type(a.atttypid, a.atttypmod),
 			a.attnotnull::text, a.attidentity::text, a.attgenerated::text,
 			(SELECT collname FROM pg_collation WHERE oid = a.attcollation),
-			pg_get_expr(d.adbin, d.adrelid),
+			pg_get_expr(d.adbin, d.adrelid), 'storage=' || a.attstorage::text, 'compression=' || a.attcompression::text,
+			'target=' || COALESCE(a.attstattarget, -1)::text, (SELECT string_agg(x, ',' ORDER BY x) FROM unnest(a.attoptions) x WHERE x NOT LIKE 'pg\_%'),
 			(SELECT string_agg(x::text, ',' ORDER BY x::text) FROM unnest(a.attacl) x))
 		FROM c
 		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -84,6 +88,32 @@ internal static class CatalogSnapshot
 		UNION ALL
 		SELECT concat_ws(' | ', 'extension', extname, extversion, (SELECT nspname FROM pg_namespace WHERE oid = extnamespace))
 		FROM pg_extension
+		UNION ALL
+		SELECT concat_ws(' | ', 'comment', i.type, i.identity, d.description)
+		FROM pg_description d CROSS JOIN LATERAL pg_identify_object(d.classoid, d.objoid, d.objsubid) i
+		WHERE d.objoid >= 16384 OR d.objoid = (SELECT oid FROM pg_namespace WHERE nspname = 'public')
+		UNION ALL
+		SELECT concat_ws(' | ', 'statistics', s.nspname, x.stxname, pg_get_userbyid(x.stxowner), pg_get_statisticsobjdef(x.oid),
+			x.stxstattarget::text)
+		FROM pg_statistic_ext x JOIN s ON s.oid = x.stxnamespace
+		UNION ALL
+		SELECT concat_ws(' | ', 'rule', c.name, r.rulename, r.ev_enabled::text, pg_get_ruledef(r.oid))
+		FROM pg_rewrite r JOIN c ON c.oid = r.ev_class
+		WHERE r.rulename <> '_RETURN'
+		UNION ALL
+		SELECT concat_ws(' | ', 'inherits', c.name, p.name, i.inhseqno::text)
+		FROM pg_inherits i JOIN c ON c.oid = i.inhrelid JOIN c p ON p.oid = i.inhparent
+		UNION ALL
+		SELECT concat_ws(' | ', 'owned by', c.name, o.name, a.attname)
+		FROM pg_depend d
+		JOIN c ON c.oid = d.objid AND c.relkind = 'S'
+		JOIN c o ON o.oid = d.refobjid
+		JOIN pg_attribute a ON a.attrelid = o.oid AND a.attnum = d.refobjsubid
+		WHERE d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+		UNION ALL
+		SELECT concat_ws(' | ', 'collation', s.nspname, l.collname, pg_get_userbyid(l.collowner),
+			(to_jsonb(l) - '{oid,collname,collnamespace,collowner,collversion}'::text[])::text)
+		FROM pg_collation l JOIN s ON s.oid = l.collnamespace
 		""";
 
 	/// <summary>

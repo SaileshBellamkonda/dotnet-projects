@@ -36,17 +36,87 @@ public sealed class ReplayDeploymentTests(DatabaseServerFixture server) : IClass
 		Assert.Matches("extra +2 +2", status.Output);
 	}
 
-	[Fact]
-	public async Task Apply_ReplayStoppedByALock_DoesNotCallTheSchemaImpossibleToReplayAsync()
+	// A lock, a missing right, a read-only server and a guard of a script say nothing about replay.
+	[Theory]
+	[InlineData("55P03")]
+	[InlineData("42501")]
+	[InlineData("25006")]
+	[InlineData("SV002")]
+	public async Task Apply_ReplayStoppedForAnotherReason_DoesNotCallTheSchemaImpossibleToReplayAsync(string sqlState)
 	{
 		string database = await server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
-		using BreakFolder folder = new(" DO $x$ BEGIN RAISE EXCEPTION 'busy' USING ERRCODE = '55P03'; END $x$;");
+		using BreakFolder folder = new($" DO $x$ BEGIN RAISE EXCEPTION 'stop' USING ERRCODE = '{sqlState}'; END $x$;");
 		await ToolProcess.RunAsync(database, "apply", "--schema", "base", "--path", folder.Path);
 
 		ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--replay", "--path", folder.Path);
 
 		Assert.Equal(1, apply.ExitCode);
-		Assert.Contains("55P03", apply.Error, StringComparison.Ordinal);
+		Assert.Contains(sqlState, apply.Error, StringComparison.Ordinal);
+		Assert.DoesNotContain("replayed on this database", apply.Error, StringComparison.Ordinal);
+	}
+
+	// The failing script of the replay transaction is one that is not replayed.
+	[Fact]
+	public async Task Apply_NeededScriptOfAReplayFails_DoesNotBlameTheReplayAsync()
+	{
+		string database = await server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
+		using BreakFolder folder = new();
+		await File.WriteAllTextAsync(
+			Path.Combine(folder.Path, "schemas.json"),
+			"""
+			{
+				"base/00001": {},
+				"base/00002": { "breaks": ["extra/00002"] },
+				"extra/00001": { "requires": ["base/00001"] },
+				"extra/00002": { "requires": ["base/00002", "other/00001"] },
+				"other/00001": { "requires": ["base/00002"] }
+			}
+			""",
+			TestContext.Current.CancellationToken);
+		await File.WriteAllTextAsync(Path.Combine(folder.Path, "other", "00001-step.pgsql"), "SELECT 1 / 0;", TestContext.Current.CancellationToken);
+		await ToolProcess.RunAsync(database, "apply", "--schema", "base", "--path", folder.Path);
+
+		ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--replay", "--path", folder.Path);
+
+		Assert.Equal(1, apply.ExitCode);
+		Assert.Contains("other/00001-step.pgsql failed", apply.Error, StringComparison.Ordinal);
+		Assert.DoesNotContain("replayed on this database", apply.Error, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task Apply_RejectedReplayOfAnInstalledSchema_DoesNotAskForAFullScriptAsync()
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		string database = await server.CreateDatabaseAsync(cancellationToken);
+		using BreakFolder folder = new();
+		string schemaFile = Path.Combine(folder.Path, "schemas.json");
+		string second = Path.Combine(folder.Path, "extra", "00002-step.pgsql");
+		File.Delete(second);
+		await File.WriteAllTextAsync(
+			schemaFile,
+			"""{ "base/00001": {}, "base/00002": {}, "extra/00001": { "requires": ["base/00001"] }, "other/00001": { "requires": ["base/00002"] } }""",
+			cancellationToken);
+		await ToolProcess.RunAsync(database, "apply", "--path", folder.Path);
+		await File.WriteAllTextAsync(
+			schemaFile,
+			"""
+			{
+				"base/00001": {},
+				"base/00002": { "breaks": ["extra/00003"] },
+				"extra/00001": { "requires": ["base/00001"] },
+				"extra/00002": {},
+				"extra/00003": { "requires": ["base/00002"] },
+				"other/00001": { "requires": ["base/00002"] }
+			}
+			""",
+			cancellationToken);
+		await File.WriteAllTextAsync(second, "SELECT 1 / 0;", cancellationToken);
+		await File.WriteAllTextAsync(Path.Combine(folder.Path, "extra", "00003-step.pgsql"), "SELECT 1;", cancellationToken);
+
+		ToolRun apply = await ToolProcess.RunAsync(database, "apply", "--replay", "--path", folder.Path);
+
+		Assert.Equal(1, apply.ExitCode);
+		Assert.Contains("the schema 'extra' cannot be replayed on this database", apply.Error, StringComparison.Ordinal);
 		Assert.DoesNotContain("full-install", apply.Error, StringComparison.Ordinal);
 	}
 

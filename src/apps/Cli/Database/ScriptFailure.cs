@@ -40,8 +40,8 @@ internal sealed record ScriptFailure(DatabaseScript Script, string SqlState, str
 	internal Exception? Interruption { get; init; }
 
 	/// <summary>
-	/// Gets the schemas whose old scripts the failed transaction replayed.
+	/// Gets the version that the schema of the failed script had, when that script was replayed.
 	/// </summary>
-	/// <value>Empty when the transaction was no replay.</value>
-	internal IReadOnlyList<string> ReplayedSchemas { get; init; } = [];
+	/// <value><see langword="null"/> when the script was not replayed; 0 when its schema was not installed.</value>
+	internal int? ReplayedFromVersion { get; init; }
 }

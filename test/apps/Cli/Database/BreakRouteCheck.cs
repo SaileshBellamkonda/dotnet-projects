@@ -8,9 +8,10 @@ namespace GoldBull.Apps.Cli.Database;
 /// <summary>
 /// The result of <see cref="BreakRouteCheck.RunAsync"/>.
 /// </summary>
-/// <param name="Checked">The number of declared breaks that were checked.</param>
+/// <param name="Checked">The number of declared breaks whose late route ran.</param>
 /// <param name="Findings">One line for each thing that is wrong.</param>
-internal sealed record BreakRoutes(int Checked, IReadOnlyList<string> Findings);
+/// <param name="Skipped">The number of declared breaks that cannot happen without the broken schema.</param>
+internal sealed record BreakRoutes(int Checked, IReadOnlyList<string> Findings, int Skipped = 0);
 
 /// <summary>
 /// Checks for every declared break that the broken schema can still be added to a database that is past the break, and that it
@@ -48,26 +49,29 @@ internal static class BreakRouteCheck
 			return new BreakRoutes(0, []);
 		}
 
+		string[] schemas = [.. entries.Keys.Select(SchemaOf).Distinct().Order(StringComparer.Ordinal)];
 		string ordered = await createDatabaseAsync(cancellationToken).ConfigureAwait(false);
 		if (await ApplyAsync(source, ordered, replay: false, cancellationToken).ConfigureAwait(false) is { } orderedFailure)
 		{
 			return new BreakRoutes(0, [$"the ordered route fails: {orderedFailure}"]);
 		}
 
-		IReadOnlyList<string> expected = await CatalogSnapshot.ReadAsync(ordered, cancellationToken).ConfigureAwait(false);
+		IReadOnlyList<string> expected = await DescribeAsync(ordered, schemas, cancellationToken).ConfigureAwait(false);
 
 		int checkedBreaks = 0;
+		int skipped = 0;
 		List<string> findings = [];
 		foreach ((string breaker, string repair) in breaks)
 		{
-			checkedBreaks++;
 			string broken = SchemaOf(repair);
 			HashSet<string> before = Before(entries, breaker, broken);
 			if (before.Any(id => SchemaOf(id) == broken))
 			{
+				skipped++;
 				continue;
 			}
 
+			checkedBreaks++;
 			string name = $"{breaker} breaks {broken}";
 			string late = await createDatabaseAsync(cancellationToken).ConfigureAwait(false);
 			if (await ApplyAsync(new Part(source, entries, before), late, replay: false, cancellationToken).ConfigureAwait(false) is { } setUp)
@@ -80,7 +84,7 @@ internal static class BreakRouteCheck
 			}
 			else
 			{
-				IReadOnlyList<string> actual = await CatalogSnapshot.ReadAsync(late, cancellationToken).ConfigureAwait(false);
+				IReadOnlyList<string> actual = await DescribeAsync(late, schemas, cancellationToken).ConfigureAwait(false);
 				if (!expected.SequenceEqual(actual, StringComparer.Ordinal))
 				{
 					findings.Add($"{name}: the catalog differs; only on the ordered route: [{Quote(expected.Except(actual))}]; "
@@ -89,7 +93,24 @@ internal static class BreakRouteCheck
 			}
 		}
 
-		return new BreakRoutes(checkedBreaks, findings);
+		return new BreakRoutes(checkedBreaks, findings, skipped);
+	}
+
+	// The catalog, and the version that each schema reports, which is data that the next deployment reads.
+	private static async Task<IReadOnlyList<string>> DescribeAsync(string database, string[] schemas, CancellationToken cancellationToken)
+	{
+		List<string> lines = [.. await CatalogSnapshot.ReadAsync(database, cancellationToken).ConfigureAwait(false)];
+		foreach (string schema in schemas)
+		{
+			object? exists = await Sql.RunAsync(database, $"SELECT to_regprocedure('{schema}.get_version()') IS NOT NULL", cancellationToken)
+				.ConfigureAwait(false);
+			object? version = exists is true
+				? await Sql.RunAsync(database, $"SELECT {schema}.get_version()", cancellationToken).ConfigureAwait(false)
+				: 0;
+			lines.Add(string.Create(CultureInfo.InvariantCulture, $"version | {schema} | {version}"));
+		}
+
+		return lines;
 	}
 
 	private static string Quote(IEnumerable<string> lines) => string.Join("; ", lines.Take(QUOTED_LINES));

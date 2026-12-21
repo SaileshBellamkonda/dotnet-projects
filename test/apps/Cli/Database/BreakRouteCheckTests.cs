@@ -23,7 +23,7 @@ public sealed class BreakRouteCheckTests(DatabaseServerFixture server) : IClassF
 
 		BreakRoutes routes = await CheckAsync(source);
 
-		Assert.Equal(declared, routes.Checked);
+		Assert.Equal(declared, routes.Checked + routes.Skipped);
 		Assert.Empty(routes.Findings);
 	}
 
@@ -71,7 +71,7 @@ public sealed class BreakRouteCheckTests(DatabaseServerFixture server) : IClassF
 
 	// A schema that the breaking script itself needs is installed before the break, so there is nothing to add late.
 	[Fact]
-	public async Task DemoFolder_BrokenSchemaThatTheBreakNeeds_IsCountedAndPassesAsync()
+	public async Task DemoFolder_BrokenSchemaThatTheBreakNeeds_IsSkippedAsync()
 	{
 		using BreakFolder folder = new();
 		OverriddenSchemaFile source = new(
@@ -88,8 +88,21 @@ public sealed class BreakRouteCheckTests(DatabaseServerFixture server) : IClassF
 
 		BreakRoutes routes = await CheckAsync(source);
 
-		Assert.Equal(1, routes.Checked);
+		Assert.Equal(0, routes.Checked);
+		Assert.Equal(1, routes.Skipped);
 		Assert.Empty(routes.Findings);
+	}
+
+	[Theory]
+	[InlineData(" DELETE FROM extra.history;", "version | extra | 0")]
+	[InlineData(" DELETE FROM extra.history WHERE version = 2;", "version | extra | 1")]
+	public async Task DemoFolder_FullScriptThatRecordsAWrongVersion_IsReportedAsync(string fullTail, string expected)
+	{
+		using BreakFolder folder = new(full: true, fullTail: fullTail);
+
+		BreakRoutes routes = await CheckAsync(folder.Source);
+
+		Assert.Contains(expected, Assert.Single(routes.Findings), StringComparison.Ordinal);
 	}
 
 	// Each statement changes one kind of object, which the comparison has to see.
@@ -131,6 +144,44 @@ public sealed class BreakRouteCheckTests(DatabaseServerFixture server) : IClassF
 		IReadOnlyList<string> after = await CatalogSnapshot.ReadAsync(database, cancellationToken);
 
 		Assert.NotEqual(before, after);
+	}
+
+	// Each statement changes one thing that only the named kind of line shows.
+	[Theory]
+	[InlineData("COMMENT ON TABLE s.t IS 'x'", "comment |")]
+	[InlineData("CREATE STATISTICS s.st ON n, m FROM s.t", "statistics |")]
+	[InlineData("CREATE RULE rl AS ON INSERT TO s.t DO ALSO NOTHING", "rule |")]
+	[InlineData("ALTER TABLE s.child INHERIT s.t", "inherits |")]
+	[InlineData("ALTER INDEX s.idx_p ATTACH PARTITION s.idx_p1", "valid=true")]
+	[InlineData("ALTER SEQUENCE s.q OWNED BY s.t.n", "owned by |")]
+	[InlineData("CREATE COLLATION s.coll (locale = 'C')", "collation |")]
+	[InlineData("ALTER TABLE s.t REPLICA IDENTITY FULL", "replica=f")]
+	[InlineData("ALTER TABLE s.child ALTER COLUMN x SET STORAGE EXTERNAL", "storage=e")]
+	[InlineData("ALTER TABLE s.child ALTER COLUMN x SET STATISTICS 50", "target=50")]
+	[InlineData("ALTER TABLE s.child ALTER COLUMN x SET (n_distinct = 5)", "n_distinct=5")]
+	public async Task CatalogSnapshot_SeesTheKindAsync(string change, string expected)
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		string database = await server.CreateDatabaseAsync(cancellationToken);
+		await Sql.RunAsync(
+			database,
+			"""
+			CREATE SCHEMA s;
+			CREATE TABLE s.t (n INTEGER, m INTEGER);
+			CREATE TABLE s.child (n INTEGER, m INTEGER, x TEXT);
+			CREATE SEQUENCE s.q;
+			CREATE TABLE s.p (n INTEGER) PARTITION BY RANGE (n);
+			CREATE TABLE s.p1 PARTITION OF s.p FOR VALUES FROM (0) TO (10);
+			CREATE INDEX idx_p ON ONLY s.p (n);
+			CREATE INDEX idx_p1 ON s.p1 (n);
+			""",
+			cancellationToken);
+		IReadOnlyList<string> before = await CatalogSnapshot.ReadAsync(database, cancellationToken);
+
+		await Sql.RunAsync(database, change, cancellationToken);
+		IReadOnlyList<string> after = await CatalogSnapshot.ReadAsync(database, cancellationToken);
+
+		Assert.Contains(after.Except(before), line => line.Contains(expected, StringComparison.Ordinal));
 	}
 
 	private Task<BreakRoutes> CheckAsync(IScriptSource source) =>

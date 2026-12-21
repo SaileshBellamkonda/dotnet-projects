@@ -20,7 +20,8 @@ namespace GoldBull.Apps.Cli.Database;
 /// <para>
 /// A full-install script is named <c>schema/full/nnnnn</c>. It creates its schema at version <c>nnnnn</c>, from 2 to the last
 /// number of the schema, and has only <c>requires</c>, which names numbered scripts of other schemas. It must require, directly
-/// or through other scripts, every script that breaks its schema and is repaired at or below that version.
+/// or through other scripts, every script that breaks its schema and is repaired at or below that version, and everything of
+/// other schemas that the scripts up to that version require. Nothing that it waits for may need its own schema.
 /// </para>
 /// <para>
 /// A schema depends on another one when one of its scripts requires a script of it.
@@ -87,8 +88,9 @@ internal sealed partial class ScriptCatalog
 	/// The schema file is missing or malformed; a script is not listed or an entry has no script; a script name is not of the
 	/// form <c>nnnnn-slug.pgsql</c>; the numbers of a schema do not run from 1 without a gap or repeat; a repair script does
 	/// not require the script that breaks its schema, or two repair one schema for the same script; a full-install script
-	/// breaks a schema, is numbered outside its range, repeats a number, requires its own schema or lacks a breaking script; a
-	/// declaration names a full-install script; or the requirements form a cycle.
+	/// breaks a schema, is numbered outside its range, repeats a number, requires its own schema, lacks a breaking script or a
+	/// requirement of the scripts that it replaces, or waits for something that needs its schema; a declaration names a
+	/// full-install script; or the requirements form a cycle.
 	/// </exception>
 	internal static ScriptCatalog Load(IScriptSource source)
 	{
@@ -107,14 +109,17 @@ internal sealed partial class ScriptCatalog
 			throw new InvalidDataException($"The script '{files[unlisted].Path}' is not listed in {SCHEMA_FILE} as '{unlisted}'.");
 		}
 
+		// Checked for every entry first, because an entry can name one that sorts after it.
+		string? fileless = entries.Keys.FirstOrDefault(id => !files.ContainsKey(id));
+		if (fileless is not null)
+		{
+			throw new InvalidDataException($"{SCHEMA_FILE} lists '{fileless}', which has no script.");
+		}
+
 		SortedDictionary<string, ScriptDeclaration> scripts = new(StringComparer.Ordinal);
 		foreach ((string id, (string[] requires, string[] breaks)) in entries)
 		{
-			if (!files.TryGetValue(id, out DatabaseScript? script))
-			{
-				throw new InvalidDataException($"{SCHEMA_FILE} lists '{id}', which has no script.");
-			}
-
+			DatabaseScript script = files[id];
 			string? unknown = requires.Concat(breaks).FirstOrDefault(other => !entries.ContainsKey(other));
 			if (unknown is not null)
 			{
@@ -139,7 +144,7 @@ internal sealed partial class ScriptCatalog
 		}
 
 		CheckRepairs(scripts);
-		CheckFullCoverage(scripts);
+		CheckFullScripts(scripts);
 		ScriptCatalog catalog = new(scripts);
 
 		// A fresh database takes every script and every requirement, so a cycle that any deployment could meet fails here.
@@ -338,51 +343,6 @@ internal sealed partial class ScriptCatalog
 		}
 
 		return scripts;
-	}
-
-	private static void CheckFullEntry(DatabaseScript script, string[] requires, string[] breaks, Dictionary<string, DatabaseScript> files)
-	{
-		if (breaks.Length > 0)
-		{
-			throw new InvalidDataException($"{SCHEMA_FILE}: '{script.Id}' has '{BREAKS}'; a full-install script declares only '{REQUIRES}'.");
-		}
-
-		string? own = requires.FirstOrDefault(other => files[other].Schema == script.Schema);
-		if (own is not null)
-		{
-			throw new InvalidDataException($"{SCHEMA_FILE}: '{script.Id}' requires '{own}' of its own schema, which the full-install script creates itself.");
-		}
-	}
-
-	// A full-install script holds the schema as its repairs leave it, so what they follow has to run before it.
-	private static void CheckFullCoverage(SortedDictionary<string, ScriptDeclaration> scripts)
-	{
-		foreach ((string id, ScriptDeclaration full) in scripts.Where(static item => item.Value.Script.Full))
-		{
-			HashSet<string> required = new(StringComparer.Ordinal);
-			Stack<string> open = new(full.Requires);
-			while (open.TryPop(out string? next))
-			{
-				if (required.Add(next))
-				{
-					foreach (string needed in scripts[next].Requires)
-					{
-						open.Push(needed);
-					}
-				}
-			}
-
-			foreach ((string breaker, ScriptDeclaration declaration) in scripts)
-			{
-				bool covered = declaration.Repairs
-					.Select(repair => scripts[repair].Script)
-					.Any(repair => repair.Schema == full.Script.Schema && repair.Number <= full.Script.Number);
-				if (covered && !required.Contains(breaker))
-				{
-					throw new InvalidDataException($"{SCHEMA_FILE}: the full-install script {id} does not require {breaker}, which breaks its schema.");
-				}
-			}
-		}
 	}
 
 	private static void CheckRepairs(SortedDictionary<string, ScriptDeclaration> scripts)
