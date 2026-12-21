@@ -86,6 +86,24 @@ public class SshProductRuleTests
 		Assert.Empty(violations);
 	}
 
+	/// <summary>Verifies that a contract project of the product may reference only contracts and foundation.</summary>
+	[Fact]
+	public void FindReferenceViolations_WithAContractProjectReferencingCode_ShouldReportIt()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = Graph(
+			Node("src/ssh/Abstractions/Ssh.Abstractions.csproj", "Utils"),
+			Node("src/ssh/Client/Abstractions/Ssh.Client.Abstractions.csproj", "Ssh.Abstractions", "Ssh.Protocol", "Utils"),
+			Node("src/ssh/Protocol/Ssh.Protocol.csproj", "Ssh.Abstractions"),
+			Node("src/foundation/Utils/Utils.csproj"));
+
+		// Act
+		List<string> violations = SshProductRules.FindReferenceViolations(graph);
+
+		// Assert
+		Assert.Equal(["Ssh.Client.Abstractions (ssh) references Ssh.Protocol, but a contract project references only ssh contracts and foundation"], violations);
+	}
+
 	/// <summary>Verifies that no contract project of the <c>ssh</c> product declares a package.</summary>
 	[Fact]
 	public void SshAbstractions_ShouldDeclareNoPackageReference()

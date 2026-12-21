@@ -25,7 +25,7 @@ namespace GoldBull.Architecture;
 /// </para>
 /// <para>
 /// A new test project needs a test before any case exists. Its file is listed in <see cref="ScaffoldTestFiles"/> with the
-/// full repository path, and its tests need no case. A listed file exists and names no case.
+/// full repository path, and one test of it needs no case. A listed file exists and names no case.
 /// </para>
 /// </remarks>
 internal static partial class SshTestCaseRules
@@ -38,7 +38,7 @@ internal static partial class SshTestCaseRules
 	private const int LINE_LIMIT = 500;
 
 	/// <summary>
-	/// The test files whose tests need no case: full repository paths, for example of the first test of a new test
+	/// The test files of which one test needs no case: full repository paths, for example of the first test of a new test
 	/// project. Remove an entry when its file is replaced by tests of cases.
 	/// </summary>
 	public static readonly ImmutableArray<string> ScaffoldTestFiles =
@@ -54,7 +54,7 @@ internal static partial class SshTestCaseRules
 	/// </summary>
 	/// <param name="documents">The path and the text of each file of the test-case folder.</param>
 	/// <param name="tests">The C# files of the SSH tests.</param>
-	/// <param name="scaffolds">The paths of the test files whose tests need no case.</param>
+	/// <param name="scaffolds">The paths of the test files of which one test needs no case.</param>
 	/// <returns>The findings.</returns>
 	public static IReadOnlyList<SourceViolation> Find(IReadOnlyList<(string Path, string Text)> documents, IReadOnlyList<CSharpSourceFile> tests, IReadOnlyList<string> scaffolds)
 	{
@@ -74,7 +74,7 @@ internal static partial class SshTestCaseRules
 
 		foreach (CSharpSourceFile test in tests)
 		{
-			bool scaffold = scaffolds.Contains(test.RelativePath, StringComparer.Ordinal);
+			bool exemption = scaffolds.Contains(test.RelativePath, StringComparer.Ordinal);
 
 			foreach (MethodDeclarationSyntax method in test.Tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Where(IsTest))
 			{
@@ -84,7 +84,12 @@ internal static partial class SshTestCaseRules
 					.. method.Ancestors().OfType<TypeDeclarationSyntax>().SelectMany(static type => CasesOf(type.AttributeLists)),
 				];
 
-				if (ids.Count == 0 && !scaffold)
+				if (ids.Count == 0 && exemption)
+				{
+					// The entry is spent on the first test without a case.
+					exemption = false;
+				}
+				else if (ids.Count == 0)
 				{
 					violations.Add(new SourceViolation(test.RelativePath, CSharpSourceFile.LineOf(method), RULE, $"the test {method.Identifier.Text} names no case"));
 				}

@@ -187,6 +187,23 @@ public class SshTestCaseRuleTests
 		Assert.Equal(expected, violations.Count);
 	}
 
+	/// <summary>Verifies that a scaffold entry exempts one test of its file, and that a test with a case does not use it up.</summary>
+	[Fact]
+	public void Find_WithASecondCaselessTestInAScaffoldFile_ShouldReportIt()
+	{
+		// Arrange
+		CSharpSourceFile test = CSharpSourceFile.Parse(
+			TEST_PATH,
+			"class PacketTests\n{\n[Fact, Trait(\"Case\", \"TC-TRANSPORT-001\")] public void Named() { }\n[Fact] public void Run() { }\n[Fact] public void Other() { }\n}");
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = SshTestCaseRules.Find([Document("transport-00001.md", Cases("TC-TRANSPORT-001"))], [test], [TEST_PATH]);
+
+		// Assert
+		SourceViolation violation = Assert.Single(violations);
+		Assert.Equal(5, violation.Line);
+	}
+
 	/// <summary>Verifies each condition of a scaffold entry: a full path of an SSH test file that exists and names no case.</summary>
 	/// <param name="entry">The listed entry.</param>
 	/// <param name="expected">The number of findings.</param>

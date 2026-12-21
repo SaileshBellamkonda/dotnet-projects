@@ -11,7 +11,8 @@ namespace GoldBull.Architecture;
 /// <remarks>
 /// <para>
 /// An <c>ssh</c> project references only <c>ssh</c> and <c>foundation</c> projects, and no other product references it;
-/// applications are exempt, as in every product. A contract project (<c>.Abstractions</c>) declares no package.
+/// applications are exempt, as in every product. A contract project (<c>.Abstractions</c>) declares no package and, of the
+/// product, references only contract projects.
 /// </para>
 /// <para>
 /// The libraries are written from specifications, so neither <c>src/ssh/</c> nor <c>test/ssh/</c> takes another SSH
@@ -38,7 +39,8 @@ internal static partial class SshProductRules
 	];
 
 	/// <summary>
-	/// Finds the references that cross the boundary of the product.
+	/// Finds the references that cross the boundary of the product, and those from a contract project to a code project of
+	/// the product.
 	/// </summary>
 	/// <param name="graph">The project graph.</param>
 	/// <returns>One line per offending reference.</returns>
@@ -59,6 +61,10 @@ internal static partial class SshProductRules
 					if (target is not (PRODUCT or "foundation"))
 					{
 						violations.Add($"{project.Name} ({PRODUCT}) references {edge.Name}, which is not an ssh or foundation project");
+					}
+					else if (target == PRODUCT && IsContract(project.Name) && !IsContract(edge.Name))
+					{
+						violations.Add($"{project.Name} ({PRODUCT}) references {edge.Name}, but a contract project references only ssh contracts and foundation");
 					}
 				}
 				else if (target == PRODUCT)
@@ -87,7 +93,7 @@ internal static partial class SshProductRules
 		List<string> violations = [];
 
 		foreach (string projectFile in SshRepositoryFiles.ProjectFiles(repositoryRoot, SshRepositoryFiles.SOURCE_FOLDER)
-			.Where(static file => Path.GetFileNameWithoutExtension(file).EndsWith(".Abstractions", StringComparison.Ordinal)))
+			.Where(static file => IsContract(Path.GetFileNameWithoutExtension(file))))
 		{
 			string relative = SshRepositoryFiles.Relative(repositoryRoot, projectFile);
 
@@ -140,6 +146,8 @@ internal static partial class SshProductRules
 	/// <returns>One finding per use.</returns>
 	public static IReadOnlyList<SourceViolation> FindSshLibraryNamespaces(CSharpSourceFile file) =>
 		SourcePatternRules.Scan(file, _libraryNamespaces, "ssh library");
+
+	private static bool IsContract(string projectName) => projectName.EndsWith(".Abstractions", StringComparison.Ordinal);
 
 	/// <summary>
 	/// Finds the packages of a kind that reach the projects below some folders.

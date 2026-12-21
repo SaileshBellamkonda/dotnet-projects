@@ -60,6 +60,11 @@ public class SshCitationRuleTests
 	[InlineData("Specification: draft-ietf-sshm-strict-kex-03.")]
 	[InlineData("Specification: the usual packet format.")]
 	[InlineData("Specification: none (our design).")]
+	[InlineData("Specification: none (GoldBull design); see RFC 4253.")]
+	[InlineData("Specification: none (GoldBull design), draft-ietf-sshm-strict-kex-03 section 2.")]
+	[InlineData("Specification: none (GoldBull design) (RFC 4253 section 6).")]
+	[InlineData("Specification: none (GoldBull design); docs/dev/architecture.md and RFC 4253 section 6.")]
+	[InlineData("Specification: none (GoldBull design), <see href=\"https://www.rfc-editor.org/rfc/rfc4253\"/>.")]
 	[InlineData("Specification: NIST SP 800-38D section 5.")]
 	public void Find_WithAnIncompleteStatement_ShouldReportIt(string statement)
 	{
@@ -96,6 +101,8 @@ public class SshCitationRuleTests
 	[InlineData("Specification: RFC 4253 section 7.1; draft-ietf-sshm-strict-kex-03 section 2.")]
 	[InlineData("Specification: RFC 4253, sections 6 and 6.1.")]
 	[InlineData("Specification: none (GoldBull design).")]
+	[InlineData("Specification: none (GoldBull design); see docs/dev/architecture.md.")]
+	[InlineData("Specification: none (GoldBull design), <c>docs/dev/architecture.md</c>.")]
 	[InlineData("Specification: NIST SP 800-38D section 5.2, <see href=\"https://csrc.nist.gov/pubs/sp/800/38/d/final\"/>.")]
 	[InlineData("<para>\n/// Specification: RFC 4252\n/// section 7.\n/// </para>\n/// <para>\n/// The request of RFC 4252 is sent once.\n/// </para>")]
 	[InlineData("Specification: RFC 4253 section 6. Padding follows RFC 4251 too.")]

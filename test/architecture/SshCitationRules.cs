@@ -14,7 +14,8 @@ namespace GoldBull.Architecture;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The statement starts with <c>Specification:</c>. It is either <c>none (GoldBull design)</c> or names its documents:
+/// The statement starts with <c>Specification:</c>. It is either <c>none (GoldBull design)</c>, which only the path of a
+/// design page below <c>docs/dev/</c> may follow, or it names its documents:
 /// <c>RFC 4253 section 7.1</c>, a draft with its revision and section (<c>draft-ietf-sshm-strict-kex-03 section 2</c>), or
 /// another document with its section and a link. It ends with its paragraph or its first sentence.
 /// </para>
@@ -78,7 +79,7 @@ internal static partial class SshCitationRules
 		[
 			.. blocks.SelectMany(block => Statements(block.Text)
 				.Where(static statement => !IsComplete(statement))
-				.Select(statement => new SourceViolation(file.RelativePath, LineOfMarker(file, block.Line), RULE, $"'{MARKER} {statement}' does not name its documents and sections"))),
+				.Select(statement => new SourceViolation(file.RelativePath, LineOfMarker(file, block.Line), RULE, $"'{MARKER} {statement}' is neither '{OWN_DESIGN}' with at most a design page, nor documents with their sections"))),
 		];
 
 		List<string> documented =
@@ -134,7 +135,7 @@ internal static partial class SshCitationRules
 	{
 		if (statement.StartsWith(OWN_DESIGN, StringComparison.Ordinal))
 		{
-			return true;
+			return DesignPagePattern().IsMatch(statement[OWN_DESIGN.Length..]);
 		}
 
 		// A link is not read for document names: only other documents carry one.
@@ -146,6 +147,10 @@ internal static partial class SshCitationRules
 				&& (!match.Groups["draft"].Success || RevisionPattern().IsMatch(match.Groups["draft"].Value)))
 			: LinkPattern().IsMatch(statement) && SectionPattern().IsMatch(names);
 	}
+
+	// Nothing, or one design page: a citation after "none" would contradict it.
+	[GeneratedRegex(@"^(?:[;,]? *(?:see )?(?:<c>)?docs/dev/[A-Za-z0-9_./\-]+\.md(?:</c>)?)?$", RegexOptions.CultureInvariant)]
+	private static partial Regex DesignPagePattern();
 
 	[GeneratedRegex(@"^[ \t]*(?:///?|/\*+|\*+/?)|\*+/[ \t]*\r?$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
 	private static partial Regex CommentMarkerPattern();
