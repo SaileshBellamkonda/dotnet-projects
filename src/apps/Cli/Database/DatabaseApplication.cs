@@ -1,0 +1,224 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+
+using Npgsql;
+
+namespace GoldBull.Apps.Cli.Database;
+
+/// <summary>
+/// The tool: runs the <c>status</c>, <c>plan</c> and <c>apply</c> commands.
+/// </summary>
+/// <remarks>
+/// No output repeats a connection string. A message is printed only for the exceptions whose message cannot hold one: the
+/// ones of the server, of a failed network connection and of the script source. Of any other exception only the type is
+/// named.
+/// </remarks>
+internal static partial class DatabaseApplication
+{
+	/// <summary>
+	/// The environment variable that holds the connection string when <c>--connection</c> is not given.
+	/// </summary>
+	internal const string CONNECTION_VARIABLE = "GOLDBULL_DB_CONNECTION";
+
+	private const string HELP =
+		"Deploys the GoldBull PostgreSQL schema scripts.\n"
+		+ "\n"
+		+ $"Usage: {DeployArgumentsParser.SYNOPSIS}\n"
+		+ "\n"
+		+ "Commands:\n"
+		+ "  status   Show the installed and available version of each schema.\n"
+		+ "  plan     List the scripts that apply would run. Changes nothing.\n"
+		+ "  apply    Run the pending scripts, one transaction each, and stop at the first failure.\n"
+		+ "\n"
+		+ "Options:\n"
+		+ "  --schema <name>        Work on this schema and the schemas it depends on. Repeat for more. Default: all.\n"
+		+ "  --path <folder>        Read schemas.json and the scripts from a folder instead of the built-in ones.\n"
+		+ $"  --connection <string>  The Npgsql connection string. It wins over {CONNECTION_VARIABLE}.\n"
+		+ "  -h, --help             Print this help.\n"
+		+ "\n"
+		+ "Connection:\n"
+		+ $"  Set {CONNECTION_VARIABLE} to keep the password off the process list, which shows the arguments\n"
+		+ "  of every program to other users of the machine.\n"
+		+ "\n"
+		+ "Exit codes: 0 done, 1 a script or the database failed, 2 usage error, 130 cancelled.\n";
+
+	/// <summary>
+	/// Runs one command.
+	/// </summary>
+	/// <param name="args">The arguments of the process.</param>
+	/// <param name="connectionVariable">The value of <see cref="CONNECTION_VARIABLE"/>, or <see langword="null"/> when it is not set.</param>
+	/// <param name="standardOutput">The stream that receives the result.</param>
+	/// <param name="standardError">The stream that receives the line of an error.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code; see <see cref="ExitCodes"/>.</returns>
+	/// <remarks>Text goes to the streams as UTF-8 without a byte order mark and with line feeds.</remarks>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
+		Justification = "An unhandled exception would print its message and stack, which can hold parts of the connection string.")]
+	internal static async Task<int> RunAsync(
+		IReadOnlyList<string> args,
+		string? connectionVariable,
+		Stream standardOutput,
+		Stream standardError,
+		CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			return await ExecuteAsync(args, connectionVariable, standardOutput, standardError, cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			return Fail(standardError, ExitCodes.CANCELLED, "cancelled");
+		}
+		catch (PostgresException exception)
+		{
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, $"{exception.SqlState}: {exception.MessageText}");
+		}
+		catch (NpgsqlException exception)
+		{
+			string cause = exception.InnerException is SocketException or TimeoutException ? ": " + exception.InnerException.Message : string.Empty;
+
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, exception.Message + cause);
+		}
+		catch (SocketException exception)
+		{
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, "the server cannot be reached: " + exception.Message);
+		}
+		catch (Exception exception)
+		{
+			return Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, $"unexpected failure ({exception.GetType().Name})");
+		}
+	}
+
+	private static async Task<int> ExecuteAsync(
+		IReadOnlyList<string> args,
+		string? connectionVariable,
+		Stream standardOutput,
+		Stream standardError,
+		CancellationToken cancellationToken)
+	{
+		if (!DeployArgumentsParser.TryParse(args, out DeployArguments? arguments, out string? error))
+		{
+			return Fail(standardError, ExitCodes.USAGE_ERROR, error);
+		}
+
+		if (arguments.Command == DeployCommand.Help)
+		{
+			Write(standardOutput, HELP);
+			return ExitCodes.SUCCESS;
+		}
+
+		string? connectionString = arguments.ConnectionString ?? connectionVariable;
+		if (string.IsNullOrWhiteSpace(connectionString))
+		{
+			return Fail(standardError, ExitCodes.USAGE_ERROR, "no connection string: set " + CONNECTION_VARIABLE + " or give --connection");
+		}
+
+		IScriptSource source = arguments.ScriptFolder is null ? new EmbeddedScriptSource() : new DirectoryScriptSource(arguments.ScriptFolder);
+		ScriptCatalog catalog;
+		try
+		{
+			catalog = ScriptCatalog.Load(source);
+		}
+		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException)
+		{
+			return Fail(standardError, ExitCodes.USAGE_ERROR, "the scripts cannot be read: " + exception.Message);
+		}
+
+		string? unknown = arguments.Schemas.FirstOrDefault(schema => !catalog.Schemas.Contains(schema));
+		if (unknown is not null)
+		{
+			// The value is repeated only when it looks like a name.
+			string named = PlainName().IsMatch(unknown) ? $" '{unknown}'" : string.Empty;
+
+			return Fail(standardError, ExitCodes.USAGE_ERROR, $"unknown schema{named}; the schemas are: {string.Join(", ", catalog.Schemas)}");
+		}
+
+		try
+		{
+			DeploymentRunner runner = new(source, connectionString);
+
+			return arguments.Command switch
+			{
+				DeployCommand.Status => await StatusAsync(runner, arguments, standardOutput, cancellationToken).ConfigureAwait(false),
+				DeployCommand.Plan => await PlanAsync(runner, arguments, standardOutput, cancellationToken).ConfigureAwait(false),
+				_ => await ApplyAsync(runner, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
+			};
+		}
+		catch (ArgumentException)
+		{
+			// The schemas are checked above, so only the connection string is left. Npgsql repeats parts of it in messages.
+			return Fail(standardError, ExitCodes.USAGE_ERROR, "the connection string cannot be used: check its keywords and quote a value that holds ';' or '='");
+		}
+	}
+
+	private static async Task<int> StatusAsync(DeploymentRunner runner, DeployArguments arguments, Stream standardOutput, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<SchemaStatus> status = await runner.GetStatusAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
+		int width = Math.Max(13, status.Max(static schema => schema.Schema.Length) + 2);
+
+		StringBuilder text = new();
+		text.Append("schema".PadRight(width)).Append("installed  available\n");
+		foreach (SchemaStatus schema in status)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{schema.Schema.PadRight(width)}{schema.Installed,9}  {schema.Available,9}\n");
+		}
+
+		Write(standardOutput, text.ToString());
+		return ExitCodes.SUCCESS;
+	}
+
+	private static async Task<int> PlanAsync(DeploymentRunner runner, DeployArguments arguments, Stream standardOutput, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<DatabaseScript> pending = await runner.PlanAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
+
+		Write(standardOutput, pending.Count == 0 ? "No pending scripts.\n" : string.Concat(pending.Select(static script => script.Path + "\n")));
+		return ExitCodes.SUCCESS;
+	}
+
+	private static async Task<int> ApplyAsync(
+		DeploymentRunner runner,
+		DeployArguments arguments,
+		Stream standardOutput,
+		Stream standardError,
+		CancellationToken cancellationToken)
+	{
+		DeploymentResult result = await runner.ApplyAsync(arguments.Schemas, cancellationToken).ConfigureAwait(false);
+
+		StringBuilder text = new();
+		foreach (DatabaseScript script in result.Applied)
+		{
+			text.Append("applied ").Append(script.Path).Append('\n');
+		}
+
+		int count = result.Applied.Count;
+		text.Append(count == 0 && result.Failure is null
+			? "No pending scripts.\n"
+			: string.Create(CultureInfo.InvariantCulture, $"{count} script{(count == 1 ? string.Empty : "s")} applied.\n"));
+		Write(standardOutput, text.ToString());
+
+		return result.Failure is { } failure
+			? Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}")
+			: ExitCodes.SUCCESS;
+	}
+
+	// One line, whatever a server or a file system puts into a message.
+	private static int Fail(Stream standardError, int exitCode, string message)
+	{
+		Write(standardError, "error: " + string.Concat(message.ReplaceLineEndings(" ").Select(static c => char.IsControl(c) ? ' ' : c)) + "\n");
+		return exitCode;
+	}
+
+	private static void Write(Stream stream, string text)
+	{
+		stream.Write(Encoding.UTF8.GetBytes(text));
+		stream.Flush();
+	}
+
+	[GeneratedRegex("^[a-z0-9_]{1,63}\\z", RegexOptions.CultureInvariant, 2000)]
+	private static partial Regex PlainName();
+}

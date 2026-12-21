@@ -33,6 +33,11 @@ internal sealed partial class ScriptCatalog
 	}
 
 	/// <summary>
+	/// Gets the names of the schemas, in ordinal order.
+	/// </summary>
+	internal IReadOnlyCollection<string> Schemas => _dependencies.Keys;
+
+	/// <summary>
 	/// Reads and checks the schema file and the script names of a source.
 	/// </summary>
 	/// <param name="source">The source to read.</param>
