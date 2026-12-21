@@ -187,6 +187,29 @@ public sealed class RestConfRootDiscoveryTests
 	}
 
 	/// <summary>
+	/// Verifies that the message tells of a redirect that is not followed for a 3xx answer only, and names the option for every status that a root path can help with.
+	/// </summary>
+	/// <param name="status">The status.</param>
+	/// <param name="redirect">Whether it is a redirect.</param>
+	[Theory]
+	[InlineData(301, true)]
+	[InlineData(307, true)]
+	[InlineData(400, false)]
+	[InlineData(404, false)]
+	[InlineData(500, false)]
+	public async Task OnlyARedirect_IsReportedAsOne(int status, bool redirect)
+	{
+		await using RestConfContractHarness harness = Harness();
+		harness.Server.Faults.Add(RestConfFault.Status(status));
+
+		NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(() => GetAsync(harness));
+
+		Assert.Contains($"status {status}", failure.Message, StringComparison.Ordinal);
+		Assert.EndsWith(" Set RestConfOptions.RootPath.", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(redirect, failure.Message.Contains("a redirect is not followed", StringComparison.Ordinal));
+	}
+
+	/// <summary>
 	/// Verifies that a redirect of host-meta is not followed, although RFC 6415 asks a client to.
 	/// </summary>
 	[Fact]

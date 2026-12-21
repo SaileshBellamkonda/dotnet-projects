@@ -38,6 +38,11 @@ internal static class RestConfRootDiscovery
 				setup: true,
 
 				// The path of the root does not help against a refused credential or a busy device.
-				advice: answer.StatusCode is 401 or 403 or 429 or 503 ? null : "; a redirect is not followed. Set RestConfOptions.RootPath.");
+				advice: answer.StatusCode switch
+				{
+					401 or 403 or 429 or 503 => null,
+					>= 300 and < 400 => "; a redirect is not followed. Set RestConfOptions.RootPath.",
+					_ => ". Set RestConfOptions.RootPath.",
+				});
 	}
 }
