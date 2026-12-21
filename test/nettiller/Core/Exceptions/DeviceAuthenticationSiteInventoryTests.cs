@@ -33,6 +33,7 @@ public sealed partial class DeviceAuthenticationSiteInventoryTests
 		new("DescriptorFlows.DialogLogin.cs", "CREDENTIALS_AGAIN_MESSAGE", IsDeviceRefusal: true),
 		new("DescriptorFlows.DialogLogin.cs", "CREDENTIALS_AGAIN_MESSAGE", IsDeviceRefusal: true),
 		new("CiscoAsaDriver.Login.cs", "LOGIN_NOT_ACCEPTED_MESSAGE", IsDeviceRefusal: true),
+		new("RestConfErrorMapper.cs", "message", IsDeviceRefusal: true),
 
 		// Not a refusal of the credentials that were given: the device closed the connection, has no password for the account, the login timed out, or the password has expired.
 		new("DescriptorFlows.DialogLogin.cs", "DEVICE_CLOSED_MESSAGE", IsDeviceRefusal: false),
