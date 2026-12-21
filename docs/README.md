@@ -164,6 +164,16 @@ The numbered cases the SSH tests are written from.
 | [Server](dev/ssh/test-cases/server-00001.md) | Listening, authentication, authorization, handlers |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
+| [TCP forwarding](dev/ssh/test-cases/forwarding-tcp-00001.md) | Local and remote forwarding, jump hosts |
+| [SOCKS5](dev/ssh/test-cases/socks5-00001.md) | Dynamic forwarding |
+| [HTTP CONNECT](dev/ssh/test-cases/http-connect-00001.md) | Proxy endpoint and its authentication |
+| [X11](dev/ssh/test-cases/x11-00001.md) | X11 forwarding and cookies |
+| [Carriers](dev/ssh/test-cases/carriers-00001.md) | Outbound proxy, TLS, WebSocket, PROXY protocol |
+| [Call home](dev/ssh/test-cases/call-home-00001.md) | Server-initiated connections |
+| [SFTP version 3](dev/ssh/test-cases/sftp-v3-00001.md) | Requests, attributes and status codes |
+| [SFTP versions 4 to 6](dev/ssh/test-cases/sftp-v4-v6-00001.md) | What the later versions add |
+| [SFTP extensions](dev/ssh/test-cases/sftp-extensions-00001.md) | Copy, space and limit extensions |
+| [SFTP server and client](dev/ssh/test-cases/sftp-server-00001.md) | Confinement, quotas, resume and bulk transfer |
 
 ## AI assistant instructions
 
