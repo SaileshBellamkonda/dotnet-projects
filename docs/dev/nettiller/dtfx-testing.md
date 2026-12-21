@@ -2,7 +2,7 @@
 
 ## Testing
 
-The Durable Task layer of NetTiller has three test projects, listed with the rest of the stack in
+The Durable Task layer of NetTiller has three test projects and the RESTCONF satellite has a fourth, listed with the rest of the stack in
 [the DTFx samples and tests](../dtfx/internals.md#samples-and-tests). The integration project uses the traits (`Docker`, `Slow`, `ContainerLab`,
 `Lab`, `Perf`) and the skip-or-fail rule of the other NetTiller integration projects, which [Running the
 tests](testing.md#131-running-the-tests) and [Docker-backed test
@@ -15,6 +15,7 @@ jobs of its own (below).
 |---|---|---|
 | `NetTiller.DTFx.Tests` | `test/nettiller/DTFx` | The contracts and their shapes, the planners, the nine orchestrations on the harness below, the failure reading and the source gates. Hermetic. |
 | `NetTiller.DTFx.Activities.Tests` | `test/nettiller/DTFx/Activities` | The activities of [Durable Task activities](../../guide/nettiller/durable-task/activities.md#durable-task-activities): execution, request checks, failure mapping, output policy, scrubbing, logging and tracing, the `Port/Profile` activity with its mapper, the write gate through a real client and the runner (`SessionDeviceRunnerGovernanceTests`), the registration with its start-up checks and repeats, and the contributed activities, orchestrations and `DeviceActivityRunner`. |
+| `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | `test/nettiller/Protocol/RestConf/DTFx/Activities` | The RESTCONF activities against a fake RESTCONF client and device: registration and name policy, facade sufficiency and project closure, the contract shapes and their JSON, the shared failure and idempotency cases that the step tests also run, the no-secret rules, and the replay of an orchestration over the activities on an in-process Durable Task engine (`RestConfOrchestrationReplayTests`). Hermetic. |
 | `NetTiller.Integration.DTFx.Tests` | `test/nettiller/Integration/DTFx` | The orchestrations and the activities composed end to end over a real Durable Task server, gRPC and SSH ([The integration project](#the-integration-project)). |
 
 ```bash

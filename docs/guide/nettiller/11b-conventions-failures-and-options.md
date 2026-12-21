@@ -97,8 +97,8 @@ Which failures carry a token follows the operation. Only the steps that can chan
   declare `ChangesDevice = true` and no commit, so they take the same default rule as Config/Save and Config/Commit: a
   failure after the request was sent carries `[NT:Rollback=Unknown]` unless the library says that the failure left the
   device untouched, as a refusal of the device does. The refusals of the step itself (request checks, a request that the
-  client refuses before it connects) carry no token. A plain server error after a `Post` or a `Patch` was sent is
-  reported as `UnknownAfterChange` and carries the token.
+  client refuses before it connects) carry no token. A failure of a `Post` or a `Patch` after the request was sent that does
+  not prove a refusal is reported as `UnknownAfterChange` and carries the token.
 - The other steps never change the device and write no token; so do `RestConf/Get` and `RestConf/GetCapabilities`.
 
 The answer comes from the failure data of the library exception, never from message text.

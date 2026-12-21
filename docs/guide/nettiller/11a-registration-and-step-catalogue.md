@@ -489,9 +489,15 @@ Behaviour worth knowing:
   either.
 - **Failures.** The codes follow the response of the device: 401 is `AuthFailed`, 403 `AuthorizationDenied`, a request that
   the device cannot accept (400, 404 on a write, 409, 412, 422) `ConfigRejected`, a busy device `DeviceBusy`
-  ([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)). A plain server error after the request
-  of a `Post` or a `Patch` was sent is `UnknownAfterChange`, which a retry policy does not repeat. The steps do not retry,
-  read before a write, or send a second request that changes the device. The one extra request is the read that
+  ([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)). A failure of a `Post` or a `Patch`
+  after the request was sent, whatever status the device answered with, is `UnknownAfterChange`, which a retry policy does
+  not repeat, unless it proves that the device refused the request (it then keeps its code, such as `ConfigRejected`) or
+  already has a code of its own that is never repeated (a lost connection or a timeout after the send). A `Put` and a
+  `Delete` keep the code of the failure, because a repeat of them leaves the same state. The steps do not retry,
+  read before a write, or send a second request that changes the device. A deadline that elapses after a write was sent
+  is reported with the plain `Timeout` code and `[NT:Rollback=Unknown]`; a retry policy treats `Timeout` as retriable, so a
+  policy for write steps should not retry on `Timeout` alone (a known limit of the shared step runner). The Durable Task
+  twin of these steps is in [the activity catalogue](durable-task/activities.md#activity-catalogue). The one extra request is the read that
   `IgnoreMissing` makes after a refused delete, to tell a refusal from a missing resource.
 - **A repeatable create.** `RestConf/Post` is not safe to deliver again. A workflow that needs a create that survives a
   repeat reads the resource with `RestConf/Get` and writes it with `RestConf/Put`.
