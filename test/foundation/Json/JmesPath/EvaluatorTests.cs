@@ -128,13 +128,14 @@ public sealed class EvaluatorTests
 	}
 
 	[Theory]
-	[InlineData(0, 64, 64, 1)]
-	[InlineData(8, 0, 64, 1)]
-	[InlineData(8, 64, 0, 1)]
-	[InlineData(8, 64, 64, 0)]
-	public void Engine_WithALimitBelowOne_ShouldThrow(int length, int depth, int documentDepth, int work)
+	[InlineData(0, 64, 64, 1, 1)]
+	[InlineData(8, 0, 64, 1, 1)]
+	[InlineData(8, 64, 0, 1, 1)]
+	[InlineData(8, 64, 64, 0, 1)]
+	[InlineData(8, 64, 64, 1, 0)]
+	public void Engine_WithALimitBelowOne_ShouldThrow(int length, int depth, int documentDepth, int work, int cached)
 	{
-		JmesPathOptions options = new() { MaxExpressionLength = length, MaxDepth = depth, MaxDocumentDepth = documentDepth, MaxWork = work };
+		JmesPathOptions options = new() { MaxExpressionLength = length, MaxDepth = depth, MaxDocumentDepth = documentDepth, MaxWork = work, MaxCachedExpressions = cached };
 
 		Assert.Throws<ArgumentOutOfRangeException>(() => new JmesPathEngine(options: options));
 	}
