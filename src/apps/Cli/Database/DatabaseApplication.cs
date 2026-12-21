@@ -236,10 +236,21 @@ internal static partial class DatabaseApplication
 			: ExitCodes.SUCCESS;
 	}
 
-	private static string Describe(ScriptFailure failure) => failure.RolledBack.Count > 1
-		? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: "
-			+ string.Join(", ", failure.RolledBack.Select(static script => script.Path))
-		: $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}";
+	private static string Describe(ScriptFailure failure)
+	{
+		string scripts = string.Join(", ", failure.Group.Select(static script => script.Path));
+		if (failure.EndedTransaction)
+		{
+			string error = failure.SqlState.Length == 0 ? string.Empty : $" and then failed ({failure.SqlState}: {failure.Message})";
+
+			return $"{failure.Script.Path} ended its own transaction{error}, so what it did may already be committed. "
+				+ "Check the database before the next run. Scripts of its transaction: " + scripts;
+		}
+
+		return failure.Group.Count > 1
+			? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: {scripts}"
+			: $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}";
+	}
 
 	private static void WriteNotices(Stream standardError, IReadOnlyList<string> notices)
 	{

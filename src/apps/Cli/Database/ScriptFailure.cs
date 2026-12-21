@@ -17,7 +17,14 @@ namespace GoldBull.Apps.Cli.Database;
 internal sealed record ScriptFailure(DatabaseScript Script, string SqlState, string Message)
 {
 	/// <summary>
-	/// Gets the scripts of the rolled back transaction, the failed one included, in the order of the plan.
+	/// Gets the scripts of the transaction of the failed one, that one included, in the order of the plan. They were rolled
+	/// back, unless <see cref="EndedTransaction"/> says that their state is unknown.
 	/// </summary>
-	internal IReadOnlyList<DatabaseScript> RolledBack { get; init; } = [];
+	internal IReadOnlyList<DatabaseScript> Group { get; init; } = [];
+
+	/// <summary>
+	/// Gets a value indicating whether the script ended the transaction itself, so that what it did may already be committed.
+	/// <see cref="SqlState"/> and <see cref="Message"/> are empty when the script raised no error.
+	/// </summary>
+	internal bool EndedTransaction { get; init; }
 }

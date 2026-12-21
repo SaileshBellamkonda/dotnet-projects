@@ -120,24 +120,45 @@ internal sealed class DeploymentRunner
 			foreach (IReadOnlyList<DatabaseScript> group in plan.Groups)
 			{
 				DatabaseScript current = group[0];
+				string? transactionId = null;
+				ScriptFailure? failure = null;
 				try
 				{
 					NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 					await using (transaction.ConfigureAwait(false))
 					{
+						transactionId = await ReadTextAsync(connection, "SELECT pg_current_xact_id()::text", cancellationToken).ConfigureAwait(false);
 						foreach (DatabaseScript script in group)
 						{
 							current = script;
 							await ExecuteAsync(connection, _source.ReadScript(script.Path), cancellationToken).ConfigureAwait(false);
+
+							// A script with its own COMMIT or ROLLBACK leaves no transaction, or another one.
+							string? after = await ReadTextAsync(connection, "SELECT pg_current_xact_id_if_assigned()::text", cancellationToken)
+								.ConfigureAwait(false);
+							if (after != transactionId)
+							{
+								failure = new ScriptFailure(script, string.Empty, string.Empty) { Group = group, EndedTransaction = true };
+								break;
+							}
 						}
 
-						await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+						if (failure is null)
+						{
+							await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+						}
 					}
 				}
 				catch (PostgresException exception)
 				{
-					ScriptFailure failure = new(current, exception.SqlState, exception.MessageText) { RolledBack = group };
+					// The script can have committed before it failed, which the server knows from the transaction id.
+					bool committed = transactionId is not null
+						&& await ReadTextAsync(connection, $"SELECT pg_xact_status('{transactionId}'::xid8)", cancellationToken).ConfigureAwait(false) == "committed";
+					failure = new ScriptFailure(current, exception.SqlState, exception.MessageText) { Group = group, EndedTransaction = committed };
+				}
 
+				if (failure is not null)
+				{
 					return new DeploymentResult(applied, failure) { Notices = plan.Notices };
 				}
 
@@ -157,6 +178,17 @@ internal sealed class DeploymentRunner
 		await using (command.ConfigureAwait(false))
 		{
 			await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
+		Justification = "The text is a constant of this class, or holds a transaction id that the server returned.")]
+	private static async Task<string?> ReadTextAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
+	{
+		NpgsqlCommand command = new(sql, connection);
+		await using (command.ConfigureAwait(false))
+		{
+			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
 		}
 	}
 

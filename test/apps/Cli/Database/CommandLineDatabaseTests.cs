@@ -124,6 +124,22 @@ public sealed class CommandLineDatabaseTests(DatabaseServerFixture server) : ICl
 	}
 
 	[Fact]
+	public async Task Apply_ScriptThatCommits_SaysThatItsWorkMayBeCommittedAsync()
+	{
+		string database = await server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
+		using BreakFolder folder = new(" COMMIT;");
+
+		ToolRun run = await ToolProcess.RunAsync(database, "apply", "--schema", "extra", "--path", folder.Path);
+
+		Assert.Equal(1, run.ExitCode);
+		Assert.Equal("applied base/00001-step.pgsql\napplied extra/00001-step.pgsql\n2 scripts applied.\n", run.Output);
+		Assert.Equal(
+			"error: extra/00002-step.pgsql ended its own transaction, so what it did may already be committed. "
+				+ "Check the database before the next run. Scripts of its transaction: base/00002-step.pgsql, extra/00002-step.pgsql\n",
+			run.Error);
+	}
+
+	[Fact]
 	public async Task Status_WrongPassword_FailsWithoutThePasswordAsync()
 	{
 		const string PASSWORD = "wrong-password-7c1f";
