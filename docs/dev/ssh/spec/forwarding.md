@@ -33,6 +33,17 @@ listed as MUST, and advice worded without a keyword as SHOULD.
 | FWD-9 | Design | Local listeners bind loopback by default; a wider bind is an explicit option. | GoldBull design |
 | FWD-10 | Design | A server permits no forwarding until policy allows the destination or bind address and port. | GoldBull design |
 
+## Jump hosts and listener lifetime
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-52 | Design | A target behind jump hosts is reached by opening `direct-tcpip` on each hop and running a separate SSH connection inside it; every hop verifies its own host key and authenticates with its own credentials. | RFC 4254 section 7.2 for `direct-tcpip`, the rest GoldBull design |
+| FWD-53 | Design | At most 8 hops by default, configurable. A failure at one hop closes the hops before it and names the hop that failed. | GoldBull design |
+| FWD-54 | Design | A forwarding listener closes when its forwarding is cancelled or its connection ends, on both sides. | GoldBull design |
+| FWD-55 | Design | A server holds at most 16 remote forwarding listeners per connection by default, configurable; a further request gets REQUEST_FAILURE. | GoldBull design |
+| FWD-56 | Design | A forwarded open refused by policy gets reason 1; a destination that cannot be connected gets reason 2. | RFC 4254 section 5.1 |
+| FWD-57 | Design | Connecting to a forwarding destination times out after 30 seconds by default, configurable, with reason 2. | GoldBull design |
+
 ## X11 forwarding
 
 `x11-req` on a session channel carries `boolean single connection`, `string authentication protocol`,
@@ -45,6 +56,13 @@ listed as MUST, and advice worded without a keyword as SHOULD.
 | FWD-12 | RECOMMENDED | Send a random fake cookie, check it on each connection and put the real one in its place. | RFC 4254 section 6.3.1 |
 | FWD-13 | SHOULD | Forwarding stops when the session channel closes; open forwarded channels stay. | RFC 4254 section 6.3.1 |
 | FWD-14 | MUST | Reject `x11` opens when X11 forwarding was not requested. | RFC 4254 section 6.3.2 |
+
+## X11 forwarding defaults
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-58 | Design | The fake cookie is 16 random octets per session from the .NET cryptographic random generator. A connection with another cookie is closed before any byte reaches the display. Neither cookie appears in a log, event or error. | GoldBull design |
+| FWD-59 | Design | With `single connection` true, `x11` opens after the first are refused. | RFC 4254 section 6.3.1 |
 
 ## Private channel and request types
 
@@ -85,6 +103,16 @@ proxy. All integers are in network byte order; the version octet is 5.
 | FWD-21 | Design | The local SOCKS server supports CONNECT; BIND and UDP ASSOCIATE get reply 7. | RFC 1928 section 6 |
 | FWD-22 | Design | Domain names are passed unresolved to `direct-tcpip`, so the SSH server resolves them. | GoldBull design |
 
+## SOCKS defaults
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-60 | Design | A SOCKS listener bound beyond loopback requires user name and password; a configuration without them stops at start. | GoldBull design |
+| FWD-61 | Design | The SOCKS handshake times out after 30 seconds by default, configurable. | FWD-G6 |
+| FWD-62 | Design | A wrong version, a method count of 0 or a reserved octet other than 0 closes the connection without a reply; an unknown address type gets reply 8. | GoldBull design, RFC 1928 section 6 for reply 8 |
+| FWD-63 | Design | A domain name that is empty or has an octet outside printable US-ASCII gets reply 1 and no channel is opened. | GoldBull design |
+| FWD-64 | Design | A SOCKS client offers user name and password only when credentials are configured, and never writes them to a log. | GoldBull design |
+
 ## HTTP CONNECT
 
 | Id | Strength | Requirement | Source |
@@ -101,6 +129,16 @@ proxy. All integers are in network byte order; the version octet is 5.
 
 `Basic` credentials are base64 of `user:password` (RFC 7617 section 2). A status line is
 `HTTP-version SP code SP [reason]`, and the reason is ignored (RFC 9112 section 4).
+
+## HTTP CONNECT defaults
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-65 | Design | A target host that holds a control character or a space is refused before any request is written. | GoldBull design |
+| FWD-66 | Design | The response header section is at most 16 KiB and the proxy handshake at most 30 seconds by default, both configurable. | FWD-G7 |
+| FWD-67 | Design | No tunnel byte is sent before a 2xx answer; bytes received after the header section belong to the tunnel. | RFC 9110 section 9.3.6 for bytes after the header section, the rest GoldBull design |
+| FWD-68 | Design | Proxy credentials go only to the configured proxy, in at most one authenticated retry, and never to a log. | GoldBull design |
+| FWD-77 | Design | The local HTTP CONNECT endpoint, when bound beyond loopback, requires authentication by `Basic` or a consumer's authenticator and answers 407 without valid credentials; a configuration without authentication stops at start. | RFC 9110 sections 11.7.1 and 15.5.8, RFC 7617 section 2 |
 
 ## PROXY protocol
 
@@ -127,6 +165,13 @@ below are those of the PROXY protocol specification.
 Address blocks are 12 bytes for IPv4, 36 for IPv6 and 216 for Unix sockets: source address, destination address,
 then source and destination ports. A TLV is `type`, 16-bit length, value; types 0xE0 to 0xEF are for applications.
 
+## Trust and timeouts of the PROXY header
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-69 | Design | A connection from an address that is not a trusted relay, on a listener that expects the header, is closed. | FWD-34 |
+| FWD-70 | Design | A listener that expects the header waits 5 seconds for it by default, configurable and never below 3. | FWD-35 |
+
 ## Call home
 
 RFC 8071 defines call home for NETCONF and RESTCONF only, and says any other use of it with SSH needs its own risk
@@ -144,6 +189,30 @@ The identity of a caller comes from its host key or certificate, never from its 
 reconnection, registration and limits is separate from the RFC. Ports 4334 to 4336 belong to NETCONF and RESTCONF and
 are not defaults of this library.
 
+## Carriers
+
+Carriers are listed in [the operations requirements](operations.md); these rows give their failure behaviour.
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-71 | Design | A TLS carrier whose certificate is expired, names another host or does not chain to a trusted root fails the connection before any SSH byte is sent. | OPS-62 |
+| FWD-72 | Design | A WebSocket carrier closes on a text message; fragmented binary messages are one byte stream and a close frame ends it. | OPS-63 for binary boundaries, the text and close rules GoldBull design |
+| FWD-73 | Design | A carrier delivers every byte in order across partial reads and writes; one that ends inside a packet ends the connection as lost. | OPS-61 |
+| FWD-74 | Design | A failure in any carrier layer fails the connection and names the layer; there is no fallback to a direct connection. | GoldBull design |
+| FWD-75 | Design | A call home listener holds at most 100 unauthenticated callers by default, configurable, and closes further ones. | GoldBull design |
+| FWD-76 | Design | A persistent caller waits 1 second before reconnecting, doubling to at most 30 seconds, each with random jitter; both values are configurable. | FWD-49, the values GoldBull design |
+
+## Protocol data and further limits
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| FWD-78 | MUST | A SOCKS server answers method 0xFF when it accepts none of the offered methods. | RFC 1928 section 3 |
+| FWD-79 | Design | A side buffers at most 1 KiB of X11 setup data while looking for the cookie and closes the channel beyond it. | GoldBull design |
+| FWD-80 | MUST | A `direct-tcpip` or `forwarded-tcpip` open carries the host or connected address, the port and the originator address and port. | RFC 4254 section 7.2 |
+| FWD-81 | MUST | SOCKS address type 1 is 4 octets, 3 a name of at most 255 octets behind a length octet, 4 is 16 octets. | RFC 1928 section 5 |
+| FWD-82 | MUST | A SOCKS client offers methods, then sends its request, and treats a reply other than 0 as a failure. | RFC 1928 sections 3, 4 and 6 |
+| FWD-83 | MUST | An HTTP client ignores the reason phrase and treats a line that is not a status line as a failure. | RFC 9112 section 4 |
+
 ## Spec gaps
 
 | Id | Source | Readings | Choice and reason |
@@ -153,7 +222,7 @@ are not defaults of this library.
 | FWD-G3 | RFC 4254 section 7.1 | How cancel matches a forwarding requested with port 0. | By the allocated port. |
 | FWD-G4 | RFC 4254 section 6.3 | No layout for `x11` display connection data beyond the channel. | The bytes of the X11 connection, unchanged except for the cookie. |
 | FWD-G5 | RFC 1928 section 3 | GSS-API is mandatory (RFC 1961, not in our sources). | Not offered; the method list is open to a plugged-in method. |
-| FWD-G6 | RFC 1928 section 3, RFC 1929 section 2 | No timeouts or limits during the handshake. | Caller-set limits. |
-| FWD-G7 | RFC 9110 section 9.3.6 | No limit on the response header section. | Caller-set limit; fail beyond it. |
+| FWD-G6 | RFC 1928 section 3, RFC 1929 section 2 | No timeouts or limits during the handshake. | Caller-set limits; FWD-61 gives the default timeout. |
+| FWD-G7 | RFC 9110 section 9.3.6 | No limit on the response header section. | Caller-set limit; fail beyond it (FWD-66). |
 | FWD-G8 | PROXY protocol section 2.2 | Header length is up to 65535 plus 16. | Caller-set limit, default 4 KiB. |
 | FWD-G9 | RFC 4254 section 7 | No forwarding of Unix domain sockets; widely used private names exist, but no specification we may read defines them. | Not offered. |

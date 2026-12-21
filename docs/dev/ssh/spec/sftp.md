@@ -97,6 +97,23 @@ Source F02. All fields after `uint32 id`.
 Status codes: 0 OK, 1 EOF, 2 NO_SUCH_FILE, 3 PERMISSION_DENIED, 4 FAILURE, 5 BAD_MESSAGE, 6 NO_CONNECTION, 7
 CONNECTION_LOST, 8 OP_UNSUPPORTED (F02 section 7).
 
+## Version 3 file operations
+
+These rows also apply to later versions unless one of them changes a rule.
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| SFT-46 | MUST | READ returns at most the length asked; for a regular file it returns that length unless the file ends first, and a read with nothing before the end answers status EOF. | F02 sections 6.4 and 7 |
+| SFT-47 | MUST | WRITE past the end extends the file, and the gap reads as zero octets. | F02 section 6.4 |
+| SFT-48 | MUST | With APPEND every write goes to the end of the file. | F02 section 6.3 |
+| SFT-49 | MUST | With EXCL an OPEN of an existing file fails. | F02 section 6.3 |
+| SFT-50 | MUST | MKDIR fails when the path exists; RMDIR fails for a missing, non-empty or non-directory path; REMOVE does not remove a directory. | F02 sections 6.5 and 6.6 |
+| SFT-51 | MUST | OPENDIR fails for a path that is not a readable directory, and READDIR on a handle from OPEN is a protocol error. | F02 section 6.7 |
+| SFT-52 | MUST | STAT follows symbolic links and LSTAT does not. | F02 section 6.8 |
+| SFT-53 | MUST | READLINK and REALPATH answer with exactly one name. | F02 sections 6.10 and 6.11 |
+| SFT-80 | MUST | A missing file answers NO_SUCH_FILE, insufficient rights PERMISSION_DENIED, and a READ or READDIR with nothing left EOF. | F02 section 7 |
+| SFT-82 | MUST | An extension of your own is named `name@domain`; a name without `@` is one the IETF defines. | F02 section 8, F13 section 4.2 |
+
 ## Version 4
 
 Source F04, the last draft of version 4. Changes against version 3:
@@ -110,6 +127,7 @@ Source F04, the last draft of version 4. Changes against version 3:
 | SFT-21 | MUST | A client handles OP_UNSUPPORTED for non-sequential reads and writes of text files. | F04 section 6.3 |
 | SFT-22 | MUST NOT | Attribute flag 0x2 is not used. | F04 section 5.1 |
 | SFT-23 | MUST | READDIR with nothing left returns status EOF. | F04 section 6.7 |
+| SFT-81 | MUST | Version 4 NAME entries have no `longname`. | F04 section 7 |
 
 - ATTRS is `uint32 flags`, `byte type`, then by flag: `uint64 size`, `string owner`, `string group`,
   `uint32 permissions`, access, create and modify times (each 64-bit seconds plus optional `uint32` nanoseconds),
@@ -185,6 +203,14 @@ Source F13. Changes against version 5:
   INVALID_PARAMETER, FILE_IS_A_DIRECTORY, BYTE_RANGE_LOCK_CONFLICT, BYTE_RANGE_LOCK_REFUSED, DELETE_PENDING,
   FILE_CORRUPT, OWNER_INVALID, GROUP_INVALID, NO_MATCHING_BYTE_RANGE_LOCK (F13 section 9.1).
 
+## Version 5 and 6 open dispositions
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| SFT-54 | MUST | OPEN_EXISTING and TRUNCATE_EXISTING on a missing file answer NO_SUCH_FILE; OPEN_OR_CREATE creates it. | F13 section 8.1.1.3 |
+| SFT-55 | MUST | With APPEND_DATA the offset of WRITE is ignored and data goes to the end. | F13 section 8.1.1.3 |
+| SFT-74 | MUST | BLOCK takes a handle, offset, length and mask; a range overlapping a granted lock answers BYTE_RANGE_LOCK_REFUSED, and UNBLOCK names the same offset and length. | F13 section 8.8 |
+
 ## Extensions draft
 
 | Name | Request data | Reply | Section |
@@ -201,14 +227,47 @@ Source F13. Changes against version 5:
 |---|---|---|---|
 | SFT-42 | MUST | A server picks the first hash of the list it supports. | EXT section 3 |
 | SFT-43 | MUST | A non-zero block size is 256 or more. | EXT section 3 |
-| SFT-44 | Design | `copy-data` with overlapping ranges in one handle fails; quotas apply as for writes. | EXT section 7 |
+| SFT-44 | Design | `copy-data` with overlapping ranges in one handle fails with INVALID_PARAMETER; quotas apply as for writes. | EXT section 7 |
 | SFT-45 | MUST | `home-directory` for a user other than the authenticated one fails with PERMISSION_DENIED unless policy allows it. | EXT section 9 |
+
+## Extension behaviour
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| SFT-56 | MUST | `check-file-handle` answers INVALID_HANDLE for a handle not returned by OPEN, and PERMISSION_DENIED when the handle was opened without read access. | EXT section 3 |
+| SFT-57 | MUST | `check-file` hashes each block of the range on its own, the last over the remainder; a length of 0 means to the end and a block size of 0 one hash. | EXT section 3 |
+| SFT-58 | SHOULD | `check-file-name` on a directory answers FILE_IS_A_DIRECTORY. | EXT section 3 |
+| SFT-59 | SHOULD | A `vendor-id` request is answered with status OK. | EXT section 2 |
+| SFT-60 | MUST | `space-available` reports 0 for a value the server does not know. | EXT section 4 |
+| SFT-61 | MUST | An empty name in `home-directory` means the authenticated user. | EXT section 5 |
+| SFT-62 | MAY | A server removes a folder of `make-temp-folder` and its contents when the connection closes; ours leaves removal to the client unless configured. | EXT section 8 |
+| SFT-75 | MUST | `copy-file` copies the source to the destination on the server and answers with a status. | EXT section 6 |
+| SFT-76 | MUST | `copy-data` copies as a series of reads and writes on the two handles would; a length of 0 means to the end of the source. | EXT section 7 |
+| SFT-78 | MAY | A server also sends `vendor-id` in VERSION with vendor name, product name, product version and build number. | EXT section 2 |
+| SFT-79 | MUST | `make-temp-folder` creates a folder in the preferred temporary location and answers with its path. | EXT section 8 |
+
+## Transfer, backend and limits
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| SFT-63 | Design | SFTP is off until it is enabled, on client and server. | GoldBull design |
+| SFT-64 | Design | A resumed download continues at the local length and a resumed upload at the remote size. A partial target longer than its source fails the transfer. Where `check-file` is offered the existing part is compared first and a mismatch restarts from offset 0. | GoldBull design |
+| SFT-65 | Design | A bulk transfer keeps at most 64 requests outstanding with 32768 data octets each by default, both configurable; a failed request fails the transfer, which reports the contiguous length confirmed. | GoldBull design |
+| SFT-66 | Design | A recursive download refuses a server name that holds a path separator, is `.` or `..`, or is absolute, and writes nothing outside the target directory; it does not follow symbolic links by default. | GoldBull design |
+| SFT-67 | Design | The server reaches files only through a replaceable filesystem backend; the built-in one is confined to a configured root. | GoldBull design |
+| SFT-68 | Design | A session holds at most 128 open handles and 64 outstanding requests by default, both configurable; an OPEN beyond the first answers FAILURE. | SFT-G4 |
+| SFT-69 | Design | Per-user byte and file quotas are configurable and unset by default. A write that would pass a quota writes nothing and answers QUOTA_EXCEEDED from version 5 and FAILURE below. | GoldBull design |
+| SFT-70 | Design | Bandwidth limits per session and per user are configurable and unset by default; they delay requests and never fail them. | GoldBull design |
+| SFT-71 | Design | On Windows the server refuses with PERMISSION_DENIED a path part that is a reserved device name, holds `:` or `\`, or ends in a dot or space. | GoldBull design |
+| SFT-72 | Design | On Windows the owner write bit sets or clears the read-only attribute and other permission bits are ignored; a change of owner or group answers OP_UNSUPPORTED. | GoldBull design |
+| SFT-73 | Design | Files are created and accessed as the server process account, and every file operation is an audit event. | GoldBull design |
+| SFT-77 | Design | A transfer fails after 3 DATA replies in a row that carry no bytes and no end of file. | GoldBull design |
 
 ## Spec gaps
 
 | Id | Source | Readings | Choice and reason |
 |---|---|---|---|
-| SFT-G1 | F02 to F05 section 4, F13 section 5 | Which draft revision stands for versions 4 and 5. | F04 for version 4, the draft before the first that states 5; F05 for 5; F13 for 6. Revisions 06 to 12 were not read. |
+| SFT-G1 | F02 to F05 section 4, F13 section 5 | Which draft revision stands for versions 4 and 5. | F04 for version 4, the draft before the first that states 5; F05 for 5; F13 for 6. Revisions 06 to 12 were not read. Revision 06 is the first to state version 6. |
 | SFT-G2 | F04 section 5.1 | PERMISSIONS is printed as 0x40, the same value as ACL. | 0x4, as in F03 and F05. |
 | SFT-G3 | F02 section 3 | No upper limit on packet length. | Caller-set limit, default 256 KiB; close beyond it. |
 | SFT-G4 | F02 section 6 | No limit on outstanding requests or open handles. | Configurable caps in client and server. |
@@ -218,6 +277,11 @@ Source F13. Changes against version 5:
 | SFT-G8 | F13 section 5.1 | Sending 3 with `version-select` against sending 6. | Send 6; use the answered version. |
 | SFT-G9 | F13 sections 8.3 and 8.6 | Behaviour of a partly failed SETSTAT. | Report the failure; promise no rollback. |
 | SFT-G10 | EXT section 3 | `check-file` names MD5, SHA-1 and CRC32. | Offer SHA-2 only; others by plug-in. |
+| SFT-G11 | F02 sections 6.7 and 7 | SFT-51 names no status for a protocol error on a handle. | BAD_MESSAGE. |
+| SFT-G12 | F02 section 7 | Version 3 has no code for an existing target or an unknown or closed handle. | FAILURE; from version 4 FILE_ALREADY_EXISTS and INVALID_HANDLE. |
+| SFT-G13 | F02 section 5 | SFT-12 names no reaction. | Status BAD_MESSAGE, in every version; the subsystem stays open. |
+| SFT-G14 | F02 section 8 | Version 3 does not say what an unknown request type gets. | OP_UNSUPPORTED. |
+| SFT-G15 | F02 section 3 | A packet whose fields do not fit its length. | BAD_MESSAGE when the request id can be read, otherwise close the subsystem. |
 
 ## What an extension contract must express
 
