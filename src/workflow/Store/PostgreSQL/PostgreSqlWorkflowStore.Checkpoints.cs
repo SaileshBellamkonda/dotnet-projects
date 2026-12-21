@@ -32,7 +32,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 
 		try
 		{
-			string[]? payloads = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_COMPLETE_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
+			string[] workTargets = [completion.Response.TargetInstanceId];
+			string[]? payloads = await ExecuteSignalingAsync(workTargets, () => Metrics.RecordCommandAsync(StoreMetrics.OPERATION_COMPLETE_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_MESSAGE_ID", id);
@@ -41,9 +42,9 @@ internal sealed partial class PostgreSqlWorkflowStore
 				parameters.AddWithValue("P_RESPONSE_PAYLOAD", completion.Response.Payload);
 				parameters.AddWithValue("P_RESPONSE_AVAILABLE_AT", (object?)AsUtc(completion.Response.AvailableAt) ?? DBNull.Value);
 				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+			}, cancellationToken: cancellationToken))).ConfigureAwait(false);
 
-			EnqueueSignals([completion.Response.TargetInstanceId], payloads ?? []);
+			EnqueueSignals(workTargets, payloads ?? []);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
@@ -183,7 +184,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 			approvalTimeoutAvailableAts[i] = AsUtc(opening.TimeoutMessage.AvailableAt);
 		}
 
-		string[]? payloads = await DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
+		string[] workTargets = [checkpoint.InstanceId];
+		string[]? payloads = await ExecuteSignalingAsync(workTargets, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 		{
 			parameters.AddWithValue("P_HUB", HubName);
 			parameters.AddWithValue("P_INSTANCE_ID", checkpoint.InstanceId);
@@ -250,9 +252,9 @@ internal sealed partial class PostgreSqlWorkflowStore
 			parameters.Add(NullableTextArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_EXECUTION_IDS", workflowBootstrapParentExecutionIds));
 			parameters.Add(NullableIntegerArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_TASK_IDS", workflowBootstrapParentTaskIds));
 			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-		}, cancellationToken: cancellationToken).ConfigureAwait(false);
+		}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-		EnqueueSignals([checkpoint.InstanceId], payloads ?? []);
+		EnqueueSignals(workTargets, payloads ?? []);
 	}
 
 	/// <summary>Issues <c>SP_CREATE_WORKFLOW</c> for one attempt.</summary>
@@ -264,7 +266,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 				@P_DEDUPE_STATUSES, @P_IS_HIDDEN, @P_CHANGE_PAYLOADS)
 			""";
 
-		string[]? payloads = await DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
+		string[] workTargets = [request.InstanceId];
+		string[]? payloads = await ExecuteSignalingAsync(workTargets, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 		{
 			parameters.AddWithValue("P_HUB", HubName);
 			parameters.AddWithValue("P_INSTANCE_ID", request.InstanceId);
@@ -281,8 +284,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 			parameters.Add(WorkflowDedupeStatusArrayParameter("P_DEDUPE_STATUSES", request.DedupeStatuses));
 			parameters.AddWithValue("P_IS_HIDDEN", request.IsHidden);
 			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-		}, cancellationToken: cancellationToken).ConfigureAwait(false);
+		}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-		EnqueueSignals([request.InstanceId], payloads ?? []);
+		EnqueueSignals(workTargets, payloads ?? []);
 	}
 }

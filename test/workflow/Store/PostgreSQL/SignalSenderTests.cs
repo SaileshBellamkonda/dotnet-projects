@@ -179,8 +179,104 @@ public sealed class SignalSenderTests
 		Assert.False(transport.HasNext);
 	}
 
-	private SignalSender Sender(StubTransport transport, int capacity = 100, TimeSpan? retryDelay = null, TimeSpan? flushTimeout = null)
-		=> new(transport, CHANGE, _failures.Enqueue, capacity, retryDelay, flushTimeout ?? _wait);
+	/// <summary>Verifies that signals may be marked lost with nothing waiting: the unreadable payload is sent by itself.</summary>
+	[Fact]
+	public async Task MarkLost_WithNothingPending_SendsTheUnreadablePayload()
+	{
+		StubTransport transport = new();
+		await using SignalSender sender = Sender(transport);
+
+		sender.MarkLost();
+
+		Assert.Equal([_resync], await transport.NextAsync());
+	}
+
+	/// <summary>Verifies that signals already waiting leave first, and the unreadable payload ends the same batch.</summary>
+	[Fact]
+	public async Task MarkLost_WithSignalsPending_EndsTheBatchWithTheUnreadablePayload()
+	{
+		StubTransport transport = new();
+		TaskCompletionSource first = transport.Hold();
+		await using SignalSender sender = Sender(transport);
+		sender.Enqueue((CHANGE, "a"));
+		_ = await transport.NextAsync();
+		sender.Enqueue((WORK, "x"));
+
+		sender.MarkLost();
+		first.SetResult();
+
+		Assert.Equal([(WORK, "x"), _resync], await transport.NextAsync());
+	}
+
+	/// <summary>Verifies that nothing is sent for a mark made after disposal.</summary>
+	[Fact]
+	public async Task MarkLost_AfterDisposal_SendsNothing()
+	{
+		StubTransport transport = new();
+		SignalSender sender = Sender(transport);
+		await sender.DisposeAsync();
+
+		sender.MarkLost();
+		await sender.FlushAsync(TestContext.Current.CancellationToken);
+
+		Assert.False(transport.HasNext);
+	}
+
+	/// <summary>Verifies that a failure callback that throws does not stop the sending: it would leave the pump marked as running, and no later signal would start one.</summary>
+	[Fact]
+	public async Task Enqueue_WhenTheFailureCallbackThrows_StillSendsTheUnreadablePayloadAndLaterSignals()
+	{
+		StubTransport transport = new() { Failures = 1 };
+		await using SignalSender sender = Sender(transport, retryDelay: TimeSpan.FromMilliseconds(10), onSendFailed: static _ => throw new InvalidOperationException("callback failed"));
+
+		sender.Enqueue((CHANGE, "a"));
+		_ = await transport.NextAsync();
+		Assert.Equal([_resync], await transport.NextAsync());
+		await sender.FlushAsync(TestContext.Current.CancellationToken);
+		sender.Enqueue((CHANGE, "b"));
+
+		Assert.Equal([(CHANGE, "b")], await transport.NextAsync());
+	}
+
+	/// <summary>Verifies that a pump that ends by an unexpected error is reported, tells the watchers to read again and is replaced by the next signal.</summary>
+	[Fact]
+	public async Task Enqueue_AfterThePumpEndedByAnUnexpectedError_StartsANewOne()
+	{
+		// A delay below minus one millisecond is refused by Task.Delay: an error that no send raised.
+		StubTransport transport = new() { Failures = 1 };
+		await using SignalSender sender = Sender(transport, retryDelay: TimeSpan.FromSeconds(-5));
+		sender.Enqueue((CHANGE, "a"));
+		_ = await transport.NextAsync();
+		await sender.FlushAsync(TestContext.Current.CancellationToken);
+
+		sender.Enqueue((CHANGE, "b"));
+
+		Assert.Equal([(CHANGE, "b"), _resync], await transport.NextAsync());
+		Assert.Contains(_failures, static failure => failure is ArgumentOutOfRangeException);
+	}
+
+	/// <summary>Verifies that a send which starts after disposal began, and fails, is tried once more, as the disposal promises.</summary>
+	[Fact]
+	public async Task DisposeAsync_WhenTheFirstSendAfterItBeganFails_TriesOnceMore()
+	{
+		StubTransport transport = new() { FailWhen = static batch => batch.Contains((CHANGE, "b")) };
+		TaskCompletionSource first = transport.Hold();
+		SignalSender sender = Sender(transport);
+		sender.Enqueue((CHANGE, "a"));
+		_ = await transport.NextAsync();
+		sender.Enqueue((CHANGE, "b"));
+
+		Task disposal = sender.DisposeAsync().AsTask();
+		first.SetResult();
+		await disposal.WaitAsync(_wait, TestContext.Current.CancellationToken);
+
+		Assert.Equal([(CHANGE, "b")], await transport.NextAsync());
+		Assert.Equal([_resync], await transport.NextAsync());
+		Assert.False(transport.HasNext);
+	}
+
+	private SignalSender Sender(StubTransport transport, int capacity = 100, TimeSpan? retryDelay = null, TimeSpan? flushTimeout = null, Action<Exception>? onSendFailed = null)
+		=> new(transport, CHANGE, onSendFailed ?? _failures.Enqueue, capacity, retryDelay, flushTimeout ?? _wait);
 
 	/// <summary>Records each batch; can hold the next send until released, ignoring cancellation, or fail a number of sends.</summary>
 	private sealed class StubTransport : ISignalTransport
@@ -191,6 +287,8 @@ public sealed class SignalSenderTests
 		private TaskCompletionSource? _hold;
 
 		internal int Failures { get; set; }
+
+		internal Func<IReadOnlyList<(string, string)>, bool>? FailWhen { get; set; }
 
 		internal bool HasNext => _sent.Reader.TryPeek(out _);
 
@@ -208,9 +306,9 @@ public sealed class SignalSenderTests
 				await hold.Task.ConfigureAwait(false);
 			}
 
-			if (Failures > 0)
+			if (FailWhen?.Invoke([.. signals]) == true || Failures > 0)
 			{
-				Failures--;
+				Failures = Math.Max(0, Failures - 1);
 				throw new InvalidOperationException("send failed");
 			}
 		}

@@ -105,11 +105,35 @@ internal sealed class SignalSender(
 				_pending.Add(signal);
 			}
 
-			if (!_isPumping && (_pending.Count > 0 || _isLost))
+			StartPumpIfNeeded();
+		}
+	}
+
+	/// <summary>
+	/// Says that signals may have been lost, because a write whose outcome is unknown may have committed: the next send ends
+	/// with the payload the change feed cannot read, so that watchers read again. Never blocks and never throws.
+	/// </summary>
+	internal void MarkLost()
+	{
+		lock (_gate)
+		{
+			if (_isDisposed)
 			{
-				_isPumping = true;
-				_pump = Task.Run(PumpAsync, CancellationToken.None);
+				return;
 			}
+
+			_isLost = true;
+			StartPumpIfNeeded();
+		}
+	}
+
+	/// <summary>Starts the pump when something waits and none runs. The caller holds <see cref="_gate"/>.</summary>
+	private void StartPumpIfNeeded()
+	{
+		if (!_isPumping && (_pending.Count > 0 || _isLost))
+		{
+			_isPumping = true;
+			_pump = Task.Run(PumpAsync, CancellationToken.None);
 		}
 	}
 
@@ -130,7 +154,7 @@ internal sealed class SignalSender(
 		}
 		catch (TimeoutException ex)
 		{
-			onSendFailed(ex);
+			Report(ex);
 		}
 	}
 
@@ -160,7 +184,7 @@ internal sealed class SignalSender(
 		}
 		catch (TimeoutException ex)
 		{
-			onSendFailed(ex);
+			Report(ex);
 			await _abandoned.CancelAsync().ConfigureAwait(false);
 		}
 
@@ -172,8 +196,30 @@ internal sealed class SignalSender(
 		}
 	}
 
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
+		Justification = "Nothing may end the pump with its flag set: whatever stops it is reported, the watchers are told to read again, and the next signal starts a new one.")]
 	private async Task PumpAsync()
 	{
+		try
+		{
+			await RunAsync().ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			lock (_gate)
+			{
+				_isPumping = false;
+				_isLost = true;
+			}
+
+			Report(ex);
+		}
+	}
+
+	/// <summary>Sends until nothing waits. Clears <see cref="_isPumping"/>, under the lock that found nothing, when it returns.</summary>
+	private async Task RunAsync()
+	{
+		bool afterFailure = false;
 		while (true)
 		{
 			List<(string Channel, string Payload)> batch;
@@ -199,22 +245,25 @@ internal sealed class SignalSender(
 
 			if (await TrySendAsync(batch).ConfigureAwait(false))
 			{
+				afterFailure = false;
 				continue;
 			}
 
 			lock (_gate)
 			{
 				_isLost = true;
+				if (isClosing && afterFailure)
+				{
+					// Disposal allows one more try after a failed send, and this was it.
+					_isPumping = false;
+					return;
+				}
 			}
 
+			afterFailure = true;
 			if (isClosing)
 			{
-				lock (_gate)
-				{
-					_isPumping = false;
-				}
-
-				return;
+				continue;
 			}
 
 			try
@@ -229,6 +278,21 @@ internal sealed class SignalSender(
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
+		Justification = "The failure callback is the store's logger and meter; whatever it throws must not stop the sending.")]
+	private void Report(Exception exception)
+	{
+		try
+		{
+			onSendFailed(exception);
+		}
+		catch (Exception)
+		{
+			// Nothing more can be done with a callback that fails.
+			return;
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "Whatever stops a send, the write it follows has committed: the failure is reported, and the watchers are told to read again.")]
 	private async Task<bool> TrySendAsync(IReadOnlyList<(string Channel, string Payload)> batch)
 	{
@@ -239,7 +303,7 @@ internal sealed class SignalSender(
 		}
 		catch (Exception ex)
 		{
-			onSendFailed(ex);
+			Report(ex);
 			return false;
 		}
 	}

@@ -37,6 +37,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 
 	private SignalSender? _signalSender;
 
+	private bool _signalsDisposed;
+
 	private string? _workflowChannel;
 
 	private string? _entityChannel;
@@ -68,6 +70,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 		SignalSender? sender;
 		lock (_signalLock)
 		{
+			_signalsDisposed = true;
 			sender = _signalSender;
 		}
 
@@ -96,7 +99,51 @@ internal sealed partial class PostgreSqlWorkflowStore
 			signals.Add((ChangeChannel, payload));
 		}
 
-		GetSignalSender().Enqueue(CollectionsMarshal.AsSpan(signals));
+		GetSignalSender()?.Enqueue(CollectionsMarshal.AsSpan(signals));
+	}
+
+	/// <summary>Runs the call of a write, and when it ends without an answer from the server, queues what the write may have committed.</summary>
+	/// <typeparam name="T">What the call returns.</typeparam>
+	/// <param name="workTargets">The instances the write makes work for, as <see cref="EnqueueSignals"/> takes them.</param>
+	/// <param name="call">The call of the routine, which dispatches it and returns what it answered.</param>
+	/// <returns>A task that returns what the call returned.</returns>
+	/// <remarks>
+	/// Signals are queued after the call returns, so a write that commits and then loses its reply (a dropped connection, a
+	/// timeout, a cancellation) would send none, where the transaction used to send them itself. Any failure except an error
+	/// the server answered with, which rolled the write back, leaves the outcome unknown. Then the work-available signal of each
+	/// target is queued, which costs a spurious wake-up at most, and the change feed is told that signals may be missing, so
+	/// that watchers read again. The exception goes on as it was.
+	/// </remarks>
+	private async Task<T> ExecuteSignalingAsync<T>(string[] workTargets, Func<Task<T>> call)
+	{
+		try
+		{
+			return await call().ConfigureAwait(false);
+		}
+		catch (Exception ex) when (IsOutcomeUnknown(ex))
+		{
+			EnqueueUnknownOutcome(workTargets);
+			throw;
+		}
+	}
+
+	/// <summary>Tells whether a failed call may have committed.</summary>
+	/// <param name="exception">What the call threw.</param>
+	/// <returns><see langword="false"/> for an error the server answered with, which rolled the write back; <see langword="true"/> otherwise.</returns>
+	/// <remarks>
+	/// A fatal error, and one of the classes of a connection that ended (08) or of an operator that stopped the server (57),
+	/// is the server giving up a session, not refusing a write, and is treated as unknown as well.
+	/// </remarks>
+	private static bool IsOutcomeUnknown(Exception exception)
+		=> exception is not PostgresException postgres
+			|| postgres.Severity is "FATAL" or "PANIC"
+			|| postgres.SqlState.StartsWith("08", StringComparison.Ordinal)
+			|| postgres.SqlState.StartsWith("57", StringComparison.Ordinal);
+
+	private void EnqueueUnknownOutcome(string[] workTargets)
+	{
+		EnqueueSignals(workTargets, []);
+		GetSignalSender()?.MarkLost();
 	}
 
 	private string WorkflowChannel => _workflowChannel ??= ComputeChannelName(isEntity: false);
@@ -106,11 +153,16 @@ internal sealed partial class PostgreSqlWorkflowStore
 	private string ChangeChannel => _changeChannel ??= ChangeNotifications.ComputeChannelName(HubName);
 
 	/// <summary>Gets the sender, creating it with the first signal.</summary>
-	/// <returns>The sender.</returns>
-	private SignalSender GetSignalSender()
+	/// <returns>The sender, or <see langword="null"/> once the store was disposed: a write that ends after that queues nothing, because nobody would dispose a new sender.</returns>
+	private SignalSender? GetSignalSender()
 	{
 		lock (_signalLock)
 		{
+			if (_signalsDisposed)
+			{
+				return null;
+			}
+
 			return _signalSender ??= new SignalSender(SignalTransport ?? new PostgreSqlSignalTransport(DataSource), ChangeChannel, OnSignalSendFailed);
 		}
 	}

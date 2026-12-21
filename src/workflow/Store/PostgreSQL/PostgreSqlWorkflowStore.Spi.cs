@@ -167,13 +167,13 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 
 		try
 		{
-			string[]? payloads = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
+			string[]? payloads = await ExecuteSignalingAsync([], () => Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_MESSAGE_ID", id);
 				parameters.AddWithValue("P_LOCK_TOKEN", token);
 				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+			}, cancellationToken: cancellationToken))).ConfigureAwait(false);
 
 			EnqueueSignals([], payloads ?? []);
 		}
@@ -199,14 +199,14 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 
 		try
 		{
-			string[]? payloads = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
+			string[]? payloads = await ExecuteSignalingAsync([], () => Metrics.RecordCommandAsync(StoreMetrics.OPERATION_ABANDON_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_MESSAGE_ID", id);
 				parameters.AddWithValue("P_LOCK_TOKEN", token);
 				parameters.AddWithValue("P_RETRY_DELAY", retryDelay);
 				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+			}, cancellationToken: cancellationToken))).ConfigureAwait(false);
 
 			EnqueueSignals([], payloads ?? []);
 		}
@@ -250,7 +250,8 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 				@P_CHANGE_PAYLOADS)
 			""";
 
-		string[]? payloads = await DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
+		string[] workTargets = [.. messages.Select(static message => message.TargetInstanceId).Distinct(StringComparer.Ordinal)];
+		string[]? payloads = await ExecuteSignalingAsync(workTargets, () => DataSource.ExecuteReaderFirstAsync(sql, ReadChangePayloadsAsync, parameterConfigurator: parameters =>
 		{
 			parameters.AddWithValue("P_HUB", HubName);
 			parameters.Add(TextArrayParameter("P_TARGET_INSTANCE_IDS", messages.Select(m => m.TargetInstanceId)));
@@ -267,9 +268,9 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			parameters.Add(NullableTextArrayParameter("P_BOOTSTRAP_PARENT_EXECUTION_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.Instance.ExecutionId)));
 			parameters.Add(NullableIntegerArrayParameter("P_BOOTSTRAP_PARENT_TASK_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.TaskScheduleId)));
 			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-		}, cancellationToken: cancellationToken).ConfigureAwait(false);
+		}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-		EnqueueSignals([.. messages.Select(static message => message.TargetInstanceId).Distinct(StringComparer.Ordinal)], payloads ?? []);
+		EnqueueSignals(workTargets, payloads ?? []);
 	}
 
 	/// <summary>Parses the lock token of an operation that needs the lease it names.</summary>
@@ -329,12 +330,12 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 
 		try
 		{
-			ClaimedStep? claimed = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_CLAIM_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadClaimedStepAsync, parameterConfigurator: parameters =>
+			ClaimedStep? claimed = await ExecuteSignalingAsync([], () => Metrics.RecordCommandAsync(StoreMetrics.OPERATION_CLAIM_STEP, () => DataSource.ExecuteReaderFirstAsync(sql, ReadClaimedStepAsync, parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_LOCKED_BY", Options.WorkerId);
 				parameters.AddWithValue("P_LEASE_DURATION", Options.LeaseDuration);
-			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+			}, cancellationToken: cancellationToken))).ConfigureAwait(false);
 
 			if (claimed is null)
 			{

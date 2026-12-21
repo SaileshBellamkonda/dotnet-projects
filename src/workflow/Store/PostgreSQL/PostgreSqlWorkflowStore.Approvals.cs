@@ -107,7 +107,8 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowApprovalStore
 
 		try
 		{
-			ResolvedApproval? resolved = await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_RESOLVE_APPROVAL, () => DataSource.ExecuteReaderFirstAsync(sql, record => Task.FromResult(new ResolvedApproval(record.GetFieldValue<string>(0), record.IsDBNull(1) ? [] : record.GetFieldValue<string[]>(1))), parameterConfigurator: parameters =>
+			string[] workTargets = [resolution.Message.TargetInstanceId];
+			ResolvedApproval? resolved = await ExecuteSignalingAsync(workTargets, () => Metrics.RecordCommandAsync(StoreMetrics.OPERATION_RESOLVE_APPROVAL, () => DataSource.ExecuteReaderFirstAsync(sql, record => Task.FromResult(new ResolvedApproval(record.GetFieldValue<string>(0), record.IsDBNull(1) ? [] : record.GetFieldValue<string[]>(1))), parameterConfigurator: parameters =>
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_APPROVAL_ID", resolution.ApprovalId);
@@ -118,12 +119,12 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowApprovalStore
 				parameters.AddWithValue("P_PAYLOAD", resolution.Message.Payload);
 				parameters.AddWithValue("P_AVAILABLE_AT", (object?)AsUtc(resolution.Message.AvailableAt) ?? DBNull.Value);
 				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
-			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
+			}, cancellationToken: cancellationToken))).ConfigureAwait(false);
 
 			// A refused decision comes back with no payload, and signals nothing.
 			if (resolved!.ChangePayloads.Length > 0)
 			{
-				EnqueueSignals([resolution.Message.TargetInstanceId], resolved.ChangePayloads);
+				EnqueueSignals(workTargets, resolved.ChangePayloads);
 			}
 
 			return Enum.Parse<WorkflowApprovalResolveResult>(resolved.Result);
