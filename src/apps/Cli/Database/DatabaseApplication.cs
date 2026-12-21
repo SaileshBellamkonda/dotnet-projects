@@ -35,6 +35,7 @@ internal static partial class DatabaseApplication
 		+ "  plan     List the scripts that apply would run. Changes nothing.\n"
 		+ "           '+' marks a script that runs in the transaction of the line above.\n"
 		+ "           '(forced repair)' marks a repair of a schema that was not selected.\n"
+		+ "           '(replay)' marks an old script that --replay runs.\n"
 		+ "  apply    Run the pending scripts and stop at the first failure. Each script has its own\n"
 		+ "           transaction, except that a script which breaks a schema shares one with its repair.\n"
 		+ "\n"
@@ -42,6 +43,9 @@ internal static partial class DatabaseApplication
 		+ "  --schema <name>        Work on this schema and the schemas it depends on. Repeat for more. Default: all.\n"
 		+ "  --path <folder>        Read schemas.json and the scripts from a folder instead of the built-in ones.\n"
 		+ $"  --connection <string>  The Npgsql connection string. It wins over {CONNECTION_VARIABLE}.\n"
+		+ "  --replay               plan and apply only. For a schema that the database is past a break of, and\n"
+		+ "                         that no full-install script covers: run its old scripts and their repairs in\n"
+		+ "                         one transaction. A function body can still fail when it is called.\n"
 		+ "  -h, --help             Print this help.\n"
 		+ "\n"
 		+ "Connection:\n"
@@ -152,6 +156,7 @@ internal static partial class DatabaseApplication
 		{
 			DeploymentRunner runner = new(source, connectionString)
 			{
+				Replay = arguments.Replay,
 				Waiting = () => WriteNotices(standardError, ["waiting for another deployment of this database to finish"]),
 			};
 
@@ -215,7 +220,8 @@ internal static partial class DatabaseApplication
 			for (int index = 0; index < group.Count; index++)
 			{
 				text.Append(index == 0 ? string.Empty : "+ ").Append(group[index].Path)
-					.Append(plan.Forced.Contains(group[index].Id) ? " (forced repair)\n" : "\n");
+					.Append(plan.Forced.Contains(group[index].Id) ? " (forced repair)" : string.Empty)
+					.Append(plan.Replayed.Contains(group[index].Id) ? " (replay)\n" : "\n");
 			}
 		}
 
@@ -286,11 +292,20 @@ internal static partial class DatabaseApplication
 			return $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. {unknown}";
 		}
 
+		string replay = failure.ReplayedSchemas.Count > 0 && !IsPassing(failure.SqlState)
+			? string.Join(string.Empty, failure.ReplayedSchemas.Select(static schema =>
+				$". The replay was rejected: the schema '{schema}' cannot be replayed on this database and needs a full-install script"))
+			: string.Empty;
+
 		return failure.Group.Count > 1
 			? $"{failure.Script.Path} failed: {failure.SqlState}: {failure.Message}. Its transaction was rolled back, so none of these ran: "
-				+ string.Join(", ", failure.Group.Select(static script => script.Path))
+				+ string.Join(", ", failure.Group.Select(static script => script.Path)) + replay
 			: $"{failure.Script.Path} failed and was rolled back: {failure.SqlState}: {failure.Message}";
 	}
+
+	// A lock, a resource or an operator stopped the statement, which says nothing about the scripts.
+	private static bool IsPassing(string sqlState) =>
+		sqlState == "55P03" || sqlState.Length >= 2 && sqlState[..2] is "08" or "40" or "53" or "57" or "58";
 
 	private static void WriteNotices(Stream standardError, IReadOnlyList<string> notices)
 	{

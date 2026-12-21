@@ -29,4 +29,10 @@ internal sealed record DeploymentPlan(IReadOnlyList<IReadOnlyList<DatabaseScript
 	/// Gets the names of the repair scripts that the plan holds although their schema was not selected.
 	/// </summary>
 	internal IReadOnlySet<string> Forced { get; init; } = FrozenSet<string>.Empty;
+
+	/// <summary>
+	/// Gets the names of the old scripts that are replayed, which run although a script that they had to precede is applied.
+	/// </summary>
+	/// <value>Empty unless the plan was asked to replay.</value>
+	internal IReadOnlySet<string> Replayed { get; init; } = FrozenSet<string>.Empty;
 }

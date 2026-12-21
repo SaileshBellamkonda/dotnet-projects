@@ -72,6 +72,12 @@ internal sealed class DeploymentRunner
 	internal Action? Waiting { get; init; }
 
 	/// <summary>
+	/// Gets a value indicating whether the old scripts of a schema that can no longer be added in order may run.
+	/// </summary>
+	/// <value>The default is <see langword="false"/>.</value>
+	internal bool Replay { get; init; }
+
+	/// <summary>
 	/// Reads the installed and available version of each selected schema.
 	/// </summary>
 	/// <param name="schemas">The selected schemas.</param>
@@ -142,18 +148,29 @@ internal sealed class DeploymentRunner
 
 			// The scripts of a group count as applied only when its transaction has committed.
 			List<DatabaseScript> applied = [];
+			List<string> notices = [.. plan.Notices];
 			foreach (IReadOnlyList<DatabaseScript> group in plan.Groups)
 			{
+				string[] replayed =
+				[
+					.. group.Where(script => plan.Replayed.Contains(script.Id))
+						.Select(static script => script.Schema)
+						.Distinct()
+						.Order(StringComparer.Ordinal),
+				];
 				ScriptFailure? failure = await ApplyGroupAsync(connection, group, applied.Count > 0, cancellationToken).ConfigureAwait(false);
 				if (failure is not null)
 				{
-					return new DeploymentResult(applied, failure) { Notices = plan.Notices };
+					return new DeploymentResult(applied, failure with { ReplayedSchemas = replayed }) { Notices = notices };
 				}
 
 				applied.AddRange(group);
+				notices.AddRange(replayed.Select(static schema =>
+					$"the schema '{schema}' was replayed: PostgreSQL accepted its old scripts after the change that they preceded, "
+					+ "but a function body is not checked until it runs and can fail when it is called. Test the schema before you rely on it."));
 			}
 
-			return new DeploymentResult(applied, null) { Notices = plan.Notices };
+			return new DeploymentResult(applied, null) { Notices = notices };
 		}
 	}
 
@@ -340,7 +357,7 @@ internal sealed class DeploymentRunner
 	{
 		Dictionary<string, int> installed = await ReadVersionsAsync(connection, _catalog.Schemas, cancellationToken).ConfigureAwait(false);
 
-		return _catalog.Plan(installed, schemas);
+		return _catalog.Plan(installed, schemas, Replay);
 	}
 
 	private async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)

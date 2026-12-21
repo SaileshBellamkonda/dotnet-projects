@@ -24,11 +24,12 @@ internal static class DeployArgumentsParser
 	/// <summary>
 	/// The one line form of the command line.
 	/// </summary>
-	internal const string SYNOPSIS = "goldbull-db (status|plan|apply) [--schema <name>]... [--path <folder>] [--connection <string>]";
+	internal const string SYNOPSIS = "goldbull-db (status|plan|apply) [--schema <name>]... [--path <folder>] [--connection <string>] [--replay]";
 
 	private const string SCHEMA_OPTION = "--schema";
 	private const string PATH_OPTION = "--path";
 	private const string CONNECTION_OPTION = "--connection";
+	private const string REPLAY_OPTION = "--replay";
 	private const string OPTION_MARK = "--";
 
 	/// <summary>
@@ -70,6 +71,7 @@ internal static class DeployArgumentsParser
 			return false;
 		}
 
+		bool replay = false;
 		List<string> schemas = [];
 		Dictionary<string, string> values = new(StringComparer.Ordinal);
 		for (int i = 1; i < args.Count; i++)
@@ -94,6 +96,16 @@ internal static class DeployArgumentsParser
 					return false;
 				}
 			}
+			else if (argument == REPLAY_OPTION)
+			{
+				if (command == DeployCommand.Status)
+				{
+					error = "option '" + REPLAY_OPTION + "' belongs to plan and apply";
+					return false;
+				}
+
+				replay = true;
+			}
 			else if (argument.StartsWith('-'))
 			{
 				// Only the name of the option, without a value that is joined to it.
@@ -112,6 +124,7 @@ internal static class DeployArgumentsParser
 		{
 			Command = command.Value,
 			Schemas = schemas,
+			Replay = replay,
 			ScriptFolder = values.GetValueOrDefault(PATH_OPTION),
 			ConnectionString = values.GetValueOrDefault(CONNECTION_OPTION),
 		};

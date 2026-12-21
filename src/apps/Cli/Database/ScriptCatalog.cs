@@ -196,10 +196,11 @@ internal sealed partial class ScriptCatalog
 	/// </summary>
 	/// <param name="installed">The installed version of each schema; a schema that is absent is at 0.</param>
 	/// <param name="schemas">The selected schemas; empty selects every schema.</param>
+	/// <param name="replay">Whether the old scripts of a schema that can no longer be added in order may run.</param>
 	/// <returns>The plan.</returns>
 	/// <exception cref="ArgumentException">A selected schema has no script.</exception>
-	internal DeploymentPlan Plan(IReadOnlyDictionary<string, int> installed, IReadOnlyCollection<string> schemas) =>
-		DeploymentPlanner.Plan(this, installed, schemas);
+	internal DeploymentPlan Plan(IReadOnlyDictionary<string, int> installed, IReadOnlyCollection<string> schemas, bool replay = false) =>
+		DeploymentPlanner.Plan(this, installed, schemas, replay);
 
 	private static SortedDictionary<string, (string[] Requires, string[] Breaks)> ReadEntries(IScriptSource source)
 	{

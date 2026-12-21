@@ -31,6 +31,12 @@ internal sealed record DeployArguments
 	/// </summary>
 	internal string? ConnectionString { get; init; }
 
+	/// <summary>
+	/// Gets a value indicating whether <c>--replay</c> is given.
+	/// </summary>
+	/// <value><see langword="true"/> when the old scripts of a schema past a break may run.</value>
+	internal bool Replay { get; init; }
+
 	// The record would print the connection string.
 	/// <inheritdoc />
 	public override string ToString() => Command.ToString();

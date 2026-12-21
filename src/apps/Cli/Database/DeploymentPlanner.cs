@@ -20,8 +20,13 @@ namespace GoldBull.Apps.Cli.Database;
 /// first one that does not wait runs, in ordinal order of the names, and the first ready one when all of them wait.
 /// </para>
 /// <para>
-/// A schema that is not installed cannot be added once the database has a script that breaks it. With an empty selection the
-/// plan leaves such a schema out and says so; it is refused when it is selected or when a planned script requires it.
+/// A schema that is not installed cannot be added once the database has a script that breaks it, unless a full-install script
+/// covers the break. With an empty selection the plan leaves such a schema out and says so; it is refused when it is selected
+/// or when a planned script requires it.
+/// </para>
+/// <para>
+/// A replay lifts that for the schemas the plan reaches. The pending scripts of each up to the repair of the last applied
+/// break form one group with whatever they still need, and these groups come first.
 /// </para>
 /// </remarks>
 internal static class DeploymentPlanner
@@ -32,19 +37,20 @@ internal static class DeploymentPlanner
 	/// <param name="catalog">The scripts and their declarations.</param>
 	/// <param name="installed">The installed version of each schema; a schema that is absent is at 0.</param>
 	/// <param name="schemas">The selected schemas; empty selects every schema.</param>
+	/// <param name="replay">Whether the old scripts of a schema that can no longer be added in order may run.</param>
 	/// <returns>
 	/// The ordered groups with their notices and forced repairs, or a refusal when a planned script had to run before a
 	/// breaking script that the database already has.
 	/// </returns>
 	/// <exception cref="ArgumentException">A selected schema has no script.</exception>
 	/// <exception cref="InvalidDataException">The requirements of the pending scripts form a cycle.</exception>
-	internal static DeploymentPlan Plan(ScriptCatalog catalog, IReadOnlyDictionary<string, int> installed, IReadOnlyCollection<string> schemas)
+	internal static DeploymentPlan Plan(ScriptCatalog catalog, IReadOnlyDictionary<string, int> installed, IReadOnlyCollection<string> schemas, bool replay = false)
 	{
 		// Throws for an unknown schema.
 		catalog.RequiredSchemas(schemas);
 
 		Selection selection = new(catalog, installed);
-		SortedDictionary<string, string> closed = schemas.Count == 0 ? selection.ClosedSchemas() : [];
+		SortedDictionary<string, string> closed = schemas.Count == 0 && !replay ? selection.ClosedSchemas() : [];
 		foreach (ScriptDeclaration declaration in selection.Scripts)
 		{
 			string schema = declaration.Script.Schema;
@@ -56,8 +62,13 @@ internal static class DeploymentPlanner
 
 		HashSet<string> selected = selection.Taken();
 		selection.TakeRepairs();
+		if (replay)
+		{
+			selection.TakeReplays();
+		}
 
-		if (selection.Refusal() is { } refusal)
+		// A replay takes every script that would be too late into its group.
+		if (!replay && selection.Refusal() is { } refusal)
 		{
 			return new DeploymentPlan([], refusal);
 		}
@@ -71,9 +82,11 @@ internal static class DeploymentPlanner
 					.Where(schema => installed.GetValueOrDefault(schema) > catalog.LastNumber(schema))
 					.Select(schema => NewerSchemaNotice(schema, installed[schema], catalog.LastNumber(schema))),
 				.. closed.Select(static item =>
-					$"the schema '{item.Key}' is left out: the database already has {item.Value}, which breaks it, so the schema cannot be added."),
+					$"the schema '{item.Key}' is left out: the database already has {item.Value}, which breaks it, so the schema cannot be added. "
+						+ "--replay tries to run its old scripts now."),
 			],
 			Forced = schemas.Count == 0 ? FrozenSet<string>.Empty : selection.ForcedRepairs(selected, schemas),
+			Replayed = selection.Replayed(),
 		};
 	}
 
@@ -94,6 +107,9 @@ internal static class DeploymentPlanner
 		private readonly SortedSet<string> _taken = new(StringComparer.Ordinal);
 
 		private readonly HashSet<string> _run = new(StringComparer.Ordinal);
+
+		// The schemas that are replayed, each with the number of the repair that the replay goes up to.
+		private readonly SortedDictionary<string, int> _replay = new(StringComparer.Ordinal);
 
 		private readonly ScriptCatalog _catalog;
 
@@ -203,6 +219,39 @@ internal static class DeploymentPlanner
 			while (_taken.Count > count);
 		}
 
+		// A schema whose repair of an applied break is further away than its next script cannot be brought up in order. Each
+		// such schema that the plan reaches is taken up to that repair, which can reach further schemas and repairs.
+		internal void TakeReplays()
+		{
+			List<(string Schema, int Number)> behind =
+			[
+				.. AppliedBreaks()
+					.Select(static item => item.Repair.Script)
+					.Where(repair => repair.Number > Version(repair.Schema) + 1)
+					.GroupBy(static repair => repair.Schema, StringComparer.Ordinal)
+					.Select(static schema => (schema.Key, schema.Max(static repair => repair.Number))),
+			];
+
+			int count;
+			do
+			{
+				count = _taken.Count;
+				foreach ((string schema, int number) in behind)
+				{
+					if (_taken.Any(id => _scripts[id].Script.Schema == schema))
+					{
+						_replay[schema] = number;
+						Take(DatabaseScript.IdOf(schema, number));
+					}
+				}
+
+				TakeRepairs();
+			}
+			while (_taken.Count > count);
+		}
+
+		internal FrozenSet<string> Replayed() => _replay.Keys.SelectMany(ReplayOf).ToFrozenSet(StringComparer.Ordinal);
+
 		// A planned script below the repair of an applied breaking script would have had to run before that script.
 		internal string? Refusal()
 		{
@@ -214,7 +263,8 @@ internal static class DeploymentPlanner
 				if (late is not null)
 				{
 					return $"{late} had to run before {breaker.Script.Id}, which the database already has: {breaker.Script.Id} breaks the schema "
-						+ $"'{schema}', which {repair.Script.Id} repairs. The schema '{schema}' cannot be added to or brought up on this database.";
+						+ $"'{schema}', which {repair.Script.Id} repairs. The schema '{schema}' cannot be added to or brought up on this database "
+						+ "in order. A full-install script covers that, and --replay tries to run its old scripts now.";
 				}
 			}
 
@@ -225,32 +275,58 @@ internal static class DeploymentPlanner
 		{
 			List<IReadOnlyList<DatabaseScript>> groups = [];
 			SortedSet<string> remaining = new(_taken, StringComparer.Ordinal);
+
+			// The replays run first, so that one which the server rejects leaves the database as it was.
+			foreach (string schema in _replay.Keys)
+			{
+				HashSet<string> replayed = new(ReplayOf(schema).Where(remaining.Contains), StringComparer.Ordinal);
+				if (replayed.Count > 0)
+				{
+					List<DatabaseScript> replay = [];
+					Complete(replay, replayed, remaining);
+					groups.Add(replay);
+				}
+			}
+
 			while (remaining.Count > 0)
 			{
 				string first = Next(remaining);
 				List<DatabaseScript> group = [Run(first, remaining)];
 
-				// The repairs of a breaking script, and what they still require, run in the same group.
-				HashSet<string> owed = new(Repairs(first).Select(static repair => repair.Script.Id).Where(remaining.Contains), StringComparer.Ordinal);
-				while (owed.Count > 0)
-				{
-					SortedSet<string> needed = new(StringComparer.Ordinal);
-					foreach (string id in owed)
-					{
-						Collect(id, needed);
-					}
-
-					string next = Next(needed);
-					group.Add(Run(next, remaining));
-					owed.Remove(next);
-					owed.UnionWith(Repairs(next).Select(static repair => repair.Script.Id).Where(remaining.Contains));
-				}
-
+				// The repairs of a breaking script run in the same group.
+				Complete(group, new(Repairs(first).Select(static repair => repair.Script.Id).Where(remaining.Contains), StringComparer.Ordinal), remaining);
 				groups.Add(group);
 			}
 
 			return groups;
 		}
+
+		// Adds the owed scripts and what they still wait for to a group. A script that joins brings the repairs of what it
+		// breaks, and the rest of the replay of its schema.
+		private void Complete(List<DatabaseScript> group, HashSet<string> owed, SortedSet<string> remaining)
+		{
+			while (owed.Count > 0)
+			{
+				SortedSet<string> needed = new(StringComparer.Ordinal);
+				foreach (string id in owed)
+				{
+					Collect(id, needed);
+				}
+
+				string next = Next(needed);
+				DatabaseScript script = Run(next, remaining);
+				group.Add(script);
+				owed.Remove(next);
+				owed.UnionWith(Repairs(next).Select(static repair => repair.Script.Id).Where(remaining.Contains));
+				if (_replay.ContainsKey(script.Schema))
+				{
+					owed.UnionWith(ReplayOf(script.Schema).Where(remaining.Contains));
+				}
+			}
+		}
+
+		private IEnumerable<string> ReplayOf(string schema) =>
+			_taken.Where(id => _scripts[id].Script.Schema == schema && _scripts[id].Script.Number <= _replay[schema]);
 
 		private DatabaseScript Run(string id, SortedSet<string> remaining)
 		{

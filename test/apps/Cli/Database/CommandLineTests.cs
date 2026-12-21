@@ -26,7 +26,7 @@ public sealed class CommandLineTests
 
 		Assert.Equal(0, run.ExitCode);
 		Assert.Empty(run.Error);
-		foreach (string expected in new[] { "status", "plan", "apply", "--schema", "--path", "--connection", ToolProcess.CONNECTION_VARIABLE, "process list" })
+		foreach (string expected in new[] { "status", "plan", "apply", "--schema", "--path", "--connection", "--replay", "(replay)", ToolProcess.CONNECTION_VARIABLE, "process list" })
 		{
 			Assert.Contains(expected, run.Output, StringComparison.Ordinal);
 		}
@@ -36,6 +36,7 @@ public sealed class CommandLineTests
 	[InlineData("", "missing command")]
 	[InlineData("deploy", "unknown command")]
 	[InlineData("status --verbose", "unknown option '--verbose'")]
+	[InlineData("status --replay", "'--replay' belongs to plan and apply")]
 	[InlineData("status extra", "surplus argument")]
 	[InlineData("status --schema", "'--schema' needs a value")]
 	[InlineData("status --path --connection x", "'--path' needs a value")]

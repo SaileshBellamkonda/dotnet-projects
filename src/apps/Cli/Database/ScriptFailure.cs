@@ -38,4 +38,10 @@ internal sealed record ScriptFailure(DatabaseScript Script, string SqlState, str
 	/// cancellation; otherwise <see langword="null"/>. Its message can hold parts of the connection string.
 	/// </summary>
 	internal Exception? Interruption { get; init; }
+
+	/// <summary>
+	/// Gets the schemas whose old scripts the failed transaction replayed.
+	/// </summary>
+	/// <value>Empty when the transaction was no replay.</value>
+	internal IReadOnlyList<string> ReplayedSchemas { get; init; } = [];
 }
