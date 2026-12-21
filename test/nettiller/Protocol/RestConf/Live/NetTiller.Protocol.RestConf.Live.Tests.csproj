@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.RestConf.Live.Tests
+	Smoke tests of the RESTCONF client against a real server or device in a container, through the public API of the package: a Clixon example server that Testcontainers starts, and an Arista cEOS
+	node that containerlab deploys. No image is ever pulled: a target whose image is absent is a skip with instructions. CI runs only what needs no container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- GBNP0003: the rows hold an endpoint lease and read the transcript of typed messages, which are still experimental. -->
+		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the configuration, injection and logging libraries a host registers the client with. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\foundation\ContainerLab\ContainerLab.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Protocol\RestConf\NetTiller.Protocol.RestConf.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<!-- The Docker engine probe and the machine-wide lock of the lab deploys. -->
+		<ProjectReference Include="..\..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

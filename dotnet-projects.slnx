@@ -298,6 +298,7 @@
     <Project Path="test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj" />
     <Project Path="test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj" />
     <Project Path="test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj" />
+    <Project Path="test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Samples/">
     <Project Path="test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj" />

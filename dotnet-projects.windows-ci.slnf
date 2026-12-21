@@ -189,6 +189,7 @@
       "test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj",
       "test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj",
       "test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj",
+      "test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj",
       "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
       "test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj",
       "test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj",
