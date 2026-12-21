@@ -28,6 +28,16 @@ internal sealed partial class ScriptCatalog
 	/// </summary>
 	internal const string SCHEMA_FILE = "schemas.json";
 
+	/// <summary>
+	/// The number of scripts that a source may hold.
+	/// </summary>
+	internal const int MAXIMUM_SCRIPTS = 1000;
+
+	/// <summary>
+	/// The length of the longest schema file that is read, which leaves a kilobyte for each script.
+	/// </summary>
+	internal const int MAXIMUM_SCHEMA_FILE_LENGTH = 1024 * 1024;
+
 	private const string REQUIRES = "requires";
 	private const string BREAKS = "breaks";
 
@@ -77,6 +87,11 @@ internal sealed partial class ScriptCatalog
 	internal static ScriptCatalog Load(IScriptSource source)
 	{
 		IReadOnlyList<string> paths = source.ListScripts();
+		if (paths.Count > MAXIMUM_SCRIPTS)
+		{
+			throw TooManyScripts();
+		}
+
 		SortedDictionary<string, (string[] Requires, string[] Breaks)> entries = ReadEntries(source);
 		Dictionary<string, DatabaseScript> files = ReadScriptNames(paths);
 
@@ -171,6 +186,11 @@ internal sealed partial class ScriptCatalog
 		string text = source.ReadSchemaFile() ?? throw new InvalidDataException($"There is no {SCHEMA_FILE} beside the schema folders.");
 		SortedDictionary<string, (string[] Requires, string[] Breaks)> entries = new(StringComparer.Ordinal);
 
+		if (text.Length > MAXIMUM_SCHEMA_FILE_LENGTH)
+		{
+			throw SchemaFileTooLarge();
+		}
+
 		try
 		{
 			using JsonDocument document = JsonDocument.Parse(text);
@@ -188,6 +208,11 @@ internal sealed partial class ScriptCatalog
 						$"{SCHEMA_FILE} has the entry '{entry.Name}': name a script schema/nnnnn, the schema in lower case letters, digits and '_'.");
 				}
 
+				if (entries.Count == MAXIMUM_SCRIPTS)
+				{
+					throw TooManyScripts();
+				}
+
 				if (!entries.TryAdd(entry.Name, ReadEntry(entry)))
 				{
 					throw new InvalidDataException($"{SCHEMA_FILE} lists '{entry.Name}' twice.");
@@ -199,8 +224,18 @@ internal sealed partial class ScriptCatalog
 			throw new InvalidDataException($"{SCHEMA_FILE} is not valid JSON: {exception.Message}", exception);
 		}
 
-		return entries;
+		return entries.Count > 0 ? entries : throw new InvalidDataException($"{SCHEMA_FILE} lists no script.");
 	}
+
+	/// <summary>
+	/// Forms the error of a schema file above <see cref="MAXIMUM_SCHEMA_FILE_LENGTH"/>.
+	/// </summary>
+	/// <returns>The exception.</returns>
+	internal static InvalidDataException SchemaFileTooLarge() =>
+		new(string.Create(CultureInfo.InvariantCulture, $"{SCHEMA_FILE} is larger than {MAXIMUM_SCHEMA_FILE_LENGTH} bytes."));
+
+	private static InvalidDataException TooManyScripts() =>
+		new(string.Create(CultureInfo.InvariantCulture, $"There are more than {MAXIMUM_SCRIPTS} scripts."));
 
 	private static (string[] Requires, string[] Breaks) ReadEntry(JsonProperty entry)
 	{

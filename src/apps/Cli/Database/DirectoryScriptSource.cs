@@ -16,7 +16,14 @@ internal sealed class DirectoryScriptSource(string root) : IScriptSource
 	{
 		string path = Path.Combine(root, ScriptCatalog.SCHEMA_FILE);
 
-		return File.Exists(path) ? File.ReadAllText(path) : null;
+		FileInfo file = new(path);
+		if (!file.Exists)
+		{
+			return null;
+		}
+
+		// Checked before the file is read into memory.
+		return file.Length > ScriptCatalog.MAXIMUM_SCHEMA_FILE_LENGTH ? throw ScriptCatalog.SchemaFileTooLarge() : File.ReadAllText(path);
 	}
 
 	/// <inheritdoc />
@@ -27,10 +34,12 @@ internal sealed class DirectoryScriptSource(string root) : IScriptSource
 	/// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
 	public IReadOnlyList<string> ListScripts() =>
 	[
+		// One more than the catalog accepts is enough for it to refuse the folder.
 		.. Directory.EnumerateDirectories(root)
 			.SelectMany(static folder => Directory.EnumerateFiles(folder))
 			.Where(static file => file.EndsWith(".pgsql", StringComparison.OrdinalIgnoreCase))
-			.Select(static file => $"{Path.GetFileName(Path.GetDirectoryName(file))}/{Path.GetFileName(file)}"),
+			.Select(static file => $"{Path.GetFileName(Path.GetDirectoryName(file))}/{Path.GetFileName(file)}")
+			.Take(ScriptCatalog.MAXIMUM_SCRIPTS + 1),
 	];
 
 	/// <inheritdoc />

@@ -92,6 +92,65 @@ public sealed class ScriptCatalogTests
 	}
 
 	[Fact]
+	public void Load_NoScript_Fails() => AssertInvalid(new ScriptList("{}"), "no script");
+
+	// The limits are checked before the file is parsed or anything is planned.
+	[Fact]
+	public void Load_SchemaFileAboveTheSizeLimit_Fails() =>
+		AssertInvalid(new ScriptList(new string(' ', ScriptCatalog.MAXIMUM_SCHEMA_FILE_LENGTH + 1), "a/00001-a.pgsql"), "larger than");
+
+	[Fact]
+	public void ReadSchemaFile_FileAboveTheSizeLimit_Fails()
+	{
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("goldbull-db-tests-");
+		try
+		{
+			using (FileStream file = File.Create(Path.Combine(folder.FullName, "schemas.json")))
+			{
+				file.SetLength(ScriptCatalog.MAXIMUM_SCHEMA_FILE_LENGTH + 1L);
+			}
+
+			Assert.Throws<InvalidDataException>(() => new DirectoryScriptSource(folder.FullName).ReadSchemaFile());
+		}
+		finally
+		{
+			folder.Delete(recursive: true);
+		}
+	}
+
+	[Fact]
+	public void Load_MoreScriptsThanTheLimit_Fails()
+	{
+		string[] scripts = [.. Enumerable.Range(1, ScriptCatalog.MAXIMUM_SCRIPTS + 1).Select(static number => DatabaseScript.IdOf("a", number))];
+		string schemaFile = "{" + string.Join(',', scripts.Select(static id => $"\"{id}\":{{}}")) + "}";
+
+		AssertInvalid(new ScriptList(schemaFile, [.. scripts.Select(static id => id + "-a.pgsql")]), "1000 scripts");
+	}
+
+	// The longest chains the limit allows: one schema, and one schema for each script, which is as deep as a walk can get.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Load_ChainAtTheLimit_Plans(bool schemaForEachScript)
+	{
+		string[] scripts =
+		[
+			.. Enumerable.Range(1, ScriptCatalog.MAXIMUM_SCRIPTS).Select(number => (schemaForEachScript, number) switch
+			{
+				(false, _) => string.Create(CultureInfo.InvariantCulture, $"a/{number}"),
+				(true, 1) => "s1/1",
+				_ => string.Create(CultureInfo.InvariantCulture, $"s{number}/1 < s{number - 1}/1"),
+			}),
+		];
+
+		ScriptCatalog catalog = ScriptCatalog.Load(ScriptList.Of(scripts));
+
+		string last = schemaForEachScript ? "s1000" : "a";
+		Assert.Equal(ScriptCatalog.MAXIMUM_SCRIPTS, catalog.Plan(new Dictionary<string, int>(), [last]).Groups.Count);
+		Assert.Equal(schemaForEachScript ? 1000 : 1, catalog.RequiredSchemas([last]).Count);
+	}
+
+	[Fact]
 	public void Load_NoSchemaFile_Fails() => AssertInvalid(new ScriptList(null, "a/00001-a.pgsql"), "schemas.json");
 
 	// The numbering rule is that of docs/dev/sql.md: nnnnn-slug.pgsql, numbered from 1 without a gap, one script per number.
