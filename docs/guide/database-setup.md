@@ -28,6 +28,22 @@ goldbull-db plan
 goldbull-db apply
 ```
 
+For a server on another machine, add `SSL Mode=VerifyFull`, because the Npgsql default (`Prefer`) can fall back to plain
+text and does not check the server certificate:
+
+```bash
+export GOLDBULL_DB_CONNECTION='Host=db.example.com;Database=goldbull;Username=deployer;Password=...;SSL Mode=VerifyFull'
+```
+
+`Root Certificate=<file>` names the CA certificate when the system does not already trust it.
+
+The tool sets `Command Timeout` to 0 itself, so a script or commit runs as long as it takes and Ctrl+C ends it. The
+`statement_timeout` and `lock_timeout` set for the role on the server still apply to the scripts. The connect timeout is
+`Timeout` in the connection string, 15 seconds by default.
+
+A transaction-mode connection pooler is not supported, because the lock that `apply` takes needs one session from start
+to end.
+
 | Command | What it does |
 |---|---|
 | `status` | Shows the installed and available version of each schema |
@@ -45,20 +61,21 @@ Prefer the variable to `--connection`: the arguments of a program, password incl
 users of the machine.
 
 A `--path` folder has the shape of `database/postgresql/` in the repository: `schemas.json` beside one folder for each
-schema. The script folders in the store packages have no `schemas.json`, so `--path` cannot read them.
+schema. It may hold at most 1000 scripts, and `schemas.json` must list at least one and be no larger than 1 MiB. The script folders in the store packages have no `schemas.json`, so `--path` cannot read them.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Done. For `apply`, every pending script ran or none was pending |
-| 1 | A script or the database failed, or the schema was refused |
+| 1 | A script or the database failed, the connection was lost, or the run was refused |
 | 2 | Usage error: the command line, the connection string, the schema name or the script folder |
 | 130 | Cancelled |
 
 ### The role and the grants
 
-The role in the connection string needs the same rights as a role that runs the scripts with `psql`: a superuser, or a
-role that was already granted `goldbull_owner` and may create schemas in the database and extensions
-([how to prepare it](#script-execution-order)). The tool creates no role and grants nothing to your application. After
+Connect as a role that is not a superuser, was already granted `goldbull_owner` and may create schemas in the database
+and extensions ([how to prepare it](#script-execution-order)). A superuser works too, but members of `goldbull_owner` own
+objects that the scripts use, so they can influence what a superuser run executes. The tool creates no role and grants
+nothing to your application. After
 `apply`, issue the grants of [Routine privileges](#routine-privileges), and issue them again after every later run that
 adds routines.
 
@@ -114,7 +131,52 @@ None of the built-in scripts breaks another schema today.
 A script that contains its own `COMMIT` or `ROLLBACK` ends the transaction that the tool opened. The tool stops after it
 and reports that what the script did may already be committed. Check the database before the next run.
 
-Only one `apply` works on a database at a time; a second one waits for it.
+Only one `apply` works on a database at a time. A second one writes this to standard error and waits:
+
+```text
+notice: waiting for another deployment of this database to finish
+```
+
+The lock belongs to the tool, so it does not stop a `psql` run that you start by hand.
+
+### Cancelled and interrupted runs
+
+If you cancel a run or the connection is lost, the scripts that already committed stay applied, and `apply` lists them.
+The exit code is 130 for a cancelled run and 1 for a lost connection. Before the first transaction, for example while
+waiting for another run, a cancelled run prints only `error: cancelled`. Later the error names the script and says one of
+two things:
+
+```text
+error: <script>: the run stopped (<reason>) before its transaction began, so none of it ran.
+error: <script>: the run stopped (<reason>). The outcome of its transaction is unknown; check with status. Scripts of its transaction: <scripts>
+```
+
+A server error after which the tool cannot ask what happened ends with the same "outcome is unknown" text. Run
+`goldbull-db status` to see which version each schema reached.
+
+### Version functions
+
+The tool reads versions from `<schema>.get_version()`. A missing function means version 0. It calls the function only if
+it is a plain function returning one `integer`, and its owner is one of these:
+
+- a superuser
+- the connected user
+- `goldbull_owner`, and then the function must also be `SECURITY DEFINER`
+
+Otherwise the tool does not call it, runs no script and exits with code 1:
+
+```text
+error: the function <schema>.get_version() is not trusted and was not called: <reason>. No script was run.
+```
+
+This matters for your own scripts under `--path`: create each `get_version()` as the built-in scripts do.
+
+A schema can be newer than the tool, when a later version of the tool deployed it. `status`, `plan` and `apply` then
+write a notice to standard error:
+
+```text
+notice: the schema '<schema>' is at version <installed>, above the last script <last> that this tool has; a newer version of the tool has deployed it.
+```
 
 ### A schema that can no longer be added
 
@@ -134,23 +196,24 @@ error: <script> had to run before <breaking script>, which the database already 
 
 ## Script Execution Order
 
-Each schema has a folder of numbered scripts. Run every script of a folder in number order, and the folders in this
-order:
+Each schema has a folder of numbered scripts. Run every script of a folder in number order, and `core/` first. The other
+folders need only `core/`, so they can run in any order. This is the order that `goldbull-db plan` prints:
 
 ```
 1. core/        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
 2. logging/     → Requires: core/
-3. opsrotaplus/ → Requires: core/
-4. workflow/    → Requires: core/
-5. nettiller/   → Requires: core/
+3. nettiller/   → Requires: core/
+4. opsrotaplus/ → Requires: core/
+5. workflow/    → Requires: core/
 ```
 
 A script is named `nnnnn-<slug>.pgsql`: `00001-baseline.pgsql` creates the schema, and a later change is the next number.
 Each script checks its dependencies and the version of its schema before it changes anything
 ([Schema versions](#schema-versions)).
 
-Run the scripts as a superuser, or as a role that was already granted `goldbull_owner` and may create schemas in the
-database and extensions. The core scripts create `goldbull_owner` (`NOLOGIN`) when it is missing, but `CREATEROLE` alone
+Run the scripts as a role that was already granted `goldbull_owner` and may create schemas in the database and
+extensions, or as a superuser. Prefer the first: members of `goldbull_owner` own objects that the scripts use, so they can
+influence what a superuser run executes. The core scripts create `goldbull_owner` (`NOLOGIN`) when it is missing, but `CREATEROLE` alone
 is not enough on PostgreSQL 16, because the creator of a role is not a member of it. For a runner that is not a
 superuser, an administrator therefore creates and grants the role first:
 
@@ -170,9 +233,9 @@ its repair commit together.
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
-psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a

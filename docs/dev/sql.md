@@ -260,7 +260,8 @@ a throwaway script of the version tests, shows the shape. In this order:
    least the version needed. Test existence in an `IF` of its own, before the expression that reads the object.
 2. **Order guard**, `SV001`, before the first change: `<schema>.get_version()` exists and returns the previous number or
    the script's own.
-3. **The change**, re-runnable and without `BEGIN` or `COMMIT`. A script that creates routines repeats the ownership and
+3. **The change**, re-runnable, without transaction control (`BEGIN`, `COMMIT`, `ROLLBACK`) and without statements that
+   cannot run in a transaction block, such as `CREATE INDEX CONCURRENTLY` or `VACUUM`. A script that creates routines repeats the ownership and
    `REVOKE` block: the baseline's block does not run again.
 4. **History row**, the last statement, so that a run that fails partway records nothing:
 
@@ -291,6 +292,10 @@ tool orders the scripts. The tool refuses a script without an entry and an entry
   "core/00002": { "breaks": ["logging/00002"] },
   "logging/00002": { "requires": ["core/00002"] }
   ```
+
+Because a break and its repair run in one transaction, the repair cannot use an enum value that the break added, or
+alter a table that has pending deferred trigger events. A committed script is frozen, so deploy such a pair against a
+real database before you commit it.
 
 No built-in script declares a break today.
 
