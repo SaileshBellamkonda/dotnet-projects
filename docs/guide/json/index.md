@@ -6,6 +6,9 @@ written as JSON against data. Both are immutable and thread-safe, take custom fu
 injection or a constructor, enforce limits on hostile input, and are compatible with native AOT. The package references
 only `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
+The package also has `JsonPointer`, an [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) path to one value in a document
+(section 5).
+
 ```bash
 dotnet add package GoldBull.Json
 ```
@@ -15,6 +18,7 @@ dotnet add package GoldBull.Json
 | `GoldBull.Json` | `JsonEvaluate`, the one-call JMESPath extension on `string` |
 | `GoldBull.Json.JmesPath` | `IJmesPathEngine`, `JmesPathEngine`, `JmesPathExpression`, `IJmesPathFunction`, `JmesPathArguments`, `JmesPathOptions`, `JmesPathException`, `JmesPathErrorType`, `AddJmesPath` |
 | `GoldBull.Json.Logic` | `JsonLogic`, `IJsonLogicEngine`, `JsonLogicEngine`, `JsonLogicRule`, `JsonLogicVariable`, `IJsonLogicOperator`, `JsonLogicArguments`, `JsonLogicEngineOptions`, `JsonLogicException`, `AddJsonLogic` |
+| `GoldBull.Json.Pointer` | `JsonPointer`, `JsonPointerException` |
 
 The registration examples below use `ServiceCollection` and `GetRequiredService`, which are in `Microsoft.Extensions.DependencyInjection`.
 
@@ -270,9 +274,69 @@ Logic engine and its operators ([ITSM ticket dedup](../itsm-ticket-dedup/06-comp
 
 ## 4. Trimming and native AOT
 
-`GoldBull.Json` claims native AOT and trimming compatibility: neither engine uses reflection, `System.Linq.Expressions` or
+`GoldBull.Json` claims native AOT and trimming compatibility: neither the engines nor `JsonPointer` use reflection, `System.Linq.Expressions` or
 runtime code generation, and the built-in operators and functions are plain code. The only reflection-flavoured API is the
 generic `AddJmesPathFunction<T>()` and `AddJsonLogicOperator<T>()`, which keep the public constructors of `T`. A published
-program that runs both engines, a custom operator and a custom function with and without dependency injection is built
+program that runs both engines, `JsonPointer`, a custom operator and a custom function with and without dependency injection is built
 and compared with its expected output in CI as the
 JSON AOT smoke host (`test/foundation/JsonAotSmoke`).
+
+## 5. JSON Pointer
+
+A JSON Pointer names one value in a document, as [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) defines it.
+`JsonPointer` reads that value, and sets or removes it in a `JsonNode` document.
+
+```csharp
+using GoldBull.Json.Pointer;
+
+JsonNode document = JsonNode.Parse("""{ "users": [ { "name": "ann" } ], "a/b": 1 }""")!;
+
+JsonPointer name = JsonPointer.Parse("/users/0/name");
+string? value = name.Get(document)?.GetValue<string>();             // "ann"
+bool found = JsonPointer.Parse("/users/1").TryGet(document, out _); // false
+
+name.TrySet(document, "bob");                                       // replaces the name
+JsonPointer.Parse("/users/-").TrySet(document, new JsonObject());   // appends to the array
+JsonPointer.Create(["a/b"]).TryRemove(document);                    // removes the member "a/b"
+```
+
+### 5.1 Parsing and escaping
+
+The text of a pointer is empty, which means the whole document (`JsonPointer.Root`), or a sequence of tokens that each start
+with `/`. In a token, `~1` stands for `/` and `~0` for `~`; a `~` followed by anything else is an error. `ToString` writes
+the escaped text, and `Segments` holds the unescaped tokens. `Create` builds a pointer from unescaped tokens, `Append` adds
+a member name or an array index, and `Parent` drops the last token. Two pointers with the same tokens are equal.
+
+`ParseUriFragment` and `ToUriFragment` handle the fragment form of RFC 6901 section 6, such as `#/a%20b`, with UTF-8
+percent-encoding. A character that was left unencoded in a fragment is taken as it is.
+
+`Parse` and `ParseUriFragment` throw `JsonPointerException`; `TryParse` returns it instead. Its `Position` is the offset of
+the offending character in the pointer text. It is `null` when no single character is at fault, such as a text that is too
+long, and always `null` for a failure of `Create` or `Append`.
+
+A pointer text is at most 8,192 characters (`JsonPointer.MaxLength`), counted after escaping, and holds no unpaired
+surrogate.
+
+### 5.2 Reading
+
+`TryGet` returns `false` when the document has no value at the pointer, and `Get` throws `JsonPointerException`. A JSON
+`null` is a value: it is found, and the node is `null`. An array token is `0` or digits without a leading zero; a sign, a
+fraction or `-` matches nothing on a read.
+
+A token names the object member whose name is the same code point by code point. This also holds for a `JsonObject` that
+was created with case-insensitive names: another casing does not match. Nothing is found in an object that was parsed with
+a repeated member name.
+
+### 5.3 Setting and removing
+
+`TrySet` and `TryRemove` change the document in place and never replace its root.
+
+- `TrySet` replaces an object member or array item, adds a missing member to an object, and appends to an array when the last
+  token is `-` or equals the array length. A value that already belongs to a document is copied first.
+- `TryRemove` removes an object member or an array item; later items move down.
+
+Both return `false`, and change nothing, for the root pointer, a missing or scalar parent, or a token that does not fit the
+parent. On a case-insensitive object that holds the name in another casing, `TrySet` returns `false`, because the object
+cannot hold both names.
+
+`TrySet` does not insert between array items, so it is not the `add` operation of JSON Patch.
