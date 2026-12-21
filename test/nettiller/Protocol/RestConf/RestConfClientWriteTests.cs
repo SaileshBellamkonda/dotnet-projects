@@ -181,6 +181,7 @@ public sealed class RestConfClientWriteTests
 		DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(() => SendAsync(harness, "POST", Request("POST") with { Body = Json("eth0") }));
 
 		Assert.Equal(DeviceStateImpact.Unknown, failure.DeviceStateImpact);
+		Assert.False(failure.IsRetriable);
 	}
 
 	/// <summary>
