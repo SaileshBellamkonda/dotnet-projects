@@ -62,8 +62,8 @@ nettiller.step.config.commit       internal   NetTiller.Workflow.Steps, only whe
   `OpenEndpointAsync`, with one value for one lease.
 - `goldbull.nettiller.outcome` is on every span that ended; `error.type` only on a failed one.
 - `network.protocol.name` is bounded by the grammar of a protocol key (1 to 32 lower-case ASCII letters, digits or
-  hyphens, starting with a letter). A protocol package declares its own value (the SSH and Telnet packages use `ssh` and
-  `telnet`), and a descriptor that declares none reads `other`. It is a span attribute and a log scope value, and a
+  hyphens, starting with a letter). A protocol package declares its own value (the SSH, Telnet and RESTCONF packages use `ssh`,
+  `telnet` and `restconf`), and a descriptor that declares none reads `other`. It is a span attribute and a log scope value, and a
   metric tag of the operation runner instruments only. A command-line call always reads `tcp` in `network.transport`.
 
 **Failure.** A failed span has the status `Error` whose description is the bounded `error.type` value, the attributes
@@ -259,8 +259,9 @@ host, device name or user is part of a name or of the header.
 
 #### Schema 2: sessions of typed messages
 
-The kind `rpc` and the two fields below are experimental (`GBNP0003`): no protocol package ships yet, and the format may
-change in a minor release. Command-line sessions are still written in schema 1, unchanged.
+The kind `rpc` and the two fields below are experimental (`GBNP0003`), and the format may change in a minor release. RESTCONF is the
+protocol package that writes it ([section 19.11](19-restconf.md#1911-transcripts-redaction-and-replay)): one `/2` transcript of the kind `rpc` per lease,
+operations named `restconf.get`, `restconf.put` and so on, and one correlation per request and answer. Command-line sessions are still written in schema 1, unchanged.
 
 | Field of an event | `TranscriptEntry` member | Form |
 |---|---|---|
@@ -300,6 +301,9 @@ await runner.RunAsync(request, spec, (scope, token) =>
   withholds the message.
 - **Errors.** `RecordError` writes the failure kind of one correlation, and a failure of the work writes its masked
   description.
+- **A protocol that redacts.** RESTCONF sets `PayloadRedaction`, so a transcript holds its requests and answers with the
+  secrets masked, and `[payload withheld: N bytes]` for a body that cannot be redacted; a request that fails is recorded as an
+  error of its correlation, and a dry run records nothing.
 - **Bounds and failure.** A message is cut at 1,048,576 characters. A transcript that cannot be opened or written fails
   the call, and its lease is not reused.
 

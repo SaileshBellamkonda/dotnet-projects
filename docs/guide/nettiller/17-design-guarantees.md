@@ -231,6 +231,22 @@ extractor runs ([TextExtract line matching](../textextract/04-regular-expression
 **Enforced by** `PatternCacheTests` for the read engine and, for templates, by the screening in the TextExtract engine
 described in the section linked above.
 
+#### A typed operation is governed like a command
+
+A call over an endpoint protocol (RESTCONF is the one that ships) is a typed operation of the device operation runner, and it
+passes the same governance as a command-line call: the operation filters, the command policy, the approval hooks, the session
+write gate, the connection guards and the audit sink. A write states its intent text before anything is sent (for RESTCONF
+`restconf <verb> <target>`, with the values of secret list keys masked), the gate is asked once with every intent of the call, and
+a refusal means that nothing was sent. A protocol that keeps no connection state, such as RESTCONF, has its guards asked
+again for every operation. The secrets of the call are masked in what the audit, the logs and the transcripts keep, and a
+protocol that cannot redact its payloads does not record them ([Redaction fails closed](#redaction-fails-closed) has the
+same rule for configuration text).
+
+**Enforced by** `RestConfEndpointContractTests` in `NetTiller.Protocol.RestConf.Tests`, which runs the endpoint contract suite
+of `NetTiller.Testing` ([section 13.17](13-testing-your-app.md#1317-the-endpoint-contract-suite)) on the real client and pins the scenarios
+that do not apply (`RestConfHarnessCapabilityTests`), and by the scenarios of the core against its own runner
+(`RunnerEndpointContractTests`). [Section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see) lists what each operation shows to each feature.
+
 #### Detection changes no configuration
 
 Device type detection sends only the read-only commands of the platform signatures (typically `show version`), after
@@ -248,8 +264,8 @@ These are limits of the design, not defects. Each links to the section that desc
 areas that have been checked against real devices are listed in [section 15.1](15-known-limitations.md#151-what-is-not-verified), and the
 limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features).
 
-- **One wire family.** NetTiller drives the interactive command line over SSH and Telnet. It has no NETCONF, RESTCONF,
-  SNMP or gNMI client. The SSH package opens exec and direct-TCP channels only: NETCONF over SSH needs a service
+- **Two wire families.** NetTiller drives the interactive command line over SSH and Telnet, and the RESTCONF client
+  reaches a device over HTTPS ([chapter 19](19-restconf.md)). It has no NETCONF, SNMP or gNMI client. The SSH package opens exec and direct-TCP channels only: NETCONF over SSH needs a service
   channel, which the SSH library offers no raw byte stream for, so it waits for a protocol-neutral channel contract in a
   later release ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
 - **One SSH carrier, one thread per shell session.** `NetTiller.Protocol.Ssh` has a single carrier on SSH.NET: no
@@ -343,8 +359,9 @@ Test-framework integration is out of scope.
   retrieval and notifications, a framed codec, vendor profiles and a lease capability. Intended home:
   `NetTiller.Protocol.NetConf`. The lease capability seam exists; NETCONF over SSH needs a service channel that the SSH package
   does not open yet, so the first NETCONF support is over TLS.
-- **SNMP, RESTCONF and gNMI/gNOI.** One package each, as lease capabilities and as additional state sources, under
-  `src/nettiller/Protocol/`. The capability seam and the state-source seam exist.
+- **SNMP and gNMI/gNOI.** One package each, as lease capabilities and as additional state sources, under
+  `src/nettiller/Protocol/`. RESTCONF is not among them: it ships as an endpoint protocol, not as a lease capability or a
+  state source ([chapter 19](19-restconf.md)). The capability seam and the state-source seam exist.
 - **More SSH carriers.** A public seam for a second SSH implementation (a system `ssh` process, optionally a dev-tunnel
   carrier) in `NetTiller.Protocol.Ssh` and sibling packages. Today a different stack replaces the whole `ssh` transport.
 

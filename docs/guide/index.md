@@ -14,7 +14,7 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 |---|---|
 | [Workflow](workflow/index.md) | A first-party workflow engine with durable steps and entities, a PostgreSQL store, a REST API with .NET clients, ready-made step libraries and Blazor screens. |
 | [DTFx](dtfx/index.md) | The Durable Task Framework stack beside the workflow engine: a core library and generic activities. |
-| [NetTiller](nettiller/index.md) | Network-device automation over SSH or Telnet: sessions, vendor drivers, structured output, configuration push, workflow steps and workflows. |
+| [NetTiller](nettiller/index.md) | Network-device automation over SSH, Telnet or RESTCONF: sessions, vendor drivers, structured output, configuration push, workflow steps and workflows. |
 | [NetTiller on Durable Task](nettiller/durable-task/activities.md) | The same device client as Durable Task activities and orchestrations. |
 
 ### Libraries

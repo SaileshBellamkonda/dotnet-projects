@@ -156,8 +156,9 @@ name with an `_ssh` or `_telnet` suffix is an unsupported device type in every l
 
 A **protocol key** is the `Key` of the `TransportDescriptor` of a protocol: a string of 1 to 32 lower-case ASCII
 letters, digits or hyphens that starts with a letter (no underscore; the refusal never quotes the value). The first-party
-protocol packages publish theirs as constants, `SshOptions.PROTOCOL_KEY` (`ssh`) and `TelnetOptions.PROTOCOL_KEY`
-(`telnet`). The protocol of a call comes from its credential domain, which registered a descriptor when it selected the
+protocol packages publish theirs as constants, `SshOptions.PROTOCOL_KEY` (`ssh`), `TelnetOptions.PROTOCOL_KEY`
+(`telnet`) and `RestConfOptions.PROTOCOL_KEY` (`restconf`, an endpoint protocol that is offered beside the session protocol of the domain;
+a call over it needs a device type, which is `endpoint_only` for a device with no shell, [chapter 19](19-restconf.md#192-registration-and-options)). The protocol of a call comes from its credential domain, which registered a descriptor when it selected the
 protocol.
 
 A platform accepts a protocol by the way the protocol logs in, not by its name. The descriptor states its

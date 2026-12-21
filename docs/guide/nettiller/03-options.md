@@ -203,7 +203,7 @@ range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hour
 
 ### Payload redaction
 
-`PayloadRedactionOptions` is experimental (`GBNP0003`), and no protocol package uses it yet. It holds the names that
+`PayloadRedactionOptions` is experimental (`GBNP0003`), and RESTCONF is the protocol package that uses it. It holds the names that
 `NameBasedPayloadRedactor` masks in the XML and JSON payloads of typed operations. A domain added with
 `AddNetTiller("NetTiller")` reads it from the `PayloadRedaction` subsection of its section, for example
 `NetTiller:PayloadRedaction:RedactedNames:0`. `AddNetTiller` registers a redactor with these options for each domain,

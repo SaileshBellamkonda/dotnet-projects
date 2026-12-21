@@ -13,7 +13,8 @@ and can turn that output into structured records. A platform is described by dat
 smallest `DeviceDriver` subclass; the engine in `NetTiller.Core` contains no wire code, so a wire protocol, a parser, a
 credential source, a state source or a governance rule is a feature that the application selects by calling a verb of its package. Everything is
 exposed through one facade, `INetTillerClient`, that any dependency-injection container can provide. The workflow layer
-is a thin wrapper over that same facade.
+is a thin wrapper over that same facade. A device that has no shell is reached over HTTPS with the RESTCONF client of
+[chapter 19](19-restconf.md), which is not part of that facade.
 
 The packages are published to nuget.org and GitHub Packages; [Getting started](../getting-started.md) shows how to install
 them and which ones each use needs.
