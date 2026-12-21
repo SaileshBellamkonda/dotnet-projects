@@ -49,7 +49,7 @@ answer was validated (Design).
 | KEY-14 | MUST | Ignore unknown headers. `x-` tags are private. | RFC 4716 sections 3.3 and 3.3.3 |
 | KEY-15 | SHOULD | Preserve unknown headers when rewriting a file. | RFC 4716 section 3.3 |
 | KEY-16 | MUST | A `Comment` value works with or without surrounding quotes; matching quotes are removed. | RFC 4716 section 3.3.2 |
-| KEY-17 | MUST | The body is base64 of the public key blob (`string` format name, then key data). | RFC 4716 section 3.4 |
+| KEY-17 | MUST | The body is base64 of the public key blob (`string` format name, then key data). | RFC 4716 section 3.4; certificate bodies: EXP-G33 of the experimental requirements |
 
 The fingerprint of RFC 4716 section 4 is the MD5 of the key blob, written as 16 colon-separated hex octets. It is
 for comparison with old tools only.
@@ -215,7 +215,7 @@ A signer signs with a key it holds: an agent, a certificate store, a PKCS#11 mod
 | KEY-77 | Design | The PKCS#11 PIN comes from a caller callback, is never logged and is cleared after use. | GoldBull design |
 | KEY-78 | Design | A missing key, a wrong PIN, a module that cannot be loaded and a removed token each fail with their own error, which names the thumbprint, label or module path concerned; a wrong PIN is not tried again unasked. | GoldBull design |
 | KEY-79 | Design | Calls on one token session are serialized. | GoldBull design |
-| KEY-80 | MUST | A PKCS#11 ECDSA signature, r followed by s, is converted to the two mpint values of the SSH form, each without unneeded leading bytes. | RFC 5656 section 3.1.2; RFC 4251 section 5; OASIS PKCS#11 Mechanisms |
+| KEY-80 | MUST | A PKCS#11 ECDSA signature, r followed by s, is converted to the two mpint values of the SSH form, each without unneeded leading bytes. | RFC 5656 section 3.1.2; RFC 4251 section 5; OASIS PKCS#11 Mechanisms v3.0 section 2.3.1 |
 
 ## Spec gaps
 

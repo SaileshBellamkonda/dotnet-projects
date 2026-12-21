@@ -122,7 +122,7 @@ configured by environment variable.
 
 ## TC-SIGNER-017 ECDSA conversion
 
-- Clause: KEY-80 (RFC 5656 section 3.1.2, RFC 4251 section 5, OASIS PKCS#11 Mechanisms)
+- Clause: KEY-80 (RFC 5656 section 3.1.2, RFC 4251 section 5, OASIS PKCS#11 Mechanisms v3.0 section 2.3.1)
 - Preconditions: A module double that returns `r` followed by `s`, one of them with its top bit set and one with
   leading zero bytes.
 - Input: Sign with nistp256, nistp384 and nistp521.
@@ -130,7 +130,8 @@ configured by environment variable.
 
 ## TC-SIGNER-018 Returned signature is malformed
 
-- Clause: KEY-80 (RFC 5656 section 3.1.2, RFC 4251 section 5, OASIS PKCS#11 Mechanisms); GoldBull design
+- Clause: KEY-80 (RFC 5656 section 3.1.2, RFC 4251 section 5, OASIS PKCS#11 Mechanisms v3.0 section 2.3.1); GoldBull
+  design
 - Preconditions: A module double that returns an odd number of bytes for ECDSA.
 - Input: Sign.
 - Expected: The signature fails with an error and nothing is sent.

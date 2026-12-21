@@ -26,7 +26,8 @@ certificate.
 ## TC-CERT-003 Vendor names
 
 - Clause: the names paragraph after the certificate requirements; GoldBull design
-- Preconditions: A peer that offers only `-cert-v01@openssh.com` names.
+- Preconditions: A peer that offers only vendor forms such as `ssh-rsa-cert-v01@openssh.com` and
+  `ecdsa-sha2-nistp256-cert-v01@openssh.com`.
 - Input: Authenticate with a certificate signed under the vendor name.
 - Expected: Success, and the type string inside the blob is the vendor name.
 
