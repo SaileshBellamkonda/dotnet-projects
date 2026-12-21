@@ -104,7 +104,7 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 			""", ct, routine).ConfigureAwait(true);
 
 		// One overload only, and every parameter after the hidden one has a default, so a call that stops at the hidden one still binds.
-		Assert.Matches($", (IN )?{Regex.Escape(parameter)} DEFAULT [^,]+(, (IN )?[a-z_]+ [^,]+ DEFAULT [^,]+)*$", Assert.Single(arguments));
+		Assert.Matches($", (IN )?{Regex.Escape(parameter)} DEFAULT [^,]+(, (IN |INOUT )?[a-z_]+ [^,]+ DEFAULT [^,]+)*$", Assert.Single(arguments));
 	}
 
 	[Fact]

@@ -168,8 +168,8 @@ public sealed class DeploymentPlanTests
 	[Theory]
 	[InlineData("logging", "core/1 logging/1")]
 	[InlineData("core", "core/1")]
-	[InlineData("workflow,nettiller", "core/1 nettiller/1 workflow/1")]
-	[InlineData("", "core/1 logging/1 nettiller/1 opsrotaplus/1 workflow/1")]
+	[InlineData("workflow,nettiller", "core/1 nettiller/1 workflow/1 workflow/2")]
+	[InlineData("", "core/1 logging/1 nettiller/1 opsrotaplus/1 workflow/1 workflow/2")]
 	public void Plan_BuiltInScripts_RunsCoreFirst(string selected, string expected)
 	{
 		ArgumentNullException.ThrowIfNull(selected);
