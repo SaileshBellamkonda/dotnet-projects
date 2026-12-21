@@ -29,7 +29,7 @@
 	<!--
 		Semantic versioning properties for all projects.
 		These are used to construct the NuGet package version and assembly version.
-		Update these values to increment the version for all projects in the solution.
+		main declares the major version only; a release/X.Y branch sets the exact version (docs/dev/ci.md#version-numbers).
 	-->
 	<PropertyGroup>
 		<MajorVersion Condition="'$(MajorVersion)' == ''">3</MajorVersion>

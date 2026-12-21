@@ -5,29 +5,33 @@
 
 <#
 .SYNOPSIS
-	Frozen scripts: lists the published database scripts with their hashes in a manifest, and checks that none of them changed.
+	Frozen scripts: lists the database scripts with their hashes in a manifest, and checks that none of the listed ones changed.
 
 .DESCRIPTION
-	database/postgresql/frozen-scripts.json says which scripts are published and therefore frozen. The architecture test FrozenScriptRuleTests judges the scripts
-	against it once the manifest is marked frozen; this script writes the manifest. Run it as a step of a release:
+	database/postgresql/frozen-scripts.json says which scripts are frozen. The architecture test FrozenScriptRuleTests judges the scripts against it once the manifest is
+	marked frozen; this script writes the manifest. Run it:
 
-	- Before the tag of the stable release: -Freeze. It marks the manifest frozen and lists every script.
-	- Before the tag of a later release, a pre-release included: no switch. It lists the scripts that the release adds.
+	- Before every commit that adds a database script: no switch. It lists the new scripts; commit the manifest together with them.
+	- Once, before the first stable release: -Freeze. It marks the manifest frozen and lists every script.
 
 	THE HASH
 	The SHA-256, in upper-case hex, of the UTF-8 text of the script with a byte-order mark removed and CRLF turned into LF, so that it does not depend on the line ends of
 	the checkout. FrozenScriptRules of test/architecture computes the same value. The keys of the manifest are <schema>/<file> below database/postgresql, in ordinal order.
 
 	WHAT IS NEVER DONE
-	A hash that is listed is never rewritten. A listed script that changed or vanished is named and the run exits 1 without writing: a published script is fixed by a new
+	A hash that is listed is never rewritten. A listed script that changed or vanished is named and the run exits 1 without writing: a listed script is fixed by a new
 	numbered script.
 
+	AGAINST A BASE BRANCH
+	The manifest alone cannot show an edit that also rewrote or dropped its entry. With -BaselinePath, the manifest of the base branch, every entry of it must still be
+	there with the same hash. CI does this for a pull request.
+
 	EXIT CODE
-	0 when the manifest is right (or was written); 1 when a listed script changed or vanished, when no switch is given and the manifest is not frozen, or, with -Check, when
-	the manifest would change.
+	0 when the manifest is right (or was written); 1 when a listed script changed or vanished, when an entry of the baseline changed or vanished, when no switch is given
+	and the manifest is not frozen, or, with -Check, when the manifest would change.
 
 .PARAMETER Freeze
-	Mark the manifest frozen and list every script. Use it for the stable release; repeated on a frozen manifest it is the same as no switch.
+	Mark the manifest frozen and list every script. Use it for the first stable release; repeated on a frozen manifest it is the same as no switch.
 
 .PARAMETER Check
 	Write nothing; print what would change and exit 1 when anything would.
@@ -37,6 +41,9 @@
 
 .PARAMETER ScriptRoot
 	The folder with one folder of *.pgsql scripts per schema. Default: database/postgresql at the repository root.
+
+.PARAMETER BaselinePath
+	The manifest of the base branch to compare with. Default: none. A file that does not exist is an error.
 
 .PARAMETER SelfTest
 	Run the checks of the script itself against temporary script trees, and exit 0 when they all hold.
@@ -56,6 +63,7 @@ param(
 	[switch]$Check,
 	[string]$ManifestPath,
 	[string]$ScriptRoot,
+	[string]$BaselinePath,
 	[switch]$SelfTest
 );
 
@@ -138,6 +146,28 @@ function Format-Manifest {
 	return ($lines -join "`r`n") + "`r`n";
 }
 
+# The entries of the baseline manifest that the manifest dropped or gave another hash.
+function Get-BaselineProblems {
+	param(
+		[Parameter(Mandatory)]$Manifest,
+		[Parameter(Mandatory)][string]$Path
+	)
+
+	if (-not (Test-Path -LiteralPath $Path)) {
+		throw "The baseline manifest '$Path' does not exist.";
+	}
+
+	$baseline = Read-Manifest -Path $Path;
+	foreach ($script in $baseline.Scripts.Keys) {
+		if (-not $Manifest.Scripts.ContainsKey($script)) {
+			"$script is listed on the base branch and was dropped from the manifest: restore the script and its entry";
+		}
+		elseif ($Manifest.Scripts[$script] -cne $baseline.Scripts[$script]) {
+			"the hash of $script differs from the base branch: restore the script and its entry, and fix it with a new numbered script";
+		}
+	}
+}
+
 # What a run does to the manifest: the problems (a listed script changed or vanished), the scripts it adds, and the text it would write.
 function Resolve-Update {
 	param(
@@ -192,16 +222,22 @@ function Invoke-Update {
 		[Parameter(Mandatory)][string]$Manifest,
 		[Parameter(Mandatory)][string]$Root,
 		[bool]$FreezeNow,
-		[bool]$CheckOnly
+		[bool]$CheckOnly,
+		[string]$Baseline
 	)
 
 	$current = Read-Manifest -Path $Manifest;
 	$plan = Resolve-Update -Manifest $current -Hashes (Get-ScriptHashes -Root $Root) -FreezeNow $FreezeNow;
-	foreach ($problem in $plan.Problems) {
+	$problems = @($plan.Problems);
+	if ($Baseline) {
+		$problems += @(Get-BaselineProblems -Manifest $current -Path $Baseline);
+	}
+
+	foreach ($problem in $problems) {
 		Write-Host "::error title=Frozen scripts::$problem";
 	}
 
-	if ($plan.Problems.Count -gt 0) {
+	if ($problems.Count -gt 0) {
 		return 1;
 	}
 
@@ -301,6 +337,52 @@ function Invoke-SelfTest {
 		Remove-Item -LiteralPath $root -Recurse -Force;
 	}
 
+	# Against the manifest of a base branch: an edit that also rewrites or drops its entry passes the check of the tree alone.
+	$root = New-ScriptTree -Scripts @{ 'core/00001-baseline.pgsql' = $core; 'logging/00001-baseline.pgsql' = $logging };
+	$manifest = Join-Path $root 'frozen-scripts.json';
+	$base = Join-Path $root 'base.json';
+	$compare = {
+		param([string]$Baseline)
+		Invoke-Update -Manifest $manifest -Root $root -FreezeNow $false -CheckOnly $true -Baseline $Baseline 6>$null;
+	};
+	$rewrite = {
+		Remove-Item -LiteralPath $manifest -ErrorAction SilentlyContinue;
+		Invoke-Update -Manifest $manifest -Root $root -FreezeNow $true -CheckOnly $false 6>$null | Out-Null;
+	};
+
+	try {
+		& $rewrite;
+		Copy-Item -LiteralPath $manifest -Destination $base;
+		& $report 'a manifest equal to the baseline passes' ((& $compare -Baseline $base) -eq 0);
+
+		[System.IO.File]::WriteAllBytes((Join-Path $root 'core/00002-add-index.pgsql'), $utf8.GetBytes("-- two`r`n"));
+		& $rewrite;
+		& $report 'a script listed after the baseline passes' ((& $compare -Baseline $base) -eq 0);
+
+		[System.IO.File]::WriteAllBytes((Join-Path $root 'core/00001-baseline.pgsql'), $utf8.GetBytes($core.Replace('core', 'Core')));
+		& $rewrite;
+		& $report 'an edited script with a rewritten hash passes without a baseline' ((& $compare -Baseline '') -eq 0);
+		& $report 'an edited script with a rewritten hash fails against the baseline' ((& $compare -Baseline $base) -eq 1);
+
+		[System.IO.File]::WriteAllBytes((Join-Path $root 'core/00001-baseline.pgsql'), $utf8.GetBytes($core));
+		Remove-Item -LiteralPath (Join-Path $root 'logging/00001-baseline.pgsql');
+		& $rewrite;
+		& $report 'a removed script with a dropped entry fails against the baseline' ((& $compare -Baseline $base) -eq 1);
+
+		$missing = $false;
+		try {
+			& $compare -Baseline (Join-Path $root 'absent.json') | Out-Null;
+		}
+		catch {
+			$missing = $true;
+		}
+
+		& $report 'a baseline that does not exist is an error, not an empty baseline' $missing;
+	}
+	finally {
+		Remove-Item -LiteralPath $root -Recurse -Force;
+	}
+
 	return $state.Failed;
 }
 
@@ -324,4 +406,4 @@ if (-not $ManifestPath) {
 	$ManifestPath = Join-Path $ScriptRoot 'frozen-scripts.json';
 }
 
-exit (Invoke-Update -Manifest $ManifestPath -Root $ScriptRoot -FreezeNow $Freeze.IsPresent -CheckOnly $Check.IsPresent);
+exit (Invoke-Update -Manifest $ManifestPath -Root $ScriptRoot -FreezeNow $Freeze.IsPresent -CheckOnly $Check.IsPresent -Baseline $BaselinePath);

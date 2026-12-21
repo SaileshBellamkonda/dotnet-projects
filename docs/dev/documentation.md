@@ -150,9 +150,9 @@ From a contributor page, the pointer is `Moved to [page](relative/path.md#anchor
 
 ## Changelog
 
-The changelog is `CHANGELOG.md` at the repository root: one line per release, newest first, each linking to the notes
-of that release in `release-notes/<version>.md`. The published guide has no changelog page. When the files are written
-and what they cover: [Release notes and the changelog](ci.md#release-notes-and-the-changelog).
+The changelog is `CHANGELOG.md` at the repository root: one line per release that has notes, newest first, each linking
+to the notes of that release in `release-notes/<version>.md`. Both are written on the release branch. The published guide
+has no changelog page. When the files are written and what they cover: [Release notes and the changelog](ci.md#release-notes-and-the-changelog).
 
 ## Building the site
 

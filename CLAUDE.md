@@ -219,14 +219,14 @@ everything else, release notes included, relatively; never link to the repositor
 
 ## Versions & release notes
 
-- The open version is `MajorVersion`, `MinorVersion`, `PatchVersion` in `Directory.Build.props`. While `X.Y.Z` has only
-  pre-releases, only the suffix moves, even for a breaking change. A breaking change after a release needs a new major
-  version: ask the user first. A change to docs, CI or tests alone opens no new version
-  ([details](docs/dev/ci.md#version-numbers)).
-- `release-notes/<version>.md` plus one line in `CHANGELOG.md` (newest first), written once the plan is implemented and
-  build and tests pass locally, committed before tagging. A CI fix before the release is created updates the same file;
-  afterwards the notes are frozen. Leave out agent instructions (this file, `.claude/`)
-  ([details](docs/dev/ci.md#release-notes-and-the-changelog)).
+- `main` declares the major version only: never raise `MinorVersion` or `PatchVersion` there. Exact versions are set on
+  `release/X.Y` branches ([details](docs/dev/ci.md#version-numbers)). A breaking change after a release needs a new major
+  version: ask the user first.
+- Write release notes and the `CHANGELOG.md` line only when the user asks, on the release branch, from its commit history
+  ([details](docs/dev/ci.md#release-notes-and-the-changelog)). Never on `main`.
+- Create a `release/X.Y` branch only when asked. Its version, notes and changelog commits never go to `main`.
+- A commit that adds a database script also commits the manifest written by `scripts/pwsh/Update-FrozenScripts.ps1`; a
+  committed script is never edited ([details](docs/dev/sql.md#adding-a-script)).
 - The user creates the release, which publishes the packages; an agent never does.
 
 ## Commit messages

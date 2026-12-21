@@ -14,7 +14,8 @@
 
 	WHAT FAILS
 	- The tag is not such a version (build metadata after '+' is not accepted either: NuGet drops it).
-	- The major version differs from MajorVersion of Directory.Build.props of the checked-out commit, which is the commit the release tags.
+	- major.minor.patch differs from MajorVersion, MinorVersion and PatchVersion of Directory.Build.props of the checked-out commit, which is the commit the release tags.
+	A release branch release/X.Y declares the exact version; main declares the major only.
 	- The version has a suffix other than 'rc' or 'rc.<something>' and the release is not marked as a pre-release. A release candidate may be marked either way.
 	- The title of the release names a version with a suffix that is not the version of the tag. A title without such a version is not read further.
 	- The version has no suffix (a stable release) and database/postgresql/frozen-scripts.json is not marked frozen, or does not exist. A suffix, 'rc' included, is not checked.
@@ -32,7 +33,7 @@
 	Whether the release is marked as a pre-release: 'true' or 'false', as the workflow context writes it.
 
 .PARAMETER PropsPath
-	The file that declares MajorVersion. Default: Directory.Build.props at the repository root.
+	The file that declares MajorVersion, MinorVersion and PatchVersion. Default: Directory.Build.props at the repository root.
 
 .PARAMETER FrozenManifestPath
 	The manifest of the published database scripts. Default: database/postgresql/frozen-scripts.json at the repository root. A missing file counts as not frozen.
@@ -74,18 +75,22 @@ $suffix = "$identifier(?:\.$identifier)*";
 $tagPattern = "^v?(?<major>$number)\.(?<minor>$number)\.(?<patch>$number)(?:-(?<suffix>$suffix))?\z";
 $titlePattern = "(?<![0-9A-Za-z.])v?(?<version>$number\.$number\.$number-$suffix)";
 
-function Get-DeclaredMajor {
+function Get-DeclaredVersion {
 	param([Parameter(Mandatory)][string]$Path)
 
 	$document = [System.Xml.XmlDocument]::new();
 	$document.XmlResolver = $null;
 	$document.Load((Resolve-Path -LiteralPath $Path).ProviderPath);
-	$nodes = @($document.SelectNodes('/Project/PropertyGroup/MajorVersion'));
-	if ($nodes.Count -ne 1) {
-		throw "'$Path' declares MajorVersion $($nodes.Count) times; this script reads exactly one.";
+	$parts = foreach ($name in 'MajorVersion', 'MinorVersion', 'PatchVersion') {
+		$nodes = @($document.SelectNodes("/Project/PropertyGroup/$name"));
+		if ($nodes.Count -ne 1) {
+			throw "'$Path' declares $name $($nodes.Count) times; this script reads exactly one.";
+		}
+
+		$nodes[0].InnerText.Trim();
 	}
 
-	return $nodes[0].InnerText.Trim();
+	return $parts -join '.';
 }
 
 # Whether the manifest of the published database scripts is marked frozen; a missing file is not.
@@ -107,7 +112,7 @@ function Resolve-Release {
 		[Parameter(Mandatory)][AllowEmptyString()][string]$Tag,
 		[AllowEmptyString()][string]$ReleaseName,
 		[Parameter(Mandatory)][bool]$IsPrerelease,
-		[Parameter(Mandatory)][string]$DeclaredMajor,
+		[Parameter(Mandatory)][string]$DeclaredVersion,
 		[Parameter(Mandatory)][bool]$ManifestFrozen
 	)
 
@@ -127,8 +132,9 @@ function Resolve-Release {
 	$text = "$($version.major).$($version.minor).$($version.patch)" + $(if ($version.suffix) { "-$($version.suffix)" } else { '' });
 	$version['version'] = $text;
 
-	if ($version.major -cne $DeclaredMajor) {
-		$problems.Add("the major version of '$Tag' is $($version.major), and Directory.Build.props of the tagged commit declares $DeclaredMajor");
+	$numbers = "$($version.major).$($version.minor).$($version.patch)";
+	if ($numbers -cne $DeclaredVersion) {
+		$problems.Add("'$Tag' is version $numbers, and Directory.Build.props of the tagged commit declares $($DeclaredVersion): tag a commit of release/$($version.major).$($version.minor) that declares $numbers");
 	}
 
 	if ($version.suffix -and $version.suffix -notmatch '^rc(\.|\z)' -and -not $IsPrerelease) {
@@ -151,7 +157,7 @@ function Resolve-Release {
 function Invoke-SelfTest {
 	$cases = @(
 		@{ Tag = '3.0.0'; Name = ''; Pre = $false; Version = '3.0.0' }
-		@{ Tag = 'v3.1.2'; Name = 'Third line'; Pre = $false; Version = '3.1.2' }
+		@{ Tag = 'v3.1.2'; Name = 'Third line'; Pre = $false; Declared = '3.1.2'; Version = '3.1.2' }
 		@{ Tag = '3.0.0'; Name = '3.0.0'; Pre = $true; Version = '3.0.0' }
 		@{ Tag = '3.0.0-alpha.1'; Name = ''; Pre = $true; Version = '3.0.0-alpha.1' }
 		@{ Tag = 'v3.0.0-alpha.1'; Name = '3.0.0-alpha.1 - first preview'; Pre = $true; Version = '3.0.0-alpha.1' }
@@ -160,6 +166,8 @@ function Invoke-SelfTest {
 		@{ Tag = '3.0.0-alpha.1'; Name = ''; Pre = $false; Version = $null }
 		@{ Tag = '3.0.0-rc1'; Name = ''; Pre = $false; Version = $null }
 		@{ Tag = '4.0.0'; Name = ''; Pre = $false; Version = $null }
+		@{ Tag = '3.0.1'; Name = ''; Pre = $false; Version = $null }
+		@{ Tag = '3.1.0-alpha.1'; Name = ''; Pre = $true; Version = $null }
 		@{ Tag = '3.0.0'; Name = '3.0.0-beta.2'; Pre = $true; Version = $null }
 		@{ Tag = '3.0.0-alpha.2'; Name = '3.0.0-alpha.1'; Pre = $true; Version = $null }
 		@{ Tag = '3.0'; Name = ''; Pre = $false; Version = $null }
@@ -168,7 +176,7 @@ function Invoke-SelfTest {
 		@{ Tag = "3.0.0`n"; Name = ''; Pre = $false; Version = $null }
 		@{ Tag = ''; Name = ''; Pre = $false; Version = $null }
 		@{ Tag = '3.0.0'; Name = ''; Pre = $false; Frozen = $false; Version = $null }
-		@{ Tag = 'v3.1.2'; Name = ''; Pre = $false; Frozen = $false; Version = $null }
+		@{ Tag = 'v3.1.2'; Name = ''; Pre = $false; Frozen = $false; Declared = '3.1.2'; Version = $null }
 		@{ Tag = '3.0.0'; Name = ''; Pre = $false; Frozen = $true; Version = '3.0.0' }
 		@{ Tag = '3.0.0-alpha.1'; Name = ''; Pre = $true; Frozen = $false; Version = '3.0.0-alpha.1' }
 		@{ Tag = '3.0.0-rc.1'; Name = ''; Pre = $false; Frozen = $false; Version = '3.0.0-rc.1' }
@@ -177,9 +185,10 @@ function Invoke-SelfTest {
 	$failed = 0;
 	foreach ($case in $cases) {
 		$frozen = if ($case.ContainsKey('Frozen')) { $case.Frozen } else { $true };
-		$result = Resolve-Release -Tag $case.Tag -ReleaseName $case.Name -IsPrerelease $case.Pre -DeclaredMajor '3' -ManifestFrozen $frozen;
+		$declared = if ($case.ContainsKey('Declared')) { $case.Declared } else { '3.0.0' };
+		$result = Resolve-Release -Tag $case.Tag -ReleaseName $case.Name -IsPrerelease $case.Pre -DeclaredVersion $declared -ManifestFrozen $frozen;
 		$got = if ($null -ne $result.Version) { $result.Version['version'] } else { $null };
-		$label = "tag '$($case.Tag)', title '$($case.Name)', pre-release $($case.Pre), manifest frozen $frozen";
+		$label = "tag '$($case.Tag)', title '$($case.Name)', pre-release $($case.Pre), declared $declared, manifest frozen $frozen";
 		if ($got -cne $case.Version -or ($null -eq $case.Version -and $result.Problems.Count -eq 0)) {
 			Write-Host "FAIL $label : got '$got', expected '$($case.Version)'. $($result.Problems -join '; ')";
 			$failed++;
@@ -211,7 +220,7 @@ if (-not $FrozenManifestPath) {
 	$FrozenManifestPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'database/postgresql/frozen-scripts.json';
 }
 
-$result = Resolve-Release -Tag ([string]$Tag) -ReleaseName $ReleaseName -IsPrerelease ($Prerelease -eq 'true') -DeclaredMajor (Get-DeclaredMajor -Path $PropsPath) -ManifestFrozen (Get-ManifestFrozen -Path $FrozenManifestPath);
+$result = Resolve-Release -Tag ([string]$Tag) -ReleaseName $ReleaseName -IsPrerelease ($Prerelease -eq 'true') -DeclaredVersion (Get-DeclaredVersion -Path $PropsPath) -ManifestFrozen (Get-ManifestFrozen -Path $FrozenManifestPath);
 if ($result.Problems.Count -gt 0) {
 	foreach ($problem in $result.Problems) {
 		Write-Host "::error title=Release version::$problem";

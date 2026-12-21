@@ -6,8 +6,8 @@
 namespace GoldBull.Architecture;
 
 /// <summary>
-/// Guards that a published database script is never edited or removed, and that no script takes a number that a published one has.
-/// The manifest <c>database/postgresql/frozen-scripts.json</c> carries the hashes of the published scripts and the switch that arms the rule.
+/// Guards that a listed database script is never edited or removed, that every script is listed and that no two scripts of a schema share a number.
+/// The manifest <c>database/postgresql/frozen-scripts.json</c> carries the hashes of the listed scripts and the switch that arms the rule.
 /// </summary>
 /// <remarks>
 /// The rule takes the manifest text and a map of script path to text, so these tests need no repository and no git. One test reads the repository.
@@ -29,7 +29,7 @@ public class FrozenScriptRuleTests
 
 	/// <summary>
 	/// Verifies that the committed manifest and the scripts of the repository satisfy the rule: the manifest is unfrozen and empty until the stable release, and frozen
-	/// with the hashes of every published script afterwards.
+	/// with the hashes of every script afterwards.
 	/// </summary>
 	[Fact]
 	public void Repository_ShouldSatisfyTheFrozenScriptRule()
@@ -203,26 +203,47 @@ public class FrozenScriptRuleTests
 		List<string> findings = FrozenScriptRules.Evaluate(manifest, Scripts((CORE_ONE, CORE_ONE_TEXT), ("core/00003-skipped.pgsql", "-- three")));
 
 		// Assert
-		string finding = Assert.Single(findings);
-		Assert.Contains("schema core has no script 00002", finding, StringComparison.Ordinal);
+		string finding = Assert.Single(findings, static finding => finding.Contains("schema core has no script 00002", StringComparison.Ordinal));
 		Assert.Contains("without a gap", finding, StringComparison.Ordinal);
 	}
 
 	/// <summary>
-	/// Verifies that the next script in development, and the first script of a new schema, are allowed while the manifest is frozen.
+	/// Verifies that every script the frozen manifest does not list is reported, the next number of a schema and the first script of a new schema included, so that the manifest
+	/// is committed together with the script.
 	/// </summary>
 	[Fact]
-	public void NewScriptAtTheNextNumber_ShouldPass()
+	public void UnlistedScriptAtTheNextNumber_ShouldBeReported()
 	{
 		// Arrange
 		string manifest = Manifest(frozen: true, (CORE_ONE, CORE_ONE_TEXT));
-		IReadOnlyDictionary<string, string> scripts = Scripts((CORE_ONE, CORE_ONE_TEXT), (CORE_TWO, "-- two"), ("core/00003-three.pgsql", "-- three"), ("reporting/00001-baseline.pgsql", "-- reporting"));
+		IReadOnlyDictionary<string, string> scripts = Scripts((CORE_ONE, CORE_ONE_TEXT), (CORE_TWO, "-- two"), ("reporting/00001-baseline.pgsql", "-- reporting"));
 
 		// Act
 		List<string> findings = FrozenScriptRules.Evaluate(manifest, scripts);
 
 		// Assert
-		Assert.Empty(findings);
+		Assert.Equal(2, findings.Count);
+		Assert.All(findings, static finding => Assert.Contains("is not listed", finding, StringComparison.Ordinal));
+		Assert.All(findings, static finding => Assert.Contains("Update-FrozenScripts.ps1", finding, StringComparison.Ordinal));
+		Assert.Contains(CORE_TWO, findings[0], StringComparison.Ordinal);
+		Assert.Contains("reporting/00001-baseline.pgsql", findings[1], StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that two listed scripts that share a number are reported: the update command lists whatever scripts exist, so listing must not hide the clash.
+	/// </summary>
+	[Fact]
+	public void TwoListedScriptsWithTheSameNumber_ShouldBeReported()
+	{
+		// Arrange
+		string manifest = Manifest(frozen: true, (CORE_ONE, CORE_ONE_TEXT), (CORE_TWO, "-- two"), ("core/00002-other.pgsql", "-- other"));
+
+		// Act
+		List<string> findings = FrozenScriptRules.Evaluate(manifest, Scripts((CORE_ONE, CORE_ONE_TEXT), (CORE_TWO, "-- two"), ("core/00002-other.pgsql", "-- other")));
+
+		// Assert
+		string finding = Assert.Single(findings);
+		Assert.Contains("core/00002-add-index.pgsql and core/00002-other.pgsql share the number 00002", finding, StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -238,8 +259,8 @@ public class FrozenScriptRuleTests
 		List<string> findings = FrozenScriptRules.Evaluate(manifest, Scripts((CORE_ONE, CORE_ONE_TEXT), (CORE_TWO, "-- two"), ("core/00002-other.pgsql", "-- other")));
 
 		// Assert
-		string finding = Assert.Single(findings);
-		Assert.Contains("core/00002-add-index.pgsql and core/00002-other.pgsql share the number 00002", finding, StringComparison.Ordinal);
+		Assert.Equal(3, findings.Count);
+		Assert.Single(findings, static finding => finding.Contains("core/00002-add-index.pgsql and core/00002-other.pgsql share the number 00002", StringComparison.Ordinal));
 	}
 
 	/// <summary>
