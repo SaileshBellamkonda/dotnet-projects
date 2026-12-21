@@ -60,6 +60,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [Code standards](dev/code-standards.md) | Additions to the `dotnet` skills: naming, code quality, patterns, testing |
 | [SQL standards](dev/sql.md) | Additions to the `database:postgresql` skill: schemas, lock order, partitioning, adding a script |
 | [Documentation](dev/documentation.md) | How the docs are organized, linked and published |
+| [Experimental diagnostic ids](dev/experimental-ids.md) | The id of each experimental feature of the SSH libraries, and the marking rules |
 
 ### Process and CI
 
