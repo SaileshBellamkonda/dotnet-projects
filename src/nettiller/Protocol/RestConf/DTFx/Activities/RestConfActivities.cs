@@ -245,8 +245,9 @@ internal sealed class RestConfActivities : IRestConfActivities
 		}
 	}
 
-	// A lost connection, a timeout or a lost prompt after the request was sent already gets a code of its own that is never repeated and says more (the runner derives it from the type), so it is left to the runner.
-	private static bool KeepsItsAfterChangeCode(NetTillerException exception) => exception is { IsRetriable: false } and (DeviceConnectionException or DeviceReadTimeoutException or DevicePromptNotFoundException);
+	// A lost connection, a timeout or a lost prompt is left to the runner, whatever its flag: the runner of the client marks such a failure as not retriable once the write was sent, and the runner of the layer then derives the code of its own that is never repeated from
+	// the type and that flag. The same failure before anything was sent (a check of the datastore that timed out) stays retriable and keeps its ordinary code, which is safe to repeat.
+	private static bool KeepsItsAfterChangeCode(NetTillerException exception) => exception is DeviceConnectionException or DeviceReadTimeoutException or DeviceConnectTimeoutException or DevicePromptNotFoundException;
 
 	private async Task<bool> IsMissingAsync(DeviceTarget target, RestConfDeleteActivityRequestV1 request, CancellationToken cancellationToken)
 	{
