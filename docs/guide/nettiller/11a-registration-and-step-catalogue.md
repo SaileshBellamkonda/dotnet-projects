@@ -441,6 +441,61 @@ Behaviour worth knowing:
   `IOException` and `UnauthorizedAccessException` are `TransferFailed`. The file steps run under
   `NetTillerStepExecutor.FileStepTimeout`, not the plain `StepTimeout` ([section 11.5](11b-conventions-failures-and-options.md#115-nettillerstepoptions)).
 
+**The RESTCONF pack.** A host that wants typed access to the YANG data of a device over RESTCONF adds the six steps of the
+pack `RestConf` with `AddNetTillerRestConfSteps(string? serviceKey = null)` on the worker builder, from the package
+`GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps`. The step interface `IRestConfSteps`, the request and result records
+and the `RestConfStepConstants` names are in `GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions`, which a client
+that only starts workflows references alone. The verb requires `UseRestConfProtocol` on the credential domain of the same
+service key (checked when the options are validated, so the order of the calls does not matter) and needs no session
+protocol. The steps are contributed through the helpers of
+[section 18](18-satellite-authoring.md#18-satellite-authoring-guide); every step is `Version = "V1"` and takes one request
+record (`RestConf<Verb>StepRequestV1`) and returns one result record (`RestConf<Verb>StepResultV1`).
+
+| Step | Access | Changes the device | Idempotent on redelivery | Notes |
+|---|---|---|---|---|
+| `RestConf/Get` | Read | No | Yes | Reads a data resource, or the datastore when the path is empty. A resource that does not exist is a result (`Found = false`, status 404), not a failure. |
+| `RestConf/GetCapabilities` | Read | No | Yes | Capabilities, YANG modules, datastores and the YANG library version. `Truncated` is `true` when the client cut one of the lists. |
+| `RestConf/Put` | Write | Yes | Yes | Creates or replaces a data resource: the same request leaves the same state. |
+| `RestConf/Patch` | Write | Yes | Yes | The plain merge of RFC 8040; the resource has to exist. |
+| `RestConf/Post` | Write | Yes | **No** | Creates a child resource. A second delivery fails on a device that kept the child (`data-exists`). |
+| `RestConf/Delete` | Write | Yes | Yes | The second delivery finds the resource gone. With `IgnoreMissing` that is a success, with `AlreadyMissing = true` in the result. |
+
+Behaviour worth knowing:
+
+- **Requests.** The request carries a `Path` (already percent-encoded, no query, at most 2,048 characters), an
+  `Encoding` (`Json` by default, or `Xml`) and an optional `Datastore`. The writes add the `Body` (at most 262,144
+  characters, because a request is kept verbatim in the workflow history), an optional strong `IfMatch` tag and `DryRun`.
+  The request has no member for a credential: the account and the secrets come from the options of the credential domain.
+  A request that the step cannot use (no path, a blank or too long body, an undefined encoding) and a request that the
+  client refuses (a bad path, a body that is not a well-formed document, a weak tag) fail with `[NT:Unsupported]` and a
+  fixed text before anything is sent.
+- **Connection.** `Connection` is normally `null`: the steps run against the configured device. A request that names a
+  port is judged by the rule of [section 11.6](11b-conventions-failures-and-options.md#116-request-override-policy),
+  which compares it with the default port of the session protocol of the domain and not with the RESTCONF port, so in a
+  domain with no session protocol any named port counts as an override.
+- **Dry run.** A write with `DryRun` sends nothing: the result has `StatusCode = 0`, `Executed = false` and the text that
+  would be sent in `PlannedText`, with the secrets masked. The step still runs as one that changes the device.
+- **Results.** The status code, the entity tag (`ETag` in the record, `eTag` in the JSON of the history), and for a write
+  the answer body with its encoding; `RestConf/Post` also returns the `Location` of the new resource.
+- **Output size.** The body of an answer is returned whole or the step fails with `[NT:OutputLimitExceeded]`: a document
+  is never cut. The limit is `MaxOutputLength` of the step options, 65,536 characters unless the host raises it
+  ([section 11.5](11b-conventions-failures-and-options.md#115-nettillerstepoptions)), so a read of a larger subtree fails
+  by design until the host does. A write whose answer is over the limit fails the same way, and its failure says that
+  the device may have changed.
+- **Device data.** The steps scrub the secrets of the credential domain, and nothing else
+  ([section 11.8](11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)). A secret that the device
+  itself holds in the configuration it returns (a password hash, a community string) is not redacted in the result, as for
+  `NetTiller/Config/Get`. The path and the body of a request are also kept verbatim in the history: never put a secret in
+  either.
+- **Failures.** The codes follow the response of the device: 401 is `AuthFailed`, 403 `AuthorizationDenied`, a request that
+  the device cannot accept (400, 404 on a write, 409, 412, 422) `ConfigRejected`, a busy device `DeviceBusy`
+  ([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)). A plain server error after the request
+  of a `Post` or a `Patch` was sent is `UnknownAfterChange`, which a retry policy does not repeat. The steps do not retry,
+  read before a write, or send a second request that changes the device. The one extra request is the read that
+  `IgnoreMissing` makes after a refused delete, to tell a refusal from a missing resource.
+- **A repeatable create.** `RestConf/Post` is not safe to deliver again. A workflow that needs a create that survives a
+  repeat reads the resource with `RestConf/Get` and writes it with `RestConf/Put`.
+
 ### 11.3 DTO conventions
 
 Moved to [Workflow steps: DTO conventions, failures, options and hygiene](11b-conventions-failures-and-options.md#113-dto-conventions).
