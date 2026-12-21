@@ -16,4 +16,9 @@
 		<!-- The golden JSON files of the workflow satellite, linked and not copied: the records of both layers have one golden file each, so their wire forms cannot drift apart. A Durable Task project never references a workflow project, in a test project too, so the files are shared and the types are not. -->
 		<None Include="..\..\Workflow\Steps\Goldens\*.json" Link="StepGoldens\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The failure cases that both layers of the pack must report with the same code: one data file that the workflow test project owns, linked here, so the two sets of theories read the same rows without a project reference. -->
+		<None Include="..\..\Workflow\Steps\Parity\*.json" Link="Parity\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 </Project>
