@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- Ships as a package (see Directory.Build.props of this folder): it installs as the .NET tool goldbull-db. -->
+	<PropertyGroup>
+		<PackAsTool>true</PackAsTool>
+		<ToolCommandName>goldbull-db</ToolCommandName>
+		<Description>The goldbull-db command line tool: deploys and upgrades the GoldBull PostgreSQL schema scripts, shows the installed and available version of each schema and lists the pending scripts.</Description>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<PackageReference Include="Npgsql" />
 	</ItemGroup>

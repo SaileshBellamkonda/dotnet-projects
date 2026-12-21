@@ -216,7 +216,7 @@ internal static partial class ThirdPartyNoticeRules
 	/// The notices that one package ships, each with the package that owns it. The target of such a notice is gated on the name of that
 	/// project, so a notice cannot stay with a package whose code no longer needs it, or move to one whose code does not.
 	/// </summary>
-	public static readonly ImmutableArray<NoticeOwner> SinglePackageNotices = [new("DurableTask", "DTFx.Core"), new("Oxidized", "NetTiller.Drivers.Huawei"), new("Fonts", "Ui.Shell"), new("Scripts", "Ui")];
+	public static readonly ImmutableArray<NoticeOwner> SinglePackageNotices = [new("DurableTask", "DTFx.Core"), new("Oxidized", "NetTiller.Drivers.Huawei"), new("Fonts", "Ui.Shell"), new("Scripts", "Ui"), new("DatabaseTool", "Apps.Cli.Database")];
 
 	/// <summary>
 	/// The repository-relative folders that hold vendored templates, one per package that embeds them. The committed-reference rule
