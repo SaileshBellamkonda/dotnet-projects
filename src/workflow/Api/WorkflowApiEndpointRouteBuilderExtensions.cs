@@ -92,6 +92,9 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			openApi.RequireAuthorization(WorkflowApiPolicies.HUBS_LIST);
 		}
 
+		// Outside every route group, and the document holds no instance data.
+		openApi.WithNameTreatment(WorkflowNameTreatment.NoInstanceData);
+
 		app.MapHubList(apiOptions);
 
 		// Every group below carries the marker that makes RawRouteValuesPolicy read its route values from the raw request target;
@@ -103,7 +106,8 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			// Declared once on the group rather than per endpoint: every operation here is secured, so both codes are
 			// reachable everywhere, and a per-endpoint declaration is one more thing a new endpoint can forget.
 			.ProducesProblem(StatusCodes.Status401Unauthorized)
-			.ProducesProblem(StatusCodes.Status403Forbidden);
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
 
 		api.AllowConfiguredOrigins(apiOptions);
 		api.AnswerDeletedHubAsNotFound();
@@ -182,6 +186,7 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 				})
 			.WithName("Entrypoint")
 			.WithSummary("Describes the endpoints, features, and per-caller permissions available for a task hub.")
+			.WithNameTreatment(WorkflowNameTreatment.NoInstanceData)
 			.RequireAuthorization(WorkflowApiPolicies.DISCOVERY_READ);
 
 		api.MapWorkflowEndpoints();
@@ -220,7 +225,8 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			.WithTags("WorkflowStore")
 			.WithMetadata(RawRouteValuesMarker.Instance)
 			.ProducesProblem(StatusCodes.Status401Unauthorized)
-			.ProducesProblem(StatusCodes.Status403Forbidden);
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
 
 		store.AnswerDeletedHubAsNotFound();
 		store.MapWorkflowStoreEndpoints();
@@ -258,7 +264,8 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			.WithTags("WorkflowAdmin")
 			.WithMetadata(RawRouteValuesMarker.Instance)
 			.ProducesProblem(StatusCodes.Status401Unauthorized)
-			.ProducesProblem(StatusCodes.Status403Forbidden);
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
 
 		admin.AllowConfiguredOrigins(apiOptions);
 		admin.AnswerDeletedHubAsNotFound();
@@ -301,7 +308,8 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			.WithTags("WorkflowApprovals")
 			.WithMetadata(RawRouteValuesMarker.Instance)
 			.ProducesProblem(StatusCodes.Status401Unauthorized)
-			.ProducesProblem(StatusCodes.Status403Forbidden);
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
 
 		approvals.AllowConfiguredOrigins(apiOptions);
 		approvals.MapWorkflowApprovalEndpoints();
@@ -343,7 +351,8 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			.MapGroup(apiOptions.RoutePrefix.TrimEnd('/'))
 			.WithTags("Workflow")
 			.ProducesProblem(StatusCodes.Status401Unauthorized)
-			.ProducesProblem(StatusCodes.Status403Forbidden);
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
 
 		deployment.AllowConfiguredOrigins(apiOptions);
 
@@ -360,6 +369,7 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 				}))
 			.WithName("ListHubs")
 			.WithSummary("Lists the task hubs this deployment serves that the caller may reach.")
+			.WithNameTreatment(WorkflowNameTreatment.NoInstanceData)
 			.RequireAuthorization(WorkflowApiPolicies.HUBS_LIST);
 	}
 
