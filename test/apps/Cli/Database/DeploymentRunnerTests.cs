@@ -66,6 +66,22 @@ public sealed class DeploymentRunnerTests(DatabaseServerFixture server) : IClass
 	}
 
 	[Fact]
+	public async Task ApplyAsync_ConnectionStringWithItsOwnApplicationName_RecordsTheNameOfTheToolAsync()
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		string database = await server.CreateDatabaseAsync(cancellationToken);
+		NpgsqlConnectionStringBuilder builder = new(database) { ApplicationName = "someone-else" };
+		DeploymentRunner runner = new(new EmbeddedScriptSource(), builder.ConnectionString);
+
+		DeploymentResult result = await runner.ApplyAsync(["core"], cancellationToken);
+
+		Assert.Null(result.Failure);
+		Assert.Equal(
+			DeploymentRunner.APPLICATION_NAME,
+			await ScalarAsync<string>(database, "SELECT string_agg(DISTINCT applied_by, ',') FROM core.schema_versions", cancellationToken));
+	}
+
+	[Fact]
 	public async Task ApplyAsync_SecondRun_AppliesNothingAsync()
 	{
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
