@@ -70,7 +70,7 @@ project. This is enforced in code by `test/architecture/ProjectReferenceGraph.cs
 |------|------|---------|
 | **Foundation** | Project sits under `src/foundation/` | A dependency-sink utility with no product knowledge. Referenceable from every product, and itself referencing only other Foundation projects. |
 | **Contract** | Project name ends `.Abstractions` | Holds the interfaces its product's implementation satisfies, e.g. `Workflow.Abstractions` (the workflow product's storage SPI, and the shared infrastructure meter the storage providers and step libraries report on). |
-| **App** | Project sits under `src/apps/` | A runnable composition root. Not published, with one exception: the converter application `Apps.Cli.TextExtract` ships as the .NET tool `textextract` ([Package Management Rules](#package-management-rules)). Exempt from the cross-product rule every other tier enforces, since wiring DI across products is exactly what a composition root is for. A hosted browser client (the Blazor WebAssembly half that its server host serves, such as `Apps.Workflow.Wasm`) counts as runnable: it is the composition root of what runs in the browser, although it is not started on its own. |
+| **App** | Project sits under `src/apps/` | A runnable composition root. Not published, with two exceptions: the converter application `Apps.Cli.TextExtract` ships as the .NET tool `textextract` and the database deployment application `Apps.Cli.Database` as the .NET tool `goldbull-db` ([Package Management Rules](#package-management-rules)). Exempt from the cross-product rule every other tier enforces, since wiring DI across products is exactly what a composition root is for. A hosted browser client (the Blazor WebAssembly half that its server host serves, such as `Apps.Workflow.Wasm`) counts as runnable: it is the composition root of what runs in the browser, although it is not started on its own. |
 | **Library** | Everything else | A concrete implementation within one product, including that product's presentation projects. |
 
 Deriving the tier this way, rather than declaring `<ProjectTier>` per project, means an unclassified project is
@@ -607,9 +607,9 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   SHA-256 repository. Only such a build also maps the paths of the build machine out of the
   assemblies and PDBs, except in the embedded generated source of a Razor component, which names its `.razor` file by
   full path.
-- One application is packed: `Apps.Cli.TextExtract`, as the .NET tool `textextract` (package
-  `GoldBull.Apps.Cli.TextExtract`). Its `IsPackable` is set in `src/apps/Cli/TextExtract/Directory.Build.props`, not in the
-  project file.
+- Two applications are packed, each as a .NET tool: `Apps.Cli.TextExtract` as `textextract` (package
+  `GoldBull.Apps.Cli.TextExtract`) and `Apps.Cli.Database` as `goldbull-db` (package `GoldBull.Apps.Cli.Database`). Each
+  sets `IsPackable` in the `Directory.Build.props` of its folder, not in the project file.
 - Every packable project sets its own `<Description>`, not the generic fallback of the root `Directory.Build.props`;
   `PackageDescriptionRuleTests` fails the build otherwise.
 - The `README.md` in a packable project's folder is packed as the package's read-me
