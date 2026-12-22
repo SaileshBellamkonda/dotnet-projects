@@ -433,7 +433,8 @@ both. A document with a repeated member name is refused.
 **Computing a patch.** `CreateDiff(source, target)` returns a patch that turns the source into the target. It is correct
 but not minimal: object members are removed, added or changed one by one, array items are compared by index, and no `move`
 or `copy` is detected. An item inserted at the front of an array therefore changes every item after it. When the patch
-would have more than `MaxOperations` operations, `CreateDiff` throws `JsonPatchException`.
+would have more than `MaxOperations` operations, `CreateDiff` throws `JsonPatchException`. It also throws when a
+case-insensitive object of the source would need two names that differ only in case; renaming a member by case works.
 
 **Limits.** Pass `JsonPatchOptions` to the method that does the work; each limit failure is a `JsonPatchException`, and a
 value below one is rejected.

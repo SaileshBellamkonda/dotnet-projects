@@ -12,26 +12,14 @@ internal static class JsonCloner
 {
 	// JsonNode.Options calls itself on each parent while none of them has options, and DeepClone reads it. It is only used
 	// this close to the top of a tree; a node further down takes the options of the node above it.
-	private const int MAX_OPTIONS_DEPTH = 512;
+	internal const int MAX_OPTIONS_DEPTH = 512;
 
 	/// <summary>
 	/// Returns a copy of the node and everything below it, without a parent.
 	/// </summary>
 	internal static JsonNode Clone(JsonNode source)
 	{
-		int depth = 0;
-		for (JsonNode? node = source.Parent; node is not null; node = node.Parent)
-		{
-			depth++;
-		}
-
-		JsonNode near = source;
-		for (int level = depth; level > MAX_OPTIONS_DEPTH; level--)
-		{
-			near = near.Parent!;
-		}
-
-		JsonNodeOptions? options = near.Options;
+		JsonNodeOptions? options = OptionsOf(source, out int depth);
 		if (!TryOpen(source, options, depth, out Frame? first))
 		{
 			return CopyWhole(source, options, depth);
@@ -67,6 +55,27 @@ internal static class JsonCloner
 
 			open.Peek().Add(built);
 		}
+	}
+
+	/// <summary>
+	/// Returns the options a node has, without the recursion of <see cref="JsonNode.Options"/> on a deep one, and the
+	/// number of nodes above it.
+	/// </summary>
+	internal static JsonNodeOptions? OptionsOf(JsonNode source, out int depth)
+	{
+		depth = 0;
+		for (JsonNode? node = source.Parent; node is not null; node = node.Parent)
+		{
+			depth++;
+		}
+
+		JsonNode near = source;
+		for (int level = depth; level > MAX_OPTIONS_DEPTH; level--)
+		{
+			near = near.Parent!;
+		}
+
+		return near.Options;
 	}
 
 	// An object or array whose children can be read.

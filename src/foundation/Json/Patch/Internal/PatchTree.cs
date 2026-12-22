@@ -50,6 +50,28 @@ internal static class PatchTree
 	}
 
 	/// <summary>
+	/// Refuses a result that an object ignoring case cannot hold: two member names that differ only in case.
+	/// </summary>
+	/// <param name="target">The members the object is to have.</param>
+	/// <param name="ignoreCase">Whether the object ignores case; when it does not, every set of members passes.</param>
+	internal static void CheckCasings(JsonObject target, bool ignoreCase)
+	{
+		if (!ignoreCase)
+		{
+			return;
+		}
+
+		HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+		foreach (KeyValuePair<string, JsonNode?> member in target)
+		{
+			if (!names.Add(member.Key))
+			{
+				throw new JsonPatchException($"An object that ignores case cannot hold '{member.Key}' next to another casing of it.");
+			}
+		}
+	}
+
+	/// <summary>
 	/// Determines whether reading a node failed because of what it holds.
 	/// </summary>
 	internal static bool IsContentFailure(Exception exception)

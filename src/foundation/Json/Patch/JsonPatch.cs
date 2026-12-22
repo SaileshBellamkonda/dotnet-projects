@@ -152,12 +152,16 @@ public sealed class JsonPatch
 	/// </summary>
 	/// <remarks>
 	/// <para>The patch is correct but not minimal: array items are compared by index and no move or copy is detected.</para>
+	/// <para>
+	/// On a <see cref="JsonObject"/> of the source with case-insensitive names there is no patch when the target has two names
+	/// that differ only in case, because the object cannot hold both. Renaming a member by case works.
+	/// </para>
 	/// </remarks>
 	/// <param name="source">The document the patch is applied to.</param>
 	/// <param name="target">The document it gives.</param>
 	/// <param name="options">The limits, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The patch.</returns>
-	/// <exception cref="JsonPatchException">Thrown when a limit is exceeded.</exception>
+	/// <exception cref="JsonPatchException">Thrown when the change cannot be applied to the source or a limit is exceeded.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when a limit of <paramref name="options"/> is below one.</exception>
 	public static JsonPatch CreateDiff(JsonNode? source, JsonNode? target, JsonPatchOptions? options = null)
 		=> new(PatchDiffer.Diff(source, target, JsonPatchOptions.Checked(options)));

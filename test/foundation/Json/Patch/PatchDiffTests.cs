@@ -79,6 +79,29 @@ public sealed class PatchDiffTests
 		Assert.Equal("""{"NAME":1}""", patch.Apply(source)!.ToJsonString());
 	}
 
+	// An object that ignores case cannot hold both casings, so no patch could be applied to it.
+	[Theory]
+	[InlineData("""{"a":1}""", """{"a":1,"A":2}""")]
+	[InlineData("{}", """{"a":1,"A":2}""")]
+	[InlineData("""{"x":[{"a":1}]}""", """{"x":[{"a":1,"A":2}]}""")]
+	public void CreateDiff_AddingASecondCasingToACaseInsensitiveObject_ShouldFail(string source, string target)
+	{
+		JsonNode before = JsonNode.Parse(source, new JsonNodeOptions { PropertyNameCaseInsensitive = true })!;
+
+		Assert.Throws<JsonPatchException>(() => JsonPatch.CreateDiff(before, Node(target)));
+	}
+
+	// A member that is new brings the options of the target with it.
+	[Fact]
+	public void CreateDiff_AddingAnObjectWithTwoCasings_ShouldGiveAPatchThatApplies()
+	{
+		JsonObject source = new(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+
+		JsonPatch patch = JsonPatch.CreateDiff(source, Node("""{"x":{"a":1,"A":2}}"""));
+
+		Assert.Equal("""{"x":{"a":1,"A":2}}""", patch.Apply(source)!.ToJsonString());
+	}
+
 	[Fact]
 	public void CreateDiff_WithMoreOperationsThanAllowed_ShouldFail()
 	{

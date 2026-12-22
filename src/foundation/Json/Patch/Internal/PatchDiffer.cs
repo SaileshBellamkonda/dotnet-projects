@@ -94,6 +94,8 @@ internal sealed class PatchDiffer
 
 	private void CompareMembers(JsonObject source, JsonObject target, JsonPointer path)
 	{
+		PatchTree.CheckCasings(target, JsonCloner.OptionsOf(source, out _)?.PropertyNameCaseInsensitive == true);
+
 		// The removals come first: an object that ignores case cannot hold a name before its other casing is gone.
 		foreach (string name in source.Select(member => member.Key).Order(StringComparer.Ordinal))
 		{
