@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -39,6 +41,14 @@ internal static partial class WorkflowEndpoints
 				return InsightsFacetUnavailable();
 			}
 
+			// The store filters before it pages, by the entity name and the execution name, so a store that does not say it
+			// can is refused for a restricted caller.
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
+
 			WorkflowEntityQuery query = new()
 			{
 				InstanceIdStartsWith = instanceIdStartsWith,
@@ -46,6 +56,7 @@ internal static partial class WorkflowEndpoints
 				PageSize = ClampPageSize(pageSize),
 				ContinuationToken = continuationToken,
 				LockedOnly = lockedOnly,
+				AllowedNamePatterns = allowedNamePatterns,
 			};
 
 			WorkflowEntityQueryResult result = await store.QueryEntitiesAsync(query, cancellationToken).ConfigureAwait(false);
@@ -63,6 +74,7 @@ internal static partial class WorkflowEndpoints
 			});
 		})
 		.WithName("ListEntities")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 		.WithSummary("Lists and searches durable entities in a task hub.")
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_READ);
@@ -93,6 +105,12 @@ internal static partial class WorkflowEndpoints
 				return refusal;
 			}
 
+			// A name the caller may not see is answered as an entity that is not there, before the store is read.
+			if (await IsEntityHiddenAsync(context, taskHub, name, entityKey, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			WorkflowEntityMetadata? entity = await store
 				.GetEntityAsync(EntityInstanceId.Format(name, entityKey), includeState ?? true, cancellationToken)
 				.ConfigureAwait(false);
@@ -102,6 +120,7 @@ internal static partial class WorkflowEndpoints
 				: TypedResults.Ok(EntityResponse.From(entity));
 		})
 		.WithName("GetEntity")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 		.WithSummary("Reads a durable entity's metadata and, optionally, its state.")
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_READ);
@@ -132,6 +151,11 @@ internal static partial class WorkflowEndpoints
 				return refusal;
 			}
 
+			if (await IsEntityHiddenAsync(context, taskHub, name, entityKey, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			string instanceId = EntityInstanceId.Format(name, entityKey);
 
 			// The entity itself must exist: a 404 for a never-existed entity, not an always-200-empty-list that
@@ -149,6 +173,7 @@ internal static partial class WorkflowEndpoints
 			return TypedResults.Ok<IReadOnlyList<EntityBacklogMessageResponse>>([.. backlog.Select(DescribeBacklogMessage)]);
 		})
 		.WithName("GetEntityBacklog")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 		.WithSummary("Lists the raw messages queued against a durable entity.")
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_READ);
@@ -171,7 +196,16 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Problem("A cleanup request is required.", statusCode: StatusCodes.Status400BadRequest);
 			}
 
-			EntityCleanupResult result = await store.ListEntitiesForCleanupAsync(request, cancellationToken).ConfigureAwait(false);
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
+
+			// The patterns never come from the body: the property is not read from JSON, and this replaces whatever it holds.
+			EntityCleanupResult result = await store
+				.ListEntitiesForCleanupAsync(request with { AllowedNamePatterns = allowedNamePatterns }, cancellationToken)
+				.ConfigureAwait(false);
 
 			return TypedResults.Ok(new EntityCleanupResponse
 			{
@@ -180,9 +214,27 @@ internal static partial class WorkflowEndpoints
 			});
 		})
 		.WithName("ListEntitiesForCleanup")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 		.WithSummary("Reports entities that are cleanup candidates. Reports only; deletes nothing.")
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_CLEAN);
+	}
+
+	/// <summary>Reports whether the entity at an address is one a restricted caller may not see.</summary>
+	/// <returns>A task completing with <see langword="true"/> when the caller is restricted and the entity name is not allowed.</returns>
+	/// <remarks>
+	/// The name checked is the one parsed back out of the entity id the store will be asked for, so it is the very name the
+	/// engine and the store see: an entity name holds no <c>@</c>, and a key may, so a key cannot pass for part of the name.
+	/// </remarks>
+	private static async Task<bool> IsEntityHiddenAsync(HttpContext context, string taskHub, string name, string entityKey, CancellationToken cancellationToken)
+	{
+		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is not { } patterns)
+		{
+			return false;
+		}
+
+		return !EntityInstanceId.TryParse(EntityInstanceId.Format(name, entityKey), out string? entityName, out _)
+			|| !WorkflowNamePatterns.IsAllowed(patterns, entityName);
 	}
 
 	/// <summary>Maps entity writes: the one <see cref="IWorkflowEntityStore"/> exposes, and force-release.</summary>

@@ -280,7 +280,13 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 
 	/// <inheritdoc/>
 	public Task<EntityCleanupResult> ListEntitiesForCleanupAsync(EntityCleanupRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult(new EntityCleanupResult { InstanceIdsWithOrphanedLocks = [], EmptyEntityInstanceIds = [] });
+	{
+		LastCleanupRequest = request;
+		return Task.FromResult(new EntityCleanupResult { InstanceIdsWithOrphanedLocks = [], EmptyEntityInstanceIds = [] });
+	}
+
+	/// <summary>Gets the last cleanup report request this store was asked for.</summary>
+	public EntityCleanupRequest? LastCleanupRequest { get; private set; }
 
 	/// <summary>Gets or sets the entities that match the empty-entity cleanup predicate and have not been deleted, in the order they qualify.</summary>
 	/// <remarks>A cleanup apply deletes from this list only what its request names, as the store contract says, so what is left is what survived.</remarks>
