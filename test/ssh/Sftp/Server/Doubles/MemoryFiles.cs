@@ -1,0 +1,289 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Runtime.CompilerServices;
+
+namespace GoldBull.Ssh.Sftp.Server.Tests.Doubles;
+
+/// <summary>
+/// A consumer's file system in memory that records each call and lets a test refuse or hold one.
+/// </summary>
+internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSystem
+{
+	/// <summary>Gets the content of each file by absolute path.</summary>
+	public ConcurrentDictionary<string, byte[]> Files { get; } = new(StringComparer.Ordinal);
+
+	public ConcurrentDictionary<string, bool> Folders { get; } = new(StringComparer.Ordinal) { ["/"] = true };
+
+	/// <summary>Gets the calls, each as its name and path.</summary>
+	public ConcurrentQueue<string> Calls { get; } = new();
+
+	/// <summary>Gets or sets what a call throws, given its name.</summary>
+	public Func<string, Exception?> Fail { get; set; } = _ => null;
+
+	/// <summary>Gets or sets a task that reads wait for.</summary>
+	public Task Held { get; set; } = Task.CompletedTask;
+
+	private int _open;
+	private int _started;
+
+	/// <summary>Gets the number of files and folders that are open.</summary>
+	public int OpenHandles => Volatile.Read(ref _open);
+
+	/// <summary>Gets the number of reads that have started.</summary>
+	public int ReadsStarted => Volatile.Read(ref _started);
+
+	public string HomeDirectory => "/";
+
+	public string TemporaryDirectory => "/tmp";
+
+	public ValueTask<ISshSftpFileSystem> OpenAsync(ISshConnection connection, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult<ISshSftpFileSystem>(this);
+
+	public ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(ResolvePathAsync), path);
+		List<string> parts = [];
+
+		foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+		{
+			if (part == ".." && parts.Count > 0)
+			{
+				parts.RemoveAt(parts.Count - 1);
+			}
+			else if (part is not ("." or ".."))
+			{
+				parts.Add(part);
+			}
+		}
+
+		return ValueTask.FromResult("/" + string.Join('/', parts));
+	}
+
+	public ValueTask<string?> FindHomeDirectoryAsync(string userName, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(FindHomeDirectoryAsync), userName);
+
+		return ValueTask.FromResult<string?>(userName == SftpHost.USER ? "/" : null);
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what it opens, which the handle count shows.")]
+	public ValueTask<ISshSftpFile> OpenFileAsync(string path, SshSftpOpenRequest request, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(OpenFileAsync), path);
+
+		if (request.Disposition is SshSftpOpenDisposition.CreateNew or SshSftpOpenDisposition.CreateOrTruncate)
+		{
+			Files[path] = [];
+		}
+		else if (!Files.ContainsKey(path))
+		{
+			if (request.Disposition is not SshSftpOpenDisposition.OpenOrCreate)
+			{
+				throw new SshSftpException("No such file.") { Status = SshSftpStatusCode.NoSuchFile };
+			}
+
+			Files[path] = [];
+		}
+
+		Interlocked.Increment(ref _open);
+
+		return ValueTask.FromResult<ISshSftpFile>(new MemoryFile(this, path));
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what it opens, which the handle count shows.")]
+	public ValueTask<ISshSftpDirectory> OpenDirectoryAsync(string path, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(OpenDirectoryAsync), path);
+		Interlocked.Increment(ref _open);
+
+		return ValueTask.FromResult<ISshSftpDirectory>(new MemoryFolder(this, path));
+	}
+
+	public ValueTask<SshSftpAttributes> GetAttributesAsync(string path, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(GetAttributesAsync), path);
+
+		return ValueTask.FromResult(Describe(path));
+	}
+
+	public ValueTask SetAttributesAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+	{
+		if (attributes.Size is ulong size)
+		{
+			Record("SetSize", path);
+			byte[] content = Files[path];
+			Array.Resize(ref content, checked((int)size));
+			Files[path] = content;
+		}
+
+		if (attributes.Permissions is not null)
+		{
+			Record("SetPermissions", path);
+		}
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(RemoveFileAsync), path);
+		Files.TryRemove(path, out _);
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(CreateDirectoryAsync), path);
+		Folders[path] = true;
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(RemoveDirectoryAsync), path);
+		Folders.TryRemove(path, out _);
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask RenameAsync(string oldPath, string newPath, SshSftpRenameOptions options, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(RenameAsync), oldPath);
+
+		if (Files.TryRemove(oldPath, out byte[]? content))
+		{
+			Files[newPath] = content;
+		}
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask<string> ReadLinkAsync(string path, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(ReadLinkAsync), path);
+
+		return ValueTask.FromResult("/target");
+	}
+
+	public ValueTask CreateSymbolicLinkAsync(string linkPath, string targetPath, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(CreateSymbolicLinkAsync), linkPath);
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(CreateHardLinkAsync), newPath);
+
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default)
+	{
+		Record(nameof(GetSpaceAsync), path);
+
+		return ValueTask.FromResult(new SshSftpSpace());
+	}
+
+	// The provider hands out one instance to every session, so a session that ends leaves it as it is.
+	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+	private void Record(string call, string path)
+	{
+		Calls.Enqueue($"{call} {path}");
+
+		if (Fail(call) is Exception failure)
+		{
+			throw failure;
+		}
+	}
+
+	private SshSftpAttributes Describe(string path)
+	{
+		if (Files.TryGetValue(path, out byte[]? content))
+		{
+			return new SshSftpAttributes { Type = SshSftpFileType.Regular, Size = (ulong)content.Length };
+		}
+
+		return Folders.ContainsKey(path)
+			? new SshSftpAttributes { Type = SshSftpFileType.Directory }
+			: throw new SshSftpException("No such file.") { Status = SshSftpStatusCode.NoSuchFile };
+	}
+
+	private sealed class MemoryFile(MemoryFiles owner, string path) : ISshSftpFile
+	{
+		public async ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			Interlocked.Increment(ref owner._started);
+			owner.Record(nameof(ReadAsync), path);
+			await owner.Held.WaitAsync(cancellationToken);
+
+			byte[] content = owner.Files[path];
+			int length = (int)Math.Clamp(content.Length - offset, 0, buffer.Length);
+
+			if (length > 0)
+			{
+				content.AsSpan((int)offset, length).CopyTo(buffer.Span);
+			}
+
+			return length;
+		}
+
+		public ValueTask WriteAsync(long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+		{
+			owner.Record(nameof(WriteAsync), path);
+			byte[] content = owner.Files[path];
+			Array.Resize(ref content, Math.Max(content.Length, checked((int)offset + data.Length)));
+			data.Span.CopyTo(content.AsSpan((int)offset));
+			owner.Files[path] = content;
+
+			return ValueTask.CompletedTask;
+		}
+
+		public ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(owner.Describe(path));
+
+		public ValueTask SetAttributesAsync(SshSftpAttributes attributes, CancellationToken cancellationToken = default) =>
+			owner.SetAttributesAsync(path, attributes, cancellationToken);
+
+		public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default) =>
+			throw new SshSftpException("This file system has no locks.") { Status = SshSftpStatusCode.OperationUnsupported };
+
+		public ValueTask UnlockAsync(long offset, long length, CancellationToken cancellationToken = default) =>
+			throw new SshSftpException("This file system has no locks.") { Status = SshSftpStatusCode.OperationUnsupported };
+
+		public ValueTask DisposeAsync()
+		{
+			Interlocked.Decrement(ref owner._open);
+
+			return ValueTask.CompletedTask;
+		}
+	}
+
+	private sealed class MemoryFolder(MemoryFiles owner, string path) : ISshSftpDirectory
+	{
+		public async IAsyncEnumerable<SshSftpEntry> ReadEntriesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+		{
+			await Task.CompletedTask;
+			string prefix = path.TrimEnd('/') + "/";
+
+			foreach (string file in owner.Files.Keys.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)))
+			{
+				yield return new SshSftpEntry(file[prefix.Length..], owner.Describe(file));
+			}
+		}
+
+		public ValueTask DisposeAsync()
+		{
+			Interlocked.Decrement(ref owner._open);
+
+			return ValueTask.CompletedTask;
+		}
+	}
+}

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- The tests use the experimental SFTP API on purpose. -->
+		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Protocol\Ssh.Sftp.Protocol.csproj" />
+		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
 </Project>
