@@ -163,6 +163,7 @@ The numbered cases the SSH tests are written from.
 | [Published vectors](dev/ssh/test-cases/vectors-00001.md) | Known answers from third-party vector files |
 | [Log warnings](dev/ssh/test-cases/logging-00001.md) | What a side writes to its log |
 | [Authentication messages](dev/ssh/test-cases/auth-messages-00001.md) | Message and method field layouts, malformed input |
+| [Client authentication](dev/ssh/test-cases/auth-client-00001.md) | What a client sends and accepts, method order, banners |
 | [Public key authentication](dev/ssh/test-cases/auth-publickey-00001.md) | Shared authentication rules, queries, signatures |
 | [Password authentication](dev/ssh/test-cases/auth-password-00001.md) | Password and password change |
 | [Keyboard-interactive authentication](dev/ssh/test-cases/auth-interactive-00001.md) | Prompts and responses |
