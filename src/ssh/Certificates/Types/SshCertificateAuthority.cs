@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: draft-ietf-sshm-cert-03 section 6.
+/// Specification: draft-ietf-sshm-cert-03 section 6; withdrawal by serial number is GoldBull design.
 /// </para>
 /// </remarks>
 public sealed class SshCertificateAuthority
@@ -20,8 +20,15 @@ public sealed class SshCertificateAuthority
 	public required SshPublicKey PublicKey { get; init; }
 
 	/// <summary>Gets the principals the authority may certify.</summary>
-	/// <value>Patterns with <c>*</c> and <c>?</c>; empty allows any principal.</value>
+	/// <value>
+	/// Patterns with <c>*</c> and <c>?</c>. A verifier refuses an authority without any, unless
+	/// <see cref="AllowsAnyPrincipal"/> is set.
+	/// </value>
 	public IList<string> Scope { get; } = [];
+
+	/// <summary>Gets a value indicating whether an authority without a scope may certify every principal.</summary>
+	/// <value><see langword="false"/> by default. It has no effect when <see cref="Scope"/> has patterns.</value>
+	public bool AllowsAnyPrincipal { get; init; }
 
 	/// <summary>Gets the withdrawn certificates of the authority.</summary>
 	/// <value>Their serial numbers.</value>

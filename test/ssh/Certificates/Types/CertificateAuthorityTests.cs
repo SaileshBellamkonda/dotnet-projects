@@ -162,6 +162,21 @@ public sealed class CertificateAuthorityTests : CertificateTestBase
 		await AssertOutcomeAsync<SshHostKeyException>(ConnectHostAsync(server, verifier, hostName), accepted);
 	}
 
+	// A forgotten scope must not let an authority certify every principal.
+	[Fact]
+	[Trait("Case", "TC-CERT-032")]
+	public void AuthorityWithoutScope_IsRefusedUnlessItAllowsAnyPrincipal()
+	{
+		SshCertificateTrustOptions unscoped = new();
+		unscoped.Authorities.Add(new SshCertificateAuthority { PublicKey = Authority.PublicKey() });
+
+		Assert.Throws<ArgumentException>(() => new SshCertificatePublicKeyVerifier(unscoped, Time));
+		Assert.Throws<ArgumentException>(() => new SshCertificateHostKeyVerifier(unscoped, knownHosts: null, Time));
+
+		Assert.NotNull(new SshCertificatePublicKeyVerifier(Trust(), Time));
+		Assert.NotNull(new SshCertificateHostKeyVerifier(Trust("*.corp.example.com"), knownHosts: null, Time));
+	}
+
 	// The blob starts with the type, the nonce, the curve name and the point, each with its length.
 	private static void MovePointOffTheCurve(byte[] unsigned)
 	{
@@ -186,7 +201,7 @@ public sealed class CertificateAuthorityTests : CertificateTestBase
 
 		SubjectKey rsa = Own(SubjectKey.Rsa());
 		SshCertificateTrustOptions trust = new();
-		trust.Authorities.Add(new SshCertificateAuthority { PublicKey = rsa.PublicKey() });
+		trust.Authorities.Add(new SshCertificateAuthority { PublicKey = rsa.PublicKey(), AllowsAnyPrincipal = true });
 		TestCertificate certificate = UserCertificate();
 
 		return (trust, certificate, certificate.Issue(rsa, "ssh-rsa"));

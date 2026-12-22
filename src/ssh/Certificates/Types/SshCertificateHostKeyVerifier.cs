@@ -31,6 +31,7 @@ public sealed class SshCertificateHostKeyVerifier : ISshHostKeyVerifier
 	/// <param name="timeProvider">The clock of the validity, or <see langword="null"/> for the system's.</param>
 	/// <param name="logger">The log, or <see langword="null"/> to log nothing.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when an authority has no scope and does not allow any principal.</exception>
 	public SshCertificateHostKeyVerifier(
 		SshCertificateTrustOptions options,
 		ISshKnownHostStore? knownHosts = null,

@@ -74,10 +74,10 @@ public abstract class CertificateTestBase : IAsyncLifetime
 		return key;
 	}
 
-	/// <summary>Gets trust in the authority of the test.</summary>
+	/// <summary>Gets trust in the authority of the test, for every principal when no scope is given.</summary>
 	private protected SshCertificateTrustOptions Trust(params string[] scope)
 	{
-		SshCertificateAuthority authority = new() { PublicKey = Authority.PublicKey() };
+		SshCertificateAuthority authority = new() { PublicKey = Authority.PublicKey(), AllowsAnyPrincipal = scope.Length == 0 };
 
 		foreach (string pattern in scope)
 		{

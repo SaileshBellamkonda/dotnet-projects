@@ -292,7 +292,7 @@ public sealed class CompositeSignatureTests : IDisposable
 		byte[] blob = [.. signed, .. Wire.String(signature.Span)];
 		SshCertificate certificate = SshCertificate.Parse(blob);
 		SshCertificateTrustOptions trust = new();
-		trust.Authorities.Add(new SshCertificateAuthority { PublicKey = authority.PublicKey });
+		trust.Authorities.Add(new SshCertificateAuthority { PublicKey = authority.PublicKey, AllowsAnyPrincipal = true });
 		trust.KeyTypes.Add(TYPE);
 		InMemoryCarrierConnector connector = new();
 		await using LibraryServer server = await LibraryServer.StartAsync(
