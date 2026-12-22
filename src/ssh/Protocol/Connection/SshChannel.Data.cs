@@ -20,6 +20,7 @@ internal sealed partial class SshChannel
 	private int _maximumSent;
 	private uint _receiveWindow;
 	private uint _consumed;
+	private bool _adjusting;
 
 	public Stream GetExtendedDataStream(uint dataType)
 	{
@@ -206,12 +207,38 @@ internal sealed partial class SshChannel
 		}
 
 		_consumed += count;
+		Adjust();
+	}
 
-		if (_consumed > 0 && _consumed >= WindowSize / 2)
+	// One adjustment waits to be sent at a time and what is consumed meanwhile is added up for the next, so a peer that
+	// does not read leaves at most one for a channel.
+	private void Adjust()
+	{
+		if (_adjusting || _closeSent || _peerEof || _consumed == 0 || _consumed < WindowSize / 2)
 		{
-			_receiveWindow += _consumed;
-			_connection.Reply(SshMessageNumbers.CHANNEL_WINDOW_ADJUST, SshConnectionMessages.WindowAdjust(_peerNumber, _consumed));
-			_consumed = 0;
+			return;
+		}
+
+		// Settled before the send is watched: a send that is over already continues right here.
+		byte[] adjustment = SshConnectionMessages.WindowAdjust(_peerNumber, _consumed);
+		_receiveWindow += _consumed;
+		_consumed = 0;
+		_adjusting = true;
+		_ = AdjustedAsync(_connection.Send(SshMessageNumbers.CHANNEL_WINDOW_ADJUST, adjustment));
+	}
+
+	private async Task AdjustedAsync(Task sent)
+	{
+		// It fails only with the connection, and then nothing more is sent.
+		await sent.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+		if (sent.IsCompletedSuccessfully)
+		{
+			lock (_gate)
+			{
+				_adjusting = false;
+				Adjust();
+			}
 		}
 	}
 

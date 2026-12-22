@@ -160,6 +160,7 @@ public sealed partial class SshConnection : ISshConnection
 		SshConnection connection = new(transport, options);
 		connection._receiving = Task.Run(connection.ReceiveAsync);
 		connection._writing = Task.Run(connection.WriteAsync);
+		transport.ExchangeStarted = connection.WakeForKeyExchange;
 
 		if (connection.IsServer && options.ElevationPerformed is bool performed)
 		{
@@ -242,6 +243,7 @@ public sealed partial class SshConnection : ISshConnection
 				// Section 4: replies come in the order of the requests, so both queues are filled under one lock.
 				_globalReplies.Enqueue(reply);
 				Post(SshMessageNumbers.GLOBAL_REQUEST, body);
+				Wake();
 			}
 		}
 

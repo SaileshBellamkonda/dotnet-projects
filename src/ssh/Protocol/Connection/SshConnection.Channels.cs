@@ -21,6 +21,7 @@ public sealed partial class SshConnection
 
 	private uint _nextNumber;
 	private int _slots;
+	private int _givenUp;
 	private int _pendingOpens;
 	private long _tasksRunning;
 	private int _reservations;
@@ -60,6 +61,26 @@ public sealed partial class SshConnection
 		_reservations--;
 		_reserved -= channel.Reservation;
 	}
+
+	// RFC 4254 section 5.1 has no way to withdraw an open. Its number waits for the answer; its place and budget are given
+	// back at once, for as many opens as there are places, so that a silent peer leaves a bounded amount behind. Without
+	// flow control the peer may still confirm the one channel there is to be, so the place stays.
+	/// <summary>Frees the place and the budget of an open this side no longer waits for. The caller holds the lock.</summary>
+	internal bool TryGiveUpPlace(SshChannel channel)
+	{
+		if (_givenUp >= _maximumChannels || _transport.IsFlowControlDisabled)
+		{
+			return false;
+		}
+
+		_givenUp++;
+		Release(channel);
+
+		return true;
+	}
+
+	/// <summary>Counts that the peer has answered a given-up open. The caller holds the lock.</summary>
+	internal void ForgetGivenUp() => _givenUp--;
 
 	/// <summary>Refuses a field that no packet of the connection could carry.</summary>
 	internal void CheckDataSize(int length, string parameter)

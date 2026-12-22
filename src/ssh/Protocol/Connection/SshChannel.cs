@@ -30,6 +30,7 @@ internal sealed partial class SshChannel : ISshChannel
 	private bool _disposed;
 	private bool _released;
 	private bool _abandoned;
+	private bool _gaveUpPlace;
 
 	public SshChannel(
 		SshConnection connection,
@@ -138,14 +139,20 @@ internal sealed partial class SshChannel : ISshChannel
 	{
 		lock (_gate)
 		{
-			if (IsOpening)
-			{
-				// The number stays taken until the peer answers.
-				_abandoned = true;
-			}
-			else
+			if (!IsOpening)
 			{
 				CloseLocked();
+
+				return;
+			}
+
+			// The number stays taken until the peer answers.
+			_abandoned = true;
+
+			if (_end is null && !_released && _connection.TryGiveUpPlace(this))
+			{
+				_released = true;
+				_gaveUpPlace = true;
 			}
 		}
 	}
@@ -197,11 +204,11 @@ internal sealed partial class SshChannel : ISshChannel
 		if (!_closeSent)
 		{
 			_closeSent = true;
-			_connection.Reply(SshMessageNumbers.CHANNEL_CLOSE, SshConnectionMessages.Channel(_peerNumber));
+			_connection.Post(SshMessageNumbers.CHANNEL_CLOSE, SshConnectionMessages.Channel(_peerNumber));
 		}
 
 		FailRequests(new SshException("The channel closed before the reply arrived."));
-		_ = _cancellation.CancelAsync();
+		CancelHandlers();
 
 		// How the program ended arrived before this close, and whoever waits for the close wants it.
 		if (_exitsWaiting == 0)
@@ -219,7 +226,7 @@ internal sealed partial class SshChannel : ISshChannel
 		_end = end;
 		FailRequests(end);
 		_opened.TrySetException(end);
-		_ = _cancellation.CancelAsync();
+		CancelHandlers();
 
 		if (_exitsWaiting == 0)
 		{
@@ -245,14 +252,27 @@ internal sealed partial class SshChannel : ISshChannel
 		}
 
 		ClearBuffers();
-		_ = _cancellation.CancelAsync();
+		CancelHandlers();
 		Signal();
 		ReleaseIfDrained();
+	}
+
+	// CancelAsync, so that what a handler registered on its token runs on the thread pool and never under the lock.
+	private void CancelHandlers()
+	{
+		_ = _cancellation.CancelAsync();
+		_over.TrySetResult();
 	}
 
 	// A closed channel keeps its place and its budget while it still holds data a caller can read.
 	private void ReleaseIfDrained()
 	{
+		if (_gaveUpPlace && _peerClosed)
+		{
+			_gaveUpPlace = false;
+			_connection.ForgetGivenUp();
+		}
+
 		if (!_released && _peerClosed && (_disposed || !HasUnread()))
 		{
 			_released = true;

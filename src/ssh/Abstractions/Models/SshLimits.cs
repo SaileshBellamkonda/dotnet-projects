@@ -49,7 +49,8 @@ public sealed class SshLimits
 
 	/// <summary>Gets or sets the number of channels open at once.</summary>
 	/// <value>
-	/// 100 by default. A further open is refused. Handlers and subsystems that outlive their channel are counted too: with
+	/// 100 by default. A further open is refused. An open this side gave up before the answer is not counted, while at most
+	/// this number of them wait for the peer. Handlers and subsystems that outlive their channel are counted too: with
 	/// four times this number, plus <see cref="MaximumPendingChannelOpens"/>, still running, no further one is started.
 	/// </value>
 	public int MaximumChannels { get; set; } = 100;
@@ -59,7 +60,10 @@ public sealed class SshLimits
 	public int MaximumPendingChannelOpens { get; set; } = 16;
 
 	/// <summary>Gets or sets the number of global requests from the peer that can wait for an answer.</summary>
-	/// <value>64 by default. One more ends the connection.</value>
+	/// <value>
+	/// 64 by default. One more ends the connection. A request counts until its handler has returned and its reply is on its
+	/// way, so this also bounds the handlers of global requests running at once.
+	/// </value>
 	public int MaximumPendingGlobalRequests { get; set; } = 64;
 
 	/// <summary>Gets or sets the number of requests of one channel from the peer that can wait for an answer.</summary>
@@ -82,7 +86,11 @@ public sealed class SshLimits
 	public int MaximumChannelEnvironmentVariables { get; set; } = 256;
 
 	/// <summary>Gets or sets the data a connection holds that its application has not read, over all channels.</summary>
-	/// <value>In bytes; 16 MiB by default. Unread data and unused window together stay within it.</value>
+	/// <value>
+	/// In bytes; 16 MiB by default. Unread data and unused window together stay within it. Without flow control this side
+	/// stops reading while more is unread, unless it waits for an answer of the peer, which lies behind that data; it then
+	/// reads on, and ends the connection at twice this figure.
+	/// </value>
 	public long MaximumBufferedBytes { get; set; } = 16 * 1024 * 1024;
 
 	/// <summary>Gets or sets the window to grant on a channel when its options give none.</summary>

@@ -22,6 +22,9 @@ internal sealed partial class SshChannel
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Handlers may still hold its token; it has no timer and no wait handle to release.")]
 	private readonly CancellationTokenSource _cancellation = new();
 
+	// Completes with the token, for a wait that code which ignores the token cannot hold up.
+	private readonly TaskCompletionSource _over = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	private bool _serving;
 	private bool _started;
 	private bool _hasTerminal;
@@ -55,6 +58,7 @@ internal sealed partial class SshChannel
 			{
 				_requests.Enqueue(reply);
 				_connection.Post(SshMessageNumbers.CHANNEL_REQUEST, body);
+				_connection.Wake();
 				answered = reply.Task;
 			}
 		}
@@ -68,6 +72,9 @@ internal sealed partial class SshChannel
 			return true;
 		}
 	}
+
+	/// <summary>Gets a value indicating whether a request of this side has yet to be answered.</summary>
+	public bool AwaitsReply => _requests.Count > 0;
 
 	/// <summary>Matches a reply with the oldest request that waits for one.</summary>
 	public void ReceiveReply(bool succeeded)
@@ -125,13 +132,13 @@ internal sealed partial class SshChannel
 		}
 	}
 
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A plug-in's failure is answered with failure and the next request is served.")]
+	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "The request is answered with failure, which is all there is to do.")]
 	private async Task ServeRequestsAsync()
 	{
 		while (true)
 		{
 			PeerRequest request;
-			ISshChannelRequestHandler? handler = null;
-			ISshSubsystem? subsystem = null;
 
 			lock (_gate)
 			{
@@ -144,27 +151,18 @@ internal sealed partial class SshChannel
 				}
 
 				_connection.ReleaseRequest(request.Data.Length);
-
-				// Nobody waits for an answer on a closed channel. A request that wants none was sent to be carried out before
-				// the close, and how a program ended is wanted even when the connection is gone.
-				bool dropped = request.WantReply ? _closeSent || _end is not null : _end is not null && !request.IsExit;
-
-				if (!dropped && IsAllowed(request))
-				{
-					(handler, subsystem) = Choose(request);
-				}
 			}
 
 			// Null when the request was already answered.
 			bool? succeeded = false;
 
-			if (subsystem is not null)
+			try
 			{
-				succeeded = await StartSubsystemAsync(subsystem, request.WantReply).ConfigureAwait(false);
+				succeeded = await ServeAsync(request).ConfigureAwait(false);
 			}
-			else if (handler is not null)
+			catch (Exception)
 			{
-				succeeded = await CallAsync(handler, request).ConfigureAwait(false);
+				// Only plug-in code brings this about, such as a property that throws.
 			}
 
 			lock (_gate)
@@ -188,6 +186,31 @@ internal sealed partial class SshChannel
 				}
 			}
 		}
+	}
+
+	private async Task<bool?> ServeAsync(PeerRequest request)
+	{
+		ISshChannelRequestHandler? handler = null;
+		ISshSubsystem? subsystem = null;
+
+		lock (_gate)
+		{
+			// Nobody waits for an answer on a closed channel. A request that wants none was sent to be carried out before
+			// the close, and how a program ended is wanted even when the connection is gone.
+			bool dropped = request.WantReply ? _closeSent || _end is not null : _end is not null && !request.IsExit;
+
+			if (!dropped && IsAllowed(request))
+			{
+				(handler, subsystem) = Choose(request);
+			}
+		}
+
+		if (subsystem is not null)
+		{
+			return await StartSubsystemAsync(subsystem, request.WantReply).ConfigureAwait(false);
+		}
+
+		return handler is not null && await CallAsync(handler, request).ConfigureAwait(false);
 	}
 
 	// The rules of a session, which hold whoever handles the request. The caller holds the lock.

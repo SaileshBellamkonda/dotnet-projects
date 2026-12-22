@@ -247,4 +247,71 @@ public sealed class ChannelBoundTests
 		public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default) =>
 			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 	}
+
+	// RFC 4254 section 5.1 has no way to withdraw an open: the number waits for the answer, the place does not.
+	[Fact]
+	[Trait("Case", "TC-CONN-019")]
+	public async Task GivenUpOpen_FreesItsPlaceAtOnce()
+	{
+		await using ConnectionPeer peer = await ConnectionPeer.StartAsync(options: new() { Limits = new() { MaximumChannels = 1 } });
+		uint first = await GiveUpAsync(peer);
+
+		(ISshChannel second, _) = await peer.OpenFromSutAsync(peerChannel: 9);
+
+		await peer.SendAsync(ConnectionWire.Confirmation(first, 8, ConnectionPeer.WINDOW, ConnectionPeer.PACKET));
+		await peer.ExpectAsync(SshMessageNumbers.CHANNEL_CLOSE, 8u);
+		await peer.SendAsync(ConnectionWire.Close(first));
+		await peer.ExpectSilenceAsync();
+		await Assert.ThrowsAsync<SshChannelOpenException>(() => peer.Connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: peer.Token).AsTask());
+		Assert.False(second.Closed.IsCompleted);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-CONN-019")]
+	public async Task UnansweredGivenUpOpens_HoldPlacesAgain_OnceThereAreAsManyAsPlaces(bool refused)
+	{
+		await using ConnectionPeer peer = await ConnectionPeer.StartAsync(options: new() { Limits = new() { MaximumChannels = 1 } });
+		uint first = await GiveUpAsync(peer);
+		uint second = await GiveUpAsync(peer);
+
+		SshChannelOpenException full = await Assert.ThrowsAsync<SshChannelOpenException>(
+			() => peer.Connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: peer.Token).AsTask());
+		Assert.Contains(nameof(SshLimits.MaximumChannels), full.Message, StringComparison.Ordinal);
+
+		// An answer to the first makes room for another to be forgotten, and the second's gives back its place.
+		foreach ((uint number, uint theirs) in new[] { (first, 8u), (second, 9u) })
+		{
+			if (refused)
+			{
+				await peer.SendAsync(ConnectionWire.OpenFailure(number));
+			}
+			else
+			{
+				await peer.SendAsync(ConnectionWire.Confirmation(number, theirs, ConnectionPeer.WINDOW, ConnectionPeer.PACKET));
+				await peer.ExpectAsync(SshMessageNumbers.CHANNEL_CLOSE, theirs);
+				await peer.SendAsync(ConnectionWire.Close(number));
+			}
+		}
+
+		await peer.ExpectSilenceAsync();
+		uint third = await GiveUpAsync(peer);
+		await peer.OpenFromSutAsync();
+		Assert.NotEqual(first, third);
+	}
+
+	// Opens a channel from this side and gives up before the peer answers; returns the number.
+	private static async Task<uint> GiveUpAsync(ConnectionPeer peer)
+	{
+		using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(peer.Token);
+		Task<ISshChannel> open = peer.Connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: abandon.Token).AsTask();
+		PeerDataReader request = await peer.ExpectAsync(SshMessageNumbers.CHANNEL_OPEN);
+		request.ReadText();
+		uint number = request.ReadUInt32();
+		await abandon.CancelAsync();
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => open);
+
+		return number;
+	}
 }

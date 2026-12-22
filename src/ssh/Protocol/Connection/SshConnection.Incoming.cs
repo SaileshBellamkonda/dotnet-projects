@@ -25,8 +25,27 @@ public sealed partial class SshConnection
 
 		if (change < 0)
 		{
-			_room.TrySetResult();
-			_room = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			Wake();
+		}
+	}
+
+	/// <summary>Has the reading look again at whether it may go on. The caller holds the lock.</summary>
+	internal void Wake()
+	{
+		_room.TrySetResult();
+		_room = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+	}
+
+	// What the peer has yet to send and something of this side waits for. It lies behind whatever was sent before it. An
+	// open needs no mention: without flow control there is none while a channel holds data.
+	private bool AwaitsThePeer() =>
+		_globalReplies.Count > 0 || _transport.IsExchangingKeys || _channels.Values.Any(static channel => channel.AwaitsReply);
+
+	private void WakeForKeyExchange()
+	{
+		lock (Gate)
+		{
+			Wake();
 		}
 	}
 
@@ -61,7 +80,9 @@ public sealed partial class SshConnection
 		}
 	}
 
-	// Without flow control nothing but this side's reading holds the peer back.
+	// Without flow control nothing but this side's reading holds the peer back, so it stops while too much is unread. It
+	// does not stop while this side waits for the peer, whose answer lies behind the data: it goes on, and ends the
+	// connection at twice the figure.
 	private async ValueTask WaitForRoomAsync()
 	{
 		while (!_transport.Closed.IsCompleted)
@@ -72,6 +93,16 @@ public sealed partial class SshConnection
 			{
 				if (IsFlowControlled || _buffered <= _bufferBudget || _end is not null)
 				{
+					return;
+				}
+
+				if (AwaitsThePeer())
+				{
+					if (_buffered - _bufferBudget > _bufferBudget)
+					{
+						throw Exceeded(nameof(SshLimits.MaximumBufferedBytes));
+					}
+
 					return;
 				}
 

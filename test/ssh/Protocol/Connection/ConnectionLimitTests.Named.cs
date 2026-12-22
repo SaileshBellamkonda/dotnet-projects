@@ -255,6 +255,88 @@ public sealed partial class ConnectionLimitTests
 		Assert.Equal(0, channel.Calls);
 	}
 
+	// A close is sent once for a channel and one window adjustment waits at a time, so neither piles up.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-LIMITS-019")]
+	public async Task ClosesAndWindowAdjustments_DoNotCountAgainstTheReplyLimit(bool closes)
+	{
+		AcceptingChannelHandler handler = new(options: new() { WindowSize = 10 });
+		await using ConnectionPeer peer = await ConnectionPeer.StartAsync(
+			options: new() { ChannelHandlers = [handler], Limits = new() { MaximumQueuedReplies = 1 } });
+		List<(uint Number, ISshChannel Channel)> channels = await OpenAsync(peer, handler, 3);
+		Task stuck = StallSending(peer, channels[0].Channel);
+
+		foreach ((uint number, ISshChannel channel) in channels.Skip(1))
+		{
+			if (closes)
+			{
+				await peer.SendAsync(ConnectionWire.Close(number));
+				await channel.Closed.WaitAsync(peer.Token);
+			}
+			else
+			{
+				await peer.SendAsync(ConnectionWire.Data(number, new byte[10]));
+				await channel.Stream.ReadExactlyAsync(new byte[10], peer.Token);
+			}
+		}
+
+		await peer.ExpectAsync(SshMessageNumbers.CHANNEL_DATA, 0u);
+		byte expected = closes ? SshMessageNumbers.CHANNEL_CLOSE : SshMessageNumbers.CHANNEL_WINDOW_ADJUST;
+		await peer.ExpectAsync(expected, 1u);
+		await peer.ExpectAsync(expected, 2u);
+		await stuck;
+		await peer.ExpectSilenceAsync();
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CONN-036")]
+	public async Task WindowAdjustments_AreAddedUpWhileOneWaitsToBeSent()
+	{
+		AcceptingChannelHandler handler = new(options: new() { WindowSize = 40 });
+		await using ConnectionPeer peer = await ConnectionPeer.StartAsync(options: new() { ChannelHandlers = [handler] });
+		List<(uint Number, ISshChannel Channel)> channels = await OpenAsync(peer, handler, 2);
+		Task stuck = StallSending(peer, channels[0].Channel);
+
+		// Each half of the window earns an adjustment; only the first can be on its way.
+		for (int half = 0; half < 3; half++)
+		{
+			await peer.SendAsync(ConnectionWire.Data(channels[1].Number, new byte[20]));
+			await channels[1].Channel.Stream.ReadExactlyAsync(new byte[20], peer.Token);
+		}
+
+		await peer.ExpectAsync(SshMessageNumbers.CHANNEL_DATA, 0u);
+		Assert.Equal(20u, (await peer.ExpectAsync(SshMessageNumbers.CHANNEL_WINDOW_ADJUST, 1u)).ReadUInt32());
+		Assert.Equal(40u, (await peer.ExpectAsync(SshMessageNumbers.CHANNEL_WINDOW_ADJUST, 1u)).ReadUInt32());
+		await stuck;
+		await peer.ExpectSilenceAsync();
+	}
+
+	// The peer's channels are numbered from 0.
+	private static async Task<List<(uint Number, ISshChannel Channel)>> OpenAsync(ConnectionPeer peer, AcceptingChannelHandler handler, int count)
+	{
+		List<(uint, ISshChannel)> channels = [];
+
+		for (uint index = 0; index < count; index++)
+		{
+			uint number = await peer.OpenFromPeerAsync(peerChannel: index);
+			channels.Add((number, await handler.NextAsync(peer.Token)));
+		}
+
+		return channels;
+	}
+
+	// The writing waits on this data, so that whatever is queued after it stays queued until the peer reads.
+	private static Task StallSending(ConnectionPeer peer, ISshChannel channel)
+	{
+		peer.StopTaking(1024);
+		Task stuck = channel.Stream.WriteAsync(new byte[16 * 1024], peer.Token).AsTask();
+		Assert.False(stuck.IsCompleted);
+
+		return stuck;
+	}
+
 	// Requests under the held name never finish, on a channel or for the connection.
 	private static SshConnectionOptions Holding(SshLimits limits) => new()
 	{

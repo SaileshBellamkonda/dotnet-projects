@@ -16,12 +16,14 @@ internal sealed partial class SshChannel
 	{
 		lock (_gate)
 		{
+			// The channel first: a request given up because its channel ended was not answered by anyone.
+			ThrowIfCannotSend();
+
 			if (start.IsAnswered)
 			{
 				throw new InvalidOperationException("The subsystem request was already answered.");
 			}
 
-			ThrowIfCannotSend();
 			start.Accept();
 			Note(SshSessionRequestNames.SUBSYSTEM);
 
@@ -53,7 +55,8 @@ internal sealed partial class SshChannel
 		}
 
 		_ = FinishSubsystemAsync(running, start);
-		await Task.WhenAny(start.Accepted, running).ConfigureAwait(false);
+		// A subsystem that neither answers nor minds its token must not hold up what follows the channel's end.
+		await Task.WhenAny(start.Accepted, running, _over.Task).ConfigureAwait(false);
 
 		lock (_gate)
 		{

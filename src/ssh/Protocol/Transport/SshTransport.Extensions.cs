@@ -106,6 +106,12 @@ public sealed partial class SshTransport
 		}
 	}
 
+	/// <summary>Sets what to call when a key exchange starts, which may be at any time and on any thread.</summary>
+	internal Action? ExchangeStarted { private get; set; }
+
+	/// <summary>Gets a value indicating whether a key exchange is under way.</summary>
+	internal bool IsExchangingKeys => Volatile.Read(ref _exchange) is not null;
+
 	/// <summary>Gets the logger of the transport, which the layers above it share.</summary>
 	internal ILogger? Logger => _options.Logger;
 

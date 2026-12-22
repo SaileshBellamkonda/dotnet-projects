@@ -23,6 +23,9 @@ internal static class ConnectionWire
 	public static byte[] ExtendedData(uint recipient, uint dataType, ReadOnlySpan<byte> data) =>
 		Message(SshMessageNumbers.CHANNEL_EXTENDED_DATA).WriteUInt32(recipient).WriteUInt32(dataType).WriteString(data).ToArray();
 
+	public static byte[] OpenFailure(uint recipient) => Message(SshMessageNumbers.CHANNEL_OPEN_FAILURE)
+		.WriteUInt32(recipient).WriteUInt32((uint)SshChannelOpenFailureReason.ConnectFailed).WriteString("no").WriteString(string.Empty).ToArray();
+
 	public static byte[] Disconnect() =>
 		Message(SshMessageNumbers.DISCONNECT).WriteUInt32((uint)SshDisconnectReason.ByApplication).WriteString("done").WriteString(string.Empty).ToArray();
 

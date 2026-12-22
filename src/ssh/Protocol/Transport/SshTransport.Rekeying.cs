@@ -146,6 +146,7 @@ public sealed partial class SshTransport
 		}
 
 		_rekeyWanted = false;
+		ExchangeStarted?.Invoke();
 
 		return (payload, done, true);
 	}

@@ -91,6 +91,17 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 
 	public Task SendAsync(byte[] payload) => _session.SendAsync(payload);
 
+	/// <summary>Takes this side's KEXINIT and runs the exchange it started as the peer.</summary>
+	public async Task AnswerKeyExchangeAsync(bool sutIsServer)
+	{
+		await _session.ReadKexInitAsync();
+		await _session.SendAsync(new PeerKexInit().ToPayload());
+		await _session.RunMethodAsync(sutIsServer);
+	}
+
+	/// <summary>Takes from here on only so many unread bytes of the side under test, whose writing then waits.</summary>
+	public void StopTaking(int capacity) => _session.SutEnd.Outgoing.Capacity = capacity;
+
 	/// <summary>Cuts the carrier without a word, as a failing network does.</summary>
 	public ValueTask DropAsync() => _session.Peer.DisposeAsync();
 
