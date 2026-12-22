@@ -80,3 +80,17 @@ the peer is a test double.
 - Preconditions: All our packages added.
 - Input: The registered method names.
 - Expected: `rsa1024-sha1`, `diffie-hellman-group1-sha1` and `diffie-hellman-group14-sha1` are absent.
+
+## TC-LEGACY-011 DSA key in the agent
+
+- Clause: KEY-82 (RFC 9987 section 5.2)
+- Preconditions: The agent of this library with the legacy package added.
+- Input: ADD_IDENTITY for a DSA key with `p, q, g, y, x`, then a sign request.
+- Expected: SUCCESS, then SIGN_RESPONSE with a signature that verifies.
+
+## TC-LEGACY-012 Agent RSA request with no flag
+
+- Clause: KEY-G19 (RFC 9987 section 5.6.1, RFC 4253 section 6.6)
+- Preconditions: The agent of this library with the legacy package added and an RSA key loaded.
+- Input: A sign request with flags 0.
+- Expected: SIGN_RESPONSE with a signature named `ssh-rsa`.
