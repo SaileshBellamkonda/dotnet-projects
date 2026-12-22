@@ -43,6 +43,9 @@ apply: {"tags":["a","b"],"who":"ann"}
 ok a failed apply names the operation
 diff: [{"op":"remove","path":"/name"},{"op":"add","path":"/who","value":"ann"},{"op":"add","path":"/tags/-","value":"b"}]
 diff applied: {"tags":["a","b"],"who":"ann"}
+merge apply: {"tags":["c"]}
+merge diff: {"name":null,"tags":["a","b"],"who":"ann"}
+ok a merge diff refuses a null member
 == typed results
 == logic extensions
 == result

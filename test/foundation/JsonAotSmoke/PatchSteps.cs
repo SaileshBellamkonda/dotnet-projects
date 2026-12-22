@@ -27,5 +27,12 @@ internal static class PatchSteps
 		JsonPatch difference = JsonPatch.CreateDiff(document, result);
 		SmokeOutput.Fact("diff", difference.ToJsonArray(), """[{"op":"remove","path":"/name"},{"op":"add","path":"/who","value":"ann"},{"op":"add","path":"/tags/-","value":"b"}]""");
 		SmokeOutput.Fact("diff applied", difference.Apply(document), """{"tags":["a","b"],"who":"ann"}""");
+
+		JsonMergePatch merge = JsonMergePatch.Parse(JsonNode.Parse("""{"name":null,"tags":["c"]}"""));
+		SmokeOutput.Fact("merge apply", merge.Apply(document), """{"tags":["c"]}""");
+
+		JsonMergePatch merged = JsonMergePatch.CreateDiff(document, result);
+		SmokeOutput.Fact("merge diff", merged.ToJsonNode(), """{"name":null,"tags":["a","b"],"who":"ann"}""");
+		SmokeOutput.Check("a merge diff refuses a null member", !JsonMergePatch.TryCreateDiff(document, JsonNode.Parse("""{"name":null}"""), out _, out _));
 	}
 }
