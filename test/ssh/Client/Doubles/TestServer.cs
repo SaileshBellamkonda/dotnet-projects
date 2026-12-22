@@ -45,6 +45,9 @@ internal sealed class TestServer : IAsyncDisposable
 
 	public SshPublicKey HostKey => _hostKey.PublicKey;
 
+	/// <summary>Gets what sets up what a connection of this server serves.</summary>
+	public Action<SshConnectionOptions>? ConfigureConnection { get; init; }
+
 	/// <summary>Gets the method name of every authentication request that arrived.</summary>
 	public ConcurrentQueue<string> AuthenticationRequests { get; } = new();
 
@@ -104,7 +107,9 @@ internal sealed class TestServer : IAsyncDisposable
 			}
 		}
 
-		SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions { UserName = USER });
+		SshConnectionOptions options = new() { UserName = USER };
+		ConfigureConnection?.Invoke(options);
+		SshConnection connection = SshConnection.Start(transport, options);
 		_accepted.Add(connection);
 
 		return connection;
