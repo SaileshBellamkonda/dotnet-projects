@@ -152,12 +152,15 @@ public sealed partial class AgentServerTests
 
 	private async Task AssertRsaSignFailsAsync(uint flags)
 	{
-		await using AgentHarness agent = new();
+		CountingRsaKeyType type = new();
+		await using AgentHarness agent = new(
+			algorithms: builder => builder.RemoveKeyType(AgentHarness.OWNER, "ssh-rsa").AddKeyType(AgentHarness.OWNER, type));
 		await using AgentWire client = agent.OpenWire();
 		await AddAsync(client, WireKey.Rsa, "rsa");
 
 		AgentMessage reply = await client.RequestAsync(AgentNumbers.SIGN_REQUEST, Token, WireKey.Rsa.Sign([1, 2, 3], flags));
 
 		Assert.Equal(AgentNumbers.FAILURE, reply.Type);
+		Assert.Equal(0, Assert.Single(type.Keys).Signatures);
 	}
 }

@@ -51,8 +51,15 @@ public sealed class FakeServerTests : IDisposable
 
 		Exception? refused = await Record.ExceptionAsync(() => client.StartAsync(connection, "reboot", Token));
 
-		Assert.IsAssignableFrom<SshException>(refused);
-		Assert.Equal(new SshFakeCommand { UserName = KitClient.USER, Command = "reboot", Expected = false }, Assert.Single(server.Commands));
+		Assert.IsType<SshException>(refused);
+
+		// A channel request returns false on SSH_MSG_CHANNEL_FAILURE only; a channel that closes instead throws.
+		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
+		byte[] command = new PeerDataWriter().WriteString("reboot").ToArray();
+		Assert.False(await channel.SendRequestAsync(new SshRequest("exec", command, WantReply: true), Token));
+
+		SshFakeCommand unexpected = new() { UserName = KitClient.USER, Command = "reboot", Expected = false };
+		Assert.Equal([unexpected, unexpected], server.Commands);
 		Assert.False(connection.Closed.IsCompleted);
 	}
 
@@ -148,8 +155,8 @@ public sealed class FakeServerTests : IDisposable
 		await server.DisposeAsync();
 		Exception? ofProgram = await Record.ExceptionAsync(() => running.WaitAsync(Token));
 
-		Assert.True(ofRaw is SshException or ObjectDisposedException, ofRaw?.ToString() ?? "The receive did not fail.");
-		Assert.IsAssignableFrom<SshException>(ofProgram);
+		Assert.IsType<ObjectDisposedException>(ofRaw);
+		Assert.IsType<SshDisconnectedException>(ofProgram);
 		await connection.Closed.WaitAsync(Token);
 	}
 

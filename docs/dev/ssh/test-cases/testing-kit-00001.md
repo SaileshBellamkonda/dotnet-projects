@@ -115,4 +115,5 @@ of this library.
 - Clause: GoldBull design
 - Preconditions: Fake peers with open channels.
 - Input: Dispose them.
-- Expected: All pending calls finish with an error and no task is left running.
+- Expected: All pending calls finish with an error and no task is left running: a call of a disposed fake client fails
+  as disposed, and a client of the libraries loses the connection to a disposed fake server.

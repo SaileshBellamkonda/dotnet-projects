@@ -47,15 +47,24 @@ public sealed class ServerCommandTests : IDisposable
 		await using ISshConnection connection = await ConnectAsync(clients, server.Port, signer);
 		ISshSessionClient sessions = clients.GetRequiredService<ISshSessionClient>();
 
-		await AssertRefusedAsync(async channel => await sessions.StartShellAsync(channel, cancellationToken: Token), connection);
-		await AssertRefusedAsync(async channel => await sessions.StartCommandAsync(channel, "id", cancellationToken: Token), connection);
-		await AssertRefusedAsync(async channel => await sessions.StartSubsystemAsync(channel, "sftp", Token), connection);
+		await AssertRefusedAsync(connection, async channel => await sessions.StartShellAsync(channel, cancellationToken: Token), "shell", ReadOnlyMemory<byte>.Empty);
+		await AssertRefusedAsync(
+			connection,
+			async channel => await sessions.StartCommandAsync(channel, "id", cancellationToken: Token),
+			"exec",
+			new PeerDataWriter().WriteString("id").ToArray());
+		await AssertRefusedAsync(
+			connection,
+			async channel => await sessions.StartSubsystemAsync(channel, "sftp", Token),
+			"subsystem",
+			new PeerDataWriter().WriteString("sftp").ToArray());
 		byte[] listen = new PeerDataWriter().WriteString("127.0.0.1").WriteUInt32(0).ToArray();
 		SshRequestReply forwarded = await connection.SendGlobalRequestAsync(new SshRequest("tcpip-forward", listen, WantReply: true), Token);
 		Assert.False(forwarded.Succeeded);
 		byte[] target = new PeerDataWriter().WriteString("127.0.0.1").WriteUInt32(80).WriteString("127.0.0.1").WriteUInt32(4000).ToArray();
-		await Assert.ThrowsAsync<SshChannelOpenException>(
+		SshChannelOpenException prohibited = await Assert.ThrowsAsync<SshChannelOpenException>(
 			() => connection.OpenChannelAsync("direct-tcpip", new SshChannelOptions { Data = target }, Token).AsTask());
+		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, prohibited.FailureReason);
 	}
 
 	[Fact]
@@ -124,8 +133,12 @@ public sealed class ServerCommandTests : IDisposable
 		int code = await server.InterruptAsync();
 
 		Assert.Equal(0, code);
-		SshDisconnectedException closed = await Assert.ThrowsAsync<SshDisconnectedException>(() => connection.Closed.WaitAsync(Token));
-		Assert.Equal(SshDisconnectReason.ByApplication, closed.Disconnect?.Reason);
+		await connection.Closed.WaitAsync(Token);
+
+		// Closed never fails; a later call says why the connection ended.
+		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(
+			() => connection.OpenChannelAsync("session", cancellationToken: Token).AsTask());
+		Assert.Equal(SshDisconnectReason.ByApplication, ended.Disconnect?.Reason);
 	}
 
 	[Fact]
@@ -182,13 +195,18 @@ public sealed class ServerCommandTests : IDisposable
 			},
 			Token).AsTask();
 
-	private async Task AssertRefusedAsync(Func<ISshChannel, Task> start, ISshConnection connection)
+	/// <summary>Has one request refused through the session client, and the same request answered with CHANNEL_FAILURE.</summary>
+	private async Task AssertRefusedAsync(ISshConnection connection, Func<ISshChannel, Task> start, string request, ReadOnlyMemory<byte> data)
 	{
-		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
+		await using ISshChannel first = await connection.OpenChannelAsync("session", cancellationToken: Token);
+		await using ISshChannel second = await connection.OpenChannelAsync("session", cancellationToken: Token);
 
-		Exception? refused = await Record.ExceptionAsync(() => start(channel));
+		Exception? refused = await Record.ExceptionAsync(() => start(first));
 
-		Assert.IsAssignableFrom<SshException>(refused);
+		Assert.IsType<SshException>(refused);
+
+		// A channel request returns false on SSH_MSG_CHANNEL_FAILURE only; a channel that closes instead throws.
+		Assert.False(await second.SendRequestAsync(new SshRequest(request, data, WantReply: true), Token));
 		Assert.False(connection.Closed.IsCompleted);
 	}
 

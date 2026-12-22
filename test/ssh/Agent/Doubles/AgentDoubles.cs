@@ -96,6 +96,55 @@ internal sealed class PluginKeyType : ISshKeyType
 	public static byte[] Blob(string secret) => new PeerDataWriter().WriteString(NAME).WriteString($"public of {secret}").ToArray();
 }
 
+/// <summary>The RSA key type of the libraries, whose keys count the signatures they compute.</summary>
+internal sealed class CountingRsaKeyType : ISshKeyType
+{
+	private readonly SshRsaKeyType _inner = new();
+
+	/// <summary>Gets the keys that were made from the agent protocol, in order.</summary>
+	public ConcurrentQueue<CountingKey> Keys { get; } = new();
+
+	public string Name => _inner.Name;
+
+	public bool IsValidPublicKey(ReadOnlySpan<byte> blob) => _inner.IsValidPublicKey(blob);
+
+	public ReadOnlyMemory<byte> GetFingerprintInput(SshPublicKey publicKey) => _inner.GetFingerprintInput(publicKey);
+
+	public ISshPrivateKey? ImportPkcs8PrivateKey(ReadOnlySpan<byte> privateKeyInfo) => _inner.ImportPkcs8PrivateKey(privateKeyInfo);
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The agent disposes the key it is given.")]
+	public ISshPrivateKey ImportAgentPrivateKey(ReadOnlySpan<byte> data, out int bytesRead)
+	{
+		CountingKey key = new(_inner.ImportAgentPrivateKey(data, out bytesRead));
+		Keys.Enqueue(key);
+
+		return key;
+	}
+}
+
+/// <summary>A key that counts the signatures another one computes for it.</summary>
+internal sealed class CountingKey(ISshPrivateKey inner) : ISshPrivateKey
+{
+	public int Signatures { get; private set; }
+
+	public SshPublicKey PublicKey => inner.PublicKey;
+
+	public IReadOnlyList<string> Algorithms => inner.Algorithms;
+
+	public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+	{
+		Signatures++;
+
+		return inner.SignAsync(algorithm, data, cancellationToken);
+	}
+
+	public Memory<byte> ExportPkcs8PrivateKey() => inner.ExportPkcs8PrivateKey();
+
+	public Memory<byte> ExportAgentPrivateKey() => inner.ExportAgentPrivateKey();
+
+	public void Dispose() => inner.Dispose();
+}
+
 /// <summary>A key of <see cref="PluginKeyType"/>. Disposing it clears the secret.</summary>
 internal sealed class PluginKey(byte[] secret) : ISshPrivateKey
 {
