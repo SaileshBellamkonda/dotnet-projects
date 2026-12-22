@@ -31,7 +31,17 @@ internal readonly record struct SshPoolKey(SshConnectionIdentity Identity, SshCl
 	public bool Serves(SshPoolKey wanted) =>
 		SameIdentity(wanted)
 		&& ReferenceEquals(Settings.Limits, wanted.Settings.Limits)
-		&& ReferenceEquals(Settings.Authentication, wanted.Settings.Authentication);
+		&& ReferenceEquals(Settings.Authentication, wanted.Settings.Authentication)
+		&& ReferenceEquals(Settings.Keepalive, wanted.Settings.Keepalive);
+}
+
+/// <summary>The making again of one lost connection.</summary>
+internal sealed class SshPoolRestore(SshPoolKey key, long unusedSince)
+{
+	public SshPoolKey Key => key;
+
+	/// <summary>Gets the timestamp since which nobody used what was lost.</summary>
+	public long UnusedSince => unusedSince;
 }
 
 /// <summary>One connection of a pool, being made or made. The pool's lock guards it.</summary>
@@ -59,6 +69,9 @@ internal sealed class SshPoolEntry(SshPoolKey key)
 
 	public bool Retired { get; set; }
 
+	/// <summary>Gets the attempt that makes this connection in place of a lost one; no caller has to wait for it.</summary>
+	public SshPoolRestore? Restore { get; init; }
+
 	public DateTimeOffset Established { get; set; }
 
 	public DateTimeOffset LastUsed { get; set; }
@@ -77,6 +90,10 @@ internal sealed class SshPoolWaiter(SshPoolKey key, bool forChannel)
 	public bool ForChannel => forChannel;
 
 	public TaskCompletionSource<SshPoolEntry> Granted { get; private set; } = NewGrant();
+
+	/// <summary>Gets the ambient values of the caller, which a connect made for it runs with.</summary>
+	/// <remarks>Credentials can come from them, and a connect is often started on another caller's thread.</remarks>
+	public ExecutionContext? Context { get; } = ExecutionContext.Capture();
 
 	public LinkedListNode<SshPoolWaiter>? Node { get; set; }
 

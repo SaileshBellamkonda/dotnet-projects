@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Client.Pooling;
 
 /// <summary>Checking that a quiet peer is still there (RFC 4254 section 4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KeepaliveTests : IDisposable
 {
 	private const string MARKER = "marker@goldbull.test";

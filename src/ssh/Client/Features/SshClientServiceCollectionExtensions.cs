@@ -26,6 +26,8 @@ public static class SshClientServiceCollectionExtensions
 	// The options are one item, which the update verb changes.
 	internal const string OPTIONS_KEY = "client-authentication";
 	internal const string POOL_OPTIONS_KEY = "connection-pool";
+	internal const string RECONNECT_OPTIONS_KEY = "reconnect";
+	internal const string KEEPALIVE_OPTIONS_KEY = "keepalive";
 
 	// The longest a timer takes.
 	private static readonly TimeSpan _longest = TimeSpan.FromDays(49);
@@ -76,6 +78,23 @@ public static class SshClientServiceCollectionExtensions
 					&& (options.ShutdownTimeout == TimeSpan.Zero || IsWait(options.ShutdownTimeout)),
 				"The times of a connection pool are infinite, or positive and at most 49 days; only the shutdown time can be zero.");
 		builder.RecordFeature(SshPoolFeatureSeams.POOL_OPTIONS, POOL_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
+		services.AddOptions<SshReconnectOptions>(name ?? Options.DefaultName)
+			.Validate(
+				static options => options.FirstDelay != Timeout.InfiniteTimeSpan
+					&& IsWait(options.FirstDelay)
+					&& options.MaximumDelay >= options.FirstDelay
+					&& IsWait(options.MaximumDelay),
+				"The delays of reconnecting are positive and at most 49 days, and the greatest is not under the first.")
+			.Validate(
+				static options => options.MaximumAttempts is null or > 0 && options.MaximumConcurrentAttempts > 0,
+				"The attempts of reconnecting are greater than zero.");
+		builder.RecordFeature(SshPoolFeatureSeams.RECONNECT_OPTIONS, RECONNECT_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
+		services.AddOptions<SshKeepaliveOptions>(name ?? Options.DefaultName)
+			.Validate(
+				static options => options.Interval is not TimeSpan interval || (interval != Timeout.InfiniteTimeSpan && IsWait(interval)),
+				"The keepalive interval is positive and at most 49 days, or none.")
+			.Validate(static options => options.MaximumMissedReplies > 0, "At least one keepalive can go unanswered.");
+		builder.RecordFeature(SshPoolFeatureSeams.KEEPALIVE_OPTIONS, KEEPALIVE_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
 
 		if (name is null)
 		{
@@ -85,6 +104,8 @@ public static class SshClientServiceCollectionExtensions
 				provider.GetRequiredService<SshClient>(),
 				provider.GetRequiredService<IOptionsMonitor<SshPoolOptions>>().Get(Options.DefaultName),
 				provider.GetService<ISshPoolPolicy>(),
+				provider.GetRequiredService<IOptionsMonitor<SshReconnectOptions>>().Get(Options.DefaultName),
+				provider.GetService<ISshReconnectPolicy>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System));
 		}
 		else
@@ -95,6 +116,8 @@ public static class SshClientServiceCollectionExtensions
 				provider.GetRequiredKeyedService<SshClient>(name),
 				provider.GetRequiredService<IOptionsMonitor<SshPoolOptions>>().Get(name),
 				provider.GetKeyedService<ISshPoolPolicy>(name),
+				provider.GetRequiredService<IOptionsMonitor<SshReconnectOptions>>().Get(name),
+				provider.GetKeyedService<ISshReconnectPolicy>(name),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System));
 		}
 

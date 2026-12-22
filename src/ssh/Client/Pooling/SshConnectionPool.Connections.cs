@@ -17,7 +17,7 @@ internal sealed partial class SshConnectionPool
 	{
 		foreach (SshPoolEntry lost in _entries.Where(static entry => entry.Connection?.Closed.IsCompleted == true).ToArray())
 		{
-			Retire(lost);
+			Lose(lost);
 		}
 
 		foreach (SshPoolEntry entry in _entries)
@@ -46,7 +46,7 @@ internal sealed partial class SshConnectionPool
 	// caller found a place elsewhere goes on and is kept.
 	private void GiveUpUnwantedConnects()
 	{
-		foreach (SshPoolEntry unwanted in _entries.Where(static entry => entry.Connection is null && entry.Promised == 0).ToArray())
+		foreach (SshPoolEntry unwanted in _entries.Where(static entry => entry.Connection is null && entry.Promised == 0 && entry.Restore is null).ToArray())
 		{
 			Retire(unwanted);
 		}
@@ -71,7 +71,7 @@ internal sealed partial class SshConnectionPool
 			making = new SshPoolEntry(waiter.Key);
 			_entries.Add(making);
 			SshPoolEntry made = making;
-			Track(Task.Run(() => ConnectAsync(made)));
+			Track(StartIn(waiter.Context, () => Task.Run(() => ConnectAsync(made))));
 		}
 
 		if (making is not null)
@@ -91,6 +91,30 @@ internal sealed partial class SshConnectionPool
 		{
 			waiter.Timer = _clock.CreateTimer(Expire, waiter, _rentTimeout, Timeout.InfiniteTimeSpan);
 		}
+	}
+
+	// Work of the pool starts on whichever thread found the reason for it, which can be another caller's: it takes the
+	// context it is given, and none when it is given none.
+	private static TTask StartIn<TTask>(ExecutionContext? context, Func<TTask> start)
+		where TTask : Task
+	{
+		if (context is null)
+		{
+			if (ExecutionContext.IsFlowSuppressed())
+			{
+				return start();
+			}
+
+			using (ExecutionContext.SuppressFlow())
+			{
+				return start();
+			}
+		}
+
+		TTask? started = null;
+		ExecutionContext.Run(context, _ => started = start(), null);
+
+		return started!;
 	}
 
 	private bool Usable(SshPoolEntry entry, SshPoolWaiter waiter)
@@ -175,7 +199,7 @@ internal sealed partial class SshConnectionPool
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a connect fails with is what its waiters get.")]
-	private async Task ConnectAsync(SshPoolEntry entry)
+	private async Task<Exception?> ConnectAsync(SshPoolEntry entry)
 	{
 		ISshConnection connection;
 
@@ -201,7 +225,7 @@ internal sealed partial class SshConnectionPool
 				}
 			}
 
-			return;
+			return failure;
 		}
 
 		bool wanted;
@@ -214,11 +238,19 @@ internal sealed partial class SshConnectionPool
 			{
 				entry.Connection = connection;
 				entry.Established = entry.LastUsed = _clock.GetUtcNow();
+				entry.IdleSince = entry.Restore?.UnusedSince ?? _clock.GetTimestamp();
+
+				// A loss from here on is a new one.
+				if (entry.Restore is not null)
+				{
+					_restores.Remove(entry.Restore);
+				}
+
 				Serve();
 
 				if (entry.Places == 0 && !entry.Retired)
 				{
-					StartIdle(entry);
+					ArmIdle(entry);
 				}
 			}
 		}
@@ -227,10 +259,12 @@ internal sealed partial class SshConnectionPool
 		{
 			await connection.DisposeAsync().ConfigureAwait(false);
 
-			return;
+			return new OperationCanceledException("The connection is no longer wanted.");
 		}
 
 		_ = connection.Closed.ContinueWith(_ => Lost(entry), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+
+		return null;
 	}
 
 	private void Lost(SshPoolEntry entry)
@@ -239,20 +273,21 @@ internal sealed partial class SshConnectionPool
 		{
 			if (!entry.Retired)
 			{
-				Retire(entry);
+				Lose(entry);
 				Serve();
 			}
 		}
 	}
 
-	private void StartIdle(SshPoolEntry entry)
+	// Ends the connection once nobody has used it for the idle time, counted from the time the entry holds: for one made
+	// in place of a lost connection, that goes back to the lost one.
+	private void ArmIdle(SshPoolEntry entry)
 	{
-		entry.IdleSince = _clock.GetTimestamp();
-
 		if (_idleTimeout != Timeout.InfiniteTimeSpan)
 		{
 			entry.IdleTimer ??= _clock.CreateTimer(IdleExpired, entry, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-			entry.IdleTimer.Change(_idleTimeout, Timeout.InfiniteTimeSpan);
+			TimeSpan left = _idleTimeout - _clock.GetElapsedTime(entry.IdleSince);
+			entry.IdleTimer.Change(TimeSpan.FromMilliseconds(Math.Max(1, left.TotalMilliseconds)), Timeout.InfiniteTimeSpan);
 		}
 	}
 

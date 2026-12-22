@@ -30,8 +30,34 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 	private readonly List<Task> _running = [];
 	private Task? _shutdown;
 
-	public SshConnectionPool(SshClient client, SshPoolOptions options, ISshPoolPolicy? policy, TimeProvider clock)
+	private readonly SshReconnectOptions _reconnect;
+	private readonly ISshReconnectPolicy _reconnectPolicy;
+	private readonly List<SshPoolRestore> _restores = [];
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Attempts that outlast the shutdown use it.")]
+	private readonly SemaphoreSlim _attempts;
+
+	// Ends the waits between attempts when the pool closes.
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Attempts that outlast the shutdown use its token.")]
+	private readonly CancellationTokenSource _stopping = new();
+
+	public SshConnectionPool(
+		SshClient client,
+		SshPoolOptions options,
+		ISshPoolPolicy? policy,
+		SshReconnectOptions reconnect,
+		ISshReconnectPolicy? reconnectPolicy,
+		TimeProvider clock)
 	{
+		_reconnect = new SshReconnectOptions
+		{
+			Enabled = reconnect.Enabled,
+			FirstDelay = reconnect.FirstDelay,
+			MaximumDelay = reconnect.MaximumDelay,
+			MaximumAttempts = reconnect.MaximumAttempts,
+			MaximumConcurrentAttempts = reconnect.MaximumConcurrentAttempts,
+		};
+		_reconnectPolicy = reconnectPolicy ?? new SshBackoffReconnectPolicy(_reconnect);
+		_attempts = new SemaphoreSlim(reconnect.MaximumConcurrentAttempts);
 		_client = client;
 		_policy = policy ?? new ReuseAll();
 		_clock = clock;
@@ -41,6 +67,9 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 		_idleTimeout = options.IdleTimeout;
 		_rentTimeout = options.RentTimeout;
 		_shutdownTimeout = options.ShutdownTimeout;
+
+		// Read here too, so that a setting of the client that is out of range is known when the pool is made.
+		_ = client.CurrentSettings();
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the lease.")]
@@ -217,7 +246,7 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 		{
 			if (!entry.Retired)
 			{
-				Retire(entry);
+				Lose(entry);
 				Serve();
 			}
 		}
@@ -230,7 +259,8 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 
 		if (entry.Places == 0)
 		{
-			StartIdle(entry);
+			entry.IdleSince = _clock.GetTimestamp();
+			ArmIdle(entry);
 		}
 	}
 
@@ -240,6 +270,8 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 		{
 			Fail(first.Value, new ObjectDisposedException(nameof(ISshConnectionPool)));
 		}
+
+		_ = _stopping.CancelAsync();
 
 		foreach (SshPoolEntry entry in _entries.ToArray())
 		{

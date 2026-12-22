@@ -12,8 +12,7 @@ namespace GoldBull.Ssh.Client.Pooling;
 /// <summary>Making lost pooled connections again, and never repeating work that was lost with them.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client the lease came from disposes what a test leaves open.")]
-[Trait("Category", "Pending")]
-public sealed class ReconnectTests : IDisposable
+public sealed partial class ReconnectTests : IDisposable
 {
 	private static readonly TimeSpan _quiet = TimeSpan.FromMilliseconds(200);
 

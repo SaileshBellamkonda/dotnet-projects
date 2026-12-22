@@ -3,9 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 
 using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Pooling;
 using GoldBull.Ssh.Client.Sessions;
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
@@ -17,7 +19,7 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>The settings of a client that one connect works with.</summary>
-internal sealed record SshClientSettings(SshLimits Limits, SshClientAuthenticationOptions Authentication);
+internal sealed record SshClientSettings(SshLimits Limits, SshClientAuthenticationOptions Authentication, SshKeepaliveOptions Keepalive);
 
 /// <summary>One client of a container: it opens the carrier, checks the host key and authenticates.</summary>
 /// <remarks>Specification: RFC 4251 section 4.1; RFC 4252 section 5; RFC 4253 sections 4, 7 and 10.</remarks>
@@ -50,9 +52,11 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 	/// <summary>Gets the settings of the client as configuration has them now.</summary>
 	public SshClientSettings CurrentSettings() => new(
 		provider.GetRequiredService<IOptionsMonitor<SshLimits>>().Get(name ?? Options.DefaultName),
-		provider.GetRequiredService<IOptionsMonitor<SshClientAuthenticationOptions>>().Get(name ?? Options.DefaultName));
+		provider.GetRequiredService<IOptionsMonitor<SshClientAuthenticationOptions>>().Get(name ?? Options.DefaultName),
+		provider.GetRequiredService<IOptionsMonitor<SshKeepaliveOptions>>().Get(name ?? Options.DefaultName));
 
 	/// <summary>Connects with settings that were read before.</summary>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport takes the carrier over.")]
 	public async ValueTask<ISshConnection> ConnectAsync(
 		SshConnectionIdentity identity,
 		SshClientSettings settings,
@@ -88,12 +92,16 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			BannerHandler = Optional<ISshBannerHandler>(),
 		});
 
+		TimeSpan? interval = settings.Keepalive.Interval;
+		int mostMissed = settings.Keepalive.MaximumMissedReplies;
+
 		ISshCarrier carrier = await OpenAsync(identity, limits, clock, cancellationToken).ConfigureAwait(false);
+		SshActivityCarrier? activity = interval is null ? null : new SshActivityCarrier(carrier, clock);
 		SshTransport transport;
 
 		try
 		{
-			transport = await SshTransport.ConnectAsync(carrier, transportOptions, cancellationToken).ConfigureAwait(false);
+			transport = await SshTransport.ConnectAsync(activity ?? carrier, transportOptions, cancellationToken).ConfigureAwait(false);
 		}
 		catch (SshException exception) when (hostKey.Refused)
 		{
@@ -112,6 +120,11 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 				TimeProvider = clock,
 				ChannelRequestHandlers = exits.Handlers,
 			});
+
+			if (activity is not null)
+			{
+				SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock);
+			}
 
 			return new SshClientConnection(connection, exits);
 		}
