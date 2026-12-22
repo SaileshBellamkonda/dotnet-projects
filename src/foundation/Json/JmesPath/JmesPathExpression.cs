@@ -5,6 +5,7 @@
 
 using System.Runtime.CompilerServices;
 
+using GoldBull.Json.Internal;
 using GoldBull.Json.JmesPath.Internal;
 
 namespace GoldBull.Json.JmesPath;
@@ -100,6 +101,60 @@ public sealed class JmesPathExpression
 		Evaluator evaluator = new(_options, _functions, document.RootElement);
 		return ValueJson.ToText(evaluator.Run(_root), evaluator);
 	}
+
+	/// <summary>
+	/// Evaluates and reads the result as a string.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is a string.</returns>
+	public bool TryEvaluateString(JsonNode? document, [NotNullWhen(true)] out string? value)
+		=> ResultReader.TryReadString(Evaluate(document), out value);
+
+	/// <summary>
+	/// Evaluates and reads the result as true or false.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is true or false.</returns>
+	public bool TryEvaluateBoolean(JsonNode? document, out bool value)
+		=> ResultReader.TryReadBoolean(Evaluate(document), out value);
+
+	/// <summary>
+	/// Evaluates and reads the result as an integer within <see cref="int"/>.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is an integer within <see cref="int"/>.</returns>
+	public bool TryEvaluateInt32(JsonNode? document, out int value)
+		=> ResultReader.TryReadInt32(Evaluate(document), out value);
+
+	/// <summary>
+	/// Evaluates and reads the result as an integer within <see cref="long"/>.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is an integer within <see cref="long"/>.</returns>
+	public bool TryEvaluateInt64(JsonNode? document, out long value)
+		=> ResultReader.TryReadInt64(Evaluate(document), out value);
+
+	/// <summary>
+	/// Evaluates and reads the result as a number within the range of <see cref="double"/>.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is a finite number; one too small for <see cref="double"/> reads as zero.</returns>
+	public bool TryEvaluateDouble(JsonNode? document, out double value)
+		=> ResultReader.TryReadDouble(Evaluate(document), out value);
+
+	/// <summary>
+	/// Evaluates and reads the result as a number that <see cref="decimal"/> holds exactly.
+	/// </summary>
+	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is a number that <see cref="decimal"/> holds exactly.</returns>
+	public bool TryEvaluateDecimal(JsonNode? document, out decimal value)
+		=> ResultReader.TryReadDecimal(Evaluate(document), out value);
 
 	private static bool IsDeeperThan(JsonElement element, int levels)
 	{

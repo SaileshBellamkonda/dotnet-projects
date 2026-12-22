@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Json.Internal;
 using GoldBull.Json.Logic.Internal;
 
 namespace GoldBull.Json.Logic;
@@ -86,4 +87,58 @@ public sealed class JsonLogicRule
 			throw LogicErrors.Wrap(exception);
 		}
 	}
+
+	/// <summary>
+	/// Evaluates the rule and reads the result as a string.
+	/// </summary>
+	/// <param name="data">The data, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is a string.</returns>
+	public bool TryEvaluateString(JsonNode? data, [NotNullWhen(true)] out string? value)
+		=> ResultReader.TryReadString(Evaluate(data), out value);
+
+	/// <summary>
+	/// Evaluates the rule and reads the result as true or false.
+	/// </summary>
+	/// <param name="data">The data, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is true or false.</returns>
+	public bool TryEvaluateBoolean(JsonNode? data, out bool value)
+		=> ResultReader.TryReadBoolean(Evaluate(data), out value);
+
+	/// <summary>
+	/// Evaluates the rule and reads the result as an integer within <see cref="int"/>.
+	/// </summary>
+	/// <param name="data">The data, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is an integer within <see cref="int"/>.</returns>
+	public bool TryEvaluateInt32(JsonNode? data, out int value)
+		=> ResultReader.TryReadInt32(Evaluate(data), out value);
+
+	/// <summary>
+	/// Evaluates the rule and reads the result as an integer within <see cref="long"/>.
+	/// </summary>
+	/// <param name="data">The data, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is an integer within <see cref="long"/>.</returns>
+	public bool TryEvaluateInt64(JsonNode? data, out long value)
+		=> ResultReader.TryReadInt64(Evaluate(data), out value);
+
+	/// <summary>
+	/// Evaluates the rule and reads the result as a number within the range of <see cref="double"/>.
+	/// </summary>
+	/// <param name="data">The data, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is a finite number; one too small for <see cref="double"/> reads as zero.</returns>
+	public bool TryEvaluateDouble(JsonNode? data, out double value)
+		=> ResultReader.TryReadDouble(Evaluate(data), out value);
+
+	/// <summary>
+	/// Evaluates the rule and reads the result as a number that <see cref="decimal"/> holds exactly.
+	/// </summary>
+	/// <param name="data">The data, or <see langword="null"/> for the JSON value <c>null</c>.</param>
+	/// <param name="value">The result when the method returns <see langword="true"/>.</param>
+	/// <returns><see langword="true"/> when the result is a number that <see cref="decimal"/> holds exactly.</returns>
+	public bool TryEvaluateDecimal(JsonNode? data, out decimal value)
+		=> ResultReader.TryReadDecimal(Evaluate(data), out value);
 }
