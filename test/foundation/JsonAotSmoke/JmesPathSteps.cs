@@ -26,6 +26,10 @@ internal static class JmesPathSteps
 		SmokeOutput.Fact("sort_by", Evaluate(engine, "sort_by(people, &age)[0].name", PEOPLE), "\"bob\"");
 		SmokeOutput.Fact("length", Evaluate(engine, "length(people)", PEOPLE), "3");
 		SmokeOutput.Fact("sum", Evaluate(engine, "sum(people[].age)", PEOPLE), "86");
+		SmokeOutput.Fact("round", Evaluate(engine, "round(`1.005`, `2`)", PEOPLE), "1.01");
+		SmokeOutput.Fact("pow", Evaluate(engine, "pow(`2`, `10`)", PEOPLE), "1024");
+		SmokeOutput.Fact("sqrt", Evaluate(engine, "sqrt(`16`)", PEOPLE), "4");
+		SmokeOutput.Fact("index_of", Evaluate(engine, "index_of(people[].name, 'cy')", PEOPLE), "2");
 
 		IJmesPathEngine byHand = new JmesPathEngine([new ExclaimFunction(), new TotalByFunction()]);
 		SmokeOutput.Fact("custom function without DI", Evaluate(byHand, "exclaim(name)", NAME), "\"abc!\"");
