@@ -28,7 +28,7 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 - Clause: AUT-5 (RFC 4252 section 4)
 - Preconditions: A limit of 3.
 - Input: Three wrong passwords.
-- Expected: Disconnect after the third.
+- Expected: The third is answered with USERAUTH_FAILURE and the server then disconnects.
 
 ## TC-AUTHPW-005 Unicode password is normalised
 

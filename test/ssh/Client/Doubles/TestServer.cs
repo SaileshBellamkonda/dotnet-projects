@@ -20,7 +20,7 @@ internal sealed class TestServer : IAsyncDisposable
 	public const string HOST = "server.example";
 	public const string USER = "tester";
 	public const string PASSWORD = "correct-horse";
-	public const string KNOWN_HOSTS_LINE = "known_hosts:1";
+	public const string ENTRY_SOURCE = "test-store:1";
 
 	private readonly ServiceProvider _provider;
 	private readonly SshEcdsaPrivateKey _hostKey;
@@ -53,7 +53,7 @@ internal sealed class TestServer : IAsyncDisposable
 
 	/// <summary>Makes a known-hosts entry, by default the one that trusts this server.</summary>
 	public SshKnownHost Entry(string hostName = HOST, int port = 22, SshKnownHostKind kind = SshKnownHostKind.Trusted, SshPublicKey? key = null) =>
-		new() { HostName = hostName, Port = port, Kind = kind, Key = key ?? HostKey, Source = KNOWN_HOSTS_LINE };
+		new() { HostName = hostName, Port = port, Kind = kind, Key = key ?? HostKey, Source = ENTRY_SOURCE };
 
 	/// <summary>Gets a key of the host key's type that is not the host key.</summary>
 	public SshPublicKey OtherKey()

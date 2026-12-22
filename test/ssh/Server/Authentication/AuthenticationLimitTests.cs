@@ -53,8 +53,8 @@ public sealed class AuthenticationLimitTests : IDisposable
 
 		int answered = await Replies.UntilDisconnectedAsync(4, _ => peer.PublicKeyAsync(USER, unknown, Token), SshMessageNumbers.USERAUTH_FAILURE);
 
-		Assert.InRange(answered, 2, 3);
-		Assert.True(keys.Lookups.Count <= 3);
+		Assert.Equal(3, answered);
+		Assert.Equal(3, keys.Lookups.Count);
 	}
 
 	[Theory]
@@ -79,8 +79,8 @@ public sealed class AuthenticationLimitTests : IDisposable
 			i => peer.AuthenticateAsync(USER, "publickey", Requests.Query(keys[i]), Token),
 			authorized ? Replies.PUBLIC_KEY_OK : SshMessageNumbers.USERAUTH_FAILURE);
 
-		Assert.InRange(answered, 19, 20);
-		Assert.True(store.Lookups.Count <= 20);
+		Assert.Equal(20, answered);
+		Assert.Equal(20, store.Lookups.Count);
 
 		foreach (TestKey key in keys)
 		{
@@ -100,7 +100,7 @@ public sealed class AuthenticationLimitTests : IDisposable
 
 		int answered = await Replies.UntilDisconnectedAsync(4, _ => peer.PasswordAsync(USER, "wrong", Token), SshMessageNumbers.USERAUTH_FAILURE);
 
-		Assert.InRange(answered, 2, 3);
+		Assert.Equal(3, answered);
 		Assert.Equal(3, store.Attempts.Count);
 	}
 }

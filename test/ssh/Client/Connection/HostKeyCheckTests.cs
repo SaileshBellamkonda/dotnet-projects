@@ -32,7 +32,7 @@ public sealed class HostKeyCheckTests : IDisposable
 		await using TestClient client = trustOfTheConnection ? new TestClient(server.Connector) : TestClient.Knowing(server.Connector, server.Entry());
 		SshHostTrust? trust = trustOfTheConnection ? new SshHostTrust { Verifier = new SshKnownHostVerifier(new MemoryKnownHostStore(server.Entry())) } : null;
 
-		await AssertAcceptedAsync(server, client, TestClient.Identity(trust: trust));
+		await AssertAcceptedAsync(server, client, RequiringServerAuthentication(trust));
 	}
 
 	[Fact]
@@ -84,7 +84,7 @@ public sealed class HostKeyCheckTests : IDisposable
 			.UseUnknownHostKeyPolicy(TestClient.OWNER, policy)
 			.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(TestClient.OWNER, new MemoryKnownHostStore(differing))));
 
-		await AssertAcceptedAsync(server, client, TestClient.Identity());
+		await AssertAcceptedAsync(server, client, RequiringServerAuthentication());
 		await AssertRefusedAsync<SshHostKeyChangedException>(server, client, TestClient.Identity(OTHER_HOST));
 
 		Assert.Equal(1, policy.Calls);
@@ -104,7 +104,7 @@ public sealed class HostKeyCheckTests : IDisposable
 		Assert.Equal(22, failure.Port);
 		Assert.Equal(SshFingerprint.Sha256(server.HostKey.Blob.Span), failure.Fingerprint);
 		Assert.Equal(SshFingerprint.Sha256(stored.Blob.Span), failure.KnownFingerprint);
-		Assert.Equal(TestServer.KNOWN_HOSTS_LINE, failure.KnownKeySource);
+		Assert.Equal(TestServer.ENTRY_SOURCE, failure.KnownKeySource);
 	}
 
 	[Theory]
@@ -134,6 +134,13 @@ public sealed class HostKeyCheckTests : IDisposable
 	}
 
 	public void Dispose() => _timeout.Dispose();
+
+	/// <summary>An identity whose method the libraries run only when they count the server as authenticated.</summary>
+	private static SshConnectionIdentity RequiringServerAuthentication(SshHostTrust? trust = null) => TestClient.Identity(
+		trust: trust,
+		method: new PasswordMethod(
+			TestServer.PASSWORD,
+			SshTransportProtections.Confidentiality | SshTransportProtections.Integrity | SshTransportProtections.ServerAuthentication));
 
 	private async Task AssertAcceptedAsync(TestServer server, TestClient client, SshConnectionIdentity identity)
 	{

@@ -54,7 +54,7 @@ public sealed class ShellTests : IDisposable
 		await using SessionFixture fixture = await SessionFixture.StartAsync(Token, refusing);
 		(ISshChannel channel, ISshChannel _) = await fixture.OpenSessionAsync(Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => _sessions.StartShellAsync(channel, cancellationToken: Token).AsTask());
+		await Assert.ThrowsAsync<SshException>(() => _sessions.StartShellAsync(channel, cancellationToken: Token).AsTask());
 	}
 
 	[Fact]
@@ -108,7 +108,7 @@ public sealed class ShellTests : IDisposable
 		await using SessionFixture fixture = await SessionFixture.StartAsync(Token, refusing);
 		(ISshChannel channel, ISshChannel server) = await fixture.OpenSessionAsync(Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => _sessions.StartShellAsync(channel, Terminal(), Token).AsTask());
+		await Assert.ThrowsAsync<SshException>(() => _sessions.StartShellAsync(channel, Terminal(), Token).AsTask());
 
 		// A request of the channel arrives before its close does.
 		await channel.DisposeAsync();

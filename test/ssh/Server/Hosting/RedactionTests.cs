@@ -62,6 +62,8 @@ public sealed class RedactionTests : IDisposable
 		string[] everything = [.. log.Entries.Select(entry => entry.Everything), .. telemetry.Activities, .. telemetry.Measurements];
 		Assert.Equal("canary-prompt-answer", prompting.Answer);
 		Assert.NotEmpty(log.Entries);
+		Assert.NotEmpty(telemetry.Activities);
+		Assert.NotEmpty(telemetry.Measurements);
 		Assert.All(secrets, secret => Assert.DoesNotContain(everything, text => text.Contains(secret, StringComparison.OrdinalIgnoreCase)));
 	}
 

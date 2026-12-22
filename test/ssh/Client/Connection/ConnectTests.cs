@@ -130,7 +130,7 @@ public sealed class ConnectTests : IDisposable
 		Assert.False(connect.IsCompleted);
 		clock.Advance(TimeSpan.FromSeconds(1));
 
-		await Assert.ThrowsAnyAsync<SshException>(() => connect);
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => connect);
 	}
 
 	[Fact]

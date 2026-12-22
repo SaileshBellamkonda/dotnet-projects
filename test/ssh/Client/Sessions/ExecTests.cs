@@ -49,7 +49,7 @@ public sealed class ExecTests : IDisposable
 		await using SessionFixture fixture = await SessionFixture.StartAsync(Token, refusing);
 		(ISshChannel channel, ISshChannel _) = await fixture.OpenSessionAsync(Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => _sessions.StartCommandAsync(channel, COMMAND, cancellationToken: Token).AsTask());
+		await Assert.ThrowsAsync<SshException>(() => _sessions.StartCommandAsync(channel, COMMAND, cancellationToken: Token).AsTask());
 	}
 
 	[Fact]

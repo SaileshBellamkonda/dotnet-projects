@@ -64,8 +64,9 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Clause: OPS-43 (GoldBull design); AUT-5 (RFC 4252 section 4)
 - Preconditions: The default lockout policy and a controlled clock.
 - Input: A peer that finishes key exchange and never authenticates; 10 failures from one address within 10 minutes.
-- Expected: The idle peer is disconnected when the authentication timeout passes. The address is refused for 15 minutes
-  and admitted afterwards. The bound on tracked addresses is in [the defence cases](defence-00001.md).
+- Expected: The idle peer is disconnected when the authentication timeout passes. The address is refused for 15 minutes,
+  with HOST_NOT_ALLOWED_TO_CONNECT before key exchange, and admitted afterwards. The bound on tracked addresses is in
+  [the defence cases](defence-00001.md).
 
 ## TC-SERVER-022 Host keys offered
 
@@ -79,7 +80,7 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Clause: GoldBull design
 - Preconditions: A server without host keys.
 - Input: Start.
-- Expected: Start fails with an error.
+- Expected: Start fails with an options validation error that names the missing host key.
 
 ## TC-SERVER-024 Replaceable listener
 
@@ -93,7 +94,8 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Clause: GoldBull design
 - Preconditions: A generic host with the server registered and a consumer handler.
 - Input: Start and stop the host.
-- Expected: The server starts and drains with the host; a configuration error fails the start.
+- Expected: The server starts and drains with the host; a configuration error fails the start with an options
+  validation error that names the option.
 
 ## TC-SERVER-028 Built-in listener
 

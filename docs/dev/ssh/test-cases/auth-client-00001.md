@@ -267,3 +267,10 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 - Preconditions: A client with a public key method and a password method.
 - Input: The double fails every request, one of them after a partial success.
 - Expected: An authentication failure that names the methods still listed and says a method had succeeded.
+
+## TC-AUTHCLIENT-039 Password without server authentication
+
+- Clause: TRN-83 (RFC 4251 section 4.1); AUT-20 (RFC 4251 section 9.4.1, RFC 4252 section 8); GoldBull design
+- Preconditions: A transport that encrypts and protects integrity, on which the server has not proved an accepted key.
+- Input: The client is asked to use `password`.
+- Expected: The provider is not asked, no `password` request is sent and authentication fails.

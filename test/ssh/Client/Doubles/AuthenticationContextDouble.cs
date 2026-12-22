@@ -23,7 +23,8 @@ internal sealed class AuthenticationContextDouble(params SshAuthenticationReply[
 
 	public ReadOnlyMemory<byte> SessionId { get; } = RandomNumberGenerator.GetBytes(32);
 
-	public SshTransportProtections Protection { get; init; } = SshTransportProtections.Confidentiality | SshTransportProtections.Integrity;
+	public SshTransportProtections Protection { get; init; } =
+		SshTransportProtections.Confidentiality | SshTransportProtections.Integrity | SshTransportProtections.ServerAuthentication;
 
 	public string HostName => TestServer.HOST;
 
@@ -33,7 +34,10 @@ internal sealed class AuthenticationContextDouble(params SshAuthenticationReply[
 
 	public SshClientAuthenticationOptions Options { get; } = new();
 
-	/// <summary>Gets the answer given once the script has run out; without one the connection counts as ended.</summary>
+	/// <summary>
+	/// Gets the answer given once the script has run out. Without one, asking for more fails the test: the exception is
+	/// not one a method can give up with.
+	/// </summary>
 	public SshAuthenticationReply? Afterwards { get; init; }
 
 	/// <summary>Gets the method fields of every request, in order.</summary>
@@ -74,7 +78,7 @@ internal sealed class AuthenticationContextDouble(params SshAuthenticationReply[
 
 		if (!_script.TryDequeue(out SshAuthenticationReply? reply))
 		{
-			reply = Afterwards ?? throw new SshDisconnectedException("The script holds no further answer.");
+			reply = Afterwards ?? throw new InvalidOperationException("The script holds no further answer.");
 		}
 
 		_unanswered = false;

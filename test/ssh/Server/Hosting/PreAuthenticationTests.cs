@@ -3,8 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Text;
 
 using GoldBull.Ssh.Server.Doubles;
 
@@ -98,7 +100,9 @@ public sealed class PreAuthenticationTests : IDisposable
 		}
 
 		await using InMemoryCarrier locked = host.Listener.Connect(From("192.0.2.21"));
-		AssertNoKeyExchange(await Waiting.UntilDroppedAsync(locked, Token));
+		string refusal = await Waiting.UntilDroppedAsync(locked, Token);
+		AssertNoKeyExchange(refusal);
+		Assert.Equal(SshDisconnectReason.HostNotAllowedToConnect, RefusalReason(refusal));
 		await using ClientPeer other = await ClientPeer.LoginAsync(host.Listener.Connect(From("192.0.2.22")), Token);
 
 		time.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
@@ -111,4 +115,16 @@ public sealed class PreAuthenticationTests : IDisposable
 
 	// Key exchange names travel in the clear and each names its hash, so none may appear.
 	private static void AssertNoKeyExchange(string received) => Assert.DoesNotContain("-sha", received, StringComparison.Ordinal);
+
+	// A refusal is the identification line and one unencrypted disconnect packet (RFC 4253 sections 6 and 11.1): four
+	// bytes of length, one of padding length, the message number and the reason.
+	private static SshDisconnectReason RefusalReason(string received)
+	{
+		Assert.StartsWith("SSH-2.0-", received, StringComparison.Ordinal);
+		byte[] packet = Encoding.Latin1.GetBytes(received[(received.IndexOf('\n', StringComparison.Ordinal) + 1)..]);
+		Assert.True(packet.Length >= 10, "No disconnect message followed the identification line.");
+		Assert.Equal(SshMessageNumbers.DISCONNECT, packet[5]);
+
+		return (SshDisconnectReason)BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(6));
+	}
 }

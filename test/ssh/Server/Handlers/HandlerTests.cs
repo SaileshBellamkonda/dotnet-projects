@@ -160,7 +160,8 @@ public sealed partial class HandlerTests : IDisposable
 
 		SshRequestReply reply = await client.Connection.SendGlobalRequestAsync(new SshRequest("made-up@tests.invalid", default, WantReply: true), Token);
 		Assert.False(reply.Succeeded);
-		Assert.False(client.Connection.Closed.IsCompleted);
+		// A disconnect can follow the reply, so the connection has to outlast a quiet period.
+		await Assert.ThrowsAsync<TimeoutException>(() => client.Connection.Closed.WaitAsync(TimeSpan.FromMilliseconds(200), Token));
 	}
 
 	[Fact]

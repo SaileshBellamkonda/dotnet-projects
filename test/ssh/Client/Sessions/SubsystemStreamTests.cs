@@ -47,7 +47,7 @@ public sealed class SubsystemStreamTests : IDisposable
 		await using SessionFixture fixture = await SessionFixture.StartAsync(Token);
 		(ISshChannel channel, ISshChannel _) = await fixture.OpenSessionAsync(Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => _sessions.StartSubsystemAsync(channel, NAME, Token).AsTask());
+		await Assert.ThrowsAsync<SshException>(() => _sessions.StartSubsystemAsync(channel, NAME, Token).AsTask());
 	}
 
 	public void Dispose() => _timeout.Dispose();

@@ -42,25 +42,23 @@ public sealed class PasswordClientTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-AUTHCLIENT-010")]
-	public async Task WithoutConfidentiality_NoPasswordIsAskedForOrSent()
-	{
-		PasswordProviderDouble provider = new(PASSWORD);
-		AuthenticationContextDouble context = new() { Protection = SshTransportProtections.None };
-		SshPasswordAuthenticationMethod method = new(provider);
+	public Task WithoutConfidentiality_NoPasswordIsAskedForOrSent() =>
+		AssertNoPasswordAsync(SshTransportProtections.Integrity | SshTransportProtections.ServerAuthentication);
 
-		await context.RunAsync(method, Token);
-
-		Assert.True(method.RequiredProtection.HasFlag(SshTransportProtections.Confidentiality));
-		Assert.Empty(provider.PasswordRequests);
-		Assert.Empty(context.Requests);
-	}
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-039")]
+	public Task WithoutServerAuthentication_NoPasswordIsAskedForOrSent() =>
+		AssertNoPasswordAsync(SshTransportProtections.Confidentiality | SshTransportProtections.Integrity);
 
 	[Fact]
 	[Trait("Case", "TC-AUTHCLIENT-011")]
 	public async Task WithoutIntegrity_NoNewPasswordIsSent()
 	{
 		PasswordProviderDouble provider = new(PASSWORD, NEW_PASSWORD);
-		AuthenticationContextDouble context = new(AuthenticationWire.ChangeRequest()) { Protection = SshTransportProtections.Confidentiality };
+		AuthenticationContextDouble context = new(AuthenticationWire.ChangeRequest())
+		{
+			Protection = SshTransportProtections.Confidentiality | SshTransportProtections.ServerAuthentication,
+		};
 		SshPasswordAuthenticationMethod method = new(provider);
 
 		await context.RunAsync(method, Token);
@@ -80,7 +78,7 @@ public sealed class PasswordClientTests : IDisposable
 
 		SshException? failure = await context.RunAsync(method, Token);
 
-		Assert.NotNull(failure);
+		Assert.IsType<SshAuthenticationException>(failure);
 		Assert.Equal(3, provider.NewPasswordRequests.Count);
 		Assert.Equal(4, context.Requests.Count);
 		PeerDataReader change = new(context.Requests[1]);
@@ -109,4 +107,17 @@ public sealed class PasswordClientTests : IDisposable
 	}
 
 	public void Dispose() => _timeout.Dispose();
+
+	private async Task AssertNoPasswordAsync(SshTransportProtections protection)
+	{
+		PasswordProviderDouble provider = new(PASSWORD);
+		AuthenticationContextDouble context = new() { Protection = protection };
+		SshPasswordAuthenticationMethod method = new(provider);
+
+		SshException? failure = await context.RunAsync(method, Token);
+
+		Assert.IsType<SshAuthenticationException>(failure);
+		Assert.Empty(provider.PasswordRequests);
+		Assert.Empty(context.Requests);
+	}
 }

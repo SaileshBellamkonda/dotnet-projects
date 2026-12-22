@@ -177,7 +177,7 @@ public sealed class InteractiveClientTests : IDisposable
 
 		SshException? failure = await context.RunAsync(method, Token);
 
-		Assert.NotNull(failure);
+		Assert.IsType<SshAuthenticationException>(failure);
 		Assert.Equal(10, context.Sent.Count);
 		Assert.Equal(10, handler.Requests.Count);
 	}

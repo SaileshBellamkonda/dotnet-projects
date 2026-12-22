@@ -128,9 +128,15 @@ internal sealed class ServerHost : IAsyncDisposable
 
 	public async ValueTask DisposeAsync()
 	{
-		await StopServicesAsync(new CancellationToken(canceled: true));
-		await _provider.DisposeAsync();
-		_hostKey?.Dispose();
+		try
+		{
+			await StopServicesAsync(new CancellationToken(canceled: true));
+		}
+		finally
+		{
+			await _provider.DisposeAsync();
+			_hostKey?.Dispose();
+		}
 	}
 
 	internal sealed class AnyUserPassword : ISshPasswordVerifier

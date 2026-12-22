@@ -42,4 +42,4 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Clause: TRN-G37 (RFC 4253 section 7); GoldBull design
 - Preconditions: A server that accepts and never speaks; a controlled clock and the default handshake timeout.
 - Input: Connect.
-- Expected: The connect fails once 30 seconds have passed.
+- Expected: The connect fails once 30 seconds have passed, as a disconnected connection.

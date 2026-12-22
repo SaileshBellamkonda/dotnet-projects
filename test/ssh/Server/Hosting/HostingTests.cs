@@ -10,6 +10,7 @@ using GoldBull.Ssh.Server.Doubles;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -54,9 +55,9 @@ public sealed class HostingTests : IDisposable
 	{
 		await using ServerHost host = new(withHostKey: false);
 
-		Exception error = await Assert.ThrowsAnyAsync<Exception>(() => host.StartServicesAsync(Token));
+		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartServicesAsync(Token));
 
-		Assert.IsNotType<NotImplementedException>(error);
+		Assert.Contains(error.Failures, static text => text.Contains(SshServerHandlerFeatureSeams.HOST_KEY, StringComparison.Ordinal));
 	}
 
 	[Fact]
@@ -96,6 +97,8 @@ public sealed class HostingTests : IDisposable
 		HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
 		ISshServerBuilder server = builder.Services.AddSshServer();
 		server.AddHostKey(ServerHost.OWNER, "test", hostKey);
+		server.UsePasswordVerifier(ServerHost.OWNER, new ServerHost.AnyUserPassword());
+		server.AddAuthorizationPolicy(ServerHost.OWNER, "test", new ServerHost.AllowEverything());
 		server.UpdateListenOptions(ServerHost.OWNER, listen =>
 		{
 			listen.Addresses.Add("127.0.0.1");
@@ -103,9 +106,9 @@ public sealed class HostingTests : IDisposable
 		});
 		using IHost host = builder.Build();
 
-		Exception error = await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(Token));
+		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
 
-		Assert.IsNotType<NotImplementedException>(error);
+		Assert.Contains(error.Failures, static text => text.Contains(nameof(SshServerListenOptions.Port), StringComparison.Ordinal));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]

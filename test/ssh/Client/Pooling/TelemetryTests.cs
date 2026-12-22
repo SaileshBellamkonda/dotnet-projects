@@ -53,6 +53,9 @@ public sealed class TelemetryTests : IDisposable
 		await RunCommandAsync(client, PoolClient.Identity());
 
 		string[] reported = [.. log.Entries.Select(static entry => entry.Message), .. telemetry.Activities, .. telemetry.Measurements, failure.ToString()];
+		Assert.NotEmpty(log.Entries);
+		Assert.NotEmpty(telemetry.Activities);
+		Assert.NotEmpty(telemetry.Measurements);
 
 		foreach (string secret in new[] { WRONG_PASSWORD, TestServer.PASSWORD, COMMAND, OUTPUT })
 		{
