@@ -127,6 +127,16 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 						authorized[policy] = await IsAuthorizedAsync(http, policy, policyProvider, policyEvaluator).ConfigureAwait(false);
 					}
 
+					// The store and admin planes and the entity call are refused to a caller restricted to some names, so the
+					// screens are told they are not available rather than offering what answers 403. The entity call needs
+					// entities.signal and workflows.create, which stay reported: other routes use them.
+					bool restricted = await http.GetRestrictedPatternsAsync(taskHub, http.RequestAborted).ConfigureAwait(false) is not null;
+					if (restricted)
+					{
+						authorized[WorkflowApiPolicies.STORE] = false;
+						authorized[WorkflowApiPolicies.ADMIN] = false;
+					}
+
 					return TypedResults.Ok(new EntrypointResponse
 					{
 						TaskHub = taskHub,
@@ -177,7 +187,7 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 							[WorkflowApiFeatures.WORKER_LIST] = store is IWorkflowWorkerRegistry,
 							[WorkflowApiFeatures.DEFINITION_LIST] = store is IWorkflowWorkerRegistry,
 							// A call asks the registry for a worker that runs it, so the registry is what makes it possible.
-							[WorkflowApiFeatures.ENTITY_CALL] = store is IWorkflowWorkerRegistry,
+							[WorkflowApiFeatures.ENTITY_CALL] = !restricted && store is IWorkflowWorkerRegistry,
 							// The HTTP store learns whether its server can follow changes only on watching, so it reports that it can.
 							[WorkflowApiFeatures.WORKFLOW_EVENTS] = store is IWorkflowChangeFeed,
 						},

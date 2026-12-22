@@ -111,6 +111,9 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	private const string ISSUER = "https://issuer.test";
 	private const string AUDIENCE = "workflow-api-tests";
 
+	/// <summary>The static API key of the store plane, when planes are mapped.</summary>
+	public const string STORE_KEY = "static-store-key-for-the-plane-tests";
+
 	private readonly WorkflowApiFactory _factory;
 	private readonly WebApplicationFactory<Program> _host;
 	private readonly SecurityKey _signingKey;
@@ -121,10 +124,24 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <param name="authorizer">The authorizer to register, or <see langword="null"/> to register none.</param>
 	/// <param name="approvalGroups">The approval groups every caller is in, which also maps the approval routes; <see langword="null"/> to map none.</param>
 	/// <param name="client">The workflow client resolved for the <c>default</c> hub, or <see langword="null"/> for none.</param>
-	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer, IReadOnlyList<string>? approvalGroups = null, IWorkflowClient? client = null)
+	/// <param name="mapPlanes">Whether to map the store and admin planes too.</param>
+	/// <param name="storeKeyNames">The names a configured store API key is restricted to, or <see langword="null"/> for a key with none; the key is <see cref="STORE_KEY"/>.</param>
+	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer, IReadOnlyList<string>? approvalGroups = null, IWorkflowClient? client = null, bool mapPlanes = false, IReadOnlyList<string>? storeKeyNames = null)
 	{
 		_signingKey = JwtTestTokenFactory.CreateSigningKey();
 		Dictionary<string, string?> settings = WorkflowApiFactory.SecuredSettings();
+		if (mapPlanes)
+		{
+			settings["WorkflowApi:EnableStore"] = "true";
+			settings["WorkflowApi:EnableAdmin"] = "true";
+			settings["WorkflowApi:Authentication:ApiKeys:0:Key"] = STORE_KEY;
+			settings["WorkflowApi:Authentication:ApiKeys:0:Scopes"] = string.Join(' ', GoldBull.Workflow.Api.Security.WorkflowApiPolicies.All);
+			for (int index = 0; index < (storeKeyNames?.Count ?? 0); index++)
+			{
+				settings[$"WorkflowApi:Authentication:ApiKeys:0:WorkflowNames:{index}"] = storeKeyNames![index];
+			}
+		}
+
 		if (approvalGroups is not null)
 		{
 			settings["WorkflowApi:EnableApprovals"] = "true";
@@ -149,6 +166,40 @@ internal sealed class WorkflowNameTestHost : IDisposable
 				services.AddSingleton<IWorkflowApprovalAuthorizer>(new FakeApprovalAuthorizer { Groups = approvalGroups });
 			}
 		});
+	}
+
+	/// <summary>Gets the services of the host, to read what it mapped.</summary>
+	public IServiceProvider Services => _host.Services;
+
+	/// <summary>Sends a request with any method to a route as a caller holding several scopes.</summary>
+	/// <param name="method">The HTTP method.</param>
+	/// <param name="route">The route, relative to the API prefix.</param>
+	/// <param name="scopes">The scopes of the token.</param>
+	/// <param name="useStoreKey">Whether to present <see cref="STORE_KEY"/> instead of a bearer token.</param>
+	/// <param name="alsoBearer">Whether to present the bearer token as well as the key.</param>
+	/// <returns>The response, read as far as its headers; the caller disposes it.</returns>
+	public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, IReadOnlyList<string> scopes, bool useStoreKey = false, bool alsoBearer = false)
+	{
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, scopes);
+		HttpClient client = _host.CreateClient();
+		_streamClients.Add(client);
+		using HttpRequestMessage request = new(method, new Uri($"/v1/api/{route}", UriKind.Relative));
+		if (useStoreKey)
+		{
+			request.Headers.Add("X-API-Key", STORE_KEY);
+		}
+
+		if (!useStoreKey || alsoBearer)
+		{
+			request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+		}
+
+		if (method != HttpMethod.Get && method != HttpMethod.Delete)
+		{
+			request.Content = new StringContent("{\"name\":\"k\",\"scopes\":\"workflow.store\"}", System.Text.Encoding.UTF8, "application/json");
+		}
+
+		return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Sends a GET to a route of the <c>default</c> hub as a caller holding one scope.</summary>
