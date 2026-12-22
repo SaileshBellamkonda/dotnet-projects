@@ -8,6 +8,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
+using System.IO.Compression;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Doubles;
@@ -21,7 +22,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 /// the delay-compression extension of RFC 8308 section 3.2.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class CompressionTests
 {
 	private const string ZLIB = "zlib";
@@ -30,6 +30,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-001")]
+	[Trait("Category", "Pending")]
 	public void DefaultCompression_IsNone()
 	{
 		ServiceCollection services = new();
@@ -182,6 +183,7 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-010")]
+	[Trait("Category", "Pending")]
 	public async Task DelayedZlib_StartsAfterSuccess(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -199,6 +201,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-011")]
+	[Trait("Category", "Pending")]
 	public async Task CompressedPacket_BeforeAuthentication_IsNotInflated()
 	{
 		await using PeerSession session = new();
@@ -213,6 +216,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-012")]
+	[Trait("Category", "Pending")]
 	public async Task Client_SendsNothingWhileAuthenticationIsUnanswered()
 	{
 		await using PeerSession session = new();
@@ -235,6 +239,7 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-013")]
+	[Trait("Category", "Pending")]
 	public async Task DelayedStream_StartsFresh(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -250,6 +255,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-014")]
+	[Trait("Category", "Pending")]
 	public async Task DelayedCompression_StaysOnAfterARekey()
 	{
 		await using PeerSession session = new();
@@ -268,6 +274,7 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-015")]
+	[Trait("Category", "Pending")]
 	public async Task DelayCompression_TakesEffect(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -284,6 +291,7 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-016")]
+	[Trait("Category", "Pending")]
 	public async Task DelayCompression_FromOneSide_ChangesNothing(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -303,6 +311,7 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-017")]
+	[Trait("Category", "Pending")]
 	public async Task DelayCompression_WithoutACommonEntry_IsACompressionError(bool clientToServer)
 	{
 		await using PeerSession session = new();
@@ -315,6 +324,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-018")]
+	[Trait("Category", "Pending")]
 	public async Task DelayCompression_NeverNamesADelayedStart()
 	{
 		Assert.ThrowsAny<ArgumentException>(static () => new SshDelayCompression([DELAYED], [ZLIB]));
@@ -328,6 +338,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-019")]
+	[Trait("Category", "Pending")]
 	public async Task Client_SendsNewCompressNext()
 	{
 		await using PeerSession session = new();
@@ -347,6 +358,7 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-020")]
+	[Trait("Category", "Pending")]
 	public async Task Server_ReadsTheOldCompressionUntilNewCompress(bool sends)
 	{
 		await using PeerSession session = new();
@@ -372,6 +384,7 @@ public sealed class CompressionTests
 	[InlineData(1)]
 	[InlineData(2)]
 	[Trait("Case", "TC-COMPRESSION-021")]
+	[Trait("Category", "Pending")]
 	public async Task UnexpectedNewCompress_IsAProtocolError(int run)
 	{
 		await using PeerSession session = new();
@@ -396,6 +409,7 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-022")]
+	[Trait("Category", "Pending")]
 	public async Task UnchangedAlgorithm_RestartsItsState()
 	{
 		await using PeerSession session = new();
@@ -417,6 +431,7 @@ public sealed class CompressionTests
 	[InlineData(false, true)]
 	[InlineData(false, false)]
 	[Trait("Case", "TC-COMPRESSION-023")]
+	[Trait("Category", "Pending")]
 	public async Task NoRekey_StartsBeforeTheTrigger(bool sutIsServer, bool agreed)
 	{
 		await using PeerSession session = new();
@@ -447,6 +462,101 @@ public sealed class CompressionTests
 				await session.ExpectAsync(SshMessageNumbers.NEWCOMPRESS);
 			}
 		}
+	}
+
+	// RFC 4253 section 6.2: one stream over many payloads, each flushed so that it decodes on arrival. The delayed
+	// name carries the same stream and only starts later.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-COMPRESSION-004")]
+	public void Stream_RestoresEveryPayloadOfAnyLength(bool delayed)
+	{
+		SshZlibCompression method = delayed ? SshZlibCompression.Delayed : SshZlibCompression.Zlib;
+		Assert.Equal((delayed ? DELAYED : ZLIB, delayed), (method.Name, method.StartsAfterAuthentication));
+		using ISshCompressor compressor = method.CreateCompressor();
+		using ISshDecompressor decompressor = method.CreateDecompressor();
+
+		foreach (int length in (int[])[1, 2, 500, 4095, 4096, 4097, 65_536, 1])
+		{
+			byte[] payload = RandomNumberGenerator.GetBytes(length);
+			ArrayBufferWriter<byte> compressed = new();
+			ArrayBufferWriter<byte> restored = new();
+
+			compressor.Compress(payload, compressed);
+			decompressor.Decompress(compressed.WrittenSpan, restored, length);
+
+			Assert.Equal(payload, restored.WrittenSpan.ToArray());
+		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-COMPRESSION-009")]
+	public void OneByteOverTheMaximum_IsRefused()
+	{
+		using ZlibPeer zlib = new();
+		using ISshDecompressor decompressor = SshZlibCompression.Zlib.CreateDecompressor();
+		ArrayBufferWriter<byte> output = new();
+
+		SshException exception = Assert.Throws<SshException>(() => decompressor.Decompress(zlib.Compress(new byte[10_001]), output, 10_000));
+
+		Assert.Equal(SshDisconnectReason.CompressionError, exception.DisconnectReason);
+		Assert.True(output.WrittenCount <= 10_000);
+		Assert.Throws<ArgumentOutOfRangeException>(() => decompressor.Decompress([0x78], output, -1));
+	}
+
+	// A header that asks for a preset dictionary (RFC 1950 section 2.2), which SSH never gives.
+	[Fact]
+	[Trait("Case", "TC-COMPRESSION-008")]
+	public void PresetDictionary_IsACompressionError()
+	{
+		using ISshDecompressor decompressor = SshZlibCompression.Zlib.CreateDecompressor();
+
+		SshException exception = Assert.Throws<SshException>(
+			() => decompressor.Decompress(Convert.FromHexString("78200000000100"), new ArrayBufferWriter<byte>(), 100));
+
+		Assert.Equal(SshDisconnectReason.CompressionError, exception.DisconnectReason);
+	}
+
+	// A stream that ends inside the connection carries nothing further.
+	[Fact]
+	[Trait("Case", "TC-COMPRESSION-008")]
+	public void DataAfterTheEndOfTheStream_IsACompressionError()
+	{
+		using MemoryStream finished = new();
+
+		using (ZLibStream deflater = new(finished, CompressionMode.Compress, leaveOpen: true))
+		{
+			deflater.Write([SshMessageNumbers.IGNORE]);
+		}
+
+		using ISshDecompressor decompressor = SshZlibCompression.Zlib.CreateDecompressor();
+		ArrayBufferWriter<byte> output = new();
+		decompressor.Decompress(finished.ToArray(), output, 100);
+
+		SshException exception = Assert.Throws<SshException>(() => decompressor.Decompress([0, 0, 0xff, 0xff], output, 100));
+
+		Assert.Equal(SshDisconnectReason.CompressionError, exception.DisconnectReason);
+		Assert.Equal([SshMessageNumbers.IGNORE], output.WrittenSpan.ToArray());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-COMPRESSION-001")]
+	public void None_LeavesPayloadsAsTheyAre_WithinTheMaximum()
+	{
+		SshNoCompression none = new();
+		using ISshCompressor compressor = none.CreateCompressor();
+		using ISshDecompressor decompressor = none.CreateDecompressor();
+		ArrayBufferWriter<byte> compressed = new();
+		ArrayBufferWriter<byte> restored = new();
+
+		compressor.Compress([1, 2, 3], compressed);
+		decompressor.Decompress(compressed.WrittenSpan, restored, 3);
+
+		Assert.Equal((SshCompressionNames.NONE, false), (none.Name, none.StartsAfterAuthentication));
+		Assert.Equal([1, 2, 3], restored.WrittenSpan.ToArray());
+		SshException exception = Assert.Throws<SshException>(() => decompressor.Decompress([1, 2, 3], new ArrayBufferWriter<byte>(), 2));
+		Assert.Equal(SshDisconnectReason.CompressionError, exception.DisconnectReason);
 	}
 
 	private static byte[] Data(byte value, int length) =>

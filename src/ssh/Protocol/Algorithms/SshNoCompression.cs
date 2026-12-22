@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable CA1065 // The stub has no behaviour yet, so its properties throw.
+using System.Buffers;
 
 namespace GoldBull.Ssh.Protocol.Algorithms;
 
@@ -12,14 +12,39 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 public sealed class SshNoCompression : ISshCompressionAlgorithm
 {
 	/// <inheritdoc />
-	public string Name => throw new NotImplementedException();
+	public string Name => SshCompressionNames.NONE;
 
 	/// <inheritdoc />
-	public bool StartsAfterAuthentication => throw new NotImplementedException();
+	public bool StartsAfterAuthentication => false;
 
 	/// <inheritdoc />
-	public ISshCompressor CreateCompressor() => throw new NotImplementedException();
+	public ISshCompressor CreateCompressor() => new Copy();
 
 	/// <inheritdoc />
-	public ISshDecompressor CreateDecompressor() => throw new NotImplementedException();
+	public ISshDecompressor CreateDecompressor() => new Copy();
+
+	private sealed class Copy : ISshCompressor, ISshDecompressor
+	{
+		public void Compress(ReadOnlySpan<byte> payload, IBufferWriter<byte> output)
+		{
+			ArgumentNullException.ThrowIfNull(output);
+			output.Write(payload);
+		}
+
+		public void Decompress(ReadOnlySpan<byte> data, IBufferWriter<byte> output, int maximumLength)
+		{
+			ArgumentNullException.ThrowIfNull(output);
+
+			if (data.Length > maximumLength)
+			{
+				throw new SshException("The payload is longer than allowed.") { DisconnectReason = SshDisconnectReason.CompressionError };
+			}
+
+			output.Write(data);
+		}
+
+		public void Dispose()
+		{
+		}
+	}
 }

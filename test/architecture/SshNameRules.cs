@@ -52,6 +52,7 @@ internal static partial class SshNameRules
 		new("aes256-gcm", "draft-miller-sshm-aes-gcm-01"),
 		new("aes128-gcm@openssh.com", "draft-miller-sshm-aes-gcm-01"),
 		new("aes256-gcm@openssh.com", "draft-miller-sshm-aes-gcm-01"),
+		new("zlib@openssh.com", "draft-miller-secsh-compression-delayed-00"),
 		new("resume@placeholder.invalid", "none (GoldBull design)"),
 		new("ssh-rsa-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-256-cert", "draft-ietf-sshm-cert-03"),
