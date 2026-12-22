@@ -198,7 +198,7 @@
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.mtp-v2" Version="$(NuGet_XUnit_V3_Version)" />
 		<!-- TextExtract.Tests and NetTiller.Templates.TextExtract.Tests: YAML-encoded ntc-templates conformance fixtures (MIT). -->
-		<PackageVersion Include="YamlDotNet" Version="18.1.1" />
+		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
 
 	<ItemGroup Label="Transitive">
