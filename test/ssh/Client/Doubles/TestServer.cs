@@ -71,8 +71,16 @@ internal sealed class TestServer : IAsyncDisposable
 		return transport;
 	}
 
-	/// <summary>Serves the next connect up to a running connection.</summary>
-	public async Task<SshConnection> AcceptAsync(CancellationToken cancellationToken)
+	/// <summary>Serves the next connect up to a running connection, for the test user's password.</summary>
+	public Task<SshConnection> AcceptAsync(CancellationToken cancellationToken) => AcceptAsync(AnswerPassword, cancellationToken);
+
+	/// <summary>Serves the next connect, answering every authentication message as the script says.</summary>
+	/// <param name="answer">
+	/// Gives the answers to a message: to the request, or to <see langword="null"/> for a method message.
+	/// </param>
+	/// <param name="cancellationToken">Cancels the serving.</param>
+	/// <returns>A task that returns the connection once an answer was SUCCESS.</returns>
+	public async Task<SshConnection> AcceptAsync(Func<SshAuthenticationRequest?, IReadOnlyList<SshMessage>> answer, CancellationToken cancellationToken)
 	{
 		InMemoryCarrier carrier = await Connector.AcceptAsync(cancellationToken);
 		SshTransport transport = await AcceptTransportAsync(carrier, cancellationToken);
@@ -81,10 +89,19 @@ internal sealed class TestServer : IAsyncDisposable
 
 		while (!accepted)
 		{
-			SshAuthenticationRequest request = SshAuthenticationMessages.ParseRequest(await transport.ReceiveAsync(cancellationToken));
-			AuthenticationRequests.Enqueue(request.MethodName);
-			accepted = request.MethodName == "password" && IsPassword(request.MethodFields);
-			await transport.SendAsync(accepted ? SshAuthenticationMessages.Success() : SshAuthenticationMessages.Failure(["password"], partialSuccess: false), cancellationToken);
+			SshMessage message = await transport.ReceiveAsync(cancellationToken);
+			SshAuthenticationRequest? request = message.Number == AuthenticationWire.REQUEST ? SshAuthenticationMessages.ParseRequest(message) : null;
+
+			if (request is not null)
+			{
+				AuthenticationRequests.Enqueue(request.MethodName);
+			}
+
+			foreach (SshMessage reply in answer(request))
+			{
+				accepted |= reply.Number == AuthenticationWire.SUCCESS_NUMBER;
+				await transport.SendAsync(reply, cancellationToken);
+			}
 		}
 
 		SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions { UserName = USER });
@@ -103,6 +120,11 @@ internal sealed class TestServer : IAsyncDisposable
 		_hostKey.Dispose();
 		await _provider.DisposeAsync();
 	}
+
+	private static IReadOnlyList<SshMessage> AnswerPassword(SshAuthenticationRequest? request) =>
+		request is { MethodName: "password" } && IsPassword(request.MethodFields)
+			? [SshAuthenticationMessages.Success()]
+			: [SshAuthenticationMessages.Failure(["password"], partialSuccess: false)];
 
 	private static bool IsPassword(ReadOnlyMemory<byte> fields)
 	{

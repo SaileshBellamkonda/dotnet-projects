@@ -30,6 +30,10 @@ public interface ISshClientAuthenticationContext : ISshAuthenticationContext
 	/// <value>Name and value of each extension; empty when the server sent none. The values are untrusted.</value>
 	IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions { get; }
 
+	/// <summary>Gets the authentication options of the client, such as the limits a method keeps to.</summary>
+	/// <value>The configured options. A method reads them and does not change them.</value>
+	SshClientAuthenticationOptions Options { get; }
+
 	/// <summary>Sends an authentication request of the method.</summary>
 	/// <param name="methodFields">
 	/// The encoded fields that follow the method name. The libraries add the user name, service name and method name.

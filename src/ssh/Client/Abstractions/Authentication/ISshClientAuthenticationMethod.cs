@@ -44,7 +44,8 @@ public interface ISshClientAuthenticationMethod
 	/// </returns>
 	/// <exception cref="SshException">
 	/// Thrown when the method gives up. The libraries go on with the next method and report the failure when none
-	/// succeeds.
+	/// succeeds. One with <see cref="SshException.DisconnectReason"/> set, for a server that broke the protocol, ends
+	/// the connection with that reason instead.
 	/// </exception>
 	ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default);
 }

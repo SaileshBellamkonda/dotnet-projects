@@ -44,6 +44,16 @@ internal sealed class TestClient : IAsyncDisposable
 			Credentials = new SshCredentialSet { Methods = [method ?? new PasswordMethod(TestServer.PASSWORD)] },
 		};
 
+	/// <summary>Makes an identity that trusts the server and authenticates with the methods, in their order.</summary>
+	public static SshConnectionIdentity Identity(TestServer server, params ISshClientAuthenticationMethod[] methods) => new()
+	{
+		HostName = TestServer.HOST,
+		Port = 22,
+		UserName = TestServer.USER,
+		HostTrust = new SshHostTrust { Verifier = new SshKnownHostVerifier(new MemoryKnownHostStore(server.Entry())) },
+		Credentials = new SshCredentialSet { Methods = methods },
+	};
+
 	public Task<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken) =>
 		Client.ConnectAsync(identity, cancellationToken).AsTask();
 

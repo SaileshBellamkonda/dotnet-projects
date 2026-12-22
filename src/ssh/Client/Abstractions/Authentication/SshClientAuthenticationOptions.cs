@@ -39,6 +39,10 @@ public sealed class SshClientAuthenticationOptions
 	/// <value>10 by default.</value>
 	public int MaximumPromptRounds { get; set; } = 10;
 
+	/// <summary>Gets or sets the most questions one keyboard-interactive round can hold.</summary>
+	/// <value>32 by default. One more ends the connection.</value>
+	public int MaximumPrompts { get; set; } = 32;
+
 	/// <summary>Gets or sets the most times a new password is offered.</summary>
 	/// <value>3 by default.</value>
 	public int MaximumPasswordChangeRounds { get; set; } = 3;
