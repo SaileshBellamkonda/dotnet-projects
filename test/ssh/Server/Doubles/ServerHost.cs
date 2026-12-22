@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Server.Doubles;
 
 /// <summary>
 /// The server library in a container of its own, listening on a <see cref="QueueListener"/>, with one ECDSA host key
-/// and <see cref="TestCommands"/> for commands. Unless it is made bare it has a password verifier that takes
+/// and, unless left out, <see cref="TestCommands"/> for commands. Unless it is made bare it has a password verifier that takes
 /// <see cref="PASSWORD"/> from any user and a policy that allows everything.
 /// </summary>
 internal sealed class ServerHost : IAsyncDisposable
@@ -32,7 +32,8 @@ internal sealed class ServerHost : IAsyncDisposable
 		TimeProvider? timeProvider = null,
 		ILoggerFactory? log = null,
 		bool withHostKey = true,
-		bool withDefaults = true)
+		bool withDefaults = true,
+		bool withCommands = true)
 	{
 		ServiceCollection services = new();
 
@@ -49,7 +50,11 @@ internal sealed class ServerHost : IAsyncDisposable
 
 		ISshServerBuilder builder = services.AddSshServer();
 		builder.UseListener(OWNER, Listener);
-		builder.UseCommandHandler(OWNER, Commands);
+
+		if (withCommands)
+		{
+			builder.UseCommandHandler(OWNER, Commands);
+		}
 
 		if (withDefaults)
 		{
