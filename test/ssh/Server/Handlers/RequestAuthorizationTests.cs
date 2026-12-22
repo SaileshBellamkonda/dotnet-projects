@@ -93,8 +93,9 @@ public sealed class RequestAuthorizationTests : IDisposable
 			await channel.SendRequestAsync(Request(name), Token);
 		}
 
-		Assert.True(await second.SendRequestAsync(Request("subsystem"), Token));
+		// The signal asks for no reply, and the two channels are served side by side: wait for it before the next request.
 		await Waiting.UntilAsync(() => !_handlers.Started.Single().Signals.IsEmpty, Token);
+		Assert.True(await second.SendRequestAsync(Request("subsystem"), Token));
 
 		Assert.Equal(
 			[("env", "LANG"), ("shell", null), ("signal", "TERM"), ("subsystem", SUBSYSTEM)],
