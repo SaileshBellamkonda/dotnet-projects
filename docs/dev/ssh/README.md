@@ -24,7 +24,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Carriers.Tls` | SSH over TLS | `Ssh.Abstractions` |
 | `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
 | `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |
-| `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions` |
+| `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions`, `Ssh.Client.Abstractions` |
 
 `test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, the SFTP protocol,
 client and server, each tunnel and each carrier, and the shared test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
