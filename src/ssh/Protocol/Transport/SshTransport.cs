@@ -52,7 +52,8 @@ public sealed class SshTransport : IAsyncDisposable
 	/// <summary>Gets what the keys in use protect, which a method that sends a secret checks first.</summary>
 	/// <value>
 	/// Confidentiality when the ciphers of both directions encrypt, integrity when every packet of both is
-	/// authenticated. It can change with a re-exchange.
+	/// authenticated, and server authentication on a client once its verifier accepted the host key. It can change with a
+	/// re-exchange.
 	/// </value>
 	public SshTransportProtections Protection { get; }
 

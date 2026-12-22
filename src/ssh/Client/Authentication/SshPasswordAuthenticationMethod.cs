@@ -10,10 +10,11 @@ namespace GoldBull.Ssh.Client.Authentication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It runs only on a transport that encrypts, and it sends a new password only on one that also protects integrity.
-/// Every array it gets is overwritten with zeros once used, and no password reaches a log or an exception. The prompt
-/// of a change request reaches the provider with its control characters escaped. A server that keeps asking for a new
-/// password is given up on after <see cref="SshClientAuthenticationOptions.MaximumPasswordChangeRounds"/> tries.
+/// It runs only on a transport that encrypts and whose server proved a key the client accepted, and it sends a new
+/// password only on one that also protects integrity. Every array it gets is overwritten with zeros once used, and no
+/// password reaches a log or an exception. The prompt of a change request reaches the provider with its control
+/// characters escaped. A server that keeps asking for a new password is given up on after
+/// <see cref="SshClientAuthenticationOptions.MaximumPasswordChangeRounds"/> tries.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 section 8; RFC 4251 section 9.4.1.
