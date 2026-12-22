@@ -107,140 +107,140 @@ Clause ids are requirements and gaps of [the forwarding requirements](../spec/fo
 - Input: The peer sends a close frame.
 - Expected: The connection ends as closed by the peer.
 
-## TC-CARRIER-016 PROXY version 1
+## TC-PROXY-001 PROXY version 1
 
 - Clause: FWD-51 (section 2); FWD-37 (section 2.1); OPS-45 (PROXY protocol section 2); OPS-1 (NIST SP 800-92 section 4.2); GoldBull design
 - Preconditions: A server expecting the header from a trusted relay.
 - Input: `PROXY TCP4` with addresses and ports, CRLF, then the identification.
 - Expected: The audit event of the connection holds the header source address, and the per address connection limit counts the connection against that address.
 
-## TC-CARRIER-017 PROXY version 2
+## TC-PROXY-002 PROXY version 2
 
 - Clause: FWD-36 (section 2); FWD-40 (section 2.2)
 - Preconditions: A server expecting the header from a trusted relay.
 - Input: A version 2 PROXY command with an IPv4 block, then with an IPv6 block.
 - Expected: The header addresses are used.
 
-## TC-CARRIER-018 Header before anything
+## TC-PROXY-003 Header before anything
 
 - Clause: FWD-32 (section 2)
 - Preconditions: A server expecting the header.
 - Input: A connection that sends nothing for 1 second.
 - Expected: The server writes nothing, its identification included.
 
-## TC-CARRIER-019 Header split into pieces
+## TC-PROXY-004 Header split into pieces
 
 - Clause: FWD-32 (section 2); FWD-73 (OPS-61)
 - Preconditions: A server expecting the header from a trusted relay.
 - Input: A valid header one octet at a time.
 - Expected: It is accepted after the last octet.
 
-## TC-CARRIER-020 Header not expected
+## TC-PROXY-005 Header not expected
 
 - Clause: FWD-33 (section 2); GoldBull design
 - Preconditions: A server not configured for the header.
 - Input: A PROXY line before the identification.
 - Expected: The line is not read as a header: the connection closes as a bad identification, and the audit event holds the peer address.
 
-## TC-CARRIER-021 Header expected and missing
+## TC-PROXY-006 Header expected and missing
 
 - Clause: FWD-33 (section 2); FWD-43 (section 2.2)
 - Preconditions: A server expecting the header from a trusted relay.
 - Input: The SSH identification with no header.
 - Expected: The connection closes.
 
-## TC-CARRIER-022 Untrusted source
+## TC-PROXY-007 Untrusted source
 
 - Clause: FWD-69 (FWD-34); FWD-34 (section 2)
 - Preconditions: A server expecting the header only from 10.0.0.1.
 - Input: A valid header from 10.0.0.2.
 - Expected: The connection closes and the spoofed address is not recorded as the client.
 
-## TC-CARRIER-023 Header timeout
+## TC-PROXY-008 Header timeout
 
 - Clause: FWD-70 (FWD-35); FWD-35 (section 2)
 - Preconditions: A server expecting the header.
 - Input: Nothing arrives; time advances 5 seconds.
 - Expected: The connection closes.
 
-## TC-CARRIER-024 Timeout floor
+## TC-PROXY-009 Timeout floor
 
 - Clause: FWD-70 (FWD-35); FWD-35 (section 2); GoldBull design
 - Preconditions: A server builder.
 - Input: A header timeout of 2 seconds is configured.
 - Expected: The host does not start.
 
-## TC-CARRIER-025 Version 1 too long
+## TC-PROXY-010 Version 1 too long
 
 - Clause: FWD-37 (section 2.1)
 - Preconditions: A server expecting the header.
 - Input: A line of 108 octets without CRLF.
 - Expected: The connection closes.
 
-## TC-CARRIER-026 Version 1 bad syntax
+## TC-PROXY-011 Version 1 bad syntax
 
 - Clause: FWD-37 (section 2.1); FWD-38 (section 2.1)
 - Preconditions: A server expecting the header.
 - Input: Two spaces, a leading zero in a port, a lone LF.
 - Expected: The connection closes for each.
 
-## TC-CARRIER-027 Version 1 UNKNOWN
+## TC-PROXY-012 Version 1 UNKNOWN
 
 - Clause: FWD-39 (section 2.1)
 - Preconditions: A server expecting the header.
 - Input: `PROXY UNKNOWN` with trailing text.
 - Expected: The text is ignored and the real peer address is used.
 
-## TC-CARRIER-028 LOCAL command
+## TC-PROXY-013 LOCAL command
 
 - Clause: FWD-41 (section 2.2)
 - Preconditions: A server expecting the header.
 - Input: A version 2 header with command 0.
 - Expected: The real peer address is used.
 
-## TC-CARRIER-029 Unknown command
+## TC-PROXY-014 Unknown command
 
 - Clause: FWD-41 (section 2.2)
 - Preconditions: A server expecting the header.
 - Input: Command 2.
 - Expected: The connection closes.
 
-## TC-CARRIER-030 Unassigned family
+## TC-PROXY-015 Unassigned family
 
 - Clause: FWD-43 (section 2.2)
 - Preconditions: A server expecting the header.
 - Input: Family value 4, then protocol value 3.
 - Expected: The connection closes for each.
 
-## TC-CARRIER-031 Partial header
+## TC-PROXY-016 Partial header
 
 - Clause: FWD-43 (section 2.2)
 - Preconditions: A server expecting the header.
 - Input: The stream ends after half the signature, then inside the address block.
 - Expected: The connection closes for each.
 
-## TC-CARRIER-032 Extra bytes skipped
+## TC-PROXY-017 Extra bytes skipped
 
 - Clause: FWD-42 (section 2.2)
 - Preconditions: A server expecting the header.
 - Input: A header with unknown TLVs before the identification.
 - Expected: Exactly the stated length is skipped and the identification is read.
 
-## TC-CARRIER-033 Checksum mismatch
+## TC-PROXY-018 Checksum mismatch
 
 - Clause: FWD-44 (section 2.2.3)
 - Preconditions: A server expecting the header.
 - Input: A CRC32C TLV with one bit wrong.
 - Expected: The connection closes.
 
-## TC-CARRIER-034 Header length limit
+## TC-PROXY-019 Header length limit
 
 - Clause: FWD-G8 (PROXY protocol section 2.2)
 - Preconditions: A server with the default limit.
 - Input: A length of 4097.
 - Expected: The connection closes before that much is read.
 
-## TC-CARRIER-035 Wrong version 2 signature
+## TC-PROXY-020 Wrong version 2 signature
 
 - Clause: FWD-40 (section 2.2); FWD-36 (section 2)
 - Preconditions: A server expecting the header from a trusted relay.
