@@ -87,7 +87,7 @@ internal sealed partial class SshServerSessionRun
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.ProgramFailed(_server.Settings.Logger, exception);
+			SshServerLog.ProgramFailed(_server.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 		}
 	}
 
@@ -100,7 +100,7 @@ internal sealed partial class SshServerSessionRun
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.ProgramFailed(_server.Settings.Logger, exception);
+			SshServerLog.ProgramFailed(_server.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 		}
 	}
 

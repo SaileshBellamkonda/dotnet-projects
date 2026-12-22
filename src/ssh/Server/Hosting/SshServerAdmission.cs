@@ -49,7 +49,7 @@ internal sealed class SshServerAdmission(
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
-			SshServerLog.AdmissionFailed(logger, exception);
+			SshServerLog.AdmissionFailed(logger, SshServerTelemetry.ErrorType(exception));
 
 			return false;
 		}

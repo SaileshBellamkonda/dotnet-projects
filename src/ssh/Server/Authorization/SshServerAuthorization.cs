@@ -50,7 +50,7 @@ internal sealed class SshServerAuthorization(IReadOnlyList<ISshAuthorizationPoli
 			}
 			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 			{
-				SshServerLog.PolicyFailed(logger, exception);
+				SshServerLog.PolicyFailed(logger, SshServerTelemetry.ErrorType(exception));
 
 				return false;
 			}

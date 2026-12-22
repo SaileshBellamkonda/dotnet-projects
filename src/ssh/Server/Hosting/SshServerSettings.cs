@@ -160,6 +160,7 @@ internal sealed class SshServerSettings
 		TimeProvider = TimeProvider,
 		Logger = Logger,
 		HostKeys = hostKeys,
+		KeyExchangeListener = static algorithms => SshServerTelemetry.CountKeyExchange(algorithms.KeyExchange),
 	};
 
 	// What the channels and authentication verbs of Ssh.Protocol register.

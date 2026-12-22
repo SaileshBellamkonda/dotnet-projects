@@ -129,14 +129,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			{
 				if (!stopping.IsCancellationRequested)
 				{
-					SshServerLog.ListenerLost(run.Settings.Logger, exception);
+					SshServerLog.ListenerLost(run.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 				}
 
 				return;
 			}
 			catch (Exception exception)
 			{
-				SshServerLog.AcceptFailed(run.Settings.Logger, exception);
+				SshServerLog.AcceptFailed(run.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 				delay = delay == TimeSpan.Zero ? FirstDelay : TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, LongestDelay.Ticks));
 
 				// A stop ends the wait; the loop then ends too.
@@ -182,7 +182,9 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 	private async Task ServeAsync(SshServerConnection connection, ISshCarrier carrier, IDisposable slot)
 	{
+		SshServerTelemetry.ConnectionOpened();
 		await connection.RunAsync(carrier, slot).ConfigureAwait(false);
+		SshServerTelemetry.ConnectionClosed();
 
 		// Out of the list before anyone learns that it is gone.
 		_ = _connections.TryRemove(connection.Id, out _);
@@ -193,6 +195,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	private static void Refuse(Run run, ISshCarrier carrier, EndPoint? remoteEndPoint, SshDisconnectReason reason)
 	{
 		SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), reason);
+		SshServerTelemetry.CountRefused(reason);
 		_ = run.TryBeginRefusal() ? RefuseAsync(run, carrier, reason) : DropAsync(run, carrier);
 	}
 
@@ -210,7 +213,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.AcceptFailed(run.Settings.Logger, exception);
+			SshServerLog.AcceptFailed(run.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 		}
 		finally
 		{
@@ -227,7 +230,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.AcceptFailed(run.Settings.Logger, exception);
+			SshServerLog.AcceptFailed(run.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 		}
 	}
 
@@ -240,7 +243,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.CloseFailed(run.Settings.Logger, exception);
+			SshServerLog.CloseFailed(run.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 		}
 	}
 

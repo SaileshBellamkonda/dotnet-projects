@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 
@@ -29,6 +30,8 @@ namespace GoldBull.Ssh.Server.Hosting;
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Its token source has no timer and no wait handle, and plug-ins may still hold the token.")]
 internal sealed class SshServerConnection
 {
+	private const int LOGGED_NAME_LENGTH = 64;
+
 	// How long teardown waits for code of a consumer that does not come back.
 	private static TimeSpan Grace => TimeSpan.FromSeconds(10);
 
@@ -138,11 +141,17 @@ internal sealed class SshServerConnection
 	{
 		ISshCarrier? unused = carrier;
 
+		// A connection is no part of whatever was traced where the server started.
+		Activity.Current = null;
+		using SshServerOperation accepting = SshServerTelemetry.StartAccept(_settings.TimeProvider);
+
 		try
 		{
 			if (!await _settings.Admission.AdmitsAsync(RemoteEndPoint, _abort.Token).ConfigureAwait(false))
 			{
 				SshServerLog.Refused(_settings.Logger, RemoteEndPoint?.ToString(), SshDisconnectReason.HostNotAllowedToConnect);
+				SshServerTelemetry.CountRefused(SshDisconnectReason.HostNotAllowedToConnect);
+				accepting.Refuse(SshDisconnectReason.HostNotAllowedToConnect);
 				unused = null;
 				await SshTransport.RefuseAsync(
 					carrier,
@@ -165,27 +174,57 @@ internal sealed class SshServerConnection
 				return;
 			}
 
-			SshAuthenticatedUser user = await _settings.Authentication.RunAsync(transport, RemoteEndPoint, _abort.Token).ConfigureAwait(false);
+			SshAuthenticatedUser user = await AuthenticateAsync(transport).ConfigureAwait(false);
 			slot.Dispose();
+
+			// Before the connection starts, whose own work is no part of the accept.
+			accepting.Succeed();
+			SshServerLog.Authenticated(_settings.Logger, Id, ForLog(user.UserName), string.Join(',', user.Methods));
 			SshConnection connection = Start(transport, user);
 			await connection.Closed.ConfigureAwait(false);
 		}
-		catch (OperationCanceledException) when (_abort.IsCancellationRequested)
+		catch (OperationCanceledException exception) when (_abort.IsCancellationRequested)
 		{
+			accepting.Fail(exception);
 			SshServerLog.Ended(_settings.Logger, Id, _disconnect?.Reason);
 		}
 		catch (SshException exception)
 		{
+			accepting.Fail(exception);
 			SshServerLog.Ended(_settings.Logger, Id, exception.DisconnectReason);
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.Failed(_settings.Logger, exception, Id);
+			accepting.Fail(exception);
+			SshServerLog.Failed(_settings.Logger, SshServerTelemetry.ErrorType(exception), Id);
 		}
 		finally
 		{
 			await EndAsync(unused).ConfigureAwait(false);
 			slot.Dispose();
+		}
+	}
+
+	// The name is what a client sent, so it is escaped and cut for the log.
+	private static string ForLog(string userName) =>
+		SshPeerText.ForLog(userName.Length <= LOGGED_NAME_LENGTH ? userName : string.Concat(userName.AsSpan(0, LOGGED_NAME_LENGTH), "..."));
+
+	private async Task<SshAuthenticatedUser> AuthenticateAsync(SshTransport transport)
+	{
+		using Activity? span = SshServerTelemetry.StartAuthentication();
+
+		try
+		{
+			SshAuthenticatedUser user = await _settings.Authentication.RunAsync(transport, RemoteEndPoint, _abort.Token).ConfigureAwait(false);
+			_ = span?.SetTag("ssh.auth.method", string.Join(',', user.Methods));
+
+			return user;
+		}
+		catch (Exception exception)
+		{
+			SshServerTelemetry.Fail(span, SshServerTelemetry.ErrorType(exception), (exception as SshException)?.DisconnectReason);
+
+			throw;
 		}
 	}
 
@@ -268,7 +307,7 @@ internal sealed class SshServerConnection
 		}
 		catch (Exception exception)
 		{
-			SshServerLog.Failed(_settings.Logger, exception, Id);
+			SshServerLog.Failed(_settings.Logger, SshServerTelemetry.ErrorType(exception), Id);
 		}
 	}
 }

@@ -73,7 +73,9 @@ public sealed class ListenerTests : IDisposable
 		await using ClientPeer second = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
 		Assert.Equal("first", await first.RunAsync("first", Token));
 		Assert.Equal("second", await second.RunAsync("second", Token));
-		Assert.Contains(log.Entries, entry => entry.Everything.Contains("accept-fault-marker", StringComparison.Ordinal));
+		// The fault is named by its type; its message is whatever the thrower put there, and stays out of the log.
+		Assert.Contains(log.Entries, entry => entry.Message.Contains(typeof(IOException).FullName!, StringComparison.Ordinal));
+		Assert.DoesNotContain(log.Entries, entry => entry.Everything.Contains("accept-fault-marker", StringComparison.Ordinal));
 	}
 
 	[Fact]

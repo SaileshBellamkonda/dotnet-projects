@@ -20,6 +20,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
 		using IDisposable work = server.Work.Enter();
+		using SshServerOperation opening = SshServerTelemetry.StartChannel(request.ChannelType);
 
 		SshAuthorizationRequest asked = new()
 		{
@@ -30,18 +31,28 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 			Data = request.Data,
 		};
 
-		if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		try
 		{
-			throw new SshChannelOpenException("Authorization refused the channel.")
+			if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
 			{
-				FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
-			};
-		}
+				throw new SshChannelOpenException("Authorization refused the channel.")
+				{
+					FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
+				};
+			}
 
-		await inner.HandleAsync(new Listed(server, request), cancellationToken).ConfigureAwait(false);
+			await inner.HandleAsync(new Listed(server, request, opening), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			// One that was accepted has been counted; this is then the end of its handler.
+			opening.Fail(exception);
+
+			throw;
+		}
 	}
 
-	private sealed class Listed(SshServerConnection server, ISshChannelOpenRequest request) : ISshChannelOpenRequest
+	private sealed class Listed(SshServerConnection server, ISshChannelOpenRequest request, SshServerOperation opening) : ISshChannelOpenRequest
 	{
 		public ISshConnection Connection => request.Connection;
 
@@ -67,6 +78,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 				throw;
 			}
 
+			opening.Succeed();
 			_ = channel.Closed.ContinueWith(
 				_ => server.ChannelClosed(type),
 				CancellationToken.None,
@@ -195,6 +207,7 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 	public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
 	{
 		using IDisposable work = server.Work.Enter();
+		using SshServerOperation starting = SshServerTelemetry.StartSession(SshSessionRequestNames.SUBSYSTEM);
 
 		SshAuthorizationRequest asked = new()
 		{
@@ -214,13 +227,28 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 
 		try
 		{
-			await inner.RunAsync(request, cancellationToken).ConfigureAwait(false);
+			await inner.RunAsync(new Started(request, starting), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
-			SshServerLog.SubsystemFailed(server.Settings.Logger, exception);
+			starting.Fail(exception);
+			SshServerLog.SubsystemFailed(server.Settings.Logger, SshServerTelemetry.ErrorType(exception));
 
 			throw;
+		}
+	}
+
+	// The subsystem has started when it accepts its request; one that ends without doing so has not.
+	private sealed class Started(ISshSubsystemRequest request, SshServerOperation starting) : ISshSubsystemRequest
+	{
+		public ISshConnection Connection => request.Connection;
+
+		public async ValueTask<ISshChannel> AcceptAsync(CancellationToken cancellationToken = default)
+		{
+			ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
+			starting.Succeed();
+
+			return channel;
 		}
 	}
 }

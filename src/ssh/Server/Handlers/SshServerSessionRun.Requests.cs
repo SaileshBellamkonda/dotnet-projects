@@ -226,8 +226,28 @@ internal sealed partial class SshServerSessionRun
 
 		public string RequestName => asked.RequestName;
 
-		public ValueTask<bool> HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default) =>
-			asked.HandleAsync(channel, request, cancellationToken);
+		public async ValueTask<bool> HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default)
+		{
+			using SshServerOperation starting = SshServerTelemetry.StartSession(asked.RequestName);
+
+			try
+			{
+				bool started = await asked.HandleAsync(channel, request, cancellationToken).ConfigureAwait(false);
+
+				if (started)
+				{
+					starting.Succeed();
+				}
+
+				return started;
+			}
+			catch (Exception exception)
+			{
+				starting.Fail(exception);
+
+				throw;
+			}
+		}
 
 		// The program may end, and the channel close, only now that the reply is on its way.
 		public void Replied(ISshChannel channel, SshRequest request, bool succeeded)

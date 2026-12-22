@@ -34,9 +34,9 @@ internal sealed class TelemetryRecorder : IDisposable
 				listener.EnableMeasurementEvents(instrument);
 			}
 		};
-		_meters.SetMeasurementEventCallback<long>((instrument, _, tags, _) => Record(instrument, tags));
-		_meters.SetMeasurementEventCallback<int>((instrument, _, tags, _) => Record(instrument, tags));
-		_meters.SetMeasurementEventCallback<double>((instrument, _, tags, _) => Record(instrument, tags));
+		_meters.SetMeasurementEventCallback<long>((instrument, value, tags, _) => Record(instrument, value, tags));
+		_meters.SetMeasurementEventCallback<int>((instrument, value, tags, _) => Record(instrument, value, tags));
+		_meters.SetMeasurementEventCallback<double>((instrument, value, tags, _) => Record(instrument, value, tags));
 		_meters.Start();
 	}
 
@@ -45,6 +45,12 @@ internal sealed class TelemetryRecorder : IDisposable
 
 	/// <summary>Gets the instrument name and tags of every measurement, as text.</summary>
 	public ConcurrentQueue<string> Measurements { get; } = new();
+
+	/// <summary>Gets every measurement with its value, by the name of its instrument.</summary>
+	public ConcurrentQueue<(string Instrument, double Value)> Values { get; } = new();
+
+	/// <summary>Gets every activity that has ended.</summary>
+	public ConcurrentQueue<Activity> Stopped { get; } = new();
 
 	/// <summary>Gets the value of every tag of every measurement.</summary>
 	public ConcurrentQueue<string> MeasurementTagValues { get; } = new();
@@ -64,12 +70,14 @@ internal sealed class TelemetryRecorder : IDisposable
 
 	private void Record(Activity activity)
 	{
+		Stopped.Enqueue(activity);
 		string events = string.Join(' ', activity.Events.Select(static raised => $"{raised.Name} {Render(raised.Tags)}"));
 		Activities.Enqueue($"{activity.DisplayName} {activity.StatusDescription} {Render(activity.TagObjects)} {Render(activity.Baggage.Select(static item => new KeyValuePair<string, object?>(item.Key, item.Value)))} {events}");
 	}
 
-	private void Record(Instrument instrument, ReadOnlySpan<KeyValuePair<string, object?>> tags)
+	private void Record(Instrument instrument, double value, ReadOnlySpan<KeyValuePair<string, object?>> tags)
 	{
+		Values.Enqueue((instrument.Name, value));
 		KeyValuePair<string, object?>[] copy = [.. tags];
 
 		foreach (KeyValuePair<string, object?> tag in copy)

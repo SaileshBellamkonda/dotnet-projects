@@ -568,6 +568,8 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		SshServerAuthenticationDecision outcome,
 		CancellationToken cancellationToken)
 	{
+		SshServerTelemetry.CountAuthentication(request.MethodName, settings.Methods.Select(static method => method.Name), outcome);
+
 		// A request for the list of methods tries no credential.
 		if (settings.Guard is not ISshAttemptGuard guard || request.MethodName == NONE)
 		{
