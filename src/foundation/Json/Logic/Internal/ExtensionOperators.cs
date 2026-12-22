@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Collections.Frozen;
-
 namespace GoldBull.Json.Logic.Internal;
 
 /// <summary>
@@ -27,7 +25,7 @@ internal static class ExtensionOperators
 		Dictionary<string, LogicOperator> operators = new(StringComparer.Ordinal);
 
 		void Add(string name, LogicEvaluator evaluate, int min = 0, int max = int.MaxValue)
-			=> operators.Add(name, new(name, min, max, evaluate));
+			=> operators.Add(name, new(name, min, max, evaluate, IsExtension: true));
 
 		Add("val", ExtensionDataOperators.Val);
 		Add("exists", ExtensionDataOperators.Exists);

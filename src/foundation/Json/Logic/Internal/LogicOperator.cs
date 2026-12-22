@@ -21,4 +21,5 @@ internal delegate LogicValue LogicEvaluator(LogicNode[] arguments, LogicEvaluati
 /// <param name="MaxArguments">The most arguments the parser accepts.</param>
 /// <param name="Evaluate">What the operator computes.</param>
 /// <param name="ReadsData">Whether the operator is a custom one that reads the current data.</param>
-internal sealed record LogicOperator(string Name, int MinArguments, int MaxArguments, LogicEvaluator Evaluate, bool ReadsData = false);
+/// <param name="IsExtension">Whether the operator is an extension, which a custom operator of the same name is not.</param>
+internal sealed record LogicOperator(string Name, int MinArguments, int MaxArguments, LogicEvaluator Evaluate, bool ReadsData = false, bool IsExtension = false);

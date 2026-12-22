@@ -41,8 +41,12 @@ internal sealed class RuleAnalysis
 		return analysis;
 	}
 
-	private static bool IsElementRule(string name, int index)
-		=> index == 1 && name is "map" or "filter" or "all" or "some" or "none" or "reduce";
+	// The rules of these arguments do not read the data of the rule: an item for the array operators and the key of sort, the
+	// failure for the last of several arms of try. A custom operator can have an extension name, so those are asked for both.
+	private static bool IsElementRule(LogicOperator definition, int index, int count)
+		=> (index == 1 && definition.Name is "map" or "filter" or "all" or "some" or "none" or "reduce")
+			|| (definition is { IsExtension: true, Name: "sort" } && index == 2)
+			|| (definition is { IsExtension: true, Name: "try" } && index > 0 && index == count - 1);
 
 	// A path is known when the rule writes it as text or a number; a rule that names no path reads the whole data.
 	private static string? PathOf(IReadOnlyList<LogicNode> arguments)
@@ -66,6 +70,31 @@ internal sealed class RuleAnalysis
 		};
 	}
 
+	// The segments of val and exists make a path only when each is a written text or number that a dot can join.
+	private static string? SegmentPathOf(IReadOnlyList<LogicNode> arguments)
+	{
+		string[] segments = new string[arguments.Count];
+		for (int index = 0; index < segments.Length; index++)
+		{
+			string? segment = arguments[index] is LiteralNode literal
+				? literal.Value.Kind switch
+				{
+					LogicKind.String => literal.Value.Text,
+					LogicKind.Number => LogicCoercion.NumberText(literal.Value.Numeric),
+					_ => null,
+				}
+				: null;
+			if (string.IsNullOrEmpty(segment) || segment.Contains('.', StringComparison.Ordinal))
+			{
+				return null;
+			}
+
+			segments[index] = segment;
+		}
+
+		return string.Join('.', segments);
+	}
+
 	private void Walk(LogicNode node, bool inElement)
 	{
 		switch (node)
@@ -85,10 +114,14 @@ internal sealed class RuleAnalysis
 				{
 					_variables.Add(new JsonLogicVariable(PathOf(operation.Arguments), inElement));
 				}
+				else if (operation.Definition is { IsExtension: true, Name: "val" or "exists" })
+				{
+					_variables.Add(new JsonLogicVariable(SegmentPathOf(operation.Arguments), inElement));
+				}
 
 				for (int index = 0; index < operation.Arguments.Count; index++)
 				{
-					Walk(operation.Arguments[index], inElement || IsElementRule(operation.Definition.Name, index));
+					Walk(operation.Arguments[index], inElement || IsElementRule(operation.Definition, index, operation.Arguments.Count));
 				}
 
 				break;
