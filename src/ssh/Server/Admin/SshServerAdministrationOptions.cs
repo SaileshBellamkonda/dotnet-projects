@@ -1,0 +1,41 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Server.Features;
+
+namespace GoldBull.Ssh.Server.Admin;
+
+/// <summary>
+/// The settings of server administration.
+/// </summary>
+/// <remarks>
+/// <para>
+/// It is settable, so that configuration can bind it.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public sealed class SshServerAdministrationOptions
+{
+	/// <summary>Gets or sets how long a drain waits for connections to end by themselves.</summary>
+	/// <value>30 seconds by default.</value>
+	public TimeSpan DrainTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets the most output held for a watcher that has not read it.</summary>
+	/// <value>In bytes; 1 MiB by default.</value>
+	public int WatcherBufferSize { get; set; } = 1024 * 1024;
+
+	/// <summary>Gets or sets the notice the user of a session gets when a watch starts and the policy says to tell.</summary>
+	/// <value>Written to the standard error of each session channel.</value>
+	public string WatchNotice { get; set; } = "An administrator is watching this session.";
+
+	/// <summary>Gets or sets what sets up the server again at a reload.</summary>
+	/// <value>
+	/// Called once for each reload with a new builder, which it configures as at the start of the host.
+	/// <see langword="null"/>, the default, makes every reload fail.
+	/// </value>
+	public Action<ISshServerBuilder>? Reconfigure { get; set; }
+}
