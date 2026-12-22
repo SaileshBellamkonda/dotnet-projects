@@ -58,7 +58,8 @@ public sealed partial class EndpointPolicyCoverageTests
 	/// <param name="Scopes">The scopes the caller holds.</param>
 	/// <param name="Body">The JSON body, or <see langword="null"/> for none.</param>
 	/// <param name="Effect">How much the caller got or did: zero is nothing, and a caller who sees the seed gets more.</param>
-	private sealed record Row(string Name, Kind Kind, HttpMethod Method, string Route, IReadOnlyList<string> Scopes, string? Body, Func<Probe, int> Effect);
+	/// <param name="Unrestricted">The status an unrestricted caller must get, so that the seed is proved visible by a success and not by an error.</param>
+	private sealed record Row(string Name, Kind Kind, HttpMethod Method, string Route, IReadOnlyList<string> Scopes, string? Body, Func<Probe, int> Effect, HttpStatusCode Unrestricted);
 
 	private static int Served(Probe probe) => probe.Status is HttpStatusCode.NotFound or HttpStatusCode.Forbidden ? 0 : 1;
 
@@ -70,10 +71,10 @@ public sealed partial class EndpointPolicyCoverageTests
 		=> probe.Status == HttpStatusCode.OK ? JsonDocument.Parse(probe.Body).RootElement.GetArrayLength() : 0;
 
 	private static Row Get(string name, string route, IReadOnlyList<string> scopes, Func<Probe, int>? effect = null, Kind kind = Kind.Plain)
-		=> new(name, kind, HttpMethod.Get, route, scopes, null, effect ?? Served);
+		=> new(name, kind, HttpMethod.Get, route, scopes, null, effect ?? Served, HttpStatusCode.OK);
 
-	private static Row Post(string name, string route, IReadOnlyList<string> scopes, string body, Func<Probe, int>? effect = null, Kind kind = Kind.Plain)
-		=> new(name, kind, HttpMethod.Post, route, scopes, body, effect ?? Calls);
+	private static Row Post(string name, string route, IReadOnlyList<string> scopes, HttpStatusCode unrestricted, string body, Func<Probe, int>? effect = null, Kind kind = Kind.Plain)
+		=> new(name, kind, HttpMethod.Post, route, scopes, body, effect ?? Calls, unrestricted);
 
 	private static readonly Row[] _rows =
 	[
@@ -82,9 +83,9 @@ public sealed partial class EndpointPolicyCoverageTests
 		Get("CountWorkflows", "default/workflows/counts", [WorkflowApiPolicies.WORKFLOWS_LIST], static probe => Patterns(probe.Store.LastCountQuery?.AllowedNamePatterns)),
 		Get("GetWorkflowTrend", $"default/workflows/counts/trend?{TREND_QUERY}", [WorkflowApiPolicies.WORKFLOWS_LIST], static probe => Patterns(probe.Store.LastTrendQuery?.AllowedNamePatterns)),
 		Get("ListEntities", "default/entities", [WorkflowApiPolicies.ENTITIES_READ], static probe => Patterns(probe.Store.LastEntityQuery?.AllowedNamePatterns)),
-		Post("ListEntitiesForCleanup", "default/entities/cleanup", [WorkflowApiPolicies.ENTITIES_CLEAN], CLEANUP_BODY, static probe => Patterns(probe.Store.LastCleanupRequest?.AllowedNamePatterns)),
-		Post("ApplyEntityCleanup", "default/entities/cleanup/apply", [WorkflowApiPolicies.ENTITIES_CLEAN], """{"instanceIds":["@Counter@k1"]}""", static probe => Patterns(probe.Store.LastApplyEntityCleanupRequest?.AllowedNamePatterns)),
-		Post("PurgeWorkflows", "default/workflows/purge", [WorkflowApiPolicies.WORKFLOWS_PURGE], """{"createdTimeFrom":"2026-01-01T00:00:00Z","runtimeStatus":["Completed"]}""", static probe => Patterns(probe.Store.LastPurgeFilter?.AllowedNamePatterns)),
+		Post("ListEntitiesForCleanup", "default/entities/cleanup", [WorkflowApiPolicies.ENTITIES_CLEAN], HttpStatusCode.OK, CLEANUP_BODY, static probe => Patterns(probe.Store.LastCleanupRequest?.AllowedNamePatterns)),
+		Post("ApplyEntityCleanup", "default/entities/cleanup/apply", [WorkflowApiPolicies.ENTITIES_CLEAN], HttpStatusCode.OK, """{"instanceIds":["@Counter@k1"]}""", static probe => Patterns(probe.Store.LastApplyEntityCleanupRequest?.AllowedNamePatterns)),
+		Post("PurgeWorkflows", "default/workflows/purge", [WorkflowApiPolicies.WORKFLOWS_PURGE], HttpStatusCode.OK, """{"createdTimeFrom":"2026-01-01T00:00:00Z","runtimeStatus":["Completed"]}""", static probe => Patterns(probe.Store.LastPurgeFilter?.AllowedNamePatterns)),
 		Get("ListApprovals", "default/approvals", [WorkflowApiPolicies.APPROVALS_READ], static probe => Patterns(((FakeApprovalWorkflowStore)probe.Store).LastApprovalQuery?.AllowedNamePatterns), Kind.Approvals),
 
 		// Answered from the name alone, or a read of the one instance, which a caller who may not see it gets as missing.
@@ -100,25 +101,25 @@ public sealed partial class EndpointPolicyCoverageTests
 		Get("GetEntity", "default/entities/Counter/k1", [WorkflowApiPolicies.ENTITIES_READ]),
 		Get("GetEntityBacklog", "default/entities/Counter/backlog/k1", [WorkflowApiPolicies.ENTITIES_READ]),
 		Get("GetApproval", "default/approvals/{approvalId}", [WorkflowApiPolicies.APPROVALS_READ], kind: Kind.Approvals),
-		Get("PreviewRerunWorkflow", $"{INSTANCE}/rerun/preview?expectedExecutionId=e-1&sequenceNumber=3", _readAndControl, static probe => probe.Client.Calls.Count),
+		Get("PreviewRerunWorkflow", $"{INSTANCE}/rerun/preview?expectedExecutionId=e-1&sequenceNumber=2", _readAndControl, static probe => probe.Client.Calls.Count),
 		Get("WatchWorkflowEvents", $"{INSTANCE}/events", _read, kind: Kind.Feed),
 
 		// Carried out through the client, which a caller who may not see the instance never reaches; the single purge hands the names to the store.
-		Post("StartWorkflow", "default/workflows", [WorkflowApiPolicies.WORKFLOWS_CREATE], """{"name":"Order"}"""),
-		Post("TerminateWorkflow", $"{INSTANCE}/terminate", _control, """{"reason":"why"}"""),
-		Post("RewindWorkflow", $"{INSTANCE}/rewind", _control, """{"reason":"why"}"""),
-		Post("SuspendWorkflow", $"{INSTANCE}/suspend", _control, """{"reason":"why"}"""),
-		Post("ResumeWorkflow", $"{INSTANCE}/resume", _control, """{"reason":"why"}"""),
-		Post("RaiseWorkflowEvent", $"{INSTANCE}/raiseEvent/go", [WorkflowApiPolicies.WORKFLOWS_RAISE_EVENT], """{"a":1}"""),
-		Post("RestartWorkflow", $"{INSTANCE}/restart", _controlAndCreate, """{"overrideInput":true,"input":{"a":1}}"""),
-		Post("RerunWorkflow", $"{INSTANCE}/rerun", _control, """{"expectedExecutionId":"e-1","sequenceNumber":3}"""),
-		Post("TerminateWorkflows", "default/workflows/terminate", _control, BULK_BODY),
-		Post("SuspendWorkflows", "default/workflows/suspend", _control, BULK_BODY),
-		Post("ResumeWorkflows", "default/workflows/resume", _control, BULK_BODY),
-		Post("SignalEntity", "default/entities/Counter/signal/k1", [WorkflowApiPolicies.ENTITIES_SIGNAL], """{"operation":"add"}"""),
-		Post("ForceReleaseEntityLock", "default/entities/Counter/forceReleaseLock/k1", [WorkflowApiPolicies.ENTITIES_CONTROL], "{}"),
-		new("PurgeWorkflow", Kind.Plain, HttpMethod.Delete, INSTANCE, [WorkflowApiPolicies.WORKFLOWS_PURGE], null, static probe => Patterns(probe.Store.LastPurgeFilter?.AllowedNamePatterns)),
-		Post("DecideApproval", "default/approvals/{approvalId}/decision", [WorkflowApiPolicies.APPROVALS_DECIDE], """{"decision":"Approve"}""", static probe => ((FakeApprovalWorkflowStore)probe.Store).Resolutions.Count, Kind.Approvals),
+		Post("StartWorkflow", "default/workflows", [WorkflowApiPolicies.WORKFLOWS_CREATE], HttpStatusCode.Created, """{"name":"Order"}"""),
+		Post("TerminateWorkflow", $"{INSTANCE}/terminate", _control, HttpStatusCode.Accepted, """{"reason":"why"}"""),
+		Post("RewindWorkflow", $"{INSTANCE}/rewind", _control, HttpStatusCode.Accepted, """{"reason":"why"}"""),
+		Post("SuspendWorkflow", $"{INSTANCE}/suspend", _control, HttpStatusCode.Accepted, """{"reason":"why"}"""),
+		Post("ResumeWorkflow", $"{INSTANCE}/resume", _control, HttpStatusCode.Accepted, """{"reason":"why"}"""),
+		Post("RaiseWorkflowEvent", $"{INSTANCE}/raiseEvent/go", [WorkflowApiPolicies.WORKFLOWS_RAISE_EVENT], HttpStatusCode.Accepted, """{"a":1}"""),
+		Post("RestartWorkflow", $"{INSTANCE}/restart", _controlAndCreate, HttpStatusCode.Created, """{"overrideInput":true,"input":{"a":1}}"""),
+		Post("RerunWorkflow", $"{INSTANCE}/rerun", _control, HttpStatusCode.Accepted, """{"expectedExecutionId":"e-1","sequenceNumber":2}"""),
+		Post("TerminateWorkflows", "default/workflows/terminate", _control, HttpStatusCode.OK, BULK_BODY),
+		Post("SuspendWorkflows", "default/workflows/suspend", _control, HttpStatusCode.OK, BULK_BODY),
+		Post("ResumeWorkflows", "default/workflows/resume", _control, HttpStatusCode.OK, BULK_BODY),
+		Post("SignalEntity", "default/entities/Counter/signal/k1", [WorkflowApiPolicies.ENTITIES_SIGNAL], HttpStatusCode.Accepted, """{"operation":"add"}"""),
+		Post("ForceReleaseEntityLock", "default/entities/Counter/forceReleaseLock/k1", [WorkflowApiPolicies.ENTITIES_CONTROL], HttpStatusCode.Accepted, "{}"),
+		new("PurgeWorkflow", Kind.Plain, HttpMethod.Delete, INSTANCE, [WorkflowApiPolicies.WORKFLOWS_PURGE], null, static probe => Patterns(probe.Store.LastPurgeFilter?.AllowedNamePatterns), HttpStatusCode.OK),
+		Post("DecideApproval", "default/approvals/{approvalId}/decision", [WorkflowApiPolicies.APPROVALS_DECIDE], HttpStatusCode.Accepted, """{"decision":"Approve"}""", static probe => ((FakeApprovalWorkflowStore)probe.Store).Resolutions.Count, Kind.Approvals),
 
 		// The registry lists only what the names allow.
 		Get("ListWorkers", "default/workers", [WorkflowApiPolicies.WORKERS_READ], JsonLengthOfWorkers, Kind.Registry),
@@ -178,6 +179,7 @@ public sealed partial class EndpointPolicyCoverageTests
 			LockedBy = "holder",
 		};
 		store.EmptyEntities = [EntityInstanceId.Format("Counter", "k1")];
+		store.PurgeCount = 1;
 
 		return store;
 	}
@@ -186,7 +188,7 @@ public sealed partial class EndpointPolicyCoverageTests
 	{
 		// A restart and a purge need an instance that has finished.
 		FakeWorkflowStore store = NewStore(row.Kind, row.Name is "RestartWorkflow" or "PurgeWorkflow", out string approvalId);
-		FakeWorkflowClient client = new() { SupportsRerun = true };
+		FakeWorkflowClient client = new() { SupportsRerun = true, PlanHistory = RunFixtures.History(WorkflowStatus.Completed) };
 		using WorkflowNameTestHost host = new(store, authorizer, row.Kind == Kind.Approvals ? [GROUP] : null, client);
 
 		using HttpResponseMessage response = await host.SendAsync(row.Method, row.Route.Replace("{approvalId}", approvalId, StringComparison.Ordinal), row.Scopes, body: row.Body).ConfigureAwait(false);
@@ -236,6 +238,25 @@ public sealed partial class EndpointPolicyCoverageTests
 		Assert.True(stale.Length == 0, $"Rows of the empty-list proof for routes that do not apply the names:{Environment.NewLine}  {string.Join($"{Environment.NewLine}  ", stale)}");
 	}
 
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task StartWithAnEntityShapedId_IsRefusedToACallerWhoMaySeeNoEntityName_AndServedToAnUnrestrictedOne()
+	{
+		const string body = """{"name":"Order","instanceId":"@Counter@k1"}""";
+		Row row = Post("StartWorkflowAtAnEntityAddress", "default/workflows", [WorkflowApiPolicies.WORKFLOWS_CREATE], HttpStatusCode.Created, body);
+
+		Probe unrestricted = await RunAsync(row, new FakeWorkflowNameAuthorizer("*")).ConfigureAwait(true);
+		Probe empty = await RunAsync(row, new FakeWorkflowNameAuthorizer()).ConfigureAwait(true);
+		Probe nameOnly = await RunAsync(row, new FakeWorkflowNameAuthorizer("Order")).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Created, unrestricted.Status);
+		Assert.Equal(HttpStatusCode.Forbidden, empty.Status);
+		Assert.Empty(empty.Client.Calls);
+		// The workflow name is allowed, the entity name is not: the address is the entity's, so the start is refused.
+		Assert.Equal(HttpStatusCode.Forbidden, nameOnly.Status);
+		Assert.Empty(nameOnly.Client.Calls);
+	}
+
 	[Theory]
 	[MemberData(nameof(RowNames))]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -247,6 +268,7 @@ public sealed partial class EndpointPolicyCoverageTests
 		Probe empty = await RunAsync(row, new FakeWorkflowNameAuthorizer()).ConfigureAwait(true);
 
 		// The seed is there for a caller who may see it, so an empty answer is not an empty store.
+		Assert.True(unrestricted.Status == row.Unrestricted, $"{name}: the unrestricted caller got {(int)unrestricted.Status} where {(int)row.Unrestricted} was declared, so the seed was not proved visible by a success.");
 		Assert.True(row.Effect(unrestricted) > 0, $"{name}: the unrestricted caller saw nothing ({unrestricted.Status}), so the proof proves nothing.");
 		Assert.True(row.Effect(empty) == 0, $"{name}: a caller with an empty list of names got a result or caused an effect ({empty.Status}).");
 	}
