@@ -2,5 +2,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\ssh\Automation\Ssh.Automation.csproj" />
+		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
 </Project>
