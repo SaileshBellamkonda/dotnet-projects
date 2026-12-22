@@ -29,6 +29,8 @@ public sealed class SshAuditOptions
 	/// <value>
 	/// Empty by default. Values of <see cref="SshAuditEventTypes"/> or <c>name@domain</c>, compared ordinally. An event
 	/// left out takes no sequence number and is not part of the chain.
+	/// <see cref="SshAuditEventTypes.ADMINISTRATION"/> and <see cref="SshAuditEventTypes.AUTHENTICATION"/> cannot be left
+	/// out: the trail refuses them, and so does the start of a client or a server.
 	/// </value>
 	public ICollection<string> ExcludedEventTypes { get; } = new HashSet<string>(StringComparer.Ordinal);
 

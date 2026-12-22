@@ -12,6 +12,8 @@ using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Sftp.Client;
 
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Audit.Tests;
 
 /// <summary>
@@ -439,6 +441,30 @@ public sealed class AuditEventTests : IDisposable
 		Assert.Single(events, static item => item.Type == SshAuditEventTypes.COMMAND);
 		Assert.DoesNotContain(events, static item => item.Type == SshAuditEventTypes.CHANNEL);
 		Assert.Equal(SshAuditChainFault.None, SshAuditChainVerifier.Verify(sink.Records).Fault);
+	}
+
+	// Who logged in and what an administrator did are what a trail is kept for, so no configuration drops them.
+	[Theory]
+	[InlineData(SshAuditEventTypes.ADMINISTRATION)]
+	[InlineData(SshAuditEventTypes.AUTHENTICATION)]
+	[Trait("Case", "TC-AUDIT-038")]
+	public async Task EventTypeThatIsAlwaysRecorded_CannotBeTurnedOff(string type)
+	{
+		SshAuditOptions options = new();
+		options.ExcludedEventTypes.Add(type);
+		AuditSettings settings = new()
+		{
+			Sinks = [new RecordingSink()],
+			Trail = configured => configured.ExcludedEventTypes.Add(type),
+		};
+
+		Assert.Throws<ArgumentException>(() => new SshAuditTrail(options, [new RecordingSink()]));
+		OptionsValidationException refused = await Assert.ThrowsAsync<OptionsValidationException>(async () =>
+		{
+			await using AuditHost host = await AuditHost.StartAsync(settings, Token);
+		});
+
+		Assert.Contains(refused.Failures, failure => failure.Contains(type, StringComparison.Ordinal));
 	}
 
 	[Fact]

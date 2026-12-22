@@ -34,6 +34,7 @@ public sealed class SshAuditTrail : IAsyncDisposable
 	/// <param name="options">The settings.</param>
 	/// <param name="sinks">The sinks, which the trail does not dispose.</param>
 	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the settings leave out a kind of event that is always recorded.</exception>
 	public SshAuditTrail(SshAuditOptions options, IEnumerable<ISshAuditSink> sinks) => throw new NotImplementedException();
 
 	/// <summary>Gets how many events sinks did not get, over all of them.</summary>
