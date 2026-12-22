@@ -118,7 +118,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 ### SSH libraries
 
 [SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture
-checks.
+checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and authorized-keys files.
 
 ### SSH specification digest
 
@@ -150,11 +150,17 @@ The numbered cases the SSH tests are written from.
 | [Limits](dev/ssh/test-cases/limits-00001.md) | Packet, channel, attempt and time limits |
 | [Strict key exchange](dev/ssh/test-cases/strict-kex-00001.md) | Markers, allowed messages, sequence reset |
 | [Key exchange](dev/ssh/test-cases/kex-00001.md) | ECDH, ML-KEM hybrids, RSA, plugged-in methods |
-| [Host keys](dev/ssh/test-cases/hostkey-00001.md) | Verification, signatures, SSHFP |
-| [Ciphers](dev/ssh/test-cases/cipher-00001.md) | AES-CTR, AES-GCM, legacy, CNSA profile |
+| [Host keys](dev/ssh/test-cases/hostkey-00001.md) | Verification and signatures |
+| [Host key trust](dev/ssh/test-cases/trust-00001.md) | Unknown, changed and revoked keys, key stores in use |
+| [Host keys in DNS](dev/ssh/test-cases/sshfp-00001.md) | SSHFP records |
+| [Ciphers](dev/ssh/test-cases/cipher-00001.md) | AES-CTR, AES-GCM, plugged-in ciphers |
 | [MAC](dev/ssh/test-cases/mac-00001.md) | HMAC and tag failures |
 | [Compression](dev/ssh/test-cases/compression-00001.md) | zlib and delayed compression |
 | [Keys](dev/ssh/test-cases/keys-00001.md) | Public and private key files, key stores |
+| [Legacy algorithms](dev/ssh/test-cases/legacy-00001.md) | The separate legacy package |
+| [CNSA profile](dev/ssh/test-cases/cnsa-00001.md) | RFC 9212 |
+| [Published vectors](dev/ssh/test-cases/vectors-00001.md) | Known answers from third-party vector files |
+| [Log warnings](dev/ssh/test-cases/logging-00001.md) | What a side writes to its log |
 | [Public key authentication](dev/ssh/test-cases/auth-publickey-00001.md) | Shared authentication rules, queries, signatures |
 | [Password authentication](dev/ssh/test-cases/auth-password-00001.md) | Password and password change |
 | [Keyboard-interactive authentication](dev/ssh/test-cases/auth-interactive-00001.md) | Prompts and responses |

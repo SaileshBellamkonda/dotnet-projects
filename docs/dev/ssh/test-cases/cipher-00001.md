@@ -3,8 +3,12 @@
 Clause ids are requirements of [the algorithm requirements](../spec/algorithms.md) (ALG),
 [the transport requirements](../spec/transport.md) (TRN) and [the experimental requirements](../spec/experimental.md)
 (EXP). Unless a case says otherwise, keys and IVs are derived by the test, the peer is a test double and a
-"disconnect with X" expects SSH_MSG_DISCONNECT with reason X. Where a case names a published vector set, the vectors
-are loaded from data files in the test project. The CNSA profile is RFC 9212.
+"disconnect with X" expects SSH_MSG_DISCONNECT with reason X. Where a case names a published vector set, its source is
+named in the test.
+
+Some cases have pages of their own, and their numbers here stay unused: 008 and 009 are in
+[the legacy cases](legacy-00001.md), 015 in [the logging cases](logging-00001.md), 017 in
+[the vector cases](vectors-00001.md) and 030 to 035 in [the CNSA cases](cnsa-00001.md).
 
 ## TC-CIPHER-001 Default ciphers
 
@@ -25,7 +29,7 @@ are loaded from data files in the test project. The CNSA profile is RFC 9212.
 ## TC-CIPHER-003 Forbidden and unoffered ciphers
 
 - Clause: ALG-35 (RFC 8758 section 2); ALG-G4 (RFC 4344 section 4)
-- Preconditions: All our packages added.
+- Preconditions: Default registration, then with the experimental names added.
 - Input: The registered cipher names.
 - Expected: These are absent: `arcfour`, `arcfour128`, `arcfour256`, `none`, `3des-ctr`, `blowfish-cbc`,
   `blowfish-ctr`, `twofish-cbc`, `twofish128-cbc`, `twofish192-cbc`, `twofish256-cbc`, `twofish128-ctr`,
@@ -60,20 +64,6 @@ are loaded from data files in the test project. The CNSA profile is RFC 9212.
 - Preconditions: An AES-CTR direction.
 - Input: Several packets of different sizes, then the same bytes as one buffer.
 - Expected: The counter carries over and the two results are equal. The counter is never sent.
-
-## TC-CIPHER-008 CBC chaining
-
-- Clause: ALG-38 (RFC 4253 section 6.3); TRN-33 (RFC 4253 section 6.3)
-- Preconditions: The legacy package with `aes256-cbc`.
-- Input: Two packets.
-- Expected: The second uses the last ciphertext block of the first as its IV. CBC matches NIST SP 800-38A F.2.
-
-## TC-CIPHER-009 3DES form
-
-- Clause: ALG-39 (RFC 4253 section 6.3)
-- Preconditions: The legacy package with `3des-cbc` and a 24-byte key.
-- Input: A block.
-- Expected: Encrypt, decrypt, encrypt with the three 8-byte keys, matching .NET `TripleDES`.
 
 ## TC-CIPHER-010 Ignore before CBC data
 
@@ -111,13 +101,6 @@ are loaded from data files in the test project. The CNSA profile is RFC 9212.
 - Input: One encrypted packet.
 - Expected: A disconnect with MAC_ERROR and no plaintext released.
 
-## TC-CIPHER-015 `none` is for debugging
-
-- Clause: TRN-87 (RFC 4251 sections 9.3.1 and 9.3.2)
-- Preconditions: A consumer plugs in a `none` cipher and a `none` MAC.
-- Input: A connection.
-- Expected: A warning is logged when a MAC of `none` is in effect.
-
 ## TC-CIPHER-016 AES-GCM packet layout
 
 - Clause: ALG-40, ALG-41, ALG-42 (RFC 5647 sections 5.2, 6.3, 7.2 and 7.3); TRN-24 (RFC 5647 section 7.2)
@@ -125,14 +108,6 @@ are loaded from data files in the test project. The CNSA profile is RFC 9212.
 - Input: Payloads of 1 to 48 bytes.
 - Expected: The 4-byte length is clear and authenticated as associated data, padding length, payload and padding are
   encrypted with a total that is a multiple of 16, and a full 16-byte tag sits in the MAC field.
-
-## TC-CIPHER-017 AES-GCM known answers
-
-- Clause: ALG-40, ALG-42 (RFC 5647 sections 5.2 and 7.3)
-- Preconditions: The AES-GCM vector files of NIST ACVP-Server.
-- Input: Encrypt and decrypt through the cipher, with the associated data and tag length the vector gives.
-- Expected: Encryption gives the published ciphertext and tag. A decryption vector marked as passing gives the
-  plaintext; one marked as failing is rejected with no plaintext.
 
 ## TC-CIPHER-018 AES-GCM key derivation
 
@@ -228,55 +203,6 @@ are loaded from data files in the test project. The CNSA profile is RFC 9212.
 - Clause: ALG-G14 (draft-ietf-sshm-chacha20-poly1305-04 sections 6 and 7); TRN-72 (RFC 4344 section 3.2); ALG-75
   (ALG-G14); GoldBull design: the refusal at start
 - Preconditions: A consumer cipher with no key length, block size or tag length.
-- Input: Host start.
-- Expected: The host stops at start.
-
-## TC-CIPHER-030 CNSA key exchange
-
-- Clause: ALG-58, ALG-66 (RFC 9212 section 5); ALG-G1 (RFC 9142 sections 3.2.2 and 4); ALG-G17 (RFC 9212 section 5);
-  TRN-G30 (RFC 4253 sections 7.1 and 11.1)
-- Preconditions: The CNSA profile on.
-- Input: Our lists. Run 1: a peer offering `ecdh-sha2-nistp256`, `diffie-hellman-group14-sha256` and hybrids only.
-  Run 2: a plugged-in `diffie-hellman-group16-sha512` is added on our side and the peer offers only that.
-- Expected: Of the three methods the profile allows, we offer only `ecdh-sha2-nistp384` without a plug-in, since
-  finite-field groups are not available. Run 1 ends in KEY_EXCHANGE_FAILED. In run 2 the profile keeps the
-  plugged-in method and it is negotiated.
-
-## TC-CIPHER-031 CNSA host and user keys
-
-- Clause: ALG-59, ALG-60, ALG-62 (RFC 9212 sections 5, 7.1 and 7.2)
-- Preconditions: The profile on.
-- Input: nistp256 and nistp521 ECDSA keys, RSA of 2048, 3072 and 4096 bits, and a host key not yet in the store.
-- Expected: Only `ecdsa-sha2-nistp384` and `rsa-sha2-512` with 3072 or 4096 bits are accepted, and there is no trust
-  on first use.
-
-## TC-CIPHER-032 CNSA ciphers and MACs
-
-- Clause: ALG-61 (RFC 9212 section 5); TRN-G30 (RFC 4253 sections 7.1 and 11.1)
-- Preconditions: The profile on, without and with the experimental opt-in.
-- Input: Our lists and a peer offering AES-CTR with HMAC.
-- Expected: `AEAD_AES_256_GCM` as cipher and MAC, or with the opt-in `aes256-gcm@openssh.com` and no MAC. The peer
-  disconnects with KEY_EXCHANGE_FAILED.
-
-## TC-CIPHER-033 CNSA rekey and secrets
-
-- Clause: ALG-63, ALG-64 (RFC 9212 sections 6 and 9); TRN-G30 (RFC 4253 sections 7.1 and 11.1)
-- Preconditions: The profile on, and a peer whose rekey KEXINIT offers only another cipher.
-- Input: A rekey.
-- Expected: Negotiation fails with KEY_EXCHANGE_FAILED; the cipher does not change. Ephemeral keys are new and
-  disposed after use.
-
-## TC-CIPHER-034 CNSA authentication methods
-
-- Clause: ALG-65 (RFC 9212 section 7.2)
-- Preconditions: The profile on.
-- Input: A client with keyboard-interactive and host-based configured, and a server with them enabled.
-- Expected: Only `publickey` and `password` are offered and used, and the client sends no `none` request.
-
-## TC-CIPHER-035 Profile refusal when configured wrong
-
-- Clause: ALG-58, ALG-61 (RFC 9212 section 5); GoldBull design: the refusal at start
-- Preconditions: The profile with an algorithm outside it added back by configuration.
 - Input: Host start.
 - Expected: The host stops at start.
 
