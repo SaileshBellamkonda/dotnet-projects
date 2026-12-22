@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Doubles;
@@ -12,7 +13,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>The elliptic curve part of the key exchanges (RFC 5656 sections 4 and 6).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class EcdhProviderTests
 {
 	[Theory]
@@ -20,6 +20,7 @@ public sealed class EcdhProviderTests
 	[InlineData(384, 48)]
 	[InlineData(521, 64)]
 	[Trait("Case", "TC-KEX-004")]
+	[Trait("Category", "Pending")]
 	public void Hash_FollowsTheCurve(int curve, int length)
 	{
 		SshEcdhKeyExchange method = curve switch
@@ -74,5 +75,41 @@ public sealed class EcdhProviderTests
 		SshException exception = Assert.Throws<SshException>(() => ours.ComputeSharedSecret(point));
 
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, exception.DisconnectReason);
+	}
+
+	// P-256 has points with x = 0, and x = p names the same field element. A coordinate must be below p (SEC 1
+	// section 3.2.2.1, which RFC 5656 section 4 requires), so the second spelling is refused.
+	[Fact]
+	[Trait("Case", "TC-KEX-007")]
+	public void CoordinateThatIsNotReduced_IsRefused()
+	{
+		using ECDiffieHellman peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+		ECCurve explicitCurve = peer.ExportExplicitParameters(includePrivateParameters: false).Curve;
+		BigInteger p = new(explicitCurve.Prime, isUnsigned: true, isBigEndian: true);
+		BigInteger b = new(explicitCurve.B, isUnsigned: true, isBigEndian: true);
+		BigInteger root = BigInteger.ModPow(b, (p + 1) / 4, p);
+		Assert.Equal(b, root * root % p);
+		byte[] y = new byte[32];
+		byte[] bytes = root.ToByteArray(isUnsigned: true, isBigEndian: true);
+		bytes.CopyTo(y.AsSpan(y.Length - bytes.Length));
+		using SshEcdhKeyPair ours = new(ECCurve.NamedCurves.nistP256);
+
+		Assert.Equal(32, ours.ComputeSharedSecret([4, .. new byte[32], .. y]).Length);
+		SshException exception = Assert.Throws<SshException>(() => ours.ComputeSharedSecret([4, .. InvalidPoints.Of("prime", [4, .. new byte[64]])[1..33], .. y]));
+
+		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, exception.DisconnectReason);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEX-006")]
+	public void OtherCurve_IsRefused_AndADisposedPairAgreesOnNothing()
+	{
+		Assert.Throws<ArgumentException>(() => new SshEcdhKeyPair(ECCurve.NamedCurves.brainpoolP256r1));
+		using ECDiffieHellman peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+		SshEcdhKeyPair ours = new(ECCurve.NamedCurves.nistP256);
+		ours.Dispose();
+		ours.Dispose();
+
+		Assert.Throws<ObjectDisposedException>(() => ours.ComputeSharedSecret(KexPeer.Point(peer)));
 	}
 }

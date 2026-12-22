@@ -3,9 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable CA1065 // The stub has no behaviour yet, so Dispose throws.
-
 using System.Security.Cryptography;
+
+using GoldBull.Ssh.Protocol.Keys;
 
 namespace GoldBull.Ssh.Protocol.Algorithms;
 
@@ -21,10 +21,22 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 /// </remarks>
 public sealed class SshEcdhKeyPair : IDisposable
 {
+	private const byte UNCOMPRESSED = 4;
+
+	private readonly SshNistCurve _curve;
+	private readonly ECDiffieHellman _key;
+	private bool _disposed;
+
 	/// <summary>Initializes a new instance of the <see cref="SshEcdhKeyPair"/> class with a new key.</summary>
 	/// <param name="curve">The curve: nistP256, nistP384 or nistP521.</param>
 	/// <exception cref="ArgumentException">Thrown when the curve is another one.</exception>
-	public SshEcdhKeyPair(ECCurve curve) => throw new NotImplementedException();
+	public SshEcdhKeyPair(ECCurve curve)
+	{
+		_curve = SshNistCurve.Find(curve) ?? throw new ArgumentException("The curve is not nistP256, nistP384 or nistP521.", nameof(curve));
+		_key = ECDiffieHellman.Create(_curve.Curve);
+		ECPoint point = _key.ExportParameters(includePrivateParameters: false).Q;
+		PublicPoint = (byte[])[UNCOMPRESSED, .. point.X!, .. point.Y!];
+	}
 
 	/// <summary>Gets the public point.</summary>
 	/// <value>The byte <c>04</c>, then x and y, each at the length of the curve.</value>
@@ -37,8 +49,47 @@ public sealed class SshEcdhKeyPair : IDisposable
 	/// Thrown with <see cref="SshDisconnectReason.KeyExchangeFailed"/> when the point has another form or length, or is
 	/// not on the curve.
 	/// </exception>
-	public byte[] ComputeSharedSecret(ReadOnlySpan<byte> peerPoint) => throw new NotImplementedException();
+	/// <exception cref="ObjectDisposedException">Thrown when the key pair is disposed.</exception>
+	public byte[] ComputeSharedSecret(ReadOnlySpan<byte> peerPoint)
+	{
+		ObjectDisposedException.ThrowIf(_disposed, this);
+		int length = _curve.FieldLength;
+
+		if (peerPoint.Length != 1 + (2 * length) || peerPoint[0] != UNCOMPRESSED)
+		{
+			throw Refused(null);
+		}
+
+		ECParameters parameters = new()
+		{
+			Curve = _curve.Curve,
+			Q = new ECPoint { X = peerPoint.Slice(1, length).ToArray(), Y = peerPoint[(1 + length)..].ToArray() },
+		};
+
+		try
+		{
+			// The platform validates the point as it imports it.
+			using ECDiffieHellman peer = ECDiffieHellman.Create(parameters);
+			using ECDiffieHellmanPublicKey publicKey = peer.PublicKey;
+
+			return _key.DeriveRawSecretAgreement(publicKey);
+		}
+		catch (CryptographicException exception)
+		{
+			throw Refused(exception);
+		}
+	}
 
 	/// <inheritdoc />
-	public void Dispose() => throw new NotImplementedException();
+	public void Dispose()
+	{
+		_disposed = true;
+		_key.Dispose();
+	}
+
+	private static SshException Refused(Exception? inner) =>
+		new("The public point of the peer is not a valid uncompressed point of the curve.", inner)
+		{
+			DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
+		};
 }
