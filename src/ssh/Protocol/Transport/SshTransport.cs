@@ -67,6 +67,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 	private long _queuedBytes;
 	private long _waitingBytes;
 	private int _disposed;
+	private volatile bool _handshakeExpired;
 
 	private SshTransport(ISshCarrier carrier, SshTransportOptions options)
 	{
@@ -118,7 +119,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 	/// <summary>Gets a value indicating whether strict key exchange is in force.</summary>
 	/// <value>Fixed by the first key exchange.</value>
 	[Experimental("GBSSH002", UrlFormat = "https://saileshbellamkonda.github.io/dotnet-projects/ssh/strict-key-exchange.html")]
-	public bool IsStrictKeyExchange { get; }
+	public bool IsStrictKeyExchange => _strict;
 
 	/// <summary>Gets the number of bytes held for the layers above and not taken yet, in both directions.</summary>
 	/// <value>Zero when everything received was taken and everything queued was sent.</value>
@@ -327,7 +328,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 		}
 		catch (Exception exception)
 		{
-			await transport.EndAsync(exception).ConfigureAwait(false);
+			await transport.EndAsync(transport._handshakeExpired ? Expired() : exception).ConfigureAwait(false);
 			await transport.DisposeAsync().ConfigureAwait(false);
 			cancellationToken.ThrowIfCancellationRequested();
 
@@ -340,11 +341,26 @@ public sealed partial class SshTransport : IAsyncDisposable
 		return transport;
 	}
 
+	private static SshDisconnectedException Expired() => new("The handshake did not finish in time.")
+	{
+		DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
+		Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
+	};
+
 	/// <summary>Runs the identification exchange and the first key exchange.</summary>
 	private async ValueTask HandshakeAsync(CancellationToken cancellationToken)
 	{
 		using CancellationTokenRegistration registration = cancellationToken.UnsafeRegister(
 			static state => ((CancellationTokenSource)state!).Cancel(), _lifetime);
+		using CancellationTokenSource limit = new(_options.Limits.HandshakeTimeout, _options.TimeProvider);
+		using CancellationTokenRegistration expiry = limit.Token.UnsafeRegister(
+			static state =>
+			{
+				SshTransport transport = (SshTransport)state!;
+				transport._handshakeExpired = true;
+				transport._lifetime.Cancel();
+			},
+			this);
 		SshClientTransportOptions? client = _options as SshClientTransportOptions;
 		IEnumerable<string> earlier = (_options as SshServerTransportOptions)?.PreIdentificationLines ?? [];
 
@@ -358,7 +374,15 @@ public sealed partial class SshTransport : IAsyncDisposable
 		_peerLine = await SshIdentificationExchange.ReceiveAsync(_input, _options.Limits, listener, _lifetime.Token).ConfigureAwait(false);
 		PeerIdentification = SshIdentification.Parse(_peerLine);
 
-		await SendKexInitAsync().ConfigureAwait(false);
+		if (client is { SendGuessedKeyExchange: true })
+		{
+			await SendGuessAsync().ConfigureAwait(false);
+		}
+		else
+		{
+			await SendKexInitAsync().ConfigureAwait(false);
+		}
+
 		SshPacket packet = await ReadExchangeMessageAsync().ConfigureAwait(false);
 
 		if (packet.Payload.Span[0] != SshMessageNumbers.KEXINIT)
@@ -366,7 +390,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 			throw Violation("The key exchange init was expected.");
 		}
 
-		await ExchangeKeysAsync(packet.Payload).ConfigureAwait(false);
+		await ExchangeKeysAsync(packet).ConfigureAwait(false);
 	}
 
 	/// <summary>Sends a message of the running key exchange method.</summary>

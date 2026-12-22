@@ -10,7 +10,8 @@ using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Transport;
 
-/// <content>Reading: one flow reads the carrier, for the key exchanges too.</content>
+// Reading: one flow reads the carrier, for the key exchanges too.
+// Specification: RFC 4253 sections 6 and 11; draft-ietf-sshm-strict-kex-03 section 3.2.
 public sealed partial class SshTransport
 {
 	private const int REQUIRED_PAYLOAD_SIZE = 32768;
@@ -24,15 +25,30 @@ public sealed partial class SshTransport
 		while (true)
 		{
 			SshPacket packet = await ReadPayloadAsync().ConfigureAwait(false);
+			byte number = packet.Payload.Span[0];
+
+			// The first strict exchange allows nothing but its own messages and the end of the connection.
+			if (_strictFirstExchange
+				&& (number is SshMessageNumbers.IGNORE or SshMessageNumbers.UNIMPLEMENTED or SshMessageNumbers.DEBUG || !IsKnown(number)))
+			{
+				throw Violation($"Message {number} is not part of the first key exchange.");
+			}
 
 			if (TryHandleTransportMessage(packet.Payload.Span))
 			{
 				continue;
 			}
 
-			if (!IsKnown(packet.Payload.Span[0]))
+			if (!IsKnown(number))
 			{
 				await SendUnimplementedAsync(packet.SequenceNumber).ConfigureAwait(false);
+
+				continue;
+			}
+
+			if (_discardGuessed)
+			{
+				_discardGuessed = false;
 
 				continue;
 			}
@@ -87,7 +103,7 @@ public sealed partial class SshTransport
 
 				if (number == SshMessageNumbers.KEXINIT)
 				{
-					await ExchangeKeysAsync(packet.Payload).ConfigureAwait(false);
+					await ExchangeKeysAsync(packet).ConfigureAwait(false);
 				}
 				else if (IsForTheLayersAbove(number))
 				{

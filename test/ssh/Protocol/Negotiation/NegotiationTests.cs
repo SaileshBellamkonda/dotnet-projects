@@ -16,8 +16,7 @@ namespace GoldBull.Ssh.Protocol.Negotiation;
 
 /// <summary>Algorithm negotiation of RFC 4253 section 7.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class NegotiationTests
+public sealed partial class NegotiationTests
 {
 	private const string A = "a@goldbull.test";
 	private const string B = "b@goldbull.test";
@@ -246,6 +245,7 @@ public sealed class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-014")]
+	[Trait("Category", "Pending")]
 	public void HostKeyAlgorithmWithoutACapability_StopsTheHost() =>
 		AssertHostDoesNotStart(
 			static scope => scope.AddPublicKeyAlgorithm(TestHost.OWNER, new ToyPublicKeyAlgorithm(A) { Capabilities = SshHostKeyCapabilities.None }),
@@ -253,6 +253,7 @@ public sealed class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-014")]
+	[Trait("Category", "Pending")]
 	public void MethodWithoutAHostKeyNeed_StopsTheHost() =>
 		AssertHostDoesNotStart(
 			static scope => scope.AddKeyExchange(TestHost.OWNER, new ToyKeyExchange(B) { RequiredHostKeyCapabilities = SshHostKeyCapabilities.None }),
@@ -342,6 +343,7 @@ public sealed class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-020")]
+	[Trait("Category", "Pending")]
 	public void DefaultMethods_AreOrderedByStrength()
 	{
 		using ServiceProvider provider = Host(static _ => { });
@@ -354,6 +356,7 @@ public sealed class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-021")]
+	[Trait("Category", "Pending")]
 	public void DefaultLists_HoldNothingWeak()
 	{
 		using ServiceProvider provider = Host(static _ => { });
@@ -373,6 +376,7 @@ public sealed class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-022")]
+	[Trait("Category", "Pending")]
 	public void AddedSha1Method_GoesLast()
 	{
 		using ServiceProvider provider = Host(static scope => scope.AddKeyExchange(TestHost.OWNER, new ToyKeyExchange(A) { Hash = ToyHash.Sha1 }));
@@ -506,6 +510,7 @@ public sealed class NegotiationTests
 	[InlineData(SshAlgorithmCategory.Mac)]
 	[InlineData(SshAlgorithmCategory.Compression)]
 	[Trait("Case", "TC-NEG-031")]
+	[Trait("Category", "Pending")]
 	public void RemovingAWholeCategory_StopsTheHost(SshAlgorithmCategory category)
 	{
 		string[] names;
@@ -567,7 +572,8 @@ public sealed class NegotiationTests
 		{
 			registry.KeyExchanges.Add(new ToyKeyExchange(name));
 			registry.PublicKeyAlgorithms.Add(new ToyPublicKeyAlgorithm(name));
-			registry.Ciphers.Add(new PlainCipher(name));
+			// Separate, so that a MAC is negotiated too.
+			registry.Ciphers.Add(new PlainCipher(name) { MacMode = SshCipherMacMode.Separate });
 			registry.Macs.Add(new SequenceMac(name));
 			registry.Compressions.Add(new CopyCompression(name));
 		}

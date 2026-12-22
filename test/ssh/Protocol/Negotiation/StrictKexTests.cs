@@ -17,7 +17,6 @@ namespace GoldBull.Ssh.Protocol.Negotiation;
 
 /// <summary>Strict key exchange of draft-ietf-sshm-strict-kex-03 section 3.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class StrictKexTests
 {
 	private const string CLIENT = "kex-strict-c";
@@ -312,6 +311,7 @@ public sealed class StrictKexTests
 
 	[Fact]
 	[Trait("Case", "TC-STRICTKEX-022")]
+	[Trait("Category", "Pending")]
 	public void MethodWithoutADeclaration_StopsTheHost()
 	{
 		ServiceCollection services = new();

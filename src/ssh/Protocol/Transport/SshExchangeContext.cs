@@ -14,6 +14,10 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 	private readonly SshTransport _transport;
 	private readonly ISshKeyExchangeAlgorithm _method;
 	private readonly Dictionary<byte, int> _received = [];
+	private readonly TaskCompletionSource _waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	// Set while the run is a guess: what it sends is held, and it receives nothing until the guess is judged.
+	private TaskCompletionSource? _guess;
 
 	public SshExchangeContext(SshTransport transport, ISshKeyExchangeAlgorithm method)
 	{
@@ -35,9 +39,21 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 
 	public required ReadOnlyMemory<byte> ServerIdentification { get; init; }
 
-	public required ReadOnlyMemory<byte> ClientInit { get; init; }
+	public ReadOnlyMemory<byte> ClientInit { get; set; }
 
-	public required ReadOnlyMemory<byte> ServerInit { get; init; }
+	public ReadOnlyMemory<byte> ServerInit { get; set; }
+
+	/// <summary>Gets what a guessed run has sent and the transport holds.</summary>
+	public List<byte[]> Held { get; } = [];
+
+	/// <summary>Gets a task that completes when a guessed run waits for the peer.</summary>
+	public Task Waiting => _waiting.Task;
+
+	public void BeginGuess() => _guess = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	public void AcceptGuess() => _guess?.TrySetResult();
+
+	public void AbandonGuess() => _guess?.TrySetCanceled();
 
 	public ValueTask SendAsync(SshMessage message, CancellationToken cancellationToken = default)
 	{
@@ -47,13 +63,29 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 		}
 
 		cancellationToken.ThrowIfCancellationRequested();
+		byte[] payload = [message.Number, .. message.Body.Span];
 
-		return _transport.SendExchangeAsync((byte[])[message.Number, .. message.Body.Span]);
+		if (_guess is { Task.IsCompletedSuccessfully: false })
+		{
+			ObjectDisposedException.ThrowIf(_guess.Task.IsCanceled, _guess);
+			Held.Add(payload);
+
+			return ValueTask.CompletedTask;
+		}
+
+		return _transport.SendExchangeAsync(payload);
 	}
 
 	public async ValueTask<SshMessage> ReceiveAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
+
+		if (_guess is not null)
+		{
+			_waiting.TrySetResult();
+			await _guess.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+
 		ReadOnlyMemory<byte> payload = (await _transport.ReadExchangeMessageAsync().ConfigureAwait(false)).Payload;
 		byte number = payload.Span[0];
 		_received.TryGetValue(number, out int count);

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBSSH002 // The library applies strict key exchange itself; the mark is for its callers.
+
 namespace GoldBull.Ssh.Protocol.Negotiation;
 
 /// <summary>
@@ -34,9 +36,21 @@ public static class SshNegotiator
 		ArgumentNullException.ThrowIfNull(server);
 		ArgumentNullException.ThrowIfNull(registry);
 
+		return Negotiate(client, server, registry, SshStrictKeyExchange.IsAgreed(client, server));
+	}
+
+	/// <summary>Chooses the algorithms of an exchange on a connection whose first exchange fixed strictness.</summary>
+	internal static SshNegotiationResult Negotiate(SshKeyExchangeInit client, SshKeyExchangeInit server, ISshRegistry registry, bool strict)
+	{
 		(string keyExchange, string hostKey) = Method(client, server, registry);
 		(string cipherOut, string? macOut) = Protection(client.EncryptionClientToServer, server.EncryptionClientToServer, client.MacClientToServer, server.MacClientToServer, registry);
 		(string cipherIn, string? macIn) = Protection(client.EncryptionServerToClient, server.EncryptionServerToClient, client.MacServerToClient, server.MacServerToClient, registry);
+
+		// Choosing another cipher instead would differ from what the peer chooses, so the exchange fails.
+		if (!strict && (NeedsStrict(registry, cipherOut) || NeedsStrict(registry, cipherIn)))
+		{
+			throw NoMatch(SshAlgorithmCategory.Cipher, "The chosen cipher is safe only with strict key exchange, which the peer does not offer.");
+		}
 
 		return new SshNegotiationResult
 		{
@@ -52,7 +66,9 @@ public static class SshNegotiator
 				CompressionServerToClient = Compression(client.CompressionServerToClient, server.CompressionServerToClient, registry),
 			},
 			IsGuessRight = client.KeyExchangeAlgorithms[0] == server.KeyExchangeAlgorithms[0]
-				&& client.ServerHostKeyAlgorithms[0] == server.ServerHostKeyAlgorithms[0],
+				&& client.ServerHostKeyAlgorithms[0] == server.ServerHostKeyAlgorithms[0]
+				&& keyExchange == client.KeyExchangeAlgorithms[0]
+				&& hostKey == client.ServerHostKeyAlgorithms[0],
 		};
 	}
 
@@ -76,7 +92,7 @@ public static class SshNegotiator
 
 		foreach (string name in client.KeyExchangeAlgorithms)
 		{
-			if (!serverMethods.Contains(name) || !registry.KeyExchanges.TryGet(name, out ISshKeyExchangeAlgorithm? method))
+			if (SshStrictKeyExchange.IsMarker(name) || !serverMethods.Contains(name) || !registry.KeyExchanges.TryGet(name, out ISshKeyExchangeAlgorithm? method))
 			{
 				continue;
 			}
@@ -123,6 +139,9 @@ public static class SshNegotiator
 	private static string Compression(IReadOnlyList<string> client, IReadOnlyList<string> server, ISshRegistry registry) =>
 		First(client, server, candidate => registry.Compressions.TryGet(candidate, out _)) ?? throw NoMatch(SshAlgorithmCategory.Compression);
 
+	private static bool NeedsStrict(ISshRegistry registry, string cipherName) =>
+		registry.Ciphers.TryGet(cipherName, out ISshCipherAlgorithm? cipher) && cipher.RequiresStrictKeyExchange;
+
 	private static bool IsOwnMac(ISshRegistry registry, string name) =>
 		registry.Ciphers.TryGet(name, out ISshCipherAlgorithm? cipher) && cipher.MacMode == SshCipherMacMode.IntegratedSameName;
 
@@ -133,10 +152,11 @@ public static class SshNegotiator
 		return client.FirstOrDefault(name => offered.Contains(name) && known(name));
 	}
 
-	private static SshNegotiationException NoMatch(SshAlgorithmCategory category) => new($"The two sides have no {category} algorithm in common.")
-	{
-		Category = category,
-		DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
-		Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
-	};
+	private static SshNegotiationException NoMatch(SshAlgorithmCategory category, string? message = null) =>
+		new(message ?? $"The two sides have no {category} algorithm in common.")
+		{
+			Category = category,
+			DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
+			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
+		};
 }

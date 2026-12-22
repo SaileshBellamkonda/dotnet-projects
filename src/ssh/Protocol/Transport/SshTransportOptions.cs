@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBSSH002 // The library applies strict key exchange itself; the mark is for its callers.
+
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Packets;
@@ -91,6 +93,11 @@ public abstract class SshTransportOptions
 		if (Registry is null || Limits is null || TimeProvider is null || Extensions is null)
 		{
 			throw new ArgumentException("The registry, the limits, the clock and the extensions are required.");
+		}
+
+		if (!StrictKeyExchange && Registry.Ciphers.Any(static cipher => cipher.RequiresStrictKeyExchange))
+		{
+			throw new ArgumentException("A cipher of the registry is safe only with strict key exchange, which is turned off.");
 		}
 
 		ValidateRole();

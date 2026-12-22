@@ -115,6 +115,9 @@ public sealed class SshPacketReader
 		return Open(packet, total - tagLength);
 	}
 
+	/// <summary>Expects the next packet to be number zero, as strict key exchange does after NEWKEYS.</summary>
+	internal void RestartSequence() => SequenceNumber = 0;
+
 	/// <summary>Disposes the keys in use. The reader is not used afterwards.</summary>
 	internal void Release()
 	{

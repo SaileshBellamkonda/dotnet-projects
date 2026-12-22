@@ -7,7 +7,8 @@ using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Transport;
 
-/// <content>How a connection ends: once, with the first reason.</content>
+// How a connection ends: once, with the first reason.
+// Specification: RFC 4253 section 11.1.
 public sealed partial class SshTransport
 {
 	private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
@@ -79,6 +80,8 @@ public sealed partial class SshTransport
 				// The connection is over either way.
 			}
 
+			// A guessed run that was never judged would otherwise wait for good.
+			Volatile.Read(ref _guess)?.Context.AbandonGuess();
 			_received.Writer.TryComplete();
 			Volatile.Read(ref _exchange)?.TrySetResult();
 			_closed.TrySetResult();

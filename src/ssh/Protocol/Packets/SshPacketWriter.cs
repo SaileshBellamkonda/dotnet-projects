@@ -101,6 +101,9 @@ public sealed class SshPacketWriter
 		await _output.FlushAsync(cancellationToken).ConfigureAwait(false);
 	}
 
+	/// <summary>Numbers the next packet zero, as strict key exchange does after NEWKEYS.</summary>
+	internal void RestartSequence() => SequenceNumber = 0;
+
 	/// <summary>Disposes the keys in use. The writer is not used afterwards.</summary>
 	internal void Release()
 	{

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBSSH002 // The library applies strict key exchange itself; the mark is for its callers.
+
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Negotiation;
@@ -10,40 +12,41 @@ using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Transport;
 
-/// <content>The key exchange, the first one and those after it.</content>
+// The key exchange, the first one and those after it.
+// Specification: RFC 4253 sections 7 to 9; draft-ietf-sshm-strict-kex-03 section 3.
 public sealed partial class SshTransport
 {
 	/// <summary>
 	/// Runs one exchange on the reading flow, from the two KEXINIT messages to NEWKEYS in both directions.
 	/// </summary>
-	/// <param name="peerInit">The payload of the peer's KEXINIT.</param>
-	private async ValueTask ExchangeKeysAsync(ReadOnlyMemory<byte> peerInit)
+	/// <param name="peer">The packet of the peer's KEXINIT.</param>
+	private async ValueTask ExchangeKeysAsync(SshPacket peer)
 	{
 		byte[] ownInit = await SendKexInitAsync().ConfigureAwait(false);
-		ReadOnlyMemory<byte> clientInit = IsServer ? peerInit : ownInit;
-		ReadOnlyMemory<byte> serverInit = IsServer ? ownInit : peerInit;
-		SshNegotiatedAlgorithms algorithms = SshNegotiator
-			.Negotiate(SshKeyExchangeInit.Parse(clientInit.Span), SshKeyExchangeInit.Parse(serverInit.Span), _options.Registry)
-			.Algorithms;
+		ReadOnlyMemory<byte> clientInit = IsServer ? peer.Payload : ownInit;
+		ReadOnlyMemory<byte> serverInit = IsServer ? ownInit : peer.Payload;
+		SshKeyExchangeInit client = SshKeyExchangeInit.Parse(clientInit.Span);
+		SshKeyExchangeInit server = SshKeyExchangeInit.Parse(serverInit.Span);
+		bool first = SessionId.IsEmpty;
+
+		if (first)
+		{
+			AgreeStrictness(client, server, peer.SequenceNumber);
+		}
+
+		SshNegotiationResult negotiated = SshNegotiator.Negotiate(client, server, _options.Registry, _strict);
+		SshNegotiatedAlgorithms algorithms = negotiated.Algorithms;
+
+		// A guess of the peer that is not right is the packet that follows, and it is dropped unread.
+		_discardGuessed = (IsServer ? client : server).FirstKexPacketFollows && !negotiated.IsGuessRight;
 
 		ISshKeyExchangeAlgorithm method = Find(_options.Registry.KeyExchanges, algorithms.KeyExchange);
 		ISshPublicKeyAlgorithm hostKey = Find(_options.Registry.PublicKeyAlgorithms, algorithms.HostKey);
-		ISshSigner? signer = (_options as SshServerTransportOptions)?.HostKeys.First(candidate => candidate.Algorithms.Contains(hostKey.Name));
-		SshExchangeContext context = new(this, method)
-		{
-			HostKeyAlgorithm = hostKey.Name,
-			Random = _random,
-			HostName = (_options as SshClientTransportOptions)?.HostName ?? string.Empty,
-			Signer = signer,
-			HostKeyBlob = signer?.PublicKey.Blob ?? default,
-			ClientIdentification = IsServer ? _peerLine : _ownLine,
-			ServerIdentification = IsServer ? _ownLine : _peerLine,
-			ClientInit = clientInit,
-			ServerInit = serverInit,
-		};
+		SshExchangeContext context = CreateContext(method, hostKey.Name);
+		context.ClientInit = clientInit;
+		context.ServerInit = serverInit;
 
-		SshKeyExchangeResult result = await RunMethodAsync(method, context).ConfigureAwait(false);
-		bool first = SessionId.IsEmpty;
+		SshKeyExchangeResult result = await RunAgreedMethodAsync(method, context, negotiated.IsGuessRight).ConfigureAwait(false);
 		bool kept = false;
 
 		bool trusted = false;
@@ -76,11 +79,30 @@ public sealed partial class SshTransport
 
 		Algorithms = algorithms;
 		Protection = Protected(algorithms) | (trusted ? SshTransportProtections.ServerAuthentication : SshTransportProtections.None);
+		_strictFirstExchange = false;
 		await CompleteExchangeAsync().ConfigureAwait(false);
 	}
 
+	private SshExchangeContext CreateContext(ISshKeyExchangeAlgorithm method, string hostKeyAlgorithm)
+	{
+		ISshSigner? signer = (_options as SshServerTransportOptions)?.HostKeys.First(candidate => candidate.Algorithms.Contains(hostKeyAlgorithm));
+
+		return new SshExchangeContext(this, method)
+		{
+			HostKeyAlgorithm = hostKeyAlgorithm,
+			Random = _random,
+			HostName = (_options as SshClientTransportOptions)?.HostName ?? string.Empty,
+			Signer = signer,
+			HostKeyBlob = signer?.PublicKey.Blob ?? default,
+			ClientIdentification = IsServer ? _peerLine : _ownLine,
+			ServerIdentification = IsServer ? _ownLine : _peerLine,
+		};
+	}
+
 	/// <summary>Sends this side's KEXINIT, unless the current exchange already has one, and holds back other sends.</summary>
-	private async ValueTask<byte[]> SendKexInitAsync()
+	/// <param name="offer">What to offer, or <see langword="null"/> for the usual offer.</param>
+	/// <param name="guessed">A guessed first message of the method, sent right after the KEXINIT.</param>
+	private async ValueTask<byte[]> SendKexInitAsync(SshKeyExchangeInit? offer = null, byte[]? guessed = null)
 	{
 		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
 
@@ -88,10 +110,15 @@ public sealed partial class SshTransport
 		{
 			if (_ownInit is null)
 			{
-				byte[] payload = Offer().ToPayload();
+				byte[] payload = (offer ?? Offer()).ToPayload();
 				_exchange = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 				_ownInit = payload;
 				await WriteAsync(payload).ConfigureAwait(false);
+
+				if (guessed is not null)
+				{
+					await WriteAsync(guessed).ConfigureAwait(false);
+				}
 			}
 
 			return _ownInit;
@@ -124,8 +151,10 @@ public sealed partial class SshTransport
 		ISshRegistry registry = _options.Registry;
 		SshKeyExchangeInit all = SshKeyExchangeInit.Create(registry, _random);
 
-		// Not offered until the transport does what they need: strict key exchange and the delayed start.
-		IReadOnlyList<string> ciphers = [.. registry.Ciphers.Where(static cipher => !cipher.RequiresStrictKeyExchange).Select(static cipher => cipher.Name)];
+		// The markers count only in the first KEXINIT.
+		IReadOnlyList<string> markers = SessionId.IsEmpty && OffersStrictKeyExchange ? SshStrictKeyExchange.Markers(IsServer) : [];
+
+		// Not offered until the transport can start them late.
 		IReadOnlyList<string> compressions = [.. registry.Compressions.Where(static method => !method.StartsAfterAuthentication).Select(static method => method.Name)];
 
 		return all with
@@ -133,8 +162,7 @@ public sealed partial class SshTransport
 			ServerHostKeyAlgorithms = _options is SshServerTransportOptions server
 				? [.. all.ServerHostKeyAlgorithms.Where(name => server.HostKeys.Any(signer => signer.Algorithms.Contains(name)))]
 				: all.ServerHostKeyAlgorithms,
-			EncryptionClientToServer = ciphers,
-			EncryptionServerToClient = ciphers,
+			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. markers],
 			CompressionClientToServer = compressions,
 			CompressionServerToClient = compressions,
 		};
@@ -280,6 +308,11 @@ public sealed partial class SshTransport
 			_decompressor = Find(_options.Registry.Compressions, IsServer ? algorithms.CompressionClientToServer : algorithms.CompressionServerToClient)
 				.CreateDecompressor();
 			_reader.RefuseSequenceWrap = false;
+
+			if (_strict)
+			{
+				_reader.RestartSequence();
+			}
 		}
 		finally
 		{
@@ -313,6 +346,11 @@ public sealed partial class SshTransport
 			_compressor?.Dispose();
 			_compressor = Find(_options.Registry.Compressions, compression).CreateCompressor();
 			_writer.RefuseSequenceWrap = false;
+
+			if (_strict)
+			{
+				_writer.RestartSequence();
+			}
 		}
 		finally
 		{

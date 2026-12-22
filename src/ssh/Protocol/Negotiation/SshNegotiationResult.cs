@@ -15,8 +15,8 @@ public sealed record SshNegotiationResult
 
 	/// <summary>Gets a value indicating whether a guessed first packet would be right.</summary>
 	/// <value>
-	/// <see langword="true"/> when both sides put the same method and host key algorithm first and every category has a
-	/// common entry.
+	/// <see langword="true"/> when both sides put the same method and host key algorithm first, those two are chosen
+	/// and every category has a common entry.
 	/// </value>
 	public required bool IsGuessRight { get; init; }
 }
