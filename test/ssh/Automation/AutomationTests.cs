@@ -229,18 +229,18 @@ public sealed class AutomationTests : IAsyncLifetime
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-AUTO-015")]
-	public async Task SecretAnswer_IsInNoLogTranscriptOrError(bool succeeds)
+	public async Task SecretAnswer_IsInNoLogRecordingTranscriptOrError(bool succeeds)
 	{
-		Task<SshAutomationResult> running = Automation().RunAsync(
+		// The channel is one of a client library that has a recorder, so that whatever the client records is seen here.
+		await using PromptingClient client = await PromptingClient.ConnectAsync(CANARY.Length + 1, succeeds ? "\r\n$ " : string.Empty, _log, Token);
+		Task<SshAutomationResult> running = new SshAutomation(client.Channel, options: null, _time, _log).RunAsync(
 			[new SshAutomationStep { ExpectText = "Password:", Send = CANARY + "\n", Secret = true }, new SshAutomationStep { ExpectText = "$ " }],
 			Token);
-		await _shell.WriteAsync("Password:");
-		await _shell.UntilSentAsync(CANARY, Token);
+		Assert.Equal(CANARY + "\n", await client.Answer.WaitAsync(Token));
 		string seen;
 
 		if (succeeds)
 		{
-			await _shell.WriteAsync("\r\n$ ");
 			seen = (await running).Transcript;
 		}
 		else
@@ -256,6 +256,7 @@ public sealed class AutomationTests : IAsyncLifetime
 		Assert.DoesNotContain(CANARY, seen, StringComparison.Ordinal);
 		Assert.NotEqual(string.Empty, _log.Text);
 		Assert.DoesNotContain(CANARY, _log.Text, StringComparison.Ordinal);
+		Assert.DoesNotContain(CANARY, client.Recorder.Text, StringComparison.Ordinal);
 	}
 
 	[Fact]
