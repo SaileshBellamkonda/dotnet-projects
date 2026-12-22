@@ -6,13 +6,14 @@
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Doubles;
+using GoldBull.Ssh.TestKit.Logging;
 
 namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>The bounds on what a peer can use up (RFC 4254 section 5).</summary>
+/// <remarks>Specification: RFC 4254 sections 4, 5 and 6.4.</remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ConnectionLimitTests
+public sealed partial class ConnectionLimitTests
 {
 	[Fact]
 	[Trait("Case", "TC-CONN-019")]

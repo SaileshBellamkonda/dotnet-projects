@@ -15,9 +15,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 // Specification: RFC 4254 sections 4 and 5.
 public sealed partial class SshConnection
 {
-	// What the peer's messages can make this side queue while the peer does not take it.
-	private const int MAXIMUM_QUEUED_REPLIES = 4096;
-
 	// A caller's data waits for its turn before more is queued, so the queue is bounded by the callers and the replies.
 	private readonly Channel<Outbound> _outbound = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
 	private int _queuedReplies;
@@ -44,12 +41,12 @@ public sealed partial class SshConnection
 	{
 		int queued = Interlocked.Increment(ref _queuedReplies);
 
-		if (queued > MAXIMUM_QUEUED_REPLIES)
+		if (queued > _maximumQueuedReplies)
 		{
 			// Once, and not from here: the caller holds the lock and may be a reading consumer.
-			if (queued == MAXIMUM_QUEUED_REPLIES + 1)
+			if (queued == _maximumQueuedReplies + 1)
 			{
-				_ = Task.Run(() => FailAsync(SshTransport.Violation("The peer does not take what it is sent.")).AsTask());
+				_ = Task.Run(() => FailAsync(Exceeded(nameof(SshLimits.MaximumQueuedReplies))).AsTask());
 			}
 
 			return;

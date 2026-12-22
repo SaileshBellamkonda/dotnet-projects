@@ -4,10 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 
+using GoldBull.Ssh.Protocol.Negotiation;
 using GoldBull.Ssh.Protocol.Packets;
-using GoldBull.Ssh.Protocol.Registry;
 using GoldBull.Ssh.Protocol.Transport;
 
 namespace GoldBull.Ssh.Protocol.Connection;
@@ -111,18 +110,22 @@ public sealed partial class SshConnection
 		uint window = reader.ReadUInt32();
 		uint maximumPacket = reader.ReadUInt32();
 		byte[] data = body[^reader.Remaining..].ToArray();
-		string name = Ascii.IsValid(type) ? Encoding.ASCII.GetString(type) : string.Empty;
+		string name = NameOf(type);
 		LatchFlowControl();
 		ISshChannelHandler? handler = null;
 		SshChannelOpenFailureReason? refusal =
 
 			// Section 6.1: a client takes no session from a server.
 			!IsServer && name == SshChannelTypes.SESSION ? SshChannelOpenFailureReason.AdministrativelyProhibited
-			: !SshNames.IsValid(name) || !_handlers.TryGetValue(name, out handler) ? SshChannelOpenFailureReason.UnknownChannelType
+			: !_handlers.TryGetValue(name, out handler) ? SshChannelOpenFailureReason.UnknownChannelType
 			: maximumPacket == 0 ? SshChannelOpenFailureReason.AdministrativelyProhibited
-			: !HasRoom() || _pendingOpens >= _maximumPendingOpens || !HasRoomForTask
-				? SshChannelOpenFailureReason.ResourceShortage
 			: null;
+
+		if (refusal is null && FullAt() is string limit)
+		{
+			Refused(limit);
+			refusal = SshChannelOpenFailureReason.ResourceShortage;
+		}
 
 		if (refusal is SshChannelOpenFailureReason reason)
 		{
@@ -149,6 +152,16 @@ public sealed partial class SshConnection
 
 	// RFC 8308 section 3.3: without flow control there is one channel at a time. The caller holds the lock.
 	private bool HasRoom() => _slots < _maximumChannels && (_slots == 0 || !_transport.IsFlowControlDisabled);
+
+	// What stands in the way of one more channel of the peer, or null when nothing does. The caller holds the lock.
+	private string? FullAt() =>
+		!HasRoom() ? ChannelBound()
+		: _pendingOpens >= _maximumPendingOpens ? nameof(SshLimits.MaximumPendingChannelOpens)
+		: !HasRoomForTask ? nameof(SshLimits.MaximumChannels)
+		: null;
+
+	// Which of the two keeps a further channel out, once HasRoom says one does. The caller holds the lock.
+	private string ChannelBound() => _slots >= _maximumChannels ? nameof(SshLimits.MaximumChannels) : SshExtensionInfo.NO_FLOW_CONTROL;
 
 	private void ReplyRefused(uint sender, SshChannelOpenFailureReason reason, string? description)
 	{
@@ -185,7 +198,7 @@ public sealed partial class SshConnection
 
 			if (request.Channel is SshChannel channel)
 			{
-				channel.Close();
+				channel.CloseForHandler();
 			}
 			else
 			{

@@ -16,9 +16,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 // Specification: RFC 4254 sections 5.4 and 6; RFC 4335 section 3.
 internal sealed partial class SshChannel
 {
-	private const int MAXIMUM_WAITING_REQUESTS = 128;
-	private const int MAXIMUM_ENVIRONMENT_VARIABLES = 256;
-
 	private readonly Queue<TaskCompletionSource<bool>> _requests = new();
 	private readonly Queue<PeerRequest> _peerRequests = new();
 
@@ -30,6 +27,7 @@ internal sealed partial class SshChannel
 	private bool _hasTerminal;
 	private bool _exitReported;
 	private int _environmentVariables;
+	private int _unanswered;
 	private int _exitsWaiting;
 
 	public async ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
@@ -107,15 +105,16 @@ internal sealed partial class SshChannel
 			return;
 		}
 
-		if (_peerRequests.Count >= MAXIMUM_WAITING_REQUESTS)
+		if (_unanswered >= _connection.MaximumPendingChannelRequests)
 		{
-			throw SshTransport.Violation("Too many requests wait on one channel.");
+			throw SshConnection.Exceeded(nameof(SshLimits.MaximumPendingChannelRequests));
 		}
 
 		byte[] data = body[^reader.Remaining..].ToArray();
 		_connection.HoldRequest(data.Length);
 		PeerRequest request = new(name, data, wantReply);
 		_exitsWaiting += request.IsExit ? 1 : 0;
+		_unanswered++;
 		_peerRequests.Enqueue(request);
 
 		if (!_serving)
@@ -170,6 +169,8 @@ internal sealed partial class SshChannel
 
 			lock (_gate)
 			{
+				_unanswered--;
+
 				if (succeeded == true)
 				{
 					Note(request.Name);
@@ -231,7 +232,7 @@ internal sealed partial class SshChannel
 
 			// A null byte would cut the text short for whoever hands it to the system.
 			SshSessionRequestNames.EXEC => Reads(request, static command => !SshSessionRequests.ParseCommand(command).Contains('\0', StringComparison.Ordinal)),
-			SshSessionRequestNames.ENVIRONMENT => _environmentVariables < MAXIMUM_ENVIRONMENT_VARIABLES && Reads(request, IsVariable),
+			SshSessionRequestNames.ENVIRONMENT => HasRoomForVariable() && Reads(request, IsVariable),
 			_ => true,
 		};
 
@@ -241,6 +242,18 @@ internal sealed partial class SshChannel
 
 			return variable.Length > 0 && variable.AsSpan().IndexOfAny('=', '\0') < 0 && !value.Contains('\0', StringComparison.Ordinal);
 		}
+	}
+
+	private bool HasRoomForVariable()
+	{
+		bool room = _environmentVariables < _connection.MaximumEnvironmentVariables;
+
+		if (!room)
+		{
+			_connection.Refused(nameof(SshLimits.MaximumChannelEnvironmentVariables));
+		}
+
+		return room;
 	}
 
 	private static bool Reads(PeerRequest request, Func<SshRequest, bool> check)

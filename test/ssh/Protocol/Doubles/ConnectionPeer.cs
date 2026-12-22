@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Ssh.Protocol.Doubles;
 
 /// <summary>
@@ -45,7 +47,8 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 		SshConnectionOptions? options = null,
 		IReadOnlyList<ISshExtension>? ownExtensions = null,
 		(string Name, string Value)? peerExtension = null,
-		SshLimits? limits = null)
+		SshLimits? limits = null,
+		ILogger? log = null)
 	{
 		PeerSession session = new();
 
@@ -59,6 +62,7 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 				SshServerTransportOptions server = PeerSession.ServerOptions();
 				server.Extensions = ownExtensions ?? [];
 				server.Limits = limits ?? new();
+				server.Logger = log;
 				transport = await session.ConnectServerAsync(server, init);
 			}
 			else
@@ -66,6 +70,7 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 				SshClientTransportOptions client = PeerSession.ClientOptions();
 				client.Extensions = ownExtensions ?? [];
 				client.Limits = limits ?? new();
+				client.Logger = log;
 				transport = await session.ConnectClientAsync(client, init);
 			}
 
@@ -85,6 +90,9 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 	}
 
 	public Task SendAsync(byte[] payload) => _session.SendAsync(payload);
+
+	/// <summary>Cuts the carrier without a word, as a failing network does.</summary>
+	public ValueTask DropAsync() => _session.Peer.DisposeAsync();
 
 	/// <summary>Sends several packets in one write.</summary>
 	public async Task SendTogetherAsync(params byte[][] payloads) =>
@@ -131,7 +139,7 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 	}
 
 	/// <summary>Expects SSH_MSG_DISCONNECT, after channel closes that may be on their way.</summary>
-	public async Task ExpectDisconnectAsync(SshDisconnectReason reason)
+	public async Task<string> ExpectDisconnectAsync(SshDisconnectReason reason)
 	{
 		byte[] payload = await ReadAsync();
 
@@ -143,7 +151,10 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 		PeerDataReader disconnect = new(payload);
 		Assert.Equal(SshMessageNumbers.DISCONNECT, disconnect.ReadByte());
 		Assert.Equal((uint)reason, disconnect.ReadUInt32());
+		string description = disconnect.ReadText();
 		Assert.Empty(await _session.Peer.ReadToEndAsync(Token));
+
+		return description;
 	}
 
 	/// <summary>Opens a channel from the peer and returns the number the side under test gave it.</summary>

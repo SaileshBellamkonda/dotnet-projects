@@ -17,7 +17,8 @@ namespace GoldBull.Ssh.Protocol.Registry;
 /// </remarks>
 internal static class SshNames
 {
-	private const int MAXIMUM = 64;
+	/// <summary>The length of the longest name.</summary>
+	internal const int MAXIMUM = 64;
 
 	// Printable US-ASCII without the space and without the comma that separates the names of a list.
 	private static readonly SearchValues<char> _allowed = SearchValues.Create("!\"#$%&'()*+-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~");

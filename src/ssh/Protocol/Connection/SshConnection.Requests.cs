@@ -19,7 +19,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 public sealed partial class SshConnection
 {
 	private const string ELEVATION = "elevation";
-	private const int LEAST_REQUEST_BYTES = 1024 * 1024;
 
 	private readonly Queue<OwedReply> _owedReplies = new();
 	private int _pendingGlobalRequests;
@@ -28,9 +27,10 @@ public sealed partial class SshConnection
 	/// <summary>Counts the data of a request that waits, and refuses a peer that piles them up. The caller holds the lock.</summary>
 	internal void HoldRequest(int length)
 	{
-		if (_requestBytes + length > Math.Max(LEAST_REQUEST_BYTES, 2L * _transport.MaximumPacketLength))
+		// One on its own is taken whatever its size, which the packet limit bounds.
+		if (_requestBytes > 0 && _requestBytes + length > _maximumRequestBytes)
 		{
-			throw SshTransport.Violation("The peer sends more requests than are taken.");
+			throw Exceeded(nameof(SshLimits.MaximumPendingRequestBytes));
 		}
 
 		_requestBytes += length;
@@ -43,7 +43,8 @@ public sealed partial class SshConnection
 	/// <returns>The name, or an empty string for one that breaks the naming rules and so reaches no handler.</returns>
 	internal static string NameOf(ReadOnlySpan<byte> bytes)
 	{
-		string name = Ascii.IsValid(bytes) ? Encoding.ASCII.GetString(bytes) : string.Empty;
+		// The length first: nothing is made of the bytes of one that is too long to be a name.
+		string name = bytes.Length <= SshNames.MAXIMUM && Ascii.IsValid(bytes) ? Encoding.ASCII.GetString(bytes) : string.Empty;
 
 		return SshNames.IsValid(name) ? name : string.Empty;
 	}
@@ -72,7 +73,7 @@ public sealed partial class SshConnection
 
 		if (_pendingGlobalRequests >= _maximumPendingGlobalRequests)
 		{
-			throw SshTransport.Violation("Too many global requests wait for an answer.");
+			throw Exceeded(nameof(SshLimits.MaximumPendingGlobalRequests));
 		}
 
 		_pendingGlobalRequests++;

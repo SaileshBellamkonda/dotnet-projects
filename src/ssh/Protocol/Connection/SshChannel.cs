@@ -62,6 +62,9 @@ internal sealed partial class SshChannel : ISshChannel
 	/// <summary>Gets what the channel holds of the connection's buffer budget.</summary>
 	public long Reservation { get; }
 
+	/// <summary>Gets a value indicating whether this side closed the channel.</summary>
+	public bool IsDisposed => Volatile.Read(ref _disposed);
+
 	/// <summary>Gets a value indicating whether the peer has still to answer this side's open.</summary>
 	public bool IsOpening { get; private set; }
 
@@ -114,6 +117,19 @@ internal sealed partial class SshChannel : ISshChannel
 		lock (_gate)
 		{
 			CloseLocked();
+		}
+	}
+
+	/// <summary>Closes the channel of a handler or subsystem that returned. Takes the lock.</summary>
+	public void CloseForHandler()
+	{
+		lock (_gate)
+		{
+			// A lost connection leaves nothing to close, and closing would turn its failure into ObjectDisposedException.
+			if (_end is null)
+			{
+				CloseLocked();
+			}
 		}
 	}
 

@@ -50,6 +50,8 @@ public sealed partial class SshConnection : ISshConnection
 	private readonly FrozenDictionary<string, ISshGlobalRequestHandler> _globalHandlers;
 	private readonly FrozenDictionary<string, ISshSubsystem> _subsystems;
 	private readonly int _maximumPendingGlobalRequests;
+	private readonly int _maximumRequestBytes;
+	private readonly int _maximumQueuedReplies;
 	private readonly int _maximumChannels;
 	private readonly int _maximumPendingOpens;
 	private readonly long _maximumTasks;
@@ -68,6 +70,10 @@ public sealed partial class SshConnection : ISshConnection
 		bool usable = limits.MaximumChannels > 0
 			&& limits.MaximumPendingChannelOpens > 0
 			&& limits.MaximumPendingGlobalRequests > 0
+			&& limits.MaximumPendingChannelRequests > 0
+			&& limits.MaximumPendingRequestBytes > 0
+			&& limits.MaximumQueuedReplies > 0
+			&& limits.MaximumChannelEnvironmentVariables > 0
 			&& limits.MaximumBufferedBytes > 0
 			&& limits.DefaultWindowSize > 0
 			&& limits.DefaultMaximumChannelPacketSize > 0;
@@ -98,6 +104,10 @@ public sealed partial class SshConnection : ISshConnection
 			.ToDictionary(static subsystem => subsystem.Name, StringComparer.Ordinal)
 			.ToFrozenDictionary(StringComparer.Ordinal);
 		_maximumPendingGlobalRequests = limits.MaximumPendingGlobalRequests;
+		_maximumRequestBytes = limits.MaximumPendingRequestBytes;
+		_maximumQueuedReplies = limits.MaximumQueuedReplies;
+		MaximumPendingChannelRequests = limits.MaximumPendingChannelRequests;
+		MaximumEnvironmentVariables = limits.MaximumChannelEnvironmentVariables;
 		_maximumChannels = limits.MaximumChannels;
 		_maximumPendingOpens = limits.MaximumPendingChannelOpens;
 
@@ -178,7 +188,7 @@ public sealed partial class SshConnection : ISshConnection
 
 			if (!HasRoom())
 			{
-				throw new SshChannelOpenException("The connection has no room for another channel.")
+				throw new SshChannelOpenException($"The connection has no room for another channel. Limit reached: {ChannelBound()}.")
 				{
 					FailureReason = SshChannelOpenFailureReason.ResourceShortage,
 				};
@@ -313,9 +323,18 @@ public sealed partial class SshConnection : ISshConnection
 				DisconnectReason = (exception as SshException)?.DisconnectReason ?? SshDisconnectReason.ByApplication,
 			};
 
+		// Only what this side wrote itself goes to the peer: the name of a limit, or nothing.
+		string? description = error.Disconnect is { SentByPeer: false } own ? own.Description : null;
+
+		// Before the end, so that whoever sees the connection closed finds the reason logged.
+		if (description is not null && Volatile.Read(ref _end) is null)
+		{
+			SshConnectionLog.LimitExceeded(_transport.Logger, description);
+		}
+
 		if (End(error) && !_transport.Closed.IsCompleted)
 		{
-			await _transport.DisconnectAsync(error.DisconnectReason ?? SshDisconnectReason.ProtocolError).ConfigureAwait(false);
+			await _transport.DisconnectAsync(error.DisconnectReason ?? SshDisconnectReason.ProtocolError, description).ConfigureAwait(false);
 		}
 	}
 

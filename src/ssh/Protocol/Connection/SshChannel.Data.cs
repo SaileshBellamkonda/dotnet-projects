@@ -164,14 +164,14 @@ internal sealed partial class SshChannel
 
 		if ((uint)data.Length > MaximumReceived)
 		{
-			throw SshTransport.Violation("A data packet is larger than the channel takes.");
+			throw SshConnection.Exceeded("channel packet size");
 		}
 
 		if (_connection.IsFlowControlled)
 		{
 			if ((uint)data.Length > _receiveWindow)
 			{
-				throw SshTransport.Violation("Data came beyond the window.");
+				throw SshConnection.Exceeded("channel window");
 			}
 
 			_receiveWindow -= (uint)data.Length;

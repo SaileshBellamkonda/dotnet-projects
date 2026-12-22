@@ -106,6 +106,9 @@ public sealed partial class SshTransport
 		}
 	}
 
+	/// <summary>Gets the logger of the transport, which the layers above it share.</summary>
+	internal ILogger? Logger => _options.Logger;
+
 	/// <summary>Gets a task that completes when the peer's first extension information has arrived, if it ever does.</summary>
 	internal Task ExtensionsReceived => _extensionsReceived.Task;
 

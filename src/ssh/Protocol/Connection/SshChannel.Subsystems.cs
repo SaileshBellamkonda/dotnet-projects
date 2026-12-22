@@ -43,6 +43,8 @@ internal sealed partial class SshChannel
 		{
 			if (!_connection.HasRoomForTask)
 			{
+				_connection.Refused(nameof(SshLimits.MaximumChannels));
+
 				return false;
 			}
 
@@ -78,7 +80,7 @@ internal sealed partial class SshChannel
 			// RFC 4254 section 6.5: the channel is the subsystem's, and closes with it.
 			if (start.Accepted.IsCompleted)
 			{
-				CloseLocked();
+				CloseForHandler();
 			}
 		}
 	}

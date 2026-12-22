@@ -23,9 +23,10 @@ internal sealed class SshChannelStream(SshChannel channel, uint? dataType, SshCh
 {
 	private bool _disposed;
 
-	public override bool CanRead => !_disposed;
+	// Disposing the channel is disposing its streams.
+	public override bool CanRead => !_disposed && !channel.IsDisposed;
 
-	public override bool CanWrite => !_disposed;
+	public override bool CanWrite => !_disposed && !channel.IsDisposed;
 
 	public override bool CanSeek => false;
 
