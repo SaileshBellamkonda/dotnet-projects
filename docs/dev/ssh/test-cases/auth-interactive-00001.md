@@ -78,3 +78,10 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 - Preconditions: A server with debug logging on.
 - Input: A round with a masked prompt.
 - Expected: No answer appears in logs, events or exceptions.
+
+## TC-AUTHKI-023 Keyboard-interactive without protection
+
+- Clause: AUT-20 (RFC 4251 section 9.4.1, RFC 4252 section 8); GoldBull design: the answers are often passwords
+- Preconditions: A server over a transport with cipher `none`; a client whose transport does not encrypt, or whose server has not proved a key.
+- Input: A keyboard-interactive request to the server; an authentication run of the client's method.
+- Expected: The server neither lists nor runs the method; the client sends no request and fails the method.

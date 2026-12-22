@@ -305,12 +305,13 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		SshAuthenticationRequest request,
 		CancellationToken cancellationToken)
 	{
-		SshServerAuthenticationContext context = new(run.Transport, method.Messages, request, run.RemoteEndPoint);
+		using CancellationTokenSource abandoned = new();
+		SshServerAuthenticationContext context = new(run.Transport, method.Messages, request, run.RemoteEndPoint, abandoned);
 		SshServerAuthenticationResult result;
 
 		try
 		{
-			result = await BoundedAsync(run, token => method.AuthenticateAsync(context, token), cancellationToken).ConfigureAwait(false);
+			result = await BoundedAsync(run, token => AbandonableAsync(method, context, abandoned.Token, token), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
 		{
@@ -330,6 +331,18 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		run.Next = context.Abandoning;
 
 		return context.Abandoning is null ? result : null;
+	}
+
+	/// <summary>Runs a method under a token that also ends when the client goes on to another request.</summary>
+	private static async ValueTask<SshServerAuthenticationResult> AbandonableAsync(
+		ISshServerAuthenticationMethod method,
+		SshServerAuthenticationContext context,
+		CancellationToken abandoned,
+		CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(abandoned, cancellationToken);
+
+		return await method.AuthenticateAsync(context, either.Token).ConfigureAwait(false);
 	}
 
 	private async Task<SshAuthenticatedUser?> PassAsync(

@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>What our client sends and accepts for the <c>keyboard-interactive</c> method (RFC 4256).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class InteractiveClientTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -193,6 +192,7 @@ public sealed class InteractiveClientTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-AUTHCLIENT-029")]
+	[Trait("Category", "Pending")]
 	public async Task SecondRoundBeforeTheAnswer_EndsTheConnection()
 	{
 		PromptHandlerDouble handler = new() { BeforeAnswer = static token => Task.Delay(Timeout.Infinite, token) };
@@ -210,6 +210,56 @@ public sealed class InteractiveClientTests : IDisposable
 
 		Assert.Equal(SshDisconnectReason.ProtocolError, failure.DisconnectReason);
 		Assert.False(serving.IsCompletedSuccessfully);
+	}
+
+	// The answers are often passwords, so the method asks for them as the password method does.
+	[Theory]
+	[InlineData(SshTransportProtections.Confidentiality | SshTransportProtections.Integrity)]
+	[InlineData(SshTransportProtections.Integrity | SshTransportProtections.ServerAuthentication)]
+	[Trait("Case", "TC-AUTHKI-023")]
+	public async Task TransportThatProtectsTooLittle_IsSentNoRequest(SshTransportProtections protection)
+	{
+		PromptHandlerDouble handler = new();
+		AuthenticationContextDouble context = new(AuthenticationWire.Success()) { Protection = protection };
+		SshKeyboardInteractiveAuthenticationMethod method = new(handler);
+
+		await Assert.ThrowsAsync<SshAuthenticationException>(() => method.AuthenticateAsync(context, Token).AsTask());
+
+		Assert.Empty(context.Requests);
+		Assert.Empty(handler.Requests);
+	}
+
+	// The arrays of the handler pass to the method, which overwrites them.
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-023")]
+	public async Task Answers_AreClearedOnceSent()
+	{
+		char[] answer = "123456".ToCharArray();
+		AuthenticationContextDouble context = new(AuthenticationWire.Questions("Verify", string.Empty, ("Code: ", 0)), AuthenticationWire.Success());
+		SshKeyboardInteractiveAuthenticationMethod method = new(new FixedAnswers([answer]));
+
+		await method.AuthenticateAsync(context, Token);
+
+		Assert.Equal(["123456"], AuthenticationWire.Answers(Assert.Single(context.Sent)));
+		Assert.True(answer.AsSpan().TrimStart('\0').IsEmpty);
+	}
+
+	// A handler that returns nothing gives the method up; one that returns too few answers is not passed on.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-AUTHCLIENT-021")]
+	public async Task HandlerThatDoesNotAnswerEveryQuestion_SendsNoResponse(bool givesUp)
+	{
+		char[] only = "123456".ToCharArray();
+		AuthenticationContextDouble context = new(AuthenticationWire.Questions("Verify", string.Empty, ("First: ", 0), ("Second: ", 0)));
+		SshKeyboardInteractiveAuthenticationMethod method = new(new FixedAnswers(givesUp ? null : [only]));
+
+		SshException? failure = await context.RunAsync(method, Token);
+
+		Assert.Equal(!givesUp, failure is SshAuthenticationException);
+		Assert.Empty(context.Sent);
+		Assert.Equal(!givesUp, only.AsSpan().TrimStart('\0').IsEmpty);
 	}
 
 	public void Dispose() => _timeout.Dispose();
@@ -235,5 +285,11 @@ public sealed class InteractiveClientTests : IDisposable
 		Assert.Equal(SshDisconnectReason.ProtocolError, failure.DisconnectReason);
 		Assert.Empty(handler.Requests);
 		Assert.Empty(context.Sent);
+	}
+
+	private sealed class FixedAnswers(IReadOnlyList<char[]>? answers) : ISshPromptHandler
+	{
+		public ValueTask<IReadOnlyList<char[]>?> AnswerAsync(SshPromptRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(answers);
 	}
 }

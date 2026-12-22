@@ -13,7 +13,8 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// <remarks>
 /// <para>
 /// A method reads the transport only through <see cref="ReceiveAsync"/>, which is where a new request of the client is
-/// seen: it abandons the run, and the method gets an <see cref="OperationCanceledException"/>.
+/// seen: it abandons the run, the token of the method is cancelled and the method gets an
+/// <see cref="OperationCanceledException"/>.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 sections 5.1 and 6.
@@ -23,7 +24,8 @@ internal sealed class SshServerAuthenticationContext(
 	SshTransport transport,
 	IReadOnlyList<SshMessageDeclaration> declared,
 	SshAuthenticationRequest request,
-	EndPoint? remoteEndPoint) : ISshServerAuthenticationContext
+	EndPoint? remoteEndPoint,
+	CancellationTokenSource abandoned) : ISshServerAuthenticationContext
 {
 	private readonly Dictionary<byte, int> _received = [];
 	private volatile bool _closed;
@@ -80,8 +82,9 @@ internal sealed class SshServerAuthenticationContext(
 		if (message.Number == SshMessageNumbers.USERAUTH_REQUEST)
 		{
 			Abandoning = message;
+			await abandoned.CancelAsync().ConfigureAwait(false);
 
-			throw new OperationCanceledException("The client went on to another request.");
+			throw new OperationCanceledException("The client went on to another request.", abandoned.Token);
 		}
 
 		_received.TryGetValue(message.Number, out int count);
