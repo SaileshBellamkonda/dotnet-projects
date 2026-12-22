@@ -18,7 +18,7 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 	private const string GROUP16_SHA512 = "diffie-hellman-group16-sha512";
 
 	// The private name of the same AES-GCM, which an application adds for peers that know no other (RFC 9212 section 5).
-	private const string OPENSSH_AES256_GCM = "aes256-gcm@openssh.com";
+	private const string PRIVATE_AES256_GCM = "aes256-gcm@openssh.com";
 
 	string ISshRestriction.Name => "CNSA 1.0";
 
@@ -37,7 +37,7 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 	};
 
 	ISshCipherAlgorithm? ISshRestriction.Narrow(ISshCipherAlgorithm cipher) =>
-		cipher.Name is SshCipherNames.AEAD_AES_256_GCM or OPENSSH_AES256_GCM ? cipher : null;
+		cipher.Name is SshCipherNames.AEAD_AES_256_GCM or PRIVATE_AES256_GCM ? cipher : null;
 
 	// The only MAC of the profile is the one AEAD_AES_256_GCM brings itself.
 	ISshMacAlgorithm? ISshRestriction.Narrow(ISshMacAlgorithm mac) => null;
