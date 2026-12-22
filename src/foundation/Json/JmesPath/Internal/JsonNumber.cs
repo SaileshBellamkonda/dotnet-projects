@@ -131,7 +131,13 @@ internal static class JsonNumber
 			: string.Concat(digits.AsSpan(0, last), [(char)(digits[last] + 1)], zeros);
 	}
 
-	private static Parts Split(string number)
+	/// <summary>
+	/// Takes a number apart without computing with it.
+	/// </summary>
+	/// <param name="number">A JSON number.</param>
+	/// <returns>The parts.</returns>
+	/// <exception cref="JmesPathException">Thrown when the exponent is too large.</exception>
+	public static Parts Split(string number)
 	{
 		int start = number.StartsWith('-') ? 1 : 0;
 		int end = number.AsSpan().IndexOfAny('e', 'E');
@@ -176,5 +182,5 @@ internal static class JsonNumber
 	/// <summary>
 	/// A number as <c>sign × 0.digits × 10^scale</c>.
 	/// </summary>
-	private readonly record struct Parts(int Sign, string Digits, long Scale);
+	internal readonly record struct Parts(int Sign, string Digits, long Scale);
 }

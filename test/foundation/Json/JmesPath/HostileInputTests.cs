@@ -218,4 +218,25 @@ public sealed class HostileInputTests
 	{
 		AssertNoForeignException(() => JmesPathExpression.Parse(expression).EvaluateJson("""{"a":[1,2,3]}"""));
 	}
+
+	// The sizes are such that reading the value stays below the lowered limit (a unit for 64 characters, read twice by pow
+	// and sqrt, or a unit for each item), so only what the function itself pays for refuses the call.
+	[Theory]
+	[InlineData("index_of(s, 'b')")]
+	[InlineData("index_of(items, `-1`)")]
+	[InlineData("round(n)")]
+	[InlineData("round(`1`, places)")]
+	[InlineData("pow(n, `1`)")]
+	[InlineData("pow(`1`, n)")]
+	[InlineData("sqrt(n)")]
+	public void Evaluate_OfAFunctionWithLittleWork_ShouldBeRefused(string expression)
+	{
+		string text = new('a', 60_000);
+		string number = "0." + new string('1', 60_000);
+		string places = "1." + new string('0', 60_000);
+		string document = $$"""{"s":"{{text}}","items":[{{string.Join(',', Enumerable.Range(0, 2_000))}}],"n":{{number}},"places":{{places}}}""";
+		JmesPathEngine engine = new(options: new() { MaxWork = 2_500 });
+
+		AssertLimitExceeded(() => engine.Parse(expression).EvaluateJson(document));
+	}
 }

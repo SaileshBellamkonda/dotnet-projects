@@ -39,4 +39,19 @@ public sealed class FunctionRegistrationTests
 
 		Assert.NotNull(engine);
 	}
+
+	// The built-in functions that are extensions of this engine are taken, as every built-in name is.
+	[Theory]
+	[InlineData("round")]
+	[InlineData("pow")]
+	[InlineData("sqrt")]
+	[InlineData("index_of")]
+	public void Constructor_WithTheNameOfAnExtensionFunction_ShouldThrow(string name)
+	{
+		EngineTests.TestFunction function = new(name, _ => null);
+
+		ArgumentException thrown = Assert.Throws<ArgumentException>(() => new JmesPathEngine([function]));
+
+		Assert.Equal("functions", thrown.ParamName);
+	}
 }
