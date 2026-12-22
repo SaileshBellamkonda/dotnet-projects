@@ -281,13 +281,21 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Problem("An instance id to delete must not be empty.", statusCode: StatusCodes.Status400BadRequest);
 			}
 
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
+
+			// The patterns never come from the body: the property is not read from JSON, and this replaces whatever it holds.
 			EntityCleanupApplyResult result = await store
-				.ApplyEntityCleanupAsync(request, cancellationToken)
+				.ApplyEntityCleanupAsync(request with { AllowedNamePatterns = allowedNamePatterns }, cancellationToken)
 				.ConfigureAwait(false);
 
 			return TypedResults.Ok(new EntityCleanupApplyResponse { DeletedInstanceIds = result.DeletedInstanceIds });
 		})
 		.WithName("ApplyEntityCleanup")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 		.WithSummary("Deletes the entities the request names that currently match an empty-entity cleanup filter. The ids are required. Unrecoverable.")
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_CLEAN);
@@ -316,6 +324,12 @@ internal static partial class WorkflowEndpoints
 				return refusal;
 			}
 
+			// A hidden entity answers what a missing one does, before the store is read or the client is called.
+			if (await IsEntityHiddenAsync(context, taskHub, name, entityKey, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			string instanceId = EntityInstanceId.Format(name, entityKey);
 			WorkflowEntityMetadata? entity = await store.GetEntityAsync(instanceId, includeState: false, cancellationToken).ConfigureAwait(false);
 			if (entity is null)
@@ -337,6 +351,7 @@ internal static partial class WorkflowEndpoints
 			return TypedResults.Accepted(new Uri(EntityRouteFor(context, taskHub, name, entityKey), UriKind.Relative));
 		})
 		.WithName("ForceReleaseEntityLock")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 		.WithSummary("Force-releases a durable entity's critical section, held by an instance that will never call the ordinary release path.")
 		.RequireAuthorization(WorkflowApiPolicies.ENTITIES_CONTROL);

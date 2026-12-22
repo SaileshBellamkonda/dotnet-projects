@@ -287,6 +287,12 @@ internal static partial class WorkflowEndpoints
 					return TypedResults.Problem("An operation name is required.", statusCode: StatusCodes.Status400BadRequest);
 				}
 
+				// A restricted caller gets the plain 404 for an entity name outside its patterns; no message is sent.
+				if (await IsEntityHiddenAsync(context, taskHub, name, entityKey, cancellationToken).ConfigureAwait(false))
+				{
+					return TypedResults.NotFound();
+				}
+
 				try
 				{
 					await client.SignalEntityAsync(
@@ -305,6 +311,7 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Accepted(new Uri(EntityRouteFor(context, taskHub, name, entityKey), UriKind.Relative));
 			})
 			.WithName("SignalEntity")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Signals a durable entity, creating it if it does not exist.")
 			.RequireAuthorization(WorkflowApiPolicies.ENTITIES_SIGNAL);
