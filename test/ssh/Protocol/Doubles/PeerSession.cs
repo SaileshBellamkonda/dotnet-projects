@@ -16,6 +16,10 @@ internal sealed class PeerSession : IAsyncDisposable
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private bool _macSend;
 	private bool _macReceive;
+	private ZlibPeer? _deflate;
+	private ZlibPeer? _inflate;
+	private bool _compresses;
+	private bool _decompresses;
 
 	public PeerSession()
 	{
@@ -39,6 +43,9 @@ internal sealed class PeerSession : IAsyncDisposable
 	/// <summary>Gets or sets a value indicating whether the peer restarts its counters at NEWKEYS.</summary>
 	public bool Strict { get; set; }
 
+	/// <summary>Gets the latest payload read, as it was on the wire.</summary>
+	public byte[] LastWirePayload { get; private set; } = [];
+
 	public uint SendSequenceNumber { get; private set; }
 
 	public uint ReceiveSequenceNumber { get; private set; }
@@ -61,15 +68,30 @@ internal sealed class PeerSession : IAsyncDisposable
 	public Task<SshTransport> StartServer(SshServerTransportOptions? options = null) =>
 		SshTransport.AcceptAsync(SutEnd, options ?? ServerOptions(), Token).AsTask();
 
+	/// <summary>Compresses what the peer sends from here on, with a new stream now and after every NEWKEYS.</summary>
+	public void StartCompressing()
+	{
+		_compresses = true;
+		_deflate = Replace(_deflate, create: true);
+	}
+
+	/// <summary>Decompresses what the peer reads from here on, with a new stream now and after every NEWKEYS.</summary>
+	public void StartDecompressing()
+	{
+		_decompresses = true;
+		_inflate = Replace(_inflate, create: true);
+	}
+
 	public async Task SendAsync(byte[] payload)
 	{
-		byte[] frame = new PeerPacketFrame { Payload = payload }.ToArray();
+		byte[] frame = new PeerPacketFrame { Payload = _deflate?.Compress(payload) ?? payload }.ToArray();
 		byte[] tag = _macSend ? SequenceMac.Tag(SendSequenceNumber, frame) : [];
 		await Peer.SendBytesAsync((byte[])[.. frame, .. tag], Token);
 		SendSequenceNumber++;
 
 		if (payload is [SshMessageNumbers.NEWKEYS, ..])
 		{
+			_deflate = Replace(_deflate, _compresses);
 			_macSend = UsesMac;
 			SendSequenceNumber = Strict ? 0 : SendSequenceNumber;
 		}
@@ -85,9 +107,16 @@ internal sealed class PeerSession : IAsyncDisposable
 		}
 
 		ReceiveSequenceNumber++;
+		LastWirePayload = payload;
+
+		if (_inflate is not null)
+		{
+			payload = _inflate.Decompress(payload);
+		}
 
 		if (payload is [SshMessageNumbers.NEWKEYS, ..])
 		{
+			_inflate = Replace(_inflate, _decompresses);
 			_macReceive = UsesMac;
 			ReceiveSequenceNumber = Strict ? 0 : ReceiveSequenceNumber;
 		}
@@ -211,5 +240,14 @@ internal sealed class PeerSession : IAsyncDisposable
 	{
 		await Peer.DisposeAsync();
 		_timeout.Dispose();
+		_deflate?.Dispose();
+		_inflate?.Dispose();
+	}
+
+	private static ZlibPeer? Replace(ZlibPeer? current, bool create)
+	{
+		current?.Dispose();
+
+		return create ? new ZlibPeer() : null;
 	}
 }

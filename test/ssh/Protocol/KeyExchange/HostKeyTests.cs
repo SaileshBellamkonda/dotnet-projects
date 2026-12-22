@@ -1,0 +1,382 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
+using System.Security.Cryptography;
+
+using GoldBull.Ssh.Protocol.Doubles;
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GoldBull.Ssh.Protocol.KeyExchange;
+
+/// <summary>
+/// The server's host key and its signature, and the question to the verifier (RFC 4253 sections 8 and 11.1; RFC 5656
+/// section 4; RFC 8332 section 3). The method is the toy one, so that the key and the signature are the only subject.
+/// </summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+[Trait("Category", "Pending")]
+public sealed class HostKeyTests
+{
+	private const string RSA_256 = "rsa-sha2-256";
+	private const string RSA_512 = "rsa-sha2-512";
+
+	// The order of the base point of nistp256.
+	private static readonly BigInteger _order =
+		BigInteger.Parse("0FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-008")]
+	public async Task Verifier_AnswersBeforeNewKeysAreSent()
+	{
+		await using PeerSession session = new();
+		GatedVerifier verifier = new();
+		using EcdsaHostKey hostKey = new();
+		Task<SshTransport> transport = await ReplyAsync(session, EcdsaHostKey.ALGORITHM, hostKey.PublicKey.Blob.ToArray(), hash => hostKey.Sign(hash), verifier);
+		await verifier.Asked.Task.WaitAsync(session.Token);
+		Task<byte[]> next = session.ReadAsync();
+		await Task.Delay(200, session.Token);
+		Assert.False(next.IsCompleted);
+
+		verifier.Answer.SetResult(SshHostKeyDecision.Trusted);
+
+		Assert.Equal(SshMessageNumbers.NEWKEYS, (await next)[0]);
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await using SshTransport connected = await transport;
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-HOSTKEY-009")]
+	public async Task VerifierThatThrowsOrIsCancelled_RefusesTheConnection(bool cancelled)
+	{
+		await using PeerSession session = new();
+		GatedVerifier verifier = new();
+		verifier.Answer.SetException(cancelled ? new OperationCanceledException() : new InvalidOperationException("The store failed."));
+
+		await AssertRefusedAsync(session, verifier, SshDisconnectReason.HostKeyNotVerifiable);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-009")]
+	public async Task VerifierThatNeverReturns_EndsAtTheHandshakeTimeout()
+	{
+		await using PeerSession session = new();
+		GatedVerifier verifier = new();
+		ManualTimeProvider clock = new();
+		using EcdsaHostKey hostKey = new();
+		Task<SshTransport> transport = await ReplyAsync(session, EcdsaHostKey.ALGORITHM, hostKey.PublicKey.Blob.ToArray(), hash => hostKey.Sign(hash), verifier, clock);
+		await verifier.Asked.Task.WaitAsync(session.Token);
+
+		clock.Advance(TimeSpan.FromSeconds(30));
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-010")]
+	public async Task ConsumerVerifier_GetsHostPortKeyAndAlgorithm()
+	{
+		await using PeerSession session = new();
+		RecordingVerifier verifier = new();
+		using EcdsaHostKey hostKey = new();
+		Task<SshTransport> transport = await ReplyAsync(session, EcdsaHostKey.ALGORITHM, hostKey.PublicKey.Blob.ToArray(), hash => hostKey.Sign(hash), verifier);
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await using SshTransport connected = await transport;
+
+		SshHostKeyContext context = Assert.Single(verifier.Asked);
+		Assert.Equal("server.example", context.HostName);
+		Assert.Equal(22, context.Port);
+		Assert.Equal(EcdsaHostKey.ALGORITHM, context.Algorithm);
+		Assert.Equal(hostKey.PublicKey.Blob.ToArray(), context.HostKey.Blob.ToArray());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-011")]
+	public async Task SignatureOverOtherData_EndsBeforeTheVerifierIsAsked()
+	{
+		await using PeerSession session = new();
+		RecordingVerifier verifier = new();
+		using EcdsaHostKey hostKey = new();
+
+		await AssertKeyRefusedAsync(
+			session,
+			EcdsaHostKey.ALGORITHM,
+			hostKey.PublicKey.Blob.ToArray(),
+			hash => hostKey.Sign(SHA256.HashData(hash)),
+			verifier);
+
+		Assert.Empty(verifier.Asked);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-HOSTKEY-012")]
+	public async Task KeyOfAnotherType_FailsTheExchange(bool otherCurve)
+	{
+		await using PeerSession session = new();
+		using EcdsaHostKey hostKey = new();
+		using RsaHostKey rsa = new();
+		using ECDsa larger = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+		ECPoint point = larger.ExportParameters(includePrivateParameters: false).Q;
+		byte[] blob = otherCurve
+			? new PeerDataWriter().WriteString("ecdsa-sha2-nistp384").WriteString("nistp384").WriteString((byte[])[4, .. point.X!, .. point.Y!]).ToArray()
+			: rsa.Blob;
+
+		await AssertKeyRefusedAsync(session, EcdsaHostKey.ALGORITHM, blob, hash => hostKey.Sign(hash));
+	}
+
+	[Theory]
+	[InlineData("unknown")]
+	[InlineData("truncated")]
+	[InlineData("trailing")]
+	[InlineData("overlong")]
+	[Trait("Case", "TC-HOSTKEY-013")]
+	public async Task MalformedKeyBlob_FailsTheExchange(string kind)
+	{
+		await using PeerSession session = new();
+		using EcdsaHostKey hostKey = new();
+		byte[] valid = hostKey.PublicKey.Blob.ToArray();
+		byte[] blob = kind switch
+		{
+			"unknown" => new PeerDataWriter().WriteString("unknown@goldbull.test").WriteString("value").ToArray(),
+			"truncated" => valid[..^10],
+			"trailing" => [.. valid, 0],
+			_ => [0xff, 0xff, 0xff, 0xff, .. valid.AsSpan(4)],
+		};
+
+		await AssertKeyRefusedAsync(session, EcdsaHostKey.ALGORITHM, blob, hash => hostKey.Sign(hash));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-014")]
+	public async Task RsaKey_HasItsOwnTypeName_AndTheSignatureTheNegotiatedOne()
+	{
+		await using PeerSession session = new();
+		using RsaHostKey expected = new();
+		using SshRsaPrivateKey key = new(expected.Key);
+		SshServerTransportOptions options = PeerSession.ServerOptions();
+		options.Registry.PublicKeyAlgorithms.Add(SshRsaAlgorithm.Sha512);
+		options.HostKeys = [key];
+		_ = session.StartServer(options);
+		PeerKexInit init = KexPeer.Init(TestRegistry.KEY_EXCHANGE, RSA_512);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(init);
+		await session.SendAsync(PeerSession.ClientMessage());
+
+		PeerDataReader reply = new(await session.ExpectAsync(ToyKeyExchange.SERVER_MESSAGE));
+		reply.ReadByte();
+		byte[] blob = reply.ReadString().ToArray();
+		reply.ReadString();
+		PeerDataReader signature = new(reply.ReadString());
+
+		Assert.Equal(expected.Blob, blob);
+		Assert.Equal(RSA_512, signature.ReadText());
+		byte[] hash = Hash(session, init, sutIsServer: true, blob);
+		Assert.True(expected.Key.VerifyData(hash, signature.ReadString().Span, HashAlgorithmName.SHA512, RSASignaturePadding.Pkcs1));
+	}
+
+	[Theory]
+	[InlineData(RSA_256)]
+	[InlineData("ssh-rsa")]
+	[Trait("Case", "TC-HOSTKEY-015")]
+	public async Task SignatureUnderAnotherName_FailsTheExchange(string name)
+	{
+		await using PeerSession session = new();
+		using RsaHostKey hostKey = new();
+
+		await AssertKeyRefusedAsync(session, RSA_512, hostKey.Blob, hash => hostKey.Sign(hash, HashAlgorithmName.SHA512, name));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-016")]
+	public async Task OtherKeyInAReExchange_IsAskedAboutAndRefused()
+	{
+		await using PeerSession session = new();
+		RecordingVerifier verifier = new(ToySigner.Blob(TestRegistry.HOST_KEY, "first"));
+		SshClientTransportOptions options = PeerSession.ClientOptions();
+		options.HostKeyVerifier = verifier;
+		await using SshTransport transport = await session.ConnectClientAsync(options);
+		await session.ExchangeKexInitAsync();
+		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
+
+		await session.SendAsync(PeerSession.ServerMessage("second"));
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.HostKeyNotVerifiable);
+		Assert.Equal(2, verifier.Asked.Count);
+		Assert.True(verifier.Asked.Last().IsReExchange);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-019")]
+	public async Task Server_AdvertisesBothRsaSignatureAlgorithms()
+	{
+		await using PeerSession session = new();
+		SshServerTransportOptions options = PeerSession.ServerOptions();
+		options.Registry.PublicKeyAlgorithms.Add(SshRsaAlgorithm.Sha256);
+		options.Registry.PublicKeyAlgorithms.Add(SshRsaAlgorithm.Sha512);
+		await using SshTransport transport = await session.ConnectServerAsync(options, PeerKexInit.With("ext-info-c"));
+
+		SshExtensionInfo info = SshExtensionInfo.Parse(await session.ExpectAsync(SshMessageNumbers.EXT_INFO));
+
+		IReadOnlyList<string>? names = info.ReadServerSignatureAlgorithms();
+		Assert.NotNull(names);
+		Assert.Contains(RSA_256, names);
+		Assert.Contains(RSA_512, names);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-020")]
+	public async Task SshRsa_IsNotUsedByDefault()
+	{
+		using ServiceProvider provider = DefaultServer.Host();
+		ISshRegistry registry = TestHost.Registry(provider);
+
+		Assert.DoesNotContain("ssh-rsa", registry.PublicKeyAlgorithms.Names);
+		await DefaultServer.AssertRefusesAsync(registry, DefaultServer.Init() with { HostKey = ["ssh-rsa"] }, SshAlgorithmCategory.HostKey);
+	}
+
+	[Theory]
+	[InlineData("r zero")]
+	[InlineData("s zero")]
+	[InlineData("r order")]
+	[InlineData("s above")]
+	[InlineData("r negative")]
+	[InlineData("trailing inside")]
+	[InlineData("trailing after")]
+	[InlineData("curve")]
+	[Trait("Case", "TC-HOSTKEY-022")]
+	public async Task MalformedEcdsaSignature_FailsTheExchange(string kind)
+	{
+		await using PeerSession session = new();
+		using EcdsaHostKey hostKey = new();
+		byte[] blob = hostKey.PublicKey.Blob.ToArray();
+
+		if (kind == "curve")
+		{
+			PeerDataReader reader = new(blob);
+			reader.ReadString();
+			reader.ReadString();
+			blob = new PeerDataWriter().WriteString(EcdsaHostKey.ALGORITHM).WriteString("nistp384").WriteString(reader.ReadString().Span).ToArray();
+		}
+
+		await AssertKeyRefusedAsync(session, EcdsaHostKey.ALGORITHM, blob, hash => Alter(kind, hostKey.Sign(hash)));
+	}
+
+	/// <summary>Changes one part of a valid ECDSA signature.</summary>
+	private static byte[] Alter(string kind, byte[] signature)
+	{
+		PeerDataReader outer = new(signature);
+		string name = outer.ReadText();
+		PeerDataReader values = new(outer.ReadString());
+		BigInteger r = new(values.ReadString().Span, isUnsigned: false, isBigEndian: true);
+		BigInteger s = new(values.ReadString().Span, isUnsigned: false, isBigEndian: true);
+
+		(r, s) = kind switch
+		{
+			"r zero" => (BigInteger.Zero, s),
+			"s zero" => (r, BigInteger.Zero),
+			"r order" => (_order, s),
+			"s above" => (r, s + _order),
+			"r negative" => (-r, s),
+			_ => (r, s),
+		};
+		byte[] inner = new PeerDataWriter().WriteMpint(r).WriteMpint(s).ToArray();
+
+		if (kind == "trailing inside")
+		{
+			inner = [.. inner, 0];
+		}
+
+		byte[] altered = new PeerDataWriter().WriteString(name).WriteString(inner).ToArray();
+
+		return kind == "trailing after" ? [.. altered, 0] : altered;
+	}
+
+	private static byte[] Hash(PeerSession session, PeerKexInit init, bool sutIsServer, byte[] blob)
+	{
+		byte[] fields =
+		[
+			.. KexPeer.Str(blob),
+			.. KexPeer.Str(ToyKeyExchange.ClientValue.Span),
+			.. KexPeer.Str(ToyKeyExchange.ServerValue.Span),
+		];
+
+		return KexPeer.ExchangeHash(HashAlgorithmName.SHA256, session, init, sutIsServer, fields, KexPeer.Str(ToyKeyExchange.SharedSecret.Span));
+	}
+
+	/// <summary>Runs a client under test up to the reply of the server, which carries the given key and signature.</summary>
+	private static async Task<Task<SshTransport>> ReplyAsync(
+		PeerSession session,
+		string algorithm,
+		byte[] blob,
+		Func<byte[], byte[]> sign,
+		ISshHostKeyVerifier verifier,
+		TimeProvider? clock = null)
+	{
+		SshClientTransportOptions options = PeerSession.ClientOptions();
+		options.Registry.PublicKeyAlgorithms.Add(algorithm == EcdsaHostKey.ALGORITHM ? SshEcdsaAlgorithm.NistP256 : SshRsaAlgorithm.Sha512);
+		options.HostKeyVerifier = verifier;
+		options.TimeProvider = clock ?? TimeProvider.System;
+		Task<SshTransport> transport = session.StartClient(options);
+		PeerKexInit init = KexPeer.Init(TestRegistry.KEY_EXCHANGE, algorithm);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(init);
+		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
+		await session.SendAsync(new PeerDataWriter()
+			.WriteByte(ToyKeyExchange.SERVER_MESSAGE)
+			.WriteString(blob)
+			.WriteString(ToyKeyExchange.ServerValue.Span)
+			.WriteString(sign(Hash(session, init, sutIsServer: false, blob)))
+			.ToArray());
+
+		return transport;
+	}
+
+	private static async Task AssertRefusedAsync(PeerSession session, ISshHostKeyVerifier verifier, SshDisconnectReason reason)
+	{
+		using EcdsaHostKey hostKey = new();
+		Task<SshTransport> transport = await ReplyAsync(session, EcdsaHostKey.ALGORITHM, hostKey.PublicKey.Blob.ToArray(), hash => hostKey.Sign(hash), verifier);
+
+		await session.ExpectDisconnectAsync(reason);
+		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+	}
+
+	private static async Task AssertKeyRefusedAsync(
+		PeerSession session,
+		string algorithm,
+		byte[] blob,
+		Func<byte[], byte[]> sign,
+		ISshHostKeyVerifier? verifier = null)
+	{
+		Task<SshTransport> transport = await ReplyAsync(session, algorithm, blob, sign, verifier ?? new RecordingVerifier());
+
+		// Read directly, so that a NEWKEYS sent before the check would be seen.
+		PeerDataReader disconnect = new(await session.ExpectAsync(SshMessageNumbers.DISCONNECT));
+		disconnect.ReadByte();
+		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, disconnect.ReadUInt32());
+		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+	}
+
+	/// <summary>A verifier that answers when the test lets it.</summary>
+	private sealed class GatedVerifier : ISshHostKeyVerifier
+	{
+		public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public TaskCompletionSource<SshHostKeyDecision> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+		{
+			Asked.TrySetResult();
+
+			return new SshHostKeyVerification { Decision = await Answer.Task.WaitAsync(cancellationToken) };
+		}
+	}
+}

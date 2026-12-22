@@ -2,3 +2,7 @@
   href: sftp.md
 - name: Strict key exchange
   href: strict-key-exchange.md
+- name: Delayed compression
+  href: delayed-compression.md
+- name: AES-GCM draft names
+  href: aes-gcm-draft-names.md

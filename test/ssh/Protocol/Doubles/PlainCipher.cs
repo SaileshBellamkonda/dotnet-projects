@@ -29,7 +29,7 @@ internal sealed class PlainCipher(string name) : ISshCipherAlgorithm
 
 	public bool AlignsLengthField => true;
 
-	public bool ExposesNextIv => false;
+	public bool ExposesNextIv { get; init; }
 
 	public bool RequiresStrictKeyExchange => false;
 

@@ -1,0 +1,123 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
+
+using GoldBull.Ssh.Protocol.Doubles;
+
+namespace GoldBull.Ssh.Protocol.KeyExchange;
+
+/// <summary>How the server proves that it holds its host key (RFC 5656 section 4; RFC 4253 sections 7 and 10).</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+[Trait("Category", "Pending")]
+public sealed class HostKeyProofTests
+{
+	private enum Proof
+	{
+		Valid,
+		OtherData,
+		FlippedBit,
+		OtherKey,
+		OtherHash,
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEX-009")]
+	public async Task ValidSignature_Completes()
+	{
+		await using PeerSession session = new();
+		Task<SshTransport> transport = await ReplyAsync(session, Proof.Valid);
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+
+		await using SshTransport connected = await transport;
+	}
+
+	[Theory]
+	[InlineData(1)]
+	[InlineData(2)]
+	[InlineData(3)]
+	[Trait("Case", "TC-KEX-009")]
+	public Task WrongSignature_EndsTheConnectionBeforeNewKeys(int proof) => AssertRefusedAsync((Proof)proof);
+
+	[Fact]
+	[Trait("Case", "TC-KEX-041")]
+	public Task SignatureOverAHashOfAnotherFunction_IsRefused() => AssertRefusedAsync(Proof.OtherHash);
+
+	[Fact]
+	[Trait("Case", "TC-KEX-016")]
+	public async Task ImplicitProof_HoldsTrafficUntilTheServiceIsAccepted()
+	{
+		await using PeerSession session = new();
+		SshClientTransportOptions options = KexPeer.Client(new ToyKeyExchange("implicit@goldbull.test") { ServerProof = SshServerProof.Implicit }, new CryptoLog());
+		await using SshTransport transport = await session.ConnectClientAsync(options, KexPeer.Init("implicit@goldbull.test"));
+		Task service = transport.RequestServiceAsync("ssh-userauth", session.Token).AsTask();
+		await session.ExpectAsync(SshMessageNumbers.SERVICE_REQUEST);
+		Task sent = transport.SendAsync(new SshMessage(SshMessageNumbers.GLOBAL_REQUEST, default), session.Token).AsTask();
+		Task<byte[]> next = session.ReadAsync();
+		await Task.Delay(200, session.Token);
+		Assert.False(next.IsCompleted);
+
+		await session.SendAsync(new PeerDataWriter().WriteByte(SshMessageNumbers.SERVICE_ACCEPT).WriteString("ssh-userauth").ToArray());
+
+		Assert.Equal(SshMessageNumbers.GLOBAL_REQUEST, (await next)[0]);
+		await service;
+		await sent;
+	}
+
+	private static async Task<Task<SshTransport>> ReplyAsync(PeerSession session, Proof proof)
+	{
+		using EcdsaHostKey hostKey = new();
+		using EcdsaHostKey other = new();
+		using ECDiffieHellman ephemeral = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+		Task<SshTransport> transport = session.StartClient(KexPeer.Client(SshEcdhKeyExchange.NistP256, new CryptoLog(), SshEcdsaAlgorithm.NistP256));
+		PeerKexInit init = KexPeer.Init(SshKeyExchangeNames.ECDH_SHA2_NISTP256, EcdsaHostKey.ALGORITHM);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(init);
+		PeerDataReader request = new(await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE));
+		request.ReadByte();
+		byte[] clientPoint = request.ReadString().ToArray();
+
+		byte[] point = KexPeer.Point(ephemeral);
+		byte[] blob = hostKey.PublicKey.Blob.ToArray();
+		byte[] fields = [.. KexPeer.Str(blob), .. KexPeer.Str(clientPoint), .. KexPeer.Str(point)];
+		HashAlgorithmName hash = proof == Proof.OtherHash ? HashAlgorithmName.SHA512 : HashAlgorithmName.SHA256;
+		byte[] exchangeHash = KexPeer.ExchangeHash(hash, session, init, sutIsServer: false, fields, KexPeer.Mpint(KexPeer.Agree(ephemeral, clientPoint)));
+
+		if (proof == Proof.OtherData)
+		{
+			exchangeHash[0] ^= 1;
+		}
+
+		byte[] signature = (proof == Proof.OtherKey ? other : hostKey).Sign(exchangeHash);
+
+		if (proof == Proof.FlippedBit)
+		{
+			signature[^1] ^= 1;
+		}
+
+		await session.SendAsync(new PeerDataWriter()
+			.WriteByte(ToyKeyExchange.SERVER_MESSAGE)
+			.WriteString(blob)
+			.WriteString(point)
+			.WriteString(signature)
+			.ToArray());
+
+		return transport;
+	}
+
+	private static async Task AssertRefusedAsync(Proof proof)
+	{
+		await using PeerSession session = new();
+		Task<SshTransport> transport = await ReplyAsync(session, proof);
+
+		// Read directly, so that a NEWKEYS sent before the check would be seen.
+		PeerDataReader disconnect = new(await session.ExpectAsync(SshMessageNumbers.DISCONNECT));
+		disconnect.ReadByte();
+		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, disconnect.ReadUInt32());
+		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+	}
+}
