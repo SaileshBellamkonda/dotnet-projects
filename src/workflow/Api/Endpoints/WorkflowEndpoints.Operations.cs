@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -51,6 +53,7 @@ internal static partial class WorkflowEndpoints
 				}
 
 				ILogger logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(WorkflowEndpoints));
+				IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
 				string reason = request.Reason ?? string.Empty;
 				List<BulkControlResult> results = new(instanceIds.Count);
 
@@ -59,7 +62,7 @@ internal static partial class WorkflowEndpoints
 					BulkControlOutcome outcome;
 					try
 					{
-						outcome = await ControlOneAsync(store, client, operation, instanceId, reason, cancellationToken).ConfigureAwait(false);
+						outcome = await ControlOneAsync(store, client, operation, instanceId, reason, patterns, cancellationToken).ConfigureAwait(false);
 					}
 					catch (WorkflowStoreException exception)
 					{
@@ -74,6 +77,7 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Ok(new BulkControlResponse { Results = results });
 			})
 			.WithName(name)
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest])
 			.WithSummary(summary)
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
@@ -82,7 +86,10 @@ internal static partial class WorkflowEndpoints
 	/// <returns>A task completing with what was done.</returns>
 	/// <remarks>
 	/// The state is read first, so nothing is queued against an id nobody created: such a message would wait in the
-	/// store for a later instance of the same id.
+	/// store for a later instance of the same id. For a restricted caller an instance whose names are not allowed is
+	/// the same outcome as one nobody created, and it is decided before the instance's status is looked at, so the
+	/// outcome never says that a hidden instance has finished. An entity id is rejected by its shape alone, whatever the
+	/// name inside it.
 	/// </remarks>
 	private static async Task<BulkControlOutcome> ControlOneAsync(
 		IWorkflowStateStore store,
@@ -90,6 +97,7 @@ internal static partial class WorkflowEndpoints
 		Func<IWorkflowClient, string, string, CancellationToken, Task> operation,
 		string? instanceId,
 		string reason,
+		IReadOnlyList<string>? patterns,
 		CancellationToken cancellationToken)
 	{
 		// An entity is not a workflow: terminating or suspending one would stop it applying operations.
@@ -99,7 +107,7 @@ internal static partial class WorkflowEndpoints
 		}
 
 		WorkflowSnapshot? snapshot = await store.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken).ConfigureAwait(false);
-		if (snapshot is null)
+		if (snapshot is null || (patterns is not null && !WorkflowNamePatterns.IsExecutionAllowed(patterns, snapshot.Name, snapshot.Instance.InstanceId)))
 		{
 			return BulkControlOutcome.NotFound;
 		}
@@ -156,7 +164,12 @@ internal static partial class WorkflowEndpoints
 				}
 
 				WorkflowSnapshot? source = await store.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken).ConfigureAwait(false);
-				if (source is null)
+
+				// Before any refusal that depends on what the instance is, so a hidden one answers as a missing one and
+				// never as a conflict that proves it exists.
+				if (source is null
+					|| (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+						&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, source.Name, source.Instance.InstanceId)))
 				{
 					return TypedResults.NotFound();
 				}
@@ -216,6 +229,7 @@ internal static partial class WorkflowEndpoints
 					new StartWorkflowResponse { InstanceId = created.InstanceId, ExecutionId = created.ExecutionId });
 			})
 			.WithName("RestartWorkflow")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
 			.WithSummary("Starts a new instance with a finished instance's name, version, input, tags and visibility.")
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE, WorkflowApiPolicies.WORKFLOWS_CONTROL);

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -41,6 +43,14 @@ internal static partial class WorkflowEndpoints
 				return ExpectedExecutionIdRequired();
 			}
 
+			switch (await CheckRerunAsync(context, taskHub, instanceId, expectedExecutionId, cancellationToken).ConfigureAwait(false))
+			{
+				case RerunCheck.Hidden:
+					return TypedResults.NotFound();
+				case RerunCheck.Unavailable:
+					return NameFilteringUnavailable();
+			}
+
 			WorkflowRerunPlan plan;
 			try
 			{
@@ -66,6 +76,7 @@ internal static partial class WorkflowEndpoints
 				: RerunRefused(refusal, plan.RefusalReason);
 		})
 		.WithName("PreviewRerunWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 		.WithSummary("Reports what running a finished execution again from one of its tasks would do, without doing it.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ, WorkflowApiPolicies.WORKFLOWS_CONTROL);
@@ -85,6 +96,14 @@ internal static partial class WorkflowEndpoints
 			if (string.IsNullOrWhiteSpace(request?.ExpectedExecutionId))
 			{
 				return ExpectedExecutionIdRequired();
+			}
+
+			switch (await CheckRerunAsync(context, taskHub, instanceId, request.ExpectedExecutionId, cancellationToken).ConfigureAwait(false))
+			{
+				case RerunCheck.Hidden:
+					return TypedResults.NotFound();
+				case RerunCheck.Unavailable:
+					return NameFilteringUnavailable();
 			}
 
 			try
@@ -112,9 +131,59 @@ internal static partial class WorkflowEndpoints
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("RerunWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 		.WithSummary("Asks for a finished execution to be run again from one of its tasks.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
+	}
+
+	/// <summary>What the name check decided for a run again or its preview.</summary>
+	private enum RerunCheck
+	{
+		/// <summary>The caller may go on.</summary>
+		Proceed,
+
+		/// <summary>The instance or the execution is not one the caller may see, or the instance is not there.</summary>
+		Hidden,
+
+		/// <summary>The hub cannot say what the instance is called, so a restricted caller cannot be served.</summary>
+		Unavailable,
+	}
+
+	/// <summary>Decides whether a restricted caller may run an execution of an instance again, or read its preview.</summary>
+	/// <returns>A task completing with what to do.</returns>
+	/// <remarks>
+	/// The instance and the execution the route names must both be allowed: an older execution may carry another name
+	/// than the current one when the id was reused. An execution that is not there is left to the client, which refuses
+	/// it as it does for any caller; a hidden or missing instance is the plain 404 the client gives for one that is not
+	/// there. A run again keeps the instance and its name: the request carries no name.
+	/// </remarks>
+	private static async Task<RerunCheck> CheckRerunAsync(
+		HttpContext context,
+		string taskHub,
+		string instanceId,
+		string expectedExecutionId,
+		CancellationToken cancellationToken)
+	{
+		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is not { } patterns)
+		{
+			return RerunCheck.Proceed;
+		}
+
+		if (context.ResolveState(taskHub) is not { } state)
+		{
+			return RerunCheck.Unavailable;
+		}
+
+		if (!await IsExecutionVisibleAsync(state, patterns, instanceId, executionId: null, cancellationToken).ConfigureAwait(false))
+		{
+			return RerunCheck.Hidden;
+		}
+
+		WorkflowSnapshot? named = await state.GetWorkflowStateAsync(instanceId, expectedExecutionId, cancellationToken).ConfigureAwait(false);
+		return named is not null && !WorkflowNamePatterns.IsExecutionAllowed(patterns, named.Name, named.Instance.InstanceId)
+			? RerunCheck.Hidden
+			: RerunCheck.Proceed;
 	}
 
 	private static ProblemHttpResult ExpectedExecutionIdRequired()

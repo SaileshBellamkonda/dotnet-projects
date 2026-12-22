@@ -182,9 +182,17 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <param name="scope">The scope of the token.</param>
 	/// <param name="json">The JSON body.</param>
 	/// <returns>The response; the caller disposes it.</returns>
-	public async Task<HttpResponseMessage> PostAsync(string route, string scope, string json)
+	public Task<HttpResponseMessage> PostAsync(string route, string scope, string json)
+		=> PostAsync(route, [scope], json);
+
+	/// <summary>Sends a POST with a JSON body to a route of the <c>default</c> hub as a caller holding several scopes.</summary>
+	/// <param name="route">The route, relative to the API prefix.</param>
+	/// <param name="scopes">The scopes of the token.</param>
+	/// <param name="json">The JSON body.</param>
+	/// <returns>The response; the caller disposes it.</returns>
+	public async Task<HttpResponseMessage> PostAsync(string route, IReadOnlyList<string> scopes, string json)
 	{
-		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, [scope]);
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, scopes);
 		using HttpClient client = _host.CreateClient();
 		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 		using StringContent content = new(json, System.Text.Encoding.UTF8, "application/json");
