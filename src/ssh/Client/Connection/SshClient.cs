@@ -1,0 +1,201 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net;
+
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Protocol.Connection;
+using GoldBull.Ssh.Protocol.Transport;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Client.Connection;
+
+/// <summary>One client of a container: it opens the carrier, checks the host key and authenticates.</summary>
+/// <remarks>Specification: RFC 4251 section 4.1; RFC 4252 section 5; RFC 4253 sections 4, 7 and 10.</remarks>
+/// <param name="provider">The services of the container.</param>
+/// <param name="name">The name of the client, or <see langword="null"/> for the unnamed one.</param>
+/// <param name="methods">The authentication methods registered with the client, in their order.</param>
+internal sealed class SshClient(IServiceProvider provider, string? name, IReadOnlyList<ISshClientAuthenticationMethod> methods) : ISshClient
+{
+	private const string LOG_CATEGORY = "GoldBull.Ssh.Client";
+
+	private static readonly SshTcpConnector _tcp = new();
+
+	public async ValueTask<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(identity);
+		ArgumentException.ThrowIfNullOrWhiteSpace(identity.HostName, nameof(identity));
+		ArgumentException.ThrowIfNullOrEmpty(identity.UserName, nameof(identity));
+		ArgumentOutOfRangeException.ThrowIfLessThan(identity.Port, 1, nameof(identity));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(identity.Port, ushort.MaxValue, nameof(identity));
+		cancellationToken.ThrowIfCancellationRequested();
+
+		// Everything is looked up before the carrier is opened, so that a registration that is wrong leaves none behind.
+		ISshRegistry registry = Required<ISshRegistry>();
+		SshLimits limits = provider.GetRequiredService<IOptionsMonitor<SshLimits>>().Get(name ?? Options.DefaultName);
+		TimeProvider clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
+		SshClientAuthenticationOptions options = Copy(
+			provider.GetRequiredService<IOptionsMonitor<SshClientAuthenticationOptions>>().Get(name ?? Options.DefaultName));
+		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry);
+		SshClientTransportOptions transportOptions = new()
+		{
+			Registry = registry,
+			HostName = identity.HostName,
+			Port = identity.Port,
+			HostKeyVerifier = hostKey,
+			Limits = limits,
+			TimeProvider = clock,
+			Random = provider.GetService<ISshRandom>(),
+			Extensions = [.. Services<ISshExtension>()],
+			Logger = provider.GetService<ILoggerFactory>()?.CreateLogger(LOG_CATEGORY),
+		};
+		SshClientAuthentication authentication = new(new SshClientAuthenticationSettings
+		{
+			HostName = identity.HostName,
+			Port = identity.Port,
+			UserName = identity.UserName,
+			Methods = identity.Credentials?.Methods ?? methods,
+			Options = options,
+			BannerHandler = Optional<ISshBannerHandler>(),
+		});
+
+		ISshCarrier carrier = await OpenAsync(identity, limits, clock, cancellationToken).ConfigureAwait(false);
+		SshTransport transport;
+
+		try
+		{
+			transport = await SshTransport.ConnectAsync(carrier, transportOptions, cancellationToken).ConfigureAwait(false);
+		}
+		catch (SshException exception) when (hostKey.Refused)
+		{
+			throw hostKey.Failure(registry, exception);
+		}
+
+		try
+		{
+			await AuthenticateAsync(authentication, transport, limits, clock, cancellationToken).ConfigureAwait(false);
+
+			return SshConnection.Start(transport, new SshConnectionOptions { UserName = identity.UserName, Limits = limits, TimeProvider = clock });
+		}
+		catch
+		{
+			await transport.DisposeAsync().ConfigureAwait(false);
+
+			throw;
+		}
+	}
+
+	private static async ValueTask AuthenticateAsync(
+		SshClientAuthentication authentication,
+		SshTransport transport,
+		SshLimits limits,
+		TimeProvider clock,
+		CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource limit = new(limits.AuthenticationTimeout, clock);
+		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+
+		try
+		{
+			await authentication.RunAsync(transport, both.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+		{
+			await transport.DisconnectAsync(SshDisconnectReason.ByApplication, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+
+			throw new SshDisconnectedException("Authentication did not finish in time.")
+			{
+				DisconnectReason = SshDisconnectReason.ByApplication,
+				Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ByApplication, SentByPeer = false },
+			};
+		}
+	}
+
+	private static SshClientAuthenticationOptions Copy(SshClientAuthenticationOptions options)
+	{
+		SshClientAuthenticationOptions copy = new()
+		{
+			RefuseUnverifiedHostKeys = options.RefuseUnverifiedHostKeys,
+			DeliverBanners = options.DeliverBanners,
+			MaximumBanners = options.MaximumBanners,
+			MaximumBannerLength = options.MaximumBannerLength,
+			MaximumPromptRounds = options.MaximumPromptRounds,
+			MaximumPrompts = options.MaximumPrompts,
+			MaximumPasswordChangeRounds = options.MaximumPasswordChangeRounds,
+		};
+
+		foreach (string method in options.AllowedMethods)
+		{
+			copy.AllowedMethods.Add(method);
+		}
+
+		return copy;
+	}
+
+	// The trust of the connection stands in place of all that is registered. Without a verifier or a store, no key is
+	// trusted.
+	private SshHostKeyCheck HostKeyCheck(SshConnectionIdentity identity, SshClientAuthenticationOptions options, ISshRegistry registry)
+	{
+		ISshHostKeyVerifier verifier;
+		ISshUnknownHostKeyPolicy? unknownKeys;
+
+		if (identity.HostTrust is SshHostTrust trust)
+		{
+			verifier = trust.Verifier;
+			unknownKeys = trust.UnknownKeys;
+		}
+		else
+		{
+			verifier = Optional<ISshHostKeyVerifier>()
+				?? (Optional<ISshKnownHostStore>() is ISshKnownHostStore store ? new SshKnownHostVerifier(store) : new NothingKnown());
+			unknownKeys = Optional<ISshUnknownHostKeyPolicy>();
+		}
+
+		bool mayAccept = !options.RefuseUnverifiedHostKeys && registry.Restriction is not { AllowsUnknownHostKeys: false };
+
+		return new SshHostKeyCheck(verifier, mayAccept ? unknownKeys : null);
+	}
+
+	private async ValueTask<ISshCarrier> OpenAsync(
+		SshConnectionIdentity identity,
+		SshLimits limits,
+		TimeProvider clock,
+		CancellationToken cancellationToken)
+	{
+		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
+		EndPoint target = IPAddress.TryParse(identity.HostName, out IPAddress? address)
+			? new IPEndPoint(address, identity.Port)
+			: new DnsEndPoint(identity.HostName, identity.Port);
+		using CancellationTokenSource limit = new(limits.HandshakeTimeout, clock);
+		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+
+		try
+		{
+			return await connector.ConnectAsync(target, both.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException exception) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+		{
+			throw new SshCarrierException("The server could not be reached in time.", exception);
+		}
+	}
+
+	private T Required<T>()
+		where T : class => name is null ? provider.GetRequiredService<T>() : provider.GetRequiredKeyedService<T>(name);
+
+	private T? Optional<T>()
+		where T : class => name is null ? provider.GetService<T>() : provider.GetKeyedService<T>(name);
+
+	private IEnumerable<T> Services<T>()
+		where T : class => name is null ? provider.GetServices<T>() : provider.GetKeyedServices<T>(name);
+
+	private sealed class NothingKnown : ISshHostKeyVerifier
+	{
+		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshHostKeyVerification { Decision = SshHostKeyDecision.Unknown });
+	}
+}

@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>Judging the server's host key before anything about the user is sent (RFC 4251 sections 4.1 and 9.3.4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HostKeyCheckTests : IDisposable
 {
 	private const string OTHER_HOST = "other.example";

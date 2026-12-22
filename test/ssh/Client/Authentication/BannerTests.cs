@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>The banners a server shows before authentication is complete (RFC 4252 section 5.4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class BannerTests : IDisposable
 {
 	private const int MAXIMUM_LENGTH = 4096;

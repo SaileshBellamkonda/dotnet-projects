@@ -4,6 +4,10 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Protocol.Features;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Client.Features;
 
@@ -23,7 +27,19 @@ public static class SshClientBuilderExtensions
 	/// <param name="method">What is added; the key is its name.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder AddAuthenticationMethod(this ISshClientBuilder builder, string owner, ISshClientAuthenticationMethod method) => throw new NotImplementedException();
+	public static ISshClientBuilder AddAuthenticationMethod(this ISshClientBuilder builder, string owner, ISshClientAuthenticationMethod method)
+	{
+		Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(method);
+
+		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, method.Name, SshFeatureScope.Builder))
+		{
+			SshClientMethodKey key = new(builder.Name, method.Name);
+			SshClientSetup.For(builder.Services).AddMethod(builder.Services, key, ServiceDescriptor.KeyedSingleton(key, method));
+		}
+
+		return builder;
+	}
 
 	/// <summary>Adds an authentication method that needs services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -32,7 +48,23 @@ public static class SshClientBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder AddAuthenticationMethod(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshClientAuthenticationMethod> factory) => throw new NotImplementedException();
+	public static ISshClientBuilder AddAuthenticationMethod(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshClientAuthenticationMethod> factory)
+	{
+		Check(builder, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, name, SshFeatureScope.Builder))
+		{
+			SshClientMethodKey key = new(builder.Name, name);
+			SshClientSetup.For(builder.Services).AddMethod(
+				builder.Services,
+				key,
+				ServiceDescriptor.KeyedSingleton<ISshClientAuthenticationMethod>(key, (provider, _) => factory(provider)));
+		}
+
+		return builder;
+	}
 
 	/// <summary>Removes an authentication method.</summary>
 	/// <param name="builder">The builder.</param>
@@ -40,7 +72,18 @@ public static class SshClientBuilderExtensions
 	/// <param name="name">The key it was added under.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder RemoveAuthenticationMethod(this ISshClientBuilder builder, string owner, string name) => throw new NotImplementedException();
+	public static ISshClientBuilder RemoveAuthenticationMethod(this ISshClientBuilder builder, string owner, string name)
+	{
+		Check(builder, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+		if (SshFeatureOperations.Remove(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, name, SshFeatureScope.Builder))
+		{
+			SshClientSetup.For(builder.Services).RemoveMethod(builder.Services, new SshClientMethodKey(builder.Name, name));
+		}
+
+		return builder;
+	}
 
 	/// <summary>Selects what decides about unknown host keys.</summary>
 	/// <param name="builder">The builder.</param>
@@ -48,7 +91,13 @@ public static class SshClientBuilderExtensions
 	/// <param name="policy">What is selected.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UseUnknownHostKeyPolicy(this ISshClientBuilder builder, string owner, ISshUnknownHostKeyPolicy policy) => throw new NotImplementedException();
+	public static ISshClientBuilder UseUnknownHostKeyPolicy(this ISshClientBuilder builder, string owner, ISshUnknownHostKeyPolicy policy)
+	{
+		Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(policy);
+
+		return Select<ISshUnknownHostKeyPolicy>(builder, owner, SshClientFeatureSeams.UNKNOWN_HOST_KEY_POLICY, KeyOf(policy), _ => policy);
+	}
 
 	/// <summary>Selects what decides about unknown host keys, made with services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -57,7 +106,14 @@ public static class SshClientBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UseUnknownHostKeyPolicy(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshUnknownHostKeyPolicy> factory) => throw new NotImplementedException();
+	public static ISshClientBuilder UseUnknownHostKeyPolicy(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshUnknownHostKeyPolicy> factory)
+	{
+		Check(builder, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		return Select(builder, owner, SshClientFeatureSeams.UNKNOWN_HOST_KEY_POLICY, name, factory);
+	}
 
 	/// <summary>Selects what receives banners.</summary>
 	/// <param name="builder">The builder.</param>
@@ -65,7 +121,13 @@ public static class SshClientBuilderExtensions
 	/// <param name="handler">What is selected.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UseBannerHandler(this ISshClientBuilder builder, string owner, ISshBannerHandler handler) => throw new NotImplementedException();
+	public static ISshClientBuilder UseBannerHandler(this ISshClientBuilder builder, string owner, ISshBannerHandler handler)
+	{
+		Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(handler);
+
+		return Select<ISshBannerHandler>(builder, owner, SshClientFeatureSeams.BANNER_HANDLER, KeyOf(handler), _ => handler);
+	}
 
 	/// <summary>Selects what receives banners, made with services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -74,7 +136,14 @@ public static class SshClientBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UseBannerHandler(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshBannerHandler> factory) => throw new NotImplementedException();
+	public static ISshClientBuilder UseBannerHandler(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshBannerHandler> factory)
+	{
+		Check(builder, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		return Select(builder, owner, SshClientFeatureSeams.BANNER_HANDLER, name, factory);
+	}
 
 	/// <summary>Changes the settings of host key checking and authentication.</summary>
 	/// <param name="builder">The builder.</param>
@@ -82,5 +151,55 @@ public static class SshClientBuilderExtensions
 	/// <param name="update">Changes the settings.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UpdateAuthenticationOptions(this ISshClientBuilder builder, string owner, Action<SshClientAuthenticationOptions> update) => throw new NotImplementedException();
+	public static ISshClientBuilder UpdateAuthenticationOptions(this ISshClientBuilder builder, string owner, Action<SshClientAuthenticationOptions> update)
+	{
+		Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(update);
+
+		if (SshFeatureOperations.Update(
+			builder,
+			owner,
+			SshClientFeatureSeams.AUTHENTICATION_OPTIONS,
+			SshClientServiceCollectionExtensions.OPTIONS_KEY,
+			SshFeatureScope.Builder))
+		{
+			builder.Services.Configure(builder.Name ?? Options.DefaultName, update);
+		}
+
+		return builder;
+	}
+
+	private static void Check(ISshClientBuilder builder, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+	}
+
+	private static string KeyOf(object item) => item.GetType().FullName ?? item.GetType().Name;
+
+	// One selection for each client: the one before is taken out of the services.
+	private static ISshClientBuilder Select<T>(
+		ISshClientBuilder builder,
+		string owner,
+		string seam,
+		string key,
+		Func<IServiceProvider, T> factory)
+		where T : class
+	{
+		SshFeatureOperations.Select(builder, owner, seam, key, SshFeatureScope.Builder);
+
+		foreach (ServiceDescriptor before in builder.Services
+			.Where(service => service.ServiceType == typeof(T)
+				&& (builder.Name is null ? !service.IsKeyedService : service.IsKeyedService && Equals(service.ServiceKey, builder.Name)))
+			.ToArray())
+		{
+			builder.Services.Remove(before);
+		}
+
+		builder.Services.Add(builder.Name is null
+			? ServiceDescriptor.Singleton(factory)
+			: ServiceDescriptor.KeyedSingleton<T>(builder.Name, (provider, _) => factory(provider)));
+
+		return builder;
+	}
 }

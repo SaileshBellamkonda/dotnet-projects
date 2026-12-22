@@ -44,7 +44,6 @@ public sealed partial class CnsaTests
 	[InlineData(true, SshHostKeyDecision.Unknown, false, 0)]
 	[InlineData(true, SshHostKeyDecision.Trusted, true, 0)]
 	[Trait("Case", "TC-CNSA-002")]
-	[Trait("Category", "Pending")]
 	public async Task HostKey_IsNotTrustedOnFirstUse(bool profile, SshHostKeyDecision known, bool connects, int asked)
 	{
 		using ServiceProvider serverSide = CnsaHost.Create(profile: false);
@@ -120,7 +119,6 @@ public sealed partial class CnsaTests
 
 	[Fact]
 	[Trait("Case", "TC-CNSA-005")]
-	[Trait("Category", "Pending")]
 	public async Task Client_UsesPublicKeyAndPasswordOnly()
 	{
 		using ServiceProvider serverSide = CnsaHost.Create(profile: false);

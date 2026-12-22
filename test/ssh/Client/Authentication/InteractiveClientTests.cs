@@ -192,7 +192,6 @@ public sealed class InteractiveClientTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-AUTHCLIENT-029")]
-	[Trait("Category", "Pending")]
 	public async Task SecondRoundBeforeTheAnswer_EndsTheConnection()
 	{
 		PromptHandlerDouble handler = new() { BeforeAnswer = static token => Task.Delay(Timeout.Infinite, token) };

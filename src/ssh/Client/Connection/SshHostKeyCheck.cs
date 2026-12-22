@@ -1,0 +1,86 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Protocol.Keys;
+
+namespace GoldBull.Ssh.Client.Connection;
+
+/// <summary>
+/// The host key decision of one connection: the verifier first, then, for a key it knows nothing about, the policy the
+/// application gave. It keeps the last refusal, so that the caller of the connect learns why.
+/// </summary>
+/// <remarks>Specification: RFC 4251 sections 4.1 and 9.3.4; RFC 4253 section 9.</remarks>
+/// <param name="verifier">What judges the key.</param>
+/// <param name="unknownKeys">What is asked about an unknown key; <see langword="null"/> when nothing may accept one.</param>
+internal sealed class SshHostKeyCheck(ISshHostKeyVerifier verifier, ISshUnknownHostKeyPolicy? unknownKeys) : ISshHostKeyVerifier
+{
+	// The key the policy accepted, so that a later key exchange of this connection does not ask about it again.
+	private byte[]? _accepted;
+
+	private (SshHostKeyContext Context, SshHostKeyVerification Verification)? _refused;
+
+	/// <summary>Gets a value indicating whether a key was refused.</summary>
+	public bool Refused => _refused is not null;
+
+	public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+	{
+		SshHostKeyVerification verification = await verifier.VerifyAsync(context, cancellationToken).ConfigureAwait(false);
+
+		// Only an unknown key is put to the policy: a changed, revoked or rejected one stays refused.
+		if (verification.Decision == SshHostKeyDecision.Unknown && unknownKeys is not null)
+		{
+			bool accepted = (_accepted is not null && context.HostKey.Blob.Span.SequenceEqual(_accepted))
+				|| await unknownKeys.AcceptAsync(context, cancellationToken).ConfigureAwait(false);
+
+			if (accepted)
+			{
+				_accepted = context.HostKey.Blob.ToArray();
+
+				return new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted };
+			}
+		}
+
+		if (verification.Decision != SshHostKeyDecision.Trusted)
+		{
+			_refused = (context, verification);
+		}
+
+		return verification;
+	}
+
+	/// <summary>Gets the failure of the refused key.</summary>
+	/// <param name="registry">What knows how a key of its type is fingerprinted.</param>
+	/// <param name="cause">How the connection ended.</param>
+	public SshHostKeyException Failure(ISshRegistry registry, Exception cause)
+	{
+		(SshHostKeyContext context, SshHostKeyVerification verification) = _refused!.Value;
+		string server = $"{context.HostName}:{context.Port}";
+
+		return verification.Decision == SshHostKeyDecision.Changed
+			? new SshHostKeyChangedException($"The host key of {server} has changed.", cause)
+			{
+				HostName = context.HostName,
+				Port = context.Port,
+				KeyType = context.HostKey.KeyType,
+				Fingerprint = Fingerprint(registry, context.HostKey),
+				Decision = verification.Decision,
+				DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
+				KnownFingerprint = verification.KnownKey is SshPublicKey known ? Fingerprint(registry, known) : null,
+				KnownKeySource = verification.Source,
+			}
+			: new SshHostKeyException($"The host key of {server} is not trusted: {verification.Decision}.", cause)
+			{
+				HostName = context.HostName,
+				Port = context.Port,
+				KeyType = context.HostKey.KeyType,
+				Fingerprint = Fingerprint(registry, context.HostKey),
+				Decision = verification.Decision,
+				DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
+			};
+	}
+
+	private static string Fingerprint(ISshRegistry registry, SshPublicKey key) =>
+		SshFingerprint.Sha256(registry.KeyTypes.TryGet(key.KeyType, out ISshKeyType? type) ? type.GetFingerprintInput(key).Span : key.Blob.Span);
+}

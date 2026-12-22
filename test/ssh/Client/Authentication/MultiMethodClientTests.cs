@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>Running the methods of a connection one after the other (RFC 4252 sections 4 and 5.1).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class MultiMethodClientTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

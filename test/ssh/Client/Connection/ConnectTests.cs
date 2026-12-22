@@ -14,8 +14,7 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>Connecting a client, its failures and its time limits (RFC 4253, RFC 4252).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ConnectTests : IDisposable
+public sealed partial class ConnectTests : IDisposable
 {
 	private const string CONSUMER_CIPHER = "rot@example.com";
 
@@ -159,7 +158,7 @@ public sealed class ConnectTests : IDisposable
 		await accepted;
 
 		Assert.Equal("none", connection.Algorithms.MacClientToServer);
-		Assert.Contains(log.Entries, static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("none", StringComparison.Ordinal));
+		Assert.Contains(log.Entries, static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("No MAC", StringComparison.Ordinal));
 	}
 
 	[Fact]

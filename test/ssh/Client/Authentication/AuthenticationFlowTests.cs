@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>What a whole run of authentication leaves behind: its failure and its log.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AuthenticationFlowTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
