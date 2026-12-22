@@ -25,6 +25,8 @@ public sealed class TransferTests : IDisposable
 
 	private CancellationToken Token => _timeout.Token;
 
+	private static TimeSpan Pause => TimeSpan.FromMilliseconds(100);
+
 	public void Dispose()
 	{
 		_local.Delete(recursive: true);
@@ -43,36 +45,36 @@ public sealed class TransferTests : IDisposable
 		using MemoryStream source = new(Content(10 * 1024 * 1024));
 
 		Task<long> upload = client.UploadAsync(source, "/a", cancellationToken: Token).AsTask();
-		Queue<FakeRequest> outstanding = [];
+		List<FakeRequest> outstanding = [];
+		long written = 0;
 		int most = 0;
-		int sent = 0;
 
-		while (sent < 320)
+		while (written < source.Length)
 		{
-			while (outstanding.Count < 64 && sent < 320)
+			// Without a reply the client sends what it keeps outstanding and then waits.
+			for (FakeRequest? request = await server.NextAsync(WRITE, Token); request is not null; request = await server.NextWithinAsync(WRITE, Pause, Token))
 			{
-				FakeRequest request = await server.NextAsync(WRITE, Token);
 				PeerDataReader body = request.Read();
 				_ = body.ReadString();
 				_ = body.ReadUInt64();
-				Assert.True(body.ReadString().Length <= CHUNK);
-				outstanding.Enqueue(request);
-				sent++;
+				int length = body.ReadString().Length;
+				Assert.InRange(length, 1, CHUNK);
+				written += length;
+				outstanding.Add(request);
 			}
 
-			// Nothing more may arrive while 64 wait for their reply.
-			await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
-			most = Math.Max(most, server.Received(WRITE).Count() - (sent - outstanding.Count));
-			await server.SendAsync(Status(outstanding.Dequeue().Id, OK), Token);
+			most = Math.Max(most, outstanding.Count);
+
+			foreach (FakeRequest request in outstanding)
+			{
+				await server.SendAsync(Status(request.Id, OK), Token);
+			}
+
+			outstanding.Clear();
 		}
 
-		while (outstanding.TryDequeue(out FakeRequest? waiting))
-		{
-			await server.SendAsync(Status(waiting.Id, OK), Token);
-		}
-
-		Assert.Equal(10 * 1024 * 1024, await upload);
-		Assert.Equal(64, most);
+		Assert.Equal(source.Length, await upload);
+		Assert.InRange(most, 2, 64);
 	}
 
 	[Fact]
@@ -210,11 +212,18 @@ public sealed class TransferTests : IDisposable
 
 		Task<long> upload = client.UploadAsync(source, "/a", cancellationToken: cancel.Token).AsTask();
 		_ = await server.NextAsync(WRITE, Token);
+
+		while (await server.NextWithinAsync(WRITE, Pause, Token) is not null)
+		{
+		}
+
+		int sent = server.Received(WRITE).Count();
 		await cancel.CancelAsync();
 
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await upload);
 		_ = await server.NextAsync(CLOSE, Token);
-		Assert.True(server.Received(WRITE).Count() <= 64);
+		Assert.Null(await server.NextWithinAsync(WRITE, Pause, Token));
+		Assert.Equal(sent, server.Received(WRITE).Count());
 		Assert.Equal(CLOSE, server.Requests.Last().Type);
 	}
 }

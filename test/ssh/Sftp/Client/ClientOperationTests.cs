@@ -74,8 +74,9 @@ public sealed class ClientOperationTests : IDisposable
 		server.Override = request => request.Type == STAT ? [Status(request.Id + 1000, OK)] : null;
 		await using ISshSftpClient client = await server.OpenClientAsync(Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(async () => await client.GetAttributesAsync("/a", followFinalLink: true, Token));
+		SshSftpException failed = await Assert.ThrowsAsync<SshSftpException>(async () => await client.GetAttributesAsync("/a", followFinalLink: true, Token));
 
+		Assert.Equal(SshSftpStatusCode.BadMessage, failed.Status);
 		Assert.True(await server.ClientClosedAsync(Token));
 	}
 
@@ -124,8 +125,9 @@ public sealed class ClientOperationTests : IDisposable
 		server.Override = request => request.Type == OPEN ? [Handle(request.Id, new byte[257])] : null;
 		await using ISshSftpClient client = await server.OpenClientAsync(Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(async () => await client.OpenFileAsync("/a", ForReading, Token));
+		SshSftpException failed = await Assert.ThrowsAsync<SshSftpException>(async () => await client.OpenFileAsync("/a", ForReading, Token));
 
+		Assert.Equal(SshSftpStatusCode.BadMessage, failed.Status);
 		Assert.True(await server.ClientClosedAsync(Token));
 	}
 

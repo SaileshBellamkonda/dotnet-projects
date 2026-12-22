@@ -34,6 +34,37 @@ public sealed class PathTraversalTests : IDisposable
 		return (host, await host.OpenAsync(Token, version), secret);
 	}
 
+	// What the disk path of the secret names when the root is virtual. Windows cannot hold a name with a colon.
+	private async Task<bool> PlantBelowTheRootAsync(SftpHost host, string secret)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			return false;
+		}
+
+		FileInfo planted = new(host.Local(secret.TrimStart('/')));
+		planted.Directory?.Create();
+		await File.WriteAllTextAsync(planted.FullName, "inside", Token);
+
+		return true;
+	}
+
+	// Refused, or the file of that name below the root: never the one outside.
+	private async Task AssertStaysInsideAsync(SftpClient client, string path, bool existsInside)
+	{
+		SftpReply reply = await client.OpenFileAsync(path, FXF_READ, Token);
+
+		if (reply.Type != HANDLE)
+		{
+			uint[] refusals = existsInside ? [PERMISSION_DENIED] : [PERMISSION_DENIED, NO_SUCH_FILE];
+			Assert.Contains(reply.Status, refusals);
+			return;
+		}
+
+		Assert.True(existsInside);
+		Assert.Equal("inside"u8.ToArray(), (await client.ReadAsync(reply.Handle, 0, 16, Token)).Data);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SFTP3-021")]
 	public async Task DotDotAboveTheRoot_IsPermissionDenied()
@@ -87,9 +118,9 @@ public sealed class PathTraversalTests : IDisposable
 			Assert.Equal(PERMISSION_DENIED, (await client.OpenFileAsync(path, FXF_READ, Token)).Status);
 		}
 
-		// The absolute path of the disk is either outside the root or a name below it that does not exist.
-		uint status = (await client.OpenFileAsync(secret.Replace('\\', '/'), FXF_READ, Token)).Status;
-		Assert.Contains(status, new[] { PERMISSION_DENIED, NO_SUCH_FILE });
+		bool existsInside = await PlantBelowTheRootAsync(host, secret);
+
+		await AssertStaysInsideAsync(client, secret.Replace('\\', '/'), existsInside);
 	}
 
 	[Fact]
@@ -98,17 +129,20 @@ public sealed class PathTraversalTests : IDisposable
 	{
 		(SftpHost host, SftpClient client, string secret) = await StartAsync();
 		await using SftpHost owned = host;
-		_ = await client.RequestAsync(SYMLINK, Token, fields => fields.WriteString("link").WriteString(secret.Replace('\\', '/')));
-		_ = await client.RequestAsync(SYMLINK, Token, fields => fields.WriteString("up").WriteString("../outside/secret"));
+		bool existsInside = await PlantBelowTheRootAsync(host, secret);
 
-		foreach (string path in new[] { "link", "up" })
+		SftpReply absolute = await client.RequestAsync(SYMLINK, Token, fields => fields.WriteString("link").WriteString(secret.Replace('\\', '/')));
+		SftpReply relative = await client.RequestAsync(SYMLINK, Token, fields => fields.WriteString("up").WriteString("../outside/secret"));
+
+		Assert.Equal(OK, relative.Status);
+		Assert.Equal(PERMISSION_DENIED, (await client.OpenFileAsync("up", FXF_READ, Token)).Status);
+
+		if (existsInside)
 		{
-			SftpReply reply = await client.OpenFileAsync(path, FXF_READ, Token);
-
-			Assert.Contains(reply.Status, new[] { PERMISSION_DENIED, NO_SUCH_FILE });
+			Assert.Equal(OK, absolute.Status);
 		}
 
-		Assert.Equal(PERMISSION_DENIED, (await client.OpenFileAsync("up", FXF_READ, Token)).Status);
+		await AssertStaysInsideAsync(client, "link", existsInside);
 	}
 
 	[Fact]

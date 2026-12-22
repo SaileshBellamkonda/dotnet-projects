@@ -27,8 +27,12 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// Disposing the client closes its channel and leaves the connection open.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 section 6; draft-ietf-secsh-filexfer-13 section 8;
-/// draft-ietf-secsh-filexfer-extensions-00 sections 5 to 8.
+/// A reply that breaks the protocol, such as one for a request that was not sent or a handle longer than 256 bytes,
+/// closes the channel and fails each call that waits with <see cref="SshSftpException"/> and
+/// <see cref="SshSftpStatusCode.BadMessage"/>.
+/// </para>
+/// <para>
+/// Specification: draft-ietf-secsh-filexfer-02 section 6; draft-ietf-secsh-filexfer-13 section 8.
 /// </para>
 /// </remarks>
 public interface ISshSftpClient : IAsyncDisposable
@@ -48,6 +52,11 @@ public interface ISshSftpClient : IAsyncDisposable
 	ValueTask<string> GetRealPathAsync(string path, CancellationToken cancellationToken = default);
 
 	/// <summary>Finds the home folder of a user.</summary>
+	/// <remarks>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-extensions-00 section 5.
+	/// </para>
+	/// </remarks>
 	/// <param name="userName">The user, or an empty string for the authenticated one.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the path.</returns>
@@ -94,6 +103,11 @@ public interface ISshSftpClient : IAsyncDisposable
 	ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default);
 
 	/// <summary>Makes a new temporary folder.</summary>
+	/// <remarks>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-extensions-00 section 8.
+	/// </para>
+	/// </remarks>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns its path. The caller removes it.</returns>
 	ValueTask<string> CreateTemporaryDirectoryAsync(CancellationToken cancellationToken = default);
@@ -133,12 +147,22 @@ public interface ISshSftpClient : IAsyncDisposable
 	ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default);
 
 	/// <summary>Gets the room of the file system a path lies in.</summary>
+	/// <remarks>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-extensions-00 section 4.
+	/// </para>
+	/// </remarks>
 	/// <param name="path">The path.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the room.</returns>
 	ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default);
 
 	/// <summary>Copies a file on the server, without its data passing through the client.</summary>
+	/// <remarks>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-extensions-00 section 6.
+	/// </para>
+	/// </remarks>
 	/// <param name="sourcePath">The file to copy.</param>
 	/// <param name="targetPath">The copy.</param>
 	/// <param name="overwrite">Whether an existing target is replaced.</param>

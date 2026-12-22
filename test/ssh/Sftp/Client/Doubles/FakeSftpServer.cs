@@ -83,6 +83,22 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 		return request;
 	}
 
+	/// <summary>Waits a while for the next request of a type; <see langword="null"/> when none came.</summary>
+	public async Task<FakeRequest?> NextWithinAsync(byte type, TimeSpan pause, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		waiting.CancelAfter(pause);
+
+		try
+		{
+			return await NextAsync(type, waiting.Token);
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			return null;
+		}
+	}
+
 	public async Task SendAsync(byte[] packet, CancellationToken cancellationToken)
 	{
 		await _writing.WaitAsync(cancellationToken);

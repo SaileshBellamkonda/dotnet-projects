@@ -74,8 +74,9 @@ public sealed class VersionNegotiationTests : IDisposable
 		await using FakeSftpServer server = new() { AnswerVersion = 3 };
 		SshSftpClientOptions options = new() { Enabled = true, MinimumVersion = 6 };
 
-		await Assert.ThrowsAnyAsync<SshException>(async () => await server.OpenClientAsync(Token, options));
+		SshSftpException failed = await Assert.ThrowsAsync<SshSftpException>(async () => await server.OpenClientAsync(Token, options));
 
+		Assert.Equal(SshSftpStatusCode.OperationUnsupported, failed.Status);
 		Assert.True(await server.ClientClosedAsync(Token));
 	}
 

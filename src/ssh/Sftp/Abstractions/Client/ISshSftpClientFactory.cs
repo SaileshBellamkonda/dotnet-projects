@@ -28,7 +28,7 @@ public interface ISshSftpClientFactory
 	/// Thrown when file transfer is not enabled; nothing has been sent then.
 	/// </exception>
 	/// <exception cref="SshSftpException">
-	/// Thrown when the server answers with a version outside the configured range.
+	/// Thrown with <c>OperationUnsupported</c> when the server answers with a version outside the configured range.
 	/// </exception>
 	ValueTask<ISshSftpClient> OpenAsync(ISshConnection connection, CancellationToken cancellationToken = default);
 }
