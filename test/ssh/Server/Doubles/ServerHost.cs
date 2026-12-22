@@ -14,9 +14,9 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.Ssh.Server.Doubles;
 
 /// <summary>
-/// The server library in a container of its own, listening on a <see cref="QueueListener"/>, with one ECDSA host key,
-/// a password verifier that takes <see cref="PASSWORD"/> from any user, a policy that allows everything and
-/// <see cref="TestCommands"/> for commands.
+/// The server library in a container of its own, listening on a <see cref="QueueListener"/>, with one ECDSA host key
+/// and <see cref="TestCommands"/> for commands. Unless it is made bare it has a password verifier that takes
+/// <see cref="PASSWORD"/> from any user and a policy that allows everything.
 /// </summary>
 internal sealed class ServerHost : IAsyncDisposable
 {
@@ -31,7 +31,8 @@ internal sealed class ServerHost : IAsyncDisposable
 		Action<ISshServerBuilder>? configure = null,
 		TimeProvider? timeProvider = null,
 		ILoggerFactory? log = null,
-		bool withHostKey = true)
+		bool withHostKey = true,
+		bool withDefaults = true)
 	{
 		ServiceCollection services = new();
 
@@ -48,9 +49,13 @@ internal sealed class ServerHost : IAsyncDisposable
 
 		ISshServerBuilder builder = services.AddSshServer();
 		builder.UseListener(OWNER, Listener);
-		builder.UsePasswordVerifier(OWNER, new AnyUserPassword());
-		builder.AddAuthorizationPolicy(OWNER, "test", new AllowEverything());
 		builder.UseCommandHandler(OWNER, Commands);
+
+		if (withDefaults)
+		{
+			builder.UsePasswordVerifier(OWNER, new AnyUserPassword());
+			builder.AddAuthorizationPolicy(OWNER, "test", new AllowEverything());
+		}
 
 		if (withHostKey)
 		{
@@ -66,6 +71,8 @@ internal sealed class ServerHost : IAsyncDisposable
 
 	public TestCommands Commands { get; } = new();
 
+	public SshPublicKey HostKey => _hostKey?.PublicKey ?? throw new InvalidOperationException("The host has no key.");
+
 	public ISshServerConnections Connections => _provider.GetRequiredService<ISshServerConnections>();
 
 	/// <summary>Makes a host and starts it.</summary>
@@ -76,6 +83,19 @@ internal sealed class ServerHost : IAsyncDisposable
 		ILoggerFactory? log = null)
 	{
 		ServerHost host = new(configure, timeProvider, log);
+		await host.StartServicesAsync(cancellationToken);
+
+		return host;
+	}
+
+	/// <summary>Makes a host without the password verifier and the policy, and starts it.</summary>
+	public static async Task<ServerHost> StartBareAsync(
+		CancellationToken cancellationToken,
+		Action<ISshServerBuilder>? configure = null,
+		TimeProvider? timeProvider = null,
+		ILoggerFactory? log = null)
+	{
+		ServerHost host = new(configure, timeProvider, log, withDefaults: false);
 		await host.StartServicesAsync(cancellationToken);
 
 		return host;

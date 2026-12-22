@@ -71,20 +71,39 @@ internal sealed class ClientPeer : IAsyncDisposable
 		return peer;
 	}
 
+	public ReadOnlyMemory<byte> SessionId => Transport.SessionId;
+
 	/// <summary>Sends one authentication request and returns the answer, with banners skipped.</summary>
 	public async Task<SshMessage> AuthenticateAsync(string user, string method, byte[] fields, CancellationToken cancellationToken)
+	{
+		await SendRequestAsync(user, method, fields, cancellationToken);
+
+		return await ReceiveAsync(cancellationToken);
+	}
+
+	/// <summary>Sends one authentication request and does not wait for the answer.</summary>
+	public async Task SendRequestAsync(
+		string user,
+		string method,
+		byte[] fields,
+		CancellationToken cancellationToken,
+		string service = Requests.SERVICE)
 	{
 		SshAuthenticationRequest request = new()
 		{
 			UserName = user,
-			ServiceName = "ssh-connection",
+			ServiceName = service,
 			MethodName = method,
 			MethodFields = fields,
 		};
 		await Transport.SendAsync(SshAuthenticationMessages.Request(request), cancellationToken);
-
-		return await ReceiveAsync(cancellationToken);
 	}
+
+	public Task<SshMessage> PublicKeyAsync(string user, TestKey key, CancellationToken cancellationToken) =>
+		AuthenticateAsync(user, "publickey", Requests.PublicKey(SessionId, user, key), cancellationToken);
+
+	public Task<SshMessage> PasswordAsync(string user, string password, CancellationToken cancellationToken) =>
+		AuthenticateAsync(user, "password", Requests.Password(password), cancellationToken);
 
 	public async Task<SshMessage> ReceiveAsync(CancellationToken cancellationToken)
 	{
