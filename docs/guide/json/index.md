@@ -7,7 +7,7 @@ injection or a constructor, enforce limits on hostile input, and are compatible 
 only `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
 The package also has `JsonPointer`, an [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) path to one value in a document
-(section 5).
+(section 5), and `JsonPatch`, the RFC 6902 operations that change a document (section 6).
 
 ```bash
 dotnet add package GoldBull.Json
@@ -19,6 +19,7 @@ dotnet add package GoldBull.Json
 | `GoldBull.Json.JmesPath` | `IJmesPathEngine`, `JmesPathEngine`, `JmesPathExpression`, `IJmesPathFunction`, `JmesPathArguments`, `JmesPathOptions`, `JmesPathException`, `JmesPathErrorType`, `AddJmesPath` |
 | `GoldBull.Json.Logic` | `JsonLogic`, `IJsonLogicEngine`, `JsonLogicEngine`, `JsonLogicRule`, `JsonLogicVariable`, `IJsonLogicOperator`, `JsonLogicArguments`, `JsonLogicEngineOptions`, `JsonLogicException`, `AddJsonLogic` |
 | `GoldBull.Json.Pointer` | `JsonPointer`, `JsonPointerException` |
+| `GoldBull.Json.Patch` | `JsonPatch`, `JsonPatchOperation`, `JsonPatchOperationKind`, `JsonPatchOptions`, `JsonPatchException` |
 
 The registration examples below use `ServiceCollection` and `GetRequiredService`, which are in `Microsoft.Extensions.DependencyInjection`.
 
@@ -326,10 +327,10 @@ Logic engine and its operators ([ITSM ticket dedup](../itsm-ticket-dedup/06-comp
 
 ## 4. Trimming and native AOT
 
-`GoldBull.Json` claims native AOT and trimming compatibility: neither the engines nor `JsonPointer` use reflection, `System.Linq.Expressions` or
+`GoldBull.Json` claims native AOT and trimming compatibility: neither the engines nor `JsonPointer` and `JsonPatch` use reflection, `System.Linq.Expressions` or
 runtime code generation, and the built-in operators and functions are plain code. The only reflection-flavoured API is the
 generic `AddJmesPathFunction<T>()` and `AddJsonLogicOperator<T>()`, which keep the public constructors of `T`. A published
-program that runs both engines, `JsonPointer`, a custom operator and a custom function with and without dependency injection is built
+program that runs both engines, `JsonPointer`, `JsonPatch`, a custom operator and a custom function with and without dependency injection is built
 and compared with its expected output in CI as the
 JSON AOT smoke host (`test/foundation/JsonAotSmoke`).
 
@@ -392,3 +393,55 @@ parent. On a case-insensitive object that holds the name in another casing, `Try
 cannot hold both names.
 
 `TrySet` does not insert between array items, so it is not the `add` operation of JSON Patch.
+
+## 6. Patching documents
+
+### 6.1 JSON Patch
+
+A JSON Patch, [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902), is an array of operations (`add`, `remove`, `replace`,
+`move`, `copy` and `test`) that change a document. `JsonPatch` reads a patch, applies it and computes one from two documents.
+
+```csharp
+using GoldBull.Json.Patch;
+
+JsonNode document = JsonNode.Parse("""{ "name": "ann", "tags": ["a"] }""")!;
+JsonPatch patch = JsonPatch.Parse("""
+    [
+      { "op": "test", "path": "/name", "value": "ann" },
+      { "op": "add", "path": "/tags/-", "value": "b" },
+      { "op": "move", "from": "/name", "path": "/who" }
+    ]
+    """);
+
+JsonNode? result = patch.Apply(document);                            // {"tags":["a","b"],"who":"ann"}
+JsonPatch difference = JsonPatch.CreateDiff(document, result);
+string operations = difference.ToJsonArray().ToJsonString();         // removes /name, adds /who, appends "b"
+```
+
+**Reading.** `Parse` takes JSON text or a `JsonNode`. Members that an operation does not define are ignored. A patch that is
+not valid, or that exceeds a limit, throws `JsonPatchException`, whose `OperationIndex` and `Path` name the operation when
+one is at fault; text that is not JSON throws `JsonException`. `TryParse` returns a `JsonPatchException` for all of these. A patch keeps its own
+copy of every value, so it can be shared between threads and used any number of times.
+
+**Applying.** `Apply` and `TryApply` never change the document they are given. They work on a copy and return it, or nothing
+when an operation fails, so a patch takes effect as a whole or not at all. The exception names the failing operation.
+`test` compares numbers by value (`1` equals `1.0`) and objects regardless of the order of their members. Paths are JSON
+Pointers (section 5): member names match code point by code point, also on a case-insensitive `JsonObject`. On such an
+object, `add`, `copy` or `move` to a name that differs only in case from a member fails, because the object cannot hold
+both. A document with a repeated member name is refused.
+
+**Computing a patch.** `CreateDiff(source, target)` returns a patch that turns the source into the target. It is correct
+but not minimal: object members are removed, added or changed one by one, array items are compared by index, and no `move`
+or `copy` is detected. An item inserted at the front of an array therefore changes every item after it. When the patch
+would have more than `MaxOperations` operations, `CreateDiff` throws `JsonPatchException`.
+
+**Limits.** Pass `JsonPatchOptions` to the method that does the work; each limit failure is a `JsonPatchException`, and a
+value below one is rejected.
+
+| Option | Default | Limits |
+|---|---|---|
+| `MaxOperations` | 10,000 | operations of a patch, read or computed |
+| `MaxDocumentDepth` | 64 | nesting of a document and of the value of one operation, also of every document an operation produces |
+| `MaxWork` | 1,000,000 | work of one `Apply` or `CreateDiff`: a unit for each node copied or compared, each operation applied and each array item that an insert or a removal moves |
+
+With the default limit on work, a document of about a million nodes is already too large to patch.

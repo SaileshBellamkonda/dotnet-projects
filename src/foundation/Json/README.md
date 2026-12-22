@@ -4,7 +4,7 @@ Two engines on System.Text.Json: a [JMESPath](https://jmespath.org/) engine that
 [JSON Logic](https://jsonlogic.com/) engine that evaluates a rule written as JSON against data. Both take your own
 functions or operators, enforce limits on hostile input and are compatible with native AOT. The package also has
 `JsonPointer`, an [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) path that reads, sets and removes one value of a
-document.
+document, and `JsonPatch`, which applies and computes [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) patches.
 
 ## Install
 
@@ -17,6 +17,7 @@ dotnet add package GoldBull.Json
 ```csharp
 using GoldBull.Json;
 using GoldBull.Json.Logic;
+using GoldBull.Json.Patch;
 using GoldBull.Json.Pointer;
 
 string json = """{ "users": [ { "name": "ann", "active": true }, { "name": "bob", "active": false } ] }""";
@@ -30,6 +31,9 @@ bool match = JsonLogic.Parse(rule).IsMatch(JsonNode.Parse("""{ "name": "ann" }""
 
 JsonNode? first = JsonPointer.Parse("/users/0/name").Get(JsonNode.Parse(json));
 // "ann"
+
+JsonNode? patched = JsonPatch.Parse("""[{ "op": "remove", "path": "/users/1" }]""").Apply(JsonNode.Parse(json));
+// the document without its second user
 ```
 
 The result of `JsonEvaluate` is itself a JSON string. An invalid document throws `JsonException`, and so does a document text nested deeper than `MaxDocumentDepth`; an expression that cannot be
