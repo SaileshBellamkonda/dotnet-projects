@@ -44,7 +44,7 @@ public sealed class SshFakeClient : IAsyncDisposable
 	/// <exception cref="SshException">Thrown when the connection ends.</exception>
 	public ValueTask<SshMessage> ReceiveAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
-	/// <summary>Closes the connection. A pending call fails with <see cref="SshException"/> or <see cref="ObjectDisposedException"/>.</summary>
+	/// <summary>Closes the connection. A pending call fails with <see cref="ObjectDisposedException"/>.</summary>
 	/// <returns>A <see cref="ValueTask"/> that represents the asynchronous operation.</returns>
 #pragma warning disable CA1065 // Unimplemented, like every member here.
 	public ValueTask DisposeAsync() => throw new NotImplementedException();

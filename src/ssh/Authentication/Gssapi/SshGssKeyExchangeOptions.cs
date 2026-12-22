@@ -23,6 +23,7 @@ public sealed class SshGssKeyExchangeOptions
 
 	/// <summary>Gets or sets the credential of a client.</summary>
 	/// <value><see langword="null"/> uses the credential of the process.</value>
+	/// <remarks>A password set here is held as a managed string, which cannot be cleared from memory.</remarks>
 	public NetworkCredential? Credential { get; set; }
 
 	/// <summary>Gets or sets the most tokens one side sends in one exchange.</summary>

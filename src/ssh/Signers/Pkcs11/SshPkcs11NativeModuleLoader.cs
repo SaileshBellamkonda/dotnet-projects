@@ -12,7 +12,8 @@ namespace GoldBull.Ssh.Signers.Pkcs11;
 /// <remarks>
 /// <para>
 /// Specification: <see href="https://docs.oasis-open.org/pkcs11/pkcs11-base/v3.0/pkcs11-base-v3.0.html">OASIS PKCS#11
-/// Base v3.0</see>, section 5.
+/// Base v3.0</see>, section 5.4 (general-purpose functions): a library is entered through <c>C_GetFunctionList</c>
+/// and started with <c>C_Initialize</c>.
 /// </para>
 /// </remarks>
 public sealed class SshPkcs11NativeModuleLoader : ISshPkcs11ModuleLoader

@@ -26,7 +26,7 @@ public sealed class SshGssKeyExchangeState : IDisposable
 
 	/// <summary>Gets the context of the exchange.</summary>
 	/// <value>An established context with integrity.</value>
-	public ISshGssContext Context { get; } = null!;
+	public ISshGssContext Context { get; }
 
 #pragma warning disable CA1065 // The stub has no behaviour yet, so it throws.
 	/// <inheritdoc/>

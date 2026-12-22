@@ -28,7 +28,10 @@ public sealed class SshUnixAgentListener : ISshAgentListener
 	/// <param name="parentDirectory">
 	/// The directory in which the listener makes its own; <see langword="null"/> for the temporary directory.
 	/// </param>
-	/// <param name="access">What limits the access besides the file modes, or <see langword="null"/>.</param>
+	/// <param name="access">
+	/// What limits the access besides the file modes, or <see langword="null"/> for nothing besides them. Every process of
+	/// the owning user, and of the superuser, can then connect and ask the agent that serves the endpoint to use its keys.
+	/// </param>
 	/// <exception cref="IOException">
 	/// Thrown when the socket cannot be made or its access cannot be limited to its owner. Nothing is then left behind.
 	/// </exception>
