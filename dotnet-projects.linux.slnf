@@ -184,6 +184,7 @@
       "src/ssh/Client/Ssh.Client.csproj",
       "src/ssh/Server/Abstractions/Ssh.Server.Abstractions.csproj",
       "src/ssh/Server/Ssh.Server.csproj",
+      "src/ssh/Sftp/Abstractions/Ssh.Sftp.Abstractions.csproj",
       "benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj",
       "benchmark/nettiller/Drivers/NetTiller.Drivers.Benchmarks.csproj",
       "benchmark/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Benchmarks.csproj",

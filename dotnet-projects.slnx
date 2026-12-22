@@ -203,6 +203,9 @@
     <Project Path="src/ssh/Server/Ssh.Server.csproj" />
     <Project Path="src/ssh/Server/Abstractions/Ssh.Server.Abstractions.csproj" />
   </Folder>
+  <Folder Name="/src/ssh/Sftp/">
+    <Project Path="src/ssh/Sftp/Abstractions/Ssh.Sftp.Abstractions.csproj" />
+  </Folder>
   <Folder Name="/benchmark/" />
   <Folder Name="/benchmark/nettiller/">
     <Project Path="benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj" />
