@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>Channel requests and the start rules of a session (RFC 4254 sections 5.4 and 6).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SessionRequestTests
 {
 	private const string KNOWN = "known@goldbull.test";

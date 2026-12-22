@@ -23,7 +23,7 @@ public sealed partial class SshConnection
 	private uint _nextNumber;
 	private int _slots;
 	private int _pendingOpens;
-	private int _handlersRunning;
+	private long _tasksRunning;
 	private int _reservations;
 	private long _reserved;
 
@@ -95,7 +95,7 @@ public sealed partial class SshConnection
 			_nextNumber++;
 		}
 
-		SshChannel channel = new(this, channelType, _nextNumber++, window, maximumReceived, reservation);
+		SshChannel channel = new(this, channelType, _nextNumber++, window, maximumReceived, reservation, [.. options.RequestHandlers ?? []]);
 		_channels.Add(channel.Number, channel);
 		_reservations++;
 		_reserved += reservation;
@@ -120,7 +120,7 @@ public sealed partial class SshConnection
 			!IsServer && name == SshChannelTypes.SESSION ? SshChannelOpenFailureReason.AdministrativelyProhibited
 			: !SshNames.IsValid(name) || !_handlers.TryGetValue(name, out handler) ? SshChannelOpenFailureReason.UnknownChannelType
 			: maximumPacket == 0 ? SshChannelOpenFailureReason.AdministrativelyProhibited
-			: !HasRoom() || _pendingOpens >= _maximumPendingOpens || _handlersRunning >= _maximumHandlers
+			: !HasRoom() || _pendingOpens >= _maximumPendingOpens || !HasRoomForTask
 				? SshChannelOpenFailureReason.ResourceShortage
 			: null;
 
@@ -133,10 +133,19 @@ public sealed partial class SshConnection
 
 		_slots++;
 		_pendingOpens++;
-		_handlersRunning++;
+		TaskStarted();
 		SshChannelOpenRequest request = new(this, name, data, sender, window, maximumPacket);
 		_ = Task.Run(() => ServeAsync(handler!, request));
 	}
+
+	/// <summary>Gets a value indicating whether more work of the application can be started. The caller holds the lock.</summary>
+	internal bool HasRoomForTask => _tasksRunning < _maximumTasks;
+
+	/// <summary>Counts work of the application that started. The caller holds the lock.</summary>
+	internal void TaskStarted() => _tasksRunning++;
+
+	/// <summary>Counts work of the application that ended. The caller holds the lock.</summary>
+	internal void TaskEnded() => _tasksRunning--;
 
 	// RFC 8308 section 3.3: without flow control there is one channel at a time. The caller holds the lock.
 	private bool HasRoom() => _slots < _maximumChannels && (_slots == 0 || !_transport.IsFlowControlDisabled);
@@ -172,7 +181,7 @@ public sealed partial class SshConnection
 
 		lock (Gate)
 		{
-			_handlersRunning--;
+			TaskEnded();
 
 			if (request.Channel is SshChannel channel)
 			{

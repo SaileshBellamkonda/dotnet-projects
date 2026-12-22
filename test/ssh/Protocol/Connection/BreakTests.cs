@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>The break request (RFC 4335 section 3).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class BreakTests
 {
 	[Theory]

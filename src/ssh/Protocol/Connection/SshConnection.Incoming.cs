@@ -97,7 +97,7 @@ public sealed partial class SshConnection
 			switch (message.Number)
 			{
 				case SshMessageNumbers.GLOBAL_REQUEST:
-					ReceiveGlobalRequest(ref reader);
+					ReceiveGlobalRequest(ref reader, body);
 					break;
 				case SshMessageNumbers.REQUEST_SUCCESS:
 					NextGlobalReply().TrySetResult(new SshRequestReply(true, body.ToArray()));
@@ -117,17 +117,6 @@ public sealed partial class SshConnection
 				default:
 					throw SshTransport.Violation($"Message {message.Number} is not expected now.");
 			}
-		}
-	}
-
-	// The caller holds the lock. A request with no handler fails.
-	private void ReceiveGlobalRequest(ref SshDataReader reader)
-	{
-		reader.ReadString();
-
-		if (reader.ReadBoolean())
-		{
-			Reply(SshMessageNumbers.REQUEST_FAILURE, []);
 		}
 	}
 
@@ -181,7 +170,7 @@ public sealed partial class SshConnection
 				channel.ReceiveClose();
 				break;
 			case SshMessageNumbers.CHANNEL_REQUEST:
-				channel.ReceiveRequest(ref reader);
+				channel.ReceiveRequest(ref reader, body);
 				break;
 			default:
 				channel.ReceiveReply(number == SshMessageNumbers.CHANNEL_SUCCESS);

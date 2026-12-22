@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>Global requests and their replies (RFC 4254 section 4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class GlobalRequestTests
 {
 	private const string KNOWN = "known@goldbull.test";

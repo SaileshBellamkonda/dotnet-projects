@@ -46,9 +46,13 @@ public sealed partial class SshConnection : ISshConnection
 	private readonly Dictionary<uint, SshChannel> _channels = [];
 	private readonly Queue<TaskCompletionSource<SshRequestReply>> _globalReplies = new();
 	private readonly FrozenDictionary<string, ISshChannelHandler> _handlers;
+	private readonly FrozenDictionary<(string Type, string Name), ISshChannelRequestHandler> _requestHandlers;
+	private readonly FrozenDictionary<string, ISshGlobalRequestHandler> _globalHandlers;
+	private readonly FrozenDictionary<string, ISshSubsystem> _subsystems;
+	private readonly int _maximumPendingGlobalRequests;
 	private readonly int _maximumChannels;
 	private readonly int _maximumPendingOpens;
-	private readonly long _maximumHandlers;
+	private readonly long _maximumTasks;
 	private readonly long _bufferBudget;
 	private readonly uint _defaultWindowSize;
 	private readonly uint _defaultPacketSize;
@@ -63,27 +67,43 @@ public sealed partial class SshConnection : ISshConnection
 		SshLimits limits = options.Limits ?? throw new ArgumentException("The limits are required.", nameof(options));
 		bool usable = limits.MaximumChannels > 0
 			&& limits.MaximumPendingChannelOpens > 0
+			&& limits.MaximumPendingGlobalRequests > 0
 			&& limits.MaximumBufferedBytes > 0
 			&& limits.DefaultWindowSize > 0
 			&& limits.DefaultMaximumChannelPacketSize > 0;
 
-		if (!usable || options.ChannelHandlers is null)
+		if (!usable
+			|| options.ChannelHandlers is null
+			|| options.ChannelRequestHandlers is null
+			|| options.GlobalRequestHandlers is null
+			|| options.Subsystems is null)
 		{
-			throw new ArgumentException("The handlers are required and the channel limits are positive.", nameof(options));
+			throw new ArgumentException("The handler lists are required and the channel limits are positive.", nameof(options));
 		}
 
 		_transport = transport;
 		_closing = _lifetime.Token;
 
-		// One handler for a type: the plain dictionary refuses a second, which the frozen one would take.
+		// One handler for a name: the plain dictionary refuses a second, which the frozen one would take.
 		_handlers = options.ChannelHandlers
 			.ToDictionary(static handler => handler.ChannelType, StringComparer.Ordinal)
 			.ToFrozenDictionary(StringComparer.Ordinal);
+		_requestHandlers = options.ChannelRequestHandlers
+			.ToDictionary(static handler => (handler.ChannelType, handler.RequestName))
+			.ToFrozenDictionary();
+		_globalHandlers = options.GlobalRequestHandlers
+			.ToDictionary(static handler => handler.RequestName, StringComparer.Ordinal)
+			.ToFrozenDictionary(StringComparer.Ordinal);
+		_subsystems = options.Subsystems
+			.ToDictionary(static subsystem => subsystem.Name, StringComparer.Ordinal)
+			.ToFrozenDictionary(StringComparer.Ordinal);
+		_maximumPendingGlobalRequests = limits.MaximumPendingGlobalRequests;
 		_maximumChannels = limits.MaximumChannels;
 		_maximumPendingOpens = limits.MaximumPendingChannelOpens;
 
-		// A handler may still be finishing when its channel is already free for the next one.
-		_maximumHandlers = (2L * limits.MaximumChannels) + limits.MaximumPendingChannelOpens;
+		// A channel can have its handler, a subsystem and a request being served, and each may still be finishing when
+		// the channel is already free for the next one.
+		_maximumTasks = (4L * limits.MaximumChannels) + limits.MaximumPendingChannelOpens;
 		_bufferBudget = limits.MaximumBufferedBytes;
 		_defaultWindowSize = limits.DefaultWindowSize;
 		_defaultPacketSize = limits.DefaultMaximumChannelPacketSize;
@@ -109,6 +129,9 @@ public sealed partial class SshConnection : ISshConnection
 	/// <inheritdoc/>
 	public Task Closed => _closed.Task;
 
+	/// <summary>Gets the token that is cancelled when the connection ends.</summary>
+	internal CancellationToken Closing => _closing;
+
 	/// <summary>Gets the lock of the connection and of its channels.</summary>
 	internal Lock Gate { get; } = new();
 
@@ -127,6 +150,11 @@ public sealed partial class SshConnection : ISshConnection
 		SshConnection connection = new(transport, options);
 		connection._receiving = Task.Run(connection.ReceiveAsync);
 		connection._writing = Task.Run(connection.WriteAsync);
+
+		if (connection.IsServer && options.ElevationPerformed is bool performed)
+		{
+			_ = connection.ReportElevationAsync(performed);
+		}
 
 		return connection;
 	}
@@ -247,6 +275,16 @@ public sealed partial class SshConnection : ISshConnection
 		await _writing.ConfigureAwait(false);
 		_lifetime.Dispose();
 	}
+
+	/// <summary>Tells whether anything can handle a request of the peer.</summary>
+	internal bool CanHandle(string channelType, string name, IReadOnlyList<ISshChannelRequestHandler> ofChannel) =>
+		_requestHandlers.ContainsKey((channelType, name))
+		|| (name == SshSessionRequestNames.SUBSYSTEM && _subsystems.Count > 0)
+		|| ofChannel.Any(handler => handler.RequestName == name);
+
+	internal ISshChannelRequestHandler? FindHandler(string channelType, string name) => _requestHandlers.GetValueOrDefault((channelType, name));
+
+	internal ISshSubsystem? FindSubsystem(string name) => _subsystems.GetValueOrDefault(name);
 
 	/// <summary>Creates the failure of a call on an ended connection, one for each caller.</summary>
 	internal static SshDisconnectedException Ended(SshDisconnectedException end) => new(end.Message, end)

@@ -5,13 +5,10 @@
 
 using System.Diagnostics.CodeAnalysis;
 
-using GoldBull.Ssh.Protocol.Packets;
-using GoldBull.Ssh.Protocol.Registry;
-using GoldBull.Ssh.Protocol.Transport;
 
 namespace GoldBull.Ssh.Protocol.Connection;
 
-// The life of one channel: confirmation or refusal, requests, end of file and close. The connection's lock guards
+// The life of one channel: confirmation or refusal, end of file and close. The connection's lock guards
 // every field; the members that take it say so by being called from outside the connection.
 // Specification: RFC 4254 sections 5.1, 5.3 and 5.4.
 internal sealed partial class SshChannel : ISshChannel
@@ -20,7 +17,7 @@ internal sealed partial class SshChannel : ISshChannel
 	private readonly Lock _gate;
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposing the stream is closing the channel, which DisposeAsync does.")]
 	private readonly SshChannelStream _stream;
-	private readonly Queue<TaskCompletionSource<bool>> _requests = new();
+	private readonly IReadOnlyList<ISshChannelRequestHandler> _handlers;
 	private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -34,11 +31,19 @@ internal sealed partial class SshChannel : ISshChannel
 	private bool _released;
 	private bool _abandoned;
 
-	public SshChannel(SshConnection connection, string channelType, uint number, uint windowSize, uint maximumReceived, long reservation)
+	public SshChannel(
+		SshConnection connection,
+		string channelType,
+		uint number,
+		uint windowSize,
+		uint maximumReceived,
+		long reservation,
+		IReadOnlyList<ISshChannelRequestHandler> handlers)
 	{
 		_connection = connection;
 		_gate = connection.Gate;
 		_stream = new SshChannelStream(this, null, _data);
+		_handlers = handlers;
 		ChannelType = channelType;
 		Number = number;
 		WindowSize = windowSize;
@@ -72,45 +77,6 @@ internal sealed partial class SshChannel : ISshChannel
 	public Task Closed => _closed.Task;
 
 	public Stream Stream => _stream;
-
-	public async ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
-	{
-		if (!SshNames.IsValid(request.Name))
-		{
-			throw new ArgumentException("The request name is not a valid name.", nameof(request));
-		}
-
-		_connection.CheckDataSize(request.Data.Length, nameof(request));
-		cancellationToken.ThrowIfCancellationRequested();
-		TaskCompletionSource<bool>? reply = request.WantReply ? new(TaskCreationOptions.RunContinuationsAsynchronously) : null;
-		Task<bool> answered;
-
-		lock (_gate)
-		{
-			ThrowIfCannotSend();
-			byte[] body = SshConnectionMessages.ChannelRequest(_peerNumber, request);
-
-			if (reply is null)
-			{
-				answered = SucceedAsync(_connection.Send(SshMessageNumbers.CHANNEL_REQUEST, body));
-			}
-			else
-			{
-				_requests.Enqueue(reply);
-				_connection.Post(SshMessageNumbers.CHANNEL_REQUEST, body);
-				answered = reply.Task;
-			}
-		}
-
-		return await answered.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-		static async Task<bool> SucceedAsync(Task sent)
-		{
-			await sent.ConfigureAwait(false);
-
-			return true;
-		}
-	}
 
 	public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default)
 	{
@@ -219,31 +185,16 @@ internal sealed partial class SshChannel : ISshChannel
 		}
 
 		FailRequests(new SshException("The channel closed before the reply arrived."));
-		_closed.TrySetResult();
+		_ = _cancellation.CancelAsync();
+
+		// How the program ended arrived before this close, and whoever waits for the close wants it.
+		if (_exitsWaiting == 0)
+		{
+			_closed.TrySetResult();
+		}
+
 		Signal();
 		ReleaseIfDrained();
-	}
-
-	public void ReceiveRequest(ref SshDataReader reader)
-	{
-		reader.ReadString();
-		bool wantReply = reader.ReadBoolean();
-
-		// RFC 4254 section 5.3: nothing follows this side's close.
-		if (wantReply && !_closeSent)
-		{
-			_connection.Reply(SshMessageNumbers.CHANNEL_FAILURE, SshConnectionMessages.Channel(_peerNumber));
-		}
-	}
-
-	public void ReceiveReply(bool succeeded)
-	{
-		if (!_requests.TryDequeue(out TaskCompletionSource<bool>? reply))
-		{
-			throw SshTransport.Violation("A channel reply came with no request outstanding.");
-		}
-
-		reply.TrySetResult(succeeded);
 	}
 
 	/// <summary>Ends the channel with its connection.</summary>
@@ -252,7 +203,13 @@ internal sealed partial class SshChannel : ISshChannel
 		_end = end;
 		FailRequests(end);
 		_opened.TrySetException(end);
-		_closed.TrySetResult();
+		_ = _cancellation.CancelAsync();
+
+		if (_exitsWaiting == 0)
+		{
+			_closed.TrySetResult();
+		}
+
 		Signal();
 	}
 
@@ -272,6 +229,7 @@ internal sealed partial class SshChannel : ISshChannel
 		}
 
 		ClearBuffers();
+		_ = _cancellation.CancelAsync();
 		Signal();
 		ReleaseIfDrained();
 	}
@@ -283,14 +241,6 @@ internal sealed partial class SshChannel : ISshChannel
 		{
 			_released = true;
 			_connection.Release(this);
-		}
-	}
-
-	private void FailRequests(SshException error)
-	{
-		while (_requests.TryDequeue(out TaskCompletionSource<bool>? reply))
-		{
-			reply.TrySetException(error);
 		}
 	}
 

@@ -23,6 +23,7 @@ public sealed partial class SshTransport
 	private bool _successMustFollow;
 	private ReadOnlyMemory<byte> _ownDelay;
 	private ReadOnlyMemory<byte> _ownFlowControl;
+	private readonly TaskCompletionSource _extensionsReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private DelayedChoice? _delayChoice;
 
 	// Set while this side, having offered delay-compression, may not start a key exchange yet.
@@ -92,6 +93,7 @@ public sealed partial class SshTransport
 
 		_successMustFollow = !first;
 		PeerExtensions = SshExtensionInfo.Parse(payload).Extensions;
+		_extensionsReceived.TrySetResult();
 		_delayChoice = null;
 
 		if (!_ownDelay.IsEmpty && PeerExtensions.TryGetValue(SshDelayCompression.EXTENSION_NAME, out ReadOnlyMemory<byte> peer))
@@ -103,6 +105,9 @@ public sealed partial class SshTransport
 			_delayChoice = new DelayedChoice(clientToServer, serverToClient);
 		}
 	}
+
+	/// <summary>Gets a task that completes when the peer's first extension information has arrived, if it ever does.</summary>
+	internal Task ExtensionsReceived => _extensionsReceived.Task;
 
 	/// <summary>Gets the largest packet this side takes, which also bounds what it asks the peer to send.</summary>
 	internal int MaximumPacketLength => _options.Limits.MaximumPacketLength;

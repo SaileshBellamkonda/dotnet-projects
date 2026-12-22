@@ -28,6 +28,7 @@ public sealed record SshExtensionInfo
 	internal const string SERVER_INDICATOR = "ext-info-s";
 	internal const string SERVER_SIGNATURE_ALGORITHMS = "server-sig-algs";
 	internal const string NO_FLOW_CONTROL = "no-flow-control";
+	internal const string ELEVATION = "elevation";
 
 	/// <summary>Gets the extensions.</summary>
 	/// <value>The value of each name, as bytes.</value>
