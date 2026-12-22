@@ -231,7 +231,7 @@ public sealed class IdentificationTests
 	[Trait("Case", "TC-TRANSPORT-032")]
 	public async Task PeerText_IsEscapedForLogsAndTerminals()
 	{
-		const string TEXT = "a\u001b[2Jb\u0007c\u009bd\te\rf\ng\u007f";
+		const string TEXT = "a\u001b[2Jb\u0007c\u009bd\te\rf\ng\u007f\r\nh";
 		await using PeerSession session = new();
 		ConcurrentQueue<SshDebugMessage> messages = new();
 		SshClientTransportOptions options = PeerSession.ClientOptions();
@@ -243,10 +243,10 @@ public sealed class IdentificationTests
 
 		SshDebugMessage message = Assert.Single(messages);
 		Assert.DoesNotContain(message.LogText, char.IsControl);
-		Assert.DoesNotContain(message.TerminalText, static character => char.IsControl(character) && character is not ('\t' or '\r' or '\n'));
+		Assert.DoesNotContain(message.TerminalText, static character => char.IsControl(character) && character is not ('\t' or '\n'));
 		Assert.Contains('\t', message.TerminalText);
-		Assert.Contains('\r', message.TerminalText);
-		Assert.Contains('\n', message.TerminalText);
+		Assert.Contains(@"e\u000df", message.TerminalText, StringComparison.Ordinal);
+		Assert.EndsWith("\nh", message.TerminalText, StringComparison.Ordinal);
 	}
 
 	[Theory]

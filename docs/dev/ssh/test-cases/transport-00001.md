@@ -237,9 +237,9 @@ The binary packet, service, message and extension negotiation cases are in
 
 - Clause: TRN-21 (RFC 4253 section 4.2, RFC 4251 section 9.2); TRN-82 (RFC 4253 sections 11.1 and 11.3)
 - Preconditions: A client with a debug listener that writes to a log.
-- Input: A DEBUG message holding `ESC [2J`, `BEL`, `U+009B`, a tab, CR, LF and `DEL`.
+- Input: A DEBUG message holding `ESC [2J`, `BEL`, `U+009B`, a tab, a CR on its own, CR LF, LF and `DEL`.
 - Expected: The log record holds a visible escape for each, tab, CR and LF included. Text passed to a terminal keeps
-  tab, CR and LF and escapes the others.
+  tab and LF, turns CR LF into LF and escapes the others, the CR on its own included.
 
 ## TC-TRANSPORT-033 The packet protocol starts after the line
 

@@ -97,8 +97,9 @@ mpint examples, worked out from TRN-5 to TRN-7:
 | TRN-22 | SHALL | Everything after the identification line uses the binary packet protocol. | RFC 4253 section 4.2 |
 
 Control characters are U+0000 to U+001F, U+007F and U+0080 to U+009F. Wherever a requirement says to escape peer
-text, each of them is written as a visible escape. Tab, CR and LF pass unchanged to a terminal; in a log record or
-a syslog message they are escaped too.
+text, each of them is written as a visible escape. Tab and LF pass unchanged to a terminal and CR LF reaches it as
+LF; a CR on its own is escaped, since it lets what follows overwrite the line. In a log record or a syslog message
+tab, CR and LF are escaped too.
 
 ## Binary packet protocol
 

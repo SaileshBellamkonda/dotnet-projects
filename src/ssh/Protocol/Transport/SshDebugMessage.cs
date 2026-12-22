@@ -18,6 +18,6 @@ public sealed record SshDebugMessage
 	public required string LogText { get; init; }
 
 	/// <summary>Gets the text for a terminal.</summary>
-	/// <value>Tab, CR and LF are kept; every other control character is a visible escape.</value>
+	/// <value>Tab and LF are kept and CR LF is turned into LF; every other control character is a visible escape.</value>
 	public required string TerminalText { get; init; }
 }

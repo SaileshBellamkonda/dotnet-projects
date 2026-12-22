@@ -173,6 +173,12 @@ public sealed class TransportBoundTests
 		Assert.Equal("é \U0001F600", SshPeerText.ForLog("é \U0001F600"));
 	}
 
+	// A carriage return alone lets what follows it overwrite the line on a terminal.
+	[Fact]
+	[Trait("Case", "TC-SRVTEL-005")]
+	public void PeerText_ForATerminal_KeepsItsLineBreaks_AndEscapesALoneCarriageReturn() =>
+		Assert.Equal("one\ntwo\nthree\\u000dfour\\u000d", SshPeerText.ForTerminal("one\r\ntwo\nthree\rfour\r"));
+
 	// A deadline that fires late, after its exchange has finished, must not end the exchange that follows.
 	[Fact]
 	[Trait("Case", "TC-REKEY-022")]

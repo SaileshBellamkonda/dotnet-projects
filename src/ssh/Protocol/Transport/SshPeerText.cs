@@ -30,9 +30,15 @@ public static class SshPeerText
 
 	/// <summary>Escapes text for a terminal.</summary>
 	/// <param name="text">The text from the peer.</param>
-	/// <returns>The text with tab, CR and LF kept and every other such character escaped.</returns>
+	/// <returns>The text with tab and LF kept, CR LF turned into LF and every other such character escaped.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is <see langword="null"/>.</exception>
-	public static string ForTerminal(string text) => Escape(text, keepLayout: true);
+	public static string ForTerminal(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+
+		// A carriage return on its own would let what follows it overwrite the line.
+		return Escape(text.Replace("\r\n", "\n", StringComparison.Ordinal), keepLayout: true);
+	}
 
 	private static string Escape(string text, bool keepLayout)
 	{
@@ -47,7 +53,7 @@ public static class SshPeerText
 			{
 				escaped.Append(@"\\");
 			}
-			else if (!Hides(rune) || (keepLayout && rune.Value is '\t' or '\r' or '\n'))
+			else if (!Hides(rune) || (keepLayout && rune.Value is '\t' or '\n'))
 			{
 				escaped.Append(units[..rune.EncodeToUtf16(units)]);
 			}
