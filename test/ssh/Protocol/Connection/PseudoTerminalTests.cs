@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>Reading a pseudo-terminal request and its modes (RFC 4254 sections 6.2 and 8, RFC 8160 section 3).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PseudoTerminalTests
 {
 	private const byte END = 0;
