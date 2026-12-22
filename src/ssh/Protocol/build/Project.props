@@ -8,6 +8,9 @@
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Ssh.Protocol.Features" />
+		<Using Include="GoldBull.Ssh.Protocol.Negotiation" />
+		<Using Include="GoldBull.Ssh.Protocol.Packets" />
 		<Using Include="GoldBull.Ssh.Protocol.Registry" />
+		<Using Include="GoldBull.Ssh.Protocol.Transport" />
 	</ItemGroup>
 </Project>

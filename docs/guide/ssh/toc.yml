@@ -1,2 +1,4 @@
 - name: SFTP
   href: sftp.md
+- name: Strict key exchange
+  href: strict-key-exchange.md

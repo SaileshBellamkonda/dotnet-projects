@@ -19,3 +19,4 @@ gets its id as a compile error until the consumer suppresses that id.
 | Id | Feature | Projects |
 |---|---|---|
 | GBSSH001 | SFTP | `Ssh.Sftp.Abstractions` |
+| GBSSH002 | Strict key exchange | `Ssh.Protocol` |
