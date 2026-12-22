@@ -198,6 +198,9 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	/// <summary>Gets or sets snapshots by instance id. When set, state reads are answered from it instead of <see cref="Snapshot"/>, and an id it lacks is "not found".</summary>
 	public IReadOnlyDictionary<string, WorkflowSnapshot>? SnapshotsById { get; set; }
 
+	/// <summary>Gets or sets snapshots by execution id. When set, a state read that names an execution is answered from it, and an id it lacks is "not found".</summary>
+	public IReadOnlyDictionary<string, WorkflowSnapshot>? SnapshotsByExecutionId { get; set; }
+
 	/// <summary>Gets or sets the one instance id whose state read fails with a store exception, or <see langword="null"/> for none.</summary>
 	public string? UnreadableInstanceId { get; set; }
 
@@ -214,6 +217,11 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 		if (string.Equals(instanceId, UnreadableInstanceId, StringComparison.Ordinal))
 		{
 			return Task.FromException<WorkflowSnapshot?>(new WorkflowStoreException("The store could not be read."));
+		}
+
+		if (executionId is not null && SnapshotsByExecutionId is not null)
+		{
+			return Task.FromResult(SnapshotsByExecutionId.GetValueOrDefault(executionId));
 		}
 
 		return Task.FromResult(SnapshotsById is null ? Snapshot : SnapshotsById.GetValueOrDefault(instanceId));

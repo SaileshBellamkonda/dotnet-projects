@@ -384,6 +384,23 @@ internal static partial class WorkflowEndpoints
 		return WorkflowNamePatterns.IsUnrestricted(patterns) ? null : patterns;
 	}
 
+	/// <summary>Reports whether the execution of an instance is one a restricted caller may see.</summary>
+	/// <returns>A task completing with <see langword="false"/> for an execution that is missing or whose names are not allowed.</returns>
+	/// <remarks>
+	/// A hidden execution and a missing one give the same answer, so a caller cannot tell them apart. The state read is by
+	/// the id the route was given, so it is the named execution that is checked, not only the current one.
+	/// </remarks>
+	private static async Task<bool> IsExecutionVisibleAsync(
+		IWorkflowStateStore store,
+		IReadOnlyList<string> patterns,
+		string instanceId,
+		string? executionId,
+		CancellationToken cancellationToken)
+	{
+		WorkflowSnapshot? snapshot = await store.GetWorkflowStateAsync(instanceId, executionId, cancellationToken).ConfigureAwait(false);
+		return snapshot is not null && WorkflowNamePatterns.IsExecutionAllowed(patterns, snapshot.Name, snapshot.Instance.InstanceId);
+	}
+
 	private static bool HubExists(this HttpContext context, string taskHub)
 		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not null;
 

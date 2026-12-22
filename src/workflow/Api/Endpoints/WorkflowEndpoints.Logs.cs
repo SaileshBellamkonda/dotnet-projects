@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -34,6 +36,21 @@ internal static partial class WorkflowEndpoints
 				if (context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not { } store)
 				{
 					return TypedResults.NotFound();
+				}
+
+				// Before anything is read or validated, so a hidden execution answers as a missing one. A store that cannot
+				// say whether the execution exists cannot enforce the names, so a restricted caller is refused.
+				if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns)
+				{
+					if (store is not IWorkflowStateStore stateStore)
+					{
+						return NameFilteringUnavailable();
+					}
+
+					if (!await IsExecutionVisibleAsync(stateStore, patterns, instanceId, executionId, cancellationToken).ConfigureAwait(false))
+					{
+						return TypedResults.NotFound();
+					}
 				}
 
 				if (!TryParseLogLevel(level, out WorkflowLogLevel minimumLevel))
@@ -82,6 +99,7 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Ok<IReadOnlyList<WorkflowLogEntryResponse>>([.. entries.Select(WorkflowLogEntryResponse.From)]);
 			})
 			.WithName("GetWorkflowLogs")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Reads what one execution's workflow and steps logged, oldest first, a page at a time.")
 			.RequireAuthorization(WorkflowApiPolicies.LOGS_READ);

@@ -262,6 +262,12 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+				&& !await IsExecutionVisibleAsync(store, patterns, instanceId, executionId, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			// Unbounded unless a size is asked for: the whole history in one read is what this route has always answered.
 			int? limit = pageSize is null ? null : ClampPageSize(pageSize);
 
@@ -287,6 +293,7 @@ internal static partial class WorkflowEndpoints
 				[.. events.Select(envelope => summary == true ? WorkflowHistorySummary.Abridge(Describe(envelope), envelope.Payload) : Describe(envelope))]);
 		})
 		.WithName("GetWorkflowHistory")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Reads one execution's recorded history, whole or a page at a time, in full or as a summary.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ);
 
@@ -305,6 +312,12 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+				&& !await IsExecutionVisibleAsync(store, patterns, instanceId, executionId, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			// A page of one starting just before it. A different first row means this sequence number does not exist.
 			IReadOnlyList<WorkflowHistoryEnvelope> events = await ReadHistoryAsync(store, instanceId, executionId, sequenceNumber - 1, 1, cancellationToken)
 				.ConfigureAwait(false);
@@ -314,6 +327,7 @@ internal static partial class WorkflowEndpoints
 				: TypedResults.NotFound();
 		})
 		.WithName("GetWorkflowHistoryEvent")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Reads one recorded history event in full.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ);
 
