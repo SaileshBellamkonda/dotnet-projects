@@ -19,7 +19,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowInsightsStore
 	{
 		ArgumentNullException.ThrowIfNull(query);
 
-		const string sql = "SELECT * FROM WORKFLOW.FN_COUNT_ENTITIES(@P_HUB, @P_INSTANCE_ID_PREFIX, @P_LOCKED_ONLY)";
+		const string sql = "SELECT * FROM WORKFLOW.FN_COUNT_ENTITIES(@P_HUB, @P_INSTANCE_ID_PREFIX, @P_LOCKED_ONLY, @P_NAME_PATTERNS)";
 
 		try
 		{
@@ -28,6 +28,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowInsightsStore
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_INSTANCE_ID_PREFIX", (object?)query.InstanceIdStartsWith ?? DBNull.Value);
 				parameters.AddWithValue("P_LOCKED_ONLY", (object?)query.LockedOnly ?? DBNull.Value);
+				parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", query.AllowedNamePatterns));
 			}, cancellationToken: cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
@@ -45,7 +46,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowInsightsStore
 
 		const string sql = """
 			SELECT * FROM WORKFLOW.FN_GET_WORKFLOW_TREND(
-				@P_HUB, @P_TIME_FROM, @P_TIME_TO, @P_BUCKET, @P_NAME_PREFIX, @P_TAGS::JSONB, @P_INCLUDE_HIDDEN)
+				@P_HUB, @P_TIME_FROM, @P_TIME_TO, @P_BUCKET, @P_NAME_PREFIX, @P_TAGS::JSONB, @P_INCLUDE_HIDDEN, @P_NAME_PATTERNS)
 			""";
 
 		try
@@ -61,6 +62,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowInsightsStore
 				parameters.AddWithValue("P_NAME_PREFIX", (object?)query.NamePrefix ?? DBNull.Value);
 				parameters.AddWithValue("P_TAGS", NpgsqlDbType.Text, (object?)SerializeQueryTags(query.Tags) ?? DBNull.Value);
 				parameters.AddWithValue("P_INCLUDE_HIDDEN", query.IncludeHidden);
+				parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", query.AllowedNamePatterns));
 			}, cancellationToken: cancellationToken).ConfigureAwait(false))
 			{
 				if (!buckets.TryGetValue(start, out (long Created, Dictionary<WorkflowStatus, long> Completed) tally))

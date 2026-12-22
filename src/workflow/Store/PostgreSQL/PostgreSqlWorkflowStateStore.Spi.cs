@@ -18,8 +18,16 @@ namespace GoldBull.Workflow.Store;
 /// Every member is implemented <strong>explicitly</strong>, so the SPI surface stays confined to this file and no
 /// caller can reach a store operation except through the interface it is declared on.
 /// </para>
+/// <para>
+/// <strong>Declares <see cref="IWorkflowNameFilteringStore"/> for every facet this class and <see cref="PostgreSqlWorkflowStore"/>
+/// implement.</strong> The routines behind the query, count, trend, approval, entity, cleanup and purge requests all take the name
+/// patterns of their request. Reads keyed by an instance id or by a name, such as the state of one instance, its child
+/// workflows, its executions, the recent runs of one name or the backlog of one entity, take no patterns: a caller checks the name
+/// of what it asks for before the call. The marker is on this base class, so the full store, which inherits it, and a bare state
+/// store both carry it, and whichever one a caller asks answers for the facets it exposes.
+/// </para>
 /// </remarks>
-internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
+internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore, IWorkflowNameFilteringStore
 {
 	/// <summary>The serializer used to read stored failure details back into the engine's own type.</summary>
 	/// <remarks>
@@ -148,7 +156,8 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 				@P_HUB, @P_NAME_PREFIX, @P_INSTANCE_ID_PREFIX, @P_RUN_STATUSES,
 				@P_CREATED_TIME_FROM, @P_CREATED_TIME_TO, @P_COMPLETED_TIME_FROM, @P_COMPLETED_TIME_TO,
 				@P_TAGS::JSONB, @P_EXCLUDE_ENTITIES, @P_INCLUDE_PREVIOUS_EXECUTIONS, @P_PAGE_SIZE,
-				@P_CONTINUATION_CREATED_AT, @P_CONTINUATION_INSTANCE_ID, @P_CONTINUATION_EXECUTION_ID, @P_SORT_DESCENDING, @P_INCLUDE_HIDDEN)
+				@P_CONTINUATION_CREATED_AT, @P_CONTINUATION_INSTANCE_ID, @P_CONTINUATION_EXECUTION_ID, @P_SORT_DESCENDING, @P_INCLUDE_HIDDEN,
+				@P_NAME_PATTERNS)
 			""";
 
 		long start = Stopwatch.GetTimestamp();
@@ -174,6 +183,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 				parameters.AddWithValue("P_CONTINUATION_EXECUTION_ID", NpgsqlDbType.Text, (object?)cursor?.ExecutionId ?? DBNull.Value);
 				parameters.AddWithValue("P_SORT_DESCENDING", query.SortDescending);
 				parameters.AddWithValue("P_INCLUDE_HIDDEN", query.IncludeHidden);
+				parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", query.AllowedNamePatterns));
 			}, cancellationToken: cancellationToken).ConfigureAwait(false))
 			{
 				results.Add(snapshot);
@@ -204,7 +214,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 
 		const string sql = """
 			CALL WORKFLOW.SP_PURGE_INSTANCES(@P_HUB, @P_CREATED_TIME_FROM, @P_CREATED_TIME_TO,
-				@P_RUN_STATUSES, @P_LIMIT, @P_INSTANCE_IDS, @P_COMPLETED_TIME_TO, 0)
+				@P_RUN_STATUSES, @P_LIMIT, @P_INSTANCE_IDS, @P_COMPLETED_TIME_TO, 0, @P_NAME_PATTERNS)
 			""";
 
 		long start = Stopwatch.GetTimestamp();
@@ -226,6 +236,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 						"P_INSTANCE_IDS",
 						filter.InstanceIds is { } ids ? ids.ToArray() : (object)DBNull.Value);
 					parameters.AddWithValue("P_COMPLETED_TIME_TO", (object?)AsUtc(filter.CompletedTimeTo) ?? DBNull.Value);
+					parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", filter.AllowedNamePatterns));
 				},
 				cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -253,7 +264,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 			SELECT * FROM WORKFLOW.FN_COUNT_WORKFLOWS(
 				@P_HUB, @P_NAME_PREFIX, @P_INSTANCE_ID_PREFIX, @P_RUN_STATUSES,
 				@P_CREATED_TIME_FROM, @P_CREATED_TIME_TO, @P_COMPLETED_TIME_FROM, @P_COMPLETED_TIME_TO,
-				@P_TAGS::JSONB, @P_EXCLUDE_ENTITIES, @P_INCLUDE_PREVIOUS_EXECUTIONS, @P_INCLUDE_HIDDEN)
+				@P_TAGS::JSONB, @P_EXCLUDE_ENTITIES, @P_INCLUDE_PREVIOUS_EXECUTIONS, @P_INCLUDE_HIDDEN, @P_NAME_PATTERNS)
 			""";
 
 		long start = Stopwatch.GetTimestamp();
@@ -279,6 +290,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 					parameters.AddWithValue("P_EXCLUDE_ENTITIES", query.ExcludeEntities);
 					parameters.AddWithValue("P_INCLUDE_PREVIOUS_EXECUTIONS", query.IncludePreviousExecutions);
 					parameters.AddWithValue("P_INCLUDE_HIDDEN", query.IncludeHidden);
+					parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", query.AllowedNamePatterns));
 				},
 				cancellationToken: cancellationToken).ConfigureAwait(false))
 			{
@@ -328,6 +340,13 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore
 	/// rather than <em>nothing</em> — stated on <see cref="WorkflowPurgeFilter"/> because a purge is where that
 	/// distinction is destructive.
 	/// </remarks>
+	/// <summary>Builds the <c>TEXT[]</c> parameter of the name patterns a routine filters by.</summary>
+	/// <param name="name">The parameter name.</param>
+	/// <param name="patterns">The allowed name patterns: <see langword="null"/> means no restriction, and an empty list selects nothing.</param>
+	/// <returns>The configured parameter: <c>ARRAY['*']</c> for <see langword="null"/>, otherwise the patterns as they are.</returns>
+	internal static NpgsqlParameter NamePatternsParameter(string name, IReadOnlyList<string>? patterns) =>
+		new(name, NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = patterns is null ? new[] { "*" } : patterns.ToArray() };
+
 	private static NpgsqlParameter WorkflowStatusArrayParameter(string name, IReadOnlyList<WorkflowStatus>? statuses)
 	{
 		string[]? values = statuses is { Count: > 0 } ? [.. statuses.Select(status => status.ToString())] : null;

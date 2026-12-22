@@ -55,7 +55,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowApprovalStore
 		const string sql = """
 			SELECT * FROM WORKFLOW.FN_QUERY_APPROVALS(
 				@P_HUB, @P_GROUP_NAMES, @P_INSTANCE_ID, @P_STATUSES, @P_PAGE_SIZE,
-				@P_CONTINUATION_REQUESTED_AT, @P_CONTINUATION_APPROVAL_ID)
+				@P_CONTINUATION_REQUESTED_AT, @P_CONTINUATION_APPROVAL_ID, @P_NAME_PATTERNS)
 			""";
 
 		long start = Stopwatch.GetTimestamp();
@@ -73,6 +73,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowApprovalStore
 				parameters.AddWithValue("P_PAGE_SIZE", pageSize);
 				parameters.AddWithValue("P_CONTINUATION_REQUESTED_AT", (object?)AsUtc(cursor?.ExecutionCreatedAt) ?? DBNull.Value);
 				parameters.AddWithValue("P_CONTINUATION_APPROVAL_ID", (object?)cursor?.InstanceId ?? DBNull.Value);
+				parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", query.AllowedNamePatterns));
 			}, cancellationToken: cancellationToken).ConfigureAwait(false))
 			{
 				results.Add(approval);

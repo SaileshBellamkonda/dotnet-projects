@@ -78,7 +78,10 @@ public abstract partial class WorkflowStateStoreConformanceTests(IWorkflowStateS
 		IDictionary<string, string>? tags = null,
 		DateTime? createdAt = null,
 		ParentWorkflowInfo? parent = null,
-		bool isHidden = false)
+		bool isHidden = false,
+		IReadOnlyList<WorkflowStatus>? dedupeStatuses = null,
+		Func<string, string, WorkflowStoreApprovalChanges>? approvals = null,
+		string? customStatus = null)
 	{
 		instanceId ??= NewInstanceId();
 		string executionId = Guid.NewGuid().ToString("N");
@@ -92,7 +95,7 @@ public abstract partial class WorkflowStateStoreConformanceTests(IWorkflowStateS
 			Name = name,
 			Version = "1.0",
 			StartMessagePayload = """{"eventType":"ExecutionStarted"}""",
-			DedupeStatuses = [],
+			DedupeStatuses = dedupeStatuses ?? [],
 			IsHidden = isHidden,
 		}, TestContext.Current.CancellationToken).ConfigureAwait(false);
 
@@ -113,7 +116,8 @@ public abstract partial class WorkflowStateStoreConformanceTests(IWorkflowStateS
 			Parent = parent,
 			CreatedTime = executionCreatedAt,
 			LastUpdatedTime = completedAt,
-			CompletedTime = completedAt,
+			CompletedTime = approvals is null ? completedAt : null,
+			CustomStatus = customStatus,
 			Tags = tags is null ? null! : new Dictionary<string, string>(tags, StringComparer.Ordinal),
 		};
 
@@ -129,6 +133,7 @@ public abstract partial class WorkflowStateStoreConformanceTests(IWorkflowStateS
 			TimerMessages = [],
 			StepMessages = [],
 			State = state,
+			Approvals = approvals?.Invoke(instanceId, executionId),
 		}, TestContext.Current.CancellationToken).ConfigureAwait(false);
 
 		return (instanceId, executionCreatedAt, completedAt);
