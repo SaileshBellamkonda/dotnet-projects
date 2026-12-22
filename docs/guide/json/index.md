@@ -42,6 +42,8 @@ JsonNode? result = expression.Evaluate(JsonNode.Parse(json));
 string text = expression.EvaluateJson(json);
 ```
 
+To read a result as a `string`, `bool` or number, see [1.10](#110-reading-a-result-as-a-value).
+
 `JsonEvaluate` and `JmesPathExpression.Parse` use `JmesPathEngine.Default`: the built-in functions and the default limits.
 An invalid document throws `JsonException`. An expression that cannot be parsed or evaluated throws `JmesPathException`,
 whose `ErrorType` says why (`Syntax`, `InvalidType`, `InvalidArity`, `UnknownFunction`, `InvalidValue`, `UndefinedVariable`,
@@ -188,6 +190,37 @@ function is never constant, whatever its arguments, because what the function re
 the same result for every document, and that result can be an error. Evaluation can still fail on a document that the
 limits or the JSON model refuse, such as one nested too deeply.
 
+### 1.10 Reading a result as a value
+
+`JmesPathExpression` and `JsonLogicRule` can return a result as a .NET value, so that no `JsonNode` has to be unpacked.
+The methods are `TryEvaluateString`, `TryEvaluateBoolean`, `TryEvaluateInt32`, `TryEvaluateInt64`, `TryEvaluateDouble` and
+`TryEvaluateDecimal`.
+
+```csharp
+using GoldBull.Json.JmesPath;
+using GoldBull.Json.Logic;
+
+JsonNode document = JsonNode.Parse("""{ "name": "ann", "age": 30 }""")!;
+
+bool found = JmesPathExpression.Parse("name").TryEvaluateString(document, out string? name);    // true, "ann"
+bool number = JmesPathExpression.Parse("name").TryEvaluateInt32(document, out int value);       // false, 0
+
+JsonLogicRule adult = JsonLogic.Parse(JsonNode.Parse("""{ ">": [ { "var": "age" }, 18 ] }"""));
+bool read = adult.TryEvaluateBoolean(document, out bool isAdult);                               // true, true
+```
+
+A method returns `false` when the result is not of its type, `null` included. Nothing is converted: `"1"` is not a number,
+`1` is not a boolean and a number is not a string. An expression or rule that cannot be evaluated still throws.
+
+| Method | Returns `true` for |
+|---|---|
+| `TryEvaluateInt32`, `TryEvaluateInt64` | a number without a fraction, within the range of the type; `1.0` and `1e2` are such numbers |
+| `TryEvaluateDecimal` | a number that `decimal` holds without rounding away a digit |
+| `TryEvaluateDouble` | any finite number; the result is the nearest `double`, so digits can be lost, and a number too small for `double` is zero |
+
+A value that a custom function or operator, or data built in code, puts in a node is read as the JSON it writes: a
+`DateTime` or a `char` is a string. `NaN` and the infinities are not JSON values and are never read.
+
 ## 2. JSON Logic
 
 ### 2.1 Applying a rule
@@ -205,6 +238,8 @@ JsonLogicRule parsed = JsonLogic.Parse(rule);
 bool match = parsed.IsMatch(data);                 // the truthiness of the result
 JsonNode? again = parsed.Evaluate(data);
 ```
+
+To read a result as a `string`, `bool` or number, see [1.10](#110-reading-a-result-as-a-value).
 
 `JsonLogic` uses `JsonLogicEngine.Default`: the built-in operators and the default limits. A rule that cannot be parsed or
 evaluated throws `JsonLogicException`, whose `Operator` and `Path` say where; `JsonLogicEngine.TryParse` returns it instead.
