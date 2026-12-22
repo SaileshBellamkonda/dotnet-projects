@@ -109,7 +109,7 @@ of Ecma-48.
 | OPS-43 | Design | Repeated failures lock out a source or account, by default 10 in 10 minutes for 15 minutes, with state for at most 10000 entries. | GoldBull design |
 | OPS-44 | Design | Allow and deny lists of address ranges, checked before key exchange; deny wins. | GoldBull design |
 | OPS-45 | Design | Behind a relay, limits use the address from a trusted PROXY header. | PROXY protocol section 2 |
-| OPS-46 | Design | Bound, per connection and by default: 100 channels, 64 global requests and 16 channel opens pending, 16 MiB buffered and 1 MiB of handshake memory. | GoldBull design |
+| OPS-46 | Design | Bound, per connection and by default: 100 channels, 64 global requests and 16 channel opens pending, 16 MiB buffered (`MaximumBufferedBytes`; without flow control see CON-52) and 1 MiB of handshake memory. Also: 128 requests of one channel waiting for an answer (`MaximumPendingChannelRequests`), 1 MiB of waiting request data, global and channel together (`MaximumPendingRequestBytes`; a request on its own is taken whatever its size) and 4096 answers to the peer waiting to be sent (`MaximumQueuedReplies`), each ending the connection with PROTOCOL_ERROR beyond it; and 256 environment variables a channel (`MaximumChannelEnvironmentVariables`), a further one answered with CHANNEL_FAILURE. | GoldBull design |
 | OPS-81 | Design | An IPv4-mapped IPv6 address counts as its IPv4 address in lists, limits and lockout. | GoldBull design |
 | OPS-82 | Design | Failures for one account never block it for every source. Over a threshold for the account, by default 100 in 10 minutes, each answer for it is delayed 2 seconds and an event is raised. | GoldBull design |
 

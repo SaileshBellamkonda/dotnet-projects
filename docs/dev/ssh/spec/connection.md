@@ -158,6 +158,7 @@ A control character of 255 means none (RFC 4254 section 8).
 | CON-46 | MUST | With `no-flow-control` in effect, refuse a second simultaneous channel. | RFC 8308 section 3.3 |
 | CON-47 | SHOULD | A server still allows one channel after another. | RFC 8308 section 3.3 |
 | CON-48 | MUST | `no-flow-control` needs both sides to send it and one to send `p`. | RFC 8308 section 3.3 |
+| CON-52 | Design | Without flow control a side stops reading while the unread data of a connection is above `MaximumBufferedBytes`. While it waits for a reply of the peer or a key exchange runs, it reads on and ends the connection with PROTOCOL_ERROR when the unread data is above twice that figure. | CON-45, GoldBull design |
 
 The `elevation` global request is `string "elevation"`, `boolean false` (want reply), `boolean` performed.
 
