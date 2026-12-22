@@ -28,6 +28,8 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 
 	private readonly string? _profile;
 
+	private bool _sealed;
+
 	private readonly List<T> _items = [];
 
 	private string[]? _names;
@@ -123,9 +125,17 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+	// Under a profile: an application's own item has no instance to compare with, so nothing comes in after the start.
+	internal void Seal() => _sealed = _narrow is not null;
+
 	private T Allowed(T item)
 	{
 		ArgumentNullException.ThrowIfNull(item);
+
+		if (_sealed)
+		{
+			throw new InvalidOperationException($"Under the profile '{_profile}' the registry takes nothing in after it is made.");
+		}
 
 		return _narrow is null
 			? item

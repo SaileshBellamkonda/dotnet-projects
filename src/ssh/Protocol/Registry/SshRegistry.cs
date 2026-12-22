@@ -59,4 +59,15 @@ public sealed class SshRegistry : ISshRegistry
 
 	/// <inheritdoc/>
 	public ISshRegistryList<ISshKeyType> KeyTypes { get; }
+
+	// Called once the lists are filled and ordered. Without a restriction it changes nothing.
+	internal void Seal()
+	{
+		((SshRegistryList<ISshKeyExchangeAlgorithm>)KeyExchanges).Seal();
+		((SshRegistryList<ISshPublicKeyAlgorithm>)PublicKeyAlgorithms).Seal();
+		((SshRegistryList<ISshCipherAlgorithm>)Ciphers).Seal();
+		((SshRegistryList<ISshMacAlgorithm>)Macs).Seal();
+		((SshRegistryList<ISshCompressionAlgorithm>)Compressions).Seal();
+		((SshRegistryList<ISshKeyType>)KeyTypes).Seal();
+	}
 }

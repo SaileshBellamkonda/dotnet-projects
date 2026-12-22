@@ -54,6 +54,8 @@ internal static class SshRegistryComposer
 		Reorder(registry.Macs, setup.Orders(name, SshAlgorithmCategory.Mac));
 		Reorder(registry.Compressions, setup.Orders(name, SshAlgorithmCategory.Compression));
 
+		registry.Seal();
+
 		return registry;
 	}
 

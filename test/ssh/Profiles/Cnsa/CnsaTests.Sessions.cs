@@ -37,33 +37,39 @@ public sealed partial class CnsaTests
 		Assert.Equal(accepted ? USERAUTH_PK_OK : SshMessageNumbers.USERAUTH_FAILURE, answer.Number);
 	}
 
+	// The same accepting policy is used with and without the profile. With the profile it must not even be asked, and
+	// the row with a known key shows that the refusal is about first use and not about anything else in the exchange.
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
+	[InlineData(false, SshHostKeyDecision.Unknown, true, 1)]
+	[InlineData(true, SshHostKeyDecision.Unknown, false, 0)]
+	[InlineData(true, SshHostKeyDecision.Trusted, true, 0)]
 	[Trait("Case", "TC-CNSA-002")]
 	[Trait("Category", "Pending")]
-	public async Task UnknownHostKey_IsRefused_WhateverThePolicySays(bool profile)
+	public async Task HostKey_IsNotTrustedOnFirstUse(bool profile, SshHostKeyDecision known, bool connects, int asked)
 	{
 		using ServiceProvider serverSide = CnsaHost.Create(profile: false);
 		await using PasswordServer server = new();
 		InMemoryCarrierConnector connector = new();
 		await using ServiceProvider clients = Client(connector, profile);
-		SshHostTrust trust = new() { Verifier = new UnknownKeyVerifier(), UnknownKeys = new AcceptingPolicy() };
+		AcceptingPolicy policy = new();
+		SshHostTrust trust = new() { Verifier = new AnsweringVerifier(known), UnknownKeys = policy };
 		Task<ISshConnection> connecting = clients.GetRequiredService<ISshClient>()
 			.ConnectAsync(Identity(trust, new SshPasswordAuthenticationMethod(new Credentials())), Token)
 			.AsTask();
 		Task serving = server.ServeAsync(await connector.AcceptAsync(Token), CnsaHost.Registry(serverSide), Token);
 
-		if (profile)
-		{
-			await Assert.ThrowsAsync<SshHostKeyException>(() => connecting);
-			Assert.Empty(server.Methods);
-		}
-		else
+		if (connects)
 		{
 			await using ISshConnection connection = await connecting;
 			await serving;
 		}
+		else
+		{
+			await Assert.ThrowsAsync<SshHostKeyException>(() => connecting);
+			Assert.Empty(server.Methods);
+		}
+
+		Assert.Equal(asked, policy.Asked);
 	}
 
 	[Theory]
@@ -220,14 +226,21 @@ public sealed partial class CnsaTests
 		return reply.ReadString().ToArray();
 	}
 
-	private sealed class UnknownKeyVerifier : ISshHostKeyVerifier
+	private sealed class AnsweringVerifier(SshHostKeyDecision decision) : ISshHostKeyVerifier
 	{
 		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
-			ValueTask.FromResult(new SshHostKeyVerification { Decision = SshHostKeyDecision.Unknown });
+			ValueTask.FromResult(new SshHostKeyVerification { Decision = decision });
 	}
 
 	private sealed class AcceptingPolicy : ISshUnknownHostKeyPolicy
 	{
-		public ValueTask<bool> AcceptAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(true);
+		public int Asked { get; private set; }
+
+		public ValueTask<bool> AcceptAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+		{
+			Asked++;
+
+			return ValueTask.FromResult(true);
+		}
 	}
 }

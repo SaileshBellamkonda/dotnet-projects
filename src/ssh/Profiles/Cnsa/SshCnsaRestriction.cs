@@ -6,6 +6,9 @@
 using GoldBull.Ssh.Algorithms;
 using GoldBull.Ssh.Keys;
 using GoldBull.Ssh.Models;
+using GoldBull.Ssh.Protocol.Algorithms;
+using GoldBull.Ssh.Protocol.KeyExchange;
+using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Registry;
 
 namespace GoldBull.Ssh.Profiles.Cnsa;
@@ -26,26 +29,46 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 
 	bool ISshRestriction.AllowsCipherChange => false;
 
-	ISshKeyExchangeAlgorithm? ISshRestriction.Narrow(ISshKeyExchangeAlgorithm algorithm) =>
-		algorithm.Name is SshKeyExchangeNames.ECDH_SHA2_NISTP384 or GROUP15_SHA512 or GROUP16_SHA512 ? algorithm : null;
-
-	ISshPublicKeyAlgorithm? ISshRestriction.Narrow(ISshPublicKeyAlgorithm algorithm) => algorithm.Name switch
+	// A name alone proves nothing: where the libraries have the algorithm, only their own implementation of it is taken.
+	// The finite-field groups and the private name of AES-GCM come from the application or another package.
+	ISshKeyExchangeAlgorithm? ISshRestriction.Narrow(ISshKeyExchangeAlgorithm algorithm) => algorithm.Name switch
 	{
-		SshPublicKeyAlgorithmNames.ECDSA_SHA2_NISTP384 => algorithm,
-		SshPublicKeyAlgorithmNames.RSA_SHA2_512 => algorithm as SshCnsaRsaAlgorithm ?? new SshCnsaRsaAlgorithm(algorithm),
+		SshKeyExchangeNames.ECDH_SHA2_NISTP384 => algorithm as SshEcdhKeyExchange,
+		GROUP15_SHA512 or GROUP16_SHA512 => algorithm,
 		_ => null,
 	};
 
-	ISshCipherAlgorithm? ISshRestriction.Narrow(ISshCipherAlgorithm cipher) =>
-		cipher.Name is SshCipherNames.AEAD_AES_256_GCM or PRIVATE_AES256_GCM ? cipher : null;
+	ISshPublicKeyAlgorithm? ISshRestriction.Narrow(ISshPublicKeyAlgorithm algorithm) => algorithm.Name switch
+	{
+		SshPublicKeyAlgorithmNames.ECDSA_SHA2_NISTP384 => algorithm as SshEcdsaAlgorithm,
+		SshPublicKeyAlgorithmNames.RSA_SHA2_512 => algorithm switch
+		{
+			SshCnsaRsaAlgorithm narrowed => narrowed,
+			SshRsaAlgorithm own => new SshCnsaRsaAlgorithm(own),
+			_ => null,
+		},
+		_ => null,
+	};
+
+	ISshCipherAlgorithm? ISshRestriction.Narrow(ISshCipherAlgorithm cipher) => cipher.Name switch
+	{
+		SshCipherNames.AEAD_AES_256_GCM => cipher as SshAesGcmCipher,
+		PRIVATE_AES256_GCM => cipher,
+		_ => null,
+	};
 
 	// The only MAC of the profile is the one AEAD_AES_256_GCM brings itself.
 	ISshMacAlgorithm? ISshRestriction.Narrow(ISshMacAlgorithm mac) => null;
 
 	ISshKeyType? ISshRestriction.Narrow(ISshKeyType keyType) => keyType.Name switch
 	{
-		SshPublicKeyAlgorithmNames.ECDSA_SHA2_NISTP384 => keyType,
-		SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE => keyType as SshCnsaRsaKeyType ?? new SshCnsaRsaKeyType(keyType),
+		SshPublicKeyAlgorithmNames.ECDSA_SHA2_NISTP384 => keyType as SshEcdsaKeyType,
+		SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE => keyType switch
+		{
+			SshCnsaRsaKeyType narrowed => narrowed,
+			SshRsaKeyType own => new SshCnsaRsaKeyType(own),
+			_ => null,
+		},
 		_ => null,
 	};
 

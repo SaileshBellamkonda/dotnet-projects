@@ -239,6 +239,86 @@ public sealed partial class CnsaTests : IDisposable
 		Assert.Equal(["AEAD_AES_256_GCM"], registry.Ciphers.Names);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-CNSA-006")]
+	public void ImpostorOfAProfileName_IsNotTakenIntoTheRegistry()
+	{
+		using ServiceProvider provider = CnsaHost.Create();
+		ISshRegistry registry = CnsaHost.Registry(provider);
+
+		Assert.Throws<InvalidOperationException>(() => registry.KeyExchanges.Replace(new KeyExchangeImpostor()));
+		Assert.Throws<InvalidOperationException>(() => registry.PublicKeyAlgorithms.Replace(new PublicKeyImpostor()));
+		Assert.Throws<InvalidOperationException>(() => registry.Ciphers.Replace(new CipherImpostor()));
+		Assert.Throws<InvalidOperationException>(() => registry.KeyTypes.Replace(new KeyTypeImpostor()));
+		Assert.True(registry.Ciphers.Remove(CnsaHost.AEAD));
+		Assert.Throws<InvalidOperationException>(() => registry.Ciphers.Insert(0, new CipherImpostor()));
+	}
+
+	// An application's own method has no instance of the profile to compare with, so nothing replaces it later.
+	[Fact]
+	[Trait("Case", "TC-CNSA-006")]
+	public void PluggedInMethod_IsNotReplacedInTheRegistry()
+	{
+		PluggedGroup group = new();
+		using ServiceProvider provider = CnsaHost.Create(scope => scope.AddKeyExchange(CnsaHost.OWNER, group));
+		ISshRegistry registry = CnsaHost.Registry(provider);
+
+		Assert.Contains(group.Name, registry.KeyExchanges.Names);
+		Assert.Throws<InvalidOperationException>(() => registry.KeyExchanges.Replace(new PluggedGroup()));
+		Assert.True(registry.KeyExchanges.Remove(group.Name));
+		Assert.Throws<InvalidOperationException>(() => registry.KeyExchanges.Add(new PluggedGroup()));
+	}
+
+	[Theory]
+	[InlineData("ecdh-sha2-nistp384")]
+	[InlineData("rsa-sha2-512")]
+	[InlineData("AEAD_AES_256_GCM")]
+	[InlineData("ecdsa-sha2-nistp384")]
+	[Trait("Case", "TC-CNSA-006")]
+	public void ImpostorAddedInPlaceOfABuiltIn_StopsTheStart(string name)
+	{
+		using ServiceProvider provider = CnsaHost.Create(scope => _ = name switch
+		{
+			"ecdh-sha2-nistp384" => scope.RemoveKeyExchange(CnsaHost.OWNER, name).AddKeyExchange(CnsaHost.OWNER, new KeyExchangeImpostor()),
+			"rsa-sha2-512" => scope.RemovePublicKeyAlgorithm(CnsaHost.OWNER, name).AddPublicKeyAlgorithm(CnsaHost.OWNER, new PublicKeyImpostor()),
+			"AEAD_AES_256_GCM" => scope.RemoveCipher(CnsaHost.OWNER, name).AddCipher(CnsaHost.OWNER, new CipherImpostor()),
+			_ => scope.RemoveKeyType(CnsaHost.OWNER, name).AddKeyType(CnsaHost.OWNER, new KeyTypeImpostor()),
+		});
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(
+			() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+		Assert.Contains(failure.Failures, text => text.Contains(name, StringComparison.Ordinal) && text.Contains("does not allow", StringComparison.Ordinal));
+	}
+
+	// A server key the client is told to trust is still judged by the sizes of the profile.
+	[Theory]
+	[InlineData(2048, false)]
+	[InlineData(3072, true)]
+	[Trait("Case", "TC-CNSA-002")]
+	public async Task TrustedHostKey_OfAnotherSize_EndsTheExchange(int bits, bool accepted)
+	{
+		using ISshPrivateKey hostKey = new SshRsaKeyType().Generate(bits);
+		using ServiceProvider client = CnsaHost.Create();
+		using ServiceProvider server = CnsaHost.Create(profile: false);
+		Task<(SshTransport Client, SshTransport Server)> connecting =
+			CnsaHost.ConnectAsync(CnsaHost.Registry(client), CnsaHost.Registry(server), hostKey, Token);
+
+		if (!accepted)
+		{
+			await Assert.ThrowsAnyAsync<SshException>(() => connecting);
+
+			return;
+		}
+
+		(SshTransport near, SshTransport far) = await connecting;
+		await using (near)
+		await using (far)
+		{
+			Assert.Equal("rsa-sha2-512", near.Algorithms!.HostKey);
+		}
+	}
+
 	public void Dispose() => _timeout.Dispose();
 
 	/// <summary>The key exchange methods of an offer, without the names that only signal an extension.</summary>

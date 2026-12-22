@@ -14,8 +14,8 @@ namespace GoldBull.Ssh.Registry;
 /// <remarks>
 /// <para>
 /// A package adds it among the algorithms. The libraries apply it when the registry is made, to everything registered
-/// whatever the order of the registrations, and to everything put into the registry later. Several restrictions all
-/// apply. Every member allows everything unless it is implemented.
+/// whatever the order of the registrations. A registry under a restriction can then lose items and takes none in.
+/// Several restrictions all apply. Every member allows everything unless it is implemented.
 /// </para>
 /// <para>
 /// A <c>Narrow</c> member gives back the item, another to use in its place, or <see langword="null"/> when the profile
