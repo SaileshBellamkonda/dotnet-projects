@@ -10,7 +10,7 @@ internal sealed class FakePublicKeyAlgorithm(string name) : ISshPublicKeyAlgorit
 {
 	public string Name => name;
 
-	public string KeyType => name;
+	public string KeyType { get; init; } = "ssh-rsa";
 
 	public SshHostKeyCapabilities Capabilities => SshHostKeyCapabilities.Signature;
 

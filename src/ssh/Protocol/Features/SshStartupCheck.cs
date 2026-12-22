@@ -76,9 +76,17 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 			}
 		}
 
-		foreach (ISshPublicKeyAlgorithm algorithm in registry.PublicKeyAlgorithms.Where(static item => item.Capabilities == SshHostKeyCapabilities.None))
+		foreach (ISshPublicKeyAlgorithm algorithm in registry.PublicKeyAlgorithms)
 		{
-			failures.Add(Message(SshFeatureSeams.PUBLIC_KEY_ALGORITHM, algorithm.Name, "The algorithm declares neither signing nor encryption."));
+			if (algorithm.Capabilities == SshHostKeyCapabilities.None)
+			{
+				failures.Add(Message(SshFeatureSeams.PUBLIC_KEY_ALGORITHM, algorithm.Name, "The algorithm declares neither signing nor encryption."));
+			}
+
+			if (!registry.KeyTypes.TryGet(algorithm.KeyType, out _))
+			{
+				failures.Add(Message(SshFeatureSeams.PUBLIC_KEY_ALGORITHM, algorithm.Name, $"The key type '{algorithm.KeyType}' of the algorithm is not registered."));
+			}
 		}
 
 		foreach (ISshCipherAlgorithm cipher in registry.Ciphers)
@@ -86,6 +94,11 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 			if (cipher.KeyLength <= 0 || cipher.BlockSize <= 0 || (cipher.MacMode != SshCipherMacMode.Separate && cipher.TagLength <= 0))
 			{
 				failures.Add(Message(SshFeatureSeams.CIPHER, cipher.Name, "The cipher must declare its key length and block size, and its tag length when it authenticates by itself."));
+			}
+
+			if (cipher.MacMode == SshCipherMacMode.Separate && registry.Macs.Count == 0)
+			{
+				failures.Add(Message(SshFeatureSeams.CIPHER, cipher.Name, "The cipher needs a MAC, and no MAC is registered."));
 			}
 		}
 

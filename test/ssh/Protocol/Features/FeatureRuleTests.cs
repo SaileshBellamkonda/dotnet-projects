@@ -164,5 +164,52 @@ public sealed class FeatureRuleTests
 		Assert.Contains("pipe@example.com", Assert.Single(failure.Failures), StringComparison.Ordinal);
 	}
 
+	// A public key algorithm verifies with keys of one type; without that type nothing can read such a key.
+	[Fact]
+	[Trait("Case", "TC-FEAT-018")]
+	public void PublicKeyAlgorithm_WithoutItsKeyType_StopsTheHost()
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureAlgorithms(static scope => scope.AddPublicKeyAlgorithm(TestHost.OWNER, new FakePublicKeyAlgorithm(FIRST) { KeyType = SECOND }));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() => TestHost.Start(provider));
+
+		string text = Assert.Single(failure.Failures);
+		Assert.Contains(FIRST, text, StringComparison.Ordinal);
+		Assert.Contains(SECOND, text, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FEAT-018")]
+	public void KeyType_RemovedWhileItsAlgorithmsStay_StopsTheHost()
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureAlgorithms(static scope => scope.RemoveKeyType(TestHost.OWNER, "ssh-rsa"));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() => TestHost.Start(provider));
+
+		Assert.Equal(2, failure.Failures.Count());
+		Assert.All(failure.Failures, static text => Assert.Contains("rsa-sha2-", text, StringComparison.Ordinal));
+	}
+
+	// Such a cipher protects nothing by itself, so without a MAC it cannot be used.
+	[Fact]
+	[Trait("Case", "TC-NEG-031")]
+	public void SeparateCipher_WithoutAnyMac_StopsTheHost()
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureAlgorithms(static scope => scope
+			.AddCipher(TestHost.OWNER, new FakeCipher(FIRST))
+			.RemoveMac(TestHost.OWNER, SshMacNames.HMAC_SHA2_512)
+			.RemoveMac(TestHost.OWNER, SshMacNames.HMAC_SHA2_256));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() => TestHost.Start(provider));
+
+		Assert.Contains(failure.Failures, text => text.Contains(SshFeatureSeams.CIPHER, StringComparison.Ordinal) && text.Contains(FIRST, StringComparison.Ordinal));
+	}
+
 	private sealed class OneItem : SshFeatureRegistrations;
 }
