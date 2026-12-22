@@ -1,0 +1,33 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Audit;
+
+/// <summary>
+/// What a check of a chain found.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public sealed record SshAuditVerification
+{
+	/// <summary>Gets the first fault.</summary>
+	/// <value><see cref="SshAuditChainFault.None"/> when the chain holds.</value>
+	public required SshAuditChainFault Fault { get; init; }
+
+	/// <summary>Gets where the first broken event is among the ones checked.</summary>
+	/// <value>Counted from 1; <see langword="null"/> without a fault or when the fault is a missing tail.</value>
+	public int? Position { get; init; }
+
+	/// <summary>Gets the sequence number the first broken event carries.</summary>
+	/// <value><see langword="null"/> without a fault or when the fault is a missing tail.</value>
+	public long? Sequence { get; init; }
+
+	/// <summary>Gets the sequence number of the last event before the fault.</summary>
+	/// <value>That of the last event when nothing is wrong; 0 when the first one is broken or none was given.</value>
+	public required long LastIntactSequence { get; init; }
+}
