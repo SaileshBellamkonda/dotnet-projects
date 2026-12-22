@@ -7,5 +7,9 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ssh.Server.Authentication" />
+		<Using Include="GoldBull.Ssh.Server.Authorization" />
+		<Using Include="GoldBull.Ssh.Server.Defence" />
+		<Using Include="GoldBull.Ssh.Server.Features" />
 	</ItemGroup>
 </Project>

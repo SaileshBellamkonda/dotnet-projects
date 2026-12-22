@@ -1,0 +1,29 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Server.Authorization;
+
+/// <summary>
+/// Decides what an authenticated user may do. What no policy allows is denied.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Every registered policy is asked. A <see cref="SshAuthorizationDecision.Deny"/> wins over any
+/// <see cref="SshAuthorizationDecision.Allow"/>; a request is carried out only when at least one policy allows it and
+/// none denies it. A policy that throws or does not answer denies. Forwarding targets and listeners are decided by
+/// <see cref="ISshForwardingPolicy"/> and are not asked here. An instance is safe to use from several threads at once.
+/// </para>
+/// <para>
+/// Specification: RFC 4251 section 9.4.3; RFC 4254 sections 4, 5 and 6.
+/// </para>
+/// </remarks>
+public interface ISshAuthorizationPolicy
+{
+	/// <summary>Decides about one thing a user asks for.</summary>
+	/// <param name="request">The user and what is asked for. It is not used after the returned task completes.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the decision.</returns>
+	ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default);
+}
