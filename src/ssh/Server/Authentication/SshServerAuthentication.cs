@@ -1,0 +1,575 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+
+using GoldBull.Ssh.Protocol.Authentication;
+
+namespace GoldBull.Ssh.Server.Authentication;
+
+/// <summary>
+/// The <c>ssh-userauth</c> service of one server connection: it reads the client's requests, runs the method each one
+/// names, keeps count and says who logged in.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The methods are the public contracts, so that a method of a consumer runs as a built-in one does. Every call into a
+/// plug-in is left when the connection ends or the authentication takes too long; one that throws fails the request,
+/// except that an <see cref="SshException"/> with a disconnect reason ends the connection with that reason.
+/// </para>
+/// <para>
+/// Requests are answered in the order they arrive. A new request abandons the running one only where that one waits for
+/// a message of the client. What the client sends behind a request that succeeds stays on the transport.
+/// </para>
+/// <para>
+/// An instance holds no state of a connection and can serve all of them.
+/// </para>
+/// <para>
+/// Specification: RFC 4252 sections 4 to 6; RFC 4253 section 10.
+/// </para>
+/// </remarks>
+internal sealed class SshServerAuthentication(SshServerAuthenticationSettings settings)
+{
+	private const string AUTHENTICATION_SERVICE = "ssh-userauth";
+	private const string CONNECTION_SERVICE = "ssh-connection";
+	private const string NONE = "none";
+
+	/// <summary>Accepts the service request of the client and authenticates it.</summary>
+	/// <param name="transport">The server side of a connection that nothing has been read from yet.</param>
+	/// <param name="remoteEndPoint">The address of the client, or <see langword="null"/> when the carrier has none.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
+	/// <exception cref="SshException">
+	/// Thrown when nobody logged in: the client broke the protocol, failed too often or took too long, or the connection
+	/// ended. The connection is disconnected.
+	/// </exception>
+	public async Task<SshAuthenticatedUser> RunAsync(SshTransport transport, EndPoint? remoteEndPoint, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(transport);
+		using CancellationTokenSource timeout = new(settings.Limits.AuthenticationTimeout, settings.TimeProvider);
+		using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+
+		try
+		{
+			return await AuthenticateAsync(new Run(transport, remoteEndPoint), ending.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+		{
+			await transport.DisconnectAsync(SshDisconnectReason.ByApplication, "Authentication took too long.", CancellationToken.None)
+				.ConfigureAwait(false);
+
+			throw new SshDisconnectedException("The client did not authenticate in time.") { DisconnectReason = SshDisconnectReason.ByApplication };
+		}
+		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !transport.Closed.IsCompleted)
+		{
+			await transport.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+
+			throw;
+		}
+	}
+
+	private static SshException Violation(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
+
+	/// <summary>Says whether a failure of a plug-in ends the connection, or the request alone.</summary>
+	private static bool IsFatal(Exception exception, CancellationToken cancellationToken) =>
+		exception is SshDisconnectedException or SshException { DisconnectReason: not null }
+		|| (exception is OperationCanceledException && cancellationToken.IsCancellationRequested);
+
+	/// <summary>Waits for a call into a plug-in no longer than the connection and the authentication last.</summary>
+	private static async Task<T> BoundedAsync<T>(Run run, Func<CancellationToken, ValueTask<T>> call, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource own = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		Task<T> task = call(own.Token).AsTask();
+
+		try
+		{
+			await Task.WhenAny(task, run.Transport.Closed).WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			return task.IsCompleted
+				? await task.ConfigureAwait(false)
+				: throw new SshDisconnectedException("The connection ended during authentication.");
+		}
+		finally
+		{
+			// A call that is left is told to stop, and its failure is observed here since nothing awaits it.
+			if (!task.IsCompleted)
+			{
+				await own.CancelAsync().ConfigureAwait(false);
+				_ = task.ContinueWith(static left => _ = left.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+			}
+		}
+	}
+
+	private static Task<bool> BoundedAsync(Run run, Func<CancellationToken, ValueTask> call, CancellationToken cancellationToken) =>
+		BoundedAsync(run, token => CompletedAsync(call(token)), cancellationToken);
+
+	private static async ValueTask<bool> CompletedAsync(ValueTask call)
+	{
+		await call.ConfigureAwait(false);
+
+		return true;
+	}
+
+	private static void Zero(ReadOnlyMemory<byte> secret)
+	{
+		if (MemoryMarshal.TryGetArray(secret, out ArraySegment<byte> segment))
+		{
+			CryptographicOperations.ZeroMemory(segment);
+		}
+	}
+
+	/// <summary>Gets how many methods of a sequence were passed, in its order.</summary>
+	private static int Passed(IReadOnlyList<string> sequence, List<string> history)
+	{
+		int passed = 0;
+
+		foreach (string method in history)
+		{
+			if (passed < sequence.Count && sequence[passed] == method)
+			{
+				passed++;
+			}
+		}
+
+		return passed;
+	}
+
+	private async Task<SshAuthenticatedUser> AuthenticateAsync(Run run, CancellationToken cancellationToken)
+	{
+		if (await run.Transport.AcceptServiceAsync(cancellationToken).ConfigureAwait(false) != AUTHENTICATION_SERVICE)
+		{
+			throw new SshDisconnectedException("Only the authentication service can start before authentication.")
+			{
+				DisconnectReason = SshDisconnectReason.ServiceNotAvailable,
+			};
+		}
+
+		if (settings.Options.Banner is { Length: > 0 } banner)
+		{
+			await run.Transport.SendAsync(SshAuthenticationMessages.Banner(banner), cancellationToken).ConfigureAwait(false);
+		}
+
+		while (true)
+		{
+			SshMessage message = run.Next ?? await run.Transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+			run.Next = null;
+
+			// Numbers from 60 belong to a running method, and from 80 to the time after authentication.
+			if (message.Number != SshMessageNumbers.USERAUTH_REQUEST)
+			{
+				throw Violation($"Message {message.Number} came before authentication.");
+			}
+
+			try
+			{
+				SshAuthenticatedUser? user = await HandleAsync(run, SshAuthenticationMessages.ParseRequest(message), cancellationToken)
+					.ConfigureAwait(false);
+
+				if (user is not null)
+				{
+					return user;
+				}
+			}
+			finally
+			{
+				Zero(message.Body);
+			}
+		}
+	}
+
+	/// <summary>Answers one request and returns the user when it completed the authentication.</summary>
+	private async Task<SshAuthenticatedUser?> HandleAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
+	{
+		run.Name(request);
+
+		// Such a request is refused without a lookup.
+		if (request.UserName is null || request.ServiceName != CONNECTION_SERVICE)
+		{
+			await RejectAsync(run, request, [.. settings.Methods.Where(method => Protects(run, method)).Select(static method => method.Name)], cancellationToken)
+				.ConfigureAwait(false);
+
+			return null;
+		}
+
+		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, request.UserName, cancellationToken)
+			.ConfigureAwait(false);
+
+		// A plain request for the list of methods is no attempt.
+		if (request.MethodName != NONE || requirement.AllowsNone)
+		{
+			await GuardAsync(run, request, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (request.MethodName == NONE && requirement.AllowsNone)
+		{
+			return await CompleteAsync(run, request, requirement, request.UserName, cancellationToken).ConfigureAwait(false);
+		}
+
+		List<string> offered = Offered(run, requirement);
+		ISshServerAuthenticationMethod? method = offered.Contains(request.MethodName)
+			? settings.Methods.First(candidate => candidate.Name == request.MethodName)
+			: null;
+
+		if (method is null)
+		{
+			await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);
+
+			return null;
+		}
+
+		SshServerAuthenticationResult? result = await RunMethodAsync(run, method, request, cancellationToken).ConfigureAwait(false);
+
+		if (result is null)
+		{
+			// The client went on to another request: this one gets no answer. It counts all the same, so that a method
+			// that tells something between its messages cannot be asked without end.
+			Count(run);
+
+			return null;
+		}
+
+		switch (result.Decision)
+		{
+			case SshServerAuthenticationDecision.Answered:
+				await RecordAsync(run, request, SshServerAuthenticationDecision.Answered, cancellationToken).ConfigureAwait(false);
+
+				// An answered request costs no attempt, so these have a limit of their own.
+				if (++run.Answered >= settings.Limits.MaximumPublicKeyQueries)
+				{
+					throw new SshDisconnectedException("The client asked too often.") { DisconnectReason = SshDisconnectReason.NoMoreAuthMethodsAvailable };
+				}
+
+				return null;
+
+			case SshServerAuthenticationDecision.Accepted:
+				return await PassAsync(run, request, requirement, result, offered, cancellationToken).ConfigureAwait(false);
+
+			default:
+				await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);
+
+				return null;
+		}
+	}
+
+	private static bool Protects(Run run, ISshServerAuthenticationMethod method) =>
+		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection;
+
+	/// <summary>Gets the methods that can go on: the next one of each sequence that the server has and may run here.</summary>
+	private List<string> Offered(Run run, SshAuthenticationRequirement requirement)
+	{
+		List<string> offered = [];
+
+		foreach (IReadOnlyList<string> sequence in requirement.Sequences)
+		{
+			int passed = Passed(sequence, run.History);
+
+			if (passed < sequence.Count && !offered.Contains(sequence[passed])
+				&& settings.Methods.Any(method => method.Name == sequence[passed] && Protects(run, method)))
+			{
+				offered.Add(sequence[passed]);
+			}
+		}
+
+		return offered;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The policy is a plug-in, and no answer means no.")]
+	private async Task<SshAuthenticationRequirement> RequirementAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		if (settings.Policy is not ISshAuthenticationPolicy policy)
+		{
+			return new SshAuthenticationRequirement { Sequences = [.. settings.Methods.Select(static method => (IReadOnlyList<string>)[method.Name])] };
+		}
+
+		try
+		{
+			return await BoundedAsync(run, token => policy.GetRequirementAsync(userName, run.RemoteEndPoint, token), cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			return new SshAuthenticationRequirement();
+		}
+	}
+
+	/// <summary>Runs a method; <see langword="null"/> when a new request abandoned it.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The method is a plug-in; its failure fails the request.")]
+	private static async Task<SshServerAuthenticationResult?> RunMethodAsync(
+		Run run,
+		ISshServerAuthenticationMethod method,
+		SshAuthenticationRequest request,
+		CancellationToken cancellationToken)
+	{
+		SshServerAuthenticationContext context = new(run.Transport, method.Messages, request, run.RemoteEndPoint);
+		SshServerAuthenticationResult result;
+
+		try
+		{
+			result = await BoundedAsync(run, token => method.AuthenticateAsync(context, token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			result = new SshServerAuthenticationResult();
+		}
+		finally
+		{
+			context.Close();
+		}
+
+		// What the context saw stands, whatever the method made of the exception it got for it.
+		if (context.Violation is SshException violation)
+		{
+			throw violation;
+		}
+
+		run.Next = context.Abandoning;
+
+		return context.Abandoning is null ? result : null;
+	}
+
+	private async Task<SshAuthenticatedUser?> PassAsync(
+		Run run,
+		SshAuthenticationRequest request,
+		SshAuthenticationRequirement requirement,
+		SshServerAuthenticationResult result,
+		List<string> offered,
+		CancellationToken cancellationToken)
+	{
+		// A method that comes twice in a sequence needs two credentials, which only a fingerprint can tell apart.
+		bool again = result.KeyFingerprint is string key ? run.Fingerprints.Contains(key) : run.History.Contains(request.MethodName);
+		string? userName = request.UserName is { Length: > 0 } named ? named : result.UserName;
+
+		if (again || string.IsNullOrEmpty(userName))
+		{
+			await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);
+
+			return null;
+		}
+
+		run.History.Add(request.MethodName);
+		run.Options.AddRange(result.KeyOptions);
+
+		if (result.KeyFingerprint is string fingerprint)
+		{
+			run.Fingerprints.Add(fingerprint);
+		}
+
+		if (requirement.Sequences.Any(sequence => sequence.Count > 0 && Passed(sequence, run.History) == sequence.Count))
+		{
+			return await CompleteAsync(run, request, requirement, userName, cancellationToken).ConfigureAwait(false);
+		}
+
+		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
+		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(Offered(run, requirement), partialSuccess: true), cancellationToken)
+			.ConfigureAwait(false);
+
+		return null;
+	}
+
+	/// <summary>Sends the success, unless the login is not authorized.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The authorization is a plug-in, and no answer means no.")]
+	private async Task<SshAuthenticatedUser?> CompleteAsync(
+		Run run,
+		SshAuthenticationRequest request,
+		SshAuthenticationRequirement requirement,
+		string userName,
+		CancellationToken cancellationToken)
+	{
+		SshAuthenticatedUser user = new()
+		{
+			UserName = userName,
+			Methods = [.. run.History],
+			KeyFingerprints = [.. run.Fingerprints],
+			KeyOptions = [.. run.Options],
+			RemoteEndPoint = run.RemoteEndPoint,
+		};
+		bool authorized = true;
+
+		if (settings.AuthorizeLogin is { } authorize)
+		{
+			try
+			{
+				authorized = await BoundedAsync(run, token => authorize(user, token), cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+			{
+				authorized = false;
+			}
+		}
+
+		if (!authorized)
+		{
+			// The answer is that of any failed request, so that it does not say the credential was right.
+			run.Reset();
+			await RejectAsync(run, request, Offered(run, requirement), cancellationToken).ConfigureAwait(false);
+
+			return null;
+		}
+
+		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
+		await run.Transport.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
+
+		return user;
+	}
+
+	private async Task RejectAsync(Run run, SshAuthenticationRequest request, IReadOnlyList<string> offered, CancellationToken cancellationToken)
+	{
+		await RecordAsync(run, request, SshServerAuthenticationDecision.Rejected, cancellationToken).ConfigureAwait(false);
+		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
+
+		Count(run);
+	}
+
+	private void Count(Run run)
+	{
+		if (++run.Failures >= settings.Limits.MaximumAuthenticationAttempts)
+		{
+			throw new SshDisconnectedException("The client failed too often.") { DisconnectReason = SshDisconnectReason.NoMoreAuthMethodsAvailable };
+		}
+	}
+
+	/// <summary>Asks the guard before an attempt, and holds the attempt back as long as it says.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in, and no answer means no.")]
+	private async Task GuardAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
+	{
+		if (settings.Guard is not ISshAttemptGuard guard)
+		{
+			return;
+		}
+
+		SshAttemptVerdict verdict;
+
+		try
+		{
+			verdict = await BoundedAsync(run, token => guard.CheckAsync(run.Attempt(request), token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			verdict = default;
+		}
+
+		if (!verdict.Allowed)
+		{
+			throw new SshDisconnectedException("No further attempt is taken.") { DisconnectReason = SshDisconnectReason.HostNotAllowedToConnect };
+		}
+
+		if (verdict.Delay > TimeSpan.Zero)
+		{
+			await Task.Delay(verdict.Delay, settings.TimeProvider, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in; the answer to the request does not depend on it.")]
+	private async Task RecordAsync(
+		Run run,
+		SshAuthenticationRequest request,
+		SshServerAuthenticationDecision outcome,
+		CancellationToken cancellationToken)
+	{
+		// A request for the list of methods tries no credential.
+		if (settings.Guard is not ISshAttemptGuard guard || request.MethodName == NONE)
+		{
+			return;
+		}
+
+		try
+		{
+			await BoundedAsync(run, token => guard.RecordAsync(run.Attempt(request), outcome, token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			// The attempt is not counted; what the client is told does not change.
+		}
+	}
+
+	/// <summary>What one connection has come to.</summary>
+	private sealed class Run(SshTransport transport, EndPoint? remoteEndPoint)
+	{
+		private string? _userName;
+		private string? _serviceName;
+
+		public SshTransport Transport => transport;
+
+		public EndPoint? RemoteEndPoint => remoteEndPoint;
+
+		/// <summary>Gets or sets a request that was read while the one before it ran.</summary>
+		public SshMessage? Next { get; set; }
+
+		public SshAuthenticationRequirement? Requirement { get; set; }
+
+		public List<string> History { get; } = [];
+
+		public HashSet<string> Fingerprints { get; } = new(StringComparer.Ordinal);
+
+		public List<SshAuthorizedKeyOption> Options { get; } = [];
+
+		public int Failures { get; set; }
+
+		public int Answered { get; set; }
+
+		/// <summary>Drops what was passed when the user or the service is another one than before.</summary>
+		public void Name(SshAuthenticationRequest request)
+		{
+			if (request.UserName != _userName || request.ServiceName != _serviceName)
+			{
+				_userName = request.UserName;
+				_serviceName = request.ServiceName;
+				Reset();
+			}
+		}
+
+		public void Reset()
+		{
+			Requirement = null;
+			History.Clear();
+			Fingerprints.Clear();
+			Options.Clear();
+		}
+
+		public SshAuthenticationAttempt Attempt(SshAuthenticationRequest request) => new()
+		{
+			RemoteEndPoint = remoteEndPoint,
+			UserName = request.UserName,
+			Method = request.MethodName,
+			IsQuery = request.MethodName == "publickey" && !request.MethodFields.IsEmpty && request.MethodFields.Span[0] == 0,
+		};
+	}
+}
+
+/// <summary>What the authentication of a server connection is run with.</summary>
+/// <remarks>Specification: RFC 4252 sections 4 and 5.</remarks>
+internal sealed class SshServerAuthenticationSettings
+{
+	/// <summary>Gets the methods, in the order they are listed to a client.</summary>
+	/// <value>Only those the server can run: a method without its verifier is left out.</value>
+	public required IReadOnlyList<ISshServerAuthenticationMethod> Methods { get; init; }
+
+	/// <summary>Gets what says which methods a user has to pass.</summary>
+	/// <value>Without one, any one method is enough.</value>
+	public ISshAuthenticationPolicy? Policy { get; init; }
+
+	/// <summary>Gets what counts attempts across connections.</summary>
+	/// <value><see langword="null"/> for no guard.</value>
+	public ISshAttemptGuard? Guard { get; init; }
+
+	/// <summary>Gets what decides about a login after its credentials passed.</summary>
+	/// <value><see langword="null"/> allows every login.</value>
+	public Func<SshAuthenticatedUser, CancellationToken, ValueTask<bool>>? AuthorizeLogin { get; init; }
+
+	/// <summary>Gets the limits on attempts, queries and time.</summary>
+	/// <value>The defaults unless set.</value>
+	public SshLimits Limits { get; init; } = new();
+
+	/// <summary>Gets the server options, of which the banner is used.</summary>
+	/// <value>The defaults unless set.</value>
+	public SshServerOptions Options { get; init; } = new();
+
+	/// <summary>Gets the clock of the authentication timeout and of delays.</summary>
+	/// <value><see cref="TimeProvider.System"/> unless set.</value>
+	public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
+}
