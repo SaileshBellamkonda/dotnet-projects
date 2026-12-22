@@ -46,8 +46,8 @@ public sealed class JsonPatch
 	/// <param name="options">The limits, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The patch.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="json"/> is <see langword="null"/>.</exception>
-	/// <exception cref="JsonException">Thrown when <paramref name="json"/> is not valid JSON or is nested too deeply.</exception>
-	/// <exception cref="JsonPatchException">Thrown when the JSON is not a valid patch or exceeds a limit.</exception>
+	/// <exception cref="JsonException">Thrown when <paramref name="json"/> is not valid JSON.</exception>
+	/// <exception cref="JsonPatchException">Thrown when the JSON is not a valid patch or exceeds a limit, such as being nested too deeply.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when a limit of <paramref name="options"/> is below one.</exception>
 	public static JsonPatch Parse([StringSyntax(StringSyntaxAttribute.Json)] string json, JsonPatchOptions? options = null)
 	{
@@ -56,7 +56,39 @@ public sealed class JsonPatch
 
 		// The array and the operation object are two levels around a value.
 		int depth = (int)Math.Min(limits.MaxDocumentDepth + 2L, int.MaxValue);
-		return Parse(JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { MaxDepth = depth }), limits);
+		JsonNode? document;
+		try
+		{
+			document = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { MaxDepth = depth });
+		}
+		catch (JsonException exception) when (IsNestedDeeperThan(json, depth))
+		{
+			throw new JsonPatchException("The patch is nested too deeply.", exception);
+		}
+
+		return Parse(document, limits);
+	}
+
+	// The parser reports too much nesting as it reports bad syntax. This reads on without a depth limit, without recursion.
+	private static bool IsNestedDeeperThan(string json, int depth)
+	{
+		Utf8JsonReader reader = new(Encoding.UTF8.GetBytes(json), new JsonReaderOptions { MaxDepth = int.MaxValue });
+		try
+		{
+			while (reader.Read())
+			{
+				if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray && reader.CurrentDepth >= depth)
+				{
+					return true;
+				}
+			}
+		}
+		catch (JsonException)
+		{
+			// The text is not JSON before it gets that deep.
+		}
+
+		return false;
 	}
 
 	/// <summary>
@@ -108,7 +140,7 @@ public sealed class JsonPatch
 		}
 		catch (JsonException exception)
 		{
-			error = new("The text is not valid JSON or is nested too deeply.", exception);
+			error = new("The text is not valid JSON.", exception);
 		}
 
 		result = null;

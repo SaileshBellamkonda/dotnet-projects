@@ -219,12 +219,20 @@ public sealed class PatchParseTests
 		Assert.Equal(0, thrown.OperationIndex);
 	}
 
-	[Fact]
-	public void Parse_WithTextNestedTooDeeply_ShouldThrowAJsonException()
+	// A limit fails as a patch does, whether the input is a node or text. The second input is cut off behind the point where
+	// it is already too deep.
+	[Theory]
+	[InlineData(65, true)]
+	[InlineData(100_000, true)]
+	[InlineData(100_000, false)]
+	public void Parse_WithTextNestedTooDeeply_ShouldFailAsAPatch(int levels, bool closed)
 	{
-		string value = new string('[', 65) + new string(']', 65);
+		string value = new string('[', levels) + (closed ? new string(']', levels) + "}]" : string.Empty);
+		string patch = """[{"op":"add","path":"/a","value":""" + value;
 
-		Assert.ThrowsAny<JsonException>(() => JsonPatch.Parse($$"""[{"op":"add","path":"/a","value":{{value}}}]"""));
+		Assert.Equal(-1, Assert.Throws<JsonPatchException>(() => JsonPatch.Parse(patch)).OperationIndex);
+		Assert.False(JsonPatch.TryParse(patch, out _, out JsonPatchException? error));
+		Assert.Equal(-1, error.OperationIndex);
 	}
 
 	// Section 4 gives the value as data: the patch keeps its own copy, and hands out copies.
