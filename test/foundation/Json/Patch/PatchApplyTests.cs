@@ -135,6 +135,20 @@ public sealed class PatchApplyTests
 		Assert.True(JsonPatch.Parse("""[{"op":"test","path":"/i","value":1.0},{"op":"test","path":"/d","value":15e-1}]""").TryApply(document, out _, out _));
 	}
 
+	// RFC 6902 section 4.6: numbers are equal when their values are, however many digits they have.
+	[Theory]
+	[InlineData("12345678901234567890", "12345678901234567891", false)]
+	[InlineData("12345678901234567890", "12345678901234567890", true)]
+	[InlineData("0.1", "0.10000000000000000001", false)]
+	[InlineData("0.10000000000000000001", "0.100000000000000000010", true)]
+	[InlineData("123456789012345678901234567890e-10", "12345678901234567890.1234567890", true)]
+	public void Test_WithLongNumbers_ShouldCompareEveryDigit(string actual, string expected, bool equal)
+	{
+		JsonPatch patch = JsonPatch.Parse($$"""[{"op":"test","path":"/0","value":{{expected}}}]""");
+
+		Assert.Equal(equal, patch.TryApply(JsonNode.Parse($"[{actual}]"), out _, out _));
+	}
+
 	[Fact]
 	public void Test_WithAHugeExponent_ShouldFindItEqualToItself()
 	{
