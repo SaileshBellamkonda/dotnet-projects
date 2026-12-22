@@ -1,0 +1,50 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Protocol.Features;
+
+/// <summary>
+/// The verbs of limits and carriers.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public static class SshTransportBuilderExtensions
+{
+	/// <summary>Changes the limits of the connections.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that changes them.</param>
+	/// <param name="update">The change. Several changes apply in the order of the calls.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshTransportBuilder UpdateLimits(this ISshTransportBuilder scope, string owner, Action<SshLimits> update) => throw new NotImplementedException();
+
+	/// <summary>Selects the connector that opens carriers, for the whole container.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="connector">The connector.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshTransportBuilder UseCarrierConnector(this ISshTransportBuilder scope, string owner, ISshCarrierConnector connector) => throw new NotImplementedException();
+
+	/// <summary>Adds a layer over accepted carriers, on top of the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the layer, such as <c>tls</c>.</param>
+	/// <param name="layer">The layer.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder AddCarrierLayer(this ISshTransportBuilder scope, string owner, string name, ISshCarrierLayer layer) => throw new NotImplementedException();
+
+	/// <summary>Removes a carrier layer.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="name">The key of the layer.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder RemoveCarrierLayer(this ISshTransportBuilder scope, string owner, string name) => throw new NotImplementedException();
+}

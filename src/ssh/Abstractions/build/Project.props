@@ -11,8 +11,10 @@
 		<Using Include="GoldBull.Ssh.Audit" />
 		<Using Include="GoldBull.Ssh.Carriers" />
 		<Using Include="GoldBull.Ssh.Channels" />
+		<Using Include="GoldBull.Ssh.Features" />
 		<Using Include="GoldBull.Ssh.Forwarding" />
 		<Using Include="GoldBull.Ssh.Keys" />
 		<Using Include="GoldBull.Ssh.Models" />
+		<Using Include="GoldBull.Ssh.Registry" />
 	</ItemGroup>
 </Project>

@@ -1,0 +1,25 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Protocol.Features;
+
+/// <summary>
+/// The verbs of session recording.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public static class SshObservabilityBuilderExtensions
+{
+	/// <summary>Selects the session recorder, which turns recording on.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="recorder">The recorder.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, ISshSessionRecorder recorder) => throw new NotImplementedException();
+}

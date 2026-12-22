@@ -13,9 +13,9 @@ nothing is implemented and no project is packable.
 | `Ssh.Server.Abstractions` | server contracts and models | `Ssh.Abstractions` |
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 
-`test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client` and `Ssh.Server`, each with a
-placeholder test so far, and the shared test library `Ssh.TestKit`. The dependency rules are in
-[Architecture](../architecture.md#the-ssh-product).
+`test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client` and `Ssh.Server` and the shared
+test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
+abstractions, for the builders. The dependency rules are in [Architecture](../architecture.md#the-ssh-product).
 
 ## Scope
 
@@ -50,7 +50,7 @@ from `BouncyCastle.Cryptography`. The full table of algorithms and their status 
 
 ## Extension model
 
-This is future work; no builder or verb exists yet.
+The builders, verbs and registry are declared and not implemented yet: their members throw `NotImplementedException`.
 
 The intent is to extend the libraries the way NetTiller is extended. A package adds a feature with a verb, an extension
 method on the client or server builder or on one of its scopes (algorithms, authentication, governance, observability,
