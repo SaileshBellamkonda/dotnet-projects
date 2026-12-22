@@ -10,8 +10,9 @@ namespace GoldBull.Ssh.Audit;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The link of the newest event is the head of the chain; a head that was copied elsewhere shows that events after an
-/// older state were removed. An instance is immutable and holds no secret.
+/// The link of the newest event, with the <see cref="SshAuditEvent.Sequence"/> of that event, is the head of the
+/// chain; a head that was copied elsewhere shows that events after an older state were removed. An instance is
+/// immutable and holds no secret.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -19,15 +20,11 @@ namespace GoldBull.Ssh.Audit;
 /// </remarks>
 public sealed class SshAuditChainLink
 {
-	/// <summary>Gets the sequence number.</summary>
-	/// <value>Rises by 1 from one event of the chain to the next.</value>
-	public required long Sequence { get; init; }
-
 	/// <summary>Gets the digest of the event before this one.</summary>
 	/// <value>Empty for the first event of a chain.</value>
 	public required ReadOnlyMemory<byte> PreviousDigest { get; init; }
 
 	/// <summary>Gets the digest of this event.</summary>
-	/// <value>Taken over the event, its sequence number and <see cref="PreviousDigest"/>.</value>
+	/// <value>Taken over the event, its sequence number included, and <see cref="PreviousDigest"/>.</value>
 	public required ReadOnlyMemory<byte> Digest { get; init; }
 }

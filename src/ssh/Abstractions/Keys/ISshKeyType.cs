@@ -48,12 +48,18 @@ public interface ISshKeyType
 	ReadOnlyMemory<byte> GetFingerprintInput(SshPublicKey publicKey);
 
 	/// <summary>Reads a private key from a PKCS#8 PrivateKeyInfo, DER encoded and already decrypted.</summary>
-	/// <param name="privateKeyInfo">The structure. It is secret and is not used after the call returns.</param>
+	/// <param name="privateKeyInfo">
+	/// The structure. It is secret and is not used after the call returns. The library decrypts an encrypted key file
+	/// with the passphrase of the <see cref="ISshSecretProvider"/> before it calls this.
+	/// </param>
 	/// <returns>
-	/// The key, which the caller owns and disposes, or <see langword="null"/> when the structure holds a key of
-	/// another type.
+	/// The key, which the caller owns and disposes, or <see langword="null"/> when the structure is sound and holds a key
+	/// of another algorithm, so that the next key type is asked. That is not a failure.
 	/// </returns>
-	/// <exception cref="SshKeyException">Thrown when the key is of this type and cannot be used.</exception>
+	/// <exception cref="SshKeyException">
+	/// Thrown for every failure: <see cref="SshKeyFailure.Malformed"/> when the input is damaged and
+	/// <see cref="SshKeyFailure.Unsupported"/> when it holds a key of this type that cannot be used.
+	/// </exception>
 	/// <remarks>
 	/// Specification: RFC 7468 sections 10 and 11.
 	/// </remarks>
@@ -66,7 +72,10 @@ public interface ISshKeyType
 	/// </param>
 	/// <param name="bytesRead">Receives the number of bytes the fields of the key take.</param>
 	/// <returns>The key, which the caller owns and disposes.</returns>
-	/// <exception cref="SshKeyException">Thrown when the fields are malformed or the key cannot be used.</exception>
+	/// <exception cref="SshKeyException">
+	/// Thrown for every failure: <see cref="SshKeyFailure.Malformed"/> when the input is damaged and
+	/// <see cref="SshKeyFailure.Unsupported"/> when it holds a key of this type that cannot be used.
+	/// </exception>
 	/// <remarks>
 	/// Specification: RFC 9987 section 5.2.
 	/// </remarks>

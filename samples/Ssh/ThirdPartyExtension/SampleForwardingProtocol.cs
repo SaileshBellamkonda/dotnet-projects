@@ -13,6 +13,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// A forwarding protocol under private names, whose fields are laid out like those of TCP forwarding
 /// (RFC 4254 section 7) with the data types of RFC 4251 section 5.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 4254 section 7; RFC 4251 section 5.
+/// </para>
+/// </remarks>
 internal sealed class SampleForwardingProtocol : ISshForwardingProtocol
 {
 	/// <inheritdoc/>

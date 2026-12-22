@@ -333,3 +333,25 @@ Clause text is [the extension model](../README.md#extension-model); "GoldBull de
 - Input: A consumer key exchange is added with a factory and run.
 - Expected: The factory is given the host's source, a host without one gets the default, and the context of a run gives that
   same source. The run part is checked with the key exchange cases.
+
+## TC-FEAT-048 Select the key stores
+
+- Clause: GoldBull design
+- Preconditions: A server or client builder with the built-in features.
+- Input: Select a known host store twice and an authorized key store made by a factory.
+- Expected: The later known host store and the made key store are in force, the replacement is an information finding and the
+  feature log records them.
+
+## TC-FEAT-049 Add and remove extensions
+
+- Clause: GoldBull design
+- Preconditions: Consumer extensions under `name@domain`.
+- Input: Add two and remove one; separately, a second package adds a name the first holds.
+- Expected: Only the kept one is registered; the second package's name is a problem and the host does not start.
+
+## TC-FEAT-050 Select a secret provider
+
+- Clause: GoldBull design
+- Preconditions: Two named builders.
+- Input: Select a secret provider on one of them.
+- Expected: That one has it and the other has none; the feature log records it.

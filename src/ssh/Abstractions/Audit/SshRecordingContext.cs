@@ -29,7 +29,7 @@ public sealed class SshRecordingContext
 
 	/// <summary>Gets the address of the peer.</summary>
 	/// <value>That of the carrier.</value>
-	public IPEndPoint? RemoteEndPoint { get; init; }
+	public EndPoint? RemoteEndPoint { get; init; }
 
 	/// <summary>Gets the command.</summary>
 	/// <value><see langword="null"/> for a shell.</value>

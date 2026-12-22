@@ -11,6 +11,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// One direction of the sample cipher.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SamplePacketCipher : ISshPacketEncryptor, ISshPacketDecryptor
 {
 	private const int LengthFieldSize = 4;

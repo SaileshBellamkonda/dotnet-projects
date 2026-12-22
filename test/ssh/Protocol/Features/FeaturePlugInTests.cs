@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.Ssh.Protocol.Features;
 
 /// <summary>
-/// Plug-ins that need services of the host, and the verbs of forwarding and of the handlers.
+/// Plug-ins that need services of the host, and the verbs of forwarding, handlers, key stores, secrets and extensions.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [Trait("Category", "Pending")]
@@ -202,5 +202,75 @@ public sealed class FeaturePlugInTests
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		Assert.NotNull(provider.GetService<ISshRandom>());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FEAT-048")]
+	public void Use_TheKeyStores_PutsTheLaterKnownHostStoreInForceAndRecordsIt()
+	{
+		FakeKnownHostStore later = new();
+		FakeAuthorizedKeyStore authorized = new();
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureAuthentication(scope => scope
+			.UseKnownHostStore(TestHost.OWNER, new FakeKnownHostStore())
+			.UseKnownHostStore(TestHost.OWNER, later)
+			.UseAuthorizedKeyStore(TestHost.OWNER, "keys", _ => authorized));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		TestHost.Start(provider);
+
+		Assert.Same(later, Assert.Single(provider.GetServices<ISshKnownHostStore>()));
+		Assert.Same(authorized, Assert.Single(provider.GetServices<ISshAuthorizedKeyStore>()));
+		SshFeatureFinding finding = Assert.Single(TestHost.Catalog(provider).Findings, entry => entry.Seam == SshFeatureSeams.KNOWN_HOST_STORE);
+		Assert.Equal(SshFeatureSeverity.Information, finding.Severity);
+		Assert.True(TestHost.Catalog(provider).Has(SshFeatureSeams.AUTHORIZED_KEY_STORE, "keys"));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FEAT-049")]
+	public void Remove_OneOfTwoExtensions_LeavesTheOther()
+	{
+		FakeExtension kept = new("kept@example.com");
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureTransport(scope => scope
+			.AddExtension(TestHost.OWNER, kept)
+			.AddExtension(TestHost.OWNER, new FakeExtension("removed@example.com"))
+			.RemoveExtension(TestHost.OWNER, "removed@example.com"));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		TestHost.Start(provider);
+
+		Assert.Contains(kept, provider.GetServices<ISshExtension>());
+		Assert.DoesNotContain(provider.GetServices<ISshExtension>(), extension => extension.Name == "removed@example.com");
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FEAT-049")]
+	public void Add_AnExtensionNameAnotherPackageHolds_StopsTheHost()
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureTransport(scope => scope
+			.AddExtension(TestHost.OWNER, new FakeExtension("one@example.com"))
+			.AddExtension(TestHost.OTHER_OWNER, new FakeExtension("one@example.com")));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Throws<OptionsValidationException>(() => TestHost.Start(provider));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FEAT-050")]
+	public void Use_ASecretProvider_RegistersItAndNoneIsThereWithoutTheVerb()
+	{
+		FakeSecretProvider secrets = new();
+		ServiceCollection services = new();
+		services.AddSsh("with").ConfigureAuthentication(scope => scope.UseSecretProvider(TestHost.OWNER, secrets));
+		services.AddSsh("without");
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		TestHost.Start(provider);
+
+		Assert.Same(secrets, provider.GetKeyedService<ISshSecretProvider>("with"));
+		Assert.Null(provider.GetKeyedService<ISshSecretProvider>("without"));
+		Assert.True(TestHost.Catalog(provider).Has(SshFeatureSeams.SECRET_PROVIDER, TestHost.Catalog(provider).History.Single(record => record.Seam == SshFeatureSeams.SECRET_PROVIDER).Key, "with"));
 	}
 }

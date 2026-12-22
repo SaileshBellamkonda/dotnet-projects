@@ -14,7 +14,7 @@ namespace GoldBull.Ssh.Registry;
 /// <remarks>
 /// <para>
 /// Each client and server has a registry of its own, so what one adds or removes is never seen by another. Nothing is
-/// registered globally.
+/// registered globally. That scope is our design; the specification below is for the lists and their order.
 /// </para>
 /// <para>
 /// Specification: RFC 4253 section 7.1.

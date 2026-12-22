@@ -12,10 +12,10 @@ namespace GoldBull.Ssh.Models;
 /// <param name="Body">The encoded fields that follow the message number.</param>
 /// <remarks>
 /// <para>
-/// <paramref name="Body"/> is borrowed. Code that is given a message may read it until the member that received it
-/// returns, or, for an asynchronous member, until the returned task completes, and copies whatever it keeps longer.
-/// Code that creates a message keeps the buffer unchanged for that same period. A body can hold a password or other
-/// secret, so it is never logged.
+/// <paramref name="Body"/> is borrowed. When a message is passed to a member, its body stays unchanged until the
+/// member returns, or, for an asynchronous member, until the returned task completes, and the member copies whatever it
+/// keeps longer. A message that a member returns stays valid for as long as that member says, such as until the key
+/// exchange run completes. A body can hold a password or other secret, so it is never logged.
 /// </para>
 /// <para>
 /// Equality compares the number and the memory the body refers to, not the bytes in it.

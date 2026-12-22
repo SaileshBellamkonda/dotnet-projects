@@ -8,6 +8,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// A subsystem that sends back what it receives.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SampleEchoSubsystem : ISshSubsystem
 {
 	/// <inheritdoc/>

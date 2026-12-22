@@ -11,6 +11,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// A TCP listener of the sample forwarding protocol.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SampleForwardingListener : ISshForwardingListener
 {
 	private readonly TcpListener _listener;

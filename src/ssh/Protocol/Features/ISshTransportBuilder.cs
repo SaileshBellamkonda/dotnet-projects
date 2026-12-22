@@ -6,7 +6,7 @@
 namespace GoldBull.Ssh.Protocol.Features;
 
 /// <summary>
-/// The scope of the transport: limits and carriers.
+/// The scope of the transport: limits, extensions and carriers.
 /// </summary>
 /// <remarks>
 /// <para>

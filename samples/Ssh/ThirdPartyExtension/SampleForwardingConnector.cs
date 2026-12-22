@@ -10,6 +10,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// Connects to the targets of the sample forwarding protocol over TCP.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SampleForwardingConnector : ISshForwardingConnector
 {
 	/// <inheritdoc/>

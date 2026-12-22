@@ -15,7 +15,9 @@ namespace GoldBull.Ssh.Models;
 /// Bounds that span connections, such as connection rates and lockout, are settings of the server.
 /// </para>
 /// <para>
-/// Instances are not safe for changes from several threads at once.
+/// Unlike the other models it is settable, so that configuration can bind it and verbs can change it. A connection
+/// copies it, so a change to an instance in use reaches new connections only. Instances are not safe for changes from
+/// several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 section 4; RFC 4253 sections 4.2, 6.1, 7 and 9; RFC 4254 sections 5 and 7.

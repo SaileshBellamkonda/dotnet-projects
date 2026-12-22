@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Channels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Codes from 0xFE000000 up are for private use.
+/// RFC 4254 section 5.2 leaves the codes 0xFE000000 to 0xFFFFFFFF for private use.
 /// </para>
 /// <para>
 /// Specification: RFC 4254 section 5.2.

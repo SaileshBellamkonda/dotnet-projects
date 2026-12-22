@@ -17,10 +17,14 @@ namespace GoldBull.Ssh.Channels;
 /// fail with <see cref="SshDisconnectedException"/>.
 /// </para>
 /// <para>
-/// Specification: RFC 4254 sections 4 and 5; RFC 8308 section 2.
+/// Disposing it disconnects with reason BY_APPLICATION when it is still open and releases what it holds. Whoever made
+/// the connection disposes it; a handler that is given one does not.
+/// </para>
+/// <para>
+/// Specification: RFC 4253 sections 7.2, 9 and 11.1; RFC 4254 sections 4 and 5; RFC 8308 section 2.
 /// </para>
 /// </remarks>
-public interface ISshConnection
+public interface ISshConnection : IAsyncDisposable
 {
 	/// <summary>Gets a value that indicates which side this is.</summary>
 	/// <value><see langword="true"/> on the server.</value>
@@ -29,6 +33,13 @@ public interface ISshConnection
 	/// <summary>Gets the name of the authenticated user.</summary>
 	/// <value><see langword="null"/> until user authentication has succeeded.</value>
 	string? UserName { get; }
+
+	/// <summary>Gets the session identifier.</summary>
+	/// <value>
+	/// The exchange hash of the first key exchange. It stays the same while the connection lasts, is not secret and is
+	/// never written to.
+	/// </value>
+	ReadOnlyMemory<byte> SessionId { get; }
 
 	/// <summary>Gets the algorithms in use.</summary>
 	/// <value>Those of the latest key exchange.</value>
@@ -66,4 +77,25 @@ public interface ISshConnection
 	/// completes once the request is accepted for sending, with success and no data.
 	/// </returns>
 	ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>Exchanges new keys. An exchange that is already running serves the call.</summary>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete. Cancelling stops the wait;
+	/// the exchange goes on.
+	/// </param>
+	/// <returns>A <see cref="ValueTask"/> that completes when both directions use the new keys.</returns>
+	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended, a failed exchange included.</exception>
+	ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>Ends the connection. Ending one that has ended does nothing.</summary>
+	/// <param name="reason">The reason code the peer is given.</param>
+	/// <param name="description">
+	/// Text for the peer, or <see langword="null"/> for none. It crosses to the peer as it is, so it holds no secret.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete. Cancelling stops the wait to
+	/// send the message; the connection still ends.
+	/// </param>
+	/// <returns>A <see cref="ValueTask"/> that completes when the connection is closed.</returns>
+	ValueTask DisconnectAsync(SshDisconnectReason reason = SshDisconnectReason.ByApplication, string? description = null, CancellationToken cancellationToken = default);
 }

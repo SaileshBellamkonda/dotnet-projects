@@ -10,6 +10,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// Keeps the last audit events in memory. It queues and returns, so it never holds a session up.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 public sealed class SampleAuditSink : ISshAuditSink
 {
 	private const int Capacity = 1000;

@@ -34,6 +34,13 @@ public sealed class SshAuditEvent
 	/// </value>
 	public required string Type { get; init; }
 
+	/// <summary>Gets the sequence number.</summary>
+	/// <value>
+	/// Rises by 1 from one event a sink receives to the next, over all connections, starting at 1. Whoever hands events
+	/// to the sinks sets it; it is 0 until then.
+	/// </value>
+	public long Sequence { get; init; }
+
 	/// <summary>Gets the time it happened.</summary>
 	/// <value>In UTC.</value>
 	public required DateTimeOffset Time { get; init; }
@@ -55,11 +62,11 @@ public sealed class SshAuditEvent
 
 	/// <summary>Gets the address the peer connected from, or was reached at.</summary>
 	/// <value>That of the carrier.</value>
-	public IPEndPoint? RemoteEndPoint { get; init; }
+	public EndPoint? RemoteEndPoint { get; init; }
 
 	/// <summary>Gets the local address.</summary>
 	/// <value>That of the carrier.</value>
-	public IPEndPoint? LocalEndPoint { get; init; }
+	public EndPoint? LocalEndPoint { get; init; }
 
 	/// <summary>Gets the authentication method.</summary>
 	/// <value>For an authentication event, such as <c>publickey</c>.</value>

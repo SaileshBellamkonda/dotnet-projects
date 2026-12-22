@@ -25,8 +25,9 @@ public interface ISshCarrierConnector
 {
 	/// <summary>Opens a carrier to a server.</summary>
 	/// <param name="target">
-	/// The name or address and the port of the server. A connector that is configured with its own address, such as a
-	/// URL or a proxy, still reaches this server through it.
+	/// The server: a <see cref="DnsEndPoint"/> for a host name and port, an <see cref="IPEndPoint"/> for an address, or
+	/// another kind the connector knows, such as a local socket. A connector that is configured with its own address,
+	/// such as a URL or a proxy, still reaches this server through it.
 	/// </param>
 	/// <param name="cancellationToken">
 	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete. Time limits on the connect
@@ -36,6 +37,8 @@ public interface ISshCarrierConnector
 	/// A <see cref="ValueTask{TResult}"/> that returns the carrier, which the caller owns. When the call fails or is
 	/// cancelled, nothing it opened stays open.
 	/// </returns>
-	/// <exception cref="SshCarrierException">Thrown when a layer fails; it names the layer.</exception>
-	ValueTask<ISshCarrier> ConnectAsync(DnsEndPoint target, CancellationToken cancellationToken = default);
+	/// <exception cref="SshCarrierException">
+	/// Thrown when a layer fails, also because it cannot reach a target of this kind; it names the layer.
+	/// </exception>
+	ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default);
 }

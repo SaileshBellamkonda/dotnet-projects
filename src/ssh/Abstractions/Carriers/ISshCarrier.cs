@@ -34,12 +34,13 @@ public interface ISshCarrier : ISshDuplex
 	/// <summary>Gets the address of the other end.</summary>
 	/// <value>
 	/// As far as the carrier knows it: <see langword="null"/> behind a proxy or a tunnel, which does not learn it.
-	/// Behind a relay whose header a layer trusts, the address the header gives. Audit records and limits per address
-	/// use it.
+	/// Behind a relay whose header a layer trusts, the address the header gives. A network address is an
+	/// <see cref="IPEndPoint"/>, to which limits and lists per address apply; a carrier over something else gives its own
+	/// kind. Audit records hold it.
 	/// </value>
-	IPEndPoint? RemoteEndPoint { get; }
+	EndPoint? RemoteEndPoint { get; }
 
 	/// <summary>Gets the address of this end.</summary>
 	/// <value><see langword="null"/> when the carrier does not know it.</value>
-	IPEndPoint? LocalEndPoint { get; }
+	EndPoint? LocalEndPoint { get; }
 }

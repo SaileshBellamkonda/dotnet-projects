@@ -38,7 +38,7 @@ public sealed class SshHostKeyContext
 
 	/// <summary>Gets the address the connection reaches.</summary>
 	/// <value><see langword="null"/> when the carrier has no address, such as a tunnel.</value>
-	public IPEndPoint? RemoteEndPoint { get; init; }
+	public EndPoint? RemoteEndPoint { get; init; }
 
 	/// <summary>Gets a value that indicates whether this is a later key exchange of a running connection.</summary>
 	/// <value><see langword="true"/> for a re-exchange.</value>

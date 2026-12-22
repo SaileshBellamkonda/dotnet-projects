@@ -10,6 +10,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// A forwarded connection over a TCP socket, which it owns.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SampleForwardedConnection : ISshForwardedConnection
 {
 	private readonly Socket _socket;

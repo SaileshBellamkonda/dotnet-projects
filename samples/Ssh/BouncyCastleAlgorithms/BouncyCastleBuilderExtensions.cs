@@ -8,6 +8,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// The verbs of the sample.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 public static class BouncyCastleBuilderExtensions
 {
 	private const string Owner = "GoldBull.Ssh.BouncyCastleAlgorithms";

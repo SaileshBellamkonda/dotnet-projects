@@ -13,6 +13,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// <c>curve25519-sha256</c>: RFC 8731 section 3, with the messages of RFC 5656 section 4 and X25519 of RFC 7748.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 8731 section 3; RFC 5656 section 4; RFC 7748 section 5.
+/// </para>
+/// </remarks>
 internal sealed class Curve25519Sha256KeyExchange : ISshKeyExchangeAlgorithm
 {
 	private const byte InitMessage = 30;

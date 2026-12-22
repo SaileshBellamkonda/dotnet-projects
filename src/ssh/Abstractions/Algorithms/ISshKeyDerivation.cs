@@ -30,7 +30,8 @@ public interface ISshKeyDerivation
 	/// </param>
 	/// <remarks>
 	/// No input is kept after the call returns, and temporary copies of the secret and of key material are zeroed
-	/// before it returns.
+	/// before it returns. The secret is given to <see cref="ISshHash.CreateIncremental"/> where it is, not joined with the
+	/// other inputs into a buffer.
 	/// </remarks>
 	void DeriveKey(
 		ISshHash hash,

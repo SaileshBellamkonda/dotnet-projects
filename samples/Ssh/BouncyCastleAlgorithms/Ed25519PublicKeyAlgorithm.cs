@@ -9,8 +9,13 @@ using Org.BouncyCastle.Crypto.Signers;
 namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 
 /// <summary>
-/// Verifies <c>ssh-ed25519</c> signatures: RFC 8709 sections 3 to 6, Ed25519 of RFC 8032.
+/// Verifies <c>ssh-ed25519</c> signatures: RFC 8709 sections 3 to 7, Ed25519 of RFC 8032.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 8709 sections 3 to 7.
+/// </para>
+/// </remarks>
 internal sealed class Ed25519PublicKeyAlgorithm : ISshPublicKeyAlgorithm
 {
 	/// <inheritdoc/>

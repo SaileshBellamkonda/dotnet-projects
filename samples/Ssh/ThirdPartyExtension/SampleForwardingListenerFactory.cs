@@ -10,6 +10,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// Listens for the sample forwarding protocol, on <c>localhost</c> or an IP address.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SampleForwardingListenerFactory : ISshForwardingListenerFactory
 {
 	/// <inheritdoc/>

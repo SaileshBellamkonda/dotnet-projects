@@ -8,6 +8,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// The names of what the sample adds. Private names take the form <c>name@domain</c>.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 4251 section 6.
+/// </para>
+/// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
 public static class SampleNames
 {

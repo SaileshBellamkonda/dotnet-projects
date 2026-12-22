@@ -6,11 +6,11 @@
 namespace GoldBull.Ssh.Protocol.Features;
 
 /// <summary>
-/// The verbs of limits and carriers.
+/// The verbs of limits, extensions and carriers.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: none (GoldBull design).
+/// Specification: RFC 8308 section 2.
 /// </para>
 /// </remarks>
 public static class SshTransportBuilderExtensions
@@ -65,4 +65,29 @@ public static class SshTransportBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
 	public static ISshTransportBuilder AddCarrierLayer(this ISshTransportBuilder scope, string owner, string name, Func<IServiceProvider, ISshCarrierLayer> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds an extension to announce and receive.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="extension">The extension; the key is its name.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder AddExtension(this ISshTransportBuilder scope, string owner, ISshExtension extension) => throw new NotImplementedException();
+
+	/// <summary>Adds an extension that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name the extension made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder AddExtension(this ISshTransportBuilder scope, string owner, string name, Func<IServiceProvider, ISshExtension> factory) => throw new NotImplementedException();
+
+	/// <summary>Removes an extension.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="name">The name of the extension.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder RemoveExtension(this ISshTransportBuilder scope, string owner, string name) => throw new NotImplementedException();
 }

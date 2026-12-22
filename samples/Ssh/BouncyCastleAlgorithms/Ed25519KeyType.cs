@@ -5,6 +5,9 @@
 
 using System.Security.Cryptography;
 
+using Org.BouncyCastle.Asn1;
+using Org.BouncyCastle.Asn1.EdEC;
+using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Security;
@@ -14,6 +17,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// The <c>ssh-ed25519</c> key type: its public key blob and its private key forms.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 8709 section 4; RFC 8410 section 7; RFC 9987 section 5.2.
+/// </para>
+/// </remarks>
 internal sealed class Ed25519KeyType : ISshKeyType
 {
 	/// <inheritdoc/>
@@ -35,20 +43,20 @@ internal sealed class Ed25519KeyType : ISshKeyType
 		byte[] copy = privateKeyInfo.ToArray();
 		try
 		{
-			if (PrivateKeyFactory.CreateKey(copy) is not Ed25519PrivateKeyParameters key)
+			PrivateKeyInfo info = PrivateKeyInfo.GetInstance(Asn1Object.FromByteArray(copy));
+			if (!EdECObjectIdentifiers.id_Ed25519.Equals(info.PrivateKeyAlgorithm.Algorithm))
 			{
 				return null;
 			}
 
-			byte[] seed = key.GetEncoded();
+			byte[] seed = ((Ed25519PrivateKeyParameters)PrivateKeyFactory.CreateKey(info)).GetEncoded();
 			Ed25519PrivateKey privateKey = new(seed);
 			CryptographicOperations.ZeroMemory(seed);
 			return privateKey;
 		}
-		catch (Exception exception) when (exception is ArgumentException or IOException or SecurityUtilityException)
+		catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or SecurityUtilityException)
 		{
-			// Not a structure BouncyCastle reads as a key, so it is not one of this type.
-			return null;
+			throw new SshKeyException("The PKCS#8 structure is damaged.", exception) { Failure = SshKeyFailure.Malformed };
 		}
 		finally
 		{

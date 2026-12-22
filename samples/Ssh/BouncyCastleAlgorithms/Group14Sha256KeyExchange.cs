@@ -16,6 +16,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <c>diffie-hellman-group14-sha256</c>: RFC 8268 section 3, with the messages of RFC 4253 section 8 and the 2048-bit
 /// group of RFC 3526.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 8268 section 3; RFC 4253 section 8.
+/// </para>
+/// </remarks>
 internal sealed class Group14Sha256KeyExchange : ISshKeyExchangeAlgorithm
 {
 	private const byte InitMessage = 30;

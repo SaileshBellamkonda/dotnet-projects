@@ -52,6 +52,18 @@ public static class SshFeatureSeams
 	/// <summary>The signer of the client's key, exclusive.</summary>
 	public const string SIGNER = "signer";
 
+	/// <summary>The store of trusted host keys, exclusive.</summary>
+	public const string KNOWN_HOST_STORE = "known-host-store";
+
+	/// <summary>The store of authorized keys, exclusive.</summary>
+	public const string AUTHORIZED_KEY_STORE = "authorized-key-store";
+
+	/// <summary>What gives passphrases and PINs, exclusive.</summary>
+	public const string SECRET_PROVIDER = "secret-provider";
+
+	/// <summary>Protocol extensions, keyed by name.</summary>
+	public const string EXTENSION = "extension";
+
 	/// <summary>Authentication methods, keyed.</summary>
 	public const string AUTHENTICATION_METHOD = "authentication-method";
 

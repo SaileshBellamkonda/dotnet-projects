@@ -14,6 +14,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// An Ed25519 private key that signs for <c>ssh-ed25519</c>.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 8709 section 6; RFC 9987 section 5.2.
+/// </para>
+/// </remarks>
 internal sealed class Ed25519PrivateKey : ISshPrivateKey
 {
 	private readonly byte[] _seed;

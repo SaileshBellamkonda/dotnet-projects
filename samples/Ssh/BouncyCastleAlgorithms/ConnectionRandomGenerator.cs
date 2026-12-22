@@ -10,6 +10,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// Lets BouncyCastle take its random bytes from the source of the connection.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class ConnectionRandomGenerator(ISshRandom random) : IRandomGenerator
 {
 	// The source of the connection is strong on its own and takes no seed.

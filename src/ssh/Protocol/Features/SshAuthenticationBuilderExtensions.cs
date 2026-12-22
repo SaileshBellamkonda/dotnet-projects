@@ -51,4 +51,55 @@ public static class SshAuthenticationBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
 	public static ISshAuthenticationBuilder UseSigner(this ISshAuthenticationBuilder scope, string owner, string name, Func<IServiceProvider, ISshSigner> factory) => throw new NotImplementedException();
+
+	/// <summary>Selects the store of the host keys the client trusts.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="store">The store.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseKnownHostStore(this ISshAuthenticationBuilder scope, string owner, ISshKnownHostStore store) => throw new NotImplementedException();
+
+	/// <summary>Selects the store of the host keys the client trusts, made with services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseKnownHostStore(this ISshAuthenticationBuilder scope, string owner, string name, Func<IServiceProvider, ISshKnownHostStore> factory) => throw new NotImplementedException();
+
+	/// <summary>Selects the store of the keys users may authenticate with.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="store">The store.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseAuthorizedKeyStore(this ISshAuthenticationBuilder scope, string owner, ISshAuthorizedKeyStore store) => throw new NotImplementedException();
+
+	/// <summary>Selects the store of the keys users may authenticate with, made with services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseAuthorizedKeyStore(this ISshAuthenticationBuilder scope, string owner, string name, Func<IServiceProvider, ISshAuthorizedKeyStore> factory) => throw new NotImplementedException();
+
+	/// <summary>Selects what gives passphrases and PINs.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="provider">The provider.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseSecretProvider(this ISshAuthenticationBuilder scope, string owner, ISshSecretProvider provider) => throw new NotImplementedException();
+
+	/// <summary>Selects what gives passphrases and PINs, made with services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseSecretProvider(this ISshAuthenticationBuilder scope, string owner, string name, Func<IServiceProvider, ISshSecretProvider> factory) => throw new NotImplementedException();
 }

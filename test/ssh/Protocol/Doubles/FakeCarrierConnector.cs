@@ -10,5 +10,5 @@ namespace GoldBull.Ssh.Protocol.Doubles;
 /// <summary>A carrier connector as a consumer would supply one; it connects nowhere.</summary>
 internal sealed class FakeCarrierConnector : ISshCarrierConnector
 {
-	public ValueTask<ISshCarrier> ConnectAsync(DnsEndPoint target, CancellationToken cancellationToken = default) => throw new InvalidOperationException("Not used by these tests.");
+	public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default) => throw new InvalidOperationException("Not used by these tests.");
 }

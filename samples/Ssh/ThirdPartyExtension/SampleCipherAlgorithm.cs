@@ -9,6 +9,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// A cipher under a private name: AES-256-GCM with the length field in clear and the sequence number mixed into the
 /// nonce. It shows the contract and has not been reviewed; do not use it to protect anything.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SampleCipherAlgorithm : ISshCipherAlgorithm
 {
 	/// <inheritdoc/>

@@ -27,7 +27,8 @@ public interface ISshMacAlgorithm : ISshAlgorithm
 	/// <value>
 	/// <see langword="false"/> as in RFC 4253, where the tag covers the packet before encryption.
 	/// <see langword="true"/> for encrypt then authenticate: the length field is sent in clear, the rest is encrypted,
-	/// and the tag covers both as sent.
+	/// and the tag covers both as sent. No specification the libraries follow defines this second arrangement: it is our
+	/// design, for a MAC a plug-in supplies, and no built-in uses it.
 	/// </value>
 	bool EncryptThenMac { get; }
 

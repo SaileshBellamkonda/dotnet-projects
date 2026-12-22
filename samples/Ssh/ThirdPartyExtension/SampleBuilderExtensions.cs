@@ -8,6 +8,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// <summary>
 /// The verbs of the sample.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 public static class SampleBuilderExtensions
 {
 	/// <summary>Adds everything the sample has, by calling its verbs one by one.</summary>

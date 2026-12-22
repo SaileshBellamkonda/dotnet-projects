@@ -10,6 +10,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// The public key and signature blobs of <c>ssh-ed25519</c>: RFC 8709 sections 4 and 6.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 8709 sections 4 and 6.
+/// </para>
+/// </remarks>
 internal static class Ed25519Blobs
 {
 	/// <summary>The name of the key type and of the signature algorithm.</summary>

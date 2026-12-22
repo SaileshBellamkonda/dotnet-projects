@@ -10,10 +10,11 @@ namespace GoldBull.Ssh.Algorithms;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A MAC that encrypts first then authenticates sends the length in clear whatever the cipher declares.
+/// A cipher that is an authenticated encryption mode declares how its length travels; AES-GCM sends it in clear and
+/// authenticates it as associated data.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 section 6.3; RFC 5647 section 7.2; draft-ietf-sshm-chacha20-poly1305-04 sections 6 and 7.
+/// Specification: RFC 4253 section 6.3; RFC 5647 sections 7.2 and 7.3; draft-ietf-sshm-chacha20-poly1305-04 sections 6 and 7.
 /// </para>
 /// </remarks>
 public enum SshPacketLengthEncoding

@@ -17,6 +17,11 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// same way the libraries do.
 /// </para>
 /// <para>
+/// The <c>owner</c> a verb takes is recorded and tells two packages apart when both add one name; it is not a
+/// permission. A removal takes an item out whoever added it, which is how a host removes a built-in, and the log records
+/// who removed it. What goes is what that item registered, never a service other items use.
+/// </para>
+/// <para>
 /// Builders are for set-up only: they are not thread-safe, and a verb called after the container is built throws.
 /// </para>
 /// <para>

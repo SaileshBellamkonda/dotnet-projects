@@ -44,7 +44,7 @@ public static class SshFeatureOperations
 	/// </returns>
 	public static bool Add(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope) => throw new NotImplementedException();
 
-	/// <summary>Removes an item.</summary>
+	/// <summary>Removes an item, whichever owner added it.</summary>
 	/// <param name="builder">The builder of the verb.</param>
 	/// <param name="owner">The package of the verb.</param>
 	/// <param name="seam">The seam.</param>

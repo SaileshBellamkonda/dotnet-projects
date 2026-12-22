@@ -12,6 +12,11 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// The <c>string</c> data type of RFC 4251 section 5, which also carries an <c>mpint</c>.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 4251 section 5.
+/// </para>
+/// </remarks>
 internal static class SshData
 {
 	/// <summary>Encodes strings one after the other.</summary>
