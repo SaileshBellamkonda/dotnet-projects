@@ -58,7 +58,7 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 	private async Task AuthenticateAsync(SshTransport transport, CancellationToken cancellationToken)
 	{
 		await transport.RequestServiceAsync(AUTHENTICATION_SERVICE, cancellationToken).ConfigureAwait(false);
-		SshClientBanners banners = new(settings);
+		SshClientInbox inbox = new(transport, new SshClientBanners(settings));
 
 		SshClientAuthenticationContext context;
 		IReadOnlyList<string> remaining;
@@ -66,7 +66,8 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		if (Allows(transport, NONE))
 		{
 			// The request for no authentication is how a client learns the methods.
-			context = new SshClientAuthenticationContext(transport, settings, banners, NONE, []);
+			using CancellationTokenSource asking = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			context = new SshClientAuthenticationContext(transport, settings, inbox, NONE, [], asking, cancellationToken);
 			await context.SendRequestAsync(ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
 			SshAuthenticationReply reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 
@@ -90,11 +91,16 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		while (Next(transport, remaining, tried) is ISshClientAuthenticationMethod method)
 		{
 			tried.Add(method);
-			context = new SshClientAuthenticationContext(transport, settings, banners, method.Name, method.Messages);
+			using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			context = new SshClientAuthenticationContext(transport, settings, inbox, method.Name, method.Messages, stop, cancellationToken);
 
 			try
 			{
-				await method.AuthenticateAsync(context, cancellationToken).ConfigureAwait(false);
+				await method.AuthenticateAsync(context, stop.Token).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException) when (context.Violated && !cancellationToken.IsCancellationRequested)
+			{
+				// What the server did is thrown when the run is settled.
 			}
 			catch (SshException exception) when (exception is not SshDisconnectedException && exception.DisconnectReason is null)
 			{

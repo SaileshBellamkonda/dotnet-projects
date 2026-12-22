@@ -98,6 +98,7 @@ public sealed class SshKeyboardInteractiveAuthenticationMethod : ISshClientAuthe
 			}
 
 			SshPromptRequest request = new() { HostName = context.HostName, Port = context.Port, UserName = context.UserName, Round = Shown(asked) };
+			(context as SshClientAuthenticationContext)?.ListenWhileAnswering(INFORMATION_REQUEST);
 			IReadOnlyList<char[]>? answers = await _handler.AnswerAsync(request, cancellationToken).ConfigureAwait(false);
 
 			if (answers is null)

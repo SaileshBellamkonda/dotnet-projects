@@ -25,9 +25,11 @@ namespace GoldBull.Ssh.Client.Authentication;
 internal sealed class SshClientAuthenticationContext(
 	SshTransport transport,
 	SshClientAuthenticationSettings settings,
-	SshClientBanners banners,
+	SshClientInbox inbox,
 	string methodName,
-	IReadOnlyList<SshMessageDeclaration> declared) : ISshClientAuthenticationContext
+	IReadOnlyList<SshMessageDeclaration> declared,
+	CancellationTokenSource stop,
+	CancellationToken run) : ISshClientAuthenticationContext
 {
 	private const string CONNECTION_SERVICE = "ssh-connection";
 
@@ -78,6 +80,9 @@ internal sealed class SshClientAuthenticationContext(
 				&& type.IsValidPublicKey(publicKey.Span));
 	}
 
+	/// <summary>Gets a value indicating whether the server broke the protocol while the method was busy.</summary>
+	public bool Violated => _violation is not null;
+
 	/// <summary>Gets the last success or failure the server answered with.</summary>
 	public SshAuthenticationReply? Outcome { get; private set; }
 
@@ -101,6 +106,7 @@ internal sealed class SshClientAuthenticationContext(
 		_counts.Clear();
 		_open = true;
 		_unanswered = true;
+		inbox.Sending();
 
 		try
 		{
@@ -126,9 +132,14 @@ internal sealed class SshClientAuthenticationContext(
 			throw new InvalidOperationException("No request is open.");
 		}
 
-		return !Take(message.Number, sentByServer: false)
-			? throw new ArgumentException($"The method does not declare message {message.Number} for the client, or not this often.", nameof(message))
-			: transport.SendAsync(message, cancellationToken);
+		if (!Take(message.Number, sentByServer: false))
+		{
+			throw new ArgumentException($"The method does not declare message {message.Number} for the client, or not this often.", nameof(message));
+		}
+
+		inbox.Sending();
+
+		return transport.SendAsync(message, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -174,43 +185,71 @@ internal sealed class SshClientAuthenticationContext(
 
 	private async ValueTask<SshAuthenticationReply> ReadAsync(CancellationToken cancellationToken)
 	{
-		while (true)
+		SshMessage message = await inbox.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+		_unanswered = false;
+
+		if (message.Number == SshMessageNumbers.USERAUTH_SUCCESS)
 		{
-			SshMessage message = await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+			SshAuthenticationMessages.ParseSuccess(message);
 
-			if (message.Number == SshMessageNumbers.USERAUTH_BANNER)
+			return End(new SshAuthenticationReply { Status = SshAuthenticationStatus.Success });
+		}
+
+		if (message.Number == SshMessageNumbers.USERAUTH_FAILURE)
+		{
+			SshAuthenticationFailure failure = SshAuthenticationMessages.ParseFailure(message);
+
+			return End(new SshAuthenticationReply
 			{
-				await banners.TakeAsync(message, cancellationToken).ConfigureAwait(false);
+				Status = failure.PartialSuccess ? SshAuthenticationStatus.PartialSuccess : SshAuthenticationStatus.Failure,
+				RemainingMethods = failure.Methods,
+			});
+		}
 
-				continue;
-			}
-
-			_unanswered = false;
-
-			if (message.Number == SshMessageNumbers.USERAUTH_SUCCESS)
+		if (!Take(message.Number, sentByServer: true))
+		{
+			throw new SshException($"Message {message.Number} does not belong to the request.")
 			{
-				SshAuthenticationMessages.ParseSuccess(message);
+				DisconnectReason = SshDisconnectReason.ProtocolError,
+			};
+		}
 
-				return End(new SshAuthenticationReply { Status = SshAuthenticationStatus.Success });
-			}
+		return new SshAuthenticationReply { Status = SshAuthenticationStatus.MethodMessage, Message = message };
+	}
 
-			if (message.Number == SshMessageNumbers.USERAUTH_FAILURE)
+	/// <summary>
+	/// Listens to the server while the method finds its answer, which a user can take long over. The server waits for the
+	/// answer (RFC 4256 section 3.2), so the same message again is out of place: it ends the method at once.
+	/// </summary>
+	/// <param name="asked">The number of the message that is being answered.</param>
+	public void ListenWhileAnswering(byte asked) => inbox.ReadAhead(read => Interrupt(read, asked), run);
+
+	private void Interrupt(Task<SshMessage> read, byte asked)
+	{
+		SshException? violation = read.IsCompletedSuccessfully
+			? read.Result.Number != asked ? null : new SshException($"Message {asked} came again before it was answered.")
 			{
-				SshAuthenticationFailure failure = SshAuthenticationMessages.ParseFailure(message);
-
-				return End(new SshAuthenticationReply
-				{
-					Status = failure.PartialSuccess ? SshAuthenticationStatus.PartialSuccess : SshAuthenticationStatus.Failure,
-					RemainingMethods = failure.Methods,
-				});
+				DisconnectReason = SshDisconnectReason.ProtocolError,
 			}
+			: read.Exception?.InnerException is SshException { DisconnectReason: not null } and not SshDisconnectedException
+				? (SshException)read.Exception.InnerException
+				: null;
 
-			return Take(message.Number, sentByServer: true)
-				? new SshAuthenticationReply { Status = SshAuthenticationStatus.MethodMessage, Message = message }
-				: throw new SshException($"Message {message.Number} does not belong to the request.")
-				{
-					DisconnectReason = SshDisconnectReason.ProtocolError,
-				};
+		if (violation is null)
+		{
+			return;
+		}
+
+		_violation = violation;
+
+		try
+		{
+			// The method is not run on by the thread that read the message.
+			_ = stop.CancelAsync();
+		}
+		catch (ObjectDisposedException)
+		{
+			// The method is over, and the violation is found when its run is settled.
 		}
 	}
 
