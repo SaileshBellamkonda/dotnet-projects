@@ -93,9 +93,7 @@ from `BouncyCastle.Cryptography`. The full table of algorithms and their status 
 
 ## Extension model
 
-The builders, verbs and registry are declared and not implemented yet: their members throw `NotImplementedException`.
-
-The intent is to extend the libraries the way NetTiller is extended. A package adds a feature with a verb, an extension
+The libraries are extended the way NetTiller is extended. A package adds a feature with a verb, an extension
 method on the client or server builder or on one of its scopes (algorithms, authentication, governance, observability,
 transport, channels and forwarding):
 
@@ -110,6 +108,22 @@ A verb registers public contracts in the container and records itself in a featu
 start. Built-ins and first-party packages use only the public contracts, registries are per instance, and there is no
 plugin type, manifest or assembly scanning, so trimming and native AOT keep working. The contracts carry bytes, so an
 implementation needs no .NET key type.
+
+`AddSsh` gives each client or server name a registry of its own and adds the built-ins with these verbs, strongest
+first:
+
+| Kind | Built in |
+|---|---|
+| Public key algorithms | ECDSA with nistp521, nistp384 and nistp256; `rsa-sha2-512`, `rsa-sha2-256` |
+| Ciphers | `AEAD_AES_256_GCM`, `AEAD_AES_128_GCM`, where the platform has AES-GCM |
+| MACs | `hmac-sha2-512`, `hmac-sha2-256` |
+| Compression | `none` |
+| Key types | the ECDSA and RSA key types |
+
+The key exchange methods and AES-CTR are not built in yet. Legacy and experimental algorithms are never built in.
+
+The start-up check reports every mistake at once, among them a name that two packages add, a name that SSH cannot carry,
+a category whose algorithms were all removed, and a cipher or key exchange method that declares too little.
 
 ## Specification only
 
