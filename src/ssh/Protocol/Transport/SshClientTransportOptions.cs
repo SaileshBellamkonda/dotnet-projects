@@ -28,4 +28,12 @@ public sealed class SshClientTransportOptions : SshTransportOptions
 	/// <summary>Gets or sets what is told about lines the server sends before its identification.</summary>
 	/// <value><see langword="null"/> drops them. The text is escaped for a terminal.</value>
 	public Action<string>? PreIdentificationLineListener { get; set; }
+
+	private protected override void ValidateRole()
+	{
+		if (string.IsNullOrEmpty(HostName) || HostKeyVerifier is null || Port is <= 0 or > ushort.MaxValue)
+		{
+			throw new ArgumentException("A client needs a host name, a port and a host key verifier.");
+		}
+	}
 }

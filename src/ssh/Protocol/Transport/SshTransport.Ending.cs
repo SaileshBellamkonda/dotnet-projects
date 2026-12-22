@@ -1,0 +1,141 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Protocol.Packets;
+
+namespace GoldBull.Ssh.Protocol.Transport;
+
+/// <content>How a connection ends: once, with the first reason.</content>
+public sealed partial class SshTransport
+{
+	private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
+
+	private static SshDisconnectedException Describe(Exception cause)
+	{
+		if (cause is SshDisconnectedException { Disconnect: not null } described)
+		{
+			return described;
+		}
+
+		SshDisconnectReason reason = cause switch
+		{
+			SshException ssh => ssh.DisconnectReason ?? SshDisconnectReason.ProtocolError,
+			IOException or ObjectDisposedException => SshDisconnectReason.ConnectionLost,
+			_ => SshDisconnectReason.ByApplication,
+		};
+
+		return new SshDisconnectedException(cause.Message, cause)
+		{
+			DisconnectReason = reason,
+			Disconnect = new SshDisconnect { Reason = reason, SentByPeer = false },
+		};
+	}
+
+	/// <summary>Ends the connection because of an exception, and tells the peer why where that is possible.</summary>
+	private ValueTask EndAsync(Exception cause)
+	{
+		SshDisconnectedException error = Describe(cause);
+
+		// Nothing of the exception goes to the peer but the reason code.
+		byte[]? payload = error.Disconnect is { SentByPeer: false, Reason: not SshDisconnectReason.ConnectionLost } disconnect
+			? SshTransportMessages.Disconnect(disconnect.Reason)
+			: null;
+
+		return EndAsync(error, payload, CancellationToken.None);
+	}
+
+	/// <summary>Ends the connection; a second call only waits for the first to finish.</summary>
+	/// <param name="error">What the callers get from now on.</param>
+	/// <param name="payload">The SSH_MSG_DISCONNECT to send, or <see langword="null"/> for none.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	private async ValueTask EndAsync(SshDisconnectedException error, byte[]? payload, CancellationToken cancellationToken)
+	{
+		if (Interlocked.CompareExchange(ref _end, error, null) is not null)
+		{
+			await _closed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			return;
+		}
+
+		try
+		{
+			if (payload is not null)
+			{
+				await TrySendLastAsync(payload, cancellationToken).ConfigureAwait(false);
+			}
+		}
+		finally
+		{
+			await _lifetime.CancelAsync().ConfigureAwait(false);
+
+			try
+			{
+				await _carrier.DisposeAsync().ConfigureAwait(false);
+			}
+			catch (IOException)
+			{
+				// The connection is over either way.
+			}
+
+			_received.Writer.TryComplete();
+			Volatile.Read(ref _exchange)?.TrySetResult();
+			_closed.TrySetResult();
+		}
+	}
+
+	/// <summary>Sends the last packet, waiting only so long for a peer that does not read.</summary>
+	private async ValueTask TrySendLastAsync(byte[] payload, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource timeout = new(CloseTimeout, _options.TimeProvider);
+		using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+
+		try
+		{
+			await _sending.WaitAsync(linked.Token).ConfigureAwait(false);
+
+			try
+			{
+				ReadOnlyMemory<byte> data = payload;
+
+				if (_compressor is not null)
+				{
+					System.Buffers.ArrayBufferWriter<byte> compressed = new();
+					_compressor.Compress(payload, compressed);
+					data = compressed.WrittenMemory;
+				}
+
+				await _writer.WriteAsync(data, linked.Token).ConfigureAwait(false);
+			}
+			finally
+			{
+				_sending.Release();
+			}
+		}
+		catch (Exception exception) when (exception is IOException or OperationCanceledException or SshException or ObjectDisposedException)
+		{
+			// The peer may be gone; the connection ends without the message.
+		}
+	}
+
+	private SshDisconnectedException Ended()
+	{
+		SshDisconnectedException end = _end!;
+
+		// A new exception for each caller, so that no two share a stack trace; the cause stays one step down.
+		return new SshDisconnectedException(end.Message, end.InnerException ?? end)
+		{
+			DisconnectReason = end.DisconnectReason,
+			Disconnect = end.Disconnect,
+		};
+	}
+
+	private void ThrowIfEnded()
+	{
+		if (Volatile.Read(ref _end) is not null)
+		{
+			throw Ended();
+		}
+	}
+}

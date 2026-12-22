@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Text;
+
 namespace GoldBull.Ssh.Protocol.Transport;
 
 /// <summary>What the server side of a transport is set up with.</summary>
@@ -24,4 +26,31 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 	/// <summary>Gets or sets lines sent before the identification.</summary>
 	/// <value>None by default. A line cannot start with <c>SSH-</c>.</value>
 	public IReadOnlyList<string> PreIdentificationLines { get; set; } = [];
+
+	private protected override void ValidateRole()
+	{
+		if (HostKeys is null || HostKeys.Count == 0 || Services is null || PreIdentificationLines is null)
+		{
+			throw new ArgumentException("A server needs at least one host key, its services and its lines.");
+		}
+
+		if (!HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _))))
+		{
+			throw new ArgumentException("No host key has an algorithm that the registry holds.");
+		}
+
+		foreach (string line in PreIdentificationLines)
+		{
+			// A client reads a line that starts like this as the identification.
+			if (line is null || line.StartsWith("SSH-", StringComparison.Ordinal) || line.AsSpan().ContainsAny('\r', '\n', '\0'))
+			{
+				throw new ArgumentException("A line before the identification is one line that does not start with \"SSH-\".");
+			}
+
+			if (Encoding.UTF8.GetByteCount(line) + "\r\n".Length > Limits.MaximumIdentificationLineLength)
+			{
+				throw new ArgumentException("A line before the identification is too long.");
+			}
+		}
+	}
 }

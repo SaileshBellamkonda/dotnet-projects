@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Packets;
 
 /// <summary>The identification exchange of RFC 4253 section 4.2, and the start of the packet protocol.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class IdentificationTests
 {
 	[Theory]
@@ -293,8 +292,10 @@ public sealed class IdentificationTests
 	{
 		await using PeerSession session = new();
 		Task<SshTransport> transport = session.StartServer();
-		await session.Peer.SendBytesAsync(Encoding.UTF8.GetBytes(line), session.Token);
-		await session.Peer.SendPacketAsync(new PeerKexInit().ToPayload(), session.Token);
+		byte[] packet = new PeerPacketFrame { Payload = new PeerKexInit().ToPayload() }.ToArray();
+
+		// One write: the connection may close as soon as the line is read, which would fail a second one.
+		await session.Peer.SendBytesAsync((byte[])[.. Encoding.UTF8.GetBytes(line), .. packet], session.Token);
 
 		await Assert.ThrowsAnyAsync<SshException>(() => transport);
 	}

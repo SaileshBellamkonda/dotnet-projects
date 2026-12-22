@@ -86,5 +86,16 @@ public abstract class SshTransportOptions
 
 	/// <summary>Checks the options.</summary>
 	/// <exception cref="ArgumentException">Thrown when a value cannot be used.</exception>
-	public void Validate() => throw new NotImplementedException();
+	public void Validate()
+	{
+		if (Registry is null || Limits is null || TimeProvider is null || Extensions is null)
+		{
+			throw new ArgumentException("The registry, the limits, the clock and the extensions are required.");
+		}
+
+		ValidateRole();
+	}
+
+	/// <summary>Checks what only one side has.</summary>
+	private protected abstract void ValidateRole();
 }

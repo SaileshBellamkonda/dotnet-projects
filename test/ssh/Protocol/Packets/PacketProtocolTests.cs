@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Packets;
 
 /// <summary>The binary packet protocol of RFC 4253 section 6.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PacketProtocolTests
 {
 	private static readonly byte[] _key = [.. Enumerable.Range(1, 32).Select(static value => (byte)value)];
