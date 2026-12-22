@@ -71,6 +71,11 @@ public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 	}
 
 	/// <inheritdoc />
+	/// <remarks>
+	/// The agent form lacks <c>d mod (p-1)</c> and <c>d mod (q-1)</c>, so they are computed with
+	/// <see cref="System.Numerics.BigInteger"/>. Its copies of the private exponent and the primes cannot be erased and stay
+	/// in memory until it is reused.
+	/// </remarks>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed on failure; else the returned key owns it.")]
 	public ISshPrivateKey ImportAgentPrivateKey(ReadOnlySpan<byte> data, out int bytesRead)
 	{

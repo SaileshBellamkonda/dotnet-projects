@@ -22,6 +22,9 @@ public static class SshPrivateKeyFile
 	private const string PLAIN = "PRIVATE KEY";
 	private const string ENCRYPTED = "ENCRYPTED PRIVATE KEY";
 
+	// A lower count would make guessing the passphrase of a written file cheap. Files of others are read as they are.
+	private const int MINIMUM_ITERATIONS = 10_000;
+
 	/// <summary>Reads a key from the text of a file.</summary>
 	/// <param name="text">The whole file.</param>
 	/// <param name="registry">The key types.</param>
@@ -89,7 +92,9 @@ public static class SshPrivateKeyFile
 	/// says. The text of an unencrypted key stays in memory until it is collected.
 	/// </para>
 	/// </remarks>
-	/// <exception cref="ArgumentException">Thrown when there is no passphrase and no request for an unencrypted file.</exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown when there is no passphrase and no request for an unencrypted file, or the iteration count is under 10000.
+	/// </exception>
 	public static string Write(ISshPrivateKey key, SshPrivateKeyWriteOptions options)
 	{
 		char[] text = Armour(key, options);
@@ -104,8 +109,14 @@ public static class SshPrivateKeyFile
 	/// <param name="key">The key.</param>
 	/// <param name="options">The passphrase or the request for an unencrypted file.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <remarks>
+	/// The new file is flushed to disk, its folder is not. After a crash the old file, or none, can be there instead of the
+	/// new one.
+	/// </remarks>
 	/// <returns>A <see cref="ValueTask"/> that completes when the file is written.</returns>
-	/// <exception cref="ArgumentException">Thrown when there is no passphrase and no request for an unencrypted file.</exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown when there is no passphrase and no request for an unencrypted file, or the iteration count is under 10000.
+	/// </exception>
 	public static async ValueTask WriteFileAsync(string path, ISshPrivateKey key, SshPrivateKeyWriteOptions options, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
@@ -133,7 +144,7 @@ public static class SshPrivateKeyFile
 			throw new ArgumentException("A passphrase or the request for an unencrypted file is needed.", nameof(options));
 		}
 
-		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.Iterations, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.Iterations, MINIMUM_ITERATIONS, nameof(options));
 		Memory<byte> information = key.ExportPkcs8PrivateKey();
 
 		try

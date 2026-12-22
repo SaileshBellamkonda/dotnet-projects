@@ -168,7 +168,11 @@ internal static class SshAgentKeyForm
 		return result;
 	}
 
-	// d mod (prime - 1). BigInteger cannot be zeroed, and .NET has no other arithmetic for it.
+	/// <summary>Computes <c>d mod (prime - 1)</c>.</summary>
+	/// <remarks>
+	/// The arithmetic is done with <see cref="System.Numerics.BigInteger"/>. Its copies of the private exponent and the
+	/// primes cannot be erased and stay in memory until it is reused.
+	/// </remarks>
 	private static byte[] Reduced(ReadOnlySpan<byte> exponent, ReadOnlySpan<byte> prime, int length)
 	{
 		BigInteger remainder = new BigInteger(exponent, isUnsigned: true, isBigEndian: true)

@@ -15,6 +15,10 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// processes are seen. A file that cannot be read completely fails the call and is not rewritten.
 /// </para>
 /// <para>
+/// A change replaces the file. The new file is flushed to disk, its folder is not, so a crash just after a change can
+/// lose it, a removal or a revocation included. The file then holds the old content, complete.
+/// </para>
+/// <para>
 /// Specification: RFC 4251 section 4.1.
 /// </para>
 /// </remarks>
@@ -27,17 +31,27 @@ public sealed class SshKnownHostsFile : ISshKnownHostStore
 
 	private readonly SshStoreFile<SshKnownHost> _file;
 
+	private readonly IReadOnlyList<ISshKeyType> _types;
+
 	/// <summary>Initializes a new instance of the <see cref="SshKnownHostsFile"/> class.</summary>
 	/// <param name="path">The path of the file, which is created on the first change.</param>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty.</exception>
-	public SshKnownHostsFile(string path)
+	/// <param name="options">What the file is read with; <see langword="null"/> for the defaults.</param>
+	/// <exception cref="ArgumentException">
+	/// Thrown when <paramref name="path"/> is empty or an option is not usable.
+	/// </exception>
+	public SshKnownHostsFile(string path, SshKeyStoreOptions? options = null)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
-		_file = new SshStoreFile<SshKnownHost>(path, FORMAT, (element, line) => Read(element, path, line));
+		options ??= new SshKeyStoreOptions();
+		ArgumentNullException.ThrowIfNull(options.KeyTypes, nameof(options));
+		_types = [.. options.KeyTypes];
+		_file = new SshStoreFile<SshKnownHost>(path, FORMAT, (element, line) => Read(element, path, line, _types), options);
 	}
 
 	/// <inheritdoc />
-	/// <exception cref="SshKeyException">Thrown when the file does not follow its format.</exception>
+	/// <exception cref="SshKeyException">
+	/// Thrown when the file cannot be read, can be written by others, is too large or does not follow its format.
+	/// </exception>
 	public async ValueTask<IReadOnlyList<SshKnownHost>> FindAsync(string hostName, int port, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(hostName);
@@ -104,7 +118,7 @@ public sealed class SshKnownHostsFile : ISshKnownHostStore
 	private static bool Same(SshKnownHost left, SshKnownHost right) =>
 		left.Port == right.Port && left.Kind == right.Kind && SameName(left.HostName, right.HostName) && left.Key.Blob.Span.SequenceEqual(right.Key.Blob.Span);
 
-	private static SshKnownHost Read(JsonElement element, string path, int line)
+	private static SshKnownHost Read(JsonElement element, string path, int line, IReadOnlyList<ISshKeyType> types)
 	{
 		Dictionary<string, JsonElement> members = SshStoreMembers.Read(element, "kind", "host", "port", "key");
 		SshKnownHostKind kind = SshStoreMembers.Text(members, "kind") switch
@@ -123,13 +137,13 @@ public sealed class SshKnownHostsFile : ISshKnownHostStore
 				HostName = host,
 				Port = port,
 				Kind = kind,
-				Key = SshStoreMembers.Key(members),
+				Key = SshStoreMembers.Key(members, types),
 				Source = $"{path}:{line.ToString(CultureInfo.InvariantCulture)}",
 			}
 			: throw new FormatException("has a host or a port outside its range");
 	}
 
-	private static ReadOnlyMemory<byte> Write(SshKnownHost entry)
+	private ReadOnlyMemory<byte> Write(SshKnownHost entry)
 	{
 		ArgumentNullException.ThrowIfNull(entry);
 		ArgumentException.ThrowIfNullOrEmpty(entry.HostName, nameof(entry));
@@ -147,6 +161,11 @@ public sealed class SshKnownHostsFile : ISshKnownHostStore
 		if (SshKeyEncoding.ReadPublicKey(entry.Key.Blob)?.KeyType != entry.Key.KeyType)
 		{
 			throw new ArgumentException("The key blob does not start with the name of its key type.", nameof(entry));
+		}
+
+		if (!SshStoreMembers.IsValid(entry.Key, _types))
+		{
+			throw new ArgumentException("The key is damaged or not acceptable for its key type.", nameof(entry));
 		}
 
 		return SshStoreFile<SshKnownHost>.Line(writer =>

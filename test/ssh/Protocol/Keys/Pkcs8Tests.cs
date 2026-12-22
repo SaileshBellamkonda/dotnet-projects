@@ -48,7 +48,7 @@ public sealed class Pkcs8Tests
 		});
 		using ISshPrivateKey key = curve == 0 ? new SshRsaPrivateKey(rsa) : new SshEcdsaPrivateKey(ecdsa);
 
-		string text = SshPrivateKeyFile.Write(key, encrypted ? Protected(1000) : new SshPrivateKeyWriteOptions { Unencrypted = true });
+		string text = SshPrivateKeyFile.Write(key, encrypted ? Protected(10_000) : new SshPrivateKeyWriteOptions { Unencrypted = true });
 		using ISshPrivateKey read = SshPrivateKeyFile.Parse(text, KeyFixtures.Registry(), encrypted ? PASSPHRASE : default(ReadOnlySpan<char>));
 
 		Assert.Equal(encrypted ? ENCRYPTED : PLAIN, Label(text));
@@ -89,11 +89,25 @@ public sealed class Pkcs8Tests
 		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		using SshEcdsaPrivateKey key = new(ecdsa);
 
-		string text = SshPrivateKeyFile.Write(key, Protected(1234));
+		string text = SshPrivateKeyFile.Write(key, Protected(12_345));
 		using ISshPrivateKey read = SshPrivateKeyFile.Parse(text, KeyFixtures.Registry(), PASSPHRASE);
 
-		Assert.Equal(1234, Parameters(text).Iterations);
+		Assert.Equal(12_345, Parameters(text).Iterations);
 		Assert.Equal(key.PublicKey.Blob.ToArray(), read.PublicKey.Blob.ToArray());
+	}
+
+	// A count that is too low makes guessing the passphrase cheap, so it is not written.
+	[Theory]
+	[InlineData(1)]
+	[InlineData(9_999)]
+	[Trait("Case", "TC-KEYS-019")]
+	public void IterationCountUnderTheFloor_IsNotWritten(int iterations)
+	{
+		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		using SshEcdsaPrivateKey key = new(ecdsa);
+
+		Assert.Throws<ArgumentOutOfRangeException>(() => SshPrivateKeyFile.Write(key, Protected(iterations)));
+		Assert.Equal(ENCRYPTED, Label(SshPrivateKeyFile.Write(key, Protected(10_000))));
 	}
 
 	[Theory]
@@ -103,7 +117,7 @@ public sealed class Pkcs8Tests
 	[Trait("Case", "TC-KEYS-020")]
 	public void WrongPassphrase_IsItsOwnFailure(string? passphrase)
 	{
-		string text = EncryptedKey(1000);
+		string text = EncryptedKey(10_000);
 
 		SshKeyException exception = Assert.Throws<SshKeyException>(
 			() => SshPrivateKeyFile.Parse(text, KeyFixtures.Registry(), passphrase));
@@ -111,21 +125,23 @@ public sealed class Pkcs8Tests
 		Assert.Equal(SshKeyFailure.Passphrase, exception.Failure);
 		SshKeyException damaged = Assert.Throws<SshKeyException>(
 			() => SshPrivateKeyFile.Parse(text.Insert(text.Length / 2, "!"), KeyFixtures.Registry(), PASSPHRASE));
-		Assert.NotEqual(SshKeyFailure.Passphrase, damaged.Failure);
+		Assert.Equal(SshKeyFailure.Malformed, damaged.Failure);
 	}
 
 	[Theory]
-	[InlineData("half")]
-	[InlineData("last line")]
-	[InlineData("base64")]
-	[InlineData("ciphertext")]
-	[InlineData("no end")]
+	[InlineData("half", SshKeyFailure.Malformed)]
+	[InlineData("last line", SshKeyFailure.Malformed)]
+	[InlineData("base64", SshKeyFailure.Malformed)]
+	[InlineData("ciphertext", SshKeyFailure.Passphrase)]
+	[InlineData("no end", SshKeyFailure.Malformed)]
 	[Trait("Case", "TC-KEYS-021")]
-	public void DamagedFile_IsRejected(string kind)
+	public void DamagedFile_IsRejected(string kind, SshKeyFailure expected)
 	{
-		string valid = EncryptedKey(1000);
+		string valid = EncryptedKey(10_000);
 		byte[] der = Der(valid);
-		der[^1] ^= 1;
+		// A change in the block before the last one flips the same bit of the padding, so the padding is always wrong
+		// (RFC 8018 section 6.2.2). A change in the last block would leave it right once in 256 keys.
+		der[^17] ^= 1;
 		string end = $"-----END {ENCRYPTED}-----";
 		string text = kind switch
 		{
@@ -136,7 +152,9 @@ public sealed class Pkcs8Tests
 			_ => valid.Replace(end, string.Empty, StringComparison.Ordinal),
 		};
 
-		Assert.ThrowsAny<SshKeyException>(() => SshPrivateKeyFile.Parse(text, KeyFixtures.Registry(), PASSPHRASE));
+		SshKeyException exception = Assert.ThrowsAny<SshKeyException>(() => SshPrivateKeyFile.Parse(text, KeyFixtures.Registry(), PASSPHRASE));
+
+		Assert.Equal(expected, exception.Failure);
 	}
 
 	[Theory]
@@ -196,7 +214,7 @@ public sealed class Pkcs8Tests
 
 			foreach (string path in (string[])[created, existing])
 			{
-				await SshPrivateKeyFile.WriteFileAsync(path, key, Protected(1000), TestContext.Current.CancellationToken);
+				await SshPrivateKeyFile.WriteFileAsync(path, key, Protected(10_000), TestContext.Current.CancellationToken);
 
 				AssertOwnerOnly(path);
 			}
@@ -216,7 +234,7 @@ public sealed class Pkcs8Tests
 	[Trait("Case", "TC-KEYS-021")]
 	public void OtherEncryptionScheme_IsUnsupported(string identifier, int lastArc)
 	{
-		byte[] der = Der(EncryptedKey(1000));
+		byte[] der = Der(EncryptedKey(10_000));
 		AsnWriter writer = new(AsnEncodingRules.DER);
 		writer.WriteObjectIdentifier(identifier);
 		byte[] encoded = writer.Encode();

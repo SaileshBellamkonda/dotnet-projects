@@ -213,6 +213,22 @@ public sealed class Rfc4716Tests
 		return [.. pieces.Select((piece, index) => (index == 0 ? "Comment: " : string.Empty) + piece + (index < pieces.Length - 1 ? "\\" : string.Empty))];
 	}
 
+	// The text comes from outside, so it is bounded before it is split and decoded.
+	[Fact]
+	[Trait("Case", "TC-KEYS-023")]
+	public void TextOverTheLimit_IsRefused()
+	{
+		string text = KeyFixtures.File(KeyFixtures.PublicKey().Blob.Span);
+
+		SshKeyException configured = Assert.Throws<SshKeyException>(
+			() => SshPublicKeyFile.Parse(text, KeyFixtures.Registry(), new SshKeyFileOptions { MaximumFileSize = text.Length - 1 }));
+		SshKeyException byDefault = Assert.Throws<SshKeyException>(
+			() => SshPublicKeyFile.Parse(new string('A', (1024 * 1024) + 1), KeyFixtures.Registry()));
+
+		Assert.Equal((SshKeyFailure.LimitExceeded, SshKeyFailure.LimitExceeded), (configured.Failure, byDefault.Failure));
+		Assert.NotNull(SshPublicKeyFile.Parse(text, KeyFixtures.Registry(), new SshKeyFileOptions { MaximumFileSize = text.Length }));
+	}
+
 	private static SshPublicKeyFile Parse(string text) => SshPublicKeyFile.Parse(text, KeyFixtures.Registry());
 
 	private static void AssertRejected(string text) => Assert.ThrowsAny<SshKeyException>(() => Parse(text));

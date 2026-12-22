@@ -16,6 +16,10 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// processes are seen. A file that cannot be read completely fails the call and is not rewritten.
 /// </para>
 /// <para>
+/// A change replaces the file. The new file is flushed to disk, its folder is not, so a crash just after a change can
+/// lose it, a removal or a revocation included. The file then holds the old content, complete.
+/// </para>
+/// <para>
 /// A key with a critical option that is not an attribute of the public key subsystem is not returned, because nothing
 /// is known to enforce it.
 /// </para>
@@ -35,26 +39,43 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 
 	private readonly SshStoreFile<Stored> _file;
 
+	private readonly IReadOnlyList<ISshKeyType> _types;
+
+	private readonly TimeProvider _time;
+
 	/// <summary>Initializes a new instance of the <see cref="SshAuthorizedKeysFile"/> class.</summary>
 	/// <param name="path">The path of the file, which is created on the first change.</param>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty.</exception>
-	public SshAuthorizedKeysFile(string path)
+	/// <param name="options">What the file is read with; <see langword="null"/> for the defaults.</param>
+	/// <exception cref="ArgumentException">
+	/// Thrown when <paramref name="path"/> is empty or an option is not usable.
+	/// </exception>
+	public SshAuthorizedKeysFile(string path, SshKeyStoreOptions? options = null)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
-		_file = new SshStoreFile<Stored>(path, FORMAT, static (element, _) => Read(element));
+		options ??= new SshKeyStoreOptions();
+		ArgumentNullException.ThrowIfNull(options.KeyTypes, nameof(options));
+		ArgumentNullException.ThrowIfNull(options.TimeProvider, nameof(options));
+		_types = [.. options.KeyTypes];
+		_time = options.TimeProvider;
+		_file = new SshStoreFile<Stored>(path, FORMAT, (element, _) => Read(element, _types), options);
 	}
 
 	/// <inheritdoc />
-	/// <exception cref="SshKeyException">Thrown when the file does not follow its format.</exception>
+	/// <exception cref="SshKeyException">
+	/// Thrown when the file cannot be read, can be written by others, is too large or does not follow its format.
+	/// </exception>
 	public async ValueTask<IReadOnlyList<SshAuthorizedKey>> FindAsync(string userName, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(userName);
 		List<(ReadOnlyMemory<byte> Line, Stored Entry)> entries = await _file.ReadAsync(cancellationToken).ConfigureAwait(false);
+		DateTimeOffset now = _time.GetUtcNow();
 
+		// An expired key no longer authenticates; it stays in the file until it is removed.
 		return
 		[
 			.. entries
-				.Where(stored => stored.Entry.User == userName && stored.Entry.Key.Options.All(Enforceable))
+				.Where(stored => stored.Entry.User == userName && stored.Entry.Key.Options.All(Enforceable)
+					&& (stored.Entry.Key.Expires is not DateTimeOffset expires || expires > now))
 				.Select(static stored => stored.Entry.Key),
 		];
 	}
@@ -92,7 +113,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 
 	private static bool Enforceable(SshAuthorizedKeyOption option) => !option.IsCritical || _attributes.Contains(option.Name);
 
-	private static Stored Read(JsonElement element)
+	private static Stored Read(JsonElement element, IReadOnlyList<ISshKeyType> types)
 	{
 		Dictionary<string, JsonElement> members = SshStoreMembers.Read(element, "user", "key", "owner", "expires", "options");
 		string user = SshStoreMembers.Text(members, "user");
@@ -111,7 +132,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 			? throw new FormatException("has an empty user name")
 			: new Stored(user, new SshAuthorizedKey
 			{
-				Key = SshStoreMembers.Key(members),
+				Key = SshStoreMembers.Key(members, types),
 				Owner = members.ContainsKey("owner") ? SshStoreMembers.Text(members, "owner") : null,
 				Expires = expires,
 				Options = members.TryGetValue("options", out JsonElement options) ? [.. options.EnumerateArray().Select(Option)] : [],
@@ -128,7 +149,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 			: new SshAuthorizedKeyOption(name, SshStoreMembers.Text(members, "value"), SshStoreMembers.Required(members, "critical").GetBoolean());
 	}
 
-	private static ReadOnlyMemory<byte> Write(string userName, SshAuthorizedKey key)
+	private ReadOnlyMemory<byte> Write(string userName, SshAuthorizedKey key)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(userName);
 		ArgumentNullException.ThrowIfNull(key);
@@ -136,6 +157,11 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 		if (SshKeyEncoding.ReadPublicKey(key.Key.Blob)?.KeyType != key.Key.KeyType)
 		{
 			throw new ArgumentException("The key blob does not start with the name of its key type.", nameof(key));
+		}
+
+		if (!SshStoreMembers.IsValid(key.Key, _types))
+		{
+			throw new ArgumentException("The key is damaged or not acceptable for its key type.", nameof(key));
 		}
 
 		if (key.Options.Any(static option => string.IsNullOrEmpty(option.Name) || option.Value is null || !Enforceable(option)))

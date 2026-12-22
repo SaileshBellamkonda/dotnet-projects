@@ -41,10 +41,25 @@ internal static class SshStoreMembers
 		Required(members, name).GetString() ?? throw new FormatException($"has no value for '{name}'");
 
 	/// <summary>Gets the public key of the <c>key</c> member.</summary>
-	public static SshPublicKey Key(Dictionary<string, JsonElement> members)
+	public static SshPublicKey Key(Dictionary<string, JsonElement> members, IReadOnlyList<ISshKeyType> types)
 	{
 		byte[] blob = Required(members, "key").GetBytesFromBase64();
+		SshPublicKey key = SshKeyEncoding.ReadPublicKey(blob) ?? throw new FormatException("holds a key blob without a key type");
 
-		return SshKeyEncoding.ReadPublicKey(blob) ?? throw new FormatException("holds a key blob without a key type");
+		return IsValid(key, types) ? key : throw new FormatException($"holds a damaged or unacceptable '{key.KeyType}' key");
+	}
+
+	/// <summary>Judges a key as a public key file does, when its type is known; a key of an unknown type passes.</summary>
+	public static bool IsValid(SshPublicKey key, IReadOnlyList<ISshKeyType> types)
+	{
+		foreach (ISshKeyType type in types)
+		{
+			if (type.Name == key.KeyType)
+			{
+				return type.IsValidPublicKey(key.Blob.Span);
+			}
+		}
+
+		return true;
 	}
 }

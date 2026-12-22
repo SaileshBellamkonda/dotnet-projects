@@ -5,6 +5,7 @@
 
 using System.Numerics;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace GoldBull.Ssh.Protocol.Doubles;
 
@@ -23,6 +24,21 @@ internal static class KeyFixtures
 		}
 
 		folder.Delete();
+	}
+
+	/// <summary>Writes a store file as its owner would: others cannot write it, whatever the umask is.</summary>
+	public static Task WriteStoreAsync(string path, string content, CancellationToken cancellationToken) =>
+		WriteStoreAsync(path, Encoding.UTF8.GetBytes(content), cancellationToken);
+
+	/// <summary>Writes a store file from its bytes.</summary>
+	public static async Task WriteStoreAsync(string path, byte[] content, CancellationToken cancellationToken)
+	{
+		await System.IO.File.WriteAllBytesAsync(path, content, cancellationToken);
+
+		if (!OperatingSystem.IsWindows())
+		{
+			System.IO.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+		}
 	}
 
 	/// <summary>Gets a registry that knows the key types of the library.</summary>

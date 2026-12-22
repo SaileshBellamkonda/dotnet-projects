@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
@@ -14,6 +15,14 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// <remarks>Specification: none (GoldBull design).</remarks>
 internal static class SshOwnerOnlyFile
 {
+	// ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION of Windows, as .NET reports them.
+	private const int SHARING_VIOLATION = unchecked((int)0x80070020);
+	private const int LOCK_VIOLATION = unchecked((int)0x80070021);
+
+	// EWOULDBLOCK, which .NET reports as it is when the lock of a file is taken: 11 on Linux, 35 on macOS and BSD.
+	private const int WOULD_BLOCK_LINUX = 11;
+	private const int WOULD_BLOCK_BSD = 35;
+
 	// How long to wait for a file that another process has open in a way that shuts this one out.
 	private static readonly TimeSpan _patience = TimeSpan.FromSeconds(30);
 
@@ -35,6 +44,10 @@ internal static class SshOwnerOnlyFile
 	}
 
 	/// <summary>Puts new content in the place of a file: a new file in the same folder, renamed over the old one.</summary>
+	/// <remarks>
+	/// The new file is flushed to disk, the folder is not. After a crash the rename can be lost; the file then holds the
+	/// old content, complete.
+	/// </remarks>
 	public static async Task ReplaceAsync(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
 	{
 		string temporary = $"{path}.{System.IO.Path.GetRandomFileName()}.tmp";
@@ -70,6 +83,30 @@ internal static class SshOwnerOnlyFile
 		}
 	}
 
+	/// <summary>Reads a stream to its end, and no further than one byte past a limit.</summary>
+	/// <returns>The content, or <see langword="null"/> when it is larger than the limit.</returns>
+	public static async Task<ArrayBufferWriter<byte>?> ReadBoundedAsync(Stream stream, int maximum, CancellationToken cancellationToken)
+	{
+		ArrayBufferWriter<byte> content = new();
+		int read;
+
+		do
+		{
+			// One byte past the limit is enough to know that the content is over it.
+			int wanted = (int)Math.Min(8192, (long)maximum + 1 - content.WrittenCount);
+			read = await stream.ReadAsync(content.GetMemory(wanted)[..wanted], cancellationToken).ConfigureAwait(false);
+			content.Advance(read);
+
+			if (content.WrittenCount > maximum)
+			{
+				return null;
+			}
+		}
+		while (read > 0);
+
+		return content;
+	}
+
 	/// <summary>Repeats a file operation while another holder of the file is in its way.</summary>
 	public static async Task<T> RetryAsync<T>(Func<T> operation, CancellationToken cancellationToken)
 	{
@@ -93,8 +130,9 @@ internal static class SshOwnerOnlyFile
 	// Windows reports a file that is being replaced as access denied; elsewhere that means a lack of rights.
 	private static bool IsContention(Exception exception) => exception switch
 	{
-		FileNotFoundException or DirectoryNotFoundException or PathTooLongException => false,
-		IOException => true,
+		IOException failure => OperatingSystem.IsWindows()
+			? failure.HResult is SHARING_VIOLATION or LOCK_VIOLATION
+			: failure.HResult == (OperatingSystem.IsLinux() ? WOULD_BLOCK_LINUX : WOULD_BLOCK_BSD),
 		UnauthorizedAccessException => OperatingSystem.IsWindows(),
 		_ => false,
 	};

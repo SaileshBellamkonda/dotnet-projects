@@ -22,17 +22,25 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// <param name="parse">
 /// Reads an entry from its object and line number; it throws <see cref="FormatException"/> for a member that does not fit.
 /// </param>
-internal sealed class SshStoreFile<TEntry>(string path, string format, Func<JsonElement, int, TEntry> parse)
+/// <param name="options">The size limit and whether the modes of the file are checked.</param>
+internal sealed class SshStoreFile<TEntry>(string path, string format, Func<JsonElement, int, TEntry> parse, SshKeyStoreOptions options)
 {
 	private const int MAXIMUM_LINE = 65536;
 	private const int VERSION = 1;
 
 	private readonly string _path = Path.GetFullPath(path);
 
+	private readonly int _maximum = options.MaximumFileSize > 0
+		? options.MaximumFileSize
+		: throw new ArgumentOutOfRangeException(nameof(options), "The maximum file size is positive.");
+
+	private readonly bool _checkPermissions = options.CheckPermissions;
+
 	/// <summary>Reads the file; a file that is not there holds no entries.</summary>
+	/// <exception cref="SshKeyException">Thrown when the file cannot be read completely or is refused.</exception>
 	public async Task<List<(ReadOnlyMemory<byte> Line, TEntry Entry)>> ReadAsync(CancellationToken cancellationToken)
 	{
-		byte[] content;
+		ArrayBufferWriter<byte>? content;
 
 		try
 		{
@@ -42,52 +50,69 @@ internal sealed class SshStoreFile<TEntry>(string path, string format, Func<Json
 
 			await using (stream.ConfigureAwait(false))
 			{
-				using MemoryStream all = new();
-				await stream.CopyToAsync(all, cancellationToken).ConfigureAwait(false);
-				content = all.ToArray();
+				RequireProtected(stream);
+				content = await SshOwnerOnlyFile.ReadBoundedAsync(stream, _maximum, cancellationToken).ConfigureAwait(false);
 			}
 		}
 		catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
 		{
 			return [];
 		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new SshKeyException($"'{_path}' cannot be read.", exception);
+		}
 
-		return Parse(content);
+		return content is null ? throw TooLarge($"'{_path}' is larger than") : Parse(content.WrittenMemory);
 	}
 
 	/// <summary>Applies a change under the lock of the file. Nothing is written when the change says it made none.</summary>
+	/// <exception cref="SshKeyException">Thrown when the file cannot be read or written, or is refused.</exception>
 	public async Task<bool> UpdateAsync(Func<List<(ReadOnlyMemory<byte> Line, TEntry Entry)>, bool> change, CancellationToken cancellationToken)
 	{
-		FileStream gate = await SshOwnerOnlyFile.RetryAsync(
-			() => SshOwnerOnlyFile.Open(_path + ".lock", FileMode.OpenOrCreate, FileShare.None),
-			cancellationToken).ConfigureAwait(false);
-
-		await using (gate.ConfigureAwait(false))
+		try
 		{
-			List<(ReadOnlyMemory<byte> Line, TEntry Entry)> entries = await ReadAsync(cancellationToken).ConfigureAwait(false);
+			FileStream gate = await SshOwnerOnlyFile.RetryAsync(
+				() => SshOwnerOnlyFile.Open(_path + ".lock", FileMode.OpenOrCreate, FileShare.None),
+				cancellationToken).ConfigureAwait(false);
 
-			if (!change(entries))
+			await using (gate.ConfigureAwait(false))
 			{
-				return false;
-			}
+				List<(ReadOnlyMemory<byte> Line, TEntry Entry)> entries = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
-			ArrayBufferWriter<byte> content = new();
-			content.Write(Line(writer =>
-			{
-				writer.WriteString("format", format);
-				writer.WriteNumber("version", VERSION);
-			}).Span);
-			content.Write("\n"u8);
+				if (!change(entries))
+				{
+					return false;
+				}
 
-			foreach ((ReadOnlyMemory<byte> line, TEntry _) in entries)
-			{
-				content.Write(line.Span);
+				ArrayBufferWriter<byte> content = new();
+				content.Write(Line(writer =>
+				{
+					writer.WriteString("format", format);
+					writer.WriteNumber("version", VERSION);
+				}).Span);
 				content.Write("\n"u8);
+
+				foreach ((ReadOnlyMemory<byte> line, TEntry _) in entries)
+				{
+					content.Write(line.Span);
+					content.Write("\n"u8);
+				}
+
+				// A file that grew past the limit would not be read again.
+				if (content.WrittenCount > _maximum)
+				{
+					throw TooLarge($"The change would make '{_path}' larger than");
+				}
+
+				await SshOwnerOnlyFile.ReplaceAsync(_path, content.WrittenMemory, cancellationToken).ConfigureAwait(false);
+
+				return true;
 			}
-
-			await SshOwnerOnlyFile.ReplaceAsync(_path, content.WrittenMemory, cancellationToken).ConfigureAwait(false);
-
-			return true;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new SshKeyException($"'{_path}' cannot be changed.", exception);
 		}
 	}
 
@@ -110,7 +135,7 @@ internal sealed class SshStoreFile<TEntry>(string path, string format, Func<Json
 			: throw new ArgumentException($"The entry needs a line of {buffer.WrittenCount} bytes; a line has at most {MAXIMUM_LINE}.");
 	}
 
-	private List<(ReadOnlyMemory<byte> Line, TEntry Entry)> Parse(byte[] content)
+	private List<(ReadOnlyMemory<byte> Line, TEntry Entry)> Parse(ReadOnlyMemory<byte> content)
 	{
 		List<(ReadOnlyMemory<byte> Line, TEntry Entry)> entries = [];
 		ReadOnlyMemory<byte> rest = content;
@@ -187,6 +212,23 @@ internal sealed class SshStoreFile<TEntry>(string path, string format, Func<Json
 			throw new FormatException("names a version that does not exist");
 		}
 	}
+
+	// Others who can write the file can add a key or take a revocation out. The mode is read from the open file.
+	private void RequireProtected(FileStream stream)
+	{
+		if (_checkPermissions
+			&& !OperatingSystem.IsWindows()
+			&& (File.GetUnixFileMode(stream.SafeFileHandle) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
+		{
+			throw new SshKeyException($"'{_path}' can be written by its group or by others. Take that right away, or turn the check off in the options.")
+			{
+				Failure = SshKeyFailure.UnsafePermissions,
+			};
+		}
+	}
+
+	private SshKeyException TooLarge(string start) =>
+		new($"{start} {_maximum.ToString(CultureInfo.InvariantCulture)} bytes.") { Failure = SshKeyFailure.LimitExceeded };
 
 	private SshKeyException Refused(int number, string reason, SshKeyFailure failure, Exception? inner = null) =>
 		new($"Line {number.ToString(CultureInfo.InvariantCulture)} of '{_path}' {reason}.", inner) { Failure = failure };

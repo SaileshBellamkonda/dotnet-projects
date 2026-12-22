@@ -18,6 +18,6 @@ public sealed class SshPrivateKeyWriteOptions
 	public bool Unencrypted { get; set; }
 
 	/// <summary>Gets or sets the PBKDF2 iteration count.</summary>
-	/// <value>600000 by default.</value>
+	/// <value>600000 by default and at least 10000.</value>
 	public int Iterations { get; set; } = 600_000;
 }

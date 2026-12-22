@@ -37,12 +37,23 @@ public sealed class SshPublicKeyFile
 	/// <summary>Reads a file from its text.</summary>
 	/// <param name="text">The whole file, with CR, LF or CR LF line ends.</param>
 	/// <param name="registry">The key types.</param>
+	/// <param name="options">The bounds; <see langword="null"/> for the defaults.</param>
 	/// <returns>The file.</returns>
-	/// <exception cref="SshKeyException">Thrown when the text is not a public key file of a known key type.</exception>
-	public static SshPublicKeyFile Parse(string text, ISshRegistry registry)
+	/// <exception cref="SshKeyException">
+	/// Thrown when the text is too large or is not a public key file of a known key type.
+	/// </exception>
+	public static SshPublicKeyFile Parse(string text, ISshRegistry registry, SshKeyFileOptions? options = null)
 	{
 		ArgumentNullException.ThrowIfNull(text);
 		ArgumentNullException.ThrowIfNull(registry);
+		int maximum = (options ?? new SshKeyFileOptions()).MaximumFileSize;
+
+		// The count of characters is judged first, so that a huge text is not scanned.
+		if (text.Length > maximum || Encoding.UTF8.GetByteCount(text) > maximum)
+		{
+			throw TooLarge(maximum);
+		}
+
 		string[] lines = text.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 		int last = lines.Length - 1;
 
@@ -95,22 +106,8 @@ public sealed class SshPublicKeyFile
 		ArgumentNullException.ThrowIfNull(stream);
 		ArgumentNullException.ThrowIfNull(registry);
 		int maximum = (options ?? new SshKeyFileOptions()).MaximumFileSize;
-		ArrayBufferWriter<byte> content = new();
-		int read;
-
-		do
-		{
-			// One byte past the limit is enough to know that the content is over it.
-			int wanted = (int)Math.Min(8192, (long)maximum + 1 - content.WrittenCount);
-			read = await stream.ReadAsync(content.GetMemory(wanted)[..wanted], cancellationToken).ConfigureAwait(false);
-			content.Advance(read);
-
-			if (content.WrittenCount > maximum)
-			{
-				throw new SshKeyException($"The file is larger than {maximum} bytes.") { Failure = SshKeyFailure.LimitExceeded };
-			}
-		}
-		while (read > 0);
+		ArrayBufferWriter<byte> content = await SshOwnerOnlyFile.ReadBoundedAsync(stream, maximum, cancellationToken).ConfigureAwait(false)
+			?? throw TooLarge(maximum);
 
 		string text;
 
@@ -123,7 +120,7 @@ public sealed class SshPublicKeyFile
 			throw new SshKeyException("The file is not UTF-8.", exception) { Failure = SshKeyFailure.Malformed };
 		}
 
-		return Parse(text, registry);
+		return Parse(text, registry, options);
 	}
 
 	/// <summary>Writes the file.</summary>
@@ -155,6 +152,9 @@ public sealed class SshPublicKeyFile
 
 		return text.Append(END).AppendLine().ToString();
 	}
+
+	private static SshKeyException TooLarge(int maximum) =>
+		new($"The file is larger than {maximum} bytes.") { Failure = SshKeyFailure.LimitExceeded };
 
 	private static SshKeyException Malformed(string message, Exception? inner = null) =>
 		new(message, inner) { Failure = SshKeyFailure.Malformed };

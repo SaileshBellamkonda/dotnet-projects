@@ -106,7 +106,7 @@ public sealed class KeyBlobTests
 		TestRegistry registry = TestRegistry.Default();
 		registry.KeyTypes.Add(type);
 		string publicFile = new SshPublicKeyFile { Key = key.PublicKey }.Write();
-		string privateFile = SshPrivateKeyFile.Write(key, new SshPrivateKeyWriteOptions { Passphrase = "passphrase".AsMemory(), Iterations = 1000 });
+		string privateFile = SshPrivateKeyFile.Write(key, new SshPrivateKeyWriteOptions { Passphrase = "passphrase".AsMemory(), Iterations = 10_000 });
 
 		Assert.Equal(key.PublicKey.Blob.ToArray(), SshPublicKeyFile.Parse(publicFile, registry).Key.Blob.ToArray());
 		using ISshPrivateKey read = SshPrivateKeyFile.Parse(privateFile, registry, "passphrase");

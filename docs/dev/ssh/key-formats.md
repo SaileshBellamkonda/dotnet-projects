@@ -23,6 +23,18 @@ knows, or when a line is too long, is not a JSON object, lacks a required member
 name or has a value outside its range. The failure names the line number. Nothing is skipped, because a skipped line
 could be a revocation.
 
+## Reading
+
+The built-in stores take `SshKeyStoreOptions`.
+
+- A file over `MaximumFileSize` (16 MiB by default) is refused, and so is a change that would make one.
+- On Unix a file that its group or others can write is refused with `SshKeyFailure.UnsafePermissions`.
+  `CheckPermissions` turns this off, for a mounted file system that cannot express the modes. Only the file is checked,
+  not its owner and not its folder. On Windows nothing is checked.
+- A key of a type in `KeyTypes` (RSA and ECDSA by default) must be valid, as in a public key file; an entry with a
+  damaged key fails the whole file, because a damaged revocation would refuse nothing.
+- A file that cannot be read or written fails with `SshKeyException`, which holds the cause as its inner exception.
+
 ## Known hosts
 
 ```json
@@ -39,7 +51,7 @@ could be a revocation.
 | `port` | yes | 1 to 65535 |
 | `key` | yes | The public key blob of RFC 4253 section 6.6 in base64. The blob itself names the key type |
 
-An entry of a key type that is not registered is kept and returned, so a revocation is never lost.
+An entry of a key type that is not in `KeyTypes` is kept and returned, so a revocation is never lost.
 
 ## Authorized keys
 
@@ -57,8 +69,8 @@ An entry of a key type that is not registered is kept and returned, so a revocat
 | `expires` | no | An RFC 3339 date and time in UTC written with `Z`, after which the key no longer authenticates |
 | `options` | no | The attributes of the public key subsystem (RFC 4819 section 4.1), each with `name`, `value` and `critical` |
 
-A lookup returns the entries of one user only. It returns an expired entry with its `expires`; whoever authenticates
-with it refuses it.
+A lookup returns the entries of one user only. It leaves out an entry whose `expires` has come, as `TimeProvider` of the
+options tells the time. The entry stays in the file until it is removed.
 
 An option is a restriction, so a lookup never returns a key without one of its restrictions. An entry with a critical
 option whose name is not an attribute of RFC 4819 section 4.1 is left out of the lookup: the store cannot tell that it
@@ -70,8 +82,9 @@ needs a store of its own.
 - A store file that does not exist holds no entries. The first change creates it, in a folder that exists.
 - A new file is readable and writable by its owner only, and so is a file that replaces it.
 - A change keeps the text of the lines it does not touch.
-- An entry whose line would pass the line limit is refused.
+- An entry whose line would pass the line limit is refused, and so is one whose key is damaged.
 - A writer takes an exclusive lock on a file next to the store (the store's path with `.lock` appended), writes the
   complete new content to a temporary file in the same folder and renames it over the store. A reader therefore always
-  sees a complete file, and two writers do not lose each other's entries.
+  sees a complete file, and two writers do not lose each other's entries. A writer or reader waits up to 30 seconds for
+  another holder of the file; any other failure is reported at once.
 - A store that cannot be read is never rewritten.

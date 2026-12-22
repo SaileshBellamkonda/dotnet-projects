@@ -44,4 +44,7 @@ public enum SshKeyFailure
 
 	/// <summary>A token was removed while it was in use.</summary>
 	DeviceRemoved,
+
+	/// <summary>A key file can be read or changed by more users than it may be.</summary>
+	UnsafePermissions,
 }

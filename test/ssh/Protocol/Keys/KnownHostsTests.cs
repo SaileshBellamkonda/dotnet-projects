@@ -47,7 +47,7 @@ public sealed class KnownHostsTests : IDisposable
 	public async Task HigherVersion_IsRejectedAndNeverRewritten()
 	{
 		string content = "{\"format\":\"goldbull.known-hosts\",\"version\":2}\n" + Line(Entry(SshKnownHostKind.Revoked)) + "\n";
-		await File.WriteAllTextAsync(Store, content, TestContext.Current.CancellationToken);
+		await KeyFixtures.WriteStoreAsync(Store, content, TestContext.Current.CancellationToken);
 		SshKnownHostsFile store = new(Store);
 
 		await Assert.ThrowsAnyAsync<SshKeyException>(async () => await store.FindAsync(HOST, 22, TestContext.Current.CancellationToken));
@@ -65,7 +65,7 @@ public sealed class KnownHostsTests : IDisposable
 	{
 		string valid = Line(Entry(SshKnownHostKind.Trusted));
 		string bad = tooLong ? valid.Replace(HOST, new string('a', 70_000), StringComparison.Ordinal) : "{\"kind\":\"revoked\",";
-		await File.WriteAllTextAsync(Store, string.Join('\n', HEADER, valid, valid, valid, bad) + "\n", TestContext.Current.CancellationToken);
+		await KeyFixtures.WriteStoreAsync(Store, string.Join('\n', HEADER, valid, valid, valid, bad) + "\n", TestContext.Current.CancellationToken);
 		SshKnownHostsFile store = new(Store);
 
 		SshKeyException exception = await Assert.ThrowsAnyAsync<SshKeyException>(
@@ -79,7 +79,7 @@ public sealed class KnownHostsTests : IDisposable
 	public async Task FileOfAnotherFormat_IsRejectedByBothStores()
 	{
 		string line = $"{HOST} ecdsa-sha2-nistp256 {Convert.ToBase64String(KeyFixtures.PublicKey().Blob.Span)}\n";
-		await File.WriteAllTextAsync(Store, line, TestContext.Current.CancellationToken);
+		await KeyFixtures.WriteStoreAsync(Store, line, TestContext.Current.CancellationToken);
 
 		await Assert.ThrowsAnyAsync<SshKeyException>(
 			async () => await new SshKnownHostsFile(Store).FindAsync(HOST, 22, TestContext.Current.CancellationToken));
@@ -172,7 +172,7 @@ public sealed class KnownHostsTests : IDisposable
 			content[HEADER.Length + 3] = 0xff;
 		}
 
-		await File.WriteAllBytesAsync(Store, content, TestContext.Current.CancellationToken);
+		await KeyFixtures.WriteStoreAsync(Store, content, TestContext.Current.CancellationToken);
 
 		SshKeyException exception = await Assert.ThrowsAnyAsync<SshKeyException>(
 			async () => await new SshKnownHostsFile(Store).FindAsync(HOST, 22, TestContext.Current.CancellationToken));
@@ -190,7 +190,7 @@ public sealed class KnownHostsTests : IDisposable
 	public async Task FileWithoutOurHeader_IsRejectedAndNeverRewritten(string content)
 	{
 		CancellationToken token = TestContext.Current.CancellationToken;
-		await File.WriteAllTextAsync(Store, content, token);
+		await KeyFixtures.WriteStoreAsync(Store, content, token);
 		byte[] before = await File.ReadAllBytesAsync(Store, token);
 		SshKnownHostsFile store = new(Store);
 
@@ -208,7 +208,7 @@ public sealed class KnownHostsTests : IDisposable
 		SshKnownHost entry = Entry(SshKnownHostKind.Trusted);
 		byte[] unregistered = new PeerDataWriter().WriteString("unknown@goldbull.test").WriteString("x").ToArray();
 		string other = $"{{\"kind\":\"revoked\",\"host\":\"SERVER.example\",\"port\":22,\"key\":\"{Convert.ToBase64String(unregistered)}\"}}";
-		await File.WriteAllTextAsync(Store, $"{HEADER}\r\n{Line(entry)}\r\n{other}", token);
+		await KeyFixtures.WriteStoreAsync(Store, $"{HEADER}\r\n{Line(entry)}\r\n{other}", token);
 		SshKnownHostsFile store = new(Store);
 
 		IReadOnlyList<SshKnownHost> read = await store.FindAsync("Server.Example", 22, token);
@@ -287,6 +287,127 @@ public sealed class KnownHostsTests : IDisposable
 
 		Assert.False(File.Exists(Store));
 		Assert.Throws<ArgumentException>(static () => new SshKnownHostsFile(string.Empty));
+	}
+
+	// A store says what is trusted and what is refused, so one that other users can change is not believed.
+	[Theory]
+	[InlineData(UnixFileMode.GroupWrite)]
+	[InlineData(UnixFileMode.OtherWrite)]
+	[Trait("Case", "TC-KEYS-024")]
+	public async Task StoreThatOthersCanWrite_IsRefused_UnlessTheCheckIsOff(UnixFileMode write)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("Windows has no file modes.");
+			return;
+		}
+
+		CancellationToken token = TestContext.Current.CancellationToken;
+		await new SshKnownHostsFile(Store).AddAsync(Entry(SshKnownHostKind.Trusted), token);
+		File.SetUnixFileMode(Store, UnixFileMode.UserRead | UnixFileMode.UserWrite | write);
+		byte[] before = await File.ReadAllBytesAsync(Store, token);
+		SshKnownHostsFile store = new(Store);
+
+		SshKeyException[] refused =
+		[
+			await Assert.ThrowsAnyAsync<SshKeyException>(async () => await store.FindAsync(HOST, 22, token)),
+			await Assert.ThrowsAnyAsync<SshKeyException>(async () => await store.AddAsync(Entry(SshKnownHostKind.Trusted), token)),
+			await Assert.ThrowsAnyAsync<SshKeyException>(async () => await new SshAuthorizedKeysFile(Store).FindAsync("ada", token)),
+		];
+
+		Assert.All(refused, static exception => Assert.Equal(SshKeyFailure.UnsafePermissions, exception.Failure));
+		Assert.Equal(before, await File.ReadAllBytesAsync(Store, token));
+		Assert.Single(await new SshKnownHostsFile(Store, new SshKeyStoreOptions { CheckPermissions = false }).FindAsync(HOST, 22, token));
+	}
+
+	// A file is read whole, so its size is bounded, and a change never makes one that could not be read again.
+	[Fact]
+	[Trait("Case", "TC-KEYS-023")]
+	public async Task StoreOverTheSizeLimit_IsRefused_AndNeverGrowsPastIt()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		await new SshKnownHostsFile(Store).AddAsync(Entry(SshKnownHostKind.Trusted), token);
+		int size = (int)new FileInfo(Store).Length;
+		SshKnownHostsFile atTheLimit = new(Store, new SshKeyStoreOptions { MaximumFileSize = size });
+		SshKnownHostsFile overTheLimit = new(Store, new SshKeyStoreOptions { MaximumFileSize = size - 1 });
+
+		Assert.Single(await atTheLimit.FindAsync(HOST, 22, token));
+		SshKeyException grown = await Assert.ThrowsAnyAsync<SshKeyException>(
+			async () => await atTheLimit.AddAsync(Entry(SshKnownHostKind.Trusted), token));
+		SshKeyException large = await Assert.ThrowsAnyAsync<SshKeyException>(async () => await overTheLimit.FindAsync(HOST, 22, token));
+
+		Assert.Equal((SshKeyFailure.LimitExceeded, SshKeyFailure.LimitExceeded), (grown.Failure, large.Failure));
+		Assert.Equal(size, new FileInfo(Store).Length);
+		Assert.Throws<ArgumentOutOfRangeException>(() => new SshKnownHostsFile(Store, new SshKeyStoreOptions { MaximumFileSize = 0 }));
+	}
+
+	// A damaged key matches no host key, so a damaged revocation would sit in the file and refuse nothing.
+	[Theory]
+	[InlineData("trusted")]
+	[InlineData("revoked")]
+	[Trait("Case", "TC-KEYS-027")]
+	public async Task EntryWithADamagedKey_IsRefusedWhenReadAndWhenWritten(string kind)
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		byte[] blob = KeyFixtures.PublicKey().Blob.ToArray();
+		blob[^1] ^= 1;
+		SshPublicKey damaged = new() { KeyType = "ecdsa-sha2-nistp256", Blob = blob };
+		SshKnownHostsFile store = new(Store);
+
+		await Assert.ThrowsAnyAsync<ArgumentException>(
+			async () => await store.AddAsync(new SshKnownHost { HostName = HOST, Port = 22, Key = damaged, Kind = SshKnownHostKind.Revoked }, token));
+		await Assert.ThrowsAnyAsync<ArgumentException>(
+			async () => await new SshAuthorizedKeysFile(Store).AddAsync("ada", new SshAuthorizedKey { Key = damaged }, token));
+		Assert.False(File.Exists(Store));
+
+		await KeyFixtures.WriteStoreAsync(
+			Store,
+			$"{HEADER}\n{{\"kind\":\"{kind}\",\"host\":\"{HOST}\",\"port\":22,\"key\":\"{Convert.ToBase64String(blob)}\"}}\n",
+			token);
+		SshKeyException exception = await Assert.ThrowsAnyAsync<SshKeyException>(async () => await store.FindAsync(HOST, 22, token));
+
+		Assert.Equal(SshKeyFailure.Malformed, exception.Failure);
+		Assert.Matches(@"\b2\b", exception.Message);
+	}
+
+	// The store contracts promise one exception type for a file that cannot be read or written.
+	[Fact]
+	[Trait("Case", "TC-KEYS-025")]
+	public async Task FileSystemFailure_IsAKeyFailure()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		SshKnownHostsFile folder = new(_folder.FullName);
+		SshKnownHostsFile nowhere = new(Path.Combine(Store + "-absent", "known-hosts"));
+
+		SshKeyException read = await Assert.ThrowsAnyAsync<SshKeyException>(async () => await folder.FindAsync(HOST, 22, token));
+		SshKeyException written = await Assert.ThrowsAnyAsync<SshKeyException>(
+			async () => await nowhere.AddAsync(Entry(SshKnownHostKind.Trusted), token));
+
+		Assert.IsType<UnauthorizedAccessException>(read.InnerException);
+		Assert.IsType<DirectoryNotFoundException>(written.InnerException);
+	}
+
+	// Only another holder of the file is worth waiting for. A link to itself never opens, so it fails at once.
+	[Theory]
+	[InlineData("")]
+	[InlineData(".lock")]
+	[Trait("Case", "TC-KEYS-031")]
+	public async Task FailureThatIsNoSharingConflict_IsNotRetried(string suffix)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("A symbolic link needs a privilege on Windows.");
+			return;
+		}
+
+		CancellationToken token = TestContext.Current.CancellationToken;
+		File.CreateSymbolicLink(Store + suffix, Store + suffix);
+		SshKnownHostsFile store = new(Store);
+
+		SshKeyException exception = await Assert.ThrowsAnyAsync<SshKeyException>(
+			async () => await store.AddAsync(Entry(SshKnownHostKind.Trusted), token).AsTask().WaitAsync(TimeSpan.FromSeconds(10), token));
+
+		Assert.IsType<IOException>(exception.InnerException);
 	}
 
 	private void AssertOwnerOnly()
