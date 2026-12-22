@@ -298,12 +298,13 @@ public partial class BuildSystemInvariantTests
 	];
 
 	/// <summary>
-	/// Verifies that the jobs which build and pack the packages restore them in the <c>Release</c> configuration.
+	/// Verifies that the jobs which build and pack the packages restore them in the <c>Release</c> configuration, as a continuous integration build.
 	/// </summary>
 	/// <param name="job">The key of the job in the workflow.</param>
 	/// <remarks>
 	/// A restore without a configuration evaluates <c>Debug</c>, where <c>IsPackable</c> is <see langword="false"/> and the pinned Source Link package of
 	/// <see cref="INJECTION_PROPS_PATH"/> is not in the restore graph; the <c>--no-restore</c> build and pack that follow in <c>Release</c> would then run without it.
+	/// <c>ContinuousIntegrationBuild</c> selects the package validation baseline, which only a restore can download.
 	/// </remarks>
 	[Theory]
 	[InlineData("build")]
@@ -319,6 +320,7 @@ public partial class BuildSystemInvariantTests
 		// Assert
 		string restore = Assert.Single(restores);
 		Assert.Contains("-p:Configuration=Release", restore.Split(' '));
+		Assert.Contains("-p:ContinuousIntegrationBuild=true", restore.Split(' '));
 	}
 
 	/// <summary>
