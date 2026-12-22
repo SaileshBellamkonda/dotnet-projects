@@ -19,7 +19,7 @@ dotnet add package GoldBull.Json
 | `GoldBull.Json.JmesPath` | `IJmesPathEngine`, `JmesPathEngine`, `JmesPathExpression`, `IJmesPathFunction`, `JmesPathArguments`, `JmesPathOptions`, `JmesPathException`, `JmesPathErrorType`, `AddJmesPath` |
 | `GoldBull.Json.Logic` | `JsonLogic`, `IJsonLogicEngine`, `JsonLogicEngine`, `JsonLogicRule`, `JsonLogicVariable`, `IJsonLogicOperator`, `JsonLogicArguments`, `JsonLogicEngineOptions`, `JsonLogicException`, `AddJsonLogic` |
 | `GoldBull.Json.Pointer` | `JsonPointer`, `JsonPointerException` |
-| `GoldBull.Json.Patch` | `JsonPatch`, `JsonPatchOperation`, `JsonPatchOperationKind`, `JsonPatchOptions`, `JsonPatchException` |
+| `GoldBull.Json.Patch` | `JsonPatch`, `JsonPatchOperation`, `JsonPatchOperationKind`, `JsonPatchOptions`, `JsonPatchException`, `JsonMergePatch` |
 
 The registration examples below use `ServiceCollection` and `GetRequiredService`, which are in `Microsoft.Extensions.DependencyInjection`.
 
@@ -327,10 +327,10 @@ Logic engine and its operators ([ITSM ticket dedup](../itsm-ticket-dedup/06-comp
 
 ## 4. Trimming and native AOT
 
-`GoldBull.Json` claims native AOT and trimming compatibility: neither the engines nor `JsonPointer` and `JsonPatch` use reflection, `System.Linq.Expressions` or
+`GoldBull.Json` claims native AOT and trimming compatibility: neither the engines nor `JsonPointer`, `JsonPatch` and `JsonMergePatch` use reflection, `System.Linq.Expressions` or
 runtime code generation, and the built-in operators and functions are plain code. The only reflection-flavoured API is the
 generic `AddJmesPathFunction<T>()` and `AddJsonLogicOperator<T>()`, which keep the public constructors of `T`. A published
-program that runs both engines, `JsonPointer`, `JsonPatch`, a custom operator and a custom function with and without dependency injection is built
+program that runs both engines, `JsonPointer`, `JsonPatch`, `JsonMergePatch`, a custom operator and a custom function with and without dependency injection is built
 and compared with its expected output in CI as the
 JSON AOT smoke host (`test/foundation/JsonAotSmoke`).
 
@@ -446,3 +446,41 @@ value below one is rejected.
 | `MaxWork` | 1,000,000 | work of one `Apply` or `CreateDiff`: a unit for each node copied or compared, each operation applied and each array item that an insert or a removal moves |
 
 With the default limit on work, a document of about a million nodes is already too large to patch.
+
+### 6.2 JSON Merge Patch
+
+A JSON Merge Patch, [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396), looks like the document it changes: its members
+replace those of the document, objects are merged member by member, and `null` removes a member. A patch that is not an
+object replaces the whole document.
+
+```csharp
+using GoldBull.Json.Patch;
+
+JsonNode document = JsonNode.Parse("""{ "name": "ann", "role": "admin", "address": { "city": "x", "zip": "1" } }""")!;
+JsonMergePatch patch = JsonMergePatch.Parse(JsonNode.Parse("""{ "role": null, "address": { "city": "y" } }"""));
+
+JsonNode? result = patch.Apply(document);    // {"name":"ann","address":{"city":"y","zip":"1"}}
+JsonMergePatch difference = JsonMergePatch.CreateDiff(document, result);
+JsonNode? changes = difference.ToJsonNode(); // {"role":null,"address":{"city":"y"}}
+```
+
+| | JSON Patch (6.1) | JSON Merge Patch |
+|---|---|---|
+| Form | an array of operations | a document with the changes |
+| Arrays | items are added, removed and replaced | replaced as a whole |
+| Setting a member to `null` | yes | no, `null` removes it |
+| Checking a value first | `test` | no |
+
+`Apply` never changes the document it is given. Member names match code point by code point; on a case-insensitive
+`JsonObject`, adding a name that differs only in case from a member that stays fails.
+
+`CreateDiff` cannot express every change. When the target has a `null` member that the source does not have, `CreateDiff`
+throws `JsonPatchException` and `TryCreateDiff` returns `false`; use a JSON Patch then. This concerns members reached
+through objects only: an array is taken as it is, `null` members of its objects included.
+
+There is no patch either when a case-insensitive object of the source would need two names that differ only in case.
+Renaming a member by case works. An object that the patch adds is case-insensitive when the object around it is.
+
+The limits are those of `JsonPatchOptions`, and a failure is a `JsonPatchException`. `MaxOperations` and `OperationIndex`
+have no meaning here. `MaxDocumentDepth` bounds the patch and the document, and `MaxWork` counts a unit for each of their
+nodes, plus those `CreateDiff` compares in arrays and other values.
