@@ -142,6 +142,19 @@ public sealed class InteractiveServerTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUTHKI-017")]
+	public async Task RightAnswer_OfALoginThatIsRefused_IsHeldBackLikeAWrongOne()
+	{
+		ManualTimeProvider time = new();
+		await using ServerHost host = await StartAsync(Prompter.Code("123456"), time, builder =>
+			builder.AddAuthorizationPolicy(ServerHost.OWNER, "nobody", new DenyEverything()));
+		await using ClientPeer peer = await ConnectAsync(host);
+		await StartConversationAsync(peer, USER);
+
+		await AssertFailsAfterTheDelayAsync(peer, time, "123456");
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUTHKI-018")]
 	public async Task Answer_WithNoPromptOutstanding_Disconnects()
 	{
@@ -285,4 +298,10 @@ public sealed class InteractiveServerTests : IDisposable
 			time);
 
 	private Task<ClientPeer> ConnectAsync(ServerHost host) => ClientPeer.HandshakeAsync(host.Listener.Connect(), Token);
+
+	private sealed class DenyEverything : ISshAuthorizationPolicy
+	{
+		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(SshAuthorizationDecision.Deny);
+	}
 }

@@ -10,6 +10,8 @@ using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Authentication;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace GoldBull.Ssh.Server.Authentication;
 
 /// <summary>
@@ -21,6 +23,10 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// The methods are the public contracts, so that a method of a consumer runs as a built-in one does. Every call into a
 /// plug-in is left when the connection ends or the authentication takes too long; one that throws fails the request,
 /// except that an <see cref="SshException"/> with a disconnect reason ends the connection with that reason.
+/// </para>
+/// <para>
+/// Unless the settings allow it, an administrator does not log in, by any method. No method runs for such a name, so
+/// the answer and the time it takes do not depend on the credential, and no password is changed for it.
 /// </para>
 /// <para>
 /// Requests are answered in the order they arrive. A new request abandons the running one only where that one waits for
@@ -38,6 +44,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 	private const string AUTHENTICATION_SERVICE = "ssh-userauth";
 	private const string CONNECTION_SERVICE = "ssh-connection";
 	private const string NONE = "none";
+	private const string INTERACTIVE = "keyboard-interactive";
 
 	// Answers other than to a public key query, such as asking for another password.
 	private const int MAXIMUM_OTHER_ANSWERS = 10;
@@ -213,6 +220,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, request.UserName, cancellationToken)
 			.ConfigureAwait(false);
 
+		// Looked up for every name before its first method, whatever the client then sends.
+		bool refused = run.Refused ??= await IsRefusedAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
+
 		// After a partial success "none" would skip the rest of a sequence.
 		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0 && Allows(run, NONE);
 
@@ -222,13 +232,13 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 			await GuardAsync(run, request, cancellationToken).ConfigureAwait(false);
 		}
 
-		if (admitsNone)
+		if (admitsNone && !refused)
 		{
 			return await CompleteAsync(run, request, requirement, request.UserName, cancellationToken).ConfigureAwait(false);
 		}
 
 		List<string> offered = Offered(run, requirement);
-		ISshServerAuthenticationMethod? method = offered.Contains(request.MethodName)
+		ISshServerAuthenticationMethod? method = !refused && offered.Contains(request.MethodName)
 			? settings.Methods.First(candidate => candidate.Name == request.MethodName)
 			: null;
 
@@ -321,6 +331,27 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		}
 	}
 
+	/// <summary>Says whether the settings keep a name from logging in as that of an administrator.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A name that cannot be judged is refused.")]
+	private async Task<bool> IsRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		if (settings.Options.AllowAdministratorLogin)
+		{
+			return false;
+		}
+
+		try
+		{
+			// Asking the system can block, on a domain for long.
+			return await BoundedAsync(run, token => new ValueTask<bool>(Task.Run(() => settings.IsAdministrator(userName), token)), cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			return true;
+		}
+	}
+
 	/// <summary>Runs a method; <see langword="null"/> when a new request abandoned it.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The method is a plug-in; its failure fails the request.")]
 	private static async Task<SshServerAuthenticationResult?> RunMethodAsync(
@@ -382,7 +413,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		bool again = result.KeyFingerprint is string key ? run.Fingerprints.Contains(key) : run.History.Contains(request.MethodName);
 		string? userName = request.UserName is { Length: > 0 } named ? named : result.UserName;
 
-		if (again || string.IsNullOrEmpty(userName))
+		// A method names the user itself where the request names none.
+		if (again || string.IsNullOrEmpty(userName)
+			|| (userName != request.UserName && await IsRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false)))
 		{
 			await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);
 
@@ -442,8 +475,14 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 
 		if (!authorized)
 		{
-			// The answer is that of any failed request, so that it does not say the credential was right.
+			// The answer is that of any failed request, and as late, so that it does not say the credential was right.
 			run.Reset();
+
+			if (request.MethodName == INTERACTIVE)
+			{
+				await Task.Delay(settings.Options.InteractiveFailureDelay, settings.TimeProvider, cancellationToken).ConfigureAwait(false);
+			}
+
 			await RejectAsync(run, request, Offered(run, requirement), cancellationToken).ConfigureAwait(false);
 
 			return null;
@@ -560,6 +599,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 
 		public SshAuthenticationRequirement? Requirement { get; set; }
 
+		/// <summary>Gets or sets whether the user is kept out as an administrator; <see langword="null"/> until asked.</summary>
+		public bool? Refused { get; set; }
+
 		public List<string> History { get; } = [];
 
 		public HashSet<string> Fingerprints { get; } = new(StringComparer.Ordinal);
@@ -586,6 +628,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		public void Reset()
 		{
 			Requirement = null;
+			Refused = null;
 			History.Clear();
 			Fingerprints.Clear();
 			Options.Clear();
@@ -625,7 +668,12 @@ internal sealed class SshServerAuthenticationSettings
 	/// <value>The defaults unless set.</value>
 	public SshLimits Limits { get; init; } = new();
 
-	/// <summary>Gets the server options, of which the banner is used.</summary>
+	/// <summary>Gets what says whether a user name stands for an administrator.</summary>
+	/// <value>The accounts of this computer unless set.</value>
+	public Func<string, bool> IsAdministrator { get; init; } =
+		static userName => SshAdministratorAccounts.IsAdministrator(userName, NullLogger.Instance);
+
+	/// <summary>Gets the server options: the banner, the failure delay and whether an administrator can log in.</summary>
 	/// <value>The defaults unless set.</value>
 	public SshServerOptions Options { get; init; } = new();
 

@@ -29,6 +29,11 @@ public sealed class SshServerOptions
 
 	/// <summary>Gets or sets a value that indicates whether root and members of the administrators can log in.</summary>
 	/// <value><see langword="false"/> by default.</value>
+	/// <remarks>
+	/// Which names those are, the accounts of the server's computer say: on Linux <c>root</c> and every account with the
+	/// user identifier 0, on Windows <c>Administrator</c> and every member of the Administrators group. A name the computer
+	/// cannot answer about is taken for one. No credential is checked for a name that is refused.
+	/// </remarks>
 	public bool AllowAdministratorLogin { get; set; }
 
 	/// <summary>Gets or sets how long a held request waits for an approver.</summary>

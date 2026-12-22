@@ -100,6 +100,7 @@ internal sealed class SshServerSettings
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD),
 				AuthorizeLogin = authorization.AllowsLoginAsync,
+				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,
 				Options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
 				TimeProvider = time,

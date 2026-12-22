@@ -4,6 +4,8 @@
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
 		<UseLogging>true</UseLogging>
+		<!-- The generated code of the native calls that ask the system about an account needs it. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<!-- Abstractions/, Admin/, Policy/ and Terminal/ are projects of their own inside this folder. -->

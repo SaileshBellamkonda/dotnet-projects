@@ -44,4 +44,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18209, LogLevel.Warning, "Closing the listener failed.")]
 	public static partial void CloseFailed(ILogger? logger, Exception exception);
+
+	[LocalizedLoggerMessage(18210, LogLevel.Warning, "The system could not say whether an account is an administrator (error {Code}), so it is taken for one.")]
+	public static partial void AccountLookupFailed(ILogger? logger, int code);
 }
