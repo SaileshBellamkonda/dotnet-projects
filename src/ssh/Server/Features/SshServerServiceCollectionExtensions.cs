@@ -23,7 +23,10 @@ public static class SshServerServiceCollectionExtensions
 	/// <returns>The builder of that server.</returns>
 	/// <remarks>
 	/// <para>
-	/// It does what <c>AddSsh</c> does and registers the server. Calling it again with the same name adds nothing.
+	/// It does what <c>AddSsh</c> does and registers the server as an <c>IHostedService</c>, so that it starts and
+	/// stops with its host, and its <see cref="Hosting.ISshServerConnections"/>, a keyed service when a name is given.
+	/// Calling it again with the same name adds nothing. Stopping accepts no further connection, waits for the open ones
+	/// until the token of the stop is cancelled and then disconnects them.
 	/// </para>
 	/// <para>
 	/// What measures time, the built-in guards and limits among it, reads the <see cref="TimeProvider"/> of the
