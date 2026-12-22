@@ -54,6 +54,14 @@ public sealed partial class ReconnectTests
 		SshConnection first = await server.ConnectionAsync(0, Token);
 		time.Advance(TimeSpan.FromSeconds(50));
 		await first.DisposeAsync();
+
+		// A pool waits a moment before an attempt, also for a policy that asks for none.
+		while (server.Connector.Attempts < 2)
+		{
+			time.Advance(TimeSpan.FromMilliseconds(100));
+			await Task.Delay(20, Token);
+		}
+
 		SshConnection restored = await server.ConnectionAsync(1, Token);
 		await Task.Delay(_quiet, Token);
 

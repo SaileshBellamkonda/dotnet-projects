@@ -3,14 +3,18 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
 using GoldBull.Ssh.Client.Doubles;
+using GoldBull.Ssh.Protocol.Authentication;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Client.Pooling;
 
@@ -132,6 +136,102 @@ public sealed class TelemetryTests : IDisposable
 		}
 	}
 
+	[Fact]
+	[Trait("Case", "TC-CLIENT-036")]
+	public async Task TextTheServerChose_IsInNoSpanOrMetric_AndInNoLogAboveDebug()
+	{
+		const string BANNER = "canary-banner-6042";
+		const string METHOD = "canary-method@contoso.example";
+		const string SIGNAL_MESSAGE = "canary-signal-9913";
+		const string DISCONNECT = "canary-disconnect-2278";
+		using TelemetryRecorder telemetry = new();
+		using RecordingLoggerFactory log = new();
+		ProgramDouble program = new();
+		await using ServingServer server = new(program.Configure);
+		server.Answer = request =>
+		{
+			IReadOnlyList<SshMessage> answer = TestServer.AnswerPassword(request);
+
+			return answer[0].Number == AuthenticationWire.SUCCESS_NUMBER
+				? answer
+				: [SshAuthenticationMessages.Banner(BANNER), SshAuthenticationMessages.Failure(["password", METHOD], partialSuccess: false)];
+		};
+		await using TestClient client = PoolClient.Create(server, log: log);
+		SshConnectionIdentity wrong = PoolClient.Identity() with { Credentials = new SshCredentialSet { Methods = [new PasswordMethod("wrong")] } };
+		await Assert.ThrowsAsync<SshAuthenticationException>(() => client.ConnectAsync(wrong, Token));
+
+		await using ISshConnection connection = await client.ConnectAsync(PoolClient.Identity(), Token);
+		SshConnection served = await server.ConnectionAsync(0, Token);
+		ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, Token);
+		ISshChannel peer = await program.NextChannelAsync(Token);
+		await using ISshRemoteProgram running = await new SshSessionClient().StartCommandAsync(channel, COMMAND, cancellationToken: Token);
+		await SessionFixture.ExitWithSignalAsync(peer, SshSignalNames.TERMINATE, coreDumped: false, SIGNAL_MESSAGE, Token);
+		await peer.DisposeAsync();
+		await running.Completion.WaitAsync(Token);
+		await served.DisconnectAsync(SshDisconnectReason.ByApplication, DISCONNECT, Token);
+		await connection.Closed.WaitAsync(Token);
+
+		// The log has it, for whoever asks for that much.
+		while (!log.Entries.Any(static entry => entry.Message.Contains(DISCONNECT, StringComparison.Ordinal)))
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(5), Token);
+		}
+
+		string[] reported =
+		[
+			.. log.Entries.Where(static entry => entry.Level > LogLevel.Debug).Select(static entry => entry.Message),
+			.. telemetry.Activities,
+			.. telemetry.Measurements,
+		];
+
+		foreach (string text in new[] { BANNER, METHOD, SIGNAL_MESSAGE, DISCONNECT })
+		{
+			Assert.DoesNotContain(reported, entry => entry.Contains(text, StringComparison.Ordinal));
+		}
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-CLIENT-037")]
+	public async Task SpanOfAReconnect_HasNoParent_AndNamesNobody(bool refused)
+	{
+		const string HOST = "canary-host-3301.example";
+		const string USER = "canary-user-8812";
+		using TelemetryRecorder telemetry = new();
+		await using ServingServer server = new(Writing().Configure);
+		await using TestClient client = PoolClient.Create(server, static builder => builder
+			.UpdateReconnectOptions(TestClient.OWNER, static options =>
+			{
+				options.Enabled = true;
+				options.FirstDelay = TimeSpan.FromMilliseconds(1);
+				options.MaximumDelay = TimeSpan.FromMilliseconds(1);
+			}));
+		SpanRecorder connector = new(server.Server.Connector);
+		SshConnectionIdentity identity = PoolClient.Identity(HOST, USER) with { CarrierConnector = connector };
+		await (await client.Pool.RentAsync(identity, Token)).DisposeAsync();
+		SshConnection served = await server.ConnectionAsync(0, Token);
+
+		if (refused)
+		{
+			server.Answer = static _ => [SshAuthenticationMessages.Failure(["password"], partialSuccess: false)];
+		}
+
+		await served.DisposeAsync();
+
+		while (connector.Spans.Count < 2 || !connector.Spans.Last().IsStopped)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(5), Token);
+		}
+
+		Activity span = connector.Spans.Last();
+		Assert.Equal("ssh.connect", span.OperationName);
+		Assert.Null(span.ParentId);
+		Assert.Equal(refused ? typeof(SshAuthenticationException).FullName : null, span.GetTagItem("error.type"));
+		Assert.DoesNotContain(span.TagObjects, static tag => $"{tag.Value}".Contains("canary", StringComparison.Ordinal));
+		Assert.Null(span.StatusDescription);
+	}
+
 	public void Dispose() => _timeout.Dispose();
 
 	private static void AssertReported(IEnumerable<string> reported, string name, params string[] tags) =>
@@ -155,6 +255,22 @@ public sealed class TelemetryTests : IDisposable
 		ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, Token);
 		await using ISshRemoteProgram program = await sessions.StartCommandAsync(channel, COMMAND, cancellationToken: Token);
 		await SessionFixture.ReadTextAsync(program.Channel.Stream, OUTPUT, Token);
+	}
+
+	// The span of a connect is the current one where its carrier is opened.
+	private sealed class SpanRecorder(ISshCarrierConnector inner) : ISshCarrierConnector
+	{
+		public ConcurrentQueue<Activity> Spans { get; } = new();
+
+		public ValueTask<ISshCarrier> ConnectAsync(EndPoint endPoint, CancellationToken cancellationToken = default)
+		{
+			if (Activity.Current is Activity span)
+			{
+				Spans.Enqueue(span);
+			}
+
+			return inner.ConnectAsync(endPoint, cancellationToken);
+		}
 	}
 
 	private sealed class FailingConnector(string message) : ISshCarrierConnector

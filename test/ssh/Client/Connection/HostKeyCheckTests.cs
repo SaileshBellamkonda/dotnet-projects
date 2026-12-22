@@ -132,7 +132,93 @@ public sealed class HostKeyCheckTests : IDisposable
 		Assert.Equal(SshHostKeyDecision.Revoked, failure.Decision);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-016")]
+	public async Task ReExchange_NeverPutsAKeyToThePolicy()
+	{
+		AcceptingUnknownKeys policy = new();
+		await using TestServer server = new();
+		SshHostKeyCheck check = new(new SshKnownHostVerifier(new MemoryKnownHostStore()), policy);
+
+		SshHostKeyVerification first = await check.VerifyAsync(Exchange(server.HostKey, again: false), Token);
+		SshHostKeyVerification same = await check.VerifyAsync(Exchange(server.HostKey, again: true), Token);
+		SshHostKeyVerification other = await check.VerifyAsync(Exchange(server.OtherKey(), again: true), Token);
+
+		Assert.Equal(SshHostKeyDecision.Trusted, first.Decision);
+		Assert.Equal(SshHostKeyDecision.Trusted, same.Decision);
+		Assert.NotEqual(SshHostKeyDecision.Trusted, other.Decision);
+		Assert.True(check.Refused);
+		Assert.Equal(1, policy.Calls);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-016")]
+	public async Task KeyThatIsRefusedAtAReExchange_EndsTheConnection()
+	{
+		await using TestServer server = new();
+		ChangingItsMind verifier = new();
+		await using TestClient client = new(server.Connector);
+		Task<SshConnection> accepted = server.AcceptAsync(Token);
+		await using ISshConnection connection = await client.ConnectAsync(TestClient.Identity(trust: new SshHostTrust { Verifier = verifier }), Token);
+		await accepted;
+
+		await Assert.ThrowsAsync<SshDisconnectedException>(async () =>
+		{
+			await connection.RequestKeyExchangeAsync(Token);
+			await connection.SendGlobalRequestAsync(new SshRequest("probe@contoso.example", default, WantReply: true), Token);
+		});
+
+		await connection.Closed.WaitAsync(Token);
+		Assert.True(verifier.AskedAgain);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-TRUST-002")]
+	public async Task RestrictionThatTakesNoUnknownKey_KeepsThePolicyOut()
+	{
+		AcceptingUnknownKeys policy = new();
+		await using TestServer server = new();
+		await using TestClient client = new(server.Connector, builder => builder
+			.UseUnknownHostKeyPolicy(TestClient.OWNER, policy)
+			.ConfigureAlgorithms(static algorithms => algorithms.AddRestriction(TestClient.OWNER, new NoUnknownKeys())));
+
+		await AssertRefusedAsync<SshHostKeyException>(server, client, TestClient.Identity());
+
+		Assert.Equal(0, policy.Calls);
+	}
+
 	public void Dispose() => _timeout.Dispose();
+
+	private static SshHostKeyContext Exchange(SshPublicKey key, bool again) => new()
+	{
+		HostName = TestServer.HOST,
+		Port = 22,
+		HostKey = key,
+		Algorithm = key.KeyType,
+		IsReExchange = again,
+	};
+
+	private sealed class ChangingItsMind : ISshHostKeyVerifier
+	{
+		public bool AskedAgain { get; private set; }
+
+		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+		{
+			AskedAgain |= context.IsReExchange;
+
+			return ValueTask.FromResult(new SshHostKeyVerification
+			{
+				Decision = context.IsReExchange ? SshHostKeyDecision.Changed : SshHostKeyDecision.Trusted,
+			});
+		}
+	}
+
+	private sealed class NoUnknownKeys : ISshRestriction
+	{
+		public string Name => "no-unknown-keys";
+
+		public bool AllowsUnknownHostKeys => false;
+	}
 
 	/// <summary>An identity whose method the libraries run only when they count the server as authenticated.</summary>
 	private static SshConnectionIdentity RequiringServerAuthentication(SshHostTrust? trust = null) => TestClient.Identity(

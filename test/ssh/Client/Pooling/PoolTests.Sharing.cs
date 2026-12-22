@@ -356,6 +356,7 @@ public sealed partial class PoolTests
 	[InlineData("idle")]
 	[InlineData("rent")]
 	[InlineData("shutdown")]
+	[InlineData("waiters")]
 	[Trait("Case", "TC-CLIENT-033")]
 	public async Task PoolSettingsOutOfRange_AreRefused(string setting)
 	{
@@ -365,6 +366,7 @@ public sealed partial class PoolTests
 			options.MaximumLeasesPerConnection = setting == "leases" ? 0 : 1;
 			options.MaximumConnections = setting == "connections" ? 0 : 1;
 			options.MaximumConnectionsPerIdentity = setting == "per-identity" ? 0 : 1;
+			options.MaximumWaiters = setting == "waiters" ? -1 : 0;
 			options.IdleTimeout = setting == "idle" ? TimeSpan.Zero : TimeSpan.FromMinutes(1);
 			options.RentTimeout = setting == "rent" ? TimeSpan.FromDays(60) : TimeSpan.FromMinutes(1);
 			options.ShutdownTimeout = setting == "shutdown" ? TimeSpan.FromSeconds(-2) : TimeSpan.Zero;

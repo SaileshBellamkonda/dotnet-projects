@@ -76,6 +76,24 @@ public sealed class PublicKeyClientTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-039")]
+	public async Task WithoutServerAuthentication_NoKeyIsOffered()
+	{
+		SignerDouble signer = new();
+		AuthenticationContextDouble context = new()
+		{
+			Protection = SshTransportProtections.Confidentiality | SshTransportProtections.Integrity,
+		};
+		SshPublicKeyAuthenticationMethod method = new(signer);
+
+		await context.RunAsync(method, Token);
+
+		Assert.Equal(SshTransportProtections.ServerAuthentication, method.RequiredProtection);
+		Assert.Empty(context.Requests);
+		Assert.Empty(signer.Signed);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUTHCLIENT-003")]
 	public async Task WithoutServerSigAlgs_SshRsaIsNeverUsed()
 	{

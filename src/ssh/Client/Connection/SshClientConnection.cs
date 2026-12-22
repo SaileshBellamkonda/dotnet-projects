@@ -11,8 +11,11 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>A connection of a client, whose channels carry how their program ended.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
-internal sealed class SshClientConnection(ISshConnection inner, SshExitReports exits) : ISshConnection
+internal sealed class SshClientConnection(ISshConnection inner, SshExitReports exits, SshPublicKey? hostKey) : ISshConnection
 {
+	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
+	public SshPublicKey? HostKey => hostKey;
+
 	public bool IsServer => inner.IsServer;
 
 	public string? UserName => inner.UserName;

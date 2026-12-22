@@ -30,6 +30,16 @@ public sealed class SshPoolOptions
 	/// <value>10 by default.</value>
 	public int MaximumLeasesPerConnection { get; set; } = 10;
 
+	/// <summary>Gets or sets the most callers of the pool that wait for a connection to come free.</summary>
+	/// <value>1000 by default.</value>
+	/// <remarks>
+	/// <para>
+	/// A caller that finds no place and no connection being made for it waits. One more than this many fails at once with
+	/// an <see cref="SshPoolExhaustedException"/>. Zero lets none wait.
+	/// </para>
+	/// </remarks>
+	public int MaximumWaiters { get; set; } = 1000;
+
 	/// <summary>Gets or sets how long an unused connection is kept before it is disconnected.</summary>
 	/// <value>10 minutes by default.</value>
 	public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromMinutes(10);

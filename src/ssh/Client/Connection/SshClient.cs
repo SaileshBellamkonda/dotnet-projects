@@ -40,7 +40,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 	{
 		Check(identity);
 
-		return ConnectAsync(identity, CurrentSettings(), cancellationToken);
+		return ConnectAsync(identity, CurrentSettings(), pinned: null, cancellationToken);
 	}
 
 	/// <summary>Refuses an identity that names no server or no user.</summary>
@@ -59,11 +59,15 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		provider.GetRequiredService<IOptionsMonitor<SshClientAuthenticationOptions>>().Get(name ?? Options.DefaultName),
 		provider.GetRequiredService<IOptionsMonitor<SshKeepaliveOptions>>().Get(name ?? Options.DefaultName));
 
-	/// <summary>Connects with settings that were read before.</summary>
+	/// <summary>
+	/// Connects with settings that were read before. <paramref name="pinned"/> gets the keys an unknown host key has to
+	/// be one of; see <see cref="SshHostKeyCheck"/>.
+	/// </summary>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport takes the carrier over.")]
 	public async ValueTask<ISshConnection> ConnectAsync(
 		SshConnectionIdentity identity,
 		SshClientSettings settings,
+		Func<IReadOnlyList<SshPublicKey>>? pinned,
 		CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
@@ -73,7 +77,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		SshLimits limits = settings.Limits;
 		TimeProvider clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
 		SshClientAuthenticationOptions options = Copy(settings.Authentication);
-		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry);
+		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry, pinned);
 		ILogger? logger = Logger;
 		SshClientTransportOptions transportOptions = new()
 		{
@@ -162,7 +166,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, exits);
+		return new SshClientConnection(connection, exits, hostKey.Key);
 	}
 
 	private static async ValueTask<string> AuthenticateAsync(
@@ -227,7 +231,11 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 
 	// The trust of the connection stands in place of all that is registered. Without a verifier or a store, no key is
 	// trusted.
-	private SshHostKeyCheck HostKeyCheck(SshConnectionIdentity identity, SshClientAuthenticationOptions options, ISshRegistry registry)
+	private SshHostKeyCheck HostKeyCheck(
+		SshConnectionIdentity identity,
+		SshClientAuthenticationOptions options,
+		ISshRegistry registry,
+		Func<IReadOnlyList<SshPublicKey>>? pinned)
 	{
 		ISshHostKeyVerifier verifier;
 		ISshUnknownHostKeyPolicy? unknownKeys;
@@ -246,7 +254,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 
 		bool mayAccept = !options.RefuseUnverifiedHostKeys && registry.Restriction is not { AllowsUnknownHostKeys: false };
 
-		return new SshHostKeyCheck(verifier, mayAccept ? unknownKeys : null);
+		return new SshHostKeyCheck(verifier, mayAccept ? unknownKeys : null, pinned);
 	}
 
 	private static async ValueTask<ISshCarrier> OpenAsync(

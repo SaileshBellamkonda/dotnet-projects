@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Client.Doubles;
+using GoldBull.Ssh.TestKit.Time;
 
 namespace GoldBull.Ssh.Client.Pooling;
 
@@ -219,6 +220,24 @@ public sealed partial class ReconnectTests : IDisposable
 	private sealed class ThrowingReconnectPolicy(string message) : ISshReconnectPolicy
 	{
 		public TimeSpan? GetDelay(SshReconnectAttempt attempt) => throw new InvalidOperationException(message);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLIENT-028")]
+	public async Task PolicyWithoutADelay_IsStillKeptApart()
+	{
+		ManualTimeProvider time = new();
+		await using ServingServer server = new();
+		await using TestClient client = PoolClient.Create(server, Reconnecting(new RecordingReconnectPolicy(TimeSpan.Zero)), time);
+		await RentAndReturnAsync(client, PoolClient.Identity());
+		SshConnection served = await server.ConnectionAsync(0, Token);
+
+		await served.DisposeAsync();
+		await Task.Delay(_quiet, Token);
+		Assert.Equal(1, server.Connector.Attempts);
+
+		time.Advance(TimeSpan.FromMilliseconds(100));
+		await server.ConnectionAsync(1, Token);
 	}
 
 	[Fact]

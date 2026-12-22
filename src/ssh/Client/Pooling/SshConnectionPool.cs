@@ -19,6 +19,7 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 	private readonly int _mostConnections;
 	private readonly int _mostOfOneIdentity;
 	private readonly int _mostPlaces;
+	private readonly int _mostWaiters;
 	private readonly TimeSpan _idleTimeout;
 	private readonly TimeSpan _rentTimeout;
 	private readonly TimeSpan _shutdownTimeout;
@@ -32,6 +33,9 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 
 	private readonly SshReconnectOptions _reconnect;
 	private readonly ISshReconnectPolicy _reconnectPolicy;
+
+	// A policy of the application that asks for no delay would make attempts as fast as they fail.
+	private readonly TimeSpan _leastDelay;
 	private readonly List<SshPoolRestore> _restores = [];
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Attempts that outlast the shutdown use it.")]
 	private readonly SemaphoreSlim _attempts;
@@ -57,6 +61,7 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 			MaximumConcurrentAttempts = reconnect.MaximumConcurrentAttempts,
 		};
 		_reconnectPolicy = reconnectPolicy ?? new SshBackoffReconnectPolicy(_reconnect);
+		_leastDelay = reconnectPolicy is null ? TimeSpan.Zero : TimeSpan.FromMilliseconds(100);
 		_attempts = new SemaphoreSlim(reconnect.MaximumConcurrentAttempts);
 		_client = client;
 		_policy = policy ?? new ReuseAll();
@@ -64,6 +69,7 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 		_mostConnections = options.MaximumConnections;
 		_mostOfOneIdentity = options.MaximumConnectionsPerIdentity;
 		_mostPlaces = options.MaximumLeasesPerConnection;
+		_mostWaiters = options.MaximumWaiters;
 		_idleTimeout = options.IdleTimeout;
 		_rentTimeout = options.RentTimeout;
 		_shutdownTimeout = options.ShutdownTimeout;
@@ -161,6 +167,13 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 			}
 
 			Serve();
+
+			// What is being made is bounded by the connections of the pool, so only the other waiters count.
+			if (!again && waiter.Node.List is not null && waiter.Awaits is null
+				&& _waiting.Count(static other => other.Awaits is null) > _mostWaiters)
+			{
+				Fail(waiter, new SshPoolExhaustedException("Too many callers already wait for a connection."));
+			}
 		}
 
 		using CancellationTokenRegistration registration = cancellationToken.UnsafeRegister(
@@ -259,6 +272,8 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 
 		if (entry.Places == 0)
 		{
+			// The server may have had no room for a while only, so what it refused is tried again from here on.
+			entry.ChannelPlaces = int.MaxValue;
 			entry.IdleSince = _clock.GetTimestamp();
 			ArmIdle(entry);
 		}
@@ -297,7 +312,15 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 	{
 		private int _returned;
 
-		public ISshConnection Connection { get; } = entry.Connection!;
+		public ISshConnection Connection
+		{
+			get
+			{
+				ObjectDisposedException.ThrowIf(Volatile.Read(ref _returned) != 0, typeof(ISshConnectionLease));
+
+				return entry.Connection!;
+			}
+		}
 
 		public ValueTask DisposeAsync()
 		{

@@ -92,6 +92,7 @@ public static class SshClientServiceCollectionExtensions
 					&& options.MaximumConnectionsPerIdentity > 0
 					&& options.MaximumLeasesPerConnection > 0,
 				"The bounds of a connection pool are greater than zero.")
+			.Validate(static options => options.MaximumWaiters >= 0, "The bound on the waiters of a connection pool is not negative.")
 			.Validate(
 				static options => IsWait(options.IdleTimeout)
 					&& IsWait(options.RentTimeout)

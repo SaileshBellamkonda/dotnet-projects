@@ -22,6 +22,9 @@ public interface ISshReconnectPolicy
 {
 	/// <summary>Gives the time to wait before an attempt.</summary>
 	/// <param name="attempt">Which attempt is next and what went wrong before it.</param>
-	/// <returns>The delay, or <see langword="null"/> to give up.</returns>
+	/// <returns>
+	/// The delay, or <see langword="null"/> to give up. A pool waits at least 100 milliseconds for a policy of the
+	/// application.
+	/// </returns>
 	TimeSpan? GetDelay(SshReconnectAttempt attempt);
 }

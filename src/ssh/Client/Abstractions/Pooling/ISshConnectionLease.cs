@@ -19,6 +19,7 @@ namespace GoldBull.Ssh.Client.Pooling;
 public interface ISshConnectionLease : IAsyncDisposable
 {
 	/// <summary>Gets the connection.</summary>
-	/// <value>Not used after the lease is disposed.</value>
+	/// <value>The connection, which is not used after the lease is disposed.</value>
+	/// <exception cref="ObjectDisposedException">Thrown when the lease was disposed.</exception>
 	ISshConnection Connection { get; }
 }

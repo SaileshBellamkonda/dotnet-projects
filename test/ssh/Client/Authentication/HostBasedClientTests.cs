@@ -55,6 +55,24 @@ public sealed class HostBasedClientTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-039")]
+	public async Task WithoutServerAuthentication_NothingIsSigned()
+	{
+		SignerDouble hostKey = new();
+		AuthenticationContextDouble context = new()
+		{
+			Protection = SshTransportProtections.Confidentiality | SshTransportProtections.Integrity,
+		};
+		SshHostBasedAuthenticationMethod method = new(hostKey, CLIENT_HOST, CLIENT_USER);
+
+		await context.RunAsync(method, Token);
+
+		Assert.Equal(SshTransportProtections.ServerAuthentication, method.RequiredProtection);
+		Assert.Empty(context.Requests);
+		Assert.Empty(hostKey.Signed);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUTHCLIENT-032")]
 	public async Task HostKeyFileThatOthersCanRead_IsRefused()
 	{

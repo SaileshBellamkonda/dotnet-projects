@@ -20,6 +20,13 @@ public sealed class SshReconnectOptions
 {
 	/// <summary>Gets or sets a value that indicates whether lost connections of a pool are made again.</summary>
 	/// <value><see langword="false"/> by default.</value>
+	/// <remarks>
+	/// <para>
+	/// While it is set, a connect that takes the place of a lost connection accepts no unknown host key other than the
+	/// lost one's, whatever the policy for unknown keys says. After such a key was refused, that holds until a connect of
+	/// the identity succeeds. A key the verifier trusts is accepted as always.
+	/// </para>
+	/// </remarks>
 	public bool Enabled { get; set; }
 
 	/// <summary>Gets or sets the delay before the first attempt.</summary>

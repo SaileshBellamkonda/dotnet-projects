@@ -52,7 +52,8 @@ public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationM
 	public string Name => "hostbased";
 
 	/// <inheritdoc/>
-	public SshTransportProtections RequiredProtection { get; }
+	/// <value>A server that proved a host key the client accepted: a signature is made for no other.</value>
+	public SshTransportProtections RequiredProtection => SshTransportProtections.ServerAuthentication;
 
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } = [];
@@ -80,6 +81,12 @@ public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationM
 	public async ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(context);
+
+		if ((context.Protection & RequiredProtection) != RequiredProtection)
+		{
+			return;
+		}
+
 		string[]? accepted = context.PeerExtensions.TryGetValue(SERVER_SIGNATURE_ALGORITHMS, out ReadOnlyMemory<byte> value)
 			? Encoding.ASCII.GetString(value.Span).Split(',')
 			: null;

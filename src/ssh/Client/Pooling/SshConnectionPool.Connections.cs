@@ -68,8 +68,7 @@ internal sealed partial class SshConnectionPool
 
 		if (making is null && MakeRoom(waiter.Key))
 		{
-			making = new SshPoolEntry(waiter.Key);
-			_entries.Add(making);
+			making = Add(waiter.Key, restore: null);
 			SshPoolEntry made = making;
 			Track(StartIn(waiter.Context, () => Task.Run(() => ConnectAsync(made))));
 		}
@@ -91,6 +90,16 @@ internal sealed partial class SshConnectionPool
 		{
 			waiter.Timer = _clock.CreateTimer(Expire, waiter, _rentTimeout, Timeout.InfiniteTimeSpan);
 		}
+	}
+
+	// A new connection is held to the keys of what was lost.
+	private SshPoolEntry Add(SshPoolKey key, SshPoolRestore? restore)
+	{
+		SshPoolEntry entry = new(key) { Restore = restore };
+		entry.Pinned.AddRange(RestoreOf(key)?.HostKeys ?? []);
+		_entries.Add(entry);
+
+		return entry;
 	}
 
 	// Work of the pool starts on whichever thread found the reason for it, which can be another caller's: it takes the
@@ -205,12 +214,18 @@ internal sealed partial class SshConnectionPool
 
 		try
 		{
-			connection = await _client.ConnectAsync(entry.Key.Identity, entry.Key.Settings, entry.Connecting.Token).ConfigureAwait(false);
+			connection = await _client.ConnectAsync(entry.Key.Identity, entry.Key.Settings, () => PinnedFor(entry), entry.Connecting.Token)
+				.ConfigureAwait(false);
 		}
 		catch (Exception failure)
 		{
 			lock (_gate)
 			{
+				if (failure is SshHostKeyException && entry.Pinned.Count > 0)
+				{
+					KeepKeys(entry);
+				}
+
 				if (!entry.Retired)
 				{
 					Retire(entry);
@@ -246,6 +261,8 @@ internal sealed partial class SshConnectionPool
 					_restores.Remove(entry.Restore);
 				}
 
+				_restores.RemoveAll(restore => restore.KeepsKeys && restore.Key.SameIdentity(entry.Key));
+
 				Serve();
 
 				if (entry.Places == 0 && !entry.Retired)
@@ -265,6 +282,14 @@ internal sealed partial class SshConnectionPool
 		_ = connection.Closed.ContinueWith(_ => Lost(entry), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
 		return null;
+	}
+
+	private SshPublicKey[] PinnedFor(SshPoolEntry entry)
+	{
+		lock (_gate)
+		{
+			return [.. entry.Pinned];
+		}
 	}
 
 	private void Lost(SshPoolEntry entry)

@@ -11,15 +11,31 @@ namespace GoldBull.Ssh.Client.Connection;
 /// The host key decision of one connection: the verifier first, then, for a key it knows nothing about, the policy the
 /// application gave. It keeps the last refusal, so that the caller of the connect learns why.
 /// </summary>
-/// <remarks>Specification: RFC 4251 sections 4.1 and 9.3.4; RFC 4253 section 9.</remarks>
+/// <remarks>
+/// <para>
+/// The policy is asked in the first key exchange only. A key that is not among the pinned ones is not put to it at all.
+/// </para>
+/// <para>
+/// Specification: RFC 4251 sections 4.1 and 9.3.4; RFC 4253 section 9.
+/// </para>
+/// </remarks>
 /// <param name="verifier">What judges the key.</param>
 /// <param name="unknownKeys">What is asked about an unknown key; <see langword="null"/> when nothing may accept one.</param>
-internal sealed class SshHostKeyCheck(ISshHostKeyVerifier verifier, ISshUnknownHostKeyPolicy? unknownKeys) : ISshHostKeyVerifier
+/// <param name="pinned">
+/// Gets the keys of the connections this one takes the place of; none when it takes the place of no connection.
+/// </param>
+internal sealed class SshHostKeyCheck(
+	ISshHostKeyVerifier verifier,
+	ISshUnknownHostKeyPolicy? unknownKeys,
+	Func<IReadOnlyList<SshPublicKey>>? pinned = null) : ISshHostKeyVerifier
 {
 	// The key the policy accepted, so that a later key exchange of this connection does not ask about it again.
 	private byte[]? _accepted;
 
 	private (SshHostKeyContext Context, SshHostKeyVerification Verification)? _refused;
+
+	/// <summary>Gets the key the server was trusted with in the first key exchange.</summary>
+	public SshPublicKey? Key { get; private set; }
 
 	/// <summary>Gets a value indicating whether a key was refused.</summary>
 	public bool Refused => _refused is not null;
@@ -29,22 +45,30 @@ internal sealed class SshHostKeyCheck(ISshHostKeyVerifier verifier, ISshUnknownH
 		SshHostKeyVerification verification = await verifier.VerifyAsync(context, cancellationToken).ConfigureAwait(false);
 
 		// Only an unknown key is put to the policy: a changed, revoked or rejected one stays refused.
-		if (verification.Decision == SshHostKeyDecision.Unknown && unknownKeys is not null)
+		if (verification.Decision == SshHostKeyDecision.Unknown)
 		{
-			bool accepted = (_accepted is not null && context.HostKey.Blob.Span.SequenceEqual(_accepted))
-				|| await unknownKeys.AcceptAsync(context, cancellationToken).ConfigureAwait(false);
-
-			if (accepted)
+			if (OtherThan(context) is SshPublicKey lost)
 			{
-				_accepted = context.HostKey.Blob.ToArray();
-
-				return new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted };
+				verification = new SshHostKeyVerification
+				{
+					Decision = SshHostKeyDecision.Changed,
+					KnownKey = lost,
+					Source = "a lost connection",
+				};
+			}
+			else if (await AcceptsAsync(context, cancellationToken).ConfigureAwait(false))
+			{
+				verification = new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted };
 			}
 		}
 
 		if (verification.Decision != SshHostKeyDecision.Trusted)
 		{
 			_refused = (context, verification);
+		}
+		else if (!context.IsReExchange)
+		{
+			Key = new SshPublicKey { KeyType = context.HostKey.KeyType, Blob = context.HostKey.Blob.ToArray() };
 		}
 
 		return verification;
@@ -79,6 +103,31 @@ internal sealed class SshHostKeyCheck(ISshHostKeyVerifier verifier, ISshUnknownH
 				Decision = verification.Decision,
 				DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
 			};
+	}
+
+	// A later exchange of this connection is judged by what this connection showed, not by what was lost before.
+	private SshPublicKey? OtherThan(SshHostKeyContext context) =>
+		!context.IsReExchange
+		&& pinned?.Invoke() is { Count: > 0 } keys
+		&& !keys.Any(key => key.Blob.Span.SequenceEqual(context.HostKey.Blob.Span))
+			? keys[0]
+			: null;
+
+	private async ValueTask<bool> AcceptsAsync(SshHostKeyContext context, CancellationToken cancellationToken)
+	{
+		if (_accepted is not null && context.HostKey.Blob.Span.SequenceEqual(_accepted))
+		{
+			return true;
+		}
+
+		if (context.IsReExchange || unknownKeys is null || !await unknownKeys.AcceptAsync(context, cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		_accepted = context.HostKey.Blob.ToArray();
+
+		return true;
 	}
 
 	private static string Fingerprint(ISshRegistry registry, SshPublicKey key) =>

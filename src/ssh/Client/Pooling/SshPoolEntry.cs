@@ -42,6 +42,14 @@ internal sealed class SshPoolRestore(SshPoolKey key, long unusedSince)
 
 	/// <summary>Gets the timestamp since which nobody used what was lost.</summary>
 	public long UnusedSince => unusedSince;
+
+	/// <summary>Gets the host keys of what was lost, which a connect in its place is held to.</summary>
+	public List<SshPublicKey> HostKeys { get; } = [];
+
+	/// <summary>
+	/// Gets or sets a value indicating whether a key was refused, so that the keys are held until a connect succeeds.
+	/// </summary>
+	public bool KeepsKeys { get; set; }
 }
 
 /// <summary>One connection of a pool, being made or made. The pool's lock guards it.</summary>
@@ -68,6 +76,9 @@ internal sealed class SshPoolEntry(SshPoolKey key)
 	public bool Lent { get; set; }
 
 	public bool Retired { get; set; }
+
+	/// <summary>Gets the host keys an unknown key has to be one of; empty when nothing was lost.</summary>
+	public List<SshPublicKey> Pinned { get; } = [];
 
 	/// <summary>Gets the attempt that makes this connection in place of a lost one; no caller has to wait for it.</summary>
 	public SshPoolRestore? Restore { get; init; }
