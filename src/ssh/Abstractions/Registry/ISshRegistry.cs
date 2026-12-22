@@ -45,4 +45,8 @@ public interface ISshRegistry
 	/// <summary>Gets the key types that keys can be read as.</summary>
 	/// <value>By key type name; the order has no meaning.</value>
 	ISshRegistryList<ISshKeyType> KeyTypes { get; }
+
+	/// <summary>Gets what a security profile allows of the client or server this registry belongs to.</summary>
+	/// <value><see langword="null"/> without a profile.</value>
+	ISshRestriction? Restriction => null;
 }

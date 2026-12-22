@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Protocol.Features;
+
 namespace GoldBull.Ssh.Profiles.Cnsa;
 
 /// <summary>
@@ -38,5 +40,11 @@ public static class SshCnsaBuilderExtensions
 	/// </para>
 	/// </remarks>
 	public static TBuilder UseCnsaProfile<TBuilder>(this TBuilder builder, string owner)
-		where TBuilder : ISshBuilder => throw new NotImplementedException();
+		where TBuilder : ISshBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		return builder.ConfigureAlgorithms(scope => scope.AddRestriction(owner, new SshCnsaRestriction()));
+	}
 }

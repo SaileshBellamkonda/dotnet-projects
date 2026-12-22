@@ -38,14 +38,15 @@ internal static class SshRegistryComposer
 	/// <returns>A registry of its own.</returns>
 	public static SshRegistry Compose(IServiceProvider provider, string? name, SshFeatureSetup setup)
 	{
-		SshRegistry registry = new();
+		ISshRestriction? restriction = SshRestrictions.Of(Items<ISshRestriction>(provider, name));
+		SshRegistry registry = new(restriction);
 
-		Fill(registry.KeyExchanges, Items<ISshKeyExchangeAlgorithm>(provider, name).OrderBy(static method => method.Hash.HashLength <= SHA1_LENGTH), static item => item.Name);
-		Fill(registry.PublicKeyAlgorithms, Items<ISshPublicKeyAlgorithm>(provider, name), static item => item.Name);
-		Fill(registry.Ciphers, Items<ISshCipherAlgorithm>(provider, name), static item => item.Name);
-		Fill(registry.Macs, Items<ISshMacAlgorithm>(provider, name), static item => item.Name);
-		Fill(registry.Compressions, Items<ISshCompressionAlgorithm>(provider, name), static item => item.Name);
-		Fill(registry.KeyTypes, Items<ISshKeyType>(provider, name), static item => item.Name);
+		Fill(registry.KeyExchanges, Allowed(Items<ISshKeyExchangeAlgorithm>(provider, name), restriction is null ? null : restriction.Narrow).OrderBy(static method => method.Hash.HashLength <= SHA1_LENGTH), static item => item.Name);
+		Fill(registry.PublicKeyAlgorithms, Allowed(Items<ISshPublicKeyAlgorithm>(provider, name), restriction is null ? null : restriction.Narrow), static item => item.Name);
+		Fill(registry.Ciphers, Allowed(Items<ISshCipherAlgorithm>(provider, name), restriction is null ? null : restriction.Narrow), static item => item.Name);
+		Fill(registry.Macs, Allowed(Items<ISshMacAlgorithm>(provider, name), restriction is null ? null : restriction.Narrow), static item => item.Name);
+		Fill(registry.Compressions, Allowed(Items<ISshCompressionAlgorithm>(provider, name), restriction is null ? null : restriction.Narrow), static item => item.Name);
+		Fill(registry.KeyTypes, Allowed(Items<ISshKeyType>(provider, name), restriction is null ? null : restriction.Narrow), static item => item.Name);
 
 		Reorder(registry.KeyExchanges, setup.Orders(name, SshAlgorithmCategory.KeyExchange));
 		Reorder(registry.PublicKeyAlgorithms, setup.Orders(name, SshAlgorithmCategory.HostKey));
@@ -55,6 +56,11 @@ internal static class SshRegistryComposer
 
 		return registry;
 	}
+
+	// What a profile does not allow is left out here; the start-up check reports what an application added of it.
+	private static IEnumerable<T> Allowed<T>(IEnumerable<T> items, Func<T, T?>? narrow)
+		where T : class =>
+		narrow is null ? items : items.Select(narrow).OfType<T>();
 
 	// A refused name or a repeated one is left out here and reported by the start-up check.
 	private static void Fill<T>(ISshRegistryList<T> list, IEnumerable<T> items, Func<T, string> nameOf)

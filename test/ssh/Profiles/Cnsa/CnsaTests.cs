@@ -7,6 +7,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using System.Security.Cryptography;
 
 using GoldBull.Ssh.Profiles.Cnsa.Doubles;
 
@@ -17,7 +18,6 @@ namespace GoldBull.Ssh.Profiles.Cnsa;
 
 /// <summary>What the profile offers, and that nothing else gets in.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class CnsaTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -191,6 +191,52 @@ public sealed partial class CnsaTests : IDisposable
 
 			return services.BuildServiceProvider();
 		}
+	}
+
+	// A host key is judged by the signature algorithm alone, so that is where its size is checked too.
+	[Theory]
+	[InlineData(2048, false)]
+	[InlineData(3072, true)]
+	[Trait("Case", "TC-CNSA-002")]
+	public async Task Signature_OfAnotherSizeThanTheProfiles_DoesNotVerify(int bits, bool accepted)
+	{
+		using ISshPrivateKey key = new SshRsaKeyType().Generate(bits);
+		byte[] data = RandomNumberGenerator.GetBytes(64);
+		ReadOnlyMemory<byte> signature = await key.SignAsync("rsa-sha2-512", data, Token);
+		using ServiceProvider provider = CnsaHost.Create();
+		Assert.True(CnsaHost.Registry(provider).PublicKeyAlgorithms.TryGet("rsa-sha2-512", out ISshPublicKeyAlgorithm? algorithm));
+
+		Assert.Equal(accepted, algorithm.Verify(key.PublicKey, data, signature.Span));
+	}
+
+	// The server is refused before it reads anything, so no peer is needed.
+	[Fact]
+	[Trait("Case", "TC-CNSA-002")]
+	public async Task ServerWithAHostKeyOfAnotherSize_DoesNotStart()
+	{
+		using ISshPrivateKey small = new SshRsaKeyType().Generate(2048);
+		using ServiceProvider provider = CnsaHost.Create();
+		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
+		await using (near)
+		await using (far)
+		{
+			SshServerTransportOptions options = new() { Registry = CnsaHost.Registry(provider), HostKeys = [small] };
+
+			await Assert.ThrowsAsync<ArgumentException>(() => SshTransport.AcceptAsync(far, options, Token).AsTask());
+		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CNSA-006")]
+	public void AlgorithmPutIntoTheRegistryLater_IsRefused()
+	{
+		using ServiceProvider provider = CnsaHost.Create();
+		ISshRegistry registry = CnsaHost.Registry(provider);
+		provider.GetRequiredService<IStartupValidator>().Validate();
+
+		Assert.Throws<InvalidOperationException>(() => registry.Ciphers.Add(SshAesCtrCipher.Aes256));
+		Assert.Throws<InvalidOperationException>(() => registry.PublicKeyAlgorithms.Replace(SshRsaAlgorithm.Sha256));
+		Assert.Equal(["AEAD_AES_256_GCM"], registry.Ciphers.Names);
 	}
 
 	public void Dispose() => _timeout.Dispose();

@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Protocol.Algorithms;
 using GoldBull.Ssh.Protocol.Registry;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +64,16 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 		CheckCategory(builderName, SshFeatureSeams.COMPRESSION, registry.Compressions, static item => item.Name, failures);
 		CheckNames(SshRegistryComposer.Items<ISshKeyType>(provider, builderName), SshFeatureSeams.KEY_TYPE, static item => item.Name, failures);
 
+		if (registry.Restriction is ISshRestriction restriction)
+		{
+			CheckAllowed<ISshKeyExchangeAlgorithm>(builderName, SshFeatureSeams.KEY_EXCHANGE, restriction, restriction.Narrow, static item => item.Name, failures);
+			CheckAllowed<ISshPublicKeyAlgorithm>(builderName, SshFeatureSeams.PUBLIC_KEY_ALGORITHM, restriction, restriction.Narrow, static item => item.Name, failures);
+			CheckAllowed<ISshCipherAlgorithm>(builderName, SshFeatureSeams.CIPHER, restriction, restriction.Narrow, static item => item.Name, failures);
+			CheckAllowed<ISshMacAlgorithm>(builderName, SshFeatureSeams.MAC, restriction, restriction.Narrow, static item => item.Name, failures);
+			CheckAllowed<ISshCompressionAlgorithm>(builderName, SshFeatureSeams.COMPRESSION, restriction, restriction.Narrow, static item => item.Name, failures);
+			CheckAllowed<ISshKeyType>(builderName, SshFeatureSeams.KEY_TYPE, restriction, restriction.Narrow, static item => item.Name, failures);
+		}
+
 		foreach (ISshKeyExchangeAlgorithm method in registry.KeyExchanges)
 		{
 			if (method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None)
@@ -111,9 +122,42 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 	{
 		CheckNames(SshRegistryComposer.Items<T>(provider, builderName), seam, nameOf, failures);
 
-		if (list.Count == 0 && setup.Log.Held(seam, builderName))
+		// A profile can leave no MAC where every cipher brings its own.
+		bool needless = seam == SshFeatureSeams.MAC && IsRestrictedToOwnMacs(builderName);
+
+		if (list.Count == 0 && !needless && setup.Log.Held(seam, builderName))
 		{
 			failures.Add($"SSH feature problem on the seam '{seam}': every algorithm of it was removed, and an empty list cannot be sent.");
+		}
+	}
+
+	private bool IsRestrictedToOwnMacs(string? builderName)
+	{
+		ISshRegistry registry = builderName is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(builderName);
+
+		return registry.Restriction is not null && registry.Ciphers.Count > 0
+			&& registry.Ciphers.All(static cipher => cipher.MacMode != SshCipherMacMode.Separate);
+	}
+
+	// What the libraries registered is left out without a word; what was added to them has to be taken out.
+	private void CheckAllowed<T>(
+		string? builderName,
+		string seam,
+		ISshRestriction restriction,
+		Func<T, T?> narrow,
+		Func<T, string> nameOf,
+		List<string> failures)
+		where T : class
+	{
+		foreach (T item in SshRegistryComposer.Items<T>(provider, builderName))
+		{
+			string name = nameOf(item);
+			SshFeatureRecord added = new(seam, name, SshFeatureAction.Added, SshFeatureScope.Builder, builderName, SshBuiltIns.OWNER);
+
+			if (narrow(item) is null && setup.Log.InForce(added)?.Owner != SshBuiltIns.OWNER)
+			{
+				failures.Add(Message(seam, name, $"The profile '{restriction.Name}' does not allow it. Remove it."));
+			}
 		}
 	}
 

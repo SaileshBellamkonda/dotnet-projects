@@ -152,7 +152,7 @@ public static class SshNegotiator
 		return client.FirstOrDefault(name => offered.Contains(name) && known(name));
 	}
 
-	private static SshNegotiationException NoMatch(SshAlgorithmCategory category, string? message = null) =>
+	internal static SshNegotiationException NoMatch(SshAlgorithmCategory category, string? message = null) =>
 		new(message ?? $"The two sides have no {category} algorithm in common.")
 		{
 			Category = category,

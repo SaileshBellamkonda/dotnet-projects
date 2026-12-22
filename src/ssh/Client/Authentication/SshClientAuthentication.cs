@@ -60,17 +60,29 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		await transport.RequestServiceAsync(AUTHENTICATION_SERVICE, cancellationToken).ConfigureAwait(false);
 		SshClientBanners banners = new(settings);
 
-		// The request for no authentication is how a client learns the methods.
-		SshClientAuthenticationContext context = new(transport, settings, banners, NONE, []);
-		await context.SendRequestAsync(ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
-		SshAuthenticationReply reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+		SshClientAuthenticationContext context;
+		IReadOnlyList<string> remaining;
 
-		if (reply.Status == SshAuthenticationStatus.Success)
+		if (Allows(transport, NONE))
 		{
-			return;
+			// The request for no authentication is how a client learns the methods.
+			context = new SshClientAuthenticationContext(transport, settings, banners, NONE, []);
+			await context.SendRequestAsync(ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+			SshAuthenticationReply reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+
+			if (reply.Status == SshAuthenticationStatus.Success)
+			{
+				return;
+			}
+
+			remaining = reply.RemainingMethods;
+		}
+		else
+		{
+			// Without that request every method of the caller is taken to be open until the server says otherwise.
+			remaining = [.. settings.Methods.Select(static method => method.Name)];
 		}
 
-		IReadOnlyList<string> remaining = reply.RemainingMethods;
 		HashSet<ISshClientAuthenticationMethod> tried = new(ReferenceEqualityComparer.Instance);
 		int partialSuccesses = 0;
 		SshException? failure = null;
@@ -117,6 +129,9 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		throw await ExhaustedAsync(transport, remaining, partialSuccesses > 0, failure).ConfigureAwait(false);
 	}
 
+	private static bool Allows(SshTransport transport, string method) =>
+		transport.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
+
 	/// <summary>Gets the first method of the caller that can go on, or <see langword="null"/> when none is left.</summary>
 	private ISshClientAuthenticationMethod? Next(
 		SshTransport transport,
@@ -128,6 +143,7 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		return settings.Methods.FirstOrDefault(method => !tried.Contains(method)
 			&& remaining.Contains(method.Name)
 			&& (allowed.Count == 0 || allowed.Contains(method.Name))
+			&& Allows(transport, method.Name)
 			&& (transport.Protection & method.RequiredProtection) == method.RequiredProtection);
 	}
 

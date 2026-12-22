@@ -24,6 +24,10 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 {
 	private readonly Func<T, string> _nameOf;
 
+	private readonly Func<T, T?>? _narrow;
+
+	private readonly string? _profile;
+
 	private readonly List<T> _items = [];
 
 	private string[]? _names;
@@ -37,6 +41,13 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 		ArgumentNullException.ThrowIfNull(nameOf);
 
 		_nameOf = nameOf;
+	}
+
+	internal SshRegistryList(Func<T, string> nameOf, string? profile, Func<T, T?>? narrow)
+		: this(nameOf)
+	{
+		_profile = profile;
+		_narrow = narrow;
 	}
 
 	/// <inheritdoc/>
@@ -65,6 +76,7 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 	/// <inheritdoc/>
 	public void Insert(int index, T item)
 	{
+		item = Allowed(item);
 		string name = Checked(item);
 
 		if (IndexOf(name) >= 0)
@@ -79,6 +91,7 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 	/// <inheritdoc/>
 	public bool Replace(T item)
 	{
+		item = Allowed(item);
 		int index = IndexOf(Checked(item));
 
 		if (index >= 0)
@@ -109,6 +122,15 @@ public sealed class SshRegistryList<T> : ISshRegistryList<T>
 	public IEnumerator<T> GetEnumerator() => _items.GetEnumerator();
 
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+	private T Allowed(T item)
+	{
+		ArgumentNullException.ThrowIfNull(item);
+
+		return _narrow is null
+			? item
+			: _narrow(item) ?? throw new InvalidOperationException($"The profile '{_profile}' does not allow '{_nameOf(item)}'.");
+	}
 
 	private string Checked(T item)
 	{

@@ -34,6 +34,13 @@ internal sealed class AuthenticationContextDouble(params SshAuthenticationReply[
 
 	public SshClientAuthenticationOptions Options { get; } = new();
 
+	public IReadOnlyList<string> PublicKeyAlgorithms { get; init; } = [];
+
+	/// <summary>Gets the only signature algorithms the client allows; <see langword="null"/> for all.</summary>
+	public IReadOnlyList<string>? Allowed { get; init; }
+
+	public bool AllowsKey(string algorithm, ReadOnlyMemory<byte> publicKey) => Allowed is null || Allowed.Contains(algorithm);
+
 	/// <summary>
 	/// Gets the answer given once the script has run out. Without one, asking for more fails the test: the exception is
 	/// not one a method can give up with.

@@ -487,6 +487,24 @@ public sealed class AuthenticationEngineTests : IDisposable
 	private Task<SshMessage> SendWordAsync(AuthenticationSession session, string word) =>
 		session.Client.AuthenticateAsync(USER, "word", Text(word), Token);
 
+	[Fact]
+	[Trait("Case", "TC-CNSA-005")]
+	public async Task Restriction_LeavesOnlyTheMethodsItAllows()
+	{
+		Requirements policy = new(static _ => new SshAuthenticationRequirement { AllowsNone = true, Sequences = [["word"], ["other"]] });
+		await using AuthenticationSession session = await AuthenticationSession.StartAsync(
+			_ => new() { Methods = [Method.Word(), Method.Word("other")], Policy = policy },
+			Token,
+			static builder => builder.ConfigureAlgorithms(static scope => scope.AddRestriction("test", new OnlyOther())));
+
+		SshAuthenticationFailure listed = Replies.Failure(await session.Client.AuthenticateAsync(USER, "none", [], Token));
+		Replies.Failure(await SendWordAsync(session, "yes"));
+		Replies.Success(await session.Client.AuthenticateAsync(USER, "other", Text("yes"), Token));
+
+		Assert.Equal(["other"], listed.Methods);
+		Assert.Equal(["other"], (await session.Login).Methods);
+	}
+
 	private Task<AuthenticationSession> StartAsync(SshServerAuthenticationSettings settings) =>
 		AuthenticationSession.StartAsync(_ => settings, Token);
 
@@ -496,6 +514,13 @@ public sealed class AuthenticationEngineTests : IDisposable
 
 		Assert.Equal(reason, ended.Disconnect?.Reason);
 		await Assert.ThrowsAnyAsync<SshException>(() => session.Login.WaitAsync(Token));
+	}
+
+	private sealed class OnlyOther : ISshRestriction
+	{
+		public string Name => "other";
+
+		public bool AllowsAuthenticationMethod(string name) => name == "other";
 	}
 
 	private sealed class Method(

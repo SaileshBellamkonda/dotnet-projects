@@ -30,6 +30,25 @@ public interface ISshClientAuthenticationContext : ISshAuthenticationContext
 	/// <value>Name and value of each extension; empty when the server sent none. The values are untrusted.</value>
 	IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions { get; }
 
+	/// <summary>Gets the public key algorithms the client has registered, in the order it prefers them.</summary>
+	/// <value>Their names; empty when the client does not say.</value>
+	/// <remarks>
+	/// <para>
+	/// A method signs with <c>ssh-rsa</c>, which uses SHA-1, only when that name is among them, as it is once the legacy
+	/// algorithms were added.
+	/// </para>
+	/// <para>
+	/// Specification: RFC 8332 section 3.3.
+	/// </para>
+	/// </remarks>
+	IReadOnlyList<string> PublicKeyAlgorithms => [];
+
+	/// <summary>Says whether the client may sign with a key under a signature algorithm.</summary>
+	/// <param name="algorithm">The signature algorithm.</param>
+	/// <param name="publicKey">The public key blob.</param>
+	/// <returns><see langword="false"/> when a security profile does not allow the algorithm or the key.</returns>
+	bool AllowsKey(string algorithm, ReadOnlyMemory<byte> publicKey) => true;
+
 	/// <summary>Gets the authentication options of the client, such as the limits a method keeps to.</summary>
 	/// <value>The configured options. A method reads them and does not change them.</value>
 	SshClientAuthenticationOptions Options { get; }

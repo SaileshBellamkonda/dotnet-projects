@@ -44,6 +44,11 @@ public sealed partial class SshTransport
 		SshNegotiationResult negotiated = SshNegotiator.Negotiate(client, server, _options.Registry, _strict);
 		SshNegotiatedAlgorithms algorithms = negotiated.Algorithms;
 
+		if (!first && ChangesRefusedCipher(algorithms))
+		{
+			throw SshNegotiator.NoMatch(SshAlgorithmCategory.Cipher, "The profile does not allow a later key exchange to change a cipher.");
+		}
+
 		// A guess of the peer that is not right is the packet that follows, and it is dropped unread.
 		_discardGuessed = (IsServer ? client : server).FirstKexPacketFollows && !negotiated.IsGuessRight;
 
@@ -106,9 +111,13 @@ public sealed partial class SshTransport
 		CompleteExchange();
 	}
 
+	private bool ChangesRefusedCipher(SshNegotiatedAlgorithms next) =>
+		_options.Registry.Restriction is { AllowsCipherChange: false }
+		&& (next.CipherClientToServer != Algorithms!.CipherClientToServer || next.CipherServerToClient != Algorithms.CipherServerToClient);
+
 	private SshExchangeContext CreateContext(ISshKeyExchangeAlgorithm method, string hostKeyAlgorithm)
 	{
-		ISshSigner? signer = (_options as SshServerTransportOptions)?.HostKeys.First(candidate => candidate.Algorithms.Contains(hostKeyAlgorithm));
+		ISshSigner? signer = (_options as SshServerTransportOptions)?.HostKeys.First(candidate => ((SshServerTransportOptions)_options).Signs(candidate, hostKeyAlgorithm));
 
 		return new SshExchangeContext(this, method)
 		{
@@ -136,7 +145,7 @@ public sealed partial class SshTransport
 		return all with
 		{
 			ServerHostKeyAlgorithms = _options is SshServerTransportOptions server
-				? [.. all.ServerHostKeyAlgorithms.Where(name => server.HostKeys.Any(signer => signer.Algorithms.Contains(name)))]
+				? [.. all.ServerHostKeyAlgorithms.Where(name => server.HostKeys.Any(signer => server.Signs(signer, name)))]
 				: all.ServerHostKeyAlgorithms,
 			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. indicators, .. markers],
 		};

@@ -319,4 +319,19 @@ public static class SshAlgorithmsBuilderExtensions
 
 		return scope;
 	}
+
+	/// <summary>Narrows everything the client or server uses to what a security profile allows.</summary>
+	/// <param name="scope">The algorithms scope.</param>
+	/// <param name="owner">The package or application that makes the call.</param>
+	/// <param name="restriction">The restriction. One of the same name from another package is a problem.</param>
+	/// <returns>The same scope.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="scope"/> or <paramref name="restriction"/> is <see langword="null"/>.</exception>
+	public static ISshAlgorithmsBuilder AddRestriction(this ISshAlgorithmsBuilder scope, string owner, ISshRestriction restriction)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentNullException.ThrowIfNull(restriction);
+		SshVerbs.Add(scope, owner, SshFeatureSeams.RESTRICTION, restriction.Name, restriction);
+
+		return scope;
+	}
 }

@@ -72,54 +72,57 @@ public sealed class SshPublicKeyAuthenticationMethod : ISshClientAuthenticationM
 
 		foreach (ISshSigner signer in _signers)
 		{
-			cancellationToken.ThrowIfCancellationRequested();
-
-			if (SshSignatureAlgorithms.Choose(signer.Algorithms, accepted) is not string algorithm)
+			foreach (string algorithm in SshSignatureAlgorithms.Candidates(signer.Algorithms, accepted, context.PublicKeyAlgorithms))
 			{
-				continue;
-			}
+				cancellationToken.ThrowIfCancellationRequested();
 
-			SshPublicKeyFields request = new() { Algorithm = algorithm, PublicKey = signer.PublicKey.Blob };
-			SshAuthenticationReply reply = await SendAsync(context, request, cancellationToken).ConfigureAwait(false);
-
-			if (reply.Status == SshAuthenticationStatus.Failure)
-			{
-				if (reply.RemainingMethods.Contains(Name))
+				if (!context.AllowsKey(algorithm, signer.PublicKey.Blob))
 				{
 					continue;
 				}
 
-				return;
-			}
+				SshPublicKeyFields request = new() { Algorithm = algorithm, PublicKey = signer.PublicKey.Blob };
+				SshAuthenticationReply reply = await SendAsync(context, request, cancellationToken).ConfigureAwait(false);
 
-			RequireAccepted(reply, request);
-			byte[] data = SshAuthenticationFields.PublicKeySignedData(
-				context.SessionId.Span, context.UserName, context.ServiceName, algorithm, signer.PublicKey.Blob.Span);
-			ReadOnlyMemory<byte> signature;
+				if (reply.Status == SshAuthenticationStatus.Failure)
+				{
+					if (reply.RemainingMethods.Contains(Name))
+					{
+						continue;
+					}
 
-			try
-			{
-				signature = await signer.SignAsync(algorithm, data, cancellationToken).ConfigureAwait(false);
-			}
-			catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-			{
-				failure = exception;
-
-				continue;
-			}
-
-			reply = await SendAsync(context, request with { Signature = signature }, cancellationToken).ConfigureAwait(false);
-
-			switch (reply.Status)
-			{
-				case SshAuthenticationStatus.Success or SshAuthenticationStatus.PartialSuccess:
 					return;
-				case SshAuthenticationStatus.Failure when reply.RemainingMethods.Contains(Name):
-					break;
-				case SshAuthenticationStatus.Failure:
-					return;
-				default:
-					throw Violation("The server answered a signed request with a message of the method.");
+				}
+
+				RequireAccepted(reply, request);
+				byte[] data = SshAuthenticationFields.PublicKeySignedData(
+					context.SessionId.Span, context.UserName, context.ServiceName, algorithm, signer.PublicKey.Blob.Span);
+				ReadOnlyMemory<byte> signature;
+
+				try
+				{
+					signature = await signer.SignAsync(algorithm, data, cancellationToken).ConfigureAwait(false);
+				}
+				catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+				{
+					failure = exception;
+
+					continue;
+				}
+
+				reply = await SendAsync(context, request with { Signature = signature }, cancellationToken).ConfigureAwait(false);
+
+				switch (reply.Status)
+				{
+					case SshAuthenticationStatus.Success or SshAuthenticationStatus.PartialSuccess:
+						return;
+					case SshAuthenticationStatus.Failure when reply.RemainingMethods.Contains(Name):
+						break;
+					case SshAuthenticationStatus.Failure:
+						return;
+					default:
+						throw Violation("The server answered a signed request with a message of the method.");
+				}
 			}
 		}
 

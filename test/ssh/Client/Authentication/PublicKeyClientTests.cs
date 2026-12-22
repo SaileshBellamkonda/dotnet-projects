@@ -241,5 +241,63 @@ public sealed class PublicKeyClientTests : IDisposable
 		Assert.Single(context.Requests);
 	}
 
+	// A client that registered ssh-rsa, as the legacy package does, falls back to it (RFC 8332 section 3.3).
+	[Theory]
+	[InlineData(null, "rsa-sha2-512,ssh-rsa")]
+	[InlineData("ssh-rsa", "ssh-rsa")]
+	[InlineData("rsa-sha2-256,ssh-rsa", "rsa-sha2-256")]
+	[InlineData("ssh-ed25519", "rsa-sha2-512")]
+	[Trait("Case", "TC-LEGACY-007")]
+	public async Task RegisteredSshRsa_IsTheFallback_ForAServerThatTakesNoSha2Name(string? serverSigAlgs, string asked)
+	{
+		ArgumentNullException.ThrowIfNull(asked);
+		SignerDouble signer = new("ssh-rsa", SHA512, SHA256, "ssh-rsa");
+		AuthenticationContextDouble context = new()
+		{
+			Afterwards = AuthenticationWire.Failure("publickey"),
+			PeerExtensions = serverSigAlgs is null
+				? new Dictionary<string, ReadOnlyMemory<byte>>()
+				: new Dictionary<string, ReadOnlyMemory<byte>> { ["server-sig-algs"] = Encoding.ASCII.GetBytes(serverSigAlgs) },
+			PublicKeyAlgorithms = [SHA512, SHA256, "ssh-rsa"],
+		};
+
+		await context.RunAsync(new SshPublicKeyAuthenticationMethod(signer), Token);
+
+		Assert.Equal(asked.Split(','), context.Requests.Select(static fields => AuthenticationWire.PublicKey(fields).Algorithm));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-LEGACY-007")]
+	public async Task RegisteredSshRsa_SignsForAKeyThatOffersNothingElse()
+	{
+		SignerDouble signer = new("ssh-rsa", "ssh-rsa");
+		AuthenticationContextDouble context = new(AuthenticationWire.KeyAccepted("ssh-rsa", signer.PublicKey.Blob), AuthenticationWire.Success())
+		{
+			PublicKeyAlgorithms = ["ssh-rsa"],
+		};
+
+		await new SshPublicKeyAuthenticationMethod(signer).AuthenticateAsync(context, Token);
+
+		Assert.Equal("ssh-rsa", Assert.Single(signer.Signed).Algorithm);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CNSA-002")]
+	public async Task SignatureNameTheClientDoesNotAllow_IsNotOffered()
+	{
+		SignerDouble refused = new("ssh-rsa", SHA256);
+		SignerDouble allowed = new("ssh-rsa", SHA512, SHA256);
+		AuthenticationContextDouble context = new(AuthenticationWire.KeyAccepted(SHA512, allowed.PublicKey.Blob), AuthenticationWire.Success())
+		{
+			Allowed = [SHA512],
+		};
+
+		await new SshPublicKeyAuthenticationMethod(refused, allowed).AuthenticateAsync(context, Token);
+
+		Assert.Empty(refused.Signed);
+		Assert.Equal(2, context.Requests.Count);
+		Assert.Equal(SHA512, Assert.Single(allowed.Signed).Algorithm);
+	}
+
 	public void Dispose() => _timeout.Dispose();
 }

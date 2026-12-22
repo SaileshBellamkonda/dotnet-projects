@@ -29,6 +29,14 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 	/// <value>None by default. A line cannot start with <c>SSH-</c>.</value>
 	public IReadOnlyList<string> PreIdentificationLines { get; set; } = [];
 
+	// Under a profile a host key has to be one that the profile's key types accept, not only of an allowed name.
+	internal bool Signs(ISshSigner signer, string name) =>
+		signer.Algorithms.Contains(name)
+		&& (Registry.Restriction is null
+			|| (Registry.PublicKeyAlgorithms.TryGet(name, out ISshPublicKeyAlgorithm? algorithm)
+				&& Registry.KeyTypes.TryGet(algorithm.KeyType, out ISshKeyType? type)
+				&& type.IsValidPublicKey(signer.PublicKey.Blob.Span)));
+
 	private protected override void ValidateRole()
 	{
 		if (HostKeys is null || HostKeys.Count == 0 || Services is null || PreIdentificationLines is null)
@@ -36,7 +44,7 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 			throw new ArgumentException("A server needs at least one host key, its services and its lines.");
 		}
 
-		if (!HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _))))
+		if (!HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _) && Signs(signer, name))))
 		{
 			throw new ArgumentException("No host key has an algorithm that the registry holds.");
 		}

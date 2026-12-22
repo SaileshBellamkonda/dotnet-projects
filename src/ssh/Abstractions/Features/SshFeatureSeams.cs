@@ -96,4 +96,7 @@ public static class SshFeatureSeams
 
 	/// <summary>Channel request handlers, keyed by channel type and request name with <c>/</c> between.</summary>
 	public const string CHANNEL_REQUEST_HANDLER = "channel-request-handler";
+
+	/// <summary>Restrictions of security profiles, keyed by profile name. Several all apply.</summary>
+	public const string RESTRICTION = "restriction";
 }

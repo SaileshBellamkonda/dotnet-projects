@@ -62,7 +62,21 @@ internal sealed class SshClientAuthenticationContext(
 	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions => transport.PeerExtensions;
 
 	/// <inheritdoc />
+	public IReadOnlyList<string> PublicKeyAlgorithms => transport.Registry.PublicKeyAlgorithms.Names;
+
+	/// <inheritdoc />
 	public SshClientAuthenticationOptions Options => settings.Options;
+
+	/// <inheritdoc/>
+	public bool AllowsKey(string algorithm, ReadOnlyMemory<byte> publicKey)
+	{
+		ISshRegistry registry = transport.Registry;
+
+		return registry.Restriction is null
+			|| (registry.PublicKeyAlgorithms.TryGet(algorithm, out ISshPublicKeyAlgorithm? known)
+				&& registry.KeyTypes.TryGet(known.KeyType, out ISshKeyType? type)
+				&& type.IsValidPublicKey(publicKey.Span));
+	}
 
 	/// <summary>Gets the last success or failure the server answered with.</summary>
 	public SshAuthenticationReply? Outcome { get; private set; }

@@ -22,24 +22,41 @@ public sealed class SshRegistry : ISshRegistry
 	/// Initializes a new instance of the <see cref="SshRegistry"/> class.
 	/// </summary>
 	public SshRegistry()
+		: this(null)
 	{
 	}
 
-	/// <inheritdoc/>
-	public ISshRegistryList<ISshKeyExchangeAlgorithm> KeyExchanges { get; } = new SshRegistryList<ISshKeyExchangeAlgorithm>(static item => item.Name);
+	// The lists of a restricted registry refuse what the restriction does not allow, also when it is added later.
+	internal SshRegistry(ISshRestriction? restriction)
+	{
+		Restriction = restriction;
+		string? profile = restriction?.Name;
+		KeyExchanges = new SshRegistryList<ISshKeyExchangeAlgorithm>(static item => item.Name, profile, restriction is null ? null : restriction.Narrow);
+		PublicKeyAlgorithms = new SshRegistryList<ISshPublicKeyAlgorithm>(static item => item.Name, profile, restriction is null ? null : restriction.Narrow);
+		Ciphers = new SshRegistryList<ISshCipherAlgorithm>(static item => item.Name, profile, restriction is null ? null : restriction.Narrow);
+		Macs = new SshRegistryList<ISshMacAlgorithm>(static item => item.Name, profile, restriction is null ? null : restriction.Narrow);
+		Compressions = new SshRegistryList<ISshCompressionAlgorithm>(static item => item.Name, profile, restriction is null ? null : restriction.Narrow);
+		KeyTypes = new SshRegistryList<ISshKeyType>(static item => item.Name, profile, restriction is null ? null : restriction.Narrow);
+	}
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshPublicKeyAlgorithm> PublicKeyAlgorithms { get; } = new SshRegistryList<ISshPublicKeyAlgorithm>(static item => item.Name);
+	public ISshRestriction? Restriction { get; }
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshCipherAlgorithm> Ciphers { get; } = new SshRegistryList<ISshCipherAlgorithm>(static item => item.Name);
+	public ISshRegistryList<ISshKeyExchangeAlgorithm> KeyExchanges { get; }
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshMacAlgorithm> Macs { get; } = new SshRegistryList<ISshMacAlgorithm>(static item => item.Name);
+	public ISshRegistryList<ISshPublicKeyAlgorithm> PublicKeyAlgorithms { get; }
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshCompressionAlgorithm> Compressions { get; } = new SshRegistryList<ISshCompressionAlgorithm>(static item => item.Name);
+	public ISshRegistryList<ISshCipherAlgorithm> Ciphers { get; }
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshKeyType> KeyTypes { get; } = new SshRegistryList<ISshKeyType>(static item => item.Name);
+	public ISshRegistryList<ISshMacAlgorithm> Macs { get; }
+
+	/// <inheritdoc/>
+	public ISshRegistryList<ISshCompressionAlgorithm> Compressions { get; }
+
+	/// <inheritdoc/>
+	public ISshRegistryList<ISshKeyType> KeyTypes { get; }
 }

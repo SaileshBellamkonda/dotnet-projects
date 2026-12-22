@@ -102,6 +102,10 @@ public sealed partial class SshTransport : IAsyncDisposable
 	/// <value>They can change with a re-exchange.</value>
 	public SshNegotiatedAlgorithms? Algorithms { get; private set; }
 
+	/// <summary>Gets the algorithms and restrictions this connection was made with.</summary>
+	/// <value>The registry of the client or server that the connection belongs to.</value>
+	public ISshRegistry Registry => _options.Registry;
+
 	/// <summary>Gets what the keys in use protect, which a method that sends a secret checks first.</summary>
 	/// <value>
 	/// Confidentiality when the ciphers of both directions encrypt, integrity when every packet of both is

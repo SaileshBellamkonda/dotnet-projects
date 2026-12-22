@@ -139,7 +139,8 @@ internal sealed class PluggedGroup : ISshKeyExchangeAlgorithm
 
 	public string Name => "diffie-hellman-group16-sha512";
 
-	public ISshHash Hash => throw new NotSupportedException("The exchange never gets this far.");
+	// The registry orders the methods by the length of their hash.
+	public ISshHash Hash => SshSha2Hash.Sha512;
 
 	public SshSharedSecretEncoding SharedSecretEncoding => SshSharedSecretEncoding.Mpint;
 

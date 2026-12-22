@@ -214,7 +214,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 			.ConfigureAwait(false);
 
 		// After a partial success "none" would skip the rest of a sequence.
-		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0;
+		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0 && Allows(run, NONE);
 
 		// The guard is asked about "none" only where it can log the user in. A refused one still counts as a failed request.
 		if (request.MethodName != NONE || admitsNone)
@@ -279,7 +279,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 	}
 
 	private static bool Protects(Run run, ISshServerAuthenticationMethod method) =>
-		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection;
+		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name);
+
+	private static bool Allows(Run run, string method) => run.Transport.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
 
 	/// <summary>Gets the methods that can go on: the next one of each sequence that the server has and may run here.</summary>
 	private List<string> Offered(Run run, SshAuthenticationRequirement requirement)

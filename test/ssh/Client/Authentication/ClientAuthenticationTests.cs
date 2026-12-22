@@ -371,6 +371,85 @@ public sealed class ClientAuthenticationTests : IDisposable
 		SshClientAuthenticationSettings settings,
 		Action<ISshAlgorithmsBuilder>? algorithms = null) => ScriptedAuthentication.StartAsync(answer, settings, Token, algorithms);
 
+	[Fact]
+	[Trait("Case", "TC-LEGACY-007")]
+	public async Task Method_IsToldTheRegisteredPublicKeyAlgorithms()
+	{
+		IReadOnlyList<string> told = [];
+		await using ScriptedAuthentication session = await StartAsync(
+			static request => [request?.MethodName == "first" ? SshAuthenticationMessages.Success() : SshAuthenticationMessages.Failure(["first"], partialSuccess: false)],
+			Settings(new Scripted("first", async (context, token) =>
+			{
+				told = context.PublicKeyAlgorithms;
+				await context.SendRequestAsync(default, token);
+				await context.ReceiveAsync(token);
+			})));
+
+		await session.Login.WaitAsync(Token);
+
+		// The library registers no SHA-1 signature.
+		Assert.Contains("rsa-sha2-512", told);
+		Assert.DoesNotContain("ssh-rsa", told);
+	}
+
+	// Under a restriction that forbids "none", the client starts with its first method it allows.
+	[Fact]
+	[Trait("Case", "TC-CNSA-005")]
+	public async Task Restriction_SendsNoNoneRequest_AndRunsOnlyTheMethodsItAllows()
+	{
+		List<string> ran = [];
+		Scripted Method(string name) => new(name, async (context, token) =>
+		{
+			ran.Add(name);
+			await context.SendRequestAsync(default, token);
+			await context.ReceiveAsync(token);
+		});
+		List<string> asked = [];
+		await using ScriptedAuthentication session = await StartAsync(
+			request =>
+			{
+				asked.Add(request?.MethodName ?? string.Empty);
+
+				return [SshAuthenticationMessages.Success()];
+			},
+			Settings(Method("first"), Method("second")),
+			static scope => scope.AddRestriction("test", new OnlySecond()));
+
+		await session.Login.WaitAsync(Token);
+
+		Assert.Equal(["second"], ran);
+		Assert.Equal(["second"], asked);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CNSA-002")]
+	public async Task Restriction_SaysWhichKeysTheClientMaySignWith()
+	{
+		using ISshPrivateKey key = new SshRsaKeyType().Generate(2048);
+		bool[] allowed = [];
+		await using ScriptedAuthentication session = await StartAsync(
+			static _ => [SshAuthenticationMessages.Success()],
+			Settings(new Scripted("second", async (context, token) =>
+			{
+				allowed = [context.AllowsKey("rsa-sha2-256", key.PublicKey.Blob), context.AllowsKey("ssh-rsa", key.PublicKey.Blob)];
+				await context.SendRequestAsync(default, token);
+				await context.ReceiveAsync(token);
+			})),
+			static scope => scope.AddRestriction("test", new OnlySecond()));
+
+		await session.Login.WaitAsync(Token);
+
+		// The library registers no SHA-1 signature.
+		Assert.Equal([true, false], allowed);
+	}
+
+	private sealed class OnlySecond : ISshRestriction
+	{
+		public string Name => "second";
+
+		public bool AllowsAuthenticationMethod(string name) => name == "second";
+	}
+
 	private sealed class Scripted(
 		string name,
 		Func<ISshClientAuthenticationContext, CancellationToken, ValueTask> run) : ISshClientAuthenticationMethod
