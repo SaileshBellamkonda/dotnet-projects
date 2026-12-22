@@ -1,0 +1,179 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Protocol.Transport;
+
+namespace GoldBull.Ssh.Client.Authentication;
+
+/// <summary>
+/// Authenticates one client connection: it asks the server for its methods and runs those of the caller, in the caller's
+/// order, until the server lets the client in.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A method runs when the server lists it, the caller allows it and the transport protects what it needs, and once
+/// between two partial successes; after a partial success the server's new list is gone through from the start. A method
+/// that gives up leaves the next one to try. A server that breaks the protocol ends the connection, whatever the running
+/// method makes of the exception it gets.
+/// </para>
+/// <para>
+/// An instance holds no state of a connection and can serve all of them.
+/// </para>
+/// <para>
+/// Specification: RFC 4252 sections 4 to 6.
+/// </para>
+/// </remarks>
+internal sealed class SshClientAuthentication(SshClientAuthenticationSettings settings)
+{
+	private const string AUTHENTICATION_SERVICE = "ssh-userauth";
+	private const string NONE = "none";
+
+	// A server is followed through this many partial successes: far more than a sequence of methods has.
+	private const int MAXIMUM_PARTIAL_SUCCESSES = 16;
+
+	/// <summary>Asks for the authentication service and authenticates.</summary>
+	/// <param name="transport">A connected client transport that no service has been asked on.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that completes when the server has accepted the client.</returns>
+	/// <exception cref="SshAuthenticationException">Thrown when no method is left that could succeed.</exception>
+	/// <exception cref="SshException">Thrown when the server broke the protocol or the connection ended.</exception>
+	public async Task RunAsync(SshTransport transport, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(transport);
+
+		try
+		{
+			await AuthenticateAsync(transport, cancellationToken).ConfigureAwait(false);
+		}
+		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !transport.Closed.IsCompleted)
+		{
+			await transport.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+
+			throw;
+		}
+	}
+
+	private async Task AuthenticateAsync(SshTransport transport, CancellationToken cancellationToken)
+	{
+		await transport.RequestServiceAsync(AUTHENTICATION_SERVICE, cancellationToken).ConfigureAwait(false);
+		SshClientBanners banners = new(settings);
+
+		// The request for no authentication is how a client learns the methods.
+		SshClientAuthenticationContext context = new(transport, settings, banners, NONE, []);
+		await context.SendRequestAsync(ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+		SshAuthenticationReply reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+
+		if (reply.Status == SshAuthenticationStatus.Success)
+		{
+			return;
+		}
+
+		IReadOnlyList<string> remaining = reply.RemainingMethods;
+		HashSet<ISshClientAuthenticationMethod> tried = new(ReferenceEqualityComparer.Instance);
+		int partialSuccesses = 0;
+		SshException? failure = null;
+
+		while (Next(transport, remaining, tried) is ISshClientAuthenticationMethod method)
+		{
+			tried.Add(method);
+			context = new SshClientAuthenticationContext(transport, settings, banners, method.Name, method.Messages);
+
+			try
+			{
+				await method.AuthenticateAsync(context, cancellationToken).ConfigureAwait(false);
+			}
+			catch (SshException exception) when (exception is not SshDisconnectedException && exception.DisconnectReason is null)
+			{
+				failure = exception;
+			}
+
+			await context.SettleAsync(cancellationToken).ConfigureAwait(false);
+
+			switch (context.Outcome?.Status)
+			{
+				case SshAuthenticationStatus.Success:
+					return;
+
+				case SshAuthenticationStatus.PartialSuccess:
+					remaining = context.Outcome.RemainingMethods;
+					tried.Clear();
+
+					if (++partialSuccesses > MAXIMUM_PARTIAL_SUCCESSES)
+					{
+						throw await ExhaustedAsync(transport, remaining, partial: true, failure).ConfigureAwait(false);
+					}
+
+					break;
+
+				case SshAuthenticationStatus.Failure:
+					remaining = context.Outcome.RemainingMethods;
+
+					break;
+			}
+		}
+
+		throw await ExhaustedAsync(transport, remaining, partialSuccesses > 0, failure).ConfigureAwait(false);
+	}
+
+	/// <summary>Gets the first method of the caller that can go on, or <see langword="null"/> when none is left.</summary>
+	private ISshClientAuthenticationMethod? Next(
+		SshTransport transport,
+		IReadOnlyList<string> remaining,
+		HashSet<ISshClientAuthenticationMethod> tried)
+	{
+		IList<string> allowed = settings.Options.AllowedMethods;
+
+		return settings.Methods.FirstOrDefault(method => !tried.Contains(method)
+			&& remaining.Contains(method.Name)
+			&& (allowed.Count == 0 || allowed.Contains(method.Name))
+			&& (transport.Protection & method.RequiredProtection) == method.RequiredProtection);
+	}
+
+	private static async ValueTask<SshAuthenticationException> ExhaustedAsync(
+		SshTransport transport,
+		IReadOnlyList<string> remaining,
+		bool partial,
+		SshException? failure)
+	{
+		await transport.DisconnectAsync(SshDisconnectReason.NoMoreAuthMethodsAvailable, cancellationToken: CancellationToken.None)
+			.ConfigureAwait(false);
+		string listed = remaining.Count == 0 ? "none" : string.Join(',', remaining.Select(SshPeerText.ForLog));
+
+		return new SshAuthenticationException($"Authentication failed. The server can continue with: {listed}.", failure)
+		{
+			RemainingMethods = remaining,
+			PartialSuccess = partial,
+		};
+	}
+}
+
+/// <summary>What a client connection is authenticated with.</summary>
+/// <remarks>Specification: RFC 4252 sections 5 and 5.4.</remarks>
+internal sealed class SshClientAuthenticationSettings
+{
+	/// <summary>Gets the name of the server, as the caller gave it.</summary>
+	/// <value>A host name or an address.</value>
+	public required string HostName { get; init; }
+
+	/// <summary>Gets the port of the server.</summary>
+	/// <value>The port.</value>
+	public required int Port { get; init; }
+
+	/// <summary>Gets the user to log in as.</summary>
+	/// <value>The user name.</value>
+	public required string UserName { get; init; }
+
+	/// <summary>Gets the methods, in the order they are tried.</summary>
+	/// <value>The methods of the caller's credentials.</value>
+	public required IReadOnlyList<ISshClientAuthenticationMethod> Methods { get; init; }
+
+	/// <summary>Gets the authentication options of the connection.</summary>
+	/// <value>The defaults unless set.</value>
+	public SshClientAuthenticationOptions Options { get; init; } = new();
+
+	/// <summary>Gets what takes the banners of the server.</summary>
+	/// <value><see langword="null"/> to drop them.</value>
+	public ISshBannerHandler? BannerHandler { get; init; }
+}
