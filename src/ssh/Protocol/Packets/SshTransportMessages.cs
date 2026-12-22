@@ -59,6 +59,18 @@ public static class SshTransportMessages
 	/// <returns>The payload.</returns>
 	public static byte[] ServiceAccept(string serviceName) => throw new NotImplementedException();
 
+	/// <summary>Reads SSH_MSG_SERVICE_REQUEST that a peer sent.</summary>
+	/// <param name="payload">The payload.</param>
+	/// <returns>The service.</returns>
+	/// <exception cref="SshException">Thrown when the payload is another message or is not well formed.</exception>
+	public static string ParseServiceRequest(ReadOnlySpan<byte> payload) => throw new NotImplementedException();
+
+	/// <summary>Reads SSH_MSG_SERVICE_ACCEPT that a peer sent.</summary>
+	/// <param name="payload">The payload.</param>
+	/// <returns>The service.</returns>
+	/// <exception cref="SshException">Thrown when the payload is another message or is not well formed.</exception>
+	public static string ParseServiceAccept(ReadOnlySpan<byte> payload) => throw new NotImplementedException();
+
 	/// <summary>Builds SSH_MSG_NEWKEYS.</summary>
 	/// <returns>The payload.</returns>
 	public static byte[] NewKeys() => throw new NotImplementedException();
