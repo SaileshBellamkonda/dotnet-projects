@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Forwarding;
 /// call from several threads at once.
 /// </para>
 /// <para>
+/// A host does not start with a connector whose <see cref="ProtocolName"/> is that of no registered protocol, since
+/// nothing would ever use it. A listener factory can stand without one, as that of X11 forwarding does.
+/// </para>
+/// <para>
 /// Specification: RFC 4254 section 7.2.
 /// </para>
 /// </remarks>

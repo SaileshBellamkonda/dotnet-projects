@@ -24,7 +24,11 @@ public sealed class SshHttpConnectForwardingOptions
 	public SshForwardingEndpoint Binding { get; set; } = new("localhost", 0);
 
 	/// <summary>Gets or sets the proxy authentication.</summary>
-	/// <value><see langword="null"/> serves every client; otherwise a request has to pass it.</value>
+	/// <value>
+	/// <see langword="null"/> serves every client; otherwise a request has to pass it. There is one, not a collection as
+	/// for SOCKS5: the client picks the scheme, so one authenticator can list several in its challenge and judge
+	/// whichever is used, while a SOCKS5 endpoint picks the method itself and needs to know each.
+	/// </value>
 	public ISshHttpConnectAuthenticator? Authenticator { get; set; }
 
 	/// <summary>Gets the targets a client can ask for.</summary>

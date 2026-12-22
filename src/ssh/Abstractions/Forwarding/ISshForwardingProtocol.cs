@@ -17,6 +17,10 @@ namespace GoldBull.Ssh.Forwarding;
 /// same <see cref="Name"/>; this contract only says what travels.
 /// </para>
 /// <para>
+/// A protocol is known by its <see cref="Name"/>, as every registered item is. A connector and a listener factory have no
+/// name of their own: their <c>ProtocolName</c> says which protocol they serve and holds that <see cref="Name"/>.
+/// </para>
+/// <para>
 /// An instance is shared and safe to call from several threads at once. Encoded data it returns is handed over and not
 /// changed afterwards. Data it decodes is untrusted and not used after the call returns.
 /// </para>
