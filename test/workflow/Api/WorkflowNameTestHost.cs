@@ -1,0 +1,156 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net.Http.Headers;
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.IdentityModel.Tokens;
+
+namespace GoldBull.Workflow.Api;
+
+/// <summary>What a store was asked by one call of a route that lists, counts or trends instances.</summary>
+/// <param name="Operation">The store member: <c>Query</c>, <c>Count</c> or <c>Trend</c>.</param>
+/// <param name="Patterns">The <c>AllowedNamePatterns</c> of the query; <see langword="null"/> when the query was not restricted.</param>
+/// <param name="NamePrefix">The name filter the client asked for, or <see langword="null"/> for none.</param>
+internal sealed record RecordedNameCall(string Operation, IReadOnlyList<string>? Patterns, string? NamePrefix);
+
+/// <summary>
+/// A fake store that records, for every list, count and trend call, the name patterns it was handed, and does not declare
+/// that it applies them.
+/// </summary>
+/// <remarks>Reused by the tests of the routes that push the caller's names to the store.</remarks>
+internal class RecordingWorkflowStore : FakeWorkflowStore
+{
+	private readonly Lock _gate = new();
+	private readonly List<RecordedNameCall> _calls = [];
+
+	/// <summary>Gets the calls the store received, in order.</summary>
+	public IReadOnlyList<RecordedNameCall> Calls
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return [.. _calls];
+			}
+		}
+	}
+
+	/// <inheritdoc/>
+	public override Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	{
+		Record("Query", query.AllowedNamePatterns, query.NamePrefix);
+		return base.QueryAsync(query, cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public override Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	{
+		Record("Count", query.AllowedNamePatterns, query.NamePrefix);
+		return base.CountAsync(query, cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public override Task<IReadOnlyList<WorkflowTrendBucket>> GetTrendAsync(WorkflowTrendQuery query, CancellationToken cancellationToken = default)
+	{
+		Record("Trend", query.AllowedNamePatterns, query.NamePrefix);
+		return base.GetTrendAsync(query, cancellationToken);
+	}
+
+	private void Record(string operation, IReadOnlyList<string>? patterns, string? namePrefix)
+	{
+		lock (_gate)
+		{
+			_calls.Add(new RecordedNameCall(operation, patterns is null ? null : [.. patterns], namePrefix));
+		}
+	}
+}
+
+/// <summary>A <see cref="RecordingWorkflowStore"/> that declares it applies the name patterns of its queries.</summary>
+internal sealed class NameFilteringWorkflowStore : RecordingWorkflowStore, IWorkflowNameFilteringStore;
+
+/// <summary>An authorizer that answers with the patterns a test sets, whoever the caller is.</summary>
+internal sealed class FakeWorkflowNameAuthorizer : IWorkflowNameAuthorizer
+{
+	private int _calls;
+
+	/// <summary>Initializes a new instance of the <see cref="FakeWorkflowNameAuthorizer"/> class.</summary>
+	/// <param name="patterns">The patterns every caller gets.</param>
+	public FakeWorkflowNameAuthorizer(params string[] patterns) => Patterns = patterns;
+
+	/// <summary>Gets or sets the patterns every caller gets.</summary>
+	public IReadOnlyList<string> Patterns { get; set; }
+
+	/// <summary>Gets how many times the authorizer was asked.</summary>
+	public int Calls => Volatile.Read(ref _calls);
+
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<string>> GetNamePatternsAsync(ClaimsPrincipal caller, string taskHub, CancellationToken cancellationToken = default)
+	{
+		Interlocked.Increment(ref _calls);
+		return Task.FromResult(Patterns);
+	}
+}
+
+/// <summary>
+/// A secured API host whose callers present a bearer token, with a fake store and, optionally, a fake authorizer.
+/// </summary>
+/// <remarks>
+/// The token carries only scopes. The patterns of the caller come from the authorizer, so a test that wants a caller to
+/// get other patterns changes the authorizer, never the token.
+/// </remarks>
+internal sealed class WorkflowNameTestHost : IDisposable
+{
+	private const string ISSUER = "https://issuer.test";
+	private const string AUDIENCE = "workflow-api-tests";
+
+	private readonly WorkflowApiFactory _factory;
+	private readonly WebApplicationFactory<Program> _host;
+	private readonly SecurityKey _signingKey;
+
+	/// <summary>Initializes a new instance of the <see cref="WorkflowNameTestHost"/> class.</summary>
+	/// <param name="store">The store resolved for the <c>default</c> hub.</param>
+	/// <param name="authorizer">The authorizer to register, or <see langword="null"/> to register none.</param>
+	public WorkflowNameTestHost(FakeWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer)
+	{
+		_signingKey = JwtTestTokenFactory.CreateSigningKey();
+		_factory = new WorkflowApiFactory(WorkflowApiFactory.SecuredSettings());
+		_host = _factory.WithLocalJwtSigningKey(_signingKey, ISSUER, AUDIENCE, services =>
+		{
+			services.AddKeyedSingleton<IWorkflowStore>("default", (_, _) => store);
+			if (authorizer is not null)
+			{
+				services.AddSingleton<IWorkflowNameAuthorizer>(authorizer);
+			}
+		});
+	}
+
+	/// <summary>Sends a GET to a route of the <c>default</c> hub as a caller holding one scope.</summary>
+	/// <param name="route">The route and query string, relative to the API prefix.</param>
+	/// <param name="scope">The scope of the token.</param>
+	/// <param name="headers">Extra request headers, for a test that tries to widen the caller's names.</param>
+	/// <returns>The response; the caller disposes it.</returns>
+	public async Task<HttpResponseMessage> GetAsync(string route, string scope, IReadOnlyDictionary<string, string>? headers = null)
+	{
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, [scope]);
+		using HttpClient client = _host.CreateClient();
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+		foreach ((string name, string value) in headers ?? new Dictionary<string, string>())
+		{
+			client.DefaultRequestHeaders.Add(name, value);
+		}
+
+		return await client.GetAsync(new Uri($"/v1/api/{route}", UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_host.Dispose();
+		_factory.Dispose();
+	}
+}

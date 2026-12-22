@@ -46,7 +46,7 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public WorkflowTrendQuery? LastTrendQuery { get; private set; }
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<WorkflowTrendBucket>> GetTrendAsync(WorkflowTrendQuery query, CancellationToken cancellationToken = default)
+	public virtual Task<IReadOnlyList<WorkflowTrendBucket>> GetTrendAsync(WorkflowTrendQuery query, CancellationToken cancellationToken = default)
 	{
 		LastTrendQuery = query;
 		return Task.FromResult(Trend);
@@ -172,7 +172,7 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public Exception? QueryException { get; set; }
 
 	/// <inheritdoc/>
-	public Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	public virtual Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
 	{
 		LastQuery = query;
 		return QueryException is not null ? Task.FromException<WorkflowQueryResult>(QueryException) : Task.FromResult(QueryResult);
@@ -185,7 +185,7 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public WorkflowQuery? LastCountQuery { get; private set; }
 
 	/// <inheritdoc/>
-	public Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	public virtual Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
 	{
 		LastCountQuery = query;
 		return Task.FromResult(new WorkflowCountResult { CountsByStatus = Counts });

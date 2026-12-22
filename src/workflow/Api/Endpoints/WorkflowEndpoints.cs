@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -335,6 +337,40 @@ internal static partial class WorkflowEndpoints
 	/// <remarks>See <see cref="InstanceRouteFor"/> for why.</remarks>
 	internal static string EntityRouteFor(HttpContext context, string taskHub, string entityName, string entityKey)
 		=> RouteFor(context, taskHub, $"entities/{Uri.EscapeDataString(entityName)}/{Uri.EscapeDataString(entityKey)}");
+
+	/// <summary>The answer to a restricted caller on a store that does not apply name patterns.</summary>
+	private static ProblemHttpResult NameFilteringUnavailable()
+		=> TypedResults.Problem(
+			"The caller is restricted to some workflow names, and the configured store for this task hub does not apply them.",
+			statusCode: StatusCodes.Status403Forbidden);
+
+	/// <summary>Reads the name patterns a query must carry for the caller of a request.</summary>
+	/// <returns>
+	/// A task completing with <see langword="true"/> when the store may be asked, with the patterns then
+	/// <see langword="null"/> for an unrestricted caller, and otherwise the caller's patterns, which may be empty. A task
+	/// completing with <see langword="false"/> means the caller is restricted and the store of the hub does not declare that
+	/// it applies patterns, so the route must be refused.
+	/// </returns>
+	/// <remarks>
+	/// The patterns come only from <see cref="WorkflowNameAccess"/>, never from the request. The marker is asked of the
+	/// keyed store of the hub, the object the route reads from, because a store that ignores the patterns answers with
+	/// every instance.
+	/// </remarks>
+	private static async Task<(bool CanServe, IReadOnlyList<string>? Patterns)> ResolveNamePatternsAsync(
+		this HttpContext context,
+		string taskHub,
+		CancellationToken cancellationToken)
+	{
+		IReadOnlyList<string> patterns = await WorkflowNameAccess.GetPatternsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
+		if (WorkflowNamePatterns.IsUnrestricted(patterns))
+		{
+			return (true, null);
+		}
+
+		return context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is IWorkflowNameFilteringStore
+			? (true, patterns)
+			: (false, null);
+	}
 
 	private static bool HubExists(this HttpContext context, string taskHub)
 		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not null;

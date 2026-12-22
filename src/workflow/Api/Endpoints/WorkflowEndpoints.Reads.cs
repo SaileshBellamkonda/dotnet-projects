@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -39,6 +41,11 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
 			if (!TryParseTagFilters(tag, out IReadOnlyDictionary<string, string>? tags, out string? malformedTag))
 			{
 				return TypedResults.Problem($"Malformed tag filter '{malformedTag}'; expected 'key:value'.", statusCode: StatusCodes.Status400BadRequest);
@@ -71,6 +78,7 @@ internal static partial class WorkflowEndpoints
 				PageSize = ClampPageSize(pageSize),
 				ContinuationToken = continuationToken,
 				SortDescending = sortDescending,
+				AllowedNamePatterns = allowedNamePatterns,
 			};
 
 			WorkflowQueryResult result;
@@ -100,6 +108,7 @@ internal static partial class WorkflowEndpoints
 			});
 		})
 		.WithName("ListWorkflows")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest])
 		.WithSummary("Lists and searches workflow instances in a task hub.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_LIST);
@@ -130,6 +139,11 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
 			if (!TryParseTagFilters(tag, out IReadOnlyDictionary<string, string>? tags, out string? malformedTag))
 			{
 				return TypedResults.Problem($"Malformed tag filter '{malformedTag}'; expected 'key:value'.", statusCode: StatusCodes.Status400BadRequest);
@@ -148,6 +162,7 @@ internal static partial class WorkflowEndpoints
 					CompletedTimeTo = completedTimeTo,
 					ExcludeEntities = includeEntities != true,
 					IncludeHidden = includeHidden == true,
+					AllowedNamePatterns = allowedNamePatterns,
 				},
 				cancellationToken).ConfigureAwait(false);
 
@@ -160,6 +175,7 @@ internal static partial class WorkflowEndpoints
 			});
 		})
 		.WithName("CountWorkflows")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest])
 		.WithSummary("Counts workflow instances matching a filter, grouped by run status.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_LIST);
@@ -312,6 +328,11 @@ internal static partial class WorkflowEndpoints
 						: TypedResults.NotFound();
 				}
 
+				(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+				if (!canServe)
+				{
+					return NameFilteringUnavailable();
+				}
 				if (!TryParseTagFilters(tag, out IReadOnlyDictionary<string, string>? tags, out string? malformedTag))
 				{
 					return TypedResults.Problem($"Malformed tag filter '{malformedTag}'; expected 'key:value'.", statusCode: StatusCodes.Status400BadRequest);
@@ -339,12 +360,13 @@ internal static partial class WorkflowEndpoints
 				}
 
 				IReadOnlyList<WorkflowTrendBucket> counted = await insights.GetTrendAsync(
-					new WorkflowTrendQuery { TimeFrom = start, TimeTo = end, Bucket = bucket, NamePrefix = namePrefix, Tags = tags, IncludeHidden = includeHidden == true },
+					new WorkflowTrendQuery { TimeFrom = start, TimeTo = end, Bucket = bucket, NamePrefix = namePrefix, Tags = tags, IncludeHidden = includeHidden == true, AllowedNamePatterns = allowedNamePatterns },
 					cancellationToken).ConfigureAwait(false);
 
 				return TypedResults.Ok(DescribeTrend(counted, start, bucket, bucketCount));
 			})
 			.WithName("GetWorkflowTrend")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Counts the workflows created and completed in each interval of a time range.")
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_LIST);
