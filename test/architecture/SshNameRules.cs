@@ -47,7 +47,7 @@ internal static partial class SshNameRules
 	/// </summary>
 	public static readonly ImmutableArray<SshNameAllowance> Allowances =
 	[
-		new("publickey@p6r.com", "RFC 7076"),
+		new("publickey@p6r.com", "RFC 7076 section 3"),
 		new("resume@placeholder.invalid", "none (GoldBull design)"),
 		new("ssh-rsa-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-256-cert", "draft-ietf-sshm-cert-03"),
