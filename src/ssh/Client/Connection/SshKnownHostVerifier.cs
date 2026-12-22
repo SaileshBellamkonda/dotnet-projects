@@ -26,13 +26,48 @@ namespace GoldBull.Ssh.Client.Connection;
 /// </remarks>
 public sealed class SshKnownHostVerifier : ISshHostKeyVerifier
 {
+	private readonly ISshKnownHostStore _store;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshKnownHostVerifier"/> class.
 	/// </summary>
 	/// <param name="store">The store of the keys.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="store"/> is <see langword="null"/>.</exception>
-	public SshKnownHostVerifier(ISshKnownHostStore store) => throw new NotImplementedException();
+	public SshKnownHostVerifier(ISshKnownHostStore store)
+	{
+		ArgumentNullException.ThrowIfNull(store);
+		_store = store;
+	}
 
 	/// <inheritdoc/>
-	public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+
+		IReadOnlyList<SshKnownHost> entries = await _store.FindAsync(context.HostName, context.Port, cancellationToken).ConfigureAwait(false);
+		SshPublicKey key = context.HostKey;
+
+		if (Entry(entries, SshKnownHostKind.Revoked, key) is SshKnownHost revoked)
+		{
+			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Revoked, Source = revoked.Source };
+		}
+
+		if (Entry(entries, SshKnownHostKind.Trusted, key) is SshKnownHost trusted)
+		{
+			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted, Source = trusted.Source };
+		}
+
+		// The entry of the same key type is the one a person is most likely to look for.
+		SshKnownHost? other = entries
+			.Where(static entry => entry.Kind == SshKnownHostKind.Trusted)
+			.OrderBy(entry => entry.Key.KeyType == key.KeyType ? 0 : 1)
+			.FirstOrDefault();
+
+		return other is null
+			? new SshHostKeyVerification { Decision = SshHostKeyDecision.Unknown }
+			: new SshHostKeyVerification { Decision = SshHostKeyDecision.Changed, KnownKey = other.Key, Source = other.Source };
+	}
+
+	private static SshKnownHost? Entry(IReadOnlyList<SshKnownHost> entries, SshKnownHostKind kind, SshPublicKey key) =>
+		entries.FirstOrDefault(entry => entry.Kind == kind && entry.Key.Blob.Span.SequenceEqual(key.Blob.Span));
 }
