@@ -91,6 +91,17 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			Options = options,
 			BannerHandler = Optional<ISshBannerHandler>(),
 		});
+		SshExitReports exits = new();
+		SshConnectionOptions connectionOptions = new()
+		{
+			UserName = identity.UserName,
+			Limits = limits,
+			TimeProvider = clock,
+			ChannelHandlers = [.. Services<ISshChannelHandler>()],
+			ChannelRequestHandlers = exits.Combine(Services<ISshChannelRequestHandler>()),
+			GlobalRequestHandlers = [.. Services<ISshGlobalRequestHandler>()],
+			Subsystems = [.. Services<ISshSubsystem>()],
+		};
 
 		TimeSpan? interval = settings.Keepalive.Interval;
 		int mostMissed = settings.Keepalive.MaximumMissedReplies;
@@ -112,14 +123,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		{
 			await AuthenticateAsync(authentication, transport, limits, clock, cancellationToken).ConfigureAwait(false);
 
-			SshExitReports exits = new();
-			SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions
-			{
-				UserName = identity.UserName,
-				Limits = limits,
-				TimeProvider = clock,
-				ChannelRequestHandlers = exits.Handlers,
-			});
+			SshConnection connection = SshConnection.Start(transport, connectionOptions);
 
 			if (activity is not null)
 			{

@@ -6,6 +6,7 @@
 using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Client.Connection;
 using GoldBull.Ssh.Client.Pooling;
+using GoldBull.Ssh.Client.Sessions;
 using GoldBull.Ssh.Protocol.Features;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,16 @@ public static class SshClientServiceCollectionExtensions
 	/// <para>
 	/// The client logs through the <c>ILoggerFactory</c> of the container, and nothing when none is registered.
 	/// </para>
+	/// <para>
+	/// The channel handlers, channel request handlers, global request handlers and subsystems registered under the name
+	/// serve the connections of the client. A handler of <c>exit-status</c> or <c>exit-signal</c> is called after the
+	/// client kept the report. A client accepts no <c>session</c> channel and starts no program or subsystem for a server,
+	/// whatever is registered.
+	/// </para>
+	/// <para>
+	/// A server registered under the same name shares what is registered, handlers included. Give the client a name of its
+	/// own when the server it connects to must not reach the handlers of your server.
+	/// </para>
 	/// </remarks>
 	public static ISshClientBuilder AddSshClient(this IServiceCollection services, string? name = null)
 	{
@@ -64,7 +75,15 @@ public static class SshClientServiceCollectionExtensions
 			return builder;
 		}
 
-		services.AddOptions<SshClientAuthenticationOptions>(name ?? Options.DefaultName);
+		services.AddOptions<SshClientAuthenticationOptions>(name ?? Options.DefaultName)
+			.Validate(
+				static options => options.MaximumBanners >= 0
+					&& options.MaximumBannerLength >= 0
+					&& options.MaximumPromptRounds >= 0
+					&& options.MaximumPrompts >= 0
+					&& options.MaximumPasswordChangeRounds >= 0,
+				"The bounds of authentication are not negative.")
+			.ValidateOnStart();
 		builder.RecordFeature(SshClientFeatureSeams.AUTHENTICATION_OPTIONS, OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
 		services.AddOptions<SshPoolOptions>(name ?? Options.DefaultName)
 			.Validate(
@@ -76,7 +95,8 @@ public static class SshClientServiceCollectionExtensions
 				static options => IsWait(options.IdleTimeout)
 					&& IsWait(options.RentTimeout)
 					&& (options.ShutdownTimeout == TimeSpan.Zero || IsWait(options.ShutdownTimeout)),
-				"The times of a connection pool are infinite, or positive and at most 49 days; only the shutdown time can be zero.");
+				"The times of a connection pool are infinite, or positive and at most 49 days; only the shutdown time can be zero.")
+			.ValidateOnStart();
 		builder.RecordFeature(SshPoolFeatureSeams.POOL_OPTIONS, POOL_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
 		services.AddOptions<SshReconnectOptions>(name ?? Options.DefaultName)
 			.Validate(
@@ -87,19 +107,22 @@ public static class SshClientServiceCollectionExtensions
 				"The delays of reconnecting are positive and at most 49 days, and the greatest is not under the first.")
 			.Validate(
 				static options => options.MaximumAttempts is null or > 0 && options.MaximumConcurrentAttempts > 0,
-				"The attempts of reconnecting are greater than zero.");
+				"The attempts of reconnecting are greater than zero.")
+			.ValidateOnStart();
 		builder.RecordFeature(SshPoolFeatureSeams.RECONNECT_OPTIONS, RECONNECT_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
 		services.AddOptions<SshKeepaliveOptions>(name ?? Options.DefaultName)
 			.Validate(
 				static options => options.Interval is not TimeSpan interval || (interval != Timeout.InfiniteTimeSpan && IsWait(interval)),
 				"The keepalive interval is positive and at most 49 days, or none.")
-			.Validate(static options => options.MaximumMissedReplies > 0, "At least one keepalive can go unanswered.");
+			.Validate(static options => options.MaximumMissedReplies > 0, "At least one keepalive can go unanswered.")
+			.ValidateOnStart();
 		builder.RecordFeature(SshPoolFeatureSeams.KEEPALIVE_OPTIONS, KEEPALIVE_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
 
 		if (name is null)
 		{
 			services.AddSingleton(provider => new SshClient(provider, null, setup.Methods(provider, null)));
 			services.AddSingleton<ISshClient>(static provider => provider.GetRequiredService<SshClient>());
+			services.AddSingleton<ISshSessionClient, SshSessionClient>();
 			services.AddSingleton<ISshConnectionPool>(static provider => new SshConnectionPool(
 				provider.GetRequiredService<SshClient>(),
 				provider.GetRequiredService<IOptionsMonitor<SshPoolOptions>>().Get(Options.DefaultName),
@@ -112,6 +135,7 @@ public static class SshClientServiceCollectionExtensions
 		{
 			services.AddKeyedSingleton(name, (provider, _) => new SshClient(provider, name, setup.Methods(provider, name)));
 			services.AddKeyedSingleton<ISshClient>(name, (provider, _) => provider.GetRequiredKeyedService<SshClient>(name));
+			services.AddKeyedSingleton<ISshSessionClient, SshSessionClient>(name);
 			services.AddKeyedSingleton<ISshConnectionPool>(name, (provider, _) => new SshConnectionPool(
 				provider.GetRequiredKeyedService<SshClient>(name),
 				provider.GetRequiredService<IOptionsMonitor<SshPoolOptions>>().Get(name),

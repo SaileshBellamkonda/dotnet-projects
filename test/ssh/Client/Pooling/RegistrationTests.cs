@@ -12,8 +12,7 @@ namespace GoldBull.Ssh.Client.Pooling;
 
 /// <summary>Adding clients, their pools and their session clients to a container.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class RegistrationTests
+public sealed partial class RegistrationTests
 {
 	private const string OWNER = "Contoso.Ssh.Tests";
 
@@ -46,6 +45,7 @@ public sealed class RegistrationTests
 
 		Assert.NotSame(provider.GetRequiredKeyedService<ISshClient>("first"), provider.GetRequiredKeyedService<ISshClient>("second"));
 		Assert.NotSame(provider.GetRequiredKeyedService<ISshConnectionPool>("first"), provider.GetRequiredKeyedService<ISshConnectionPool>("second"));
+		Assert.NotSame(provider.GetRequiredKeyedService<ISshSessionClient>("first"), provider.GetRequiredKeyedService<ISshSessionClient>("second"));
 		Assert.Null(provider.GetService<ISshClient>());
 	}
 
@@ -53,6 +53,7 @@ public sealed class RegistrationTests
 	[InlineData("pool")]
 	[InlineData("keepalive")]
 	[InlineData("reconnect")]
+	[InlineData("authentication")]
 	[Trait("Case", "TC-CLIENT-033")]
 	public async Task SettingsOutOfRange_AreRefused(string settings)
 	{
@@ -63,10 +64,17 @@ public sealed class RegistrationTests
 		{
 			"pool" => builder.UpdatePoolOptions(OWNER, static options => options.MaximumLeasesPerConnection = 0),
 			"keepalive" => builder.UpdateKeepaliveOptions(OWNER, static options => options.Interval = TimeSpan.FromSeconds(-1)),
+			"authentication" => builder.UpdateAuthenticationOptions(OWNER, static options => options.MaximumPrompts = -1),
 			_ => builder.UpdateReconnectOptions(OWNER, static options => options.FirstDelay = TimeSpan.FromSeconds(-1)),
 		};
 
 		await using ServiceProvider provider = services.BuildServiceProvider();
-		Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<ISshConnectionPool>());
+		// A host runs this check when it starts.
+		Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+		if (settings != "authentication")
+		{
+			Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<ISshConnectionPool>());
+		}
 	}
 }
