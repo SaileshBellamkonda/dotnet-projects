@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>Key derivation of RFC 4253 section 7.2.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KdfTests
 {
 	private static readonly byte[] _exchangeHash = [.. Enumerable.Range(0, 32).Select(static value => (byte)value)];
