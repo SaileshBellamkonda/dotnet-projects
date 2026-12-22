@@ -14,8 +14,8 @@ namespace GoldBull.Ssh.Client.Connections;
 /// <remarks>
 /// <para>
 /// Two identities are equal when the host names and user names are equal character by character, the ports are equal and
-/// the <see cref="Credentials"/> and <see cref="HostTrust"/> are the same instances. A connection is shared only between
-/// equal identities. Names that resolve to one address are not merged.
+/// the <see cref="Credentials"/>, <see cref="HostTrust"/> and <see cref="CarrierConnector"/> are the same instances. A
+/// connection is shared only between equal identities. Names that resolve to one address are not merged.
 /// </para>
 /// <para>
 /// Each named client has a pool of its own: equal identities share a connection within one client only.
@@ -48,4 +48,11 @@ public sealed record SshConnectionIdentity
 	/// <summary>Gets how the host key is judged.</summary>
 	/// <value><see langword="null"/> to use what is registered with the client.</value>
 	public SshHostTrust? HostTrust { get; init; }
+
+	/// <summary>Gets what opens the carrier to the server, such as the way through a jump host.</summary>
+	/// <value>
+	/// <see langword="null"/> to use the carrier connector registered with the client. The caller keeps owning it, and it
+	/// is used again for every connection of this identity, a reconnect included.
+	/// </value>
+	public ISshCarrierConnector? CarrierConnector { get; init; }
 }

@@ -86,6 +86,13 @@ internal sealed class TestServer : IAsyncDisposable
 	public async Task<SshConnection> AcceptAsync(Func<SshAuthenticationRequest?, IReadOnlyList<SshMessage>> answer, CancellationToken cancellationToken)
 	{
 		InMemoryCarrier carrier = await Connector.AcceptAsync(cancellationToken);
+
+		return await ServeAsync(carrier, answer, cancellationToken);
+	}
+
+	/// <summary>Serves a connect that arrived on the carrier, answering as <see cref="AcceptAsync(Func{SshAuthenticationRequest?, IReadOnlyList{SshMessage}}, CancellationToken)"/> does.</summary>
+	public async Task<SshConnection> ServeAsync(ISshCarrier carrier, Func<SshAuthenticationRequest?, IReadOnlyList<SshMessage>> answer, CancellationToken cancellationToken)
+	{
 		SshTransport transport = await AcceptTransportAsync(carrier, cancellationToken);
 		await transport.AcceptServiceAsync(cancellationToken);
 		bool accepted = false;
@@ -126,7 +133,8 @@ internal sealed class TestServer : IAsyncDisposable
 		await _provider.DisposeAsync();
 	}
 
-	private static IReadOnlyList<SshMessage> AnswerPassword(SshAuthenticationRequest? request) =>
+	/// <summary>Answers as a server that accepts the test user's password.</summary>
+	public static IReadOnlyList<SshMessage> AnswerPassword(SshAuthenticationRequest? request) =>
 		request is { MethodName: "password" } && IsPassword(request.MethodFields)
 			? [SshAuthenticationMessages.Success()]
 			: [SshAuthenticationMessages.Failure(["password"], partialSuccess: false)];
