@@ -60,6 +60,18 @@ public sealed class PeerSshServer : IAsyncDisposable
 	/// <value>The defaults.</value>
 	public SshLimits Limits { get; set; } = new();
 
+	/// <summary>Gets or sets the password this server accepts.</summary>
+	/// <value><see cref="PASSWORD"/> at first.</value>
+	public string AcceptedPassword { get; set; } = PASSWORD;
+
+	/// <summary>Gets every password that was offered, accepted or not, in the order they arrived.</summary>
+	/// <value>Empty at first.</value>
+	public ConcurrentQueue<string> Passwords { get; } = new();
+
+	/// <summary>Gets the public host key of the server.</summary>
+	/// <value>A new key for each instance.</value>
+	public SshPublicKey HostKey => _hostKey.PublicKey;
+
 	/// <summary>Makes the client's options of the key exchange with this server.</summary>
 	/// <param name="verifier">The judge of the host key; <see langword="null"/> trusts every key.</param>
 	/// <returns>The options.</returns>
@@ -119,7 +131,7 @@ public sealed class PeerSshServer : IAsyncDisposable
 			UserName = USER,
 			ServiceName = "ssh-connection",
 			MethodName = "password",
-			MethodFields = new PeerDataWriter().WriteBoolean(false).WriteString(PASSWORD).ToArray(),
+			MethodFields = new PeerDataWriter().WriteBoolean(false).WriteString(AcceptedPassword).ToArray(),
 		};
 		await transport.SendAsync(SshAuthenticationMessages.Request(request), cancellationToken).ConfigureAwait(false);
 		SshAuthenticationMessages.ParseSuccess(await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false));
@@ -152,11 +164,14 @@ public sealed class PeerSshServer : IAsyncDisposable
 		await _provider.DisposeAsync().ConfigureAwait(false);
 	}
 
-	private static bool IsPassword(ReadOnlyMemory<byte> fields)
+	private bool IsPassword(ReadOnlyMemory<byte> fields)
 	{
 		PeerDataReader reader = new(fields);
+		bool change = reader.ReadBoolean();
+		string offered = reader.ReadText();
+		Passwords.Enqueue(offered);
 
-		return !reader.ReadBoolean() && reader.ReadText() == PASSWORD;
+		return !change && offered == AcceptedPassword;
 	}
 
 	private sealed class TrustingVerifier : ISshHostKeyVerifier
