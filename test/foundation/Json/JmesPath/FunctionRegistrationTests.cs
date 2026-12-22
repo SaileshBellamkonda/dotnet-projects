@@ -46,6 +46,12 @@ public sealed class FunctionRegistrationTests
 	[InlineData("pow")]
 	[InlineData("sqrt")]
 	[InlineData("index_of")]
+	[InlineData("unique")]
+	[InlineData("chunk")]
+	[InlineData("range")]
+	[InlineData("pick")]
+	[InlineData("omit")]
+	[InlineData("flatten_deep")]
 	public void Constructor_WithTheNameOfAnExtensionFunction_ShouldThrow(string name)
 	{
 		EngineTests.TestFunction function = new(name, _ => null);

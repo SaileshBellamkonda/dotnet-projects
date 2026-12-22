@@ -82,6 +82,14 @@ public sealed class FunctionTests
 	[InlineData("index_of(o, 'a')")]
 	[InlineData("index_of(s, z)")]
 	[InlineData("index_of(s, &s)")]
+	[InlineData("unique(o)")]
+	[InlineData("chunk(s, `1`)")]
+	[InlineData("chunk(`[]`, s)")]
+	[InlineData("range(`0`, z)")]
+	[InlineData("pick(s, `[]`)")]
+	[InlineData("pick(o, s)")]
+	[InlineData("omit(o, `[1]`)")]
+	[InlineData("flatten_deep(o)")]
 	public void ExtensionFunctions_WithAWrongType_ShouldBeRefused(string expression)
 	{
 		Assert.Equal(JmesPathErrorType.InvalidType, Refused(expression));
@@ -93,6 +101,12 @@ public sealed class FunctionTests
 	[InlineData("pow(`1`)")]
 	[InlineData("sqrt()")]
 	[InlineData("index_of(s)")]
+	[InlineData("unique()")]
+	[InlineData("chunk(`[]`)")]
+	[InlineData("range(`1`)")]
+	[InlineData("pick(o)")]
+	[InlineData("omit(o)")]
+	[InlineData("flatten_deep(`[]`, `[]`)")]
 	public void ExtensionFunctions_WithAWrongNumberOfArguments_ShouldBeRefused(string expression)
 	{
 		Assert.Equal(JmesPathErrorType.InvalidArity, Refused(expression));

@@ -239,4 +239,58 @@ public sealed class HostileInputTests
 
 		AssertLimitExceeded(() => engine.Parse(expression).EvaluateJson(document));
 	}
+
+	// As above: reading stays below the limit, so only what the function itself pays for refuses the call. type() keeps the
+	// result out of the output, which is paid for by its size too.
+	[Theory]
+	[InlineData("type(unique(texts))")]
+	[InlineData("type(unique(numbers))")]
+	[InlineData("type(unique(named))")]
+	[InlineData("type(chunk(items, `2000`))")]
+	[InlineData("type(chunk(`[]`, places))")]
+	[InlineData("type(range(`0`, `100000`))")]
+	[InlineData("type(range(places, `2`))")]
+	[InlineData("type(pick(object, `[]`))")]
+	[InlineData("type(pick(`{}`, texts))")]
+	[InlineData("type(omit(object, `[]`))")]
+	[InlineData("type(flatten_deep(items))")]
+	public void Evaluate_OfACollectionFunctionWithLittleWork_ShouldBeRefused(string expression)
+	{
+		string text = new('a', 60_000);
+		string number = "0." + new string('1', 60_000);
+		string places = "1." + new string('0', 60_000);
+		string items = string.Join(',', Enumerable.Range(0, 2_000));
+		string document = $$"""{"texts":["{{text}}"],"numbers":[{{number}}],"named":[{"{{text}}":1}],"object":{"{{text}}":1},"items":[{{items}}],"places":{{places}}}""";
+		JmesPathEngine engine = new(options: new() { MaxWork = 2_500 });
+
+		AssertLimitExceeded(() => engine.Parse(expression).EvaluateJson(document));
+	}
+
+	// Comparing every item with every other one would take some five thousand million units.
+	[Fact]
+	public void Unique_OfManyDistinctItems_ShouldTakeWorkInProportionToThem()
+	{
+		string document = "[" + string.Join(',', Enumerable.Range(0, 100_000)) + "]";
+		JmesPathEngine engine = new(options: new() { MaxWork = 2_000_000 });
+
+		Assert.Equal(document, engine.Parse("unique(@)").EvaluateJson(document));
+	}
+
+	// The document is given as text: System.Text.Json writes a JsonNode this deep with a call for each level.
+	[Fact]
+	public void FlattenDeep_OfAVeryDeepArray_ShouldNotExhaustTheStack()
+	{
+		string document = Nest("[", "1", "]", 50_000);
+		JmesPathEngine engine = new(options: new() { MaxDocumentDepth = 100_000 });
+
+		Assert.Equal("[1]", engine.Parse("flatten_deep(@)").EvaluateJson(document));
+	}
+
+	[Fact]
+	public void FlattenDeep_OfADocumentOneLevelTooDeep_ShouldBeRefused()
+	{
+		JmesPathExpression expression = JmesPathExpression.Parse("flatten_deep(@)");
+
+		AssertLimitExceeded(() => expression.Evaluate(DeepArray(65)));
+	}
 }
