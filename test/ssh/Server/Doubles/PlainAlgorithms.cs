@@ -9,11 +9,11 @@ namespace GoldBull.Ssh.Server.Doubles;
 /// The cipher and MAC <c>none</c> of a test: packets travel as they are, without a tag. Both ends of a test add them to
 /// make a transport that does not protect.
 /// </summary>
-internal sealed class PlainCipher : ISshCipherAlgorithm
+internal sealed class PlainCipher(string name = PlainCipher.NAME) : ISshCipherAlgorithm
 {
 	public const string NAME = "none";
 
-	public string Name => NAME;
+	public string Name => name;
 
 	public int KeyLength => 24;
 
@@ -42,6 +42,15 @@ internal sealed class PlainCipher : ISshCipherAlgorithm
 	public static void WithoutIntegrity(ISshAlgorithmsBuilder algorithms) => algorithms
 		.AddMac(ServerHost.OWNER, new NoneMac())
 		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == "aes256-ctr")])
+		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Mac, static names => [.. names.OrderByDescending(static name => name == NAME)]);
+
+	/// <summary>
+	/// As <see cref="WithoutIntegrity"/>, with a cipher that only counts as encryption, for where no CTR cipher exists.
+	/// </summary>
+	public static void EncryptedWithoutIntegrity(ISshAlgorithmsBuilder algorithms) => algorithms
+		.AddCipher(ServerHost.OWNER, new PlainCipher("clear@example.com"))
+		.AddMac(ServerHost.OWNER, new NoneMac())
+		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == "clear@example.com")])
 		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Mac, static names => [.. names.OrderByDescending(static name => name == NAME)]);
 
 	public ISshPacketEncryptor CreateEncryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv) => new Transform();
