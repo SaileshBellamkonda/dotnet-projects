@@ -108,21 +108,31 @@ public sealed class LockoutTests : IDisposable
 	[Trait("Case", "TC-DEFENCE-017")]
 	public async Task ManySourcesAndNames_StayWithinTheBoundAndKeepTheLock()
 	{
-		await using PolicyServer server = await StartAsync(static options =>
-		{
-			options.MaximumTrackedEntries = 100;
-			options.MaximumNewConnectionsPerSecond = 100000;
-		});
-		await FailAsync(server, ATTACKER, 10);
+		// The guard is asked directly: 100000 handshakes would take too long.
+		SshAttemptGuard guard = new(new SshServerDefenceOptions { MaximumTrackedEntries = 10_000 }, _time);
+		SshAuthenticationAttempt locked = new() { RemoteEndPoint = new IPEndPoint(IPAddress.Parse(ATTACKER), 50000) };
 
-		// A small bound and ten times as many sources and names show the same as the numbers of the case.
-		for (int i = 0; i < 1000; i++)
+		for (int i = 0; i < 10; i++)
 		{
-			await using PolicyPeer peer = await PolicyPeer.HandshakeAsync(server.Listener.Connect($"10.0.{i / 250}.{(i % 250) + 1}"), Token);
-			Assert.Equal(SshMessageNumbers.USERAUTH_FAILURE, await peer.PasswordAsync($"user-{i}", "wrong", Token));
+			await guard.RecordAsync(
+				new SshAuthenticationAttempt { RemoteEndPoint = locked.RemoteEndPoint, UserName = PolicyServer.USER, Method = "password" },
+				SshServerAuthenticationDecision.Rejected,
+				Token);
 		}
 
-		await AssertLockedAsync(server, ATTACKER);
+		Assert.False((await guard.CheckAsync(locked, Token)).Allowed);
+
+		for (int i = 0; i < 100_000; i++)
+		{
+			IPEndPoint source = new(new IPAddress([10, (byte)(i >> 16), (byte)(i >> 8), (byte)i]), 50000);
+			await guard.RecordAsync(
+				new SshAuthenticationAttempt { RemoteEndPoint = source, UserName = $"user-{i}", Method = "password" },
+				SshServerAuthenticationDecision.Rejected,
+				Token);
+		}
+
+		Assert.InRange(guard.TrackedEntries, 1, 10_000);
+		Assert.False((await guard.CheckAsync(locked, Token)).Allowed);
 	}
 
 	[Fact]
