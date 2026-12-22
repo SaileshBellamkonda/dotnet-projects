@@ -41,7 +41,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Server.Admin` | live server administration | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Server.Terminal` | shell and command handlers for the server | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Broker` | sharing one connection between processes | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
-| `Ssh.Resume` | keeping a session across a network loss | `Ssh.Protocol` |
+| `Ssh.Resume` | keeping a session across a network loss | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Automation` | prompt-and-response automation | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Certificates` | draft certificates, experimental | `Ssh.Protocol` |
 | `Ssh.Signatures` | draft signature files, experimental | `Ssh.Protocol` |
