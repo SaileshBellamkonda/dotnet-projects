@@ -30,6 +30,8 @@ public sealed class JmesPathExpression
 	private readonly SyntaxNode _root;
 	private readonly JmesPathOptions _options;
 	private readonly IReadOnlyDictionary<string, IJmesPathFunction> _functions;
+	private JmesPathAnalysis? _analysis;
+	private object? _analysisLock;
 
 	internal JmesPathExpression(SyntaxNode root, JmesPathOptions options, IReadOnlyDictionary<string, IJmesPathFunction> functions)
 	{
@@ -37,6 +39,18 @@ public sealed class JmesPathExpression
 		_options = options;
 		_functions = functions;
 	}
+
+	/// <summary>
+	/// Gets what the expression calls, whether it reads the document and how large it is.
+	/// </summary>
+	/// <value>Computed when first read, without evaluating anything, and then kept.</value>
+	/// <exception cref="JmesPathException">
+	/// Thrown when the calling thread has too little stack left for the depth of the expression; a later read tries again.
+	/// </exception>
+	// Not Lazy<T>, which keeps an exception for good, and the expression is shared through the engine's cache.
+	public JmesPathAnalysis Analysis
+		=> Volatile.Read(ref _analysis)
+			?? LazyInitializer.EnsureInitialized(ref _analysis, ref _analysisLock, () => ExpressionAnalysis.Of(_root, _functions));
 
 	/// <summary>
 	/// Parses an expression with the built-in functions of <see cref="JmesPathEngine.Default"/>.
