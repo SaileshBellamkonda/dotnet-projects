@@ -37,7 +37,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Audit` | audit events | `Ssh.Protocol` |
 | `Ssh.Audit.Syslog` | audit export to syslog | `Ssh.Audit` |
 | `Ssh.Recording` | terminal session recording | `Ssh.Protocol` |
-| `Ssh.Server.Policy` | server access policies | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Server.Policy` | server access policies | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Server.Admin` | live server administration | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Server.Terminal` | shell and command handlers for the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Broker` | sharing one connection between processes | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
