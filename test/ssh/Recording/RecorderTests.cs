@@ -14,6 +14,7 @@ namespace GoldBull.Ssh.Recording;
 /// <summary>What a recording holds, and what a reader does with a damaged one.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [Trait("Category", "Pending")]
+[Collection(RecorderGroup.NAME)]
 public sealed partial class RecorderTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -147,7 +148,8 @@ public sealed partial class RecorderTests : IDisposable
 
 		(List<SshRecordingFrame> read, SshRecordingException? error) = await ReadAsync(recording);
 
-		Assert.InRange(GC.GetTotalAllocatedBytes(precise: true) - before, 0, 1L << 30);
+		// The recording is a few hundred bytes; 1 MiB is far above any buffer a reader needs and far below the claim.
+		Assert.InRange(GC.GetTotalAllocatedBytes(precise: true) - before, 0, 1L << 20);
 		Assert.Empty(read);
 		Assert.NotNull(error);
 		Assert.Equal(SshRecordingFault.BadLength, error.Fault);

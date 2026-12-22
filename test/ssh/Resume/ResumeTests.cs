@@ -218,9 +218,11 @@ public sealed partial class ResumeTests : ResumeTestBase
 		ISshConnection first = await ConnectRawAsync();
 		ISshConnection second = await ConnectRawAsync();
 
-		bool[] attached = await Task.WhenAll(TryAttachAsync(first, secret), TryAttachAsync(second, secret));
+		SshChannelOpenException?[] outcomes = await Task.WhenAll(TryAttachAsync(first, secret), TryAttachAsync(second, secret));
 
-		Assert.Single(attached, static value => value);
+		// One of two is refused, and like any used secret; the other attached.
+		SshChannelOpenException loser = Assert.Single(outcomes.OfType<SshChannelOpenException>());
+		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, loser.FailureReason);
 	}
 
 	[Fact]
@@ -316,17 +318,18 @@ public sealed partial class ResumeTests : ResumeTestBase
 		return secret;
 	}
 
-	private async Task<bool> TryAttachAsync(ISshConnection connection, byte[] secret)
+	/// <summary>Attaches, and gives the refusal or <see langword="null"/> when attached.</summary>
+	private async Task<SshChannelOpenException?> TryAttachAsync(ISshConnection connection, byte[] secret)
 	{
 		try
 		{
 			await AttachRawAsync(connection, secret);
 
-			return true;
+			return null;
 		}
-		catch (SshChannelOpenException)
+		catch (SshChannelOpenException refused)
 		{
-			return false;
+			return refused;
 		}
 	}
 
