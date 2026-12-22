@@ -3,17 +3,26 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.Ssh.Protocol.Doubles;
+namespace GoldBull.Ssh.TestKit.Time;
 
-/// <summary>A clock that moves only when the test moves it, and fires the timers that become due.</summary>
-internal sealed class ManualTimeProvider : TimeProvider
+/// <summary>
+/// A clock that moves only when the test moves it, and fires the timers that become due.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public sealed class ManualTimeProvider : TimeProvider
 {
 	private readonly Lock _gate = new();
 	private readonly List<ManualTimer> _timers = [];
 	private long _now;
 
+	/// <inheritdoc/>
 	public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
+	/// <inheritdoc/>
 	public override long GetTimestamp()
 	{
 		lock (_gate)
@@ -22,8 +31,10 @@ internal sealed class ManualTimeProvider : TimeProvider
 		}
 	}
 
+	/// <inheritdoc/>
 	public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddTicks(GetTimestamp());
 
+	/// <inheritdoc/>
 	public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
 	{
 		ManualTimer timer = new(this, callback, state);
@@ -38,6 +49,8 @@ internal sealed class ManualTimeProvider : TimeProvider
 		return timer;
 	}
 
+	/// <summary>Moves the clock on and runs, in order, the timers that become due on the way.</summary>
+	/// <param name="time">How far to move.</param>
 	public void Advance(TimeSpan time)
 	{
 		long end = GetTimestamp() + time.Ticks;

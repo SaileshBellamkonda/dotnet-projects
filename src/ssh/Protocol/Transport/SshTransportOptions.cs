@@ -7,6 +7,8 @@ using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Packets;
 
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Ssh.Protocol.Transport;
 
 /// <summary>
@@ -67,6 +69,12 @@ public abstract class SshTransportOptions
 	/// <summary>Gets or sets a value indicating whether packets get extra padding in varying amounts.</summary>
 	/// <value><see langword="false"/> by default.</value>
 	public bool TrafficPadding { get; set; }
+
+	/// <summary>Gets or sets what the transport writes its log to.</summary>
+	/// <value>
+	/// <see langword="null"/>, the default, logs nothing. No entry holds a key, a password or a payload.
+	/// </value>
+	public ILogger? Logger { get; set; }
 
 	/// <summary>Gets or sets what is told about debug messages of the peer.</summary>
 	/// <value><see langword="null"/> drops them.</value>

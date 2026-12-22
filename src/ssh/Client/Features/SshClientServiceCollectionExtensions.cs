@@ -30,6 +30,9 @@ public static class SshClientServiceCollectionExtensions
 	/// What measures time, the pool and its policies among it, reads the <see cref="TimeProvider"/> of the container,
 	/// and the system clock when none is registered. A plug-in that measures time takes it from there too.
 	/// </para>
+	/// <para>
+	/// The client logs through the <c>ILoggerFactory</c> of the container, and nothing when none is registered.
+	/// </para>
 	/// </remarks>
 	public static ISshClientBuilder AddSshClient(this IServiceCollection services, string? name = null) => throw new NotImplementedException();
 }
