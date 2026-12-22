@@ -241,6 +241,14 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			// The store applies the patterns itself, and only an instance whose every execution is allowed is purged, so a
+			// store that does not say it can is refused for a restricted caller before anything is sent.
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
+
 			// Targeted by instance id, which is the only predicate that names an instance rather than describing one.
 			//
 			// TERMINAL STATUSES ONLY, and this is required, not cosmetic. An EMPTY status list does not mean
@@ -257,6 +265,7 @@ internal static partial class WorkflowEndpoints
 					InstanceIds = [instanceId],
 					CreatedTimeFrom = DateTime.UnixEpoch,
 					RuntimeStatus = _terminalStatuses,
+					AllowedNamePatterns = allowedNamePatterns,
 				},
 				cancellationToken).ConfigureAwait(false);
 
@@ -277,6 +286,17 @@ internal static partial class WorkflowEndpoints
 			// not authorized to query directly. "Not terminal" is the whole answer the caller is owed. It also
 			// sidesteps a race: the re-read is not atomic with the purge, so any status named here may already be
 			// stale by the time it is read.
+			//
+			// A restricted caller hears the conflict only for an instance it may see whole: the current execution and every
+			// other one allowed, which is what the purge itself asked of the store. For any other the answer is the 404 of
+			// an instance that is not there, so a hidden instance never answers with the conflict of a running one. The
+			// purge is decided by the store in one step; only this answer is read afterwards, and a change between the two
+			// can alter the answer, never what was purged.
+			if (survivor is not null && allowedNamePatterns is not null && !await SeesEveryExecutionAsync(store, allowedNamePatterns, survivor, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			return survivor is null
 				? TypedResults.NotFound()
 				: TypedResults.Problem(
@@ -284,6 +304,7 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status409Conflict);
 		})
 		.WithName("PurgeWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status409Conflict])
 		.WithSummary("Purges a single workflow instance and its history.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_PURGE);
@@ -331,10 +352,19 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status400BadRequest);
 			}
 
-			WorkflowPurgeResult result = await store.PurgeInstancesAsync(filter, cancellationToken).ConfigureAwait(false);
+			// Set here from what the caller may see, over whatever the body held: a restricted caller on a store that cannot apply
+			// the patterns is refused, and an empty list purges nothing.
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
+
+			WorkflowPurgeResult result = await store.PurgeInstancesAsync(filter with { AllowedNamePatterns = allowedNamePatterns }, cancellationToken).ConfigureAwait(false);
 			return TypedResults.Ok(new PurgeResponse { DeletedInstanceCount = result.DeletedInstanceCount });
 		})
 		.WithName("PurgeWorkflows")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest])
 		.WithSummary("Purges every workflow instance matching a filter.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_PURGE);
@@ -342,6 +372,28 @@ internal static partial class WorkflowEndpoints
 		group.MapBulkControl();
 		group.MapWorkflowRestart();
 		group.MapWorkflowRerun();
+	}
+
+	/// <summary>Reports whether every execution of an instance is one a restricted caller may see.</summary>
+	/// <param name="store">The state store to read the executions from.</param>
+	/// <param name="patterns">The caller's name patterns.</param>
+	/// <param name="current">The current execution of the instance, already read.</param>
+	/// <param name="cancellationToken">A token to observe while reading.</param>
+	/// <returns>A task completing with <see langword="false"/> when any execution is not allowed.</returns>
+	/// <remarks>One more read by id, of every execution of the one instance, made only when a purge removed nothing.</remarks>
+	private static async Task<bool> SeesEveryExecutionAsync(
+		IWorkflowStateStore store,
+		IReadOnlyList<string> patterns,
+		WorkflowSnapshot current,
+		CancellationToken cancellationToken)
+	{
+		if (!WorkflowNamePatterns.IsExecutionAllowed(patterns, current.Name, current.Instance.InstanceId))
+		{
+			return false;
+		}
+
+		IReadOnlyList<WorkflowSnapshot> executions = await store.GetAllExecutionStatesAsync(current.Instance.InstanceId, cancellationToken).ConfigureAwait(false);
+		return executions.All(execution => WorkflowNamePatterns.IsExecutionAllowed(patterns, execution.Name, execution.Instance.InstanceId));
 	}
 
 	/// <summary>Decides whether a restricted caller may control an instance, before the control message is sent.</summary>

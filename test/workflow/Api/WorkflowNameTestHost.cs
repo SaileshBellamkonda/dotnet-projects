@@ -200,6 +200,19 @@ internal sealed class WorkflowNameTestHost : IDisposable
 		return await client.PostAsync(new Uri($"/v1/api/{route}", UriKind.Relative), content, TestContext.Current.CancellationToken).ConfigureAwait(false);
 	}
 
+	/// <summary>Sends a DELETE to a route of the <c>default</c> hub as a caller holding one scope.</summary>
+	/// <param name="route">The route, relative to the API prefix.</param>
+	/// <param name="scope">The scope of the token.</param>
+	/// <returns>The response; the caller disposes it.</returns>
+	public async Task<HttpResponseMessage> DeleteAsync(string route, string scope)
+	{
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, [scope]);
+		using HttpClient client = _host.CreateClient();
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+		return await client.DeleteAsync(new Uri($"/v1/api/{route}", UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(false);
+	}
+
 	/// <summary>Opens the events stream of a route of the <c>default</c> hub as a caller holding one scope.</summary>
 	/// <param name="route">The route, relative to the API prefix.</param>
 	/// <param name="scope">The scope of the token.</param>
