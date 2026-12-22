@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace GoldBull.Ssh.Client.Pooling;
 
 // Who is served, when a connection is made and when one ends. The callers of these hold the lock.
+// Specification: none (GoldBull design).
 internal sealed partial class SshConnectionPool
 {
 	// Those who wait are taken in the order they came, so that nothing one of them could use goes to a later one.

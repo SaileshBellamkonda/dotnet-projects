@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Client.Pooling;
 /// </summary>
 /// <remarks>
 /// The record equality of the identity would ask a connector whether it equals another, so it is not used: two
-/// objects are never one here.
+/// objects are never one here. Specification: none (GoldBull design).
 /// </remarks>
 internal readonly record struct SshPoolKey(SshConnectionIdentity Identity, SshClientSettings Settings)
 {
