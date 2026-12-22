@@ -20,7 +20,7 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// that could never be sent again, one that is empty or that the preparation refuses, is asked for again.
 /// </para>
 /// <para>
-/// Specification: RFC 4252 section 8; RFC 4013.
+/// Specification: RFC 4252 section 8; RFC 4013 section 2.
 /// </para>
 /// </remarks>
 internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISshAuthenticationPolicy? policy) : ISshServerAuthenticationMethod
