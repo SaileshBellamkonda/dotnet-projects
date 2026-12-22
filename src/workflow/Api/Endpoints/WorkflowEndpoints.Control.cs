@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,6 +14,14 @@ namespace GoldBull.Workflow.Api.Endpoints;
 
 internal static partial class WorkflowEndpoints
 {
+	/// <summary>The answer for a caller-chosen instance id that is already in use, whoever holds it.</summary>
+	/// <param name="instanceId">The id the caller asked for, which the answer repeats.</param>
+	/// <returns>The <c>409</c> problem, which says nothing of the instance that holds the id.</returns>
+	private static ProblemHttpResult InstanceIdTaken(string? instanceId)
+		=> TypedResults.Problem(
+			$"A workflow instance with id '{instanceId}' already exists.",
+			statusCode: StatusCodes.Status409Conflict);
+
 	private static void MapWorkflowControl(this RouteGroupBuilder group)
 	{
 		group.MapPost("/workflows", static async Task<Results<Created<StartWorkflowResponse>, NotFound, ProblemHttpResult>> (
@@ -37,6 +47,14 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status400BadRequest);
 			}
 
+			// Before anything else is read or created: a name outside the caller's patterns cannot be started, and the
+			// reserved entity call name was refused above.
+			IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (patterns is not null && !WorkflowNamePatterns.IsAllowed(patterns, request.Name))
+			{
+				return TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden);
+			}
+
 			if (request.ReuseIfStatus is not null && string.IsNullOrWhiteSpace(request.InstanceId))
 			{
 				return TypedResults.Problem("ReuseIfStatus requires an explicit InstanceId.", statusCode: StatusCodes.Status400BadRequest);
@@ -55,6 +73,19 @@ internal static partial class WorkflowEndpoints
 			// Generated here rather than through the client's own generate-id overload, so every path, with or
 			// without tags/a deferred start/reuse/hiding, goes through the one overload that accepts StartWorkflowOptions.
 			string instanceId = string.IsNullOrWhiteSpace(request.InstanceId) ? Guid.NewGuid().ToString("N") : request.InstanceId;
+
+			// ReuseIfStatus is the one way a start replaces what is there, history and all, with a run of the requested name.
+			// For a restricted caller it may only replace an instance the caller may see, so a hidden one counts as taken and
+			// is left alone. Without it the store replaces nothing, and a taken id answers as taken whoever holds it. The
+			// read and the create are two steps: see the report for what remains between them.
+			if (patterns is not null
+				&& request.ReuseIfStatus is not null
+				&& (context.ResolveState(taskHub) is not { } existing
+					|| await existing.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken).ConfigureAwait(false) is { } current
+						&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, current.Name, current.Instance.InstanceId)))
+			{
+				return InstanceIdTaken(request.InstanceId);
+			}
 			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
 				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
 				: null;
@@ -68,9 +99,7 @@ internal static partial class WorkflowEndpoints
 			{
 				// A caller-chosen id that is already taken is the caller's problem to see, not a 500. Retrying a
 				// create is an ordinary client behaviour, so this has to read as a conflict rather than an outage.
-				return TypedResults.Problem(
-					$"A workflow instance with id '{request.InstanceId}' already exists.",
-					statusCode: StatusCodes.Status409Conflict);
+				return InstanceIdTaken(request.InstanceId);
 			}
 			catch (ArgumentException exception)
 			{
@@ -84,6 +113,7 @@ internal static partial class WorkflowEndpoints
 				new StartWorkflowResponse { InstanceId = started.InstanceId, ExecutionId = started.ExecutionId });
 		})
 		.WithName("StartWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
 		.WithSummary("Starts a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE);

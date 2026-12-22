@@ -120,7 +120,8 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <param name="store">The store resolved for the <c>default</c> hub.</param>
 	/// <param name="authorizer">The authorizer to register, or <see langword="null"/> to register none.</param>
 	/// <param name="approvalGroups">The approval groups every caller is in, which also maps the approval routes; <see langword="null"/> to map none.</param>
-	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer, IReadOnlyList<string>? approvalGroups = null)
+	/// <param name="client">The workflow client resolved for the <c>default</c> hub, or <see langword="null"/> for none.</param>
+	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer, IReadOnlyList<string>? approvalGroups = null, IWorkflowClient? client = null)
 	{
 		_signingKey = JwtTestTokenFactory.CreateSigningKey();
 		Dictionary<string, string?> settings = WorkflowApiFactory.SecuredSettings();
@@ -136,6 +137,11 @@ internal sealed class WorkflowNameTestHost : IDisposable
 			if (authorizer is not null)
 			{
 				services.AddSingleton<IWorkflowNameAuthorizer>(authorizer);
+			}
+
+			if (client is not null)
+			{
+				services.AddKeyedSingleton("default", client);
 			}
 
 			if (approvalGroups is not null)
