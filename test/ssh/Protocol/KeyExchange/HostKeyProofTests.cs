@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.KeyExchange;
 
 /// <summary>How the server proves that it holds its host key (RFC 5656 section 4; RFC 4253 sections 7 and 10).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HostKeyProofTests
 {
 	private enum Proof
@@ -68,6 +67,26 @@ public sealed class HostKeyProofTests
 		await sent;
 	}
 
+	// What a caller sends before it asks for the service waits too, and does not keep the request from going out.
+	[Fact]
+	[Trait("Case", "TC-KEX-016")]
+	public async Task ImplicitProof_LetsTheServiceRequestPassWhatWasSentBeforeIt()
+	{
+		await using PeerSession session = new();
+		SshClientTransportOptions options = KexPeer.Client(new ToyKeyExchange("implicit@goldbull.test") { ServerProof = SshServerProof.Implicit }, new CryptoLog());
+		await using SshTransport transport = await session.ConnectClientAsync(options, KexPeer.Init("implicit@goldbull.test"));
+		Task sent = transport.SendAsync(new SshMessage(SshMessageNumbers.GLOBAL_REQUEST, default), session.Token).AsTask();
+		Task service = transport.RequestServiceAsync("ssh-userauth", session.Token).AsTask();
+		await session.ExpectAsync(SshMessageNumbers.SERVICE_REQUEST);
+		Assert.False(sent.IsCompleted);
+
+		await session.SendAsync(new PeerDataWriter().WriteByte(SshMessageNumbers.SERVICE_ACCEPT).WriteString("ssh-userauth").ToArray());
+
+		await session.ExpectAsync(SshMessageNumbers.GLOBAL_REQUEST);
+		await service;
+		await sent;
+	}
+
 	private static async Task<Task<SshTransport>> ReplyAsync(PeerSession session, Proof proof)
 	{
 		using EcdsaHostKey hostKey = new();
@@ -118,6 +137,7 @@ public sealed class HostKeyProofTests
 		PeerDataReader disconnect = new(await session.ExpectAsync(SshMessageNumbers.DISCONNECT));
 		disconnect.ReadByte();
 		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, disconnect.ReadUInt32());
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal("The signature of the server is not valid.", exception.Message);
 	}
 }

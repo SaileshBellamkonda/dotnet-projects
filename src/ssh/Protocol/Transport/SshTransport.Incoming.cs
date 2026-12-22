@@ -170,6 +170,7 @@ public sealed partial class SshTransport
 		else if (IsForTheLayersAbove(number))
 		{
 			ReceiveAuthentication(number);
+			ReceiveServerProof(number);
 			await DeliverAsync(new SshMessage(number, packet.Payload[1..])).ConfigureAwait(false);
 		}
 		else if (IsKnown(number))
@@ -185,6 +186,25 @@ public sealed partial class SshTransport
 		{
 			AnswerUnimplemented(packet.SequenceNumber);
 		}
+	}
+
+	// RFC 4253 section 10: the server's answer to the service request shows that it holds the new keys.
+	private void ReceiveServerProof(byte number)
+	{
+		if (!_awaitingServerProof || number != SshMessageNumbers.SERVICE_ACCEPT)
+		{
+			return;
+		}
+
+		_awaitingServerProof = false;
+
+		// What waited goes on with the sending lock held, which the reading flow never takes.
+		Post(_ =>
+		{
+			ResumeSending();
+
+			return ValueTask.CompletedTask;
+		});
 	}
 
 	/// <summary>Handles the transport messages that may come at any time.</summary>

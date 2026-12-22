@@ -16,6 +16,12 @@ namespace GoldBull.Ssh.Protocol.Transport;
 // Specification: RFC 4253 sections 7 to 9; draft-ietf-sshm-strict-kex-03 section 3.
 public sealed partial class SshTransport
 {
+	// The host keys the server has shown, one for each type: it keeps them for as long as the connection lasts.
+	private readonly Dictionary<string, byte[]> _serverKeys = new(StringComparer.Ordinal);
+
+	// Set for a client while nothing but the answer to its service request can prove the server.
+	private volatile bool _awaitingServerProof;
+
 	/// <summary>
 	/// Runs one exchange on the reading flow, from the two KEXINIT messages to NEWKEYS in both directions.
 	/// </summary>
@@ -62,6 +68,12 @@ public sealed partial class SshTransport
 			if (!IsServer)
 			{
 				trusted = await AuthenticateServerAsync(method, hostKey, result, reExchange: !first).ConfigureAwait(false);
+
+				// RFC 4253 section 10: after the first exchange only, as that is the one a service request follows.
+				if (first)
+				{
+					_awaitingServerProof = method.ServerProof == SshServerProof.Implicit;
+				}
 			}
 
 			if (first)
@@ -217,15 +229,29 @@ public sealed partial class SshTransport
 			};
 			verification = await options.HostKeyVerifier.VerifyAsync(context, _lifetime.Token).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
+		catch (Exception exception) when (exception is not OperationCanceledException || !_lifetime.IsCancellationRequested)
 		{
-			// A verifier that fails refuses the key.
+			// A verifier that fails refuses the key, also one that gives up by itself.
 			throw new SshException("The host key could not be verified.", exception) { DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable };
 		}
 
 		if (verification.Decision != SshHostKeyDecision.Trusted)
 		{
 			throw new SshException("The host key is not trusted.") { DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable };
+		}
+
+		// Whatever the verifier says, the server does not change its key under an open connection. A later exchange that
+		// agrees on an algorithm of another key type shows another key, which the verifier alone judges.
+		if (!_serverKeys.TryGetValue(key.KeyType, out byte[]? shown))
+		{
+			_serverKeys.Add(key.KeyType, key.Blob.ToArray());
+		}
+		else if (!shown.AsSpan().SequenceEqual(key.Blob.Span))
+		{
+			throw new SshException("The server presented another host key than before on this connection.")
+			{
+				DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
+			};
 		}
 
 		return true;

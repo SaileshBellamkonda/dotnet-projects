@@ -27,6 +27,10 @@ public sealed partial class SshTransport
 	private const int PACKET_OVERHEAD = sizeof(uint) + 1 + byte.MaxValue + 64;
 
 	/// <summary>Sends a message of a layer above the transport.</summary>
+	/// <remarks>
+	/// Where the key exchange proves the server only implicitly, a client's message other than the service request waits
+	/// until the server has accepted the service.
+	/// </remarks>
 	/// <param name="message">The message; its body is read before the returned task completes.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the message has been accepted for sending.</returns>
@@ -71,7 +75,8 @@ public sealed partial class SshTransport
 						return;
 					}
 
-					if (_queuedSendBytes + payload.Length <= _options.Limits.MaximumQueuedBytes)
+					// What waits for the server's proof is not queued, so that the service request never ends up behind it.
+					if (!IsHeldForServerProof(payload[0]) && _queuedSendBytes + payload.Length <= _options.Limits.MaximumQueuedBytes)
 					{
 						_queue.Enqueue(payload);
 						_queuedSendBytes += payload.Length;
@@ -116,7 +121,9 @@ public sealed partial class SshTransport
 		return ValueTask.CompletedTask;
 	}
 
-	private bool IsHeld(byte number) => _held || IsHeldForAuthentication(number);
+	private bool IsHeld(byte number) => _held || IsHeldForAuthentication(number) || IsHeldForServerProof(number);
+
+	private bool IsHeldForServerProof(byte number) => _awaitingServerProof && number != SshMessageNumbers.SERVICE_REQUEST;
 
 	/// <summary>Sends what may go out now and wakes the sends that wait for room. The caller holds the sending lock.</summary>
 	private void ResumeSending()
