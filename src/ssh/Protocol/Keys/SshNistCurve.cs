@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// <remarks>Specification: RFC 5656 sections 6.2.1, 10.1 and 10.3.</remarks>
 internal sealed class SshNistCurve
 {
-	private readonly string _oid;
 	private readonly string _friendlyName;
 
 	private SshNistCurve(string identifier, ECCurve curve, string oid, string friendlyName, HashAlgorithmName hash, int fieldLength)
@@ -19,7 +18,7 @@ internal sealed class SshNistCurve
 		Identifier = identifier;
 		AlgorithmName = "ecdsa-sha2-" + identifier;
 		Curve = curve;
-		_oid = oid;
+		Oid = oid;
 		_friendlyName = friendlyName;
 		Hash = hash;
 		FieldLength = fieldLength;
@@ -39,6 +38,9 @@ internal sealed class SshNistCurve
 
 	public ECCurve Curve { get; }
 
+	/// <summary>Gets the object identifier of the curve (RFC 5656 section 10.1).</summary>
+	public string Oid { get; }
+
 	public HashAlgorithmName Hash { get; }
 
 	/// <summary>Gets the length of a coordinate and of the order, in bytes.</summary>
@@ -55,7 +57,7 @@ internal sealed class SshNistCurve
 		// Windows may give a named curve by its name alone, so the object identifier is not the only mark.
 		foreach (SshNistCurve known in (SshNistCurve[])[P256, P384, P521])
 		{
-			if (curve.Oid.Value == known._oid || string.Equals(curve.Oid.FriendlyName, known._friendlyName, StringComparison.OrdinalIgnoreCase))
+			if (curve.Oid.Value == known.Oid || string.Equals(curve.Oid.FriendlyName, known._friendlyName, StringComparison.OrdinalIgnoreCase))
 			{
 				return known;
 			}

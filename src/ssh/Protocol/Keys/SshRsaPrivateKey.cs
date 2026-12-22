@@ -60,10 +60,54 @@ public sealed class SshRsaPrivateKey : ISshPrivateKey
 	}
 
 	/// <inheritdoc />
-	public Memory<byte> ExportPkcs8PrivateKey() => throw new NotImplementedException();
+	/// <exception cref="SshKeyException">Thrown when the key does not allow its export.</exception>
+	public Memory<byte> ExportPkcs8PrivateKey()
+	{
+		try
+		{
+			lock (_gate)
+			{
+				return _key.ExportPkcs8PrivateKey();
+			}
+		}
+		catch (CryptographicException exception)
+		{
+			throw new SshKeyException("The key cannot be exported.", exception) { Failure = SshKeyFailure.Unsupported };
+		}
+	}
 
 	/// <inheritdoc />
-	public Memory<byte> ExportAgentPrivateKey() => throw new NotImplementedException();
+	/// <exception cref="SshKeyException">Thrown when the key does not allow its export.</exception>
+	public Memory<byte> ExportAgentPrivateKey()
+	{
+		RSAParameters parameters;
+
+		try
+		{
+			lock (_gate)
+			{
+				parameters = _key.ExportParameters(includePrivateParameters: true);
+			}
+		}
+		catch (CryptographicException exception)
+		{
+			throw new SshKeyException("The key cannot be exported.", exception) { Failure = SshKeyFailure.Unsupported };
+		}
+
+		try
+		{
+			return SshAgentKeyForm.WriteRsa(parameters);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(parameters.D);
+			CryptographicOperations.ZeroMemory(parameters.P);
+			CryptographicOperations.ZeroMemory(parameters.Q);
+			CryptographicOperations.ZeroMemory(parameters.DP);
+			CryptographicOperations.ZeroMemory(parameters.DQ);
+			CryptographicOperations.ZeroMemory(parameters.InverseQ);
+		}
+	}
 
 	/// <inheritdoc />
 	public void Dispose()

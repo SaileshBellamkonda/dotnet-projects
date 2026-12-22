@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>Public key files of RFC 4716 section 3.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class Rfc4716Tests
 {
 	[Fact]
@@ -107,6 +106,44 @@ public sealed class Rfc4716Tests
 		AssertRejected(KeyFixtures.File(blob, Continued(1025)));
 		AssertRejected(KeyFixtures.File(blob, "x-a: v\\"));
 		AssertRejected($"{KeyFixtures.BEGIN}\nx-a: v\\\n");
+	}
+
+	// Only the backslash at the end of a line in the file continues it, so a value can end in one; and a comment that
+	// is itself in quotes comes back with them.
+	[Theory]
+	[InlineData("ends in \\")]
+	[InlineData("\\")]
+	[InlineData("\"quoted\"")]
+	[InlineData(" leading space")]
+	[Trait("Case", "TC-KEYS-009")]
+	public void WrittenHeaderValue_ReadsBackUnchanged(string value)
+	{
+		SshPublicKeyFile file = new()
+		{
+			Key = KeyFixtures.PublicKey(),
+			Comment = value,
+			Headers = [new("x-a", value), new("x-b", new string('b', 100) + value)],
+		};
+
+		SshPublicKeyFile read = Parse(file.Write());
+
+		Assert.Equal(value, read.Comment);
+		Assert.Equal(file.Headers, read.Headers);
+		Assert.Equal(file.Key.Blob.ToArray(), read.Key.Blob.ToArray());
+	}
+
+	// What the format cannot carry is refused when it is written, not when the file is read again.
+	[Theory]
+	[InlineData("x-a", "two\nlines")]
+	[InlineData("x a", "v")]
+	[InlineData("x:a", "v")]
+	[InlineData("", "v")]
+	[Trait("Case", "TC-KEYS-008")]
+	public void HeaderThatCannotBeWritten_IsRefused(string tag, string value)
+	{
+		SshPublicKeyFile file = new() { Key = KeyFixtures.PublicKey(), Headers = [new(tag, value)] };
+
+		Assert.Throws<InvalidOperationException>(file.Write);
 	}
 
 	[Fact]

@@ -75,10 +75,49 @@ public sealed class SshEcdsaPrivateKey : ISshPrivateKey
 	}
 
 	/// <inheritdoc />
-	public Memory<byte> ExportPkcs8PrivateKey() => throw new NotImplementedException();
+	/// <exception cref="SshKeyException">Thrown when the key does not allow its export.</exception>
+	public Memory<byte> ExportPkcs8PrivateKey()
+	{
+		try
+		{
+			lock (_gate)
+			{
+				return _key.ExportPkcs8PrivateKey();
+			}
+		}
+		catch (CryptographicException exception)
+		{
+			throw new SshKeyException("The key cannot be exported.", exception) { Failure = SshKeyFailure.Unsupported };
+		}
+	}
 
 	/// <inheritdoc />
-	public Memory<byte> ExportAgentPrivateKey() => throw new NotImplementedException();
+	/// <exception cref="SshKeyException">Thrown when the key does not allow its export.</exception>
+	public Memory<byte> ExportAgentPrivateKey()
+	{
+		ECParameters parameters;
+
+		try
+		{
+			lock (_gate)
+			{
+				parameters = _key.ExportParameters(includePrivateParameters: true);
+			}
+		}
+		catch (CryptographicException exception)
+		{
+			throw new SshKeyException("The key cannot be exported.", exception) { Failure = SshKeyFailure.Unsupported };
+		}
+
+		try
+		{
+			return SshAgentKeyForm.WriteEcdsa(_curve, parameters);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(parameters.D);
+		}
+	}
 
 	/// <inheritdoc />
 	public void Dispose()

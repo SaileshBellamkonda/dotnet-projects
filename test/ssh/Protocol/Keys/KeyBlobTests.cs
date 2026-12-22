@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>Public key blobs, fingerprints and plugged-in key types (RFC 4253 section 6.6; RFC 5656 section 3.1).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KeyBlobTests
 {
 	[Theory]

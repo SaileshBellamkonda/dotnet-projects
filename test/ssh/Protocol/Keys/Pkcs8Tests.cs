@@ -17,7 +17,6 @@ namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>Private key files as PKCS #8 (RFC 7468 sections 10 and 11).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class Pkcs8Tests
 {
 	private const string PASSPHRASE = "correct horse";
@@ -206,6 +205,28 @@ public sealed class Pkcs8Tests
 		{
 			KeyFixtures.Discard(folder);
 		}
+	}
+
+	// Only PBES2 with PBKDF2-HMAC-SHA-256 and AES-256-CBC is read; the last byte of an identifier makes another.
+	[Theory]
+	[InlineData(AES256_CBC, 0x02)]
+	[InlineData(HMAC_SHA256, 0x0b)]
+	[InlineData(PBKDF2, 0x0d)]
+	[InlineData(PBES2, 0x0a)]
+	[Trait("Case", "TC-KEYS-021")]
+	public void OtherEncryptionScheme_IsUnsupported(string identifier, int lastArc)
+	{
+		byte[] der = Der(EncryptedKey(1000));
+		AsnWriter writer = new(AsnEncodingRules.DER);
+		writer.WriteObjectIdentifier(identifier);
+		byte[] encoded = writer.Encode();
+		int at = der.AsSpan().IndexOf(encoded);
+		der[at + encoded.Length - 1] = (byte)lastArc;
+
+		SshKeyException exception = Assert.Throws<SshKeyException>(
+			() => SshPrivateKeyFile.Parse(PemEncoding.WriteString(ENCRYPTED, der), KeyFixtures.Registry(), PASSPHRASE));
+
+		Assert.Equal(SshKeyFailure.Unsupported, exception.Failure);
 	}
 
 	[Theory]

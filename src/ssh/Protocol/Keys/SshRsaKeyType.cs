@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+using System.Formats.Asn1;
+using System.Security.Cryptography;
+
 namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>The key type <c>ssh-rsa</c>. The signature algorithms that use its keys sign with SHA-2.</summary>
@@ -16,6 +20,12 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// </remarks>
 public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 {
+	// rsaEncryption (RFC 8017 appendix C).
+	private const string RSA_ENCRYPTION = "1.2.840.113549.1.1.1";
+	private const int DEFAULT_BITS = 3072;
+	private const int MINIMUM_BITS = 2048;
+	private const int MAXIMUM_BITS = 16384;
+
 	/// <inheritdoc />
 	public string Name => SshKeyEncoding.RSA_KEY_TYPE;
 
@@ -31,11 +41,112 @@ public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 	}
 
 	/// <inheritdoc />
-	public ISshPrivateKey? ImportPkcs8PrivateKey(ReadOnlySpan<byte> privateKeyInfo) => throw new NotImplementedException();
+	public ISshPrivateKey? ImportPkcs8PrivateKey(ReadOnlySpan<byte> privateKeyInfo)
+	{
+		if (SshPkcs8.Read(privateKeyInfo, out _, out ReadOnlySpan<byte> privateKey) != RSA_ENCRYPTION)
+		{
+			return null;
+		}
+
+		// The size is judged before the platform does any arithmetic with it.
+		if (ModulusBits(privateKey) > MAXIMUM_BITS)
+		{
+			throw new SshKeyException("The RSA key is too large.") { Failure = SshKeyFailure.Unsupported };
+		}
+
+		RSA rsa = RSA.Create();
+
+		try
+		{
+			rsa.ImportPkcs8PrivateKey(privateKeyInfo, out _);
+
+			return Accepted(rsa);
+		}
+		catch (CryptographicException exception)
+		{
+			rsa.Dispose();
+
+			throw new SshKeyException("The RSA private key is damaged.", exception) { Failure = SshKeyFailure.Malformed };
+		}
+	}
 
 	/// <inheritdoc />
-	public ISshPrivateKey ImportAgentPrivateKey(ReadOnlySpan<byte> data, out int bytesRead) => throw new NotImplementedException();
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed on failure; else the returned key owns it.")]
+	public ISshPrivateKey ImportAgentPrivateKey(ReadOnlySpan<byte> data, out int bytesRead)
+	{
+		RSAParameters parameters = SshAgentKeyForm.ReadRsa(data, out bytesRead);
+		RSA rsa = RSA.Create();
+
+		try
+		{
+			rsa.ImportParameters(parameters);
+
+			return Accepted(rsa);
+		}
+		catch (CryptographicException exception)
+		{
+			rsa.Dispose();
+
+			throw new SshKeyException("The RSA private key is damaged.", exception) { Failure = SshKeyFailure.Malformed };
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(parameters.D);
+			CryptographicOperations.ZeroMemory(parameters.P);
+			CryptographicOperations.ZeroMemory(parameters.Q);
+			CryptographicOperations.ZeroMemory(parameters.DP);
+			CryptographicOperations.ZeroMemory(parameters.DQ);
+			CryptographicOperations.ZeroMemory(parameters.InverseQ);
+		}
+	}
 
 	/// <inheritdoc />
-	public ISshPrivateKey Generate(int? size = null) => throw new NotImplementedException();
+	/// <remarks>
+	/// <para>
+	/// The default is 3072 bits. A size is a multiple of 8 from 2048 to 16384.
+	/// </para>
+	/// </remarks>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The private key owns and disposes it.")]
+	public ISshPrivateKey Generate(int? size = null)
+	{
+		int bits = size ?? DEFAULT_BITS;
+
+		if (bits is < MINIMUM_BITS or > MAXIMUM_BITS || bits % 8 != 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(size), bits, "An RSA key has a multiple of 8 bits from 2048 to 16384.");
+		}
+
+		return new SshRsaPrivateKey(RSA.Create(bits));
+	}
+
+	// A key this type would not accept from a peer is not taken as a private key either.
+	private SshRsaPrivateKey Accepted(RSA rsa)
+	{
+		SshRsaPrivateKey key = new(rsa);
+
+		if (IsValidPublicKey(key.PublicKey.Blob.Span))
+		{
+			return key;
+		}
+
+		key.Dispose();
+
+		throw new SshKeyException("The RSA key has a size or an exponent that is not used.") { Failure = SshKeyFailure.Unsupported };
+	}
+
+	// The modulus is the second number of an RSAPrivateKey (RFC 8017 appendix A.1.2).
+	private static long ModulusBits(ReadOnlySpan<byte> privateKey)
+	{
+		try
+		{
+			ReadOnlySpan<byte> fields = SshPkcs8.Next(ref privateKey);
+			SshPkcs8.Integer(ref fields);
+
+			return SshPkcs8.Integer(ref fields).GetBitLength();
+		}
+		catch (AsnContentException exception)
+		{
+			throw new SshKeyException("The RSA private key is damaged.", exception) { Failure = SshKeyFailure.Malformed };
+		}
+	}
 }

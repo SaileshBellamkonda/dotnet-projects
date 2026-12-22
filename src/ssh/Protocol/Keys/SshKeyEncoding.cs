@@ -120,6 +120,24 @@ internal static class SshKeyEncoding
 		return new SshPublicKey { KeyType = curve.AlgorithmName, Blob = buffer.WrittenSpan.ToArray() };
 	}
 
+	/// <summary>
+	/// Makes a public key from a blob, named by its first string, or <see langword="null"/> when it has no such name.
+	/// Whether the rest is a key of that type is for the key type to say.
+	/// </summary>
+	public static SshPublicKey? ReadPublicKey(ReadOnlyMemory<byte> blob)
+	{
+		try
+		{
+			SshDataReader reader = new(blob.Span);
+
+			return new SshPublicKey { KeyType = reader.ReadName(), Blob = blob };
+		}
+		catch (SshException)
+		{
+			return null;
+		}
+	}
+
 	/// <summary>Makes a signature blob: the algorithm name and the signature as a string.</summary>
 	public static ReadOnlyMemory<byte> Signature(string algorithm, ReadOnlySpan<byte> value)
 	{
