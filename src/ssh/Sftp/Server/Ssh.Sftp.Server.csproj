@@ -15,6 +15,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Protocol\Ssh.Sftp.Protocol.csproj" />
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

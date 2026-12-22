@@ -14,8 +14,8 @@ nothing is implemented and no project is packable.
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Sftp.Abstractions` | SFTP contracts and models, all experimental | `Ssh.Abstractions` |
 | `Ssh.Sftp.Protocol` | the SFTP packet codec, experimental | `Ssh.Sftp.Abstractions` |
-| `Ssh.Sftp.Client` | the SFTP client, experimental | `Ssh.Sftp.Protocol`, `Ssh.Client.Abstractions` |
-| `Ssh.Sftp.Server` | the SFTP server, experimental | `Ssh.Sftp.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Sftp.Client` | the SFTP client, experimental | `Ssh.Sftp.Protocol`, `Ssh.Protocol`, `Ssh.Client.Abstractions` |
+| `Ssh.Sftp.Server` | the SFTP server, experimental | `Ssh.Sftp.Protocol`, `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Tunnels.Tcp` | local and remote TCP forwarding, jump hosts | `Ssh.Protocol` |
 | `Ssh.Tunnels.Socks5` | SOCKS5 dynamic forwarding | `Ssh.Protocol` |
 | `Ssh.Tunnels.HttpConnect` | HTTP CONNECT forwarding | `Ssh.Protocol` |
