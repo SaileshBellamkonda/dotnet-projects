@@ -8,6 +8,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 
 using GoldBull.Ssh.Protocol.Packets;
+using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Defence;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -156,12 +158,19 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return;
 		}
 
-		EndPoint? remoteEndPoint = carrier.RemoteEndPoint;
+		EndPoint? remoteEndPoint = SshSourceAddress.Unmapped(carrier.RemoteEndPoint);
+
+		// Before the counters, so that a source that is denied takes no room from others.
+		if (!run.Settings.Addresses.Admits(remoteEndPoint))
+		{
+			Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
+
+			return;
+		}
 
 		if (!run.Slots.TryTake(remoteEndPoint, out IDisposable? slot))
 		{
-			SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString());
-			_ = DropAsync(run, carrier);
+			Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
 
 			return;
 		}
@@ -178,6 +187,35 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		// Out of the list before anyone learns that it is gone.
 		_ = _connections.TryRemove(connection.Id, out _);
 		connection.Complete();
+	}
+
+	// Telling a peer why lasts until it closes, so only so many are told at once and the rest are dropped.
+	private static void Refuse(Run run, ISshCarrier carrier, EndPoint? remoteEndPoint, SshDisconnectReason reason)
+	{
+		SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), reason);
+		_ = run.TryBeginRefusal() ? RefuseAsync(run, carrier, reason) : DropAsync(run, carrier);
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nothing observes this task.")]
+	private static async Task RefuseAsync(Run run, ISshCarrier carrier, SshDisconnectReason reason)
+	{
+		try
+		{
+			await SshTransport.RefuseAsync(carrier, run.Settings.TransportOptions([]), reason, cancellationToken: run.Stopping.Token)
+				.ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (run.Stopping.IsCancellationRequested)
+		{
+			// The carrier is closed all the same.
+		}
+		catch (Exception exception)
+		{
+			SshServerLog.AcceptFailed(run.Settings.Logger, exception);
+		}
+		finally
+		{
+			run.EndRefusal();
+		}
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nothing observes this task.")]
@@ -257,12 +295,13 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	{
 		private readonly Lock _gate = new();
 		private Task? _stop;
+		private int _refusing;
 
 		public SshServerSettings Settings => settings;
 
 		public ISshServerListener Listener => listener;
 
-		public SshUnauthenticatedSlots Slots { get; } = new(settings.Defence);
+		public SshUnauthenticatedSlots Slots { get; } = new(settings.Defence, settings.TimeProvider);
 
 		public CancellationTokenSource Stopping { get; } = new();
 
@@ -279,5 +318,20 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				return _stop ??= stop();
 			}
 		}
+
+		// As many at once as may be waiting to authenticate.
+		public bool TryBeginRefusal()
+		{
+			if (Interlocked.Increment(ref _refusing) <= settings.Defence.MaximumUnauthenticatedConnections)
+			{
+				return true;
+			}
+
+			EndRefusal();
+
+			return false;
+		}
+
+		public void EndRefusal() => Interlocked.Decrement(ref _refusing);
 	}
 }

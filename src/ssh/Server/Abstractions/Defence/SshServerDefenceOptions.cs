@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Server.Defence;
 /// a network it cannot read.
 /// </para>
 /// <para>
+/// A connection that is refused gets the identification of the server and a disconnect, before any key exchange: with
+/// HOST_NOT_ALLOWED_TO_CONNECT for a network or a locked source, with TOO_MANY_CONNECTIONS for a rate or a count.
+/// </para>
+/// <para>
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>

@@ -82,6 +82,8 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		Require(limits.MaximumPublicKeyQueries > 0, nameof(limits.MaximumPublicKeyQueries), failures);
 		Require(IsTime(limits.HandshakeTimeout), nameof(limits.HandshakeTimeout), failures);
 		Require(IsTime(limits.AuthenticationTimeout), nameof(limits.AuthenticationTimeout), failures);
+		Require(limits.ConnectionIdleTimeout is not TimeSpan connection || IsTime(connection), nameof(limits.ConnectionIdleTimeout), failures);
+		Require(limits.ChannelIdleTimeout is not TimeSpan channel || IsTime(channel), nameof(limits.ChannelIdleTimeout), failures);
 	}
 
 	private static void CheckListen(SshServerListenOptions listen, List<string> failures)
@@ -102,7 +104,15 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		Require(defence.AccountFailureThreshold > 0, nameof(defence.AccountFailureThreshold), failures);
 		Require(defence.AccountDelay >= TimeSpan.Zero, nameof(defence.AccountDelay), failures);
 		Require(defence.MaximumTrackedEntries > 0, nameof(defence.MaximumTrackedEntries), failures);
+		CheckNetworks(nameof(defence.AllowedNetworks), defence.AllowedNetworks, failures);
+		CheckNetworks(nameof(defence.DeniedNetworks), defence.DeniedNetworks, failures);
 	}
+
+	// A list that is silently shorter than it was written would let in what was to be kept out.
+	private static void CheckNetworks(string setting, IList<string> networks, List<string> failures) =>
+		failures.AddRange(networks
+			.Where(static network => !SshAddressLists.TryParse(network, out _))
+			.Select(network => string.Create(CultureInfo.InvariantCulture, $"The setting {setting} has '{network}', which is not a network in CIDR form.")));
 
 	private static void CheckSession(SshServerSessionOptions session, SshServerOptions server, List<string> failures)
 	{

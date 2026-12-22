@@ -66,7 +66,12 @@ public static class SshServerGuardBuilderExtensions
 	/// <param name="policy">What is added.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder AddAddressPolicy(this ISshServerBuilder builder, string owner, string name, ISshAddressPolicy policy) => throw new NotImplementedException();
+	public static ISshServerBuilder AddAddressPolicy(this ISshServerBuilder builder, string owner, string name, ISshAddressPolicy policy)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Add(builder, owner, SshServerFeatureSeams.ADDRESS_POLICY, name, policy);
+	}
 
 	/// <summary>Adds an address policy that needs services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -75,7 +80,12 @@ public static class SshServerGuardBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder AddAddressPolicy(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshAddressPolicy> factory) => throw new NotImplementedException();
+	public static ISshServerBuilder AddAddressPolicy(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshAddressPolicy> factory)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.AddFactory(builder, owner, SshServerFeatureSeams.ADDRESS_POLICY, name, factory);
+	}
 
 	/// <summary>Removes an address policy.</summary>
 	/// <param name="builder">The builder.</param>
@@ -83,7 +93,12 @@ public static class SshServerGuardBuilderExtensions
 	/// <param name="name">The key it was added under.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder RemoveAddressPolicy(this ISshServerBuilder builder, string owner, string name) => throw new NotImplementedException();
+	public static ISshServerBuilder RemoveAddressPolicy(this ISshServerBuilder builder, string owner, string name)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Remove(builder, owner, SshServerFeatureSeams.ADDRESS_POLICY, name);
+	}
 
 	/// <summary>Selects what counts failed attempts.</summary>
 	/// <param name="builder">The builder.</param>
@@ -91,7 +106,12 @@ public static class SshServerGuardBuilderExtensions
 	/// <param name="guard">What is selected.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseAttemptGuard(this ISshServerBuilder builder, string owner, ISshAttemptGuard guard) => throw new NotImplementedException();
+	public static ISshServerBuilder UseAttemptGuard(this ISshServerBuilder builder, string owner, ISshAttemptGuard guard)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Use(builder, owner, SshServerFeatureSeams.ATTEMPT_GUARD, guard);
+	}
 
 	/// <summary>Selects what counts failed attempts, made with services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -100,7 +120,12 @@ public static class SshServerGuardBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseAttemptGuard(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshAttemptGuard> factory) => throw new NotImplementedException();
+	public static ISshServerBuilder UseAttemptGuard(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshAttemptGuard> factory)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.UseFactory(builder, owner, SshServerFeatureSeams.ATTEMPT_GUARD, name, factory);
+	}
 
 	/// <summary>Changes the settings of defence.</summary>
 	/// <param name="builder">The builder.</param>

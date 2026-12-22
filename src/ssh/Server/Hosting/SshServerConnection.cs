@@ -140,6 +140,19 @@ internal sealed class SshServerConnection
 
 		try
 		{
+			if (!await _settings.Admission.AdmitsAsync(RemoteEndPoint, _abort.Token).ConfigureAwait(false))
+			{
+				SshServerLog.Refused(_settings.Logger, RemoteEndPoint?.ToString(), SshDisconnectReason.HostNotAllowedToConnect);
+				unused = null;
+				await SshTransport.RefuseAsync(
+					carrier,
+					_settings.TransportOptions([]),
+					SshDisconnectReason.HostNotAllowedToConnect,
+					cancellationToken: _abort.Token).ConfigureAwait(false);
+
+				return;
+			}
+
 			IReadOnlyList<ISshSigner> hostKeys = await _settings.GetHostKeysAsync(_abort.Token).ConfigureAwait(false);
 
 			// The transport owns the carrier from this call on, also when the call fails.

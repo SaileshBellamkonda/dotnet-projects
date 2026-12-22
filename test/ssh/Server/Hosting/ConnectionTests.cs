@@ -39,7 +39,7 @@ public sealed class ConnectionTests : IDisposable
 		await using InMemoryCarrier first = host.Listener.Connect(From(held));
 
 		await using InMemoryCarrier second = host.Listener.Connect(From(same));
-		Assert.Empty(await Waiting.UntilDroppedAsync(second, Token));
+		Refusal.AssertRefused(await Waiting.UntilDroppedAsync(second, Token), SshDisconnectReason.TooManyConnections);
 
 		await using ClientPeer admitted = await ClientPeer.LoginAsync(host.Listener.Connect(From(other)), Token);
 		Assert.Equal("ok", await admitted.RunAsync("ok", Token));

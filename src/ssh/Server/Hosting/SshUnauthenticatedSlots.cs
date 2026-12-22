@@ -11,30 +11,42 @@ using GoldBull.Ssh.Server.Defence;
 namespace GoldBull.Ssh.Server.Hosting;
 
 /// <summary>
-/// The places for connections that have not authenticated: a number in all, and a number for one source. A connection
-/// with no address counts for the first alone.
+/// The room for new connections: how many are taken in a second, and the places of those that have not authenticated,
+/// in all and of one source.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: RFC 4251 section 9.3.5.
+/// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options)
+internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, TimeProvider time)
 {
+	private static readonly TimeSpan RateWindow = TimeSpan.FromSeconds(1);
+
 	private readonly Lock _gate = new();
 	private readonly Dictionary<IPAddress, int> _sources = [];
+
+	// When each connection of the last second was taken; never more of them than the rate allows.
+	private readonly Queue<long> _recent = new();
 	private int _taken;
 
-	/// <summary>Takes a place, which disposing gives back.</summary>
+	/// <summary>Takes a place for a new connection; disposing it, more than once too, gives it back.</summary>
 	public bool TryTake(EndPoint? remoteEndPoint, [NotNullWhen(true)] out IDisposable? slot)
 	{
-		IPAddress? source = SourceOf(remoteEndPoint, options.IPv6SourcePrefixLength);
+		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
 
 		lock (_gate)
 		{
+			while (_recent.TryPeek(out long first) && time.GetElapsedTime(first) >= RateWindow)
+			{
+				_ = _recent.Dequeue();
+			}
+
 			int ofSource = source is null ? 0 : _sources.GetValueOrDefault(source);
 
-			if (_taken >= options.MaximumUnauthenticatedConnections
+			// What is refused counts for nothing, or a flood would keep the server closed to everyone for good.
+			if (_recent.Count >= options.MaximumNewConnectionsPerSecond
+				|| _taken >= options.MaximumUnauthenticatedConnections
 				|| (source is not null && ofSource >= options.MaximumUnauthenticatedPerSource))
 			{
 				slot = null;
@@ -42,6 +54,7 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options)
 				return false;
 			}
 
+			_recent.Enqueue(time.GetTimestamp());
 			_taken++;
 
 			if (source is not null)
@@ -53,35 +66,6 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options)
 		slot = new Slot(this, source);
 
 		return true;
-	}
-
-	/// <summary>Gets what counts as one source: an IPv4 address, or the network of an IPv6 address.</summary>
-	private static IPAddress? SourceOf(EndPoint? remoteEndPoint, int prefixLength)
-	{
-		if (remoteEndPoint is not IPEndPoint { Address: IPAddress address })
-		{
-			return null;
-		}
-
-		if (address.IsIPv4MappedToIPv6)
-		{
-			return address.MapToIPv4();
-		}
-
-		if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
-		{
-			return address;
-		}
-
-		byte[] bytes = address.GetAddressBytes();
-
-		for (int i = 0; i < bytes.Length; i++)
-		{
-			int kept = Math.Clamp(prefixLength - (i * 8), 0, 8);
-			bytes[i] &= (byte)(0xff00 >> kept);
-		}
-
-		return new IPAddress(bytes);
 	}
 
 	private void Release(IPAddress? source)

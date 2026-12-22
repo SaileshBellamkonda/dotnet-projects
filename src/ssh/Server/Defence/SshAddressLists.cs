@@ -1,0 +1,65 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+
+namespace GoldBull.Ssh.Server.Defence;
+
+/// <summary>The allow and deny lists of the settings, read once.</summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+internal sealed class SshAddressLists(SshServerDefenceOptions options)
+{
+	private readonly IPNetwork[] _allowed = Read(options.AllowedNetworks);
+	private readonly IPNetwork[] _denied = Read(options.DeniedNetworks);
+
+	/// <summary>Reads a network in CIDR form; one of IPv4-mapped addresses is read as its IPv4 network.</summary>
+	public static bool TryParse([NotNullWhen(true)] string? text, out IPNetwork network)
+	{
+		if (text is null || !text.Contains('/', StringComparison.Ordinal) || !IPNetwork.TryParse(text, out network))
+		{
+			network = default;
+
+			return false;
+		}
+
+		// The first 96 bits say that an address is a mapped one; a shorter prefix is a network of IPv6.
+		if (network.BaseAddress.IsIPv4MappedToIPv6 && network.PrefixLength >= 96)
+		{
+			network = new IPNetwork(network.BaseAddress.MapToIPv4(), network.PrefixLength - 96);
+		}
+
+		return true;
+	}
+
+	/// <summary>Says whether an address is served: not denied, and allowed when there is an allow list.</summary>
+	public bool Admits(EndPoint? remoteEndPoint)
+	{
+		IPAddress? address = SshSourceAddress.Unmapped(remoteEndPoint) is IPEndPoint end ? end.Address : null;
+
+		if (address is not null && Contains(_denied, address))
+		{
+			return false;
+		}
+
+		// Who has no address is in no network.
+		return _allowed.Length == 0 || (address is not null && Contains(_allowed, address));
+	}
+
+	private static bool Contains(IPNetwork[] networks, IPAddress address) =>
+		Array.Exists(networks, network => network.Contains(address));
+
+	// What cannot be read stops the start, so it never gets this far.
+	private static IPNetwork[] Read(IList<string> networks) =>
+	[
+		.. networks.Select(static text => TryParse(text, out IPNetwork network)
+			? network
+			: throw new ArgumentException($"'{text}' is not a network.", nameof(networks))),
+	];
+}

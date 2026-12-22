@@ -61,6 +61,10 @@ internal sealed class SshServerSettings
 
 	public required SshServerDefenceOptions Defence { get; init; }
 
+	public required SshAddressLists Addresses { get; init; }
+
+	public required SshServerAdmission Admission { get; init; }
+
 	public ISshCommandHandler? Commands { get; init; }
 
 	public ISshShellHandler? Shell { get; init; }
@@ -89,6 +93,11 @@ internal sealed class SshServerSettings
 			[.. setup.Items<ISshAuthorizationPolicy>(provider, name, SshServerFeatureSeams.AUTHORIZATION_POLICY).Select(static item => item.Item)],
 			logger);
 		SshServerListenOptions listen = provider.GetRequiredService<IOptionsMonitor<SshServerListenOptions>>().Get(optionsName);
+		SshServerDefenceOptions defence = provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName);
+
+		// One for the attempts and for the connections, so that a locked source is refused at the accept.
+		ISshAttemptGuard guard = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD)
+			?? new SshAttemptGuard(defence, time);
 
 		return new SshServerSettings
 		{
@@ -104,7 +113,7 @@ internal sealed class SshServerSettings
 			{
 				Methods = Methods(provider, setup, name, registry, time),
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
-				Guard = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD),
+				Guard = guard,
 				AuthorizeLogin = authorization.AllowsLoginAsync,
 				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,
@@ -112,7 +121,14 @@ internal sealed class SshServerSettings
 				TimeProvider = time,
 			}),
 			Authorization = authorization,
-			Defence = provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName),
+			Defence = defence,
+			Addresses = new SshAddressLists(defence),
+			Admission = new SshServerAdmission(
+				[.. setup.Items<ISshAddressPolicy>(provider, name, SshServerFeatureSeams.ADDRESS_POLICY).Select(static item => item.Item)],
+				guard,
+				limits.HandshakeTimeout,
+				time,
+				logger),
 			Commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER),
 			Shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER),
 			ChannelHandlers = [.. Registered<ISshChannelHandler>(provider, name)],

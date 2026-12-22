@@ -24,8 +24,8 @@ internal static partial class SshServerLog
 	public static partial void ListenerLost(ILogger? logger, Exception exception);
 
 	// Peers can bring these about as often as they like, so they are not louder than this.
-	[LocalizedLoggerMessage(18203, LogLevel.Debug, "A connection from {EndPoint} was refused: too many have not authenticated.")]
-	public static partial void Refused(ILogger? logger, string? endPoint);
+	[LocalizedLoggerMessage(18203, LogLevel.Debug, "A connection from {EndPoint} was refused: {Reason}.")]
+	public static partial void Refused(ILogger? logger, string? endPoint, SshDisconnectReason reason);
 
 	[LocalizedLoggerMessage(18204, LogLevel.Debug, "Connection {ConnectionId} ended: {Reason}.")]
 	public static partial void Ended(ILogger? logger, string connectionId, SshDisconnectReason? reason);
@@ -53,4 +53,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18212, LogLevel.Warning, "The listener did not stop in time and was left behind.")]
 	public static partial void ListenerLeftBehind(ILogger? logger);
+
+	[LocalizedLoggerMessage(18213, LogLevel.Warning, "An address policy or the attempt guard did not answer for a connection, so it is refused.")]
+	public static partial void AdmissionFailed(ILogger? logger, Exception exception);
 }
