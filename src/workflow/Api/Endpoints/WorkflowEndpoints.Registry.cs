@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -31,10 +33,11 @@ internal static partial class WorkflowEndpoints
 			}
 
 			return await ReadWorkersAsync(store, cancellationToken).ConfigureAwait(false) is { } workers
-				? TypedResults.Ok<IReadOnlyList<WorkerResponse>>([.. workers.Select(WorkerResponse.From)])
+				? TypedResults.Ok<IReadOnlyList<WorkerResponse>>([.. (await ForCallerAsync(context, taskHub, workers, cancellationToken).ConfigureAwait(false)).Select(WorkerResponse.From)])
 				: WorkerRegistryUnavailable();
 		})
 		.WithName("ListWorkers")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 		.WithSummary("Lists the workers of a task hub, the stale ones included.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKERS_READ);
@@ -50,14 +53,32 @@ internal static partial class WorkflowEndpoints
 			}
 
 			return await ReadWorkersAsync(store, cancellationToken).ConfigureAwait(false) is { } workers
-				? TypedResults.Ok<IReadOnlyList<DefinitionResponse>>(DescribeDefinitions(workers))
+				? TypedResults.Ok<IReadOnlyList<DefinitionResponse>>(DescribeDefinitions(await ForCallerAsync(context, taskHub, workers, cancellationToken).ConfigureAwait(false)))
 				: WorkerRegistryUnavailable();
 		})
 		.WithName("ListDefinitions")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 		.WithSummary("Lists the workflows and entities that healthy workers of a task hub can run, with their input schemas.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE);
 	}
+
+	/// <summary>Cuts what the workers run to the names a restricted caller may see.</summary>
+	/// <returns>The workers as they are for an unrestricted caller; otherwise each with only its allowed definitions.</returns>
+	/// <remarks>
+	/// A worker whose definitions are all cut stays listed, with none: a worker is a host, not a workflow name, and the
+	/// list of workers is not the place that says which names exist. Every list built from the workers, the definitions
+	/// and the number of workers behind each, is built from the cut ones, so none can count a name the caller may not see.
+	/// The reserved entity call name is never allowed to a restricted caller.
+	/// </remarks>
+	private static async Task<IReadOnlyList<WorkflowWorkerInfo>> ForCallerAsync(
+		HttpContext context,
+		string taskHub,
+		IReadOnlyList<WorkflowWorkerInfo> workers,
+		CancellationToken cancellationToken)
+		=> await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+			? [.. workers.Select(worker => worker with { Definitions = [.. worker.Definitions.Where(definition => WorkflowNamePatterns.IsAllowed(patterns, definition.Name))] })]
+			: workers;
 
 	/// <summary>Reads the hub's workers.</summary>
 	/// <returns>A task completing with the workers, or <see langword="null"/> when this hub keeps no registry.</returns>
