@@ -10,9 +10,10 @@ namespace GoldBull.Ssh.Sftp.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A quota of the user shows in the two values that are about the user, and 0 there means that nothing is left. The
-/// protocol sends 0 for an unknown value too, so a server sends 0 for <see langword="null"/> and a client reads a 0 it
-/// receives as <see langword="null"/>.
+/// A quota of the user shows in the two values that are about the user. A file system gives 0 there when nothing is
+/// left, and <see langword="null"/> when it does not know. The protocol has only 0, which stands for unknown: a server
+/// sends it for both, and a client reports every 0 it receives as <see langword="null"/>. A client therefore cannot tell
+/// a used up quota from an unknown one; a write that does not fit fails with its status.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-extensions-00 section 4.

@@ -13,8 +13,9 @@ namespace GoldBull.Ssh.Server.Policy;
 /// <remarks>
 /// <para>
 /// Policies combine as <see cref="ISshAuthorizationPolicy"/> does, and what no policy allows is denied. The path asked
-/// about is the one that is then used, with links and <c>..</c> resolved. An instance is safe to use from several
-/// threads at once.
+/// about is the one that is then used, with <c>..</c> and links resolved. For an operation on a link itself, such as
+/// removing, renaming or reading it, it is the path of the link, and nothing is asked about what the link points to. An
+/// instance is safe to use from several threads at once.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

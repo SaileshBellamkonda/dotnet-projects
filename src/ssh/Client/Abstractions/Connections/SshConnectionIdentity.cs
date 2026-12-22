@@ -39,7 +39,10 @@ public sealed record SshConnectionIdentity
 	public required string UserName { get; init; }
 
 	/// <summary>Gets the credentials.</summary>
-	/// <value><see langword="null"/> to use the authentication methods registered with the client.</value>
+	/// <value>
+	/// <see langword="null"/> to use the authentication methods registered with the client, which are tried in the order
+	/// they were added; one that is removed and added again moves to the end.
+	/// </value>
 	public SshCredentialSet? Credentials { get; init; }
 
 	/// <summary>Gets how the host key is judged.</summary>

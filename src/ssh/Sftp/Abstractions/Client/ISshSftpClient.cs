@@ -167,8 +167,8 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the length of the file.</returns>
 	/// <exception cref="SshSftpTransferException">
-	/// Thrown when a request fails, when a destination to resume is longer than the file, and when the server keeps
-	/// answering with no data and no end of file.
+	/// Thrown when a request fails, when a destination to resume is longer than the file, and when as many replies in a
+	/// row as <see cref="SshSftpClientOptions.EmptyReplyLimit"/> carry no data and no end of file.
 	/// </exception>
 	ValueTask<long> DownloadAsync(string remotePath, Stream destination, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 
@@ -189,14 +189,18 @@ public interface ISshSftpClient : IAsyncDisposable
 
 	/// <summary>Copies a remote folder and what is in it to a local one.</summary>
 	/// <param name="remotePath">The folder on the server.</param>
-	/// <param name="localPath">The local folder. Nothing is written outside it, whatever names the server sends.</param>
+	/// <param name="localPath">
+	/// The local folder. Nothing is written outside it, whatever names the server sends and whatever is already in it: a
+	/// symbolic link or junction under it is never written through, whatever the options say.
+	/// </param>
 	/// <param name="options">The terms, or <see langword="null"/> for the defaults.</param>
 	/// <param name="progress">Told how far each file is, or <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the folder is copied.</returns>
 	/// <exception cref="SshSftpTransferException">
-	/// Thrown when a request fails, and when the server sends a name with a separator, a backslash or a drive prefix, or
-	/// an absolute one. <c>.</c> and <c>..</c> are passed over. The rule is the same on every platform.
+	/// Thrown when a request fails, when a file or folder would be written through a local link, and when the server
+	/// sends a name with a separator, a backslash or a drive prefix, or an absolute one. <c>.</c> and <c>..</c> are passed
+	/// over. The rule on names is the same on every platform.
 	/// </exception>
 	ValueTask DownloadDirectoryAsync(string remotePath, string localPath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 

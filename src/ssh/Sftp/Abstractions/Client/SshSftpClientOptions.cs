@@ -37,4 +37,8 @@ public sealed class SshSftpClientOptions
 	/// <summary>Gets or sets the data bytes one request of a transfer reads or writes.</summary>
 	/// <value>32768 by default.</value>
 	public int RequestLength { get; set; } = 32768;
+
+	/// <summary>Gets or sets how many replies in a row without data and without end of file fail a transfer.</summary>
+	/// <value>3 by default; at least 1.</value>
+	public int EmptyReplyLimit { get; set; } = 3;
 }

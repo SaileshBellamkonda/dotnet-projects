@@ -17,9 +17,9 @@ namespace GoldBull.Ssh.Server.Defence;
 /// it does not want. An instance is safe to use from several threads at once.
 /// </para>
 /// <para>
-/// With both lists empty the built-in one allows every address, unlike authorization, where nothing said is a denial:
-/// an address grants nothing, and a user still has to authenticate and be authorized. Test case TC-DEFENCE-006 fixes
-/// this, where a deny list alone leaves other addresses served; with an allow list every other address is refused.
+/// With both lists empty the built-in one itself allows every address, so that a server without settings can be
+/// reached: an address grants nothing, and a user still has to authenticate and be authorized. Test case TC-DEFENCE-006
+/// fixes this, where a deny list alone leaves other addresses served; with an allow list every other address is refused.
 /// </para>
 /// <para>
 /// An IPv4-mapped IPv6 address is judged as its IPv4 address. Behind a relay, the address is the one the header names,

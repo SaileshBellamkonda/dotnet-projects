@@ -23,6 +23,10 @@ public sealed class SshServerListenOptions
 	public IList<string> Addresses { get; } = [];
 
 	/// <summary>Gets or sets the port.</summary>
-	/// <value>22 by default.</value>
+	/// <value>
+	/// From 0 to 65535; 22 by default. 0 lets the system choose a free port, which
+	/// <see cref="ISshServerListener.LocalEndPoint"/> gives when there is one address. A server does not start with a
+	/// value outside the range.
+	/// </value>
 	public int Port { get; set; } = 22;
 }

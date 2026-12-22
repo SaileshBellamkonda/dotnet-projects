@@ -33,7 +33,8 @@ public interface ISshServerListener : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>
 	/// A <see cref="ValueTask{TResult}"/> that returns the carrier, which the caller owns. Any exception other than the
-	/// ones below means that one accept failed: the server logs it and calls again.
+	/// ones below means that one accept failed: the server logs it, waits and calls again. The wait is short at first,
+	/// doubles while accepts keep failing, is at most one second and starts over after an accept that succeeds.
 	/// </returns>
 	/// <exception cref="ObjectDisposedException">Thrown when the listener is disposed, a pending call included.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when the token is cancelled.</exception>
