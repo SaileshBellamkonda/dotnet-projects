@@ -158,6 +158,8 @@ public sealed class SshAesCtrCipher : ISshCipherAlgorithm
 			}
 		}
 
+		// A call moves the counter past a block it used only part of. That is safe here only because the packet writer pads
+		// to whole blocks and the packet reader refuses a length that is not aligned, so every call ends on a block.
 		private void Apply(Span<byte> data)
 		{
 			Span<byte> counters = stackalloc byte[BATCH];
