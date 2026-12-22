@@ -1,0 +1,128 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Net;
+
+using GoldBull.Ssh.Server.Authentication;
+using GoldBull.Ssh.Server.Defence;
+using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Server.Handlers;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Server.Hosting;
+
+/// <summary>What the start-up check of a server hangs on.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The options factory makes it.")]
+internal sealed class SshServerStartupOptions;
+
+/// <summary>Fails the start of a server whose settings cannot serve a connection.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvider provider) : IValidateOptions<SshServerStartupOptions>
+{
+	public ValidateOptionsResult Validate(string? name, SshServerStartupOptions options)
+	{
+		string optionsName = name ?? Options.DefaultName;
+		string? server = optionsName == Options.DefaultName ? null : optionsName;
+		List<string> failures = [];
+		CheckLimits(provider.GetRequiredService<IOptionsMonitor<SshLimits>>().Get(optionsName), failures);
+		CheckListen(provider.GetRequiredService<IOptionsMonitor<SshServerListenOptions>>().Get(optionsName), failures);
+		CheckDefence(provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName), failures);
+		CheckSession(
+			provider.GetRequiredService<IOptionsMonitor<SshServerSessionOptions>>().Get(optionsName),
+			provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
+			failures);
+		CheckMethods(server, failures);
+
+		if (setup.Count(server, SshServerHandlerFeatureSeams.HOST_KEY) == 0)
+		{
+			failures.Add(Problem(SshServerHandlerFeatureSeams.HOST_KEY, "No host key is registered, and a server cannot start without one."));
+		}
+
+		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+	}
+
+	private static string Problem(string seam, string text) => $"SSH server problem on the seam '{seam}': {text}";
+
+	private static void Require(bool usable, string setting, List<string> failures)
+	{
+		if (!usable)
+		{
+			failures.Add(string.Create(CultureInfo.InvariantCulture, $"The setting {setting} is out of range."));
+		}
+	}
+
+	// A timer takes up to this many milliseconds.
+	private static bool IsTime(TimeSpan time) => time > TimeSpan.Zero && time.TotalMilliseconds <= uint.MaxValue - 1;
+
+	private static void CheckLimits(SshLimits limits, List<string> failures)
+	{
+		Require(limits.MaximumPacketLength >= 35000, nameof(limits.MaximumPacketLength), failures);
+		Require(limits.MaximumHandshakeMemory > 0, nameof(limits.MaximumHandshakeMemory), failures);
+		Require(limits.MaximumChannels > 0, nameof(limits.MaximumChannels), failures);
+		Require(limits.MaximumPendingChannelOpens > 0, nameof(limits.MaximumPendingChannelOpens), failures);
+		Require(limits.MaximumPendingGlobalRequests > 0, nameof(limits.MaximumPendingGlobalRequests), failures);
+		Require(limits.MaximumPendingChannelRequests > 0, nameof(limits.MaximumPendingChannelRequests), failures);
+		Require(limits.MaximumPendingRequestBytes > 0, nameof(limits.MaximumPendingRequestBytes), failures);
+		Require(limits.MaximumQueuedReplies > 0, nameof(limits.MaximumQueuedReplies), failures);
+		Require(limits.MaximumChannelEnvironmentVariables > 0, nameof(limits.MaximumChannelEnvironmentVariables), failures);
+		Require(limits.MaximumBufferedBytes > 0, nameof(limits.MaximumBufferedBytes), failures);
+		Require(limits.DefaultWindowSize > 0, nameof(limits.DefaultWindowSize), failures);
+		Require(limits.DefaultMaximumChannelPacketSize > 0, nameof(limits.DefaultMaximumChannelPacketSize), failures);
+		Require(limits.MaximumAuthenticationAttempts > 0, nameof(limits.MaximumAuthenticationAttempts), failures);
+		Require(limits.MaximumPublicKeyQueries > 0, nameof(limits.MaximumPublicKeyQueries), failures);
+		Require(IsTime(limits.HandshakeTimeout), nameof(limits.HandshakeTimeout), failures);
+		Require(IsTime(limits.AuthenticationTimeout), nameof(limits.AuthenticationTimeout), failures);
+	}
+
+	private static void CheckListen(SshServerListenOptions listen, List<string> failures)
+	{
+		Require(listen.Port is >= IPEndPoint.MinPort and <= IPEndPoint.MaxPort, nameof(SshServerListenOptions) + "." + nameof(listen.Port), failures);
+		Require(listen.Addresses.All(static address => IPAddress.TryParse(address, out _)), nameof(SshServerListenOptions) + "." + nameof(listen.Addresses), failures);
+	}
+
+	private static void CheckDefence(SshServerDefenceOptions defence, List<string> failures)
+	{
+		Require(defence.MaximumNewConnectionsPerSecond > 0, nameof(defence.MaximumNewConnectionsPerSecond), failures);
+		Require(defence.MaximumUnauthenticatedConnections > 0, nameof(defence.MaximumUnauthenticatedConnections), failures);
+		Require(defence.MaximumUnauthenticatedPerSource > 0, nameof(defence.MaximumUnauthenticatedPerSource), failures);
+		Require(defence.IPv6SourcePrefixLength is > 0 and <= 128, nameof(defence.IPv6SourcePrefixLength), failures);
+		Require(defence.LockoutFailures > 0, nameof(defence.LockoutFailures), failures);
+		Require(defence.LockoutWindow > TimeSpan.Zero, nameof(defence.LockoutWindow), failures);
+		Require(defence.LockoutDuration > TimeSpan.Zero, nameof(defence.LockoutDuration), failures);
+		Require(defence.AccountFailureThreshold > 0, nameof(defence.AccountFailureThreshold), failures);
+		Require(defence.AccountDelay >= TimeSpan.Zero, nameof(defence.AccountDelay), failures);
+		Require(defence.MaximumTrackedEntries > 0, nameof(defence.MaximumTrackedEntries), failures);
+	}
+
+	private static void CheckSession(SshServerSessionOptions session, SshServerOptions server, List<string> failures)
+	{
+		Require(session.MaximumEnvironmentVariables >= 0, nameof(session.MaximumEnvironmentVariables), failures);
+		Require(session.MaximumEnvironmentValueLength >= 0, nameof(session.MaximumEnvironmentValueLength), failures);
+		Require(session.MaximumTerminalTypeLength > 0, nameof(session.MaximumTerminalTypeLength), failures);
+		Require(server.InteractiveFailureDelay == TimeSpan.Zero || IsTime(server.InteractiveFailureDelay), nameof(server.InteractiveFailureDelay), failures);
+		Require(IsTime(server.ApprovalTimeout), nameof(server.ApprovalTimeout), failures);
+	}
+
+	// A factory adds a method under a name, which the method it makes has to have.
+	private void CheckMethods(string? server, List<string> failures)
+	{
+		foreach ((string key, ISshServerAuthenticationMethod method) in
+			setup.Items<ISshServerAuthenticationMethod>(provider, server, SshServerFeatureSeams.AUTHENTICATION_METHOD))
+		{
+			if (method.Name != key)
+			{
+				failures.Add(Problem(
+					SshServerFeatureSeams.AUTHENTICATION_METHOD,
+					$"The factory of '{key}' made a method of another name."));
+			}
+		}
+	}
+}

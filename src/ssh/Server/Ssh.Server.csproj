@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<UseLogging>true</UseLogging>
 	</PropertyGroup>
 
 	<!-- Abstractions/, Admin/, Policy/ and Terminal/ are projects of their own inside this folder. -->
@@ -16,6 +17,13 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Server.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Options" />
 	</ItemGroup>
 
 	<ItemGroup>

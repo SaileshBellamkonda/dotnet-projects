@@ -12,7 +12,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Authentication;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AuthorizationTests : IDisposable
 {
 	private const string USER = AuthServer.USER;
@@ -61,7 +60,9 @@ public sealed class AuthorizationTests : IDisposable
 		Assert.False(forwarding.Handled);
 	}
 
+	// Pending: the server serves no subsystem yet.
 	[Fact]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SRVAUTH-007")]
 	public async Task Policy_AllowingOneCommandAndOneSubsystem_RunsOnlyThose()
 	{

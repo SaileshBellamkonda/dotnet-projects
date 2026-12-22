@@ -10,7 +10,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Authentication;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class InteractiveServerTests : IDisposable
 {
 	private const string USER = AuthServer.USER;
@@ -192,7 +191,8 @@ public sealed class InteractiveServerTests : IDisposable
 				throw new InvalidOperationException("handler-fault");
 			}
 
-			using CancellationTokenRegistration registration = cancellationToken.Register(cancelled.SetResult);
+			// Never disposed: the delay is cancelled first and, resuming here, would take this callback away before it ran.
+			cancellationToken.Register(cancelled.SetResult);
 			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 
 			return true;
@@ -215,8 +215,10 @@ public sealed class InteractiveServerTests : IDisposable
 		await cancelled.Task.WaitAsync(Token);
 	}
 
+	// Pending: the server raises no audit events yet.
 	[Fact]
 	[Trait("Case", "TC-AUTHKI-022")]
+	[Trait("Category", "Pending")]
 	public async Task Answers_ReachNoLogOrAuditEvent()
 	{
 		using RecordingLoggerFactory log = new();

@@ -12,7 +12,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Hosting;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ListenerTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -106,7 +105,8 @@ public sealed class ListenerTests : IDisposable
 		IPEndPoint bound = Assert.IsType<IPEndPoint>(listener.LocalEndPoint);
 		Assert.NotEqual(0, bound.Port);
 
-		using TcpClient client = new();
+		// A client of both families would report its IPv4 address in the IPv6 form, which no IPv4 listener can see.
+		using TcpClient client = new(AddressFamily.InterNetwork);
 		await client.ConnectAsync(bound, Token);
 		await using (ISshCarrier carrier = await listener.AcceptAsync(Token))
 		{

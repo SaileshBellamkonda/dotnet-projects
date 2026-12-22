@@ -1,0 +1,182 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Concurrent;
+
+using GoldBull.Ssh.Protocol.Connection;
+using GoldBull.Ssh.Server.Hosting;
+
+namespace GoldBull.Ssh.Server.Authorization;
+
+/// <summary>A channel handler behind authorization, whose channels the connection lists.</summary>
+/// <remarks>Specification: RFC 4254 section 5.1.</remarks>
+internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, ISshChannelHandler inner) : ISshChannelHandler
+{
+	public string ChannelType => inner.ChannelType;
+
+	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
+	{
+		using IDisposable work = server.Work.Enter();
+
+		SshAuthorizationRequest asked = new()
+		{
+			Kind = SshAuthorizationKind.ChannelOpen,
+			User = server.User,
+			Connection = request.Connection,
+			ChannelType = request.ChannelType,
+			Data = request.Data,
+		};
+
+		if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		{
+			throw new SshChannelOpenException("Authorization refused the channel.")
+			{
+				FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
+			};
+		}
+
+		await inner.HandleAsync(new Listed(server, request), cancellationToken).ConfigureAwait(false);
+	}
+
+	private sealed class Listed(SshServerConnection server, ISshChannelOpenRequest request) : ISshChannelOpenRequest
+	{
+		public ISshConnection Connection => request.Connection;
+
+		public string ChannelType => request.ChannelType;
+
+		public ReadOnlyMemory<byte> Data => request.Data;
+
+		public async ValueTask<ISshChannel> AcceptAsync(SshChannelOptions? options = null, CancellationToken cancellationToken = default)
+		{
+			// Listed before the client learns of the channel.
+			string type = request.ChannelType;
+			server.ChannelOpened(type);
+			ISshChannel channel;
+
+			try
+			{
+				channel = await request.AcceptAsync(options, cancellationToken).ConfigureAwait(false);
+			}
+			catch
+			{
+				server.ChannelClosed(type);
+
+				throw;
+			}
+
+			_ = channel.Closed.ContinueWith(
+				_ => server.ChannelClosed(type),
+				CancellationToken.None,
+				TaskContinuationOptions.ExecuteSynchronously,
+				TaskScheduler.Default);
+
+			return channel;
+		}
+	}
+}
+
+/// <summary>What a request names, for the policies.</summary>
+/// <remarks>Specification: RFC 4254 sections 6.4 and 6.5.</remarks>
+internal static class SshAuthorizationTarget
+{
+	/// <summary>Gets the command line, subsystem or variable a session request names, or <see langword="null"/>.</summary>
+	/// <exception cref="SshException">Thrown when the fields of such a request are malformed; it is then refused.</exception>
+	public static string? Of(string channelType, SshRequest request) =>
+		channelType != SshChannelTypes.SESSION
+			? null
+			: request.Name switch
+			{
+				SshSessionRequestNames.EXEC => SshSessionRequests.ParseCommand(request),
+				SshSessionRequestNames.SUBSYSTEM => SshSessionRequests.ParseSubsystem(request),
+				SshSessionRequestNames.ENVIRONMENT => SshSessionRequests.ParseEnvironmentVariable(request).Key,
+				_ => null,
+			};
+}
+
+/// <summary>A channel request handler behind authorization.</summary>
+/// <remarks>Specification: RFC 4254 section 5.4.</remarks>
+internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, ISshChannelRequestHandler inner) : ISshChannelRequestReplyHandler
+{
+	// The requests the handler was given and has yet to be told of: it is told of no other.
+	private readonly ConcurrentDictionary<(ISshChannel Channel, SshRequest Request), int> _given = new();
+
+	public string ChannelType => inner.ChannelType;
+
+	public string RequestName => inner.RequestName;
+
+	public async ValueTask<bool> HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default)
+	{
+		using IDisposable work = server.Work.Enter();
+
+		SshAuthorizationRequest asked = new()
+		{
+			Kind = SshAuthorizationKind.ChannelRequest,
+			User = server.User,
+			Connection = channel.Connection,
+			ChannelType = channel.ChannelType,
+			RequestName = request.Name,
+			Target = SshAuthorizationTarget.Of(channel.ChannelType, request),
+			Data = request.Data,
+		};
+
+		if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		if (inner is ISshChannelRequestReplyHandler)
+		{
+			_ = _given.AddOrUpdate((channel, request), 1, static (_, count) => count + 1);
+		}
+
+		return await inner.HandleAsync(channel, request, cancellationToken).ConfigureAwait(false);
+	}
+
+	public void Replied(ISshChannel channel, SshRequest request, bool succeeded)
+	{
+		if (inner is ISshChannelRequestReplyHandler told && Take((channel, request)))
+		{
+			told.Replied(channel, request, succeeded);
+		}
+	}
+
+	private bool Take((ISshChannel Channel, SshRequest Request) key)
+	{
+		while (_given.TryGetValue(key, out int count))
+		{
+			if (count == 1 ? _given.TryRemove(KeyValuePair.Create(key, count)) : _given.TryUpdate(key, count - 1, count))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+}
+
+/// <summary>A global request handler behind authorization.</summary>
+/// <remarks>Specification: RFC 4254 section 4.</remarks>
+internal sealed class SshAuthorizedGlobalRequestHandler(SshServerConnection server, ISshGlobalRequestHandler inner) : ISshGlobalRequestHandler
+{
+	public string RequestName => inner.RequestName;
+
+	public async ValueTask<SshRequestReply> HandleAsync(ISshConnection connection, SshRequest request, CancellationToken cancellationToken = default)
+	{
+		using IDisposable work = server.Work.Enter();
+
+		SshAuthorizationRequest asked = new()
+		{
+			Kind = SshAuthorizationKind.GlobalRequest,
+			User = server.User,
+			Connection = connection,
+			RequestName = request.Name,
+			Data = request.Data,
+		};
+
+		return await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
+			? await inner.HandleAsync(connection, request, cancellationToken).ConfigureAwait(false)
+			: new SshRequestReply(Succeeded: false, Data: default);
+	}
+}

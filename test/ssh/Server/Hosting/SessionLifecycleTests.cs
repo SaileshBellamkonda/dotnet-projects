@@ -11,7 +11,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Hosting;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SessionLifecycleTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

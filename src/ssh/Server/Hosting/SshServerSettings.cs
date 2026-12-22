@@ -1,0 +1,197 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Features;
+using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Authentication;
+using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Defence;
+using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Server.Handlers;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Server.Hosting;
+
+/// <summary>
+/// What a server runs with, taken from the container once for each start. Host keys of a provider are asked for again
+/// with each connection, so that they can change.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+internal sealed class SshServerSettings
+{
+	private const string PUBLIC_KEY = "publickey";
+	private const string PASSWORD = "password";
+	private const string INTERACTIVE = "keyboard-interactive";
+	private const string HOST_BASED = "hostbased";
+
+	private SshServerSettings()
+	{
+	}
+
+	/// <summary>Gets the methods the library brings, in the order a client is told of them.</summary>
+	public static IReadOnlyList<string> BuiltInMethods => [PUBLIC_KEY, PASSWORD, INTERACTIVE, HOST_BASED];
+
+	public required ISshRegistry Registry { get; init; }
+
+	public required SshLimits Limits { get; init; }
+
+	public required TimeProvider TimeProvider { get; init; }
+
+	public required ILogger Logger { get; init; }
+
+	public required IReadOnlyList<ISshSigner> HostKeys { get; init; }
+
+	public required IReadOnlyList<ISshHostKeyProvider> HostKeyProviders { get; init; }
+
+	public required ISshServerListenerFactory Listener { get; init; }
+
+	public required SshServerAuthentication Authentication { get; init; }
+
+	public required SshServerAuthorization Authorization { get; init; }
+
+	public required SshServerDefenceOptions Defence { get; init; }
+
+	public ISshCommandHandler? Commands { get; init; }
+
+	public ISshShellHandler? Shell { get; init; }
+
+	public required IReadOnlyList<ISshChannelHandler> ChannelHandlers { get; init; }
+
+	public required IReadOnlyList<ISshChannelRequestHandler> ChannelRequestHandlers { get; init; }
+
+	public required IReadOnlyList<ISshGlobalRequestHandler> GlobalRequestHandlers { get; init; }
+
+	public static SshServerSettings Resolve(IServiceProvider provider, string? name)
+	{
+		string optionsName = name ?? Options.DefaultName;
+		SshServerSetup setup = provider.GetRequiredService<SshServerSetup>();
+		ISshRegistry registry = name is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(name);
+		SshLimits limits = provider.GetRequiredService<IOptionsMonitor<SshLimits>>().Get(optionsName);
+		TimeProvider time = provider.GetService<TimeProvider>() ?? TimeProvider.System;
+		ILogger logger = provider.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.Server") ?? NullLogger.Instance;
+		SshServerAuthorization authorization = new(
+			[.. setup.Items<ISshAuthorizationPolicy>(provider, name, SshServerFeatureSeams.AUTHORIZATION_POLICY).Select(static item => item.Item)],
+			logger);
+		SshServerListenOptions listen = provider.GetRequiredService<IOptionsMonitor<SshServerListenOptions>>().Get(optionsName);
+
+		return new SshServerSettings
+		{
+			Registry = registry,
+			Limits = limits,
+			TimeProvider = time,
+			Logger = logger,
+			HostKeys = [.. setup.Items<ISshSigner>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
+			HostKeyProviders = [.. setup.Items<ISshHostKeyProvider>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
+			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)
+				?? new SshTcpServerListenerFactory(listen),
+			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
+			{
+				Methods = Methods(provider, setup, name, registry, time),
+				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
+				Guard = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD),
+				AuthorizeLogin = authorization.AllowsLoginAsync,
+				Limits = limits,
+				Options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
+				TimeProvider = time,
+			}),
+			Authorization = authorization,
+			Defence = provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName),
+			Commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER),
+			Shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER),
+			ChannelHandlers = [.. Registered<ISshChannelHandler>(provider, name)],
+			ChannelRequestHandlers = [.. Registered<ISshChannelRequestHandler>(provider, name)],
+			GlobalRequestHandlers = [.. Registered<ISshGlobalRequestHandler>(provider, name)],
+		};
+	}
+
+	/// <summary>Gets the signers for one connection.</summary>
+	public async ValueTask<IReadOnlyList<ISshSigner>> GetHostKeysAsync(CancellationToken cancellationToken)
+	{
+		List<ISshSigner> keys = [.. HostKeys];
+
+		foreach (ISshHostKeyProvider provider in HostKeyProviders)
+		{
+			keys.AddRange(await provider.GetHostKeysAsync(cancellationToken).ConfigureAwait(false));
+		}
+
+		return keys;
+	}
+
+	public SshServerTransportOptions TransportOptions(IReadOnlyList<ISshSigner> hostKeys) => new()
+	{
+		Registry = Registry,
+		Limits = Limits,
+		TimeProvider = TimeProvider,
+		Logger = Logger,
+		HostKeys = hostKeys,
+	};
+
+	// What the channels and authentication verbs of Ssh.Protocol register.
+	private static IEnumerable<T> Registered<T>(IServiceProvider provider, string? name)
+		where T : class =>
+		name is null ? provider.GetServices<T>() : provider.GetKeyedServices<T>(name);
+
+	// A built-in method is offered while it is in force and has something to decide with.
+	private static List<ISshServerAuthenticationMethod> Methods(
+		IServiceProvider provider,
+		SshServerSetup setup,
+		string? name,
+		ISshRegistry registry,
+		TimeProvider time)
+	{
+		IReadOnlyList<SshFeatureRecord> effective = provider.GetRequiredService<ISshFeatureCatalog>().Effective;
+		List<ISshServerAuthenticationMethod> methods = [];
+
+		bool InForce(string method) => effective.Any(record =>
+			record.Seam == SshServerFeatureSeams.AUTHENTICATION_METHOD
+			&& record.Key == method
+			&& record.BuilderName == name
+			&& record.Owner == SshServerVerbs.OWNER);
+
+		ISshPublicKeyVerifier? keys = setup.Selected<ISshPublicKeyVerifier>(provider, name, SshServerFeatureSeams.PUBLIC_KEY_VERIFIER)
+			?? (Registered<ISshAuthorizedKeyStore>(provider, name).LastOrDefault() is { } store ? new SshAuthorizedKeyVerifier(store, time) : null);
+		ISshPasswordVerifier? passwords = setup.Selected<ISshPasswordVerifier>(provider, name, SshServerFeatureSeams.PASSWORD_VERIFIER);
+		ISshInteractiveAuthenticator? interactive =
+			setup.Selected<ISshInteractiveAuthenticator>(provider, name, SshServerFeatureSeams.INTERACTIVE_AUTHENTICATOR);
+		ISshHostBasedVerifier? hosts = setup.Selected<ISshHostBasedVerifier>(provider, name, SshServerFeatureSeams.HOST_BASED_VERIFIER);
+
+		if (keys is not null && InForce(PUBLIC_KEY))
+		{
+			methods.Add(new SshServerPublicKeyMethod(registry, keys));
+		}
+
+		if (passwords is not null && InForce(PASSWORD))
+		{
+			methods.Add(new SshServerPasswordMethod(
+				passwords,
+				setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY)));
+		}
+
+		if (interactive is not null && InForce(INTERACTIVE))
+		{
+			TimeSpan delay = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(name ?? Options.DefaultName).InteractiveFailureDelay;
+			methods.Add(new SshServerInteractiveMethod(interactive, delay, time));
+		}
+
+		if (hosts is not null && InForce(HOST_BASED))
+		{
+			methods.Add(new SshServerHostBasedMethod(registry, hosts));
+		}
+
+		methods.AddRange(setup
+			.Items<ISshServerAuthenticationMethod>(provider, name, SshServerFeatureSeams.AUTHENTICATION_METHOD)
+			.Select(static item => item.Item));
+
+		return methods;
+	}
+}

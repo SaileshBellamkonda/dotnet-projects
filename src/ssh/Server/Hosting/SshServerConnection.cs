@@ -1,0 +1,260 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+
+using GoldBull.Ssh.Protocol.Connection;
+using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Handlers;
+
+namespace GoldBull.Ssh.Server.Hosting;
+
+/// <summary>
+/// One connection from the accepted carrier to the end of everything that ran on it: key exchange, authentication, the
+/// connection protocol and teardown.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The key exchange is bounded by the handshake timeout of the transport and the authentication by its own timeout, so a
+/// peer that says nothing or stops in the middle is dropped.
+/// </para>
+/// <para>
+/// Specification: RFC 4253 section 4; RFC 4252 section 4; RFC 4254 section 5.
+/// </para>
+/// </remarks>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Its token source has no timer and no wait handle, and plug-ins may still hold the token.")]
+internal sealed class SshServerConnection
+{
+	// How long teardown waits for code of a consumer that does not come back.
+	private static TimeSpan Grace => TimeSpan.FromSeconds(10);
+
+	private readonly Lock _gate = new();
+	private readonly CancellationTokenSource _abort = new();
+	private readonly TaskCompletionSource _completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private readonly List<string> _channels = [];
+	private readonly SshServerSettings _settings;
+	private SshTransport? _transport;
+	private SshConnection? _connection;
+	private SshAuthenticatedUser? _user;
+	private (SshDisconnectReason Reason, string? Description)? _disconnect;
+
+	public SshServerConnection(SshServerSettings settings, EndPoint? remoteEndPoint)
+	{
+		_settings = settings;
+		RemoteEndPoint = remoteEndPoint;
+		Started = settings.TimeProvider.GetUtcNow();
+		Work = new SshServerWork();
+	}
+
+	public string Id { get; } = Guid.NewGuid().ToString("N");
+
+	public DateTimeOffset Started { get; }
+
+	public EndPoint? RemoteEndPoint { get; }
+
+	public SshServerSettings Settings => _settings;
+
+	/// <summary>Gets what of a consumer is running for the connection.</summary>
+	public SshServerWork Work { get; }
+
+	/// <summary>Gets the user. It is set before the connection protocol starts.</summary>
+	public SshAuthenticatedUser User => _user ?? throw new InvalidOperationException("Nobody has authenticated.");
+
+	/// <summary>Gets a task that completes when the connection and what ran on it are gone.</summary>
+	public Task Completed => _completed.Task;
+
+	public SshServerConnectionInfo Describe()
+	{
+		lock (_gate)
+		{
+			return new SshServerConnectionInfo
+			{
+				ConnectionId = Id,
+				Started = Started,
+				RemoteEndPoint = RemoteEndPoint,
+				User = _user,
+				Channels = [.. _channels],
+			};
+		}
+	}
+
+	public void ChannelOpened(string channelType)
+	{
+		lock (_gate)
+		{
+			_channels.Add(channelType);
+		}
+	}
+
+	public void ChannelClosed(string channelType)
+	{
+		lock (_gate)
+		{
+			_ = _channels.Remove(channelType);
+		}
+	}
+
+	/// <summary>Asks the connection to end; it does not wait for that.</summary>
+	public async Task DisconnectAsync(SshDisconnectReason reason, string? description)
+	{
+		SshConnection? connection;
+		SshTransport? transport;
+
+		lock (_gate)
+		{
+			_disconnect ??= (reason, description);
+			connection = _connection;
+			transport = _transport;
+		}
+
+		if (connection is not null)
+		{
+			await connection.DisconnectAsync(reason, description).ConfigureAwait(false);
+
+			return;
+		}
+
+		if (transport is not null)
+		{
+			await transport.DisconnectAsync(reason, description).ConfigureAwait(false);
+		}
+
+		await _abort.CancelAsync().ConfigureAwait(false);
+	}
+
+	/// <summary>Marks the connection as gone, once whoever lists it no longer does.</summary>
+	public void Complete() => _completed.TrySetResult();
+
+	/// <summary>Serves the connection until it has ended. It does not throw.</summary>
+	/// <param name="carrier">The accepted carrier, which this method owns.</param>
+	/// <param name="slot">The place among the unauthenticated, given back at authentication or at the end.</param>
+	/// <returns>A <see cref="Task"/> that completes when nothing of the connection is left.</returns>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "One connection's failure never reaches another or the listener.")]
+	public async Task RunAsync(ISshCarrier carrier, IDisposable slot)
+	{
+		ISshCarrier? unused = carrier;
+
+		try
+		{
+			IReadOnlyList<ISshSigner> hostKeys = await _settings.GetHostKeysAsync(_abort.Token).ConfigureAwait(false);
+
+			// The transport owns the carrier from this call on, also when the call fails.
+			unused = null;
+			SshTransport transport = await SshTransport.AcceptAsync(carrier, _settings.TransportOptions(hostKeys), _abort.Token)
+				.ConfigureAwait(false);
+
+			if (!Keep(transport))
+			{
+				return;
+			}
+
+			SshAuthenticatedUser user = await _settings.Authentication.RunAsync(transport, RemoteEndPoint, _abort.Token).ConfigureAwait(false);
+			slot.Dispose();
+			SshConnection connection = Start(transport, user);
+			await connection.Closed.ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (_abort.IsCancellationRequested)
+		{
+			SshServerLog.Ended(_settings.Logger, Id, _disconnect?.Reason);
+		}
+		catch (SshException exception)
+		{
+			SshServerLog.Ended(_settings.Logger, Id, exception.DisconnectReason);
+		}
+		catch (Exception exception)
+		{
+			SshServerLog.Failed(_settings.Logger, exception, Id);
+		}
+		finally
+		{
+			await EndAsync(unused).ConfigureAwait(false);
+			slot.Dispose();
+		}
+	}
+
+	// False when the connection was asked to end during the key exchange.
+	private bool Keep(SshTransport transport)
+	{
+		lock (_gate)
+		{
+			_transport = transport;
+
+			return _disconnect is null;
+		}
+	}
+
+	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user)
+	{
+		lock (_gate)
+		{
+			_user = user;
+		}
+
+		SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions
+		{
+			Limits = _settings.Limits,
+			TimeProvider = _settings.TimeProvider,
+			UserName = user.UserName,
+			ChannelHandlers = SshServerChannels.Create(this),
+			ChannelRequestHandlers =
+			[
+				.. _settings.ChannelRequestHandlers.Select(handler => new SshAuthorizedRequestHandler(this, handler)),
+			],
+			GlobalRequestHandlers =
+			[
+				.. _settings.GlobalRequestHandlers.Select(handler => new SshAuthorizedGlobalRequestHandler(this, handler)),
+			],
+		});
+
+		(SshDisconnectReason Reason, string? Description)? asked;
+
+		lock (_gate)
+		{
+			_connection = connection;
+			asked = _disconnect;
+		}
+
+		if (asked is (SshDisconnectReason reason, var description))
+		{
+			_ = connection.DisconnectAsync(reason, description).AsTask();
+		}
+
+		return connection;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown goes on whatever one part of it does.")]
+	private async Task EndAsync(ISshCarrier? carrier)
+	{
+		try
+		{
+			if (carrier is not null)
+			{
+				await carrier.DisposeAsync().ConfigureAwait(false);
+			}
+
+			if (_connection is not null)
+			{
+				await _connection.DisposeAsync().ConfigureAwait(false);
+			}
+
+			if (_transport is not null)
+			{
+				await _transport.DisposeAsync().ConfigureAwait(false);
+			}
+
+			await Work.Idle.WaitAsync(Grace, _settings.TimeProvider).ConfigureAwait(false);
+		}
+		catch (TimeoutException)
+		{
+			SshServerLog.LeftBehind(_settings.Logger, Id);
+		}
+		catch (Exception exception)
+		{
+			SshServerLog.Failed(_settings.Logger, exception, Id);
+		}
+	}
+}

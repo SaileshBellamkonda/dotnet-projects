@@ -148,6 +148,10 @@ public sealed partial class TransportLimitTests
 	[InlineData(nameof(SshLimits.MaximumPendingGlobalRequests), 0)]
 	[InlineData(nameof(SshLimits.MaximumBufferedBytes), -1)]
 	[InlineData(nameof(SshLimits.MaximumHandshakeMemory), 0)]
+	[InlineData(nameof(SshLimits.MaximumPendingChannelRequests), 0)]
+	[InlineData(nameof(SshLimits.MaximumPendingRequestBytes), -1)]
+	[InlineData(nameof(SshLimits.MaximumQueuedReplies), 0)]
+	[InlineData(nameof(SshLimits.MaximumChannelEnvironmentVariables), -1)]
 	[Trait("Case", "TC-LIMITS-019")]
 	public async Task ZeroOrNegativeLimit_IsRefusedAtConfiguration(string setting, int value)
 	{
@@ -162,6 +166,18 @@ public sealed partial class TransportLimitTests
 		{
 			case nameof(SshLimits.MaximumChannels):
 				limits.MaximumChannels = value;
+				break;
+			case nameof(SshLimits.MaximumPendingChannelRequests):
+				limits.MaximumPendingChannelRequests = value;
+				break;
+			case nameof(SshLimits.MaximumPendingRequestBytes):
+				limits.MaximumPendingRequestBytes = value;
+				break;
+			case nameof(SshLimits.MaximumQueuedReplies):
+				limits.MaximumQueuedReplies = value;
+				break;
+			case nameof(SshLimits.MaximumChannelEnvironmentVariables):
+				limits.MaximumChannelEnvironmentVariables = value;
 				break;
 			case nameof(SshLimits.MaximumPendingChannelOpens):
 				limits.MaximumPendingChannelOpens = value;

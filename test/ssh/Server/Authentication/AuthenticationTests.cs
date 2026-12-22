@@ -11,7 +11,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Authentication;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AuthenticationTests : IDisposable
 {
 	private const string USER = AuthServer.USER;
@@ -332,7 +331,8 @@ public sealed class AuthenticationTests : IDisposable
 
 			return new VerifierDouble(async cancellationToken =>
 			{
-				using CancellationTokenRegistration registration = cancellationToken.Register(ended.SetResult);
+				// Never disposed: the delay is cancelled first and, resuming here, would take this callback away before it ran.
+				cancellationToken.Register(ended.SetResult);
 				begun.SetResult();
 				await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 

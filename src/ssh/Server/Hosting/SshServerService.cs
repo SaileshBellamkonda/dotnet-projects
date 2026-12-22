@@ -1,0 +1,256 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+
+using GoldBull.Ssh.Protocol.Packets;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Server.Hosting;
+
+/// <summary>
+/// One server: it accepts connections from its listener while it runs, keeps the open ones and ends them when it stops.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A failed accept is logged and tried again after a growing wait. Above the number of unauthenticated connections a
+/// carrier is closed with nothing sent on it.
+/// </para>
+/// <para>
+/// Specification: RFC 4251 section 9.3.5; RFC 4253 section 11.1.
+/// </para>
+/// </remarks>
+internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, IAsyncDisposable
+{
+	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
+	private Run? _run;
+
+	private static TimeSpan FirstDelay => TimeSpan.FromMilliseconds(5);
+
+	private static TimeSpan LongestDelay => TimeSpan.FromSeconds(1);
+
+	// How long a stop waits for connections that were told to end.
+	private static TimeSpan Grace => TimeSpan.FromSeconds(30);
+
+	public async Task StartAsync(CancellationToken cancellationToken)
+	{
+		// Getting the options validates them, also where no host did it before.
+		_ = services.GetRequiredService<IOptionsMonitor<SshServerStartupOptions>>().Get(name ?? Options.DefaultName);
+
+		if (_run is not null)
+		{
+			return;
+		}
+
+		SshServerSettings settings = SshServerSettings.Resolve(services, name);
+
+		// What would refuse every connection fails the start.
+		settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
+
+		ISshServerListener listener = await settings.Listener.ListenAsync(cancellationToken).ConfigureAwait(false);
+		Run run = new(settings, listener);
+		_run = run;
+		SshServerLog.Listening(settings.Logger, listener.LocalEndPoint?.ToString());
+		run.Accepting = Task.Run(() => AcceptAsync(run), CancellationToken.None);
+	}
+
+	public async Task StopAsync(CancellationToken cancellationToken)
+	{
+		if (_run is not { } run)
+		{
+			return;
+		}
+
+		// Every caller's token can cut the drain short, a later one's too.
+		using CancellationTokenRegistration registration = cancellationToken.UnsafeRegister(
+			static state => _ = ((CancellationTokenSource)state!).CancelAsync(), run.Drain);
+
+		await run.Stop(() => StopAsync(run)).ConfigureAwait(false);
+	}
+
+	public async ValueTask DisposeAsync() => await StopAsync(new CancellationToken(canceled: true)).ConfigureAwait(false);
+
+	public IReadOnlyList<SshServerConnectionInfo> List() => [.. _connections.Values.Select(static connection => connection.Describe())];
+
+	public async ValueTask<bool> DisconnectAsync(
+		string connectionId,
+		SshDisconnectReason reason = SshDisconnectReason.ByApplication,
+		string? description = null,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(connectionId);
+
+		// Refuses a reserved reason before anything changes.
+		_ = SshTransportMessages.Disconnect(reason, description ?? string.Empty);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		if (!_connections.TryGetValue(connectionId, out SshServerConnection? connection))
+		{
+			return false;
+		}
+
+		await connection.DisconnectAsync(reason, description).WaitAsync(cancellationToken).ConfigureAwait(false);
+		await connection.Completed.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		return true;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "One accept's failure never stops the listener.")]
+	private async Task AcceptAsync(Run run)
+	{
+		CancellationToken stopping = run.Stopping.Token;
+		TimeSpan delay = TimeSpan.Zero;
+
+		while (!stopping.IsCancellationRequested)
+		{
+			try
+			{
+				ISshCarrier carrier = await run.Listener.AcceptAsync(stopping).ConfigureAwait(false);
+				delay = TimeSpan.Zero;
+				Admit(run, carrier);
+			}
+			catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+			{
+				return;
+			}
+			catch (ObjectDisposedException exception)
+			{
+				if (!stopping.IsCancellationRequested)
+				{
+					SshServerLog.ListenerLost(run.Settings.Logger, exception);
+				}
+
+				return;
+			}
+			catch (Exception exception)
+			{
+				SshServerLog.AcceptFailed(run.Settings.Logger, exception);
+				delay = delay == TimeSpan.Zero ? FirstDelay : TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, LongestDelay.Ticks));
+
+				// A stop ends the wait; the loop then ends too.
+				await Task.Delay(delay, run.Settings.TimeProvider, stopping)
+					.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			}
+		}
+	}
+
+	// Nothing here waits for the peer: the connection runs on its own task.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection gives its place back.")]
+	private void Admit(Run run, ISshCarrier carrier)
+	{
+		EndPoint? remoteEndPoint = carrier.RemoteEndPoint;
+
+		if (!run.Slots.TryTake(remoteEndPoint, out IDisposable? slot))
+		{
+			SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString());
+			_ = DropAsync(run, carrier);
+
+			return;
+		}
+
+		SshServerConnection connection = new(run.Settings, remoteEndPoint);
+		_connections[connection.Id] = connection;
+		_ = Task.Run(() => ServeAsync(connection, carrier, slot));
+	}
+
+	private async Task ServeAsync(SshServerConnection connection, ISshCarrier carrier, IDisposable slot)
+	{
+		await connection.RunAsync(carrier, slot).ConfigureAwait(false);
+
+		// Out of the list before anyone learns that it is gone.
+		_ = _connections.TryRemove(connection.Id, out _);
+		connection.Complete();
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nothing observes this task.")]
+	private static async Task DropAsync(Run run, ISshCarrier carrier)
+	{
+		try
+		{
+			await carrier.DisposeAsync().ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			SshServerLog.AcceptFailed(run.Settings.Logger, exception);
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The stop goes on whatever the listener does.")]
+	private async Task StopAsync(Run run)
+	{
+		await run.Stopping.CancelAsync().ConfigureAwait(false);
+
+		try
+		{
+			await run.Listener.DisposeAsync().ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			SshServerLog.CloseFailed(run.Settings.Logger, exception);
+		}
+
+		await run.Accepting.ConfigureAwait(false);
+		SshServerConnection[] open = [.. _connections.Values];
+		Task drained = Task.WhenAll(open.Select(static connection => connection.Completed));
+		await drained.WaitAsync(run.Drain.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+		if (!drained.IsCompleted)
+		{
+			foreach (SshServerConnection connection in open.Where(static connection => !connection.Completed.IsCompleted))
+			{
+				_ = connection.DisconnectAsync(SshDisconnectReason.ByApplication, "The server is stopping.");
+			}
+
+			try
+			{
+				await drained.WaitAsync(Grace, run.Settings.TimeProvider).ConfigureAwait(false);
+			}
+			catch (TimeoutException)
+			{
+				foreach (SshServerConnection connection in open.Where(static connection => !connection.Completed.IsCompleted))
+				{
+					SshServerLog.LeftBehind(run.Settings.Logger, connection.Id);
+				}
+			}
+		}
+
+		_run = null;
+	}
+
+	/// <summary>What one start of the server has made.</summary>
+	[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The token sources have no timer and no wait handle.")]
+	private sealed class Run(SshServerSettings settings, ISshServerListener listener)
+	{
+		private readonly Lock _gate = new();
+		private Task? _stop;
+
+		public SshServerSettings Settings => settings;
+
+		public ISshServerListener Listener => listener;
+
+		public SshUnauthenticatedSlots Slots { get; } = new(settings.Defence);
+
+		public CancellationTokenSource Stopping { get; } = new();
+
+		/// <summary>Gets what is cancelled when the open connections have had their time.</summary>
+		public CancellationTokenSource Drain { get; } = new();
+
+		public Task Accepting { get; set; } = Task.CompletedTask;
+
+		/// <summary>Gets the one stop, which the first call starts.</summary>
+		public Task Stop(Func<Task> stop)
+		{
+			lock (_gate)
+			{
+				return _stop ??= stop();
+			}
+		}
+	}
+}

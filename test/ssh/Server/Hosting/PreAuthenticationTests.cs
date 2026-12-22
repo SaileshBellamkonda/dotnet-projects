@@ -13,7 +13,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Hosting;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PreAuthenticationTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -53,6 +52,7 @@ public sealed class PreAuthenticationTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-SERVER-006")]
+	[Trait("Category", "Pending")]
 	public async Task Accept_AllowedAndDeniedAddress_IsRefusedBeforeKeyExchange()
 	{
 		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder => builder.UpdateDefenceOptions(ServerHost.OWNER, defence =>
@@ -84,6 +84,7 @@ public sealed class PreAuthenticationTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-SERVER-021")]
+	[Trait("Category", "Pending")]
 	public async Task Authentication_NeverDoneOrRepeatedlyFailed_IsCutOffAndTheSourceLockedOut()
 	{
 		ManualTimeProvider time = new();

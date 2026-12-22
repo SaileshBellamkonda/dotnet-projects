@@ -11,7 +11,6 @@ using GoldBull.Ssh.Server.Doubles;
 namespace GoldBull.Ssh.Server.Authentication;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HostBasedServerTests : IDisposable
 {
 	private const string USER = AuthServer.USER;
@@ -246,8 +245,10 @@ public sealed class HostBasedServerTests : IDisposable
 		Assert.Empty(rules.Attempts);
 	}
 
+	// Pending: the server raises no audit events yet.
 	[Fact]
 	[Trait("Case", "TC-AUTHHB-018")]
+	[Trait("Category", "Pending")]
 	public async Task Attempts_SuccessAndFailure_AreAuditedWithTheClientHostAndUser()
 	{
 		AuditRecorder audit = new();
