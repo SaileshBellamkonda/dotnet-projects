@@ -134,9 +134,17 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <param name="scope">The scope of the token.</param>
 	/// <param name="headers">Extra request headers, for a test that tries to widen the caller's names.</param>
 	/// <returns>The response; the caller disposes it.</returns>
-	public async Task<HttpResponseMessage> GetAsync(string route, string scope, IReadOnlyDictionary<string, string>? headers = null)
+	public Task<HttpResponseMessage> GetAsync(string route, string scope, IReadOnlyDictionary<string, string>? headers = null)
+		=> GetAsync(route, [scope], headers);
+
+	/// <summary>Sends a GET to a route of the <c>default</c> hub as a caller holding several scopes.</summary>
+	/// <param name="route">The route and query string, relative to the API prefix.</param>
+	/// <param name="scopes">The scopes of the token.</param>
+	/// <param name="headers">Extra request headers.</param>
+	/// <returns>The response; the caller disposes it.</returns>
+	public async Task<HttpResponseMessage> GetAsync(string route, IReadOnlyList<string> scopes, IReadOnlyDictionary<string, string>? headers = null)
 	{
-		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, [scope]);
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, scopes);
 		using HttpClient client = _host.CreateClient();
 		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 		foreach ((string name, string value) in headers ?? new Dictionary<string, string>())
