@@ -16,6 +16,9 @@ using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Client.Connection;
 
+/// <summary>The settings of a client that one connect works with.</summary>
+internal sealed record SshClientSettings(SshLimits Limits, SshClientAuthenticationOptions Authentication);
+
 /// <summary>One client of a container: it opens the carrier, checks the host key and authenticates.</summary>
 /// <remarks>Specification: RFC 4251 section 4.1; RFC 4252 section 5; RFC 4253 sections 4, 7 and 10.</remarks>
 /// <param name="provider">The services of the container.</param>
@@ -27,21 +30,41 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 
 	private static readonly SshTcpConnector _tcp = new();
 
-	public async ValueTask<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
+	public ValueTask<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
+	{
+		Check(identity);
+
+		return ConnectAsync(identity, CurrentSettings(), cancellationToken);
+	}
+
+	/// <summary>Refuses an identity that names no server or no user.</summary>
+	public static void Check(SshConnectionIdentity identity)
 	{
 		ArgumentNullException.ThrowIfNull(identity);
 		ArgumentException.ThrowIfNullOrWhiteSpace(identity.HostName, nameof(identity));
 		ArgumentException.ThrowIfNullOrEmpty(identity.UserName, nameof(identity));
 		ArgumentOutOfRangeException.ThrowIfLessThan(identity.Port, 1, nameof(identity));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(identity.Port, ushort.MaxValue, nameof(identity));
+	}
+
+	/// <summary>Gets the settings of the client as configuration has them now.</summary>
+	public SshClientSettings CurrentSettings() => new(
+		provider.GetRequiredService<IOptionsMonitor<SshLimits>>().Get(name ?? Options.DefaultName),
+		provider.GetRequiredService<IOptionsMonitor<SshClientAuthenticationOptions>>().Get(name ?? Options.DefaultName));
+
+	/// <summary>Connects with settings that were read before.</summary>
+	public async ValueTask<ISshConnection> ConnectAsync(
+		SshConnectionIdentity identity,
+		SshClientSettings settings,
+		CancellationToken cancellationToken)
+	{
 		cancellationToken.ThrowIfCancellationRequested();
 
 		// Everything is looked up before the carrier is opened, so that a registration that is wrong leaves none behind.
 		ISshRegistry registry = Required<ISshRegistry>();
-		SshLimits limits = provider.GetRequiredService<IOptionsMonitor<SshLimits>>().Get(name ?? Options.DefaultName);
+		SshLimits limits = settings.Limits;
 		TimeProvider clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
-		SshClientAuthenticationOptions options = Copy(
-			provider.GetRequiredService<IOptionsMonitor<SshClientAuthenticationOptions>>().Get(name ?? Options.DefaultName));
+		SshClientAuthenticationOptions options = Copy(settings.Authentication);
 		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry);
 		SshClientTransportOptions transportOptions = new()
 		{

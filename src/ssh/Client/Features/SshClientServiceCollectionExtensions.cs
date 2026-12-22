@@ -5,6 +5,7 @@
 
 using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Client.Connection;
+using GoldBull.Ssh.Client.Pooling;
 using GoldBull.Ssh.Protocol.Features;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,10 @@ public static class SshClientServiceCollectionExtensions
 {
 	// The options are one item, which the update verb changes.
 	internal const string OPTIONS_KEY = "client-authentication";
+	internal const string POOL_OPTIONS_KEY = "connection-pool";
+
+	// The longest a timer takes.
+	private static readonly TimeSpan _longest = TimeSpan.FromDays(49);
 
 	private const string OWNER = "GoldBull.Ssh.Client";
 
@@ -59,10 +64,42 @@ public static class SshClientServiceCollectionExtensions
 
 		services.AddOptions<SshClientAuthenticationOptions>(name ?? Options.DefaultName);
 		builder.RecordFeature(SshClientFeatureSeams.AUTHENTICATION_OPTIONS, OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
-		services.Add(name is null
-			? ServiceDescriptor.Singleton<ISshClient>(provider => new SshClient(provider, null, setup.Methods(provider, null)))
-			: ServiceDescriptor.KeyedSingleton<ISshClient>(name, (provider, _) => new SshClient(provider, name, setup.Methods(provider, name))));
+		services.AddOptions<SshPoolOptions>(name ?? Options.DefaultName)
+			.Validate(
+				static options => options.MaximumConnections > 0
+					&& options.MaximumConnectionsPerIdentity > 0
+					&& options.MaximumLeasesPerConnection > 0,
+				"The bounds of a connection pool are greater than zero.")
+			.Validate(
+				static options => IsWait(options.IdleTimeout)
+					&& IsWait(options.RentTimeout)
+					&& (options.ShutdownTimeout == TimeSpan.Zero || IsWait(options.ShutdownTimeout)),
+				"The times of a connection pool are infinite, or positive and at most 49 days; only the shutdown time can be zero.");
+		builder.RecordFeature(SshPoolFeatureSeams.POOL_OPTIONS, POOL_OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, OWNER);
+
+		if (name is null)
+		{
+			services.AddSingleton(provider => new SshClient(provider, null, setup.Methods(provider, null)));
+			services.AddSingleton<ISshClient>(static provider => provider.GetRequiredService<SshClient>());
+			services.AddSingleton<ISshConnectionPool>(static provider => new SshConnectionPool(
+				provider.GetRequiredService<SshClient>(),
+				provider.GetRequiredService<IOptionsMonitor<SshPoolOptions>>().Get(Options.DefaultName),
+				provider.GetService<ISshPoolPolicy>(),
+				provider.GetService<TimeProvider>() ?? TimeProvider.System));
+		}
+		else
+		{
+			services.AddKeyedSingleton(name, (provider, _) => new SshClient(provider, name, setup.Methods(provider, name)));
+			services.AddKeyedSingleton<ISshClient>(name, (provider, _) => provider.GetRequiredKeyedService<SshClient>(name));
+			services.AddKeyedSingleton<ISshConnectionPool>(name, (provider, _) => new SshConnectionPool(
+				provider.GetRequiredKeyedService<SshClient>(name),
+				provider.GetRequiredService<IOptionsMonitor<SshPoolOptions>>().Get(name),
+				provider.GetKeyedService<ISshPoolPolicy>(name),
+				provider.GetService<TimeProvider>() ?? TimeProvider.System));
+		}
 
 		return builder;
 	}
+
+	private static bool IsWait(TimeSpan time) => time == Timeout.InfiniteTimeSpan || (time > TimeSpan.Zero && time <= _longest);
 }

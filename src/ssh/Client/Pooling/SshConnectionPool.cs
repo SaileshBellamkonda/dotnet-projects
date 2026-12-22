@@ -1,0 +1,285 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Ssh.Client.Connection;
+
+namespace GoldBull.Ssh.Client.Pooling;
+
+/// <summary>The pool of one client: lending, giving back and ending.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+internal sealed partial class SshConnectionPool : ISshConnectionPool
+{
+	private readonly SshClient _client;
+	private readonly ISshPoolPolicy _policy;
+	private readonly TimeProvider _clock;
+	private readonly int _mostConnections;
+	private readonly int _mostOfOneIdentity;
+	private readonly int _mostPlaces;
+	private readonly TimeSpan _idleTimeout;
+	private readonly TimeSpan _rentTimeout;
+	private readonly TimeSpan _shutdownTimeout;
+	private readonly Lock _gate = new();
+	private readonly List<SshPoolEntry> _entries = [];
+	private readonly LinkedList<SshPoolWaiter> _waiting = new();
+
+	// The connects and closings that still run, which disposing the pool waits for.
+	private readonly List<Task> _running = [];
+	private Task? _shutdown;
+
+	public SshConnectionPool(SshClient client, SshPoolOptions options, ISshPoolPolicy? policy, TimeProvider clock)
+	{
+		_client = client;
+		_policy = policy ?? new ReuseAll();
+		_clock = clock;
+		_mostConnections = options.MaximumConnections;
+		_mostOfOneIdentity = options.MaximumConnectionsPerIdentity;
+		_mostPlaces = options.MaximumLeasesPerConnection;
+		_idleTimeout = options.IdleTimeout;
+		_rentTimeout = options.RentTimeout;
+		_shutdownTimeout = options.ShutdownTimeout;
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the lease.")]
+	public async ValueTask<ISshConnectionLease> RentAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
+	{
+		SshPoolWaiter waiter = Waiter(identity, forChannel: false);
+		SshPoolEntry entry = await WaitAsync(waiter, again: false, cancellationToken).ConfigureAwait(false);
+
+		return new Lease(this, entry);
+	}
+
+	public async ValueTask<ISshChannel> OpenChannelAsync(
+		SshConnectionIdentity identity,
+		string channelType,
+		SshChannelOptions? options = null,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(channelType);
+		SshPoolWaiter waiter = Waiter(identity, forChannel: true);
+		bool again = false;
+
+		while (true)
+		{
+			SshPoolEntry entry = await WaitAsync(waiter, again, cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				ISshChannel channel = await entry.Connection!.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
+
+				return Hold(entry, (SshClientChannel)channel);
+			}
+			catch (SshChannelOpenException refusal) when (refusal.FailureReason == SshChannelOpenFailureReason.ResourceShortage)
+			{
+				// A server that refuses the only channel of a connection would refuse it on another one too.
+				if (!NoteShortage(entry, waiter, refusal))
+				{
+					throw;
+				}
+			}
+			catch (SshDisconnectedException) when (waiter.Reused)
+			{
+				// Opening does nothing on the server by itself, so it is safe on another connection.
+				Discard(entry);
+			}
+			catch
+			{
+				Release(entry);
+
+				throw;
+			}
+
+			again = true;
+		}
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		lock (_gate)
+		{
+			_shutdown ??= ShutDownAsync();
+
+			return new ValueTask(_shutdown);
+		}
+	}
+
+	private SshPoolWaiter Waiter(SshConnectionIdentity identity, bool forChannel)
+	{
+		SshClient.Check(identity);
+
+		return new SshPoolWaiter(new SshPoolKey(identity, _client.CurrentSettings()), forChannel);
+	}
+
+	private async ValueTask<SshPoolEntry> WaitAsync(SshPoolWaiter waiter, bool again, CancellationToken cancellationToken)
+	{
+		lock (_gate)
+		{
+			ObjectDisposedException.ThrowIf(_shutdown is not null, typeof(ISshConnectionPool));
+			cancellationToken.ThrowIfCancellationRequested();
+
+			if (again)
+			{
+				// It came before those that wait now.
+				waiter.Again();
+				waiter.Node = _waiting.AddFirst(waiter);
+			}
+			else
+			{
+				waiter.Node = _waiting.AddLast(waiter);
+			}
+
+			Serve();
+		}
+
+		using CancellationTokenRegistration registration = cancellationToken.UnsafeRegister(
+			(_, token) => Withdraw(waiter, token),
+			state: null);
+
+		return await waiter.Granted.Task.ConfigureAwait(false);
+	}
+
+	private void Withdraw(SshPoolWaiter waiter, CancellationToken token)
+	{
+		lock (_gate)
+		{
+			if (waiter.Node?.List is not null)
+			{
+				Take(waiter);
+				waiter.Granted.TrySetCanceled(token);
+				Serve();
+				GiveUpUnwantedConnects();
+			}
+		}
+	}
+
+	private SshClientChannel Hold(SshPoolEntry entry, SshClientChannel channel)
+	{
+		int released = 0;
+
+		void GiveBack()
+		{
+			if (Interlocked.Exchange(ref released, 1) == 0)
+			{
+				Release(entry);
+			}
+		}
+
+		// Disposing gives the place back at once; a channel closed through its stream does when both sides closed it.
+		channel.OnDisposed(GiveBack);
+		_ = channel.Closed.ContinueWith(_ => GiveBack(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+
+		return channel;
+	}
+
+	private void Release(SshPoolEntry entry)
+	{
+		lock (_gate)
+		{
+			if (!entry.Retired)
+			{
+				GiveBack(entry);
+				Serve();
+			}
+		}
+	}
+
+	private bool NoteShortage(SshPoolEntry entry, SshPoolWaiter waiter, SshChannelOpenException refusal)
+	{
+		lock (_gate)
+		{
+			if (entry.Retired)
+			{
+				return true;
+			}
+
+			int others = entry.Places - 1;
+
+			if (others > 0)
+			{
+				entry.ChannelPlaces = Math.Min(entry.ChannelPlaces, others);
+				waiter.Excluded.Add(entry);
+				waiter.Refusal = refusal;
+			}
+
+			GiveBack(entry);
+			Serve();
+
+			return others > 0;
+		}
+	}
+
+	private void Discard(SshPoolEntry entry)
+	{
+		lock (_gate)
+		{
+			if (!entry.Retired)
+			{
+				Retire(entry);
+				Serve();
+			}
+		}
+	}
+
+	private void GiveBack(SshPoolEntry entry)
+	{
+		entry.Places--;
+		entry.LastUsed = _clock.GetUtcNow();
+
+		if (entry.Places == 0)
+		{
+			StartIdle(entry);
+		}
+	}
+
+	private Task ShutDownAsync()
+	{
+		while (_waiting.First is { } first)
+		{
+			Fail(first.Value, new ObjectDisposedException(nameof(ISshConnectionPool)));
+		}
+
+		foreach (SshPoolEntry entry in _entries.ToArray())
+		{
+			Retire(entry);
+		}
+
+		return WaitForAsync(Task.WhenAll(_running));
+	}
+
+	private async Task WaitForAsync(Task running)
+	{
+		try
+		{
+			await running.WaitAsync(_shutdownTimeout, _clock).ConfigureAwait(false);
+		}
+		catch (TimeoutException)
+		{
+			// What did not end in time goes on ending by itself.
+		}
+	}
+
+	private sealed class Lease(SshConnectionPool pool, SshPoolEntry entry) : ISshConnectionLease
+	{
+		private int _returned;
+
+		public ISshConnection Connection { get; } = entry.Connection!;
+
+		public ValueTask DisposeAsync()
+		{
+			if (Interlocked.Exchange(ref _returned, 1) == 0)
+			{
+				pool.Release(entry);
+			}
+
+			return ValueTask.CompletedTask;
+		}
+	}
+
+	private sealed class ReuseAll : ISshPoolPolicy
+	{
+		public bool CanReuse(SshPooledConnectionInfo connection) => true;
+	}
+}

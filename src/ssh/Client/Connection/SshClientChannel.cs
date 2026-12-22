@@ -11,6 +11,8 @@ namespace GoldBull.Ssh.Client.Connection;
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
 internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report) : ISshChannel
 {
+	private Action? _disposed;
+
 	public SshExitReport Report => report;
 
 	public ISshConnection Connection => connection;
@@ -30,5 +32,12 @@ internal sealed class SshClientChannel(ISshConnection connection, ISshChannel in
 
 	public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default) => inner.CompleteWritesAsync(cancellationToken);
 
-	public ValueTask DisposeAsync() => inner.DisposeAsync();
+	/// <summary>Says what is told when the holder disposes the channel.</summary>
+	public void OnDisposed(Action disposed) => _disposed = disposed;
+
+	public async ValueTask DisposeAsync()
+	{
+		await inner.DisposeAsync().ConfigureAwait(false);
+		_disposed?.Invoke();
+	}
 }

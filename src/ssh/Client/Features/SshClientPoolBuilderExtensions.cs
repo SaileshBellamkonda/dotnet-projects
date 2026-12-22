@@ -5,6 +5,11 @@
 
 using GoldBull.Ssh.Client.Pooling;
 
+using GoldBull.Ssh.Protocol.Features;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Client.Features;
 
 /// <summary>
@@ -23,7 +28,18 @@ public static class SshClientPoolBuilderExtensions
 	/// <param name="policy">What is selected.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UsePoolPolicy(this ISshClientBuilder builder, string owner, ISshPoolPolicy policy) => throw new NotImplementedException();
+	public static ISshClientBuilder UsePoolPolicy(this ISshClientBuilder builder, string owner, ISshPoolPolicy policy)
+	{
+		SshClientBuilderExtensions.Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(policy);
+
+		return SshClientBuilderExtensions.Select<ISshPoolPolicy>(
+			builder,
+			owner,
+			SshPoolFeatureSeams.POOL_POLICY,
+			SshClientBuilderExtensions.KeyOf(policy),
+			_ => policy);
+	}
 
 	/// <summary>Selects what decides which connections are used again, made with services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -32,7 +48,14 @@ public static class SshClientPoolBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UsePoolPolicy(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshPoolPolicy> factory) => throw new NotImplementedException();
+	public static ISshClientBuilder UsePoolPolicy(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshPoolPolicy> factory)
+	{
+		SshClientBuilderExtensions.Check(builder, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		return SshClientBuilderExtensions.Select(builder, owner, SshPoolFeatureSeams.POOL_POLICY, name, factory);
+	}
 
 	/// <summary>Selects what decides when a lost connection is made again.</summary>
 	/// <param name="builder">The builder.</param>
@@ -57,7 +80,23 @@ public static class SshClientPoolBuilderExtensions
 	/// <param name="update">Changes the settings.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshClientBuilder UpdatePoolOptions(this ISshClientBuilder builder, string owner, Action<SshPoolOptions> update) => throw new NotImplementedException();
+	public static ISshClientBuilder UpdatePoolOptions(this ISshClientBuilder builder, string owner, Action<SshPoolOptions> update)
+	{
+		SshClientBuilderExtensions.Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(update);
+
+		if (SshFeatureOperations.Update(
+			builder,
+			owner,
+			SshPoolFeatureSeams.POOL_OPTIONS,
+			SshClientServiceCollectionExtensions.POOL_OPTIONS_KEY,
+			SshFeatureScope.Builder))
+		{
+			builder.Services.Configure(builder.Name ?? Options.DefaultName, update);
+		}
+
+		return builder;
+	}
 
 	/// <summary>Changes the settings of reconnecting.</summary>
 	/// <param name="builder">The builder.</param>

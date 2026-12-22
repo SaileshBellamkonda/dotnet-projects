@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Pooling;
 
 /// <summary>Several channels of pooled connections (RFC 4254 section 5).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class MultiplexingTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

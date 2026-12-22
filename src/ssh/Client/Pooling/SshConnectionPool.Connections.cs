@@ -1,0 +1,306 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+
+namespace GoldBull.Ssh.Client.Pooling;
+
+// Who is served, when a connection is made and when one ends. The callers of these hold the lock.
+internal sealed partial class SshConnectionPool
+{
+	// Those who wait are taken in the order they came, so that nothing one of them could use goes to a later one.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy's failure is that caller's failure.")]
+	private void Serve()
+	{
+		foreach (SshPoolEntry lost in _entries.Where(static entry => entry.Connection?.Closed.IsCompleted == true).ToArray())
+		{
+			Retire(lost);
+		}
+
+		foreach (SshPoolEntry entry in _entries)
+		{
+			entry.Promised = 0;
+		}
+
+		LinkedListNode<SshPoolWaiter>? next;
+
+		for (LinkedListNode<SshPoolWaiter>? node = _waiting.First; node is not null; node = next)
+		{
+			next = node.Next;
+
+			try
+			{
+				Serve(node.Value);
+			}
+			catch (Exception failure)
+			{
+				Fail(node.Value, failure);
+			}
+		}
+	}
+
+	// Only when a caller gives up: a login stopped half way looks like a failed one to a server, so a connect whose
+	// caller found a place elsewhere goes on and is kept.
+	private void GiveUpUnwantedConnects()
+	{
+		foreach (SshPoolEntry unwanted in _entries.Where(static entry => entry.Connection is null && entry.Promised == 0).ToArray())
+		{
+			Retire(unwanted);
+		}
+	}
+
+	private void Serve(SshPoolWaiter waiter)
+	{
+		waiter.Awaits = null;
+
+		if (_entries.FirstOrDefault(entry => Usable(entry, waiter)) is SshPoolEntry free)
+		{
+			Grant(free, waiter);
+
+			return;
+		}
+
+		SshPoolEntry? making = _entries.FirstOrDefault(
+			entry => entry.Connection is null && entry.Key.Serves(waiter.Key) && entry.Promised < _mostPlaces);
+
+		if (making is null && MakeRoom(waiter.Key))
+		{
+			making = new SshPoolEntry(waiter.Key);
+			_entries.Add(making);
+			SshPoolEntry made = making;
+			Track(Task.Run(() => ConnectAsync(made)));
+		}
+
+		if (making is not null)
+		{
+			making.Promised++;
+			waiter.Awaits = making;
+		}
+		else if (waiter.Refusal is not null)
+		{
+			Fail(waiter, waiter.Refusal);
+		}
+		else if (waiter.Expired)
+		{
+			Fail(waiter, new SshPoolExhaustedException("No place in the pool came free in time."));
+		}
+		else if (waiter.Timer is null && _rentTimeout != Timeout.InfiniteTimeSpan)
+		{
+			waiter.Timer = _clock.CreateTimer(Expire, waiter, _rentTimeout, Timeout.InfiniteTimeSpan);
+		}
+	}
+
+	private bool Usable(SshPoolEntry entry, SshPoolWaiter waiter)
+	{
+		int places = waiter.ForChannel ? Math.Min(_mostPlaces, entry.ChannelPlaces) : _mostPlaces;
+
+		// The first use of a connection is not a reuse, so the policy has no say in it.
+		return entry.Connection is not null
+			&& entry.Key.Serves(waiter.Key)
+			&& entry.Places < places
+			&& !waiter.Excluded.Contains(entry)
+			&& (!entry.Lent || _policy.CanReuse(new SshPooledConnectionInfo
+			{
+				Identity = entry.Key.Identity,
+				Leases = entry.Places,
+				Established = entry.Established,
+				LastUsed = entry.LastUsed,
+			}));
+	}
+
+	private void Grant(SshPoolEntry entry, SshPoolWaiter waiter)
+	{
+		waiter.Reused = entry.Lent;
+		entry.Lent = true;
+		entry.Places++;
+		entry.IdleTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+		Take(waiter);
+		waiter.Granted.TrySetResult(entry);
+	}
+
+	private void Take(SshPoolWaiter waiter)
+	{
+		_waiting.Remove(waiter.Node!);
+		waiter.Timer?.Dispose();
+		waiter.Timer = null;
+	}
+
+	private void Fail(SshPoolWaiter waiter, Exception failure)
+	{
+		Take(waiter);
+		waiter.Granted.TrySetException(failure);
+	}
+
+	private void Expire(object? state)
+	{
+		SshPoolWaiter waiter = (SshPoolWaiter)state!;
+
+		lock (_gate)
+		{
+			if (waiter.Node?.List is not null)
+			{
+				waiter.Expired = true;
+				Serve();
+			}
+		}
+	}
+
+	// An unused connection gives way when a bound leaves no room for the one that is wanted.
+	private bool MakeRoom(SshPoolKey wanted)
+	{
+		if (_entries.Count(entry => entry.Key.SameIdentity(wanted)) >= _mostOfOneIdentity
+			&& !RetireIdle(entry => entry.Key.SameIdentity(wanted)))
+		{
+			return false;
+		}
+
+		return _entries.Count < _mostConnections || RetireIdle(static _ => true);
+	}
+
+	private bool RetireIdle(Func<SshPoolEntry, bool> among)
+	{
+		SshPoolEntry? idle = _entries
+			.Where(entry => entry.Connection is not null && entry.Places == 0 && among(entry))
+			.MinBy(static entry => entry.LastUsed);
+
+		if (idle is not null)
+		{
+			Retire(idle);
+		}
+
+		return idle is not null;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a connect fails with is what its waiters get.")]
+	private async Task ConnectAsync(SshPoolEntry entry)
+	{
+		ISshConnection connection;
+
+		try
+		{
+			connection = await _client.ConnectAsync(entry.Key.Identity, entry.Key.Settings, entry.Connecting.Token).ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			lock (_gate)
+			{
+				if (!entry.Retired)
+				{
+					Retire(entry);
+
+					// All that were counted on it fail with it: one refused login is not tried once for each of them.
+					foreach (SshPoolWaiter waiter in _waiting.Where(waiter => waiter.Awaits == entry).ToArray())
+					{
+						Fail(waiter, failure);
+					}
+
+					Serve();
+				}
+			}
+
+			return;
+		}
+
+		bool wanted;
+
+		lock (_gate)
+		{
+			wanted = !entry.Retired;
+
+			if (wanted)
+			{
+				entry.Connection = connection;
+				entry.Established = entry.LastUsed = _clock.GetUtcNow();
+				Serve();
+
+				if (entry.Places == 0 && !entry.Retired)
+				{
+					StartIdle(entry);
+				}
+			}
+		}
+
+		if (!wanted)
+		{
+			await connection.DisposeAsync().ConfigureAwait(false);
+
+			return;
+		}
+
+		_ = connection.Closed.ContinueWith(_ => Lost(entry), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+	}
+
+	private void Lost(SshPoolEntry entry)
+	{
+		lock (_gate)
+		{
+			if (!entry.Retired)
+			{
+				Retire(entry);
+				Serve();
+			}
+		}
+	}
+
+	private void StartIdle(SshPoolEntry entry)
+	{
+		entry.IdleSince = _clock.GetTimestamp();
+
+		if (_idleTimeout != Timeout.InfiniteTimeSpan)
+		{
+			entry.IdleTimer ??= _clock.CreateTimer(IdleExpired, entry, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+			entry.IdleTimer.Change(_idleTimeout, Timeout.InfiniteTimeSpan);
+		}
+	}
+
+	private void IdleExpired(object? state)
+	{
+		SshPoolEntry entry = (SshPoolEntry)state!;
+
+		lock (_gate)
+		{
+			if (entry.Retired || entry.Places > 0)
+			{
+				return;
+			}
+
+			// A timer can fire a little early, and a call can be under way for an idle time that has since begun anew.
+			TimeSpan left = _idleTimeout - _clock.GetElapsedTime(entry.IdleSince);
+
+			if (left > TimeSpan.Zero)
+			{
+				entry.IdleTimer!.Change(TimeSpan.FromMilliseconds(Math.Max(1, left.TotalMilliseconds)), Timeout.InfiniteTimeSpan);
+			}
+			else
+			{
+				Retire(entry);
+				Serve();
+			}
+		}
+	}
+
+	private void Retire(SshPoolEntry entry)
+	{
+		_entries.Remove(entry);
+		entry.Retired = true;
+		entry.IdleTimer?.Dispose();
+
+		if (entry.Connection is ISshConnection connection)
+		{
+			entry.Connecting.Dispose();
+			Track(Task.Run(() => connection.DisposeAsync().AsTask()));
+		}
+		else
+		{
+			_ = entry.Connecting.CancelAsync();
+		}
+	}
+
+	private void Track(Task task)
+	{
+		_running.RemoveAll(static running => running.IsCompleted);
+		_running.Add(task);
+	}
+}

@@ -169,16 +169,16 @@ public static class SshClientBuilderExtensions
 		return builder;
 	}
 
-	private static void Check(ISshClientBuilder builder, string owner)
+	internal static void Check(ISshClientBuilder builder, string owner)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
 	}
 
-	private static string KeyOf(object item) => item.GetType().FullName ?? item.GetType().Name;
+	internal static string KeyOf(object item) => item.GetType().FullName ?? item.GetType().Name;
 
 	// One selection for each client: the one before is taken out of the services.
-	private static ISshClientBuilder Select<T>(
+	internal static ISshClientBuilder Select<T>(
 		ISshClientBuilder builder,
 		string owner,
 		string seam,

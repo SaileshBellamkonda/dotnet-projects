@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Client.Pooling;
 /// <summary>Keeping connections for use again, and never sharing one between identities that differ.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client the lease came from disposes what a test leaves open.")]
-[Trait("Category", "Pending")]
-public sealed class PoolTests : IDisposable
+public sealed partial class PoolTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
