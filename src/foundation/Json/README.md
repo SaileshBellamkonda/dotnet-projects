@@ -4,7 +4,12 @@ Two engines on System.Text.Json: a [JMESPath](https://jmespath.org/) engine that
 [JSON Logic](https://jsonlogic.com/) engine that evaluates a rule written as JSON against data. Both take your own
 functions or operators, enforce limits on hostile input and are compatible with native AOT. The package also has
 `JsonPointer`, an [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) path that reads, sets and removes one value of a
-document, and `JsonPatch`, which applies and computes [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) patches.
+document, `JsonPatch`, which applies and computes [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) patches, and
+`JsonMergePatch`, which does the same for [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) merge patches.
+
+The JMESPath engine adds functions of its own to the specification, keeps the expressions it has parsed, and says what an
+expression reads without running it. The JSON Logic engine has further operators, such as `try`, `val` and `sort`, that are
+off unless `JsonLogicEngineOptions.EnableExtensions` is set.
 
 ## Install
 

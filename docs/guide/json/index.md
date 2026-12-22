@@ -7,7 +7,10 @@ injection or a constructor, enforce limits on hostile input, and are compatible 
 only `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
 The package also has `JsonPointer`, an [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) path to one value in a document
-(section 5), and `JsonPatch`, the RFC 6902 operations that change a document (section 6).
+(section 5), and `JsonPatch` and `JsonMergePatch`, which change a document as RFC 6902 and RFC 7396 describe (section 6).
+Beyond the specifications, the JMESPath engine adds functions (section 1.3), keeps parsed expressions (section 1.8) and
+analyzes an expression without running it (section 1.9), and the JSON Logic engine has opt-in extension operators
+(section 2.6).
 
 ```bash
 dotnet add package GoldBull.Json
@@ -16,8 +19,8 @@ dotnet add package GoldBull.Json
 | Namespace | Holds |
 |---|---|
 | `GoldBull.Json` | `JsonEvaluate`, the one-call JMESPath extension on `string` |
-| `GoldBull.Json.JmesPath` | `IJmesPathEngine`, `JmesPathEngine`, `JmesPathExpression`, `IJmesPathFunction`, `JmesPathArguments`, `JmesPathOptions`, `JmesPathException`, `JmesPathErrorType`, `AddJmesPath` |
-| `GoldBull.Json.Logic` | `JsonLogic`, `IJsonLogicEngine`, `JsonLogicEngine`, `JsonLogicRule`, `JsonLogicVariable`, `IJsonLogicOperator`, `JsonLogicArguments`, `JsonLogicEngineOptions`, `JsonLogicException`, `AddJsonLogic` |
+| `GoldBull.Json.JmesPath` | `IJmesPathEngine`, `JmesPathEngine`, `JmesPathExpression`, `IJmesPathFunction`, `JmesPathArguments`, `JmesPathOptions`, `JmesPathException`, `JmesPathErrorType`, `JmesPathAnalysis`, `AddJmesPath`, `AddJmesPathFunction` |
+| `GoldBull.Json.Logic` | `JsonLogic`, `IJsonLogicEngine`, `JsonLogicEngine`, `JsonLogicRule`, `JsonLogicVariable`, `IJsonLogicOperator`, `JsonLogicArguments`, `JsonLogicEngineOptions`, `JsonLogicException`, `JsonLogicTextTransforms`, `TextLineMatchMode`, `AddJsonLogic`, `AddJsonLogicOperator` |
 | `GoldBull.Json.Pointer` | `JsonPointer`, `JsonPointerException` |
 | `GoldBull.Json.Patch` | `JsonPatch`, `JsonPatchOperation`, `JsonPatchOperationKind`, `JsonPatchOptions`, `JsonPatchException`, `JsonMergePatch` |
 
@@ -110,6 +113,10 @@ A hostile expression or document cannot exhaust the process: every limit fails w
 `LimitExceeded`, with one exception. A document given as JSON text that is nested deeper than `MaxDocumentDepth` is refused
 while it is read, with a `JsonException`; a document given as a `JsonNode` or `JsonElement` fails with `LimitExceeded`. Set
 the limits with `JmesPathOptions`; a value below one is rejected when the engine is built.
+
+With `MaxDocumentDepth` raised above 1,000, a `JsonNode` is read without recursion. A parsed one that repeats a member name
+in an object is then refused as `InvalidValue`, and one nested many thousands of levels deep is slow to read, because the
+time grows with the square of the depth. Give such a document as JSON text instead.
 
 | Option | Default | Limits |
 |---|---|---|
