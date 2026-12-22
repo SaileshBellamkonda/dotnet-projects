@@ -4,15 +4,18 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 
 using GoldBull.Ssh.Client.Doubles;
+
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.Client.Pooling;
 
 /// <summary>What the client reports of itself, and what it never reports.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class TelemetryTests : IDisposable
 {
 	private const string COMMAND = "canary-command-5121";
@@ -34,8 +37,36 @@ public sealed class TelemetryTests : IDisposable
 
 		await RunCommandAsync(client, PoolClient.Identity());
 
-		Assert.NotEmpty(telemetry.Activities);
-		Assert.NotEmpty(telemetry.Measurements);
+		AssertReported(telemetry.Activities, "ssh.connect ", "network.protocol.name=ssh", "network.protocol.version=2.0");
+		AssertReported(telemetry.Activities, "ssh.authenticate ", "ssh.auth.method=password");
+		AssertReported(telemetry.Activities, "ssh.channel.open ", "ssh.channel.type=session");
+		AssertReported(telemetry.Activities, "ssh.session.start ", "ssh.session.request=exec");
+		AssertReported(telemetry.Measurements, "ssh.client.connect.duration ");
+		AssertReported(telemetry.Measurements, "ssh.client.connections ");
+		AssertReported(telemetry.Measurements, "ssh.client.channels ", "ssh.channel.type=session");
+		AssertReported(telemetry.Measurements, "ssh.client.sessions ", "ssh.session.request=exec");
+
+		// A registered connector does not say what it uses.
+		Assert.DoesNotContain(telemetry.Activities, static text => text.Contains("network.transport", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLIENT-035")]
+	public async Task ConnectOverTheBuiltInCarrier_NamesItsTransport()
+	{
+		using TelemetryRecorder telemetry = new();
+		using TcpListener listener = new(IPAddress.Loopback, 0);
+		listener.Start();
+		int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+		listener.Stop();
+		ServiceCollection services = new();
+		services.AddSshClient();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		await Assert.ThrowsAsync<SshCarrierException>(
+			() => provider.GetRequiredService<ISshClient>().ConnectAsync(TestClient.Identity("127.0.0.1", port), Token).AsTask());
+
+		AssertReported(telemetry.Activities, "ssh.connect ", "network.transport=tcp");
 	}
 
 	[Fact]
@@ -53,9 +84,11 @@ public sealed class TelemetryTests : IDisposable
 		await RunCommandAsync(client, PoolClient.Identity());
 
 		string[] reported = [.. log.Entries.Select(static entry => entry.Message), .. telemetry.Activities, .. telemetry.Measurements, failure.ToString()];
-		Assert.NotEmpty(log.Entries);
-		Assert.NotEmpty(telemetry.Activities);
-		Assert.NotEmpty(telemetry.Measurements);
+		string refused = $"error.type={typeof(SshAuthenticationException).FullName}";
+		AssertReported(telemetry.Activities, "ssh.connect ", refused);
+		AssertReported(telemetry.Activities, "ssh.authenticate ", refused);
+		AssertReported(telemetry.Measurements, "ssh.client.connect.duration ", refused);
+		Assert.Contains(log.Entries, static entry => entry.Message.Contains(nameof(SshAuthenticationException), StringComparison.Ordinal));
 
 		foreach (string secret in new[] { WRONG_PASSWORD, TestServer.PASSWORD, COMMAND, OUTPUT })
 		{
@@ -69,21 +102,42 @@ public sealed class TelemetryTests : IDisposable
 	{
 		const string HOST = "canary-host-7745.example";
 		const string USER = "canary-user-2290";
+		const string CHANNEL_TYPE = "canary-channel@contoso.example";
 		using TelemetryRecorder telemetry = new();
+		using RecordingLoggerFactory log = new();
 		await using ServingServer server = new(Writing().Configure);
-		await using TestClient client = PoolClient.Create(server);
+		await using TestClient client = PoolClient.Create(server, log: log);
+		SshConnectionIdentity identity = PoolClient.Identity(HOST, USER);
 
-		await RunCommandAsync(client, PoolClient.Identity(HOST, USER));
+		await RunCommandAsync(client, identity);
 
-		Assert.NotEmpty(telemetry.Measurements);
-
-		foreach (string value in new[] { HOST, USER, COMMAND })
+		await using (ISshConnection connection = await client.ConnectAsync(identity, Token))
 		{
-			Assert.DoesNotContain(telemetry.Measurements, text => text.Contains(value, StringComparison.Ordinal));
+			await Assert.ThrowsAsync<SshChannelOpenException>(() => connection.OpenChannelAsync(CHANNEL_TYPE, options: null, Token).AsTask());
+		}
+
+		// What an error says can name the server, so only its type is reported.
+		SshConnectionIdentity unreachable = identity with { CarrierConnector = new FailingConnector($"No way to {HOST} for {USER}.") };
+		await Assert.ThrowsAsync<SshCarrierException>(() => client.ConnectAsync(unreachable, Token));
+
+		AssertReported(telemetry.Measurements, "ssh.client.channels ", "ssh.channel.type=other");
+		AssertReported(telemetry.Activities, "ssh.connect ", $"error.type={typeof(SshCarrierException).FullName}");
+
+		// Neither does a span or a log carry them: the specification asks it of metric tags, and the client goes further.
+		string[] reported = [.. log.Entries.Select(static entry => entry.Message), .. telemetry.Activities, .. telemetry.Measurements];
+
+		foreach (string value in new[] { HOST, USER, COMMAND, CHANNEL_TYPE })
+		{
+			Assert.DoesNotContain(reported, text => text.Contains(value, StringComparison.Ordinal));
 		}
 	}
 
 	public void Dispose() => _timeout.Dispose();
+
+	private static void AssertReported(IEnumerable<string> reported, string name, params string[] tags) =>
+		Assert.Contains(
+			reported,
+			text => text.StartsWith(name, StringComparison.Ordinal) && tags.All(tag => text.Contains(tag, StringComparison.Ordinal)));
 
 	private static ProgramDouble Writing() => new()
 	{
@@ -101,5 +155,11 @@ public sealed class TelemetryTests : IDisposable
 		ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, Token);
 		await using ISshRemoteProgram program = await sessions.StartCommandAsync(channel, COMMAND, cancellationToken: Token);
 		await SessionFixture.ReadTextAsync(program.Channel.Stream, OUTPUT, Token);
+	}
+
+	private sealed class FailingConnector(string message) : ISshCarrierConnector
+	{
+		public ValueTask<ISshCarrier> ConnectAsync(EndPoint endPoint, CancellationToken cancellationToken = default) =>
+			ValueTask.FromException<ISshCarrier>(new SshCarrierException(message));
 	}
 }

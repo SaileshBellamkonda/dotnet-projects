@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 
@@ -31,6 +32,9 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 	private const string LOG_CATEGORY = "GoldBull.Ssh.Client";
 
 	private static readonly SshTcpConnector _tcp = new();
+
+	/// <summary>Gets what the client logs to, or <see langword="null"/> when the container has no logger factory.</summary>
+	public ILogger? Logger => provider.GetService<ILoggerFactory>()?.CreateLogger(LOG_CATEGORY);
 
 	public ValueTask<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
 	{
@@ -70,6 +74,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		TimeProvider clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
 		SshClientAuthenticationOptions options = Copy(settings.Authentication);
 		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry);
+		ILogger? logger = Logger;
 		SshClientTransportOptions transportOptions = new()
 		{
 			Registry = registry,
@@ -80,7 +85,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			TimeProvider = clock,
 			Random = provider.GetService<ISshRandom>(),
 			Extensions = [.. Services<ISshExtension>()],
-			Logger = provider.GetService<ILoggerFactory>()?.CreateLogger(LOG_CATEGORY),
+			Logger = logger,
 		};
 		SshClientAuthentication authentication = new(new SshClientAuthenticationSettings
 		{
@@ -105,42 +110,62 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 
 		TimeSpan? interval = settings.Keepalive.Interval;
 		int mostMissed = settings.Keepalive.MaximumMissedReplies;
+		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
 
-		ISshCarrier carrier = await OpenAsync(identity, limits, clock, cancellationToken).ConfigureAwait(false);
-		SshActivityCarrier? activity = interval is null ? null : new SshActivityCarrier(carrier, clock);
-		SshTransport transport;
-
-		try
-		{
-			transport = await SshTransport.ConnectAsync(activity ?? carrier, transportOptions, cancellationToken).ConfigureAwait(false);
-		}
-		catch (SshException exception) when (hostKey.Refused)
-		{
-			throw hostKey.Failure(registry, exception);
-		}
+		long started = clock.GetTimestamp();
+		using Activity? span = SshClientTelemetry.StartConnect(connector == _tcp);
+		SshTransport? transport = null;
+		SshActivityCarrier? activity;
+		SshConnection connection;
+		string method;
 
 		try
 		{
-			await AuthenticateAsync(authentication, transport, limits, clock, cancellationToken).ConfigureAwait(false);
+			ISshCarrier carrier = await OpenAsync(connector, identity, limits, clock, cancellationToken).ConfigureAwait(false);
+			activity = interval is null ? null : new SshActivityCarrier(carrier, clock);
 
-			SshConnection connection = SshConnection.Start(transport, connectionOptions);
-
-			if (activity is not null)
+			try
 			{
-				SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock);
+				transport = await SshTransport.ConnectAsync(activity ?? carrier, transportOptions, cancellationToken).ConfigureAwait(false);
+			}
+			catch (SshException exception) when (hostKey.Refused)
+			{
+				throw hostKey.Failure(registry, exception);
 			}
 
-			return new SshClientConnection(connection, exits);
+			method = await AuthenticateAsync(authentication, transport, limits, clock, cancellationToken).ConfigureAwait(false);
+
+			// What the connection starts from here on is no part of the connect.
+			span?.Stop();
+			connection = SshConnection.Start(transport, connectionOptions);
 		}
-		catch
+		catch (Exception failure)
 		{
-			await transport.DisposeAsync().ConfigureAwait(false);
+			SshClientTelemetry.Fail(span, failure);
+			SshClientTelemetry.RecordConnect(clock.GetElapsedTime(started), failure);
+			SshClientLog.ConnectFailed(logger, SshClientTelemetry.ErrorType(failure));
+
+			if (transport is not null)
+			{
+				await transport.DisposeAsync().ConfigureAwait(false);
+			}
 
 			throw;
 		}
+
+		SshClientTelemetry.RecordConnect(clock.GetElapsedTime(started), failure: null);
+		SshClientTelemetry.CountOpen(connection.Closed);
+		SshClientLog.Connected(logger, method);
+
+		if (activity is not null)
+		{
+			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
+		}
+
+		return new SshClientConnection(connection, exits);
 	}
 
-	private static async ValueTask AuthenticateAsync(
+	private static async ValueTask<string> AuthenticateAsync(
 		SshClientAuthentication authentication,
 		SshTransport transport,
 		SshLimits limits,
@@ -149,20 +174,33 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 	{
 		using CancellationTokenSource limit = new(limits.AuthenticationTimeout, clock);
 		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+		using Activity? span = SshClientTelemetry.StartAuthentication();
 
 		try
 		{
-			await authentication.RunAsync(transport, both.Token).ConfigureAwait(false);
+			string method = await authentication.RunAsync(transport, both.Token).ConfigureAwait(false);
+			span?.SetTag("ssh.auth.method", method);
+
+			return method;
 		}
 		catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{
 			await transport.DisconnectAsync(SshDisconnectReason.ByApplication, cancellationToken: CancellationToken.None).ConfigureAwait(false);
 
-			throw new SshDisconnectedException("Authentication did not finish in time.")
+			SshDisconnectedException late = new("Authentication did not finish in time.")
 			{
 				DisconnectReason = SshDisconnectReason.ByApplication,
 				Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ByApplication, SentByPeer = false },
 			};
+			SshClientTelemetry.Fail(span, late);
+
+			throw late;
+		}
+		catch (Exception failure)
+		{
+			SshClientTelemetry.Fail(span, failure);
+
+			throw;
 		}
 	}
 
@@ -211,13 +249,13 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		return new SshHostKeyCheck(verifier, mayAccept ? unknownKeys : null);
 	}
 
-	private async ValueTask<ISshCarrier> OpenAsync(
+	private static async ValueTask<ISshCarrier> OpenAsync(
+		ISshCarrierConnector connector,
 		SshConnectionIdentity identity,
 		SshLimits limits,
 		TimeProvider clock,
 		CancellationToken cancellationToken)
 	{
-		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
 		EndPoint target = IPAddress.TryParse(identity.HostName, out IPAddress? address)
 			? new IPEndPoint(address, identity.Port)
 			: new DnsEndPoint(identity.HostName, identity.Port);

@@ -31,6 +31,7 @@ internal sealed class SshKeepalive
 	private readonly TimeSpan _interval;
 	private readonly int _mostMissed;
 	private readonly TimeProvider _clock;
+	private readonly ILogger? _logger;
 	private readonly Lock _gate = new();
 	private ITimer? _timer;
 	private long _armed;
@@ -39,8 +40,9 @@ internal sealed class SshKeepalive
 	private bool _asked;
 	private int _missed;
 
-	private SshKeepalive(ISshConnection connection, SshActivityCarrier activity, TimeSpan interval, int mostMissed, TimeProvider clock)
+	private SshKeepalive(ISshConnection connection, SshActivityCarrier activity, TimeSpan interval, int mostMissed, TimeProvider clock, ILogger? logger)
 	{
+		_logger = logger;
 		_connection = connection;
 		_activity = activity;
 		_interval = interval;
@@ -49,9 +51,9 @@ internal sealed class SshKeepalive
 	}
 
 	/// <summary>Watches a connection until it ends.</summary>
-	public static void Start(ISshConnection connection, SshActivityCarrier activity, TimeSpan interval, int mostMissed, TimeProvider clock)
+	public static void Start(ISshConnection connection, SshActivityCarrier activity, TimeSpan interval, int mostMissed, TimeProvider clock, ILogger? logger)
 	{
-		SshKeepalive keepalive = new(connection, activity, interval, mostMissed, clock);
+		SshKeepalive keepalive = new(connection, activity, interval, mostMissed, clock, logger);
 
 		lock (keepalive._gate)
 		{
@@ -137,6 +139,8 @@ internal sealed class SshKeepalive
 
 	private async Task EndAsync()
 	{
+		SshClientLog.KeepaliveLost(_logger, _mostMissed);
+
 		try
 		{
 			// Calls that wait fail at once; telling a peer that does not listen can take longer.

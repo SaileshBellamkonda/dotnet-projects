@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
+
 using GoldBull.Ssh.Client.Connection;
 using GoldBull.Ssh.Protocol.Connection;
 
@@ -34,7 +36,7 @@ public sealed class SshSessionClient : ISshSessionClient
 	{
 		ArgumentNullException.ThrowIfNull(channel);
 
-		return StartProgramAsync(channel, SshSessionRequests.Shell(), request, "The server refused to start the shell.", cancellationToken);
+		return MeasureProgramAsync(SshClientTelemetry.SHELL, channel, SshSessionRequests.Shell(), request, "The server refused to start the shell.", cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -43,7 +45,7 @@ public sealed class SshSessionClient : ISshSessionClient
 		ArgumentNullException.ThrowIfNull(channel);
 		ArgumentNullException.ThrowIfNull(command);
 
-		return StartProgramAsync(channel, SshSessionRequests.Command(command), request, "The server refused to start the command.", cancellationToken);
+		return MeasureProgramAsync(SshClientTelemetry.COMMAND, channel, SshSessionRequests.Command(command), request, "The server refused to start the command.", cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -51,6 +53,7 @@ public sealed class SshSessionClient : ISshSessionClient
 	{
 		ArgumentNullException.ThrowIfNull(channel);
 		ArgumentException.ThrowIfNullOrEmpty(name);
+		using Activity? span = SshClientTelemetry.StartSession(SshClientTelemetry.SUBSYSTEM);
 
 		try
 		{
@@ -59,13 +62,49 @@ public sealed class SshSessionClient : ISshSessionClient
 				throw new SshException("The server refused the subsystem.");
 			}
 		}
-		catch (OperationCanceledException)
+		catch (Exception failure)
 		{
+			SshClientTelemetry.Fail(span, failure);
+			SshClientTelemetry.CountSession(SshClientTelemetry.SUBSYSTEM, failure);
+
 			// The server may still start it, and nobody would be there to talk to it.
-			await channel.DisposeAsync().ConfigureAwait(false);
+			if (failure is OperationCanceledException)
+			{
+				await channel.DisposeAsync().ConfigureAwait(false);
+			}
 
 			throw;
 		}
+
+		SshClientTelemetry.CountSession(SshClientTelemetry.SUBSYSTEM, failure: null);
+	}
+
+	private static async ValueTask<ISshRemoteProgram> MeasureProgramAsync(
+		string kind,
+		ISshChannel channel,
+		SshRequest start,
+		SshSessionRequest? request,
+		string refusal,
+		CancellationToken cancellationToken)
+	{
+		using Activity? span = SshClientTelemetry.StartSession(kind);
+		ISshRemoteProgram program;
+
+		try
+		{
+			program = await StartProgramAsync(channel, start, request, refusal, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			SshClientTelemetry.Fail(span, failure);
+			SshClientTelemetry.CountSession(kind, failure);
+
+			throw;
+		}
+
+		SshClientTelemetry.CountSession(kind, failure: null);
+
+		return program;
 	}
 
 	private static async ValueTask<ISshRemoteProgram> StartProgramAsync(

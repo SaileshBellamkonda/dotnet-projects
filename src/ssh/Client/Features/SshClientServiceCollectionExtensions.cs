@@ -49,7 +49,8 @@ public static class SshClientServiceCollectionExtensions
 	/// and the system clock when none is registered. A plug-in that measures time takes it from there too.
 	/// </para>
 	/// <para>
-	/// The client logs through the <c>ILoggerFactory</c> of the container, and nothing when none is registered.
+	/// The client logs through the <c>ILoggerFactory</c> of the container, and nothing when none is registered. It
+	/// reports spans and metrics under the activity source and the meter <c>GoldBull.Ssh.Client</c>.
 	/// </para>
 	/// <para>
 	/// The channel handlers, channel request handlers, global request handlers and subsystems registered under the name

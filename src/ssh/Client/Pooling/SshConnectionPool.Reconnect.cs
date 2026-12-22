@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Client.Connection;
+
 namespace GoldBull.Ssh.Client.Pooling;
 
 // Making lost connections again. A connection is made as any other: the host key is judged and the user authenticated
@@ -29,20 +31,21 @@ internal sealed partial class SshConnectionPool
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails ends the attempts; a rent still makes its own.")]
-	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "There is nobody to tell.")]
 	private async Task RestoreAsync(SshPoolRestore restore)
 	{
 		try
 		{
 			Exception error = new SshDisconnectedException("The connection was lost.") { DisconnectReason = SshDisconnectReason.ConnectionLost };
 
-			for (int number = 1; _reconnect.MaximumAttempts is not int most || number <= most; number++)
+			int number;
+
+			for (number = 1; _reconnect.MaximumAttempts is not int most || number <= most; number++)
 			{
 				SshReconnectAttempt attempt = new() { Identity = restore.Key.Identity, Number = number, Error = error };
 
 				if (_reconnectPolicy.GetDelay(attempt) is not TimeSpan delay)
 				{
-					return;
+					break;
 				}
 
 				await Task.Delay(delay, _clock, _stopping.Token).ConfigureAwait(false);
@@ -55,11 +58,20 @@ internal sealed partial class SshConnectionPool
 						return;
 					}
 
+					SshClientLog.Reconnecting(_client.Logger, number);
 					Exception? failure = await connecting.ConfigureAwait(false);
+					SshClientTelemetry.CountReconnect(failure);
+
+					if (failure is null)
+					{
+						return;
+					}
 
 					// Trying again would not change a refused key or login, and can lock an account.
-					if (failure is null or SshHostKeyException or SshAuthenticationException)
+					if (failure is SshHostKeyException or SshAuthenticationException)
 					{
+						SshClientLog.ReconnectRefused(_client.Logger, number, SshClientTelemetry.ErrorType(failure));
+
 						return;
 					}
 
@@ -70,10 +82,20 @@ internal sealed partial class SshConnectionPool
 					_attempts.Release();
 				}
 			}
+
+			// A policy that wants no attempt at all has given nothing up.
+			if (number > 1)
+			{
+				SshClientLog.ReconnectGaveUp(_client.Logger, number - 1);
+			}
 		}
-		catch (Exception)
+		catch (Exception failure)
 		{
-			// The pool is closing, or the policy of the application failed.
+			// A pool that is closing ends the waits, which is nothing to report.
+			if (!_stopping.IsCancellationRequested)
+			{
+				SshClientLog.ReconnectFailed(_client.Logger, SshClientTelemetry.ErrorType(failure));
+			}
 		}
 		finally
 		{

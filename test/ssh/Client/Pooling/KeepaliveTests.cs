@@ -9,6 +9,7 @@ using GoldBull.Ssh.Client.Doubles;
 using GoldBull.Ssh.TestKit.Time;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Client.Pooling;
 
@@ -73,7 +74,8 @@ public sealed class KeepaliveTests : IDisposable
 	{
 		await using WireServer server = new() { Silent = true };
 		Task serving = server.ServeAsync(Token);
-		await using TestClient client = NewClient(server, _interval);
+		using RecordingLoggerFactory log = new();
+		await using TestClient client = NewClient(server, _interval, log);
 		await using ISshConnection connection = await ConnectAsync(client);
 		Task<SshRequestReply> pending = connection.SendGlobalRequestAsync(Marker(), Token).AsTask();
 		Assert.Equal(MARKER, (await server.NextRequestAsync(Token)).Name);
@@ -87,6 +89,7 @@ public sealed class KeepaliveTests : IDisposable
 		await connection.Closed.WaitAsync(Token);
 		await Assert.ThrowsAsync<SshDisconnectedException>(() => pending.WaitAsync(Token));
 		Assert.False(serving.IsCompletedSuccessfully);
+		Assert.Contains(log.Entries, static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("keepalive", StringComparison.Ordinal));
 	}
 
 	[Fact]
@@ -109,7 +112,7 @@ public sealed class KeepaliveTests : IDisposable
 
 	private static SshRequest Marker() => new(MARKER, ReadOnlyMemory<byte>.Empty, WantReply: true);
 
-	private TestClient NewClient(WireServer server, TimeSpan? interval) => new(
+	private TestClient NewClient(WireServer server, TimeSpan? interval, ILoggerFactory? log = null) => new(
 		server.Server.Connector,
 		builder => builder
 			.UseUnknownHostKeyPolicy(TestClient.OWNER, new AcceptingUnknownKeys())
@@ -118,7 +121,15 @@ public sealed class KeepaliveTests : IDisposable
 				options.Interval = interval;
 				options.MaximumMissedReplies = 3;
 			}),
-		services => services.AddSingleton<TimeProvider>(_time));
+		services =>
+		{
+			services.AddSingleton<TimeProvider>(_time);
+
+			if (log is not null)
+			{
+				services.AddSingleton(log);
+			}
+		});
 
 	private Task<ISshConnection> ConnectAsync(TestClient client) => client.ConnectAsync(PoolClient.Identity(), Token);
 }

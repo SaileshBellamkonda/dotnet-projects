@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
+
 using GoldBull.Ssh.Client.Sessions;
 
 namespace GoldBull.Ssh.Client.Connection;
@@ -28,7 +30,23 @@ internal sealed class SshClientConnection(ISshConnection inner, SshExitReports e
 		SshChannelOptions? options = null,
 		CancellationToken cancellationToken = default)
 	{
-		ISshChannel channel = await inner.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
+		ArgumentNullException.ThrowIfNull(channelType);
+		using Activity? span = SshClientTelemetry.StartChannel(channelType);
+		ISshChannel channel;
+
+		try
+		{
+			channel = await inner.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			SshClientTelemetry.Fail(span, failure);
+			SshClientTelemetry.CountChannel(channelType, failure);
+
+			throw;
+		}
+
+		SshClientTelemetry.CountChannel(channelType, failure: null);
 
 		return new SshClientChannel(this, channel, exits.Of(channel));
 	}

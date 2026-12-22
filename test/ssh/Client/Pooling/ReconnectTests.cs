@@ -63,7 +63,8 @@ public sealed partial class ReconnectTests : IDisposable
 	{
 		RecordingReconnectPolicy policy = new(TimeSpan.Zero);
 		await using ServingServer server = new();
-		await using TestClient client = PoolClient.Create(server, Reconnecting(policy));
+		using RecordingLoggerFactory log = new();
+		await using TestClient client = PoolClient.Create(server, Reconnecting(policy), log: log);
 		SshConnectionIdentity identity = PoolClient.Identity();
 		await RentAndReturnAsync(client, identity);
 		SshConnection served = await server.ConnectionAsync(0, Token);
@@ -75,6 +76,9 @@ public sealed partial class ReconnectTests : IDisposable
 
 		Assert.Equal(2, server.Connector.Attempts);
 		Assert.Single(policy.Attempts);
+		Assert.Contains(log.Entries, static entry => entry.Level == LogLevel.Warning
+			&& entry.Message.Contains("refused", StringComparison.Ordinal)
+			&& entry.Message.Contains(nameof(SshAuthenticationException), StringComparison.Ordinal));
 		await Assert.ThrowsAsync<SshAuthenticationException>(() => client.Pool.RentAsync(identity, Token).AsTask());
 	}
 
@@ -166,13 +170,17 @@ public sealed partial class ReconnectTests : IDisposable
 	public async Task AttemptLimit_EndsTheAttempts()
 	{
 		await using ServingServer server = new();
-		await using TestClient client = PoolClient.Create(server, builder => builder.UpdateReconnectOptions(TestClient.OWNER, static options =>
-		{
-			options.Enabled = true;
-			options.FirstDelay = TimeSpan.FromMilliseconds(1);
-			options.MaximumDelay = TimeSpan.FromMilliseconds(1);
-			options.MaximumAttempts = 5;
-		}));
+		using RecordingLoggerFactory log = new();
+		await using TestClient client = PoolClient.Create(
+			server,
+			builder => builder.UpdateReconnectOptions(TestClient.OWNER, static options =>
+			{
+				options.Enabled = true;
+				options.FirstDelay = TimeSpan.FromMilliseconds(1);
+				options.MaximumDelay = TimeSpan.FromMilliseconds(1);
+				options.MaximumAttempts = 5;
+			}),
+			log: log);
 		SshConnectionIdentity identity = PoolClient.Identity();
 		await RentAndReturnAsync(client, identity);
 		SshConnection served = await server.ConnectionAsync(0, Token);
@@ -183,7 +191,34 @@ public sealed partial class ReconnectTests : IDisposable
 		await Task.Delay(_quiet, Token);
 
 		Assert.Equal(6, server.Connector.Attempts);
+		Assert.Contains(log.Entries, static entry => entry.Message.Contains("gave up after 5 attempts", StringComparison.Ordinal));
 		await Assert.ThrowsAsync<SshCarrierException>(() => client.Pool.RentAsync(identity, Token).AsTask());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLIENT-028")]
+	public async Task PolicyThatFails_IsLoggedByItsTypeOnly()
+	{
+		const string MESSAGE = "canary-policy-4410";
+		await using ServingServer server = new();
+		using RecordingLoggerFactory log = new();
+		await using TestClient client = PoolClient.Create(server, Reconnecting(new ThrowingReconnectPolicy(MESSAGE)), log: log);
+		await RentAndReturnAsync(client, PoolClient.Identity());
+		SshConnection served = await server.ConnectionAsync(0, Token);
+
+		await served.DisposeAsync();
+		while (!log.Entries.Any(static entry => entry.Level == LogLevel.Warning
+			&& entry.Message.Contains(nameof(InvalidOperationException), StringComparison.Ordinal)))
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(5), Token);
+		}
+
+		Assert.DoesNotContain(log.Entries, static entry => entry.Message.Contains(MESSAGE, StringComparison.Ordinal));
+	}
+
+	private sealed class ThrowingReconnectPolicy(string message) : ISshReconnectPolicy
+	{
+		public TimeSpan? GetDelay(SshReconnectAttempt attempt) => throw new InvalidOperationException(message);
 	}
 
 	[Fact]

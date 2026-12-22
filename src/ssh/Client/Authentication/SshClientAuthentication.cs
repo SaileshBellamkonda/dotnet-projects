@@ -36,16 +36,16 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 	/// <summary>Asks for the authentication service and authenticates.</summary>
 	/// <param name="transport">A connected client transport that no service has been asked on.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task"/> that completes when the server has accepted the client.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the name of the method the server accepted the client with.</returns>
 	/// <exception cref="SshAuthenticationException">Thrown when no method is left that could succeed.</exception>
 	/// <exception cref="SshException">Thrown when the server broke the protocol or the connection ended.</exception>
-	public async Task RunAsync(SshTransport transport, CancellationToken cancellationToken = default)
+	public async Task<string> RunAsync(SshTransport transport, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(transport);
 
 		try
 		{
-			await AuthenticateAsync(transport, cancellationToken).ConfigureAwait(false);
+			return await AuthenticateAsync(transport, cancellationToken).ConfigureAwait(false);
 		}
 		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !transport.Closed.IsCompleted)
 		{
@@ -55,7 +55,7 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		}
 	}
 
-	private async Task AuthenticateAsync(SshTransport transport, CancellationToken cancellationToken)
+	private async Task<string> AuthenticateAsync(SshTransport transport, CancellationToken cancellationToken)
 	{
 		await transport.RequestServiceAsync(AUTHENTICATION_SERVICE, cancellationToken).ConfigureAwait(false);
 		SshClientInbox inbox = new(transport, new SshClientBanners(settings));
@@ -73,7 +73,7 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 
 			if (reply.Status == SshAuthenticationStatus.Success)
 			{
-				return;
+				return NONE;
 			}
 
 			remaining = reply.RemainingMethods;
@@ -112,7 +112,7 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 			switch (context.Outcome?.Status)
 			{
 				case SshAuthenticationStatus.Success:
-					return;
+					return method.Name;
 
 				case SshAuthenticationStatus.PartialSuccess:
 					remaining = context.Outcome.RemainingMethods;
