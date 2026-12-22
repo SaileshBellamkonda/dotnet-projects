@@ -161,20 +161,28 @@ public sealed class SshPacketWriter
 
 		if (_encryptor is not null)
 		{
-			if (_mac is null)
+			try
 			{
-				_encryptor.Encrypt(SequenceNumber, packet, tag);
+				if (_mac is null)
+				{
+					_encryptor.Encrypt(SequenceNumber, packet, tag);
+				}
+				else if (encryptThenMac)
+				{
+					_encryptor.Encrypt(SequenceNumber, packet[sizeof(uint)..], []);
+					_mac.Compute(SequenceNumber, packet, tag);
+				}
+				else
+				{
+					// The MAC covers the packet as it is before encryption.
+					_mac.Compute(SequenceNumber, packet, tag);
+					_encryptor.Encrypt(SequenceNumber, packet, []);
+				}
 			}
-			else if (encryptThenMac)
+			catch (Exception exception) when (exception is not SshException)
 			{
-				_encryptor.Encrypt(SequenceNumber, packet[sizeof(uint)..], []);
-				_mac.Compute(SequenceNumber, packet, tag);
-			}
-			else
-			{
-				// The MAC covers the packet as it is before encryption.
-				_mac.Compute(SequenceNumber, packet, tag);
-				_encryptor.Encrypt(SequenceNumber, packet, []);
+				// A cipher or a MAC is a plug-in: whatever it throws, the packet has no protection that can be relied on.
+				throw new SshException("A packet could not be protected.", exception) { DisconnectReason = SshDisconnectReason.MacError };
 			}
 		}
 

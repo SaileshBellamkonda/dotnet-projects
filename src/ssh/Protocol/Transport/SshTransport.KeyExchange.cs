@@ -22,6 +22,7 @@ public sealed partial class SshTransport
 	/// <param name="peer">The packet of the peer's KEXINIT.</param>
 	private async ValueTask ExchangeKeysAsync(SshPacket peer)
 	{
+		CountHandshake(peer.Payload.Length);
 		byte[] ownInit = await SendKexInitAsync().ConfigureAwait(false);
 		ReadOnlyMemory<byte> clientInit = IsServer ? peer.Payload : ownInit;
 		ReadOnlyMemory<byte> serverInit = IsServer ? ownInit : peer.Payload;
@@ -89,6 +90,7 @@ public sealed partial class SshTransport
 
 		// RFC 8308 section 2.4: the peer's extension information can only be the packet right after this.
 		_extensionSlot = first;
+		LogKeys(algorithms);
 		CompleteExchange();
 	}
 

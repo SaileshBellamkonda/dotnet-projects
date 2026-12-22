@@ -192,8 +192,10 @@ public sealed partial class SshTransport
 			AcceptAuthentication();
 		}
 
-		// RFC 4251 section 9.3.1: where the next IV shows, an attacker must not know which packet the data goes into.
-		if (_exposesNextIv)
+		// RFC 4251 section 9.3.1: where the next IV shows, an attacker must not know which packet the data goes into. Only
+		// connection data can hold what an attacker chose, so nothing is added before authentication, where a peer
+		// counts what it has to ignore.
+		if (_exposesNextIv && number >= SshMessageNumbers.GLOBAL_REQUEST)
 		{
 			await WriteAsync(SshTransportMessages.Ignore([])).ConfigureAwait(false);
 		}

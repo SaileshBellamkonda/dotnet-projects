@@ -86,6 +86,9 @@ public abstract class SshTransportOptions
 	/// <value><see langword="false"/> by default.</value>
 	public bool IncludeOptionalDebugMessages { get; set; }
 
+	// RFC 4253 section 6.1: every implementation takes a packet of this size.
+	private const int SMALLEST_PACKET_MAXIMUM = 35000;
+
 	/// <summary>Checks the options.</summary>
 	/// <exception cref="ArgumentException">Thrown when a value cannot be used.</exception>
 	public void Validate()
@@ -100,8 +103,34 @@ public abstract class SshTransportOptions
 			throw new ArgumentException("A cipher of the registry is safe only with strict key exchange, which is turned off.");
 		}
 
+		ValidateLimits(Limits);
 		ValidateRole();
 	}
+
+	// The limits of the transport; a value that would refuse everything or that no timer takes is a mistake.
+	private static void ValidateLimits(SshLimits limits)
+	{
+		bool usable = limits.MaximumPacketLength >= SMALLEST_PACKET_MAXIMUM
+			&& limits.MaximumIdentificationLines >= 0
+			&& limits.MaximumIdentificationLineLength > 0
+			&& limits.MaximumIgnoredMessagesBeforeAuthentication >= 0
+			&& limits.MaximumHandshakeMemory > 0
+			&& limits.MaximumPeerReExchangesPerMinute >= 0
+			&& limits.MaximumQueuedBytes > 0
+			&& limits.ReExchangeDataLimit > 0
+			&& IsUsable(limits.HandshakeTimeout)
+			&& IsUsable(limits.ReExchangeInterval)
+			&& IsUsable(limits.ReExchangeTimeout);
+
+		if (!usable)
+		{
+			throw new ArgumentException("A limit is out of range: counts and sizes are positive, a packet maximum is at least 35000.");
+		}
+	}
+
+	// A timer takes up to this many milliseconds.
+	private static bool IsUsable(TimeSpan time) =>
+		time == Timeout.InfiniteTimeSpan || (time > TimeSpan.Zero && time.TotalMilliseconds <= uint.MaxValue - 1);
 
 	/// <summary>Checks what only one side has.</summary>
 	private protected abstract void ValidateRole();

@@ -245,7 +245,6 @@ public sealed partial class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-014")]
-	[Trait("Category", "Pending")]
 	public void HostKeyAlgorithmWithoutACapability_StopsTheHost() =>
 		AssertHostDoesNotStart(
 			static scope => scope.AddPublicKeyAlgorithm(TestHost.OWNER, new ToyPublicKeyAlgorithm(A) { Capabilities = SshHostKeyCapabilities.None }),
@@ -253,7 +252,6 @@ public sealed partial class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-014")]
-	[Trait("Category", "Pending")]
 	public void MethodWithoutAHostKeyNeed_StopsTheHost() =>
 		AssertHostDoesNotStart(
 			static scope => scope.AddKeyExchange(TestHost.OWNER, new ToyKeyExchange(B) { RequiredHostKeyCapabilities = SshHostKeyCapabilities.None }),
@@ -356,7 +354,6 @@ public sealed partial class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-021")]
-	[Trait("Category", "Pending")]
 	public void DefaultLists_HoldNothingWeak()
 	{
 		using ServiceProvider provider = Host(static _ => { });
@@ -376,7 +373,6 @@ public sealed partial class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-022")]
-	[Trait("Category", "Pending")]
 	public void AddedSha1Method_GoesLast()
 	{
 		using ServiceProvider provider = Host(static scope => scope.AddKeyExchange(TestHost.OWNER, new ToyKeyExchange(A) { Hash = ToyHash.Sha1 }));
@@ -504,13 +500,12 @@ public sealed partial class NegotiationTests
 	}
 
 	[Theory]
-	[InlineData(SshAlgorithmCategory.KeyExchange)]
+	[InlineData(SshAlgorithmCategory.KeyExchange, Traits = ["Category", "Pending"])]
 	[InlineData(SshAlgorithmCategory.HostKey)]
 	[InlineData(SshAlgorithmCategory.Cipher)]
 	[InlineData(SshAlgorithmCategory.Mac)]
 	[InlineData(SshAlgorithmCategory.Compression)]
 	[Trait("Case", "TC-NEG-031")]
-	[Trait("Category", "Pending")]
 	public void RemovingAWholeCategory_StopsTheHost(SshAlgorithmCategory category)
 	{
 		string[] names;

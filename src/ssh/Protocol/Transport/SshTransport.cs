@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipelines;
 using System.Text;
@@ -177,47 +178,6 @@ public sealed partial class SshTransport : IAsyncDisposable
 		}
 	}
 
-	/// <summary>Asks the server for a service. For the client.</summary>
-	/// <param name="serviceName">The service.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask"/> that completes when the server accepted it.</returns>
-	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended.</exception>
-	/// <exception cref="InvalidOperationException">Thrown on a server.</exception>
-	public async ValueTask RequestServiceAsync(string serviceName, CancellationToken cancellationToken = default)
-	{
-		byte[] request = SshTransportMessages.ServiceRequest(serviceName);
-
-		if (IsServer)
-		{
-			throw new InvalidOperationException("A client asks for a service; a server accepts it.");
-		}
-
-		await SendAsync(new SshMessage(request[0], request.AsMemory(1)), cancellationToken).ConfigureAwait(false);
-		SshMessage reply = await ReceiveAsync(cancellationToken).ConfigureAwait(false);
-
-		try
-		{
-			if (SshTransportMessages.ParseServiceAccept([reply.Number, .. reply.Body.Span]) != serviceName)
-			{
-				throw Violation("Another service was accepted.");
-			}
-		}
-		catch (SshException exception)
-		{
-			await EndAsync(exception).ConfigureAwait(false);
-
-			throw Ended();
-		}
-	}
-
-	/// <summary>Waits for the client's service request and accepts it, or disconnects. For the server.</summary>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the accepted service.</returns>
-	/// <exception cref="SshDisconnectedException">
-	/// Thrown when the connection has ended, also because the service is not provided or not permitted.
-	/// </exception>
-	public ValueTask<string> AcceptServiceAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
 	/// <summary>Sends SSH_MSG_DISCONNECT and closes. Nothing queued is sent after it.</summary>
 	/// <param name="reason">The reason.</param>
 	/// <param name="description">The description, or <see langword="null"/> for none.</param>
@@ -305,18 +265,24 @@ public sealed partial class SshTransport : IAsyncDisposable
 			throw;
 		}
 
-		try
+		// The span ends before the reading starts, so that nothing later hangs below it.
+		using (Activity? span = SshTransportTelemetry.StartHandshake(transport.IsServer))
 		{
-			await transport.HandshakeAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception exception)
-		{
-			await transport.EndAsync(transport._handshakeExpired ? Expired() : exception).ConfigureAwait(false);
-			await transport.DisposeAsync().ConfigureAwait(false);
-			cancellationToken.ThrowIfCancellationRequested();
+			try
+			{
+				await transport.HandshakeAsync(cancellationToken).ConfigureAwait(false);
+				SshTransportTelemetry.Describe(span, transport.IsServer, transport.Algorithms!);
+			}
+			catch (Exception exception)
+			{
+				await transport.EndFailedHandshakeAsync(exception).ConfigureAwait(false);
+				SshTransportTelemetry.Fail(span, transport._end!.DisconnectReason);
+				await transport.DisposeAsync().ConfigureAwait(false);
+				cancellationToken.ThrowIfCancellationRequested();
 
-			// The one caller of a failed connection gets the reason itself, a failed negotiation with its category.
-			throw transport._end!;
+				// The one caller of a failed connection gets the reason itself, a failed negotiation with its category.
+				throw transport._end!;
+			}
 		}
 
 		transport._reading = Task.Run(transport.ReadLoopAsync, CancellationToken.None);
@@ -329,6 +295,19 @@ public sealed partial class SshTransport : IAsyncDisposable
 		DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
 		Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
 	};
+
+	private ValueTask EndFailedHandshakeAsync(Exception exception)
+	{
+		if (!_handshakeExpired)
+		{
+			return EndAsync(exception);
+		}
+
+		// Before the identification exchange is complete there is no packet to say it in: the stream is only closed.
+		byte[]? farewell = PeerIdentification is null ? null : Farewell(SshDisconnectReason.KeyExchangeFailed);
+
+		return EndAsync(Expired(), farewell, CancellationToken.None);
+	}
 
 	/// <summary>Runs the identification exchange and the first key exchange.</summary>
 	private async ValueTask HandshakeAsync(CancellationToken cancellationToken)
@@ -356,6 +335,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 			: line => client.PreIdentificationLineListener?.Invoke(SshPeerText.ForTerminal(line));
 		_peerLine = await SshIdentificationExchange.ReceiveAsync(_input, _options.Limits, listener, _lifetime.Token).ConfigureAwait(false);
 		PeerIdentification = SshIdentification.Parse(_peerLine);
+		SshTransportLog.PeerIdentified(_options.Logger, ForLog(PeerIdentification.SoftwareVersion));
 
 		if (client is { SendGuessedKeyExchange: true })
 		{

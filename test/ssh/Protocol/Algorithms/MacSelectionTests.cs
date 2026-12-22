@@ -108,7 +108,6 @@ public sealed class MacSelectionTests
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-MAC-017")]
-	[Trait("Category", "Pending")]
 	public async Task PluggedMacThatFails_IsAMacError(bool throws)
 	{
 		await using PeerSession session = new() { UsesMac = true };
@@ -123,6 +122,31 @@ public sealed class MacSelectionTests
 		await session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]);
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.MacError);
+	}
+
+	// A reason that may not be sent must not reach the DISCONNECT, whatever the plug-in puts into its exception.
+	[Theory]
+	[InlineData(null, SshDisconnectReason.MacError)]
+	[InlineData((SshDisconnectReason)4, SshDisconnectReason.ByApplication)]
+	[InlineData((SshDisconnectReason)100, SshDisconnectReason.ByApplication)]
+	[Trait("Case", "TC-MAC-017")]
+	public async Task PluggedMacThatCannotMakeATag_EndsTheConnection(SshDisconnectReason? thrown, SshDisconnectReason expected)
+	{
+		await using PeerSession session = new() { UsesMac = true };
+		RecordingMac mac = new(NAME)
+		{
+			ComputeFailure = thrown is null
+				? new InvalidOperationException("The MAC failed.")
+				: new SshException("The MAC failed.") { DisconnectReason = thrown },
+		};
+		PeerKexInit init = new() { MacClientToServer = [NAME], MacServerToClient = [NAME] };
+		await using SshTransport transport = await session.ConnectServerAsync(Server(mac), init);
+
+		SshDisconnectedException exception = await Assert.ThrowsAsync<SshDisconnectedException>(
+			async () => await transport.SendAsync(new SshMessage(SshMessageNumbers.GLOBAL_REQUEST, default), session.Token));
+
+		Assert.Equal(expected, exception.DisconnectReason);
+		Assert.Empty(await session.Peer.ReadToEndAsync(session.Token));
 	}
 
 	private static PlainCipher Separate() => new(TestRegistry.CIPHER) { MacMode = SshCipherMacMode.Separate };

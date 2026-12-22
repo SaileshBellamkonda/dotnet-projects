@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Transport;
 
 /// <summary>Services, message numbers and messages that arrive in the wrong state (RFC 4253 sections 10 and 11).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class TransportStateTests
 {
 	private const string SERVICE = "ssh-userauth";

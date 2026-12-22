@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Negotiation;
 
 /// <summary>The name rules of RFC 4251 sections 5 and 6, and the names the libraries send.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AlgorithmNameTests
 {
 	[Theory]
@@ -42,7 +41,7 @@ public sealed class AlgorithmNameTests
 		const string DOMAIN = "@example.com";
 		string name = length == 1 ? "q" : new string('q', length - DOMAIN.Length) + DOMAIN;
 
-		AssertStarts(scope => scope.AddCipher(TestHost.OWNER, new PlainCipher(name)), accepted);
+		AssertStarts(scope => scope.AddCipher(TestHost.OWNER, Cipher(name)), accepted);
 	}
 
 	[Theory]
@@ -53,15 +52,15 @@ public sealed class AlgorithmNameTests
 	[InlineData("é@example.com")]
 	[Trait("Case", "TC-TRANSPORT-012")]
 	public void NameWithAForbiddenCharacter_StopsTheHost(string name) =>
-		AssertStarts(scope => scope.AddCipher(TestHost.OWNER, new PlainCipher(name)), accepted: false);
+		AssertStarts(scope => scope.AddCipher(TestHost.OWNER, Cipher(name)), accepted: false);
 
 	[Fact]
 	[Trait("Case", "TC-TRANSPORT-012")]
 	public void NamesThatDifferInCase_AreTwoAlgorithms()
 	{
 		using ServiceProvider provider = Host(static scope => scope
-			.AddCipher(TestHost.OWNER, new PlainCipher("case@example.com"))
-			.AddCipher(TestHost.OWNER, new PlainCipher("CASE@example.com")));
+			.AddCipher(TestHost.OWNER, Cipher("case@example.com"))
+			.AddCipher(TestHost.OWNER, Cipher("CASE@example.com")));
 
 		TestHost.Start(provider);
 
@@ -82,12 +81,15 @@ public sealed class AlgorithmNameTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-TRANSPORT-014")]
+	[Trait("Category", "Pending")]
 	public async Task NamesWithoutADomain_AreRegistered(bool sutIsServer)
 	{
 		using ServiceProvider provider = Host(static _ => { });
 		ISshRegistry registry = TestHost.Registry(provider);
+		using EcdsaHostKey hostKey = new();
 		SshServerTransportOptions server = PeerSession.ServerOptions();
 		server.Registry = registry;
+		server.HostKeys = [hostKey];
 		SshClientTransportOptions client = PeerSession.ClientOptions();
 		client.Registry = registry;
 		await using PeerSession session = new();
@@ -116,6 +118,9 @@ public sealed class AlgorithmNameTests
 				|| allowList.Contains($"\"{name}\"", StringComparison.Ordinal),
 				$"'{name}' is not registered and not allow-listed."));
 	}
+
+	// A cipher of the contract brings integrity of its own or takes a MAC; without either the host does not start.
+	private static PlainCipher Cipher(string name) => new(name) { MacMode = SshCipherMacMode.Separate };
 
 	private static string RepositoryRoot()
 	{

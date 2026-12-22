@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Packets;
@@ -18,6 +19,10 @@ public sealed partial class SshTransport
 
 	// The byte limit alone would let a peer queue very many tiny messages, each with its own buffer.
 	private const int MAXIMUM_QUEUED_MESSAGES = 4096;
+
+	// Only the reading flow counts these.
+	private int _ignoredBeforeAuthentication;
+	private long _handshakeBytes;
 
 	/// <summary>Reads the next message of the running key exchange, handling what may come between.</summary>
 	/// <param name="expectsKexInit">Whether the peer's KEXINIT is the message that is waited for.</param>
@@ -61,6 +66,11 @@ public sealed partial class SshTransport
 				|| (number == SshMessageNumbers.KEXINIT && !expectsKexInit))
 			{
 				throw Violation($"Message {number} is not expected during a key exchange.");
+			}
+
+			if (number is >= SshMessageNumbers.KEY_EXCHANGE_METHOD_FIRST and <= SshMessageNumbers.KEY_EXCHANGE_METHOD_LAST)
+			{
+				CountHandshake(packet.Payload.Length);
 			}
 
 			if (_discardGuessed)
@@ -186,7 +196,8 @@ public sealed partial class SshTransport
 		switch (payload[0])
 		{
 			case SshMessageNumbers.DISCONNECT:
-				SshDisconnect disconnect = SshTransportMessages.ParseDisconnect(payload);
+				SshDisconnect disconnect = ReadDisconnect(payload);
+				SshTransportLog.PeerDisconnected(_options.Logger, disconnect.Reason, ForLog(disconnect.Description));
 
 				throw new SshDisconnectedException("The peer ended the connection.")
 				{
@@ -194,14 +205,62 @@ public sealed partial class SshTransport
 					Disconnect = disconnect,
 				};
 			case SshMessageNumbers.IGNORE:
+				CountIgnored();
+
+				return true;
 			case SshMessageNumbers.UNIMPLEMENTED:
 				return true;
 			case SshMessageNumbers.DEBUG:
+				CountIgnored();
 				Report(payload);
 
 				return true;
 			default:
 				return false;
+		}
+	}
+
+	// A DISCONNECT that cannot be read ends the connection all the same, and nothing is answered.
+	private static SshDisconnect ReadDisconnect(ReadOnlySpan<byte> payload)
+	{
+		try
+		{
+			return SshTransportMessages.ParseDisconnect(payload);
+		}
+		catch (SshException)
+		{
+			return new SshDisconnect
+			{
+				Reason = payload.Length > sizeof(uint)
+					? (SshDisconnectReason)BinaryPrimitives.ReadUInt32BigEndian(payload[1..])
+					: SshDisconnectReason.ProtocolError,
+				SentByPeer = true,
+			};
+		}
+	}
+
+	/// <summary>Bounds the messages that cost this side work and say nothing, while the peer is not authenticated.</summary>
+	private void CountIgnored()
+	{
+		if (!_authenticated && ++_ignoredBeforeAuthentication > _options.Limits.MaximumIgnoredMessagesBeforeAuthentication)
+		{
+			throw Violation("Too many messages to ignore came before authentication.");
+		}
+	}
+
+	/// <summary>Bounds what the key exchanges before authentication can make the connection take in.</summary>
+	private void CountHandshake(int length)
+	{
+		if (_authenticated)
+		{
+			return;
+		}
+
+		_handshakeBytes += length;
+
+		if (_handshakeBytes > _options.Limits.MaximumHandshakeMemory)
+		{
+			throw ExchangeFailed("The key exchange is larger than the handshake may be.");
 		}
 	}
 

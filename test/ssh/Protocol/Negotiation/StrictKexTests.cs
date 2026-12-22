@@ -311,7 +311,6 @@ public sealed class StrictKexTests
 
 	[Fact]
 	[Trait("Case", "TC-STRICTKEX-022")]
-	[Trait("Category", "Pending")]
 	public void MethodWithoutADeclaration_StopsTheHost()
 	{
 		ServiceCollection services = new();

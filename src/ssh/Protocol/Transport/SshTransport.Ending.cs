@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+
 using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Transport;
@@ -22,7 +24,10 @@ public sealed partial class SshTransport
 
 		SshDisconnectReason reason = cause switch
 		{
-			SshException ssh => ssh.DisconnectReason ?? SshDisconnectReason.ProtocolError,
+			// A plug-in chooses the value of its exception, and a reserved code cannot be sent.
+			SshException ssh when ssh.DisconnectReason is { } given =>
+				(uint)given is 0 or 4 or (> 15 and < 0xFE000000) ? SshDisconnectReason.ByApplication : given,
+			SshException => SshDisconnectReason.ProtocolError,
 			IOException or ObjectDisposedException => SshDisconnectReason.ConnectionLost,
 			_ => SshDisconnectReason.ByApplication,
 		};
@@ -30,9 +35,24 @@ public sealed partial class SshTransport
 		return new SshDisconnectedException(cause.Message, cause)
 		{
 			DisconnectReason = reason,
-			Disconnect = new SshDisconnect { Reason = reason, SentByPeer = false },
+			Disconnect = new SshDisconnect { Reason = reason, Description = Explain(reason), SentByPeer = false },
 		};
 	}
+
+	// What the peer is told: fixed text for each reason, and nothing of the exception.
+	private static string Explain(SshDisconnectReason reason) => reason switch
+	{
+		SshDisconnectReason.ProtocolError => "Protocol error.",
+		SshDisconnectReason.KeyExchangeFailed => "The key exchange failed.",
+		SshDisconnectReason.MacError => "A packet failed its integrity check.",
+		SshDisconnectReason.CompressionError => "Compression failed.",
+		SshDisconnectReason.ServiceNotAvailable => "The service is not available.",
+		SshDisconnectReason.ProtocolVersionNotSupported => "The protocol version is not supported.",
+		SshDisconnectReason.HostKeyNotVerifiable => "The host key was not accepted.",
+		_ => "The connection was ended.",
+	};
+
+	private static byte[] Farewell(SshDisconnectReason reason) => SshTransportMessages.Disconnect(reason, Explain(reason));
 
 	/// <summary>Ends the connection because of an exception, and tells the peer why where that is possible.</summary>
 	private ValueTask EndAsync(Exception cause)
@@ -41,7 +61,7 @@ public sealed partial class SshTransport
 
 		// Nothing of the exception goes to the peer but the reason code.
 		byte[]? payload = error.Disconnect is { SentByPeer: false, Reason: not SshDisconnectReason.ConnectionLost } disconnect
-			? SshTransportMessages.Disconnect(disconnect.Reason)
+			? Farewell(disconnect.Reason)
 			: null;
 
 		return EndAsync(error, payload, CancellationToken.None);
@@ -58,6 +78,11 @@ public sealed partial class SshTransport
 			await _closed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
 
 			return;
+		}
+
+		if (error.Disconnect is not { SentByPeer: true })
+		{
+			SshTransportLog.Ended(_options.Logger, error.Disconnect?.Reason ?? error.DisconnectReason ?? SshDisconnectReason.ByApplication);
 		}
 
 		try
@@ -87,11 +112,14 @@ public sealed partial class SshTransport
 			Volatile.Read(ref _guess)?.Context.AbandonGuess();
 			_received.Writer.TryComplete();
 			Volatile.Read(ref _exchange)?.TrySetResult(false);
+			StopRekeyTrace(error.DisconnectReason);
 			_closed.TrySetResult();
 		}
 	}
 
 	/// <summary>Sends the last packet, waiting only so long for a peer that does not read.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The connection is ending anyway, and a plugged-in cipher, MAC or compression may fail in any way.")]
+	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "There is nothing left to do with the failure.")]
 	private async ValueTask TrySendLastAsync(byte[] payload, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource timeout = new(CloseTimeout, _options.TimeProvider);
@@ -119,7 +147,7 @@ public sealed partial class SshTransport
 				_sending.Release();
 			}
 		}
-		catch (Exception exception) when (exception is IOException or OperationCanceledException or SshException or ObjectDisposedException)
+		catch (Exception)
 		{
 			// The peer may be gone; the connection ends without the message.
 		}

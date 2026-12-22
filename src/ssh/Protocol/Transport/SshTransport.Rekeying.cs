@@ -108,6 +108,12 @@ public sealed partial class SshTransport
 			}
 		}
 
+		if (!SessionId.IsEmpty)
+		{
+			SshTransportLog.RekeyStarted(_options.Logger);
+			StartRekeyTrace();
+		}
+
 		_held = true;
 		_rekeyWanted = false;
 		await WriteAsync(payload).ConfigureAwait(false);
@@ -124,6 +130,7 @@ public sealed partial class SshTransport
 	{
 		Interlocked.Exchange(ref _sinceExchange, 0);
 		_rekeyWanted = false;
+		StopRekeyTrace(failure: null);
 
 		lock (_state)
 		{

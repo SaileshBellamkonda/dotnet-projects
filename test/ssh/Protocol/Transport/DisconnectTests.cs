@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Transport;
 
 /// <summary>SSH_MSG_DISCONNECT, IGNORE and DEBUG (RFC 4253 section 11).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class DisconnectTests
 {
 	[Theory]

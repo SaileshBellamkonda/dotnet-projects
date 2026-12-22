@@ -25,6 +25,9 @@ internal sealed class RecordingMac(string name) : ISshMacAlgorithm
 	/// <summary>Gets what a check throws.</summary>
 	public Exception? Failure { get; init; }
 
+	/// <summary>Gets what making a tag throws.</summary>
+	public Exception? ComputeFailure { get; init; }
+
 	public string Name => name;
 
 	public int KeyLength => 20;
@@ -44,6 +47,11 @@ internal sealed class RecordingMac(string name) : ISshMacAlgorithm
 	{
 		public void Compute(uint sequenceNumber, ReadOnlySpan<byte> packet, Span<byte> tag)
 		{
+			if (mac.ComputeFailure is not null)
+			{
+				throw mac.ComputeFailure;
+			}
+
 			mac.Computed.Enqueue((sequenceNumber, Convert.ToHexString(packet)));
 			SequenceMac.Tag(sequenceNumber, packet).CopyTo(tag);
 		}

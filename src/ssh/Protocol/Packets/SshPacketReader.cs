@@ -132,6 +132,30 @@ public sealed class SshPacketReader
 		_mac = null;
 	}
 
+	private uint DecryptLength(ReadOnlySpan<byte> prefix)
+	{
+		try
+		{
+			return _decryptor!.ReadPacketLength(SequenceNumber, prefix);
+		}
+		catch (Exception exception) when (exception is not SshException)
+		{
+			throw new SshException("A packet length could not be read.", exception) { DisconnectReason = SshDisconnectReason.MacError };
+		}
+	}
+
+	private bool Authenticate(Span<byte> body, ReadOnlySpan<byte> tag)
+	{
+		if (_mac is null)
+		{
+			return _decryptor!.TryDecrypt(SequenceNumber, body, tag);
+		}
+
+		return _macAlgorithm!.EncryptThenMac
+			? _mac.Verify(SequenceNumber, body, tag) && _decryptor!.TryDecrypt(SequenceNumber, body[sizeof(uint)..], [])
+			: _decryptor!.TryDecrypt(SequenceNumber, body, []) && _mac.Verify(SequenceNumber, body, tag);
+	}
+
 	private static SshException Refused(SshDisconnectReason reason) => new("A packet could not be accepted.") { DisconnectReason = reason };
 
 	private static SshDisconnectedException Lost(Exception? cause) =>
@@ -148,7 +172,7 @@ public sealed class SshPacketReader
 		buffer.Slice(0, prefixLength).CopyTo(prefix);
 		_input.AdvanceTo(buffer.Start);
 
-		uint length = inClear ? BinaryPrimitives.ReadUInt32BigEndian(prefix) : _decryptor!.ReadPacketLength(SequenceNumber, prefix);
+		uint length = inClear ? BinaryPrimitives.ReadUInt32BigEndian(prefix) : DecryptLength(prefix);
 		long size = sizeof(uint) + (long)length;
 		int unaligned = encryptThenMac || !(_cipher?.AlignsLengthField ?? true) ? sizeof(uint) : 0;
 
@@ -191,17 +215,14 @@ public sealed class SshPacketReader
 
 		if (_decryptor is not null)
 		{
-			if (_mac is null)
+			try
 			{
-				authentic = _decryptor.TryDecrypt(SequenceNumber, body, tag);
+				authentic = Authenticate(body, tag);
 			}
-			else if (_macAlgorithm!.EncryptThenMac)
+			catch (Exception exception) when (exception is not SshException)
 			{
-				authentic = _mac.Verify(SequenceNumber, body, tag) && _decryptor.TryDecrypt(SequenceNumber, body[sizeof(uint)..], []);
-			}
-			else
-			{
-				authentic = _decryptor.TryDecrypt(SequenceNumber, body, []) && _mac.Verify(SequenceNumber, body, tag);
+				// A cipher or a MAC is a plug-in: whatever it throws, the packet has not been shown to be authentic.
+				throw new SshException("A packet could not be checked.", exception) { DisconnectReason = SshDisconnectReason.MacError };
 			}
 		}
 
