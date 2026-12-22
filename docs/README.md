@@ -175,6 +175,7 @@ The numbered cases the SSH tests are written from.
 | [Connecting](dev/ssh/test-cases/connect-00001.md) | Connect, refusal of host keys, cancellation, time limits |
 | [Client](dev/ssh/test-cases/client-00001.md) | Pool, keepalive, reconnect |
 | [Server](dev/ssh/test-cases/server-00001.md) | Listening, authentication, authorization, handlers |
+| [Forwarding from a client](dev/ssh/test-cases/forwarding-client-00001.md) | What a client reports when a forwarding is refused |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
 | [TCP forwarding](dev/ssh/test-cases/forwarding-tcp-00001.md) | Local and remote forwarding, jump hosts |

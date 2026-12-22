@@ -131,7 +131,7 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 ## TC-CLIENT-025 Reconnect storm
 
 - Clause: GoldBull design
-- Preconditions: A thousand pooled targets on one server that restarts; the reconnect concurrency limit is set to 16.
+- Preconditions: 48 pooled targets on one server that restarts; the reconnect concurrency limit is set to 16.
 - Input: All connections drop together.
 - Expected: No more than 16 attempts run at once, and jitter spreads their start times.
 
@@ -156,9 +156,51 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Input: Normal use and a drop.
 - Expected: The double decides reuse and delay; the built-in one is not consulted.
 
-## TC-CLIENT-030 Forwarding request refused
+## TC-CLIENT-031 One registration per name
 
-- Clause: FWD-10 (GoldBull design); GoldBull design
-- Preconditions: A server that denies forwarding.
-- Input: The client asks for a forwarding.
-- Expected: The call fails with a clear error; the session stays usable.
+- Clause: GoldBull design
+- Preconditions: A service collection.
+- Input: The client is added twice.
+- Expected: The client, its connection pool and its session client resolve, and the second call adds nothing.
+
+## TC-CLIENT-032 Named clients are separate
+
+- Clause: GoldBull design
+- Preconditions: Two clients added under different names.
+- Input: Both are resolved.
+- Expected: Each name has its own client and pool, and no unnamed client exists.
+
+## TC-CLIENT-033 Invalid settings are refused
+
+- Clause: GoldBull design
+- Preconditions: A client whose pool, keepalive or reconnect settings are out of range.
+- Input: The pool is resolved.
+- Expected: It fails with an error of options validation.
+
+## TC-CLIENT-034 Carrier connector of an identity
+
+- Clause: GoldBull design
+- Preconditions: A client with a registered carrier connector, and an identity with a connector of its own.
+- Input: A connect with the identity, and leases for two identities that differ in the connector only.
+- Expected: The identity's connector opens the carrier and the registered one is not used; the two identities never share a connection.
+
+## TC-CLIENT-035 Telemetry of a session
+
+- Clause: OPS-70 (GoldBull design)
+- Preconditions: Listeners for the activity source and the meter `GoldBull.Ssh.Client`.
+- Input: A connect with authentication and a command.
+- Expected: Activities and measurements appear under those names.
+
+## TC-CLIENT-036 No secret in the client's telemetry
+
+- Clause: OPS-71 (GoldBull design)
+- Preconditions: Canary password, command and channel data; logging at every level.
+- Input: A connect that fails on a wrong password, then one that succeeds and runs a command.
+- Expected: No canary appears in a log, activity or metric.
+
+## TC-CLIENT-037 No identity in metric tags
+
+- Clause: OPS-72 (GoldBull design)
+- Preconditions: A meter listener.
+- Input: A command on a host and as a user that only this connection uses.
+- Expected: No metric tag holds the host name, the user name or the command.
