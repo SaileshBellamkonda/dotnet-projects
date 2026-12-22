@@ -107,11 +107,14 @@ public sealed class ReplyNotificationTests
 			Assert.True(await told.WaitAsync(TimeSpan.FromSeconds(10), peer.Token));
 
 			// The first failure takes a while to reach the log, much longer than a request takes here.
-			while (throws && log.Text.Split("InvalidOperationException: after-the-reply").Length <= i + 1)
+			while (throws && log.Text.Split("System.InvalidOperationException").Length <= i + 1)
 			{
 				await Task.Delay(1, peer.Token);
 			}
 		}
+
+		// The failure is named by its type: its message is whatever the handler put there.
+		Assert.DoesNotContain("after-the-reply", log.Text, StringComparison.Ordinal);
 	}
 
 	[Fact]

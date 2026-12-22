@@ -32,5 +32,5 @@ public sealed partial class SshConnection
 	/// <summary>Records that something of the peer was refused at a limit.</summary>
 	internal void Refused(string limit) => SshConnectionLog.LimitRefused(_transport.Logger, limit);
 
-	internal void ReplyHandlerFailed(Exception exception) => SshConnectionLog.ReplyHandlerFailed(_transport.Logger, exception);
+	internal void ReplyHandlerFailed(Exception exception) => SshConnectionLog.ReplyHandlerFailed(_transport.Logger, exception.GetType().FullName ?? exception.GetType().Name);
 }

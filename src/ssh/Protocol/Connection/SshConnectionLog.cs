@@ -21,6 +21,6 @@ internal static partial class SshConnectionLog
 	[LocalizedLoggerMessage(18101, LogLevel.Debug, "Something the peer asked for was refused at the limit {Limit}.")]
 	public static partial void LimitRefused(ILogger? logger, string limit);
 
-	[LocalizedLoggerMessage(18102, LogLevel.Warning, "A request handler failed after its request was answered.")]
-	public static partial void ReplyHandlerFailed(ILogger? logger, Exception exception);
+	[LocalizedLoggerMessage(18102, LogLevel.Warning, "A request handler failed after its request was answered. Error type: {ErrorType}.")]
+	public static partial void ReplyHandlerFailed(ILogger? logger, string errorType);
 }
