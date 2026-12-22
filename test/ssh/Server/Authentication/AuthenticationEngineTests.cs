@@ -564,9 +564,12 @@ public sealed class AuthenticationEngineTests : IDisposable
 			Method? method = null;
 			method = new Method("word", async (_, cancellationToken) =>
 			{
-				using CancellationTokenRegistration registration = watchesItsToken
-					? cancellationToken.Register(() => method!._cancelled.TrySetResult())
-					: default;
+				if (watchesItsToken)
+				{
+					// Never disposed: the delay is cancelled first and, resuming here, would take this callback away before it ran.
+					cancellationToken.Register(() => method!._cancelled.TrySetResult());
+				}
+
 				method!._started.TrySetResult();
 				await Task.Delay(Timeout.InfiniteTimeSpan, watchesItsToken ? cancellationToken : CancellationToken.None);
 
