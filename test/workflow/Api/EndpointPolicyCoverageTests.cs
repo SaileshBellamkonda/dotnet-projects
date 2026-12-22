@@ -28,7 +28,7 @@ namespace GoldBull.Workflow.Api;
 [Collection(nameof(WorkflowApiCollection))]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
-public sealed class EndpointPolicyCoverageTests
+public sealed partial class EndpointPolicyCoverageTests
 {
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

@@ -177,8 +177,9 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <param name="scopes">The scopes of the token.</param>
 	/// <param name="useStoreKey">Whether to present <see cref="STORE_KEY"/> instead of a bearer token.</param>
 	/// <param name="alsoBearer">Whether to present the bearer token as well as the key.</param>
+	/// <param name="body">The JSON body, or <see langword="null"/> for a default one on a method that carries a body and none on the others.</param>
 	/// <returns>The response, read as far as its headers; the caller disposes it.</returns>
-	public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, IReadOnlyList<string> scopes, bool useStoreKey = false, bool alsoBearer = false)
+	public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, IReadOnlyList<string> scopes, bool useStoreKey = false, bool alsoBearer = false, string? body = null)
 	{
 		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, scopes);
 		HttpClient client = _host.CreateClient();
@@ -194,9 +195,9 @@ internal sealed class WorkflowNameTestHost : IDisposable
 			request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 		}
 
-		if (method != HttpMethod.Get && method != HttpMethod.Delete)
+		if (body is not null || (method != HttpMethod.Get && method != HttpMethod.Delete))
 		{
-			request.Content = new StringContent("{\"name\":\"k\",\"scopes\":\"workflow.store\"}", System.Text.Encoding.UTF8, "application/json");
+			request.Content = new StringContent(body ?? "{\"name\":\"k\",\"scopes\":\"workflow.store\"}", System.Text.Encoding.UTF8, "application/json");
 		}
 
 		return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken).ConfigureAwait(false);
