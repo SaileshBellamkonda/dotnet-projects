@@ -38,4 +38,8 @@ public sealed class SshServerConnectionInfo
 	/// <summary>Gets the types of the open channels.</summary>
 	/// <value>One entry for each channel.</value>
 	public IReadOnlyList<string> Channels { get; init; } = [];
+
+	/// <summary>Gets whether the connection is gone and its sessions are held for a resume.</summary>
+	/// <value>Disconnecting a held entry ends its programs.</value>
+	public bool Held { get; init; }
 }
