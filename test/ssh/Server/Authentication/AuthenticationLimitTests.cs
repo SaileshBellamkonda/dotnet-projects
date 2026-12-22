@@ -71,7 +71,10 @@ public sealed class AuthenticationLimitTests : IDisposable
 			store.With(USER, keys);
 		}
 
-		await using ServerHost host = await AuthServer.StartAsync(Token, builder => builder.WithKeys(store));
+		// A refused query is a failed attempt too; that limit is raised there, so that the query limit is what counts.
+		await using ServerHost host = await AuthServer.StartAsync(Token, builder => builder
+			.WithKeys(store)
+			.WithLimits(limits => limits.MaximumAuthenticationAttempts = authorized ? 20 : 40));
 		await using ClientPeer peer = await ClientPeer.HandshakeAsync(host.Listener.Connect(), Token);
 
 		int answered = await Replies.UntilDisconnectedAsync(

@@ -39,6 +39,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 	private const string CONNECTION_SERVICE = "ssh-connection";
 	private const string NONE = "none";
 
+	// Answers other than to a public key query, such as asking for another password.
+	private const int MAXIMUM_OTHER_ANSWERS = 10;
+
 	/// <summary>Accepts the service request of the client and authenticates it.</summary>
 	/// <param name="transport">The server side of a connection that nothing has been read from yet.</param>
 	/// <param name="remoteEndPoint">The address of the client, or <see langword="null"/> when the carrier has none.</param>
@@ -154,30 +157,41 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 			await run.Transport.SendAsync(SshAuthenticationMessages.Banner(banner), cancellationToken).ConfigureAwait(false);
 		}
 
-		while (true)
+		try
 		{
-			SshMessage message = run.Next ?? await run.Transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
-			run.Next = null;
-
-			// Numbers from 60 belong to a running method, and from 80 to the time after authentication.
-			if (message.Number != SshMessageNumbers.USERAUTH_REQUEST)
+			while (true)
 			{
-				throw Violation($"Message {message.Number} came before authentication.");
-			}
+				SshMessage message = run.Next ?? await run.Transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+				run.Next = null;
 
-			try
-			{
-				SshAuthenticatedUser? user = await HandleAsync(run, SshAuthenticationMessages.ParseRequest(message), cancellationToken)
-					.ConfigureAwait(false);
-
-				if (user is not null)
+				// Numbers from 60 belong to a running method, and from 80 to the time after authentication.
+				if (message.Number != SshMessageNumbers.USERAUTH_REQUEST)
 				{
-					return user;
+					throw Violation($"Message {message.Number} came before authentication.");
+				}
+
+				try
+				{
+					SshAuthenticatedUser? user = await HandleAsync(run, SshAuthenticationMessages.ParseRequest(message), cancellationToken)
+						.ConfigureAwait(false);
+
+					if (user is not null)
+					{
+						return user;
+					}
+				}
+				finally
+				{
+					Zero(message.Body);
 				}
 			}
-			finally
+		}
+		finally
+		{
+			// A request that abandoned another one can be left unhandled when the connection ends.
+			if (run.Next is SshMessage left)
 			{
-				Zero(message.Body);
+				Zero(left.Body);
 			}
 		}
 	}
@@ -199,13 +213,16 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, request.UserName, cancellationToken)
 			.ConfigureAwait(false);
 
-		// A plain request for the list of methods is no attempt.
-		if (request.MethodName != NONE || requirement.AllowsNone)
+		// After a partial success "none" would skip the rest of a sequence.
+		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0;
+
+		// The guard is asked about "none" only where it can log the user in. A refused one still counts as a failed request.
+		if (request.MethodName != NONE || admitsNone)
 		{
 			await GuardAsync(run, request, cancellationToken).ConfigureAwait(false);
 		}
 
-		if (request.MethodName == NONE && requirement.AllowsNone)
+		if (admitsNone)
 		{
 			return await CompleteAsync(run, request, requirement, request.UserName, cancellationToken).ConfigureAwait(false);
 		}
@@ -228,6 +245,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		{
 			// The client went on to another request: this one gets no answer. It counts all the same, so that a method
 			// that tells something between its messages cannot be asked without end.
+			await RecordAsync(run, request, SshServerAuthenticationDecision.Rejected, cancellationToken).ConfigureAwait(false);
 			Count(run);
 
 			return null;
@@ -238,10 +256,14 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 			case SshServerAuthenticationDecision.Answered:
 				await RecordAsync(run, request, SshServerAuthenticationDecision.Answered, cancellationToken).ConfigureAwait(false);
 
-				// An answered request costs no attempt, so these have a limit of their own.
-				if (++run.Answered >= settings.Limits.MaximumPublicKeyQueries)
+				// An answered request costs no attempt, so these have limits of their own.
+				if (IsQuery(request))
 				{
-					throw new SshDisconnectedException("The client asked too often.") { DisconnectReason = SshDisconnectReason.NoMoreAuthMethodsAvailable };
+					CountQuery(run);
+				}
+				else if (++run.Answered >= MAXIMUM_OTHER_ANSWERS)
+				{
+					throw AskedTooOften();
 				}
 
 				return null;
@@ -320,6 +342,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		finally
 		{
 			context.Close();
+
+			// Kept whatever ends the method, so that the request is handled or erased.
+			run.Next = context.Abandoning;
 		}
 
 		// What the context saw stands, whatever the method made of the exception it got for it.
@@ -327,8 +352,6 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		{
 			throw violation;
 		}
-
-		run.Next = context.Abandoning;
 
 		return context.Abandoning is null ? result : null;
 	}
@@ -436,6 +459,26 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
 
 		Count(run);
+
+		// A refused query is a query all the same.
+		if (IsQuery(request))
+		{
+			CountQuery(run);
+		}
+	}
+
+	private static bool IsQuery(SshAuthenticationRequest request) =>
+		request.MethodName == "publickey" && !request.MethodFields.IsEmpty && request.MethodFields.Span[0] == 0;
+
+	private static SshDisconnectedException AskedTooOften() =>
+		new("The client asked too often.") { DisconnectReason = SshDisconnectReason.NoMoreAuthMethodsAvailable };
+
+	private void CountQuery(Run run)
+	{
+		if (++run.Queries >= settings.Limits.MaximumPublicKeyQueries)
+		{
+			throw AskedTooOften();
+		}
 	}
 
 	private void Count(Run run)
@@ -523,6 +566,8 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 
 		public int Failures { get; set; }
 
+		public int Queries { get; set; }
+
 		public int Answered { get; set; }
 
 		/// <summary>Drops what was passed when the user or the service is another one than before.</summary>
@@ -549,7 +594,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 			RemoteEndPoint = remoteEndPoint,
 			UserName = request.UserName,
 			Method = request.MethodName,
-			IsQuery = request.MethodName == "publickey" && !request.MethodFields.IsEmpty && request.MethodFields.Span[0] == 0,
+			IsQuery = IsQuery(request),
 		};
 	}
 }

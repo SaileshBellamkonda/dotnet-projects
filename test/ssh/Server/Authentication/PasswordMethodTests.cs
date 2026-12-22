@@ -165,6 +165,30 @@ public sealed class PasswordMethodTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUTHPW-013")]
+	public async Task PasswordChangeRequest_IsNoPublicKeyQuery()
+	{
+		_store.Expired[USER] = true;
+		await using AuthenticationSession session = await StartAsync(limits: new SshLimits { MaximumPublicKeyQueries = 1 });
+		Assert.Equal(Replies.PASSWORD_CHANGE_REQUEST, (await session.Client.PasswordAsync(USER, PASSWORD, Token)).Number);
+
+		Replies.Success(await ChangeAsync(session, PASSWORD, NEXT));
+	}
+
+	// Asking for another password costs no attempt, so it has a limit of its own.
+	[Fact]
+	[Trait("Case", "TC-AUTHPW-017")]
+	public async Task PasswordChangeRequests_PastTheirLimit_Disconnect()
+	{
+		await using AuthenticationSession session = await StartAsync();
+
+		int answered = await Replies.UntilDisconnectedAsync(
+			11, _ => ChangeAsync(session, PASSWORD, string.Empty), Replies.PASSWORD_CHANGE_REQUEST);
+
+		Assert.Equal(10, answered);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUTHPW-014")]
 	public async Task PasswordChange_NotAskedFor_Succeeds()
 	{

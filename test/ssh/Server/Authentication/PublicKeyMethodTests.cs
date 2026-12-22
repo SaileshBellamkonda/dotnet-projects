@@ -162,7 +162,8 @@ public sealed class PublicKeyMethodTests : IDisposable
 	{
 		using TestKey other = TestKey.Ecdsa();
 		TestKey asked = authorized ? _key : other;
-		await using AuthenticationSession session = await StartAsync(new SshLimits { MaximumPublicKeyQueries = 3, MaximumAuthenticationAttempts = 3 });
+		// The attempt limit is higher, so that the query limit is what ends the connection, for refused queries too.
+		await using AuthenticationSession session = await StartAsync(new SshLimits { MaximumPublicKeyQueries = 3, MaximumAuthenticationAttempts = 10 });
 
 		int answered = await Replies.UntilDisconnectedAsync(
 			4,

@@ -307,6 +307,36 @@ public sealed class AuthenticationEngineTests : IDisposable
 		Assert.Equal(2, answered);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-AUTHPK-033")]
+	public async Task AbandonedRequest_IsToldToTheGuardAsRejected()
+	{
+		Guard guard = new(allowed: int.MaxValue);
+		await using AuthenticationSession session = await StartAsync(new() { Methods = [Method.Question(), Method.Word("other")], Guard = guard });
+		Assert.Equal(60, (await session.Client.AuthenticateAsync(USER, "word", [], Token)).Number);
+
+		Replies.Success(await session.Client.AuthenticateAsync(USER, "other", Text("yes"), Token));
+
+		await session.Login;
+		Assert.Equal([SshServerAuthenticationDecision.Rejected, SshServerAuthenticationDecision.Accepted], guard.Outcomes);
+	}
+
+	// Once a method has passed, "none" is no way to skip the rest of the sequence.
+	[Fact]
+	[Trait("Case", "TC-AUTHPK-024")]
+	public async Task NoneAfterAPartialSuccess_IsRefused()
+	{
+		Requirements policy = new(static _ => new SshAuthenticationRequirement { AllowsNone = true, Sequences = [["word", "other"]] });
+		await using AuthenticationSession session = await StartAsync(new() { Methods = [Method.Word(), Method.Word("other")], Policy = policy });
+		Replies.Failure(await SendWordAsync(session, "yes"), partialSuccess: true);
+
+		SshAuthenticationFailure failure = Replies.Failure(await session.Client.AuthenticateAsync(USER, "none", [], Token));
+
+		Assert.Equal(["other"], failure.Methods);
+		Replies.Success(await session.Client.AuthenticateAsync(USER, "other", Text("yes"), Token));
+		Assert.Equal(["word", "other"], (await session.Login).Methods);
+	}
+
 	// A number the method did not declare for the client, or one more than it declared.
 	[Theory]
 	[InlineData(62)]

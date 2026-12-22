@@ -23,7 +23,7 @@ public enum SshServerAuthenticationDecision
 
 	/// <summary>
 	/// The method answered with a message of its own that ends the request, such as the answer to a public key query.
-	/// It is not a failed attempt.
+	/// It is not a failed attempt, and a connection gets only a limited number of these.
 	/// </summary>
 	Answered = 2,
 }

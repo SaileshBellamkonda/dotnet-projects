@@ -15,7 +15,8 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// right-to-left characters and of prohibited characters are those of the profile. Its table of left-to-right characters
 /// is stood for by the Unicode categories of letters, letter numbers and spacing marks, and its unassigned code points,
 /// which count only for a string that is stored, by those the running .NET does not know. Normalization needs
-/// globalization data: in the invariant globalization mode of .NET it changes nothing.
+/// globalization data: in the invariant globalization mode of .NET that step returns its input, so two ways of
+/// writing one text can compare as different there, while the other steps still apply.
 /// </para>
 /// <para>
 /// Specification: RFC 4013 section 2; RFC 3454 sections 3 to 7 and appendices B to D.
