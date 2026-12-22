@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Sessions;
 
 /// <summary>Shells, their terminal and what can be sent to them (RFC 4254 sections 6 and 8, RFC 4335).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ShellTests : IDisposable
 {
 	private const byte CONTROL_CHARACTER_INTERRUPT = 1;

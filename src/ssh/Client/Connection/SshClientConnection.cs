@@ -1,0 +1,48 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Client.Sessions;
+
+namespace GoldBull.Ssh.Client.Connection;
+
+/// <summary>A connection of a client, whose channels carry how their program ended.</summary>
+/// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
+internal sealed class SshClientConnection(ISshConnection inner, SshExitReports exits) : ISshConnection
+{
+	public bool IsServer => inner.IsServer;
+
+	public string? UserName => inner.UserName;
+
+	public ReadOnlyMemory<byte> SessionId => inner.SessionId;
+
+	public SshNegotiatedAlgorithms Algorithms => inner.Algorithms;
+
+	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions => inner.PeerExtensions;
+
+	public Task Closed => inner.Closed;
+
+	public async ValueTask<ISshChannel> OpenChannelAsync(
+		string channelType,
+		SshChannelOptions? options = null,
+		CancellationToken cancellationToken = default)
+	{
+		ISshChannel channel = await inner.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
+
+		return new SshClientChannel(this, channel, exits.Of(channel));
+	}
+
+	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
+		inner.SendGlobalRequestAsync(request, cancellationToken);
+
+	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) => inner.RequestKeyExchangeAsync(cancellationToken);
+
+	public ValueTask DisconnectAsync(
+		SshDisconnectReason reason = SshDisconnectReason.ByApplication,
+		string? description = null,
+		CancellationToken cancellationToken = default) =>
+		inner.DisconnectAsync(reason, description, cancellationToken);
+
+	public ValueTask DisposeAsync() => inner.DisposeAsync();
+}

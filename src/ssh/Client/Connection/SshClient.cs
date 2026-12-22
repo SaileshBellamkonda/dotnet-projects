@@ -6,6 +6,7 @@
 using System.Net;
 
 using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Sessions;
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
 
@@ -80,7 +81,16 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		{
 			await AuthenticateAsync(authentication, transport, limits, clock, cancellationToken).ConfigureAwait(false);
 
-			return SshConnection.Start(transport, new SshConnectionOptions { UserName = identity.UserName, Limits = limits, TimeProvider = clock });
+			SshExitReports exits = new();
+			SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions
+			{
+				UserName = identity.UserName,
+				Limits = limits,
+				TimeProvider = clock,
+				ChannelRequestHandlers = exits.Handlers,
+			});
+
+			return new SshClientConnection(connection, exits);
 		}
 		catch
 		{

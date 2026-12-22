@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Sessions;
 
 /// <summary>A subsystem of a server as a stream of the client (RFC 4254 section 6.5).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SubsystemStreamTests : IDisposable
 {
 	private const string NAME = "echo@goldbull.test";

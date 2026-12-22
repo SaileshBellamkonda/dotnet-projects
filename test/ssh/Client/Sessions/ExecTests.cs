@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Client.Sessions;
 
 /// <summary>Commands: their output and how they end (RFC 4254 sections 5.2, 6.5 and 6.10).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ExecTests : IDisposable
 {
 	private const string COMMAND = "uptime";
@@ -207,6 +206,38 @@ public sealed class ExecTests : IDisposable
 		await fixture.ServerConnection.DisconnectAsync(cancellationToken: Token);
 
 		await Assert.ThrowsAsync<SshDisconnectedException>(() => program.Completion.WaitAsync(Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SESSCLIENT-022")]
+	public async Task DisposedProgram_HasAnUnknownEnd()
+	{
+		await using SessionFixture fixture = await SessionFixture.StartAsync(Token);
+		(ISshChannel channel, ISshChannel server) = await fixture.OpenSessionAsync(Token);
+		ISshRemoteProgram program = await _sessions.StartCommandAsync(channel, COMMAND, cancellationToken: Token);
+
+		await program.DisposeAsync();
+		await server.DisposeAsync();
+
+		SshSessionExit exit = await program.Completion.WaitAsync(Token);
+		Assert.Null(exit.ExitStatus);
+		Assert.Null(exit.SignalName);
+	}
+
+	// What the server reported holds, however the connection ends afterwards.
+	[Fact]
+	[Trait("Case", "TC-SESSCLIENT-020")]
+	public async Task ExitStatusBeforeTheConnectionIsLost_IsReported()
+	{
+		await using SessionFixture fixture = await SessionFixture.StartAsync(Token);
+		(ISshChannel channel, ISshChannel server) = await fixture.OpenSessionAsync(Token);
+		await using ISshRemoteProgram program = await _sessions.StartCommandAsync(channel, COMMAND, cancellationToken: Token);
+
+		await SessionFixture.ExitWithStatusAsync(server, 3, Token);
+		await fixture.ServerConnection.DisconnectAsync(cancellationToken: Token);
+
+		SshSessionExit exit = await program.Completion.WaitAsync(Token);
+		Assert.Equal(3U, exit.ExitStatus);
 	}
 
 	[Fact]
