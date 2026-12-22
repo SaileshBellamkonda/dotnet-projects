@@ -1,0 +1,386 @@
+[
+  {
+    "description": "length of a text",
+    "engine": "extensions",
+    "rule": {"length":"abc"},
+    "data": null,
+    "result": 3,
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length counts UTF-16 units",
+    "engine": "extensions",
+    "rule": {"length":{"var":"t"}},
+    "data": {"t":"a\ud83d\ude00"},
+    "result": 3,
+    "source": "repository decision: as var reads length."
+  },
+  {
+    "description": "length of an array",
+    "engine": "extensions",
+    "rule": {"length":{"var":"a"}},
+    "data": {"a":[1,[2,3]]},
+    "result": 2,
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length of a written array",
+    "engine": "extensions",
+    "rule": {"length":[[1,2,3]]},
+    "data": null,
+    "result": 3,
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length of an object counts its keys",
+    "engine": "extensions",
+    "rule": {"length":{"var":"o"}},
+    "data": {"o":{"x":1,"y":2}},
+    "result": 2,
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length of an empty text",
+    "engine": "extensions",
+    "rule": {"length":""},
+    "data": null,
+    "result": 0,
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length refuses null",
+    "engine": "extensions",
+    "rule": {"length":null},
+    "data": null,
+    "error": "evaluate",
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length refuses a number",
+    "engine": "extensions",
+    "rule": {"length":5},
+    "data": null,
+    "error": "evaluate",
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length refuses a boolean",
+    "engine": "extensions",
+    "rule": {"length":true},
+    "data": null,
+    "error": "evaluate",
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "length takes one argument only",
+    "engine": "extensions",
+    "rule": {"length":[1,2,3]},
+    "data": null,
+    "error": "parse",
+    "source": "json-logic-engine documentation: length of a text, an array or an object."
+  },
+  {
+    "description": "sort orders numbers",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"}]},
+    "data": {"a":[3,1,10,2]},
+    "result": [1,2,3,10],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort takes a written array",
+    "engine": "extensions",
+    "rule": {"sort":[[2,1]]},
+    "data": null,
+    "result": [1,2],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort orders texts by code unit",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"}]},
+    "data": {"a":["b","a","B","10","9"]},
+    "result": ["10","9","B","a","b"],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort orders mixed kinds",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"}]},
+    "data": {"a":[{"k":1},[1],"a",2,true,false,null]},
+    "result": [null,false,true,2,"a",[1],{"k":1}],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort keeps the order of arrays",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"}]},
+    "data": {"a":[[2],[1],[]]},
+    "result": [[2],[1],[]],
+    "source": "repository decision: arrays and objects compare equal."
+  },
+  {
+    "description": "sort descends on false",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"},false]},
+    "data": {"a":[1,3,2]},
+    "result": [3,2,1],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort ascends on true",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"},true]},
+    "data": {"a":[1,3,2]},
+    "result": [1,2,3],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort ascends on a direction that is not false",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"},0]},
+    "data": {"a":[1,3,2]},
+    "result": [1,2,3],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort reads the key from the item",
+    "engine": "extensions",
+    "rule": {"map":[{"sort":[{"var":"p"},true,{"val":"age"}]},{"var":"n"}]},
+    "data": {"p":[{"n":"a","age":30},{"n":"b","age":20},{"n":"c","age":30},{"n":"d","age":20}]},
+    "result": ["b","d","a","c"],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort keeps equal keys in order when it descends",
+    "engine": "extensions",
+    "rule": {"map":[{"sort":[{"var":"p"},false,{"val":"age"}]},{"var":"n"}]},
+    "data": {"p":[{"n":"a","age":30},{"n":"b","age":20},{"n":"c","age":30},{"n":"d","age":20}]},
+    "result": ["a","c","b","d"],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort of an empty array",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"}]},
+    "data": {"a":[]},
+    "result": [],
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort refuses a text",
+    "engine": "extensions",
+    "rule": {"sort":["abc"]},
+    "data": null,
+    "error": "evaluate",
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort refuses an object",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"o"}]},
+    "data": {"o":{"x":1}},
+    "error": "evaluate",
+    "source": "datalogic-rs operator documentation: sort takes an array, a direction and a key rule."
+  },
+  {
+    "description": "sort refuses null",
+    "engine": "extensions",
+    "rule": {"sort":[null]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision"
+  },
+  {
+    "description": "sort refuses a number outside the range",
+    "engine": "extensions",
+    "rule": {"sort":[{"var":"a"}]},
+    "data": {"a":[1,1e300]},
+    "error": "evaluate",
+    "source": "repository decision"
+  },
+  {
+    "description": "sort takes at most three arguments",
+    "engine": "extensions",
+    "rule": {"sort":[[1],true,1,2]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "slice from a start",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [2,3,4],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice between a start and an end",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},1,3]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [1,2],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice counts a negative start from the end",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},-2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [3,4],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice counts a negative end from the end",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},1,-2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [1,2],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice clamps an end past the length",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},3,99]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [3,4],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice clamps a start before the first item",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},-99,2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [0,1],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice takes every second item",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},0,5,2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [0,2,4],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice reverses with a negative step",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},null,null,-1]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [4,3,2,1,0],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice walks backward between bounds",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},3,0,-2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [3,1],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice with a start past the end is empty",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},4,2]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice with a start past the length is empty",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},9]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice with a huge step takes one item",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},1,null,79228162514264337593543950335]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [1],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice with a huge negative step takes one item",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},null,null,-79228162514264337593543950335]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [4],
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice truncates a fraction",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},1.9,"3"]},
+    "data": {"a":[0,1,2,3,4]},
+    "result": [1,2],
+    "source": "repository decision: bounds convert as for substr."
+  },
+  {
+    "description": "slice of a text",
+    "engine": "extensions",
+    "rule": {"slice":["hello",1,3]},
+    "data": null,
+    "result": "el",
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice reverses a text",
+    "engine": "extensions",
+    "rule": {"slice":["abc",null,null,-1]},
+    "data": null,
+    "result": "cba",
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice refuses a step of zero",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"a"},0,2,0]},
+    "data": {"a":[0,1,2,3,4]},
+    "error": "evaluate",
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice refuses a number",
+    "engine": "extensions",
+    "rule": {"slice":[5,0]},
+    "data": null,
+    "error": "evaluate",
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice refuses an object",
+    "engine": "extensions",
+    "rule": {"slice":[{"var":"o"},0]},
+    "data": {"o":{"x":1}},
+    "error": "evaluate",
+    "source": "datalogic-rs operator documentation: slice takes a collection, a start, an end and a step."
+  },
+  {
+    "description": "slice refuses null",
+    "engine": "extensions",
+    "rule": {"slice":[null,0]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision"
+  },
+  {
+    "description": "slice needs a start",
+    "engine": "extensions",
+    "rule": {"slice":[[1]]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "slice takes at most four arguments",
+    "engine": "extensions",
+    "rule": {"slice":[[1],0,1,1,1]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  }
+]

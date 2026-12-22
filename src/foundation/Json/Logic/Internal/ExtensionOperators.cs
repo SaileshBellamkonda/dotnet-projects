@@ -15,7 +15,7 @@ internal static class ExtensionOperators
 	public static FrozenDictionary<string, LogicOperator> Table { get; } = Create();
 
 	/// <summary>Gets the names kept for the extensions, which a custom operator cannot use while they are enabled.</summary>
-	/// <value>The names, including the ones whose operator the table does not hold yet.</value>
+	/// <value>The names of the operators of the table.</value>
 	public static FrozenSet<string> Names { get; } = FrozenSet.Create(
 		StringComparer.Ordinal,
 		"val", "exists", "try", "throw", "length", "sort", "slice", "abs", "round", "ceil", "floor");
@@ -31,6 +31,13 @@ internal static class ExtensionOperators
 		Add("exists", ExtensionDataOperators.Exists);
 		Add("try", ExtensionControlOperators.Try, min: 1);
 		Add("throw", ExtensionControlOperators.Throw, min: 1, max: 1);
+		Add("length", ExtensionArrayOperators.Length, min: 1, max: 1);
+		Add("sort", ExtensionArrayOperators.Sort, min: 1, max: 3);
+		Add("slice", ExtensionArrayOperators.Slice, min: 2, max: 4);
+		Add("abs", ExtensionMathOperators.Abs, min: 1, max: 1);
+		Add("round", ExtensionMathOperators.Round, min: 1, max: 2);
+		Add("ceil", ExtensionMathOperators.Ceil, min: 1, max: 1);
+		Add("floor", ExtensionMathOperators.Floor, min: 1, max: 1);
 
 		return operators.ToFrozenDictionary(StringComparer.Ordinal);
 	}
