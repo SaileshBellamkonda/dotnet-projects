@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>What our client sends for the <c>password</c> method (RFC 4252 section 8).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PasswordClientTests : IDisposable
 {
 	private const string PASSWORD = "pässwörd-€42";
@@ -104,6 +103,21 @@ public sealed class PasswordClientTests : IDisposable
 		Assert.DoesNotContain('\u001b', prompt);
 		Assert.DoesNotContain('\u0007', prompt);
 		Assert.Single(context.Requests);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-013")]
+	public async Task WithoutANewPassword_TheMethodIsGivenUp()
+	{
+		PasswordProviderDouble provider = new(PASSWORD);
+		AuthenticationContextDouble context = new(AuthenticationWire.ChangeRequest());
+
+		SshException? failure = await context.RunAsync(new SshPasswordAuthenticationMethod(provider), Token);
+
+		Assert.IsType<SshAuthenticationException>(failure);
+		Assert.Null(failure.DisconnectReason);
+		Assert.Single(context.Requests);
+		Assert.True(provider.AllOverwritten);
 	}
 
 	public void Dispose() => _timeout.Dispose();
