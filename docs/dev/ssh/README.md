@@ -27,8 +27,8 @@ nothing is implemented and no project is packable.
 | `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions`, `Ssh.Client.Abstractions` |
 | `Ssh.Agent` | the SSH agent protocol and agent forwarding | `Ssh.Protocol` |
 | `Ssh.Authentication.Gssapi` | GSS-API authentication and key exchange | `Ssh.Protocol`, `Ssh.Client.Abstractions`, `Ssh.Server.Abstractions` |
-| `Ssh.Certificates.X509` | X.509 certificate keys | `Ssh.Protocol` |
-| `Ssh.PublicKeys` | the publickey subsystem | `Ssh.Protocol` |
+| `Ssh.Certificates.X509` | X.509 certificate keys | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.PublicKeys` | the publickey subsystem | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.HostKeys.Dns` | host key checks against DNS SSHFP records | `Ssh.Protocol` |
 | `Ssh.Signers.CertificateStore` | signing with keys in a certificate store | `Ssh.Abstractions` |
 | `Ssh.Signers.Pkcs11` | signing with keys in a PKCS#11 module | `Ssh.Abstractions` |
