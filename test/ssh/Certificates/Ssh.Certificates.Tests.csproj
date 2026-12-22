@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- GBSSH005: certificates are experimental, and these are their tests. -->
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);GBSSH005</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
 	<!-- X509/ is a project of its own inside this folder. -->
 	<ItemGroup>
 		<Compile Remove="X509\**\*" />
@@ -11,5 +21,11 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\ssh\Certificates\Ssh.Certificates.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Client\Ssh.Client.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Agent\Ssh.Agent.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\X11\Ssh.Tunnels.X11.csproj" />
+		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
 </Project>

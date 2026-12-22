@@ -45,7 +45,25 @@ internal static partial class SshNameRules
 	/// The names that IANA does not list and that a literal of the product uses. Add an entry together with its first
 	/// literal.
 	/// </summary>
-	public static readonly ImmutableArray<SshNameAllowance> Allowances = [new("publickey@p6r.com", "RFC 7076"), new("resume@placeholder.invalid", "none (GoldBull design)")];
+	public static readonly ImmutableArray<SshNameAllowance> Allowances =
+	[
+		new("publickey@p6r.com", "RFC 7076"),
+		new("resume@placeholder.invalid", "none (GoldBull design)"),
+		new("ssh-rsa-cert", "draft-ietf-sshm-cert-03"),
+		new("rsa-sha2-256-cert", "draft-ietf-sshm-cert-03"),
+		new("rsa-sha2-512-cert", "draft-ietf-sshm-cert-03"),
+		new("ssh-dss-cert", "draft-ietf-sshm-cert-03"),
+		new("ecdsa-sha2-nistp256-cert", "draft-ietf-sshm-cert-03"),
+		new("ecdsa-sha2-nistp384-cert", "draft-ietf-sshm-cert-03"),
+		new("ecdsa-sha2-nistp521-cert", "draft-ietf-sshm-cert-03"),
+		new("ssh-rsa-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("rsa-sha2-256-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("rsa-sha2-512-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("ssh-dss-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("ecdsa-sha2-nistp256-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("ecdsa-sha2-nistp384-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("ecdsa-sha2-nistp521-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+	];
 
 	/// <summary>
 	/// Reads the names of the snapshot: the first column of each line that is neither a comment nor a section title.

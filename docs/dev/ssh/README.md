@@ -43,7 +43,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Broker` | sharing one connection between processes | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Resume` | keeping a session across a network loss | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Automation` | prompt-and-response automation | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
-| `Ssh.Certificates` | draft certificates, experimental | `Ssh.Protocol` |
+| `Ssh.Certificates` | draft certificates, experimental | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Signatures` | draft signature files, experimental | `Ssh.Protocol` |
 | `Ssh.Testing` | in-memory transport and fake peers for consumers | `Ssh.Client`, `Ssh.Server` |
 | `Ssh.HostKeys.Rotation` | draft host key rotation, experimental | `Ssh.Protocol` |
