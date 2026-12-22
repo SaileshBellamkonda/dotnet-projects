@@ -57,7 +57,8 @@ engine's case files pin it. On top of the specification it accepts the community
 
 - **Arithmetic**: `+`, `-`, `*`, `/`, `%` and the integer division `//` on numbers, with the usual precedence.
 - **The root reference** `$`: the whole document, also inside a projection or filter (`list[?id == $.k].g`).
-- **`let` expressions**: `let $x = k, $y = a.b in [$x, $y]`; a binding sees the bindings before it.
+- **`let` expressions**: `let $x = k, $y = a.b in [$x, $y]`; a binding does not see the other bindings of the same `let`, so
+  nest a second `let` to build on an earlier one.
 - **Strings** can be sliced like arrays, and `<`, `<=`, `>`, `>=` also order two strings, by code point.
 - **15 more functions**, listed below.
 
