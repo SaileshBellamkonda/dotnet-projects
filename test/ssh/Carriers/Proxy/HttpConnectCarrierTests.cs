@@ -255,6 +255,7 @@ public sealed class HttpConnectCarrierTests : IDisposable
 		string seen = Encoding.Latin1.GetString(target.CopySeen());
 		Assert.DoesNotContain(PASSWORD, seen, StringComparison.Ordinal);
 		Assert.DoesNotContain(Encoded, seen, StringComparison.Ordinal);
+		Assert.NotEmpty(logger.Text);
 		Assert.DoesNotContain(PASSWORD, logger.Text, StringComparison.Ordinal);
 		Assert.DoesNotContain(Encoded, logger.Text, StringComparison.Ordinal);
 	}

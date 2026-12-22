@@ -33,5 +33,9 @@ public sealed class SshTlsCarrierConnector : ISshCarrierConnector
 	public SshTlsCarrierConnector(SshTlsClientOptions? options = null, ISshCarrierConnector? inner = null) => throw new NotImplementedException();
 
 	/// <inheritdoc/>
+	/// <exception cref="SshCarrierException">
+	/// Thrown when TLS cannot be set up. For a certificate that is refused its inner exception is an
+	/// <c>AuthenticationException</c>.
+	/// </exception>
 	public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 }

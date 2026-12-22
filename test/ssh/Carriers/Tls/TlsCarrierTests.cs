@@ -5,6 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
@@ -87,10 +88,12 @@ public sealed class TlsCarrierTests : IDisposable
 		CountingVerifier verifier = new(SshHostKeyDecision.Unknown);
 		Task<SshConnection> session = server.AcceptAsync(accepted, Token);
 
-		SshException failed = await Assert.ThrowsAnyAsync<SshException>(
+		SshDisconnectedException failed = await Assert.ThrowsAsync<SshDisconnectedException>(
 			() => SshTransport.ConnectAsync(client, server.ClientOptions(verifier), Token).AsTask());
+		SshDisconnectedException told = await Assert.ThrowsAsync<SshDisconnectedException>(() => session);
 
-		Assert.False(failed is SshCarrierException);
+		Assert.Equal(SshDisconnectReason.HostKeyNotVerifiable, failed.Disconnect?.Reason);
+		Assert.Equal(SshDisconnectReason.HostKeyNotVerifiable, told.Disconnect?.Reason);
 		Assert.Equal(1, verifier.Calls);
 	}
 
@@ -130,9 +133,10 @@ public sealed class TlsCarrierTests : IDisposable
 		TappedCarrier wire = new(await network.AcceptAsync(Token));
 		Task<ISshCarrier> serve = layer.AcceptAsync(wire, Token).AsTask();
 
-		SshCarrierException failed = await Assert.ThrowsAnyAsync<SshCarrierException>(() => connect);
+		SshCarrierException failed = await Assert.ThrowsAsync<SshCarrierException>(() => connect);
 
 		Assert.Equal(SshTlsCarrierConnector.LAYER_NAME, failed.Layer);
+		Assert.IsType<AuthenticationException>(failed.InnerException);
 		Assert.DoesNotContain(IDENTIFICATION, Encoding.Latin1.GetString(wire.CopySeen()), StringComparison.Ordinal);
 	}
 
