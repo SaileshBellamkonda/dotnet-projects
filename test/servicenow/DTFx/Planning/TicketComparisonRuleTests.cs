@@ -175,6 +175,143 @@ public sealed partial class TicketComparisonRuleTests
 
 	#endregion
 
+	#region Extension operators
+
+	// Only an engine with the extensions knows these operators; the registrations of the ticket dedup steps do not enable them.
+	private static readonly JsonLogicEngine _extensionEngine = new(options: new() { EnableExtensions = true });
+
+	private static TicketComparisonRule CreateExtended(string json)
+	{
+		Assert.True(TicketComparisonRule.TryCreate(json, _extensionEngine, out TicketComparisonRule? rule, out string? error), error);
+		return rule;
+	}
+
+	/// <summary>
+	/// Verifies that <c>val</c> and <c>exists</c> with written segments read the same fields as the <c>var</c> rule with the dotted path, and that the other extension
+	/// operators leave the reads of the ticket as they are.
+	/// </summary>
+	/// <param name="json">The rule with extension operators.</param>
+	/// <param name="equivalent">The rule that reads the same data with <c>var</c>.</param>
+	[Theory]
+	[InlineData("""{"==":[{"val":["primary","short_description"]},{"val":["candidate","short_description"]}]}""", """{"==":[{"var":"primary.short_description"},{"var":"candidate.short_description"}]}""")]
+	[InlineData("""{"==":[{"val":["primary","tags",0]},"x"]}""", """{"==":[{"var":"primary.tags.0"},"x"]}""")]
+	[InlineData("""{"==":[{"val":["primary","derived","body"]},"x"]}""", """{"==":[{"var":"primary.derived.body"},"x"]}""")]
+	[InlineData("""{"==":[{"val":"primaryGroup"},{"val":["candidateGroup"]}]}""", """{"==":[{"var":"primaryGroup"},{"var":"candidateGroup"}]}""")]
+	[InlineData("""{"and":[{"exists":["primary","a"]},{"exists":["candidate","b"]}]}""", """{"and":[{"var":"primary.a"},{"var":"candidate.b"}]}""")]
+	[InlineData("""{"!!":[{"sort":[{"val":["primary","tags"]},false]}]}""", """{"!!":[{"var":"primary.tags"}]}""")]
+	[InlineData("""{"!!":[{"try":[{"val":["primary","a"]}]}]}""", """{"!!":[{"var":"primary.a"}]}""")]
+	[InlineData("""{"!!":[{"try":[{"val":["primary","a"]},false]}]}""", """{"!!":[{"var":"primary.a"}]}""")]
+	public void TryCreate_WithExtensionReads_FindsWhatVarFinds(string json, string equivalent)
+	{
+		// Act
+		TicketRuleAnalysis expected = Create(equivalent).Analysis;
+		TicketRuleAnalysis actual = CreateExtended(json).Analysis;
+
+		// Assert
+		Assert.Equal(expected.FieldPaths, actual.FieldPaths);
+		Assert.Equal(expected.DerivedNames, actual.DerivedNames);
+		Assert.Equal(expected.RequiresComparisonFields, actual.RequiresComparisonFields);
+	}
+
+	/// <summary>
+	/// Verifies that a path that a dotted path cannot say, and a read of other data than the ticket, set the flag that makes the caller name the fields.
+	/// </summary>
+	/// <param name="json">The rule.</param>
+	[Theory]
+	[InlineData("""{"!!":[{"val":[]}]}""")]
+	[InlineData("""{"!!":[{"val":"primary"}]}""")]
+	[InlineData("""{"!!":[{"val":"primary.a"}]}""")]
+	[InlineData("""{"!!":[{"val":["primary","a.b"]}]}""")]
+	[InlineData("""{"!!":[{"val":["primary",""]}]}""")]
+	[InlineData("""{"!!":[{"val":[null]}]}""")]
+	[InlineData("""{"!!":[{"val":["primary",true]}]}""")]
+	[InlineData("""{"!!":[{"val":["primary",1e3]}]}""")]
+	[InlineData("""{"!!":[{"val":["primary","tags",-0]}]}""")]
+	[InlineData("""{"!!":[{"exists":["primary",1E2]}]}""")]
+	[InlineData("""{"!!":[{"val":["primary",1e-7]}]}""")]
+	[InlineData("""{"!!":[{"val":["primary",1000000000000000000000]}]}""")]
+	[InlineData("""{"!!":[{"val":{"cat":["primary"]}}]}""")]
+	[InlineData("""{"!!":[{"val":[[1],"primary"]}]}""")]
+	[InlineData("""{"!!":[{"exists":[]}]}""")]
+	[InlineData("""{"!!":[{"exists":"primary.a"}]}""")]
+	[InlineData("""{"!!":[{"map":[{"var":"primary.tags"},{"val":"name"}]}]}""")]
+	[InlineData("""{"!!":[{"sort":[{"var":"primary.tags"},true,{"val":"name"}]}]}""")]
+	[InlineData("""{"!!":[{"sort":[{"var":"primary.tags"},true,{"var":"primary.x"}]}]}""")]
+	[InlineData("""{"!!":[{"try":[{"var":"primary.a"},{"val":"type"}]}]}""")]
+	public void TryCreate_WithExtensionDataThatCannotBeNamed_RequiresComparisonFields(string json)
+	{
+		// Act
+		TicketComparisonRule rule = CreateExtended(json);
+
+		// Assert
+		Assert.True(rule.Analysis.RequiresComparisonFields);
+	}
+
+	/// <summary>
+	/// Verifies that the key of <c>sort</c> and the last arm of <c>try</c> name no field, and that the arms before it and a computed segment do.
+	/// </summary>
+	/// <param name="json">The rule.</param>
+	/// <param name="fields">The fields, separated by commas.</param>
+	[Theory]
+	[InlineData("""{"!!":[{"sort":[{"var":"primary.tags"},true,{"var":"primary.x"}]}]}""", "tags")]
+	[InlineData("""{"!!":[{"try":[{"var":"primary.a"},{"var":"candidate.b"},{"var":"primary.c"}]}]}""", "a,b")]
+	[InlineData("""{"!!":[{"val":["primary",{"var":"candidate.name"}]}]}""", "name")]
+	public void TryCreate_WithExtensionReads_NamesOnlyTheFieldsOfTheTicket(string json, string fields)
+	{
+		// Act
+		TicketComparisonRule rule = CreateExtended(json);
+
+		// Assert
+		Assert.Equal(fields, string.Join(',', rule.Analysis.FieldPaths));
+		Assert.True(rule.Analysis.RequiresComparisonFields);
+	}
+
+	/// <summary>
+	/// Verifies that a <c>val</c> path that starts anywhere but at the comparison data is rejected, as for <c>var</c>.
+	/// </summary>
+	[Fact]
+	public void TryCreate_WithAValOfAnUnknownRoot_IsRejected()
+	{
+		// Act
+		bool created = TicketComparisonRule.TryCreate("""{"!!":[{"val":["other","x"]}]}""", _extensionEngine, out _, out string? error);
+
+		// Assert
+		Assert.False(created);
+		Assert.Contains("other.x", error, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that a custom operator with the name of an extension, which an engine without the extensions allows, is walked like any other operator.
+	/// </summary>
+	/// <param name="name">The operator name.</param>
+	[Theory]
+	[InlineData("val")]
+	[InlineData("exists")]
+	[InlineData("sort")]
+	[InlineData("try")]
+	public void TryCreate_WithACustomOperatorNamedLikeAnExtension_ReadsItsArgumentsAsBefore(string name)
+	{
+		// Arrange
+		JsonLogicEngine engine = new([new NamedOperator(name)]);
+		string json = $$"""{"{{name}}":["primary.z",{"var":"primary.a"},{"var":"candidate.b"}]}""";
+
+		// Act
+		Assert.True(TicketComparisonRule.TryCreate(json, engine, out TicketComparisonRule? rule, out string? error), error);
+
+		// Assert
+		Assert.Equal(["a", "b"], rule.Analysis.FieldPaths);
+		Assert.False(rule.Analysis.RequiresComparisonFields);
+	}
+
+	private sealed class NamedOperator(string name) : IJsonLogicOperator
+	{
+		public string Name => name;
+
+		public JsonNode? Evaluate(JsonLogicArguments arguments) => null;
+	}
+
+	#endregion
+
 	#region Text operators
 
 	/// <summary>
