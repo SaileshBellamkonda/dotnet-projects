@@ -11,7 +11,7 @@ namespace GoldBull.Ssh.Algorithms.Legacy;
 
 /// <summary>The key type <c>ssh-dss</c>.</summary>
 /// <remarks>Specification: RFC 4253 section 6.6; RFC 9987 section 5.2.</remarks>
-[SuppressMessage("Security", "CA5384:Do Not Use Digital Signature Algorithm (DSA)", Justification = "ssh-dss is what a consumer adds.")]
+[SuppressMessage("Security", "CA5384:Do Not Use Digital Signature Algorithm (DSA)", Justification = "ssh-dss is DSA (RFC 4253 section 6.6); only a consumer that adds the legacy algorithms gets it.")]
 internal sealed class SshDsaKeyType : ISshKeyType
 {
 	// id-dsa (RFC 3279 section 2.3.2).

@@ -16,7 +16,7 @@ namespace GoldBull.Ssh.Algorithms.Legacy;
 /// numbers needs.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 section 6.6; RFC 9987 section 5.2.
+/// Specification: RFC 4253 section 6.6; RFC 9987 section 5.2; NIST SP 800-89 section 5.3.1.
 /// </para>
 /// </remarks>
 internal static class SshDsaEncoding
@@ -76,8 +76,16 @@ internal static class SshDsaEncoding
 		BigInteger generator = new(g, isUnsigned: true, isBigEndian: true);
 		BigInteger value = new(y, isUnsigned: true, isBigEndian: true);
 
-		return prime.GetBitLength() >= MINIMUM_BITS && !prime.IsEven && (q[^1] & 1) == 1
-			&& generator > BigInteger.One && generator < prime && value > BigInteger.One && value < prime;
+		if (prime.GetBitLength() < MINIMUM_BITS || prime.IsEven || (q[^1] & 1) != 1
+			|| generator <= BigInteger.One || generator >= prime || value <= BigInteger.One || value >= prime)
+		{
+			return false;
+		}
+
+		// Both belong to the subgroup of order q (NIST SP 800-89 section 5.3.1), so neither has a small order.
+		BigInteger order = new(q, isUnsigned: true, isBigEndian: true);
+
+		return BigInteger.ModPow(generator, order, prime).IsOne && BigInteger.ModPow(value, order, prime).IsOne;
 	}
 
 	/// <summary>Gets the public numbers in the lengths .NET takes them in.</summary>

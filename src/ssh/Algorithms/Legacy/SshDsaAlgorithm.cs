@@ -18,8 +18,8 @@ internal sealed class SshDsaAlgorithm : ISshPublicKeyAlgorithm
 
 	public SshHostKeyCapabilities Capabilities => SshHostKeyCapabilities.Signature;
 
-	[SuppressMessage("Security", "CA5350:Do Not Use Weak Cryptographic Algorithms", Justification = "ssh-dss is what a consumer adds.")]
-	[SuppressMessage("Security", "CA5384:Do Not Use Digital Signature Algorithm (DSA)", Justification = "ssh-dss is what a consumer adds.")]
+	[SuppressMessage("Security", "CA5350:Do Not Use Weak Cryptographic Algorithms", Justification = "ssh-dss is DSA (RFC 4253 section 6.6); only a consumer that adds the legacy algorithms gets it.")]
+	[SuppressMessage("Security", "CA5384:Do Not Use Digital Signature Algorithm (DSA)", Justification = "ssh-dss is DSA (RFC 4253 section 6.6); only a consumer that adds the legacy algorithms gets it.")]
 	public bool Verify(SshPublicKey publicKey, ReadOnlySpan<byte> data, ReadOnlySpan<byte> signature)
 	{
 		ArgumentNullException.ThrowIfNull(publicKey);

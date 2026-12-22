@@ -210,6 +210,30 @@ public sealed partial class LegacyTests : IDisposable
 		Assert.True(algorithm.Verify(key.PublicKey, data, signature.Span));
 	}
 
+	// Values of order two or of the whole group are in range and are still no key of the subgroup.
+	[Theory]
+	[InlineData("g", "minus one")]
+	[InlineData("y", "minus one")]
+	[InlineData("y", "two")]
+	[Trait("Case", "TC-LEGACY-009")]
+	public void DsaNumberOutsideTheSubgroup_IsRefused(string field, string value)
+	{
+		using DSA dsa = DSA.Create(1024);
+		DSAParameters values = dsa.ExportParameters(includePrivateParameters: false);
+		BigInteger outside = value == "two" ? 2 : Number(values.P!) - 1;
+		byte[] blob = new PeerDataWriter()
+			.WriteString("ssh-dss")
+			.WriteMpint(Number(values.P!))
+			.WriteMpint(Number(values.Q!))
+			.WriteMpint(field == "g" ? outside : Number(values.G!))
+			.WriteMpint(field == "y" ? outside : Number(values.Y!))
+			.ToArray();
+		using ServiceProvider provider = LegacyHost.Create();
+		Assert.True(LegacyHost.Registry(provider).KeyTypes.TryGet("ssh-dss", out ISshKeyType? type));
+
+		Assert.False(type.IsValidPublicKey(blob));
+	}
+
 	[Fact]
 	[Trait("Case", "TC-LEGACY-010")]
 	public void WithEveryPackage_TheForbiddenMethodsAreAbsent()
