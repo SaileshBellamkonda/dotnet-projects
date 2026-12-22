@@ -276,6 +276,7 @@ A rule or an evaluation that exceeds a limit fails with a `JsonLogicException`. 
 | `MaxDepth` | 64 | nesting of the rule |
 | `MaxNodes` | 10,000 | nodes of the rule |
 | `MaxWork` | 1,000,000 | work of one evaluation |
+| `EnableExtensions` | `false` | not a limit: adds the [extension operators](#26-extension-operators) |
 | `Log` | none | the delegate the `log` operator writes to; `log` returns its first argument unchanged either way |
 
 The text operators also refuse a text longer than 1,000,000 characters, and every regular expression has a one-second match
@@ -330,6 +331,46 @@ any text (`{"in":["", "abc"]}` is `true`), and hexadecimal, octal and binary tex
 in `-`, `/`, `%`, `max`, `min`, the orderings and `==` (`{"-":["0x10", 0]}` is `16`), while `+` and `*` read only the leading
 decimal number of a text (`{"+":["0x10", 0]}` is `0`). A rule that compares fields which can be empty should test the field
 first, for example with `{"!!":[{"var":"field"}]}`.
+
+### 2.6 Extension operators
+
+The default engine is the jsonlogic.com one described above. `JsonLogicEngineOptions.EnableExtensions` adds operators that
+jsonlogic.com does not define. Without the switch their names are unknown operators.
+
+```csharp
+JsonLogicEngine engine = new(options: new JsonLogicEngineOptions { EnableExtensions = true });
+JsonNode? data = JsonNode.Parse("""{ "user": { "tags": [ "a", "b" ] } }""");
+
+JsonNode? tag = engine.Parse("""{ "val": [ "user", "tags", 1 ] }""").Evaluate(data);             // "b"
+JsonNode? safe = engine.Parse("""{ "try": [ { "throw": "none" }, { "val": "type" } ] }""").Evaluate(); // "none"
+```
+
+| Operator | Arguments | Result |
+|---|---|---|
+| `val` | the segments of a path, each one argument | the value at the path, the whole data for `{"val":[]}`, `null` when the path is not there |
+| `exists` | as `val` | `true` when the path is there, also when its value is `null` |
+| `try` | one or more rules | the first that does not fail; the rules after it are not evaluated |
+| `throw` | a text or an object | fails the evaluation with that value |
+
+A segment of `val` and `exists` is not split on dots, so `{"val":"a.b"}` reads the key `a.b`, and `{"val":["a","b"]}`
+reads `b` inside `a`. A number is a position in an array or a key of an object. As with `var`, `length` reads the length of an
+array or a text, and inside `map`, `filter` and `reduce` the path starts at the current item. A first segment that is an array
+is refused. A segment that is `null`, a boolean or an object finds nothing: `val`
+gives `null` and `exists` gives `false`, while `var` with a `null` path reads the whole data.
+
+The last of two or more rules of `try` does not read the data: it reads `{"type": ...}` of the failure before it, where `type`
+is the text or object that `throw` raised, or the message of a failure of the engine. When every rule fails, the failure of the
+last one reaches the caller. A limit of the engine (section 2.3), a stack that runs out and the time limit of a regular
+expression are never caught, nor is running out of memory, also when one of your operators or the `log` delegate
+reports it. A text that `throw` raises has the same limit of 1,000,000 characters as other texts. Outside
+`try`, a thrown text is the message of the `JsonLogicException`.
+
+`Variables` lists a `val` or `exists` path, its segments joined with dots, when each segment is written in the rule as a text or
+number without a dot and not empty; otherwise the path is `null`. A read in the last of two or more rules of `try` is marked as
+reading an element, because it does not read the data of the rule.
+
+With the switch on, a custom operator cannot be named `val`, `exists`, `try` or `throw`. The names `length`, `sort`, `slice`,
+`abs`, `round`, `ceil` and `floor` are also reserved, although the engine has no operator for them.
 
 ## 3. Registration and engines without DI
 
