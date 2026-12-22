@@ -156,8 +156,11 @@ public sealed class ExtensionInfoTests
 		await ServiceAsync(session, transport);
 
 		await session.SendAsync(ExtensionInfo((SIGNATURE_LIST, "rsa-sha2-256")));
-		await session.SendAsync(SshTransportMessages.Ignore([]));
-		await session.SendAsync([SshMessageNumbers.USERAUTH_SUCCESS]);
+
+		// One write, because the transport closes as soon as it has the packet that stands before the success.
+		byte[] between = new PeerPacketFrame { Payload = SshTransportMessages.Ignore([]) }.ToArray();
+		byte[] success = new PeerPacketFrame { Payload = new byte[] { SshMessageNumbers.USERAUTH_SUCCESS } }.ToArray();
+		await session.Peer.SendBytesAsync((byte[])[.. between, .. success], session.Token);
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
 	}

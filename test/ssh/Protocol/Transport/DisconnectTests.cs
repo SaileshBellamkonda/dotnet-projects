@@ -68,7 +68,10 @@ public sealed class DisconnectTests
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.ByApplication);
 		await Assert.ThrowsAsync<SshDisconnectedException>(async () => await transport.SendAsync(new SshMessage(SshMessageNumbers.CHANNEL_DATA, new byte[1]), session.Token));
-		Assert.True(queued.IsCompleted);
+
+		// A send that was still waiting for its turn may finish after the disconnect has, and then reports the end.
+		Exception? outcome = await Record.ExceptionAsync(() => queued.AsTask().WaitAsync(session.Token));
+		Assert.True(outcome is null or SshDisconnectedException, outcome?.ToString());
 	}
 
 	[Fact]
