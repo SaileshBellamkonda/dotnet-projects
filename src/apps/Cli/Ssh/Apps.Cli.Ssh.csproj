@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Not packable (see src/apps/Directory.Build.props). The tool is supported on the two platforms of the SSH libraries. -->
+	<PropertyGroup>
+		<RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- The tests call the internal types directly. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.Cli.Ssh.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

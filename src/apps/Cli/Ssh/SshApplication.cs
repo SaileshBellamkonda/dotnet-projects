@@ -1,0 +1,62 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Apps.Cli.Ssh;
+
+/// <summary>
+/// The command line tool: generates keys, records host keys, transfers files over SFTP and hosts a server.
+/// </summary>
+/// <remarks>
+/// <para>The commands are:</para>
+/// <code>
+/// keygen --out FILE [--type ecdsa|rsa] [--bits N] [--overwrite] [--unencrypted]
+/// add-host HOST[:PORT] --fingerprint SHA256:... --known-hosts FILE
+/// sftp get USER@HOST[:PORT] REMOTE LOCAL [--recursive] [--overwrite]
+/// sftp put USER@HOST[:PORT] LOCAL REMOTE [--overwrite]
+/// sftp ls USER@HOST[:PORT] REMOTE
+///     each sftp command: --known-hosts FILE [--identity FILE]
+/// serve --config FILE [--accept-weak]
+///     every command: [--verbose]
+/// </code>
+/// <para>
+/// <c>keygen</c> writes an ECDSA nistp256 key unless told otherwise, the private key to <c>FILE</c> and the public key to
+/// <c>FILE.pub</c>, and prints the fingerprint. Without <c>--identity</c> a password is asked for. No passphrase or
+/// password is ever an argument. A failed SFTP request prints the name of its status code.
+/// </para>
+/// <para>The configuration of <c>serve</c> is a JSON object. A relative path is below the folder of the file.</para>
+/// <code>
+/// {
+///   "listen": ["127.0.0.1"],        // addresses; the loopback addresses when left out
+///   "port": 2222,                   // 2222 when left out; 0 takes a free port
+///   "hostKeys": ["host_key"],
+///   "legacyAlgorithms": false,      // weak
+///   "users": [
+///     {
+///       "name": "alice",
+///       "authorizedKeys": "alice.keys",
+///       "noAuthentication": false,  // weak
+///       "sftpRoot": "files",        // no SFTP when left out
+///       "shell": false,
+///       "exec": false,
+///       "forwarding": false
+///     }
+///   ]
+/// }
+/// </code>
+/// <para>
+/// A setting not named here is an error. A weak setting stops the start unless <c>--accept-weak</c> is given. The server
+/// writes <c>listening on ADDRESS:PORT</c> for each address once it accepts connections, and a cancellation drains it.
+/// </para>
+/// </remarks>
+internal static class SshApplication
+{
+	/// <summary>Runs one command.</summary>
+	/// <param name="arguments">The arguments of the process: a command and its options.</param>
+	/// <param name="terminal">The terminal to talk to.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code of the process; see <see cref="ExitCodes"/>.</returns>
+	internal static Task<int> RunAsync(IReadOnlyList<string> arguments, ICliTerminal terminal, CancellationToken cancellationToken = default) =>
+		throw new NotImplementedException();
+}

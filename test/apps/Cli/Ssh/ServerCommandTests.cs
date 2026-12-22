@@ -1,0 +1,260 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+
+using GoldBull.Apps.Cli.Ssh.Doubles;
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GoldBull.Apps.Cli.Ssh;
+
+/// <summary>The <c>serve</c> command, with a client of the libraries over TCP.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+[Trait("Category", "Pending")]
+public sealed class ServerCommandTests : IDisposable
+{
+	private const string LISTENING = "listening on ";
+
+	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+	private readonly TestFolder _folder = new();
+	private readonly byte[] _userKey;
+
+	public ServerCommandTests()
+	{
+		_timeout.CancelAfter(TimeSpan.FromSeconds(30));
+		TestKeys.Write(_folder["host_key"]);
+		_userKey = TestKeys.Write(_folder["user_key"]);
+		File.WriteAllText(_folder["alice.keys"], $"ecdsa-sha2-nistp256 {Convert.ToBase64String(_userKey)} alice\n");
+	}
+
+	private CancellationToken Token => _timeout.Token;
+
+	[Fact]
+	[Trait("Case", "TC-CLI-019")]
+	public async Task UserWithNothingAllowed_LogsIn_AndEveryRequestIsRefused()
+	{
+		await using Server server = await StartAsync(Configuration());
+		await using ServiceProvider clients = ClientServices();
+		using ECDsa key = ECDsa.Create();
+		key.ImportFromPem(await File.ReadAllTextAsync(_folder["user_key"], Token));
+		using SshEcdsaPrivateKey signer = new(key);
+		await using ISshConnection connection = await ConnectAsync(clients, server.Port, signer);
+		ISshSessionClient sessions = clients.GetRequiredService<ISshSessionClient>();
+
+		await AssertRefusedAsync(async channel => await sessions.StartShellAsync(channel, cancellationToken: Token), connection);
+		await AssertRefusedAsync(async channel => await sessions.StartCommandAsync(channel, "id", cancellationToken: Token), connection);
+		await AssertRefusedAsync(async channel => await sessions.StartSubsystemAsync(channel, "sftp", Token), connection);
+		byte[] listen = new PeerDataWriter().WriteString("127.0.0.1").WriteUInt32(0).ToArray();
+		SshRequestReply forwarded = await connection.SendGlobalRequestAsync(new SshRequest("tcpip-forward", listen, WantReply: true), Token);
+		Assert.False(forwarded.Succeeded);
+		byte[] target = new PeerDataWriter().WriteString("127.0.0.1").WriteUInt32(80).WriteString("127.0.0.1").WriteUInt32(4000).ToArray();
+		await Assert.ThrowsAsync<SshChannelOpenException>(
+			() => connection.OpenChannelAsync("direct-tcpip", new SshChannelOptions { Data = target }, Token).AsTask());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-020")]
+	public async Task NoListenAddress_MeansLoopbackOnly()
+	{
+		await using Server server = await StartAsync(Configuration(listen: null));
+
+		Assert.NotEmpty(server.Addresses);
+		Assert.All(server.Addresses, static address => Assert.True(IPAddress.IsLoopback(address.Address), address.ToString()));
+	}
+
+	[Theory]
+	[InlineData(null, "absent.json")]
+	[InlineData("{ not json", "server.json")]
+	[InlineData("""{ "port": 0, "hostKeys": ["host_key"], "users": [], "colour": "red" }""", "colour")]
+	[InlineData("""{ "port": 0, "hostKeys": ["no_such_key"], "users": [] }""", "no_such_key")]
+	[Trait("Case", "TC-CLI-021")]
+	public async Task BadConfiguration_IsNamed_AndNoPortIsOpened(string? content, string named)
+	{
+		string path = _folder[content is null ? "absent.json" : "server.json"];
+
+		if (content is not null)
+		{
+			await File.WriteAllTextAsync(path, content, Token);
+		}
+
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(Token, "serve", "--config", path);
+
+		Assert.Equal(2, code);
+		Assert.Contains(named, terminal.Errors, StringComparison.Ordinal);
+		Assert.DoesNotContain(LISTENING, terminal.Output, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("legacyAlgorithms")]
+	[InlineData("noAuthentication")]
+	[Trait("Case", "TC-CLI-022")]
+	public async Task WeakSetting_NeedsTheOptionThatAcceptsIt(string setting)
+	{
+		string configuration = Configuration(legacy: setting == "legacyAlgorithms", noAuthentication: setting == "noAuthentication");
+		await File.WriteAllTextAsync(_folder["server.json"], configuration, Token);
+		Terminal refused = new();
+
+		int code = await refused.RunAsync(Token, "serve", "--config", _folder["server.json"]);
+
+		Assert.Equal(2, code);
+		Assert.Contains(setting, refused.Errors, StringComparison.Ordinal);
+		await using Server server = await StartAsync(configuration, "--accept-weak");
+		Assert.Contains("warning", server.Terminal.Errors, StringComparison.OrdinalIgnoreCase);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-023")]
+	public async Task Interrupt_DisconnectsTheSessions_AndExitsWithSuccess()
+	{
+		await using Server server = await StartAsync(Configuration());
+		await using ServiceProvider clients = ClientServices();
+		using ECDsa key = ECDsa.Create();
+		key.ImportFromPem(await File.ReadAllTextAsync(_folder["user_key"], Token));
+		using SshEcdsaPrivateKey signer = new(key);
+		await using ISshConnection connection = await ConnectAsync(clients, server.Port, signer);
+
+		int code = await server.InterruptAsync();
+
+		Assert.Equal(0, code);
+		SshDisconnectedException closed = await Assert.ThrowsAsync<SshDisconnectedException>(() => connection.Closed.WaitAsync(Token));
+		Assert.Equal(SshDisconnectReason.ByApplication, closed.Disconnect?.Reason);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-024")]
+	public async Task PortInUse_FailsAndNamesTheAddress()
+	{
+		using TcpListener holder = new(IPAddress.Loopback, 0);
+		holder.Start();
+		int port = ((IPEndPoint)holder.LocalEndpoint).Port;
+		await File.WriteAllTextAsync(_folder["server.json"], Configuration(port: port), Token);
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(Token, "serve", "--config", _folder["server.json"]);
+
+		Assert.Equal(1, code);
+		Assert.Contains($"127.0.0.1:{port}", terminal.Errors, StringComparison.Ordinal);
+	}
+
+	public void Dispose()
+	{
+		_folder.Dispose();
+		_timeout.Dispose();
+	}
+
+	private static string Configuration(string? listen = "127.0.0.1", int port = 0, bool legacy = false, bool noAuthentication = false) => $$"""
+		{
+			{{(listen is null ? string.Empty : $"\"listen\": [\"{listen}\"],")}}
+			"port": {{port}},
+			"hostKeys": ["host_key"],
+			"legacyAlgorithms": {{(legacy ? "true" : "false")}},
+			"users": [
+				{ "name": "alice", "authorizedKeys": "alice.keys", "noAuthentication": {{(noAuthentication ? "true" : "false")}} }
+			]
+		}
+		""";
+
+	private static ServiceProvider ClientServices()
+	{
+		ServiceCollection services = new();
+		services.AddSshClient();
+
+		return services.BuildServiceProvider();
+	}
+
+	private Task<ISshConnection> ConnectAsync(ServiceProvider clients, int port, ISshSigner signer) =>
+		clients.GetRequiredService<ISshClient>().ConnectAsync(
+			new SshConnectionIdentity
+			{
+				HostName = "127.0.0.1",
+				Port = port,
+				UserName = "alice",
+				HostTrust = new SshHostTrust { Verifier = new TrustingVerifier() },
+				Credentials = new SshCredentialSet { Methods = [new SshPublicKeyAuthenticationMethod(signer)] },
+			},
+			Token).AsTask();
+
+	private async Task AssertRefusedAsync(Func<ISshChannel, Task> start, ISshConnection connection)
+	{
+		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
+
+		Exception? refused = await Record.ExceptionAsync(() => start(channel));
+
+		Assert.IsAssignableFrom<SshException>(refused);
+		Assert.False(connection.Closed.IsCompleted);
+	}
+
+	private async Task<Server> StartAsync(string configuration, params string[] options)
+	{
+		await File.WriteAllTextAsync(_folder["server.json"], configuration, Token);
+		Server server = new(Token);
+		await server.StartAsync(["serve", "--config", _folder["server.json"], .. options], Token);
+
+		return server;
+	}
+
+	private sealed class TrustingVerifier : ISshHostKeyVerifier
+	{
+		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted });
+	}
+
+	/// <summary>A run of <c>serve</c> that goes on until it is interrupted.</summary>
+	private sealed class Server : IAsyncDisposable
+	{
+		private readonly CancellationTokenSource _interrupt;
+		private Task<int> _running = Task.FromResult(0);
+
+		public Server(CancellationToken cancellationToken) => _interrupt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+		public Terminal Terminal { get; } = new();
+
+		public List<IPEndPoint> Addresses { get; } = [];
+
+		public int Port => Addresses[0].Port;
+
+		/// <summary>Starts the tool and waits until it says where it listens.</summary>
+		public async Task StartAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+		{
+			_running = Terminal.RunAsync(_interrupt.Token, arguments);
+
+			while (!Terminal.Output.Contains(LISTENING, StringComparison.Ordinal))
+			{
+				if (_running.IsCompleted)
+				{
+					Assert.Fail($"The server ended with {await _running}: {Terminal.Errors}");
+				}
+
+				await Task.Delay(10, cancellationToken);
+			}
+
+			// The lines are written one after the other, so a moment later all are there.
+			await Task.Delay(100, cancellationToken);
+			Addresses.AddRange(Terminal.Output.Split('\n', StringSplitOptions.TrimEntries)
+				.Where(static line => line.StartsWith(LISTENING, StringComparison.Ordinal))
+				.Select(static line => IPEndPoint.Parse(line[LISTENING.Length..])));
+		}
+
+		public async Task<int> InterruptAsync()
+		{
+			await _interrupt.CancelAsync();
+
+			return await _running;
+		}
+
+		public async ValueTask DisposeAsync()
+		{
+			await _interrupt.CancelAsync();
+			await ((Task)_running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			_interrupt.Dispose();
+		}
+	}
+}

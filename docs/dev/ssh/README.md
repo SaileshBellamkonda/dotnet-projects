@@ -45,6 +45,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Automation` | prompt-and-response automation | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Certificates` | draft certificates, experimental | `Ssh.Protocol` |
 | `Ssh.Signatures` | draft signature files, experimental | `Ssh.Protocol` |
+| `Ssh.Testing` | in-memory transport and fake peers for consumers | `Ssh.Client`, `Ssh.Server` |
 | `Ssh.HostKeys.Rotation` | draft host key rotation, experimental | `Ssh.Protocol` |
 | `Ssh.Authentication.Kem` | draft KEM authentication, experimental | `Ssh.Protocol` |
 | `Ssh.Algorithms.Experimental` | draft algorithms, experimental | `Ssh.Protocol` |

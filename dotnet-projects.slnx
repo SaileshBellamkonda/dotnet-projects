@@ -12,6 +12,7 @@
   <Folder Name="/src/apps/Cli/">
     <Project Path="src/apps/Cli/Database/Apps.Cli.Database.csproj" />
     <Project Path="src/apps/Cli/MemoryCleaner/Apps.Cli.MemoryCleaner.csproj" />
+    <Project Path="src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj" />
     <Project Path="src/apps/Cli/TextExtract/Apps.Cli.TextExtract.csproj" />
   </Folder>
   <Folder Name="/src/apps/Workflow/">
@@ -201,6 +202,7 @@
     <Project Path="src/ssh/Resume/Ssh.Resume.csproj" />
     <Project Path="src/ssh/Automation/Ssh.Automation.csproj" />
     <Project Path="src/ssh/Signatures/Ssh.Signatures.csproj" />
+    <Project Path="src/ssh/Testing/Ssh.Testing.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Carriers/">
     <Project Path="src/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.csproj" />
@@ -307,6 +309,7 @@
   <Folder Name="/test/apps/" />
   <Folder Name="/test/apps/Cli/">
     <Project Path="test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj" />
+    <Project Path="test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj" />
     <Project Path="test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj" />
   </Folder>
   <Folder Name="/test/apps/Workflow/">
@@ -500,6 +503,7 @@
     <Project Path="test/ssh/Resume/Ssh.Resume.Tests.csproj" />
     <Project Path="test/ssh/Automation/Ssh.Automation.Tests.csproj" />
     <Project Path="test/ssh/Signatures/Ssh.Signatures.Tests.csproj" />
+    <Project Path="test/ssh/Testing/Ssh.Testing.Tests.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Carriers/">
     <Project Path="test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj" />

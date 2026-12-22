@@ -433,6 +433,14 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: ssh-signatures-windows
 
+      - name: Ssh.Testing.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Testing/Ssh.Testing.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-testing-windows
+
       - name: Ssh.HostKeys.Rotation.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
         uses: ./.github/actions/dotnet-test
@@ -572,6 +580,7 @@ jobs:
           )
           foundation_projects=(
             test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj
+            test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj
             test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj
             test/foundation/Cli/Cli.Tests.csproj
             test/foundation/CodeTools/CodeTools.Tests.csproj
@@ -669,6 +678,7 @@ jobs:
             test/ssh/Automation/Ssh.Automation.Tests.csproj
             test/ssh/Certificates/Ssh.Certificates.Tests.csproj
             test/ssh/Signatures/Ssh.Signatures.Tests.csproj
+            test/ssh/Testing/Ssh.Testing.Tests.csproj
             test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj
             test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj
             test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj
@@ -977,6 +987,14 @@ jobs:
           project: test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj
           name: apps-cli-database
           coverage: true
+
+      - name: Apps.Cli.Ssh.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: apps-cli-ssh
 
       - name: Apps.Cli.TextExtract.Tests
         uses: ./.github/actions/dotnet-test
@@ -2027,6 +2045,14 @@ jobs:
           project: test/ssh/Signatures/Ssh.Signatures.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: ssh-signatures
+
+      - name: Ssh.Testing.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Testing/Ssh.Testing.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-testing
 
       - name: Ssh.HostKeys.Rotation.Tests
         if: ${{ !cancelled() }}
