@@ -1,6 +1,6 @@
 # Test cases: sessions
 
-Clause ids are requirements and gaps of [the connection requirements](../spec/connection.md). Unless a case says otherwise, both sides are authenticated and the peer is a test double that speaks the messages.
+Clause ids are requirements and gaps of [the connection requirements](../spec/connection.md). Unless a case says otherwise, both sides are authenticated and the peer is a test double that speaks the messages. Request cases that need no server policy, program or terminal are in [session requests](session-requests-00001.md).
 
 ## TC-SESSION-001 Shell request
 
@@ -30,27 +30,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Input: A command with shell metacharacters; separately, one with a null byte.
 - Expected: The metacharacter command reaches the handler byte for byte; the null byte gets CHANNEL_FAILURE. Neither is concatenated into another command.
 
-## TC-SESSION-005 Subsystem request
-
-- Clause: CON-25 (RFC 4254 section 6.5); GoldBull design
-- Preconditions: A registered subsystem.
-- Input: `subsystem` with its name.
-- Expected: Success; the consumer gets a byte stream over the channel in both directions.
-
-## TC-SESSION-006 Unknown subsystem
-
-- Clause: CON-20 (RFC 4254 section 5.4)
-- Preconditions: A server with a session handler and an open `session` channel.
-- Input: `subsystem` with an unregistered name.
-- Expected: CHANNEL_FAILURE.
-
-## TC-SESSION-007 Second start on a channel
-
-- Clause: CON-25 (RFC 4254 section 6.5); CON-G8 (RFC 4254 section 6.5)
-- Preconditions: A running shell.
-- Input: `exec`, `shell` or `subsystem` again.
-- Expected: CHANNEL_FAILURE; the first program is unaffected.
-
 ## TC-SESSION-008 Start fails
 
 - Clause: CON-27 (RFC 4254 section 6.5)
@@ -64,13 +43,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Preconditions: A handler that starts after a delay.
 - Input: `exec`, then traffic on another channel.
 - Expected: The other channel progresses; the reply follows the start.
-
-## TC-SESSION-010 Client refuses server initiated sessions
-
-- Clause: CON-23 (RFC 4254 section 6.1); CON-24 (RFC 4254 sections 6.2 and 6.5)
-- Preconditions: A client.
-- Input: The server opens `session` and sends `shell`, `exec`, `subsystem` and `pty-req`.
-- Expected: The open is refused; the requests are ignored.
 
 ## TC-SESSION-011 Pseudo-terminal request
 
@@ -107,47 +79,12 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Input: `window-change`.
 - Expected: Ignored.
 
-## TC-SESSION-016 Terminal modes are parsed
-
-- Clause: CON-35 (RFC 4254 section 8); CON-36 (RFC 4254 section 8)
-- Preconditions: A server with a pseudo-terminal capable session handler.
-- Input: A mode string with known opcodes, ending in 0.
-- Expected: The handler receives each pair.
-
-## TC-SESSION-017 Opcode 160 stops parsing
-
-- Clause: CON-35 (RFC 4254 section 8)
-- Preconditions: A server with a pseudo-terminal capable session handler.
-- Input: Known pairs, opcode 160, more bytes.
-- Expected: Only the pairs before 160 are applied; no error.
-
-## TC-SESSION-018 Unknown opcode below 160
-
-- Clause: CON-36 (RFC 4254 section 8); CON-G12 (RFC 4254 section 8)
-- Preconditions: A server with a pseudo-terminal capable session handler.
-- Input: Opcode 99 with a value between known pairs.
-- Expected: Skipped with its value; later pairs apply.
-
-## TC-SESSION-019 Truncated mode string
-
-- Clause: CON-G11 (RFC 4254 section 8)
-- Preconditions: A server with a pseudo-terminal capable session handler.
-- Input: A string ending inside an argument, and one without opcode 0.
-- Expected: Complete pairs are used; no read past the end.
-
 ## TC-SESSION-020 Flag values
 
 - Clause: CON-37 (RFC 4254 section 8); RFC 4254 section 8
 - Preconditions: A client.
 - Input: The client sends flag modes.
 - Expected: Each flag argument is 0 or 1; 255 marks an unused control character.
-
-## TC-SESSION-021 IUTF8 mode
-
-- Clause: CON-36 (RFC 4254 section 8); RFC 8160 section 3
-- Preconditions: A server with a pseudo-terminal capable session handler.
-- Input: Opcode 42 with value 1.
-- Expected: The handler receives IUTF8.
 
 ## TC-SESSION-022 Environment variable allowed
 
@@ -169,13 +106,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Preconditions: A policy allowing any `LC_*`, with limits set by the test to 32 variables and 4096 bytes a value.
 - Input: 40 variables, names with `=` or null bytes, and a value of 4097 bytes.
 - Expected: Variables beyond the thirty-second, each malformed name and the over-long value get CHANNEL_FAILURE and do not reach the program.
-
-## TC-SESSION-025 Environment after start
-
-- Clause: CON-G10 (RFC 4254 section 6.4)
-- Preconditions: A running program.
-- Input: `env`.
-- Expected: CHANNEL_FAILURE.
 
 ## TC-SESSION-026 Signal delivered
 
@@ -254,20 +184,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Input: `break` 500 with a reply wanted.
 - Expected: CHANNEL_SUCCESS; CHANNEL_FAILURE when nothing was done.
 
-## TC-SESSION-037 Break length limits
-
-- Clause: CON-40 (RFC 4335 section 3)
-- Preconditions: A recording handler.
-- Input: Lengths 1, 100000 and 0.
-- Expected: Delivered as 500, 3000 and the device default.
-
-## TC-SESSION-038 Break before a program
-
-- Clause: CON-G13 (RFC 4335 section 3)
-- Preconditions: A server with a session handler and an open `session` channel.
-- Input: `break`.
-- Expected: CHANNEL_FAILURE.
-
 ## TC-SESSION-039 Break without a serial port
 
 - Clause: CON-41 (RFC 4335 section 3)
@@ -295,13 +211,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Preconditions: A server with a session handler and an open `session` channel.
 - Input: `shell` with `want reply` false that fails.
 - Expected: No reply is sent and the server closes the channel.
-
-## TC-SESSION-043 Request on a closing channel
-
-- Clause: CON-16 (RFC 4254 section 5.3); CON-19 (RFC 4254 section 5.4); CON-20 (RFC 4254 section 5.4); CON-G15 (RFC 4254 sections 5.3 and 5.4)
-- Preconditions: A channel where CLOSE was sent and the peer's CLOSE has not arrived.
-- Input: A request of the peer that was already in flight, once with `want reply` false and once with it true.
-- Expected: No message is sent on the channel after our CLOSE in either variant, and no error is raised; the peer's waiting request ends when it receives CLOSE.
 
 ## TC-SESSION-044 Flag argument out of range
 
