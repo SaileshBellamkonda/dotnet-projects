@@ -6,6 +6,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
 		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
 	</ItemGroup>
 </Project>
