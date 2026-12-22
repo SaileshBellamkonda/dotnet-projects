@@ -8,16 +8,13 @@ using System.Security.Cryptography;
 
 namespace GoldBull.Ssh.Algorithms.Legacy;
 
-/// <summary>
-/// The RSA signature algorithms for keys of 1024 bits and more: <c>ssh-rsa</c>, and the SHA-2 names in place of the
-/// built-in ones, which take 2048 bits and more.
-/// </summary>
-/// <remarks>Specification: RFC 4253 section 6.6; RFC 8332 section 3; RFC 9142 section 1.2.3.</remarks>
-internal sealed class SshLegacyRsaAlgorithm(string name, HashAlgorithmName hash) : ISshPublicKeyAlgorithm
+/// <summary><c>ssh-rsa</c>, for keys of 1024 bits and more.</summary>
+/// <remarks>Specification: RFC 4253 section 6.6; RFC 9142 section 1.2.3.</remarks>
+internal sealed class SshLegacyRsaAlgorithm : ISshPublicKeyAlgorithm
 {
 	private readonly SshRsaKeyType _keys = new(SshLegacyRsaKeyType.MINIMUM_BITS);
 
-	public string Name => name;
+	public string Name => SshLegacyAlgorithmNames.SSH_RSA;
 
 	public string KeyType => SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE;
 
@@ -45,7 +42,7 @@ internal sealed class SshLegacyRsaAlgorithm(string name, HashAlgorithmName hash)
 			};
 			SshDataReader reader = new(signature);
 
-			if (reader.ReadName() != name)
+			if (reader.ReadName() != Name)
 			{
 				return false;
 			}
@@ -62,7 +59,7 @@ internal sealed class SshLegacyRsaAlgorithm(string name, HashAlgorithmName hash)
 			value.CopyTo(padded.AsSpan(length - value.Length));
 			using RSA rsa = RSA.Create(parameters);
 
-			return rsa.VerifyData(data, padded, hash, RSASignaturePadding.Pkcs1);
+			return rsa.VerifyData(data, padded, HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1);
 		}
 		catch (Exception exception) when (exception is SshException or CryptographicException)
 		{

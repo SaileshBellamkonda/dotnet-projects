@@ -168,7 +168,7 @@ Encodings:
 | ALG-31 | SHOULD | A server that accepts `rsa-sha2-*` sends `server-sig-algs`. | RFC 8332 section 3.3 |
 | ALG-32 | MAY | Without `server-sig-algs`, a client may fall back to `ssh-rsa`. Ours does so only with legacy enabled. | RFC 8332 section 3.3 |
 | ALG-33 | MUST | ECDSA uses the SHA-2 hash of ALG-7. | RFC 5656 section 3.1.1 |
-| ALG-34 | Design | RSA keys below 2048 bits are refused; with legacy enabled, keys of 1024 bits or more are accepted. | RFC 9142 sections 1.2.3 and 3, ALG-G5 |
+| ALG-34 | Design | RSA keys below 2048 bits are refused; with legacy enabled, keys of 1024 bits or more are accepted under `ssh-rsa`, and the `rsa-sha2` names keep 2048. | RFC 9142 sections 1.2.3 and 3, ALG-G5 |
 | ALG-74 | Design | RSA keys above 16384 bits are refused. | ALG-G5 |
 
 Signing operates on H, or on the authentication data, and the algorithm applies its own hash (RFC 4253 section 8).
@@ -327,7 +327,7 @@ host key it needs; and abort with a reason code.
 | ALG-G2 | RFC 4253 sections 6.3, 6.4, 6.6, 6.5 | `3des-cbc`, `hmac-sha1`, `ssh-dss` and group1/14 SHA-1 are REQUIRED; later documents deprecate SHA-1 and small DSA. | Follow the later documents: legacy or not offered, never default. |
 | ALG-G3 | RFC 5656 section 4 | A receiver must accept compressed points, or compression is only the sender's option. | Send uncompressed, reject compressed: .NET has no point decompression, and field arithmetic of our own would be a hand-written primitive. |
 | ALG-G4 | RFC 4344 section 4 | CTR is a mode .NET does not offer by name. | Build CTR for `aes128-ctr`, `aes192-ctr` and `aes256-ctr` on the .NET AES block cipher: a mode, not a new primitive. `3des-ctr` is not offered. |
-| ALG-G5 | RFC 8332, RFC 4253 section 6.6 | No RSA size limits. | Minimum 2048 bits, or 1024 with legacy enabled (ALG-34); maximum 16384 to bound the cost of a peer's key (ALG-74). |
+| ALG-G5 | RFC 8332, RFC 4253 section 6.6 | No RSA size limits. | Minimum 2048 bits, or 1024 under `ssh-rsa` with legacy enabled (ALG-34); maximum 16384 to bound the cost of a peer's key (ALG-74). |
 | ALG-G6 | RFC 10042 section 2.1 | The text says the client aborts after the server's checks on C_INIT. | The side that runs a check aborts; only the server receives C_INIT, so only the server can check it. |
 | ALG-G7 | RFC 10042 section 2.1 | ECDH points may be compressed. | Fixed uncompressed lengths only, as ALG-G3. |
 | ALG-G8 | RFC 4253 section 6.2 | "Partial flush" names a zlib mode .NET may not expose. | Flush the `ZLibStream` after each packet; every byte of the packet must be decodable from the output so far (ALG-54). |

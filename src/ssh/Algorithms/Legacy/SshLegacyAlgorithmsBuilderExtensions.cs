@@ -28,14 +28,14 @@ public static class SshLegacyAlgorithmsBuilderExtensions
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	/// <remarks>
 	/// <para>
-	/// Besides the ciphers, MAC algorithms and public key algorithms, it adds the <c>ssh-dss</c> key type and accepts
-	/// RSA keys of 1024 bits and more instead of 2048. A client then signs with <c>ssh-rsa</c> for a server that takes
-	/// nothing else.
+	/// Besides the ciphers, MAC algorithms and public key algorithms, it adds the <c>ssh-dss</c> key type and replaces
+	/// the <c>ssh-rsa</c> key type with one that reads keys of 1024 bits and more. Such a short key works under
+	/// <c>ssh-rsa</c> only: the two <c>rsa-sha2</c> algorithms keep their minimum of 2048 bits. A client signs with
+	/// <c>ssh-rsa</c> for a server that takes nothing else.
 	/// </para>
 	/// <para>
-	/// For that it replaces the <c>ssh-rsa</c> key type and the two <c>rsa-sha2</c> algorithms, which move behind the
-	/// algorithms added before this call. A key signs with <c>ssh-rsa</c> when the key type read or made it; a key made
-	/// with the constructor of <see cref="SshRsaPrivateKey"/> does not.
+	/// A key signs with <c>ssh-rsa</c> when the key type read or made it; a key made with the constructor of
+	/// <see cref="SshRsaPrivateKey"/> does not. The two SHA-1 public key algorithms are the last ones of the list.
 	/// </para>
 	/// </remarks>
 	public static ISshAlgorithmsBuilder AddLegacyAlgorithms(this ISshAlgorithmsBuilder scope, string owner)
@@ -47,11 +47,7 @@ public static class SshLegacyAlgorithmsBuilderExtensions
 			.RemoveKeyType(owner, SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE)
 			.AddKeyType(owner, new SshLegacyRsaKeyType())
 			.AddKeyType(owner, new SshDsaKeyType())
-			.RemovePublicKeyAlgorithm(owner, SshPublicKeyAlgorithmNames.RSA_SHA2_512)
-			.RemovePublicKeyAlgorithm(owner, SshPublicKeyAlgorithmNames.RSA_SHA2_256)
-			.AddPublicKeyAlgorithm(owner, new SshLegacyRsaAlgorithm(SshPublicKeyAlgorithmNames.RSA_SHA2_512, HashAlgorithmName.SHA512))
-			.AddPublicKeyAlgorithm(owner, new SshLegacyRsaAlgorithm(SshPublicKeyAlgorithmNames.RSA_SHA2_256, HashAlgorithmName.SHA256))
-			.AddPublicKeyAlgorithm(owner, new SshLegacyRsaAlgorithm(SshLegacyAlgorithmNames.SSH_RSA, HashAlgorithmName.SHA1))
+			.AddPublicKeyAlgorithm(owner, new SshLegacyRsaAlgorithm())
 			.AddPublicKeyAlgorithm(owner, new SshDsaAlgorithm())
 			.AddCipher(owner, SshCbcCipher.Aes(SshLegacyAlgorithmNames.AES256_CBC, 32))
 			.AddCipher(owner, SshCbcCipher.Aes(SshLegacyAlgorithmNames.AES192_CBC, 24))
@@ -64,7 +60,7 @@ public static class SshLegacyAlgorithmsBuilderExtensions
 			.UpdateAlgorithmOrder(owner, SshAlgorithmCategory.HostKey, Sha1Last);
 	}
 
-	// The SHA-2 algorithms replaced above are added again, on a second call behind the SHA-1 ones without this.
+	// The order is applied after every registration, so what is added after this call ranks above SHA-1 too.
 	private static IReadOnlyList<string> Sha1Last(IReadOnlyList<string> names) => [.. names.OrderBy(static name =>
 		name is SshLegacyAlgorithmNames.SSH_RSA or SshLegacyAlgorithmNames.SSH_DSS)];
 }

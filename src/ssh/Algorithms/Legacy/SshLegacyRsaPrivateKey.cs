@@ -24,7 +24,8 @@ internal sealed class SshLegacyRsaPrivateKey : ISshPrivateKey
 	public SshLegacyRsaPrivateKey(ISshPrivateKey key)
 	{
 		_key = key;
-		Algorithms = [.. key.Algorithms, SHA1_NAME];
+		// A key under 2048 bits is one for ssh-rsa only: the SHA-2 names keep their minimum.
+		Algorithms = new SshRsaKeyType().IsValidPublicKey(key.PublicKey.Blob.Span) ? [.. key.Algorithms, SHA1_NAME] : [SHA1_NAME];
 		Memory<byte> exported = key.ExportPkcs8PrivateKey();
 
 		try
@@ -52,7 +53,9 @@ internal sealed class SshLegacyRsaPrivateKey : ISshPrivateKey
 	{
 		if (algorithm != SHA1_NAME)
 		{
-			return _key.SignAsync(algorithm, data, cancellationToken);
+			return Algorithms.Contains(algorithm)
+				? _key.SignAsync(algorithm, data, cancellationToken)
+				: throw new SshKeyException($"This RSA key does not sign with '{algorithm}'.") { Failure = SshKeyFailure.AlgorithmNotSupported };
 		}
 
 		cancellationToken.ThrowIfCancellationRequested();
