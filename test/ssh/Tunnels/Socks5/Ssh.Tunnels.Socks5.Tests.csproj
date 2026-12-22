@@ -2,5 +2,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\ssh\Tunnels\Socks5\Ssh.Tunnels.Socks5.csproj" />
+		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
 </Project>
