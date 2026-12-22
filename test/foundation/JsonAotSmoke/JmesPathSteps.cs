@@ -41,6 +41,10 @@ internal static class JmesPathSteps
 		SmokeOutput.Check("an invalid expression is rejected", Rejects(byHand, "people[?", PEOPLE));
 		SmokeOutput.Check("the container hands out one engine", ReferenceEquals(byType.GetRequiredService<IJmesPathEngine>(), byType.GetRequiredService<IJmesPathEngine>()));
 		SmokeOutput.Check("cache: same instance", ReferenceEquals(byType.GetRequiredService<IJmesPathEngine>().Parse("people[0].name"), byType.GetRequiredService<IJmesPathEngine>().Parse("people[0].name")));
+
+		JmesPathAnalysis analysis = byType.GetRequiredService<IJmesPathEngine>().Parse("sort_by(people, &abs(age))").Analysis;
+		SmokeOutput.Fact("analysis functions", new JsonArray([.. analysis.Functions.Select(name => (JsonNode?)JsonValue.Create(name))]), "[\"abs\",\"sort_by\"]");
+		SmokeOutput.Check("analysis: reads the document", !analysis.IsConstant);
 	}
 
 	private static JsonNode? Evaluate(IJmesPathEngine engine, string expression, string document)

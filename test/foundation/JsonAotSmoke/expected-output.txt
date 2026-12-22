@@ -28,6 +28,8 @@ ok the default engine does not know the custom function
 ok an invalid expression is rejected
 ok the container hands out one engine
 ok cache: same instance
+analysis functions: ["abs","sort_by"]
+ok analysis: reads the document
 == pointer
 get: "y"
 uri fragment: "#/c%20d/e~1f"
